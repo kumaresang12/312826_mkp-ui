@@ -1,0 +1,22 @@
+import * as type from '../action-types';
+
+export const setAllAssetsDetails = (allAssetsDetails) => {
+    return{
+        type: type.ALL_ASSETS_DETAILS,
+        allAssetsDetails
+    }
+};
+
+export const setSelectedFavorite = (selectedFavorite) => {
+    return{
+        type: type.SELECTED_FAVORITE,
+        selectedFavorite
+    }
+};
+
+export const setEnterpriseId = (enterpriseId) => {
+    return{
+        type: type.ENTERPRISE_ID,
+        enterpriseId
+    }
+};

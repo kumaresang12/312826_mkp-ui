@@ -1,0 +1,68 @@
+import * as React from 'react';
+import { Bell, Mail, Users, MessageSquare } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
+import { useTranslation } from "react-i18next";
+
+export function NotificationSettings({ settings, setSettings }) {
+  const { t: tr } = useTranslation();
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Bell className="h-5 w-5" />
+            {tr("settings.notifications.title", { defaultValue: "Notification Preferences" })}
+          </CardTitle>
+          <CardDescription>
+            {tr("settings.notifications.subtitle", { defaultValue: "Configure how your organization receives notifications" })}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Mail className="h-5 w-5 text-muted-foreground" />
+              <div>
+                <Label>{tr("settings.notifications.email.label", { defaultValue: "Email Notifications" })}</Label>
+                <p className="text-sm text-muted-foreground">{tr("settings.notifications.email.help", { defaultValue: "Receive updates via email" })}</p>
+              </div>
+            </div>
+            <Switch checked={settings.emailNotifications} onCheckedChange={(checked) => setSettings({ ...settings, emailNotifications: checked })} />
+          </div>
+          <Separator />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Users className="h-5 w-5 text-muted-foreground" />
+              <div>
+                <Label>Microsoft Teams</Label>
+                <p className="text-sm text-muted-foreground">{tr("settings.notifications.teams.help", { defaultValue: "Post to Teams channels" })}</p>
+              </div>
+            </div>
+            <Switch checked={settings.teamsNotifications} onCheckedChange={(checked) => setSettings({ ...settings, teamsNotifications: checked })} />
+          </div>
+          <Separator />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <MessageSquare className="h-5 w-5 text-muted-foreground" />
+              <div>
+                <Label>Slack</Label>
+                <p className="text-sm text-muted-foreground">{tr("settings.notifications.slack.help", { defaultValue: "Post to Slack channels" })}</p>
+              </div>
+            </div>
+            <Switch checked={settings.slackNotifications} onCheckedChange={(checked) => setSettings({ ...settings, slackNotifications: checked })} />
+          </div>
+          {settings.slackNotifications && (
+            <div className="ml-8 space-y-2">
+              <Label htmlFor="slackWebhook">{tr("settings.notifications.slack.webhookLabel", { defaultValue: "Slack Webhook URL" })}</Label>
+              <Input id="slackWebhook" placeholder={tr("settings.notifications.slack.webhookPlaceholder", { defaultValue: "https://hooks.slack.com/..." })} className="bg-background" />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

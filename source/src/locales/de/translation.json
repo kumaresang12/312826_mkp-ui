@@ -1,0 +1,1305 @@
+{
+  "common": {
+    "language": "Sprache",
+    "changeLanguage": "Sprache ändern",
+    "details": "Details",
+    "runAgent": "Agent ausführen",
+    "addToFavorites": "Zu Favoriten hinzufügen",
+    "removeFromFavorites": "Aus Favoriten entfernen",
+    "search": "Suchen",
+    "searching": "Suche läuft...",
+    "downloadJson": "JSON herunterladen",
+    "noDataFound": "Keine Daten gefunden",
+    "agent": "Agent",
+    "agents": "Agenten",
+    "department": "Abteilung",
+    "status": "Status",
+    "lastRun": "Letzter Lauf",
+    "risk": "Risiko",
+    "favorites": "Favoriten",
+    "recentlyUsed": "Kürzlich verwendet",
+    "totalRuns": "Gesamtläufe",
+    "avgRating": "Durchschnittliche Bewertung",
+    "activeRuns": "Aktive Läufe",
+    "recommendedForYou": "Für Sie empfohlen",
+    "unknownAgent": "Unbekannter Agent",
+    "noDescriptionProvided": "Keine Beschreibung verfügbar.",
+    "target": "Ziel",
+    "live": "Live",
+    "cpuPct": "CPU %",
+    "memory": "Speicher",
+    "volume": "Volumen",
+    "cacheHit": "Cache-Treffer",
+    "agentProxy": "Agent-Proxy",
+    "latency": "Latenz",
+    "backToOverview": "Zur Übersicht zurück",
+    "prev": "Zurück",
+    "next": "Weiter",
+    "updated": "Aktualisiert",
+    "runId": "Lauf-ID",
+    "workflow": "Workflow",
+    "tenant": "Mandant",
+    "region": "Region",
+    "started": "Gestartet",
+    "duration": "Dauer",
+    "created": "Erstellt",
+    "completed": "Abgeschlossen",
+    "step": "Schritt",
+    "type": "Typ",
+    "flags": "Flags",
+    "event": "Ereignis",
+    "events": "Ereignisse",
+    "timestamp": "Zeitstempel",
+    "traceId": "Trace-ID",
+    "connector": "Konnektor",
+    "version": "Version",
+    "invocations": "Aufrufe",
+    "failures": "Fehler",
+    "failureRate": "Fehlerrate",
+    "rate": "Rate",
+    "ratePct": "Rate %",
+    "http429s": "429er",
+    "throttles429": "429-Drosselungen",
+    "lastError": "Letzter Fehler",
+    "none": "Keine",
+    "operation": "Operation",
+    "reason": "Grund",
+    "tool": "Tool",
+    "errors": "Fehler",
+    "errorRate": "Fehlerrate",
+    "errorRatePct": "Fehlerrate %",
+    "exportDenials": "Export-Verweigerungen",
+    "artifact": "Artefakt",
+    "failedAt": "Fehlgeschlagen am",
+    "trace": "Trace",
+    "calls": "Aufrufe",
+    "fail": "fehlgeschlagen",
+    "rule": "Regel",
+    "detected": "Erkannt",
+    "section": "Abschnitt",
+    "id": "ID",
+    "na": "N/A",
+    "runs": "Ausführungen",
+    "category": "Kategorie",
+    "rating": "Bewertung",
+    "integrations": "Integrationen",
+    "currentVersion": "Aktuelle Version",
+    "lastUpdated": "Zuletzt aktualisiert",
+    "owner": "Inhaber",
+    "view": "Ansehen",
+    "download": "Herunterladen",
+    "releaseDate": "Veröffentlichungsdatum",
+    "changes": "Änderungen",
+    "author": "Autor",
+    "passed": "Bestanden",
+    "warnings": "Warnungen",
+    "check": "Prüfung",
+    "standardVersion": "Standard/Version",
+    "lastAudit": "Letztes Audit",
+    "pageNotFound": "Ups! Seite nicht gefunden",
+    "returnToHome": "Zurück zur Startseite",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "signIn": "Anmelden",
+    "toggleTheme": "Theme umschalten",
+    "notifications": "Benachrichtigungen",
+    "menu": "Menü",
+    "cancel": "Abbrechen",
+    "deploy": "Bereitstellen",
+    "close": "Schließen",
+    "reject": "Ablehnen",
+    "activate": "Aktivieren",
+    "asset": "Asset",
+    "contributor": "Mitwirkender",
+    "deployment": "Bereitstellung",
+    "actions": "Aktionen",
+    "tryAgain": "Erneut versuchen",
+    "add": "Hinzufügen",
+    "edit": "Bearbeiten",
+    "register": "Registrieren",
+    "name": "Name",
+    "remove": "Entfernen",
+    "upload": "Hochladen",
+    "reset": "Zurücksetzen",
+    "publish": "Veröffentlichen",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System",
+    "toggleAll": "Alle umschalten",
+    "removeItem": "Element entfernen",
+    "enterItemName": "Elementname eingeben...",
+    "addItem": "Element hinzufügen",
+    "required": "Erforderlich",
+    "mandatory": "Verpflichtend",
+    "enabled": "Aktiviert",
+    "loading": "Wird geladen...",
+    "saving": "Wird gespeichert...",
+    "description": "Beschreibung",
+    "back": "Zurück",
+    "continue": "Weiter",
+    "select": "Auswählen",
+    "selected": "ausgewählt",
+    "approve": "Genehmigen",
+    "optional": "Optional",
+    "skip": "Überspringen",
+    "load": "Laden"
+  },
+  "ppl": {
+    "brand": {
+      "title": "PPL Elektrik",
+      "subtitle": "Neu erfunden"
+    },
+    "searchPlaceholder": "Agenten, Runs und Konnektoren suchen…",
+    "persona": {
+      "label": "Persona",
+      "consumer": "Verbraucher",
+      "orgadmin": "Org-Admin",
+      "engineering": "Engineering"
+    },
+    "hero": {
+      "badge": "PPL Elektrik Versorger — Einheitliche KI-Plattform",
+      "welcomeBackPrefix": "Willkommen zurück,",
+      "tagline": "Marketplace · Integrations-Hub · Control Tower — alles an einem Ort"
+    },
+    "tabs": {
+      "marketplace": "Agent Marketplace",
+      "hub": "Integrations-Hub",
+      "tower": "Control Tower"
+    },
+    "sidebar": {
+      "main": "Haupt",
+      "marketplace": "Marketplace",
+      "myAgents": "Meine Agenten",
+      "registerActivate": "Registrieren & aktivieren",
+      "validation": "Validierung",
+      "settings": "Einstellungen"
+    },
+    "marketplace": {
+      "stats": {
+        "agentsAvailable": "Verfügbare Agenten",
+        "runsThisMonth": "Läufe in diesem Monat",
+        "nercCompliance": "NERC-Konformität",
+        "deliveryVelocity": "Bereitstellungsgeschwindigkeit"
+      },
+      "title": {
+        "allAgents": "Alle Agenten",
+        "search": "Suche: {{query}}"
+      },
+      "catalogMcp": "Katalog-MCP",
+      "noAgentsFound": "Keine Agenten gefunden für \"{{query}}\"",
+      "activeAgentRuns": "Aktive Agentenläufe"
+    },
+    "myAgents": {
+      "subtitle": "Ihre Lieblingsagenten für Netzbetrieb, Außendienst und Compliance.",
+      "recommendedSubtitle": "Basierend auf Ihrer Rolle und Nutzungsmustern",
+      "risk": {
+        "low": "Niedrig",
+        "medium": "Mittel",
+        "high": "Hoch"
+      }
+    },
+    "login": {
+      "subtitle": "Melden Sie sich bei Ihrer KI-Plattform an",
+      "errorMissingCredentials": "Bitte geben Sie Ihre Anmeldedaten ein.",
+      "demoLabel": "Demo:",
+      "demoHint": "Verwenden Sie eine beliebige E-Mail und ein beliebiges Passwort zum Anmelden"
+    },
+    "registerActivate": {
+      "page": {
+        "subtitle": "Agenten, MCPs, Produkte, Skills und Methoden registrieren und aktivieren",
+        "dashboardAccess": "Dashboard-Zugriff"
+      },
+      "topTabs": {
+        "contribute": "Asset beitragen",
+        "dashboard": "Dashboard"
+      },
+      "assetTypeSelector": {
+        "title": "Asset-Typ auswählen",
+        "subtitle": "Wählen Sie den Asset-Typ, den Sie beitragen möchten",
+        "typesAvailable": "{{value}} Typen verfügbar",
+        "error": "Asset-Typen konnten nicht abgerufen werden.",
+        "empty": "Keine Asset-Typen verfügbar.",
+        "defaultDescription": "Diesen Asset-Typ beitragen"
+      },
+      "catalogDestination": {
+        "title": "Wohin geht dieser Beitrag?",
+        "subtitle": "Wählen Sie den Katalogbereich und die Kategorie, in der Ihr Asset im Marketplace angezeigt wird.",
+        "loading": "Katalogziele werden geladen...",
+        "error": "Katalogziele konnten nicht abgerufen werden.",
+        "empty": "Keine Katalogziele verfügbar."
+      },
+      "audienceSelector": {
+        "title": "Zielgruppe *",
+        "subtitle": "Wählen Sie aus, wer dieses Asset nutzt. Verbraucherorientierte Assets erfordern zusätzliche Compliance-Prüfungen.",
+        "mandatoryCount": "{{count}} verpflichtend",
+        "internal": {
+          "title": "Interner Business-Nutzer",
+          "description": "Für Mitarbeitende, interne Teams und Unternehmens-Workflows",
+          "standardChecks": "Standardprüfungen"
+        },
+        "consumer": {
+          "title": "Verbraucherorientiert",
+          "description": "Für Endkunden, öffentliche Nutzer und externe Zielgruppen",
+          "enhancedChecks": "Erweiterte Prüfungen"
+        }
+      },
+      "complianceChecks": {
+        "title": "Compliance-Prüfungen",
+        "passedCount": "{{count}} bestanden",
+        "failedCount": "{{count}} fehlgeschlagen",
+        "consumerBanner": {
+          "title": "Verbraucherorientiertes Asset",
+          "subtitle": "Vor dem Deployment sind erweiterte Compliance- und Sicherheitsprüfungen erforderlich."
+        },
+        "mandatory": {
+          "title": "Verpflichtende Prüfungen",
+          "badge": "Blocker"
+        },
+        "optional": {
+          "title": "Optionale Prüfungen",
+          "badge": "Empfohlen"
+        },
+        "status": {
+          "not_started": "Ausstehende Prüfung",
+          "pending": "In Bearbeitung",
+          "passed": "Bestanden",
+          "failed": "Fehlgeschlagen"
+        },
+        "howToFix": "So beheben Sie es",
+        "viewDocumentation": "Dokumentation ansehen"
+      },
+      "steps": {
+        "selectAssetType": "Asset-Typ auswählen",
+        "selectCatalogDestination": "Katalogziel auswählen",
+        "provideAssetDetails": "Asset-Details angeben",
+        "selectContributionMode": "Beitragsmodus auswählen",
+        "provideAgentDetails": "Agentendetails & ROI-Metriken angeben",
+        "reviewValidationResults": "Validierungsergebnisse prüfen"
+      },
+      "bulkUpload": {
+        "title": "Massen-Upload",
+        "subtitle": "Mehrere Asset-Manifeste gleichzeitig hochladen",
+        "button": "Mehrere Manifeste hochladen"
+      },
+      "buttons": {
+        "backToAssetTypes": "Zurück zu Asset-Typen",
+        "saveContribution": "Beitrag speichern",
+        "validating": "Wird validiert...",
+        "validateContinue": "Validieren & weiter",
+        "validatingAgent": "Agent wird validiert..."
+      },
+      "modes": {
+        "bannerTitle": "Agent beitragen",
+        "bannerSubtitle": "Wählen Sie aus, wie Sie Ihren Agent beitragen möchten",
+        "comingSoon": "Demnächst...",
+        "packagedagent": {
+          "title": "Paketierter Agent",
+          "description": "Paketiertes Agent-Artefakt für die Registrierung hochladen"
+        },
+        "deployed": {
+          "title": "Bereitgestellter Agent",
+          "description": "Einen bereits bereitgestellten Agenten mit Endpoint-Validierung registrieren"
+        },
+        "sourcecode": {
+          "title": "Quellcode",
+          "description": "Quellcode für plattformverwalteten Build und Deployment hochladen"
+        }
+      },
+      "step4": {
+        "title": {
+          "packagedagent": "Agent-Manifests hochladen",
+          "deployed": "Bereitgestellten Agenten registrieren",
+          "sourcecode": "Quellcode hochladen"
+        },
+        "subtitle": "Geben Sie die erforderlichen Informationen an, um Ihren Agenten zu registrieren"
+      },
+      "formTabs": {
+        "technical": "Technisch",
+        "basic": "Basisinfos",
+        "roi": "ROI & Wert",
+        "validation": "Validierung",
+        "catalogPolicy": "Katalogrichtlinie",
+        "source": "Quelle"
+      },
+      "technical": {
+        "uploadManifest": "Manifestdatei hochladen",
+        "downloadTemplate": "Manifestvorlage herunterladen",
+        "dropHere": "Legen Sie Ihre manifest.json hier ab",
+        "browseFile": "Datei auswählen",
+        "cancelFile": "Datei verwerfen",
+        "loadedFile": "Geladene Datei: {{file}}"
+      },
+      "manifest": {
+        "errors": {
+          "noFileSelected": "Bitte wählen Sie vor dem Laden eine Manifestdatei aus.",
+          "parseFailed": "JSON-Manifestdatei konnte nicht geparst werden.",
+          "invalidSubset": "Das hochgeladene Manifest ist kein gültiges Teilmengen-Manifest der Vorlage."
+        }
+      },
+      "basic": {
+        "agentName": "Agentenname *",
+        "agentNamePlaceholder": "z. B. Kunden-Insights-Analysator",
+        "version": "Version *",
+        "versionPlaceholder": "z. B. 1.0.0",
+        "descriptionPlaceholder": "Beschreiben Sie, was Ihr Agent macht...",
+        "domain": "Domäne *",
+        "domainPlaceholder": "Domäne auswählen",
+        "departmentPlaceholder": "Abteilung auswählen",
+        "capabilities": "Fähigkeiten",
+        "capabilityPlaceholder": "Fähigkeit eingeben",
+        "errors": {
+          "nameRequired": "Agentenname ist erforderlich.",
+          "versionRequired": "Version ist erforderlich.",
+          "versionFormat": "Die Version muss im Format 1.0.0 sein.",
+          "descriptionRequired": "Beschreibung ist erforderlich.",
+          "descriptionMin": "Die Beschreibung muss mindestens 10 Zeichen lang sein.",
+          "domainRequired": "Wählen Sie mindestens eine Domäne aus.",
+          "departmentRequired": "Abteilung ist erforderlich.",
+          "capabilitiesRequired": "Fügen Sie mindestens eine Fähigkeit hinzu.",
+          "tabError": "Bitte beheben Sie die markierten Fehler in Basisinfos.",
+          "toastTitle": "Basisinfos enthält Validierungsfehler"
+        }
+      },
+      "common": {
+        "validationToastDesc": "Bitte prüfen Sie die Feldmeldungen und versuchen Sie es erneut.",
+        "errors": {
+          "positiveNumber": "Geben Sie eine gültige positive Zahl ein."
+        }
+      },
+      "catalogPolicy": {
+        "title": "Anforderungen der Katalogrichtlinie",
+        "subtitlePrefix": "Ihre Organisation benötigt die folgenden Details für jedes Asset. Elemente mit",
+        "subtitleSuffix": "müssen vor dem Einreichen angegeben werden.",
+        "addLink": "Link hinzufügen",
+        "provide": "Angeben",
+        "categories": {
+          "media": { "label": "Medien & Visuals" },
+          "documentation": { "label": "Dokumentation" },
+          "metrics": { "label": "Metriken & Analytik" },
+          "metadata": { "label": "Metadaten" }
+        },
+        "items": {
+          "cover_image": {
+            "label": "Titelbild",
+            "description": "Primäres Bild oder Screenshot des Assets"
+          },
+          "gallery_images": {
+            "label": "Galeriebilder",
+            "description": "Zusätzliche Screenshots oder visuelle Vorschauen"
+          },
+          "demo_video": {
+            "label": "Demo-Video",
+            "description": "Video-Rundgang oder Demonstration"
+          },
+          "architecture_diagram": {
+            "label": "Architekturdiagramm",
+            "description": "Technische Architektur oder Ablaufdiagramm"
+          },
+          "wiki": {
+            "label": "Wiki / Dokumentation",
+            "description": "Link zu detaillierter Dokumentation oder Wiki-Seite"
+          },
+          "how_to_use": {
+            "label": "Nutzungsanleitung",
+            "description": "Schritt-für-Schritt-Anleitung"
+          },
+          "api_reference": {
+            "label": "API-Referenz",
+            "description": "API-Endpunkte und Parameterdokumentation"
+          },
+          "changelog": {
+            "label": "Changelog",
+            "description": "Versionsverlauf und Release Notes"
+          },
+          "faq": {
+            "label": "FAQ",
+            "description": "Häufig gestellte Fragen"
+          },
+          "roi_metrics": {
+            "label": "ROI-Metriken",
+            "description": "Berechnungen des erwarteten Return on Investment"
+          },
+          "usage_analytics": {
+            "label": "Nutzungsanalyse-Konfiguration",
+            "description": "Einrichtung von Analytics-Tracking und Nutzungsreports"
+          },
+          "sla_definition": {
+            "label": "SLA-Definition",
+            "description": "Service-Level-Agreement und Verfügbarkeitszusagen"
+          },
+          "cost_model": {
+            "label": "Kostenmodell",
+            "description": "Preis- und Kosten-pro-Aufruf-Details"
+          },
+          "tags": {
+            "label": "Tags & Schlüsselwörter",
+            "description": "Durchsuchbare Tags zur Auffindbarkeit"
+          },
+          "owner_contact": {
+            "label": "Owner-Kontakt",
+            "description": "Kontaktinformation des Maintainers oder Teams"
+          },
+          "support_channel": {
+            "label": "Support-Kanal",
+            "description": "Slack-Kanal, E-Mail oder Ticket-Link"
+          },
+          "related_assets": {
+            "label": "Verwandte Assets",
+            "description": "Links zu verwandten Agenten, MCPs oder Tools"
+          }
+        }
+      },
+      "roi": {
+        "bannerTitle": "Warum ROI-Metriken wichtig sind",
+        "bannerSubtitle": "Genaue ROI-Metriken helfen, erwarteten vs. tatsächlichen Return on Investment zu berechnen.",
+        "businessOutcomeTitle": "Business-Ergebnis",
+        "expectedOutcome": "Erwartetes Business-Ergebnis *",
+        "expectedOutcomePlaceholder": "z. B. Zeit bis zum Insight von Tagen auf Minuten reduzieren",
+        "problemBeingSolved": "Zu lösendes Problem *",
+        "problemBeingSolvedPlaceholder": "z. B. Marketing-Teams verbringen 2+ Tage mit manueller Analyse von Kundendaten",
+        "valueMetricsTitle": "Wertmetriken",
+        "timeSavedMinutes": "Zeitersparnis pro Ausführung (Minuten) *",
+        "timeSavedPlaceholder": "z. B. 45",
+        "costPerExecution": "Kosten pro Ausführung ($) *",
+        "costPerExecutionPlaceholder": "z. B. 12.50",
+        "executionsPerMonth": "Ausführungen pro Monat *",
+        "executionsPerMonthPlaceholder": "z. B. 150",
+        "currentBaselineTitle": "Aktueller Ausgangswert",
+        "monthlyManualEffortHours": "Monatlicher manueller Aufwand (Stunden) *",
+        "monthlyManualEffortPlaceholder": "z. B. 480",
+        "monthlyManualCost": "Monatliche manuelle Kosten ($) *",
+        "monthlyManualCostPlaceholder": "z. B. 28800",
+        "preview": {
+          "title": "Geschätzte ROI-Vorschau",
+          "estimatedRoi": "Geschätzter ROI",
+          "estimatedTimeSaved": "Geschätzte Zeitersparnis/Monat",
+          "estimatedNetValue": "Geschätzter Nettowert/Monat",
+          "footnote": "* Schätzungen basieren auf den angegebenen Metriken. Der tatsächliche ROI wird anhand realer Nutzungsdaten berechnet."
+        },
+        "errors": {
+          "expectedOutcomeRequired": "Erwartetes Business-Ergebnis ist erforderlich.",
+          "expectedOutcomeMin": "Erwartetes Business-Ergebnis muss mindestens 10 Zeichen lang sein.",
+          "problemRequired": "Zu lösendes Problem ist erforderlich.",
+          "problemMin": "Zu lösendes Problem muss mindestens 10 Zeichen lang sein.",
+          "timeSavedRequired": "Zeitersparnis pro Ausführung ist erforderlich.",
+          "costRequired": "Kosten pro Ausführung sind erforderlich.",
+          "executionsRequired": "Ausführungen pro Monat sind erforderlich.",
+          "manualEffortRequired": "Monatlicher manueller Aufwand ist erforderlich.",
+          "manualCostRequired": "Monatliche manuelle Kosten sind erforderlich.",
+          "tabError": "Bitte beheben Sie die markierten Fehler in ROI & Wert.",
+          "toastTitle": "ROI & Wert enthält Validierungsfehler"
+        }
+      },
+      "validation": {
+        "complianceChecks": "Compliance-Prüfungen",
+        "mandatoryCount": "{{count}} verpflichtend",
+        "a2aLabel": "A2A-Protokoll-Compliance",
+        "mcpLabel": "MCP-Compliance",
+        "selectStatus": "Status auswählen",
+        "status": {
+          "compliant": "Konform",
+          "non_compliant": "Nicht konform"
+        },
+        "errors": {
+          "audienceRequired": "Wählen Sie mindestens eine Zielgruppe aus.",
+          "a2aRequired": "A2A-Protokoll-Compliance ist erforderlich.",
+          "mcpRequired": "MCP-Compliance ist erforderlich.",
+          "tabError": "Bitte beheben Sie die markierten Fehler in Validierung.",
+          "toastTitle": "Der Tab „Validierung“ enthält Validierungsfehler"
+        }
+      },
+      "source": {
+        "repoUrl": "Repository-URL",
+        "noRepoUrl": "Keine Repository-URL",
+        "branch": "Branch"
+      },
+      "save": {
+        "failedTitle": "Speichern fehlgeschlagen",
+        "failedDesc": "Beitrag konnte nicht gespeichert werden."
+      },
+      "review": {
+        "failedTitle": "Review fehlgeschlagen",
+        "missingAgentDesc": "Agent für die Review-Einreichung konnte nicht identifiziert werden.",
+        "submittedTitle": "Review eingereicht",
+        "submittedDesc": "Zur Review eingereicht.",
+        "failedDesc": "Review konnte nicht eingereicht werden.",
+        "submitting": "Wird eingereicht...",
+        "submit": "Review einreichen"
+      },
+      "reset": {
+        "toastTitle": "Zur Review eingereicht",
+        "toastDesc": "Ihr Beitrag wurde zur Validierung eingereicht."
+      },
+      "validationResults": {
+        "title": "Validierungsergebnisse",
+        "summaryLine": "{{passed}} bestanden · {{warnings}} Warnungen · {{failed}} fehlgeschlagen — {{status}}",
+        "fixErrorsFirst": "Beheben Sie Fehler vor dem Einreichen",
+        "readyToSubmit": "Bereit zum Einreichen",
+        "loading": "Validierungsergebnisse werden geladen...",
+        "failedLabel": "Fehlgeschlagen",
+        "updatedAt": "Aktualisiert am {{value}}",
+        "inProgress": "Validierung läuft",
+        "category": {
+          "validations": "Validierungen"
+        },
+        "passedOfTotal": "{{passed}}/{{total}} bestanden",
+        "autoFixable": "Automatisch behebbar",
+        "suggestedFix": "Vorgeschlagene Lösung",
+        "fieldSuffixValidation": " Validierung",
+        "status": {
+          "not_started": "Nicht gestartet",
+          "in_progress": "In Bearbeitung",
+          "passed": "Bestanden",
+          "failed": "Fehlgeschlagen"
+        }
+      },
+      "finalManifest": {
+        "title": "Finales Manifest",
+        "subtitle": "Prüfen Sie das finale Manifest, bevor Sie die Validierung starten.",
+        "processing": "Wird verarbeitet...",
+        "proceed": "Fortfahren"
+      },
+      "dashboard": {
+        "stats": {
+          "total": "Gesamt"
+        },
+        "departmentSummary": {
+          "stable": "Stabil",
+          "totalContributions": "Gesamtbeiträge",
+          "approvalRate": "Genehmigungsrate"
+        },
+        "departmentOverview": {
+          "title": "Abteilungsübersicht",
+          "subtitle": "Beitragsstatus nach Abteilung",
+          "export": "Exportieren"
+        },
+        "contributionStatus": {
+          "title": "Beitragsstatus",
+          "count": "{{count}} Beiträge",
+          "inDepartment": " in {{department}}"
+        },
+        "empty": {
+          "title": "Keine Beiträge gefunden",
+          "subtitle": "Versuchen Sie, Ihre Filter anzupassen."
+        },
+        "table": {
+          "loading": "Beiträge werden geladen...",
+          "failedToFetchReport": "Report konnte nicht abgerufen werden"
+        },
+        "filters": {
+          "searchPlaceholder": "Agenten suchen...",
+          "clear": "Löschen",
+          "department": {
+            "all": "Alle Abteilungen"
+          },
+          "status": {
+            "all": "Alle Status"
+          },
+          "failure": {
+            "all": "Alle Fehlertypen",
+            "placeholder": "Fehlertyp"
+          }
+        },
+        "actions": {
+          "viewFix": "Fix ansehen",
+          "resubmit": "Erneut einreichen",
+          "requestReview": "Review anfordern",
+          "approving": "Wird genehmigt..."
+        },
+        "genAiFix": {
+          "title": "GenAI-Fix-Empfehlung",
+          "subtitle": "KI-gestützte Analyse und vorgeschlagene Lösung",
+          "body": "Validierungsergebnisse sind hier verfügbar",
+          "loadingReport": "Report wird geladen...",
+          "fallbackReportName": "Report",
+          "summaryLabel": "Zusammenfassung",
+          "noSummary": "Keine Zusammenfassung verfügbar.",
+          "checksLabel": "Checks"
+        },
+        "activateModal": {
+          "fallbackContribution": "diesen Beitrag"
+        },
+        "contributionTypes": {
+          "manifest": "Manifest",
+          "deployed": "Bereitgestellt",
+          "source": "Quellcode-basiert",
+          "source_code": "Quellcode-basiert",
+          "packaged_agent": "Paketierter Agent"
+        },
+        "status": {
+          "submitted": "Eingereicht",
+          "validating": "Validierung",
+          "in_review": "In Review",
+          "validated": "Validiert",
+          "approved": "Genehmigt",
+          "failed": "Fehlgeschlagen",
+          "not_started": "Nicht gestartet",
+          "in_progress": "In Bearbeitung",
+          "stuck": "Hängt"
+        },
+        "failureTypes": {
+          "a2a_non_compliance": "A2A Nicht-Konformität",
+          "mcp_non_compliance": "MCP Nicht-Konformität",
+          "security_vulnerability": "Sicherheitslücke",
+          "responsible_ai_violation": "Verstoß gegen Responsible AI",
+          "build_failure": "Build-Fehler",
+          "deployment_failure": "Deployment-Fehler"
+        },
+        "toasts": {
+          "exporting": "Exportiere...",
+          "openValidationFailed": {
+            "title": "Validierung konnte nicht geöffnet werden",
+            "desc": "Beitrags-ID fehlt."
+          },
+          "approved": {
+            "title": "Beitrag genehmigt",
+            "desc": "Erfolgreich genehmigt."
+          },
+          "approvalFailed": {
+            "title": "Genehmigung fehlgeschlagen",
+            "desc": "Beitrag konnte nicht genehmigt werden."
+          },
+          "activating": {
+            "title": "Aktiviere {{name}}",
+            "desc": "Deploy zu {{runtime}}.",
+            "fallbackName": "Beitrag",
+            "fallbackRuntime": "ausgewählte Runtime"
+          },
+          "viewingFix": "Fix wird angezeigt für {{name}}",
+          "resubmitting": "{{name}} wird erneut eingereicht"
+        }
+      }
+    },
+    "legacyHeader": {
+      "title": "KI-Agenten-Marketplace",
+      "searchPlaceholder": "Agenten, Workflows suchen..."
+    },
+    "legacySidebar": {
+      "brandTitle": "KI-Hub von PPL Electric",
+      "sections": {
+        "functions": "Funktionen",
+        "enterpriseSystems": "Unternehmenssysteme",
+        "serviceAreas": "Servicebereiche"
+      },
+      "functions": {
+        "customerService": "Kundenservice",
+        "engineering": "Engineering",
+        "fieldServices": "Außendienst",
+        "finance": "Finanzen",
+        "gridOperations": "Netzbetrieb",
+        "hr": "HR",
+        "it": "IT",
+        "safetyCompliance": "Sicherheit & Compliance"
+      },
+      "systems": {
+        "gis": "GIS",
+        "oms": "OMS",
+        "sap": "SAP",
+        "scada": "SCADA",
+        "serviceNow": "ServiceNow"
+      },
+      "serviceAreas": {
+        "distribution": "Verteilung",
+        "meteringAmi": "Messwesen (AMI)",
+        "stormResponse": "Sturm-Einsatz",
+        "substations": "Umspannwerke",
+        "transmission": "Übertragung",
+        "vegetationMgmt": "Vegetationsmanagement"
+      }
+    },
+    "external": {
+      "utilities": "Versorger",
+      "nav": {
+        "services": "Services",
+        "saveEnergy": "Energie sparen",
+        "outages": "Störungen",
+        "contactUs": "Kontakt",
+        "myAccount": "Mein Konto",
+        "chatWithUs": "Chat mit uns"
+      },
+      "hero": {
+        "badge": "KI-gestützter Kundenservice",
+        "titlePrefix": "Wie können wir",
+        "titleHighlight": "Ihnen heute helfen?",
+        "subtitle": "Bezahlen Sie Ihre Rechnung, melden Sie eine Störung, finden Sie Energiespar-Tipps oder verwalten Sie Ihr Konto — alles über unsere KI-Agenten.",
+        "browseServices": "Services ansehen",
+        "reportOutage": "Störung melden"
+      },
+      "trust": {
+        "pucApproved": "Reguliert und von der PUC genehmigt",
+        "secureEncrypted": "Sicher und verschlüsselt",
+        "available247": "24/7 verfügbar",
+        "liveSupport": "Live-Support: {{phone}}"
+      },
+      "servicesHeading": "Wobei brauchen Sie Hilfe?",
+      "servicesAvailableSingular": "{{count}} Service verfügbar",
+      "servicesAvailablePlural": "{{count}} Services verfügbar",
+      "allServices": "Alle Services",
+      "conversationsCount": "{{value}}+ Gespräche",
+      "cta": {
+        "payNow": "Jetzt bezahlen",
+        "reportNow": "Jetzt melden",
+        "getSavings": "Spar-Tipps erhalten",
+        "open": "Öffnen",
+        "getStarted": "Loslegen",
+        "startConversation": "Gespräch starten"
+      },
+      "footer": {
+        "rights": "© 2026 PPL Electric Utilities. Alle Rechte vorbehalten.",
+        "privacy": "Datenschutz",
+        "terms": "Nutzungsbedingungen",
+        "accessibility": "Barrierefreiheit",
+        "spanish": "Spanisch"
+      }
+    },
+    "validation": {
+      "title": "Validierungs-Dashboard",
+      "subtitle": "Eingereichte Assets prüfen und validieren",
+      "summary": {
+        "pending": "Ausstehend",
+        "approved": "Genehmigt",
+        "needsChanges": "Änderungen erforderlich",
+        "rejected": "Abgelehnt",
+        "score": "Score"
+      },
+      "reviewQueue": {
+        "title": "Prüfwarteschlange",
+        "itemsToReview": "{{count}} Elemente zu prüfen"
+      },
+      "searchPlaceholder": "Suchen...",
+      "statusFilter": {
+        "all": "Alle Status"
+      },
+      "reviewStatus": {
+        "pending": "Prüfung ausstehend",
+        "approved": "Genehmigt",
+        "rejected": "Abgelehnt",
+        "needs_changes": "Änderungen erforderlich"
+      },
+      "deploymentStatus": {
+        "pending": "Ausstehend",
+        "deploying": "Wird bereitgestellt",
+        "completed": "Bereitgestellt",
+        "failed": "Fehlgeschlagen"
+      },
+      "deployment": {
+        "notDeployed": "Nicht bereitgestellt"
+      },
+      "activateModal": {
+        "title": "Aktivieren",
+        "subtitle": "Wählen Sie eine Runtime, um \"{{name}}\" bereitzustellen",
+        "availableRuntimes": "Verfügbare Runtime-Registrierungen (Integrations-Hubs)"
+      },
+      "toasts": {
+        "deploying": "{{agent}} wird auf {{runtime}} bereitgestellt",
+        "deployed": "{{agent}} wurde erfolgreich bereitgestellt!",
+        "rejected": "Abgelehnt: {{agent}}"
+      },
+      "reviewDetail": {
+        "byline": "von {{contributor}} · {{department}} · {{type}}",
+        "fixErrorsFirst": "Beheben Sie zuerst die Fehler"
+      },
+      "categories": {
+        "metadata": "Metadaten",
+        "endpoint": "Endpoint",
+        "protocol": "Protokoll",
+        "security": "Sicherheit",
+        "catalog": "Katalog"
+      },
+      "checkStatus": {
+        "passed": "Bestanden",
+        "warning": "Warnung",
+        "failed": "Fehlgeschlagen"
+      },
+      "fixBadge": "Beheben",
+      "fixPrefix": "Beheben:",
+      "emptyState": "Keine Elemente entsprechen Ihren Filtern"
+    },
+    "filters": {
+      "category": {
+        "skill": "Skill",
+        "function": "Funktion",
+        "system": "System",
+        "tool": "Tool",
+        "area": "Bereich"
+      }
+    },
+    "hub": {
+      "overviewTitle": "Integrations-Hub — Übersicht",
+      "successRate": "Erfolgsquote",
+      "p95Duration": "P95-Dauer",
+      "activeNow": "Jetzt aktiv",
+      "runVolume24h": "Laufvolumen (24 h)",
+      "agentRuntimeTitle": "Agent-Laufzeit — Echtzeitmetriken",
+      "cpuMemoryAvgTitle": "CPU & Speicher (Ø über Agenten)",
+      "memoryPct": "Speicher %",
+      "cacheHitAndVolumeTitle": "Cache-Trefferquote & Request-Volumen",
+      "volumeKReq": "Volumen (K req)",
+      "cacheHitPct": "Cache-Treffer %",
+      "directConnections": "Direkte Verbindungen",
+      "proxiedAgents": "Agenten über Proxy",
+      "avgProxyLatency": "Ø Proxy-Latenz",
+      "cacheSavings": "Cache-Einsparungen",
+      "recentRuns": "Letzte Läufe",
+      "runNotFound": "Lauf nicht gefunden",
+      "stepTimeline": "Schritt-Zeitleiste",
+      "runEvents": "Laufereignisse",
+      "flags": {
+        "policyDenied": "RICHTLINIE VERWEIGERT",
+        "budgetExceeded": "BUDGET ÜBERSCHRITTEN"
+      },
+      "status": {
+        "queued": "Warteschlange",
+        "awaiting_input": "Warten auf Eingabe",
+        "running": "Laufend",
+        "succeeded": "Erfolgreich",
+        "failed": "Fehlgeschlagen",
+        "cancelled": "Abgebrochen",
+        "timed_out": "Zeitüberschreitung",
+        "completed": "Abgeschlossen",
+        "retrying": "Wiederholen",
+        "pending": "Ausstehend"
+      },
+      "agentStatus": {
+        "running": "Laufend",
+        "idle": "Inaktiv",
+        "scaling": "Skalierung"
+      }
+    },
+    "tower": {
+      "overviewTitle": "Control Tower — Plattformübersicht",
+      "health": {
+        "healthy": "Gesund",
+        "degraded": "Beeinträchtigt",
+        "incident": "Vorfall"
+      },
+      "connectorCalls": "Connector-Aufrufe",
+      "toolInvocations": "Tool-Aufrufe",
+      "policyDenials": "Richtlinienverweigerungen",
+      "residencyDenials": "Residency-Verweigerungen",
+      "activeAnomalies": "Aktive Anomalien",
+      "connectorPosture": "Connector-Status",
+      "connectorFailureRates": "Connector-Fehlerraten",
+      "recentConnectorDenials": "Aktuelle Connector-Verweigerungen",
+      "toolPosture": "Tool-Status",
+      "toolErrorRates": "Tool-Fehlerraten",
+      "exportDeniedTrend7d": "Trend: Export verweigert (7 T.)",
+      "topFailingTools": "Tools mit den meisten Fehlern",
+      "memoryPosture": "Memory-Status",
+      "memoryDenyRate7d": "Memory-Verweigerungsrate (7 T.)",
+      "recentMemoryDenials": "Aktuelle Memory-Verweigerungen",
+      "recentFailedRuns": "Aktuelle fehlgeschlagene Läufe",
+      "connectorNotFound": "Connector nicht gefunden",
+      "toolNotFound": "Tool nicht gefunden",
+      "anomalyNotFound": "Anomalie nicht gefunden",
+      "runNotFound": "Lauf nicht gefunden",
+      "crossProductTimeline": "Ereigniszeitleiste über Produkte",
+      "recentDenials": "Aktuelle Verweigerungen",
+      "relatedAnomalies": "Zugehörige Anomalien",
+      "relatedConnector": "Zugehöriger Connector",
+      "relatedTool": "Zugehöriges Tool",
+      "denialReason": {
+        "residency_denied": "Residency verweigert",
+        "policy_denied": "Richtlinie verweigert"
+      }
+    },
+    "agentDetails": {
+      "fallbackTitle": "Agentendetails",
+      "noDescription": "Keine Beschreibung verfügbar",
+      "aboutThisAgent": "Über diesen Agenten",
+      "quickFacts": "Kurzinfos",
+      "noIntegrationsListed": "Keine Integrationen aufgeführt",
+      "noDetailsAvailable": "Keine Details verfügbar",
+      "noAboutProvided": "Es wurden keine Informationen zu diesem Agenten bereitgestellt.",
+      "executionPreview": "Ausführungsvorschau",
+      "simulatedRunPipelineFor": "Simulierte Ausführungspipeline für {{name}}",
+      "estimatedTotalDuration": "Geschätzte Gesamtdauer",
+      "noUseCasesAvailable": "Keine Anwendungsfälle verfügbar",
+      "noUseCasesProvided": "Es wurden keine Informationen zu Anwendungsfällen für diesen Agenten bereitgestellt.",
+      "pricingModelTitle": "Preismodell",
+      "pricingModel": "Preismodell",
+      "basePrice": "Grundpreis",
+      "perRun": "Pro Ausführung",
+      "estimatedMonthlyCost": "Geschätzte monatliche Kosten",
+      "enterpriseTier": "Enterprise-Tarif",
+      "costBreakdown": "Kostenaufschlüsselung",
+      "noCostBreakdownAvailable": "Keine Kostenaufschlüsselung verfügbar",
+      "noPricingAvailable": "Keine Preisinformationen verfügbar",
+      "noPricingProvided": "Es wurden keine Preisinformationen für diesen Agenten bereitgestellt.",
+      "noRoiDataAvailable": "Keine ROI-Daten verfügbar",
+      "noRoiProvided": "Es wurden keine ROI-Informationen für diesen Agenten bereitgestellt.",
+      "agentWiki": "Agent-Wiki",
+      "knowledgeBaseFor": "Wissensdatenbank für {{name}}",
+      "versionHistory": "Versionsverlauf",
+      "allReleasesFor": "Alle Releases für {{name}}",
+      "noVersionHistoryAvailable": "Kein Versionsverlauf verfügbar",
+      "noVersionInfoProvided": "Es wurden keine Versionsinformationen für diesen Agenten bereitgestellt.",
+      "noComplianceDataAvailable": "Keine Compliance-Daten verfügbar",
+      "noComplianceProvided": "Es wurden keine Compliance-Informationen für diesen Agenten bereitgestellt.",
+      "sections": {
+        "about": "Über",
+        "preview": "Ausführungsvorschau",
+        "offers": "Angebote",
+        "pricing": "Preise",
+        "roi": "ROI",
+        "wiki": "Wiki",
+        "techdocs": "Technische Doku",
+        "versions": "Versionen",
+        "compliance": "Compliance"
+      },
+      "exec": {
+        "initialize": "Initialisieren",
+        "authenticate": "Authentifizieren",
+        "connect": "Verbinden",
+        "process": "Verarbeiten",
+        "validate": "Validieren",
+        "output": "Ausgabe"
+      },
+      "techDocs": {
+        "apiReference": "API-Referenz",
+        "apiReferenceDesc": "REST- und A2A-Endpunkt-Spezifikationen",
+        "integrationGuide": "Integrationsleitfaden",
+        "integrationGuideDesc": "Verbindung mit {{system}}",
+        "systems": "Systemen",
+        "configurationSchema": "Konfigurationsschema",
+        "configurationSchemaDesc": "YAML/JSON-Konfigurationsparameter",
+        "runbook": "Runbook",
+        "runbookDesc": "Betriebsabläufe und Fehlerbehebung",
+        "dataDictionary": "Datenwörterbuch",
+        "dataDictionaryDesc": "Definitionen von Ein-/Ausgabefeldern",
+        "releaseNotes": "Release Notes",
+        "releaseNotesDesc": "Changelog und Migrationshinweise"
+      },
+      "roi": {
+        "monthlySavings": "Monatliche Einsparungen",
+        "hoursSavedPerMonth": "Eingesparte Stunden/Monat",
+        "errorReduction": "Fehlerreduktion",
+        "paybackPeriod": "Amortisationszeit",
+        "adoptionRate": "Adoptionsrate",
+        "satisfaction": "Zufriedenheit",
+        "impactSummary": "ROI-Auswirkungsübersicht",
+        "noSummaryAvailable": "Keine Zusammenfassung verfügbar."
+      },
+      "versionStatus": {
+        "current": "Aktuell",
+        "stable": "Stabil",
+        "deprecated": "Veraltet"
+      },
+      "complianceStatus": {
+        "passed": "Bestanden",
+        "warning": "Warnung",
+        "failed": "Fehlgeschlagen"
+      }
+    },
+    "chat": {
+      "suggestedQuestions": "Vorgeschlagene Fragen",
+      "typeAnswerOrClickOption": "Antwort eingeben oder Option anklicken...",
+      "askAnything": "Frag {{name}} alles..."
+    },
+    "mcp": {
+      "title": "Catalog MCP-Server",
+      "subtitle": "Verbinde deine IDE oder KI-Assistenten mit dem PPL-Agentenkatalog",
+      "whatIsTitle": "Was ist Catalog MCP?",
+      "serverEndpoint": "Server-Endpunkt",
+      "clientConfigurations": "Client-Konfigurationen",
+      "availableTools": "Verfügbare Tools",
+      "securityAccess": "Sicherheit & Zugriff"
+    }
+  },
+  "settings": {
+    "tabs": {
+      "catalog": "Katalog",
+      "department": "Abteilung",
+      "iamRbac": "IAM & RBAC",
+      "validation": "Validierung",
+      "branding": "Branding",
+      "integration": "Integration",
+      "navigation": "Navigation",
+      "notifications": "Benachrichtigungen",
+      "runtime": "Runtime"
+    },
+    "orgSettings": {
+      "orgAdmin": "Org-Admin",
+      "save": "Organisationseinstellungen speichern"
+    },
+    "departments": {
+      "title": "Abteilungskonfiguration",
+      "subtitle": "Definieren Sie Abteilungen und steuern Sie, welche Katalogabschnitte jede Abteilung sehen kann",
+      "defaultDept": "Standardabteilung",
+      "selectDept": "Abteilung auswählen",
+      "activeDepts": "Aktive Abteilungen",
+      "deleteDept": "Abteilung löschen",
+      "enterDeptName": "Abteilungsnamen eingeben...",
+      "addDept": "Abteilung hinzufügen",
+      "catalogAccessTitle": "Katalogzugriff nach Abteilung",
+      "catalogAccessSubtitle": "Steuern Sie, welche Katalogabschnitte für jede Abteilung im Marketplace sichtbar sind",
+      "catalogAccessCount": "Zugriff auf {{enabled}} von {{total}} Katalogabschnitten",
+      "workflowTitle": "Workflow-Einstellungen",
+      "workflowSubtitle": "Genehmigungs- und Validierungs-Workflows für Abteilungen konfigurieren",
+      "requireApproval": {
+        "label": "Genehmigung für neue Assets erforderlich",
+        "help": "Alle neuen Einreichungen erfordern eine manuelle Genehmigung"
+      },
+      "autoValidation": {
+        "label": "Automatische Validierung",
+        "help": "Automatische Validierung bei Einreichung ausführen"
+      },
+      "enforceCompliance": {
+        "label": "Compliance erzwingen",
+        "help": "Assets blockieren, die Compliance-Prüfungen nicht bestehen"
+      }
+    },
+    "iam": {
+      "title": "Organisation IAM & RBAC",
+      "subtitle": "Organisationsweiten Zugriff und Rollenzuordnungen konfigurieren",
+      "identityProvider": "Identity Provider",
+      "selectProvider": "Provider auswählen",
+      "roleMappings": "Rollenzuordnungen der Organisation",
+      "addRole": "Rolle hinzufügen",
+      "roleDesc": {
+        "admin": "Voller Org-Zugriff",
+        "reviewer": "Assets prüfen und genehmigen",
+        "engineering": "Assets beitragen und nutzen",
+        "business": "Nur Assets nutzen"
+      }
+    },
+    "notifications": {
+      "title": "Benachrichtigungseinstellungen",
+      "subtitle": "Konfigurieren Sie, wie Ihre Organisation Benachrichtigungen erhält",
+      "email": {
+        "label": "E-Mail-Benachrichtigungen",
+        "help": "Updates per E-Mail erhalten"
+      },
+      "teams": {
+        "help": "In Teams-Kanäle posten"
+      },
+      "slack": {
+        "help": "In Slack-Kanäle posten",
+        "webhookLabel": "Slack Webhook-URL",
+        "webhookPlaceholder": "https://hooks.slack.com/..."
+      }
+    },
+    "navigation": {
+      "title": "Konfiguration des Navigationsbereichs",
+      "subtitle": "Steuern Sie, welche Bereiche und Links in der Sidebar des {{tenant}}-Marketplaces angezeigt werden",
+      "items": {
+        "marketplace": {
+          "label": "Marketplace",
+          "help": "Haupt-Landingpage des Marketplaces"
+        },
+        "my-agents": {
+          "label": "Meine Agenten",
+          "help": "Dashboard der bereitgestellten Agenten des Nutzers"
+        },
+        "functions": {
+          "label": "Abschnitt Funktionen",
+          "help": "Sidebar-Abschnitt für Abteilungsfilter"
+        },
+        "systems": {
+          "label": "Abschnitt Systeme",
+          "help": "Filterabschnitt für Unternehmenssysteme"
+        },
+        "service-areas": {
+          "label": "Abschnitt Servicebereiche",
+          "help": "Filterabschnitt für Servicebereiche"
+        }
+      },
+      "alwaysVisible": "Immer sichtbar",
+      "behavior": {
+        "title": "Sidebar-Verhalten",
+        "defaultCollapsed": {
+          "title": "Standardmäßig eingeklappt",
+          "help": "Mit minimierter Sidebar starten"
+        },
+        "showDeptCounts": {
+          "title": "Abteilungszählungen anzeigen",
+          "help": "Agentenanzahl pro Abteilung anzeigen"
+        },
+        "collapsibleSections": {
+          "title": "Einklappbare Abschnitte",
+          "help": "Abschnitte ein-/ausklappbar machen"
+        },
+        "showBrand": {
+          "title": "Brand-Label anzeigen",
+          "help": "Organisationsnamen in der Sidebar anzeigen"
+        }
+      }
+    },
+    "runtime": {
+      "title": "Runtime-Registrierung",
+      "subtitle": "KI-Agent-Runtimes über Cloud-Anbieter registrieren und verwalten",
+      "registerRuntime": "Runtime registrieren",
+      "newRegistration": "Neue Runtime-Registrierung",
+      "runtimeName": "Runtime-Name",
+      "runtimeNamePlaceholder": "z. B. Grid LangGraph Prod",
+      "endpointOptional": "Endpoint-URL (optional)",
+      "endpointPlaceholder": "https://...",
+      "framework": "Runtime-Framework",
+      "cloudProvider": "Cloud-Anbieter",
+      "selectRegion": "Region auswählen",
+      "registeredRuntimes": "Registrierte Runtimes ({{value}})",
+      "runtimeColumn": "Runtime",
+      "cloudColumn": "Cloud",
+      "registeredColumn": "Registriert",
+      "status": {
+        "active": "Aktiv",
+        "provisioning": "Provisionierung",
+        "error": "Fehler"
+      }
+    },
+    "validation": {
+      "title": "Validierungskonfiguration",
+      "subtitle": "Validierungsprüfungen pro Abteilung konfigurieren. Jede Abteilung kann eigene Validierungsregeln haben.",
+      "selectDept": "Abteilung auswählen",
+      "loadingDepts": "Abteilungen werden geladen...",
+      "failedToLoadDepts": "Abteilungen konnten nicht geladen werden",
+      "showingRulesFor": "Validierungsregeln angezeigt für:"
+    },
+    "integrations": {
+      "tabs": {
+        "llm": "LLM",
+        "scm": "SCM",
+        "vectorStore": "Vektor-Store",
+        "dbStore": "DB-Store"
+      },
+      "llm": {
+        "subtitle": "LLM-Anbieter und Modelle konfigurieren"
+      },
+      "scm": {
+        "subtitle": "Source-Control-Management-Systeme konfigurieren"
+      },
+      "vectorStore": {
+        "subtitle": "Vektor-Store-Verbindung konfigurieren und validieren"
+      },
+      "dbStore": {
+        "subtitle": "Datenbanksysteme konfigurieren"
+      }
+    },
+    "catalog": {
+      "visibilityTitle": "Sichtbarkeitsrichtlinien für den Katalog",
+      "visibilitySubtitle": "Steuern Sie, welche Navigationsabschnitte und Elemente in der Marketplace-Sidebar sichtbar sind",
+      "newSectionTitle": "Neuer Katalogabschnitt",
+      "sectionName": "Abschnittsname",
+      "sectionNamePlaceholder": "z. B. Cloud-Anbieter",
+      "sectionDescPlaceholder": "z. B. Kategorien für Cloud-Anbieter",
+      "createSection": "Abschnitt erstellen",
+      "addNewSection": "Neuen Abschnitt hinzufügen",
+      "displayCardPolicyTitle": "Kartenanzeige-Richtlinie",
+      "displayCardPolicySubtitle": "Steuern Sie, welche Informationen auf jeder Agentenkarte in der Marketplace-UI angezeigt werden",
+      "previewNoteLabel": "Hinweis zur Vorschau:",
+      "previewNoteText": "Aktivierte Felder erscheinen auf Agentenkarten in allen Marketplace-Ansichten.",
+      "policyAgentTitle": "Katalogrichtlinien-Agent",
+      "policyAgentActiveCount": "{{active}}/{{total}} aktiv",
+      "addRequirement": "Anforderung hinzufügen"
+    },
+    "branding": {
+      "unsaved": {
+        "title": "Nicht veröffentlichte Änderungen",
+        "desc": "Sie haben nicht veröffentlichte Änderungen. Als Entwurf speichern oder veröffentlichen, um sie anzuwenden."
+      },
+      "theme": {
+        "title": "Theme-Einstellungen",
+        "subtitle": "Visuelles Erscheinungsbild Ihres Marketplaces konfigurieren",
+        "colorMode": "Farbmodus",
+        "brandColors": "Markenfarben",
+        "primaryColor": "Primärfarbe",
+        "secondaryColor": "Sekundärfarbe",
+        "customHsl": "Benutzerdefiniertes HSL:",
+        "applyTheme": "Theme anwenden",
+        "scope": {
+          "global": "Global",
+          "globalHelp": "Für alle Nutzer und Abteilungen anwenden",
+          "department": "Pro Abteilung",
+          "departmentHelp": "Nur für eine bestimmte Abteilung anwenden"
+        },
+        "selectDepartment": "Abteilung auswählen",
+        "chooseDepartment": "Abteilung wählen"
+      },
+      "assets": {
+        "title": "Branding-Einstellungen",
+        "subtitle": "Logos hochladen und Branding-Assets konfigurieren",
+        "headerLogo": "Portal-Header-Logo",
+        "headerLogoHelp": "Empfohlene Größe: 200×50 px. Unterstützt PNG, JPG, SVG.",
+        "noLogo": "Kein Logo hochgeladen",
+        "favicon": "Favicon",
+        "faviconHelp": "Empfohlene Größe: 32×32 px oder 64×64 px. Unterstützt ICO, PNG, SVG.",
+        "noFavicon": "Kein Favicon",
+        "footerLogo": "Footer-Logo",
+        "footerLogoHelp": "Empfohlene Größe: 150×40 px. Unterstützt PNG, JPG, SVG."
+      },
+      "actions": {
+        "resetToDefault": "Auf Standard zurücksetzen",
+        "discardChanges": "Änderungen verwerfen",
+        "saveDraft": "Entwurf speichern"
+      },
+      "resetDialog": {
+        "title": "Theme & Branding zurücksetzen?",
+        "desc": "Dadurch werden alle Theme- und Branding-Einstellungen auf die Standardwerte zurückgesetzt. Diese Aktion kann nicht rückgängig gemacht werden."
+      },
+      "toasts": {
+        "invalidFileType": {
+          "title": "Ungültiger Dateityp",
+          "desc": "Bitte laden Sie eine Bilddatei hoch (PNG, JPG, SVG)"
+        },
+        "fileTooLarge": {
+          "title": "Datei zu groß",
+          "desc": "Bitte laden Sie ein Bild kleiner als 2 MB hoch"
+        },
+        "imageUploaded": {
+          "title": "Bild hochgeladen",
+          "desc": "Vorschau Ihrer Änderungen unten. Zum Anwenden veröffentlichen."
+        },
+        "resetComplete": {
+          "title": "Zurücksetzen abgeschlossen",
+          "desc": "Alle Einstellungen wurden auf Standard zurückgesetzt."
+        },
+        "draftSaved": {
+          "title": "Entwurf gespeichert",
+          "desc": "Ihre Änderungen wurden als Entwurf gespeichert."
+        },
+        "published": {
+          "title": "Änderungen veröffentlicht",
+          "desc": "Theme- und Branding-Änderungen sind jetzt aktiv."
+        }
+      }
+    },
+    "validationConfig": {
+      "summary": {
+        "internalChecks": "Interne Prüfungen",
+        "consumerChecks": "Verbraucherprüfungen",
+        "blockers": "Blocker",
+        "blockersHelp": "Verhindert Bereitstellung"
+      },
+      "table": {
+        "checkName": "Prüfungsname",
+        "audience": "Zielgruppe",
+        "assetTypes": "Asset-Typen",
+        "severity": "Schweregrad"
+      },
+      "audience": {
+        "internal": "Intern",
+        "consumer": "Verbraucher"
+      },
+      "severity": {
+        "blocker": "Blocker",
+        "warning": "Warnung",
+        "advisory": "Hinweis"
+      },
+      "severityHelp": {
+        "blocker": "Prüfungen verhindern die Bereitstellung bei Fehler.",
+        "warning": "Prüfungen zeigen Warnungen, erlauben aber die Bereitstellung.",
+        "advisory": "Prüfungen sind nur Empfehlungen."
+      },
+      "save": "Validierungskonfiguration speichern",
+      "dialog": {
+        "editTitle": "Validierungsprüfung bearbeiten",
+        "addTitle": "Benutzerdefinierte Validierungsprüfung hinzufügen",
+        "subtitle": "Prüfungsdetails konfigurieren und festlegen, wann sie angewendet werden soll",
+        "fixSuggestion": "Behebungsvorschlag",
+        "fixSuggestionPlaceholder": "Wie Fehler behoben werden...",
+        "docsUrl": "Dokumentations-URL"
+      }
+    }
+  }
+}
+

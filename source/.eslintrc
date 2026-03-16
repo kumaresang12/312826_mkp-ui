@@ -1,0 +1,24 @@
+{
+  "root": true,
+  "extends": ["eslint:recommended", "plugin:react-hooks/recommended"],
+  "plugins": ["react-refresh"],
+  "parserOptions": {
+    "ecmaVersion": "latest",
+    "ecmaFeatures": {
+      "jsx": true
+    },
+    "sourceType": "module"
+  },
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2021": true
+  },
+  "rules": {
+    "no-unused-vars": ["warn", { "varsIgnorePattern": "^[A-Z_]" }],
+    "no-undef": "warn",
+    "no-extra-semi": "warn",
+    "no-prototype-builtins": "warn",
+    "react-refresh/only-export-components": ["warn", { "allowConstantExport": true }]
+  }
+}

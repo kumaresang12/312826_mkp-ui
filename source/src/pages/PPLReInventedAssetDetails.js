@@ -1,0 +1,28 @@
+import React from "react";
+import { Navigate, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { useSelector } from "react-redux";
+
+import AgentDetailPanel from "@/components/ppl/AgentDetailPanel";
+
+export default function PPLReInventedAssetDetails() {
+  const { assetsId } = useParams();
+  const { t, light, setRunningAgent } = useOutletContext();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const pplAgentsData = useSelector((state) => state?.commonReducer?.allAssetsDetails) ?? [];
+  const agent = pplAgentsData.find((a) => a.asset_id === assetsId);
+  if (!agent) return <Navigate to="../marketplace" replace />;
+
+  const hasFrom = Boolean(location.state?.from);
+
+  return (
+    <AgentDetailPanel
+      agent={agent}
+      light={light}
+      t={t}
+      onBack={() => (hasFrom ? navigate(-1) : navigate("../marketplace", { replace: true }))}
+      onRun={(a) => setRunningAgent(a)}
+    />
+  );
+}
+

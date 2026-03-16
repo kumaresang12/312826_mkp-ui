@@ -1,0 +1,46 @@
+import webpack from "webpack";
+import paths from "./paths";
+
+const { CleanWebpackPlugin } = require("clean-webpack-plugin");
+
+module.exports = {
+  mode: "production",
+  output: {
+    publicPath: `###APP_URL###/neump/`,
+    filename: `${paths.jsFolder}/[name].[contenthash].js`,
+    path: paths.outputPath,
+    chunkFilename: "[name].[contenthash].js",
+    uniqueName: "neump",
+  },
+  performance: {
+    hints: "warning",
+    maxAssetSize: 20000000,
+    maxEntrypointSize: 8500000,
+    assetFilter: (assetFilename) => {
+      return assetFilename.endsWith(".css") || assetFilename.endsWith(".js") || assetFilename.endsWith(".jsx");
+    },
+  },
+  optimization: {
+    splitChunks: {
+      chunks: "all",
+    },
+  },
+  plugins: [
+    new webpack.EnvironmentPlugin({
+      DEBUG: false,
+      APP_URL: "###APP_URL###",
+      API_URL: "###API_URL###",
+      MYWD_KEY: "###MYWD_KEY###",
+      MYWD_IV: "###MYWD_IV###",
+      WEBSOCKET_URL: "###WEBSOCKET_URL###",
+      CDN_URL: "###CDN_URL###",
+      IMGDIRPATH: "###IMGDIRPATH###",
+      VIDEODIRPATH: "###VIDEODIRPATH###",
+      GRAPHQL_API_URL: "###GRAPHQL_API_URL###",
+      CHILD_SCOPE: "###CHILD_SCOPE###",
+    }),
+    new CleanWebpackPlugin({ cleanOnceBeforeBuildPatterns: [paths.outputPath] }),
+  ],
+  devtool: false,
+};
+

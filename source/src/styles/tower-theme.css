@@ -1,0 +1,62 @@
+/* PPL Electric Utilities — Control Tower Theme */
+/* Brand: Deep Blue #001489 hsl(231,100%,27%), Teal #008A82 hsl(177,100%,27%), Sky #009CDE hsl(198,100%,44%), Orange #F37021 hsl(25,90%,54%) */
+
+/* ── Dark ── */
+.tower-root {
+  --tw-bg: 200 30% 6%;
+  --tw-bg-sidebar: 200 28% 8%;
+  --tw-bg-surface: 200 25% 10%;
+  --tw-bg-elevated: 200 22% 13%;
+  --tw-border: 200 20% 17%;
+  --tw-border-subtle: 200 20% 13%;
+  --tw-text: 200 20% 92%;
+  --tw-text-secondary: 200 12% 60%;
+  --tw-text-muted: 200 10% 42%;
+  --tw-accent: 177 100% 27%;
+  --tw-accent-muted: 177 100% 27% / 0.14;
+  --tw-accent-text: 177 90% 38%;
+  --tw-brand: 231 100% 27%;
+  --tw-brand-glow: 231 100% 42%;
+  --tw-highlight: 25 90% 54%;
+  --tw-highlight-muted: 25 90% 54% / 0.14;
+  --tw-success: 152 69% 40%;
+  --tw-success-muted: 152 69% 40% / 0.12;
+  --tw-error: 0 72% 51%;
+  --tw-error-muted: 0 72% 51% / 0.12;
+  --tw-warning: 38 92% 50%;
+  --tw-warning-muted: 38 92% 50% / 0.12;
+  --tw-info: 198 100% 44%;
+  --tw-info-muted: 198 100% 44% / 0.12;
+  --tw-neutral: 200 12% 48%;
+  --tw-neutral-muted: 200 12% 48% / 0.12;
+}
+
+/* ── Light (default) ── */
+.tower-root.tower-light {
+  --tw-bg: 180 10% 97%;
+  --tw-bg-sidebar: 180 8% 99%;
+  --tw-bg-surface: 0 0% 100%;
+  --tw-bg-elevated: 180 8% 95%;
+  --tw-border: 200 14% 88%;
+  --tw-border-subtle: 200 14% 92%;
+  --tw-text: 210 30% 12%;
+  --tw-text-secondary: 200 12% 38%;
+  --tw-text-muted: 200 10% 52%;
+  --tw-accent: 177 100% 24%;
+  --tw-accent-muted: 177 100% 27% / 0.08;
+  --tw-accent-text: 177 100% 20%;
+  --tw-brand: 231 100% 27%;
+  --tw-brand-glow: 231 100% 38%;
+  --tw-highlight: 25 90% 48%;
+  --tw-highlight-muted: 25 90% 54% / 0.08;
+  --tw-success: 152 69% 30%;
+  --tw-success-muted: 152 69% 40% / 0.08;
+  --tw-error: 0 72% 46%;
+  --tw-error-muted: 0 72% 51% / 0.08;
+  --tw-warning: 38 80% 40%;
+  --tw-warning-muted: 38 92% 50% / 0.08;
+  --tw-info: 198 100% 36%;
+  --tw-info-muted: 198 100% 44% / 0.08;
+  --tw-neutral: 200 12% 52%;
+  --tw-neutral-muted: 200 12% 50% / 0.08;
+}

@@ -1,0 +1,397 @@
+/* =========================
+   SCM Configuration (Aligned like LLM)
+   ========================= */
+
+.settings-scm-configuration-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.settings-scm-configuration-card {
+  background: #1F2D3D;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.settings-scm-model-detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.settings-scm-configuration-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.settings-scm-configuration-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: 0.2px;
+}
+
+.settings-scm-configuration-subtitle {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(226, 232, 240, 0.75);
+}
+
+.settings-scm-configuration-newBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 10px;
+  background: #2C3A4F;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #E2E8F0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-scm-configuration-newBtn:hover {
+  background: #344055;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.settings-scm-configuration-plus {
+  font-size: 16px;
+  font-weight: 700;
+  opacity: 0.95;
+}
+
+/* ===== Header row ===== */
+.settings-scm-configuration-table-header {
+  display: grid;
+  grid-template-columns: 40px 1fr 1fr 1.6fr 104px; /* MUST match row */
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  background: #0B1E33;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px 10px 0 0;
+  color: rgba(226, 232, 240, 0.85);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Default header cells: left */
+.settings-scm-configuration-th {
+  min-width: 0;
+  text-align: left;
+  justify-self: start;
+}
+
+/* Radio + Actions header alignment */
+.settings-scm-configuration-th-radio {
+  text-align: center;
+  justify-self: center;
+}
+
+.settings-scm-configuration-th-actions {
+  text-align: center;
+  justify-self: center;
+}
+
+/* ===== List ===== */
+.settings-scm-configuration-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ===== Row ===== */
+.settings-scm-configuration-horizontal-box {
+  display: grid;
+  grid-template-columns: 40px 1fr 1fr 1.6fr 104px; /* MUST match header */
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px; /* consistent spacing like LLM */
+  background: #252F3B; /* row bg like LLM */
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-scm-configuration-horizontal-box:hover {
+  background: #2A3542;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.settings-scm-configuration-horizontal-box.is-selected {
+  background: #2C3A4F;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+/* Row cells: left + ellipsis */
+.settings-scm-configuration-box-cell {
+  min-width: 0;
+  font-size: 14px;
+  color: #E2E8F0;
+  text-align: left;
+  justify-self: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* URL column slightly smaller */
+.settings-scm-configuration-box-url {
+  font-size: 13px;
+  color: rgba(226, 232, 240, 0.9);
+}
+
+/* Radio cell centered */
+.settings-scm-configuration-box-radio-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settings-scm-configuration-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(226, 232, 240, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.settings-scm-configuration-horizontal-box.is-selected .settings-scm-configuration-radio {
+  border-color: #3182CE;
+  background: transparent;
+}
+
+.settings-scm-configuration-radio-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3182CE;
+}
+
+/* Actions column: align properly (NO margin hacks) */
+.settings-scm-configuration-box-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end; /* push to right edge */
+  gap: 8px;
+  justify-self: stretch; /* occupy full actions column width */
+  pointer-events: auto;
+}
+
+.settings-scm-configuration-editBtn,
+.settings-scm-configuration-copyBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #2C3A4F;
+  color: rgba(226, 232, 240, 0.9);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-scm-configuration-editBtn:hover,
+.settings-scm-configuration-copyBtn:hover {
+  color: #ffffff;
+  background: #344055;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.settings-scm-configuration-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.settings-scm-configuration-empty-row {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: rgba(226, 232, 240, 0.65);
+  background: #252F3B;
+  border: 1px dashed rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+}
+
+/* ===== Form styles ===== */
+.settings-scm-configuration-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-scm-configuration-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-scm-configuration-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(233, 238, 246, 0.70);
+}
+
+.settings-scm-configuration-input,
+.settings-scm-configuration-select {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(8, 10, 14, 0.55);
+  color: rgba(233, 238, 246, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 8px;
+  padding: 10px 12px;
+  outline: none;
+  font-size: 13px;
+}
+
+.settings-scm-configuration-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(8, 10, 14, 0.55);
+  color: rgba(233, 238, 246, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 8px;
+  padding: 10px 12px;
+  outline: none;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.settings-scm-configuration-formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.settings-scm-configuration-closeBtn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-scm-configuration-saveBtn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(120, 96, 255, 0.18);
+  border: 1px solid rgba(120, 96, 255, 0.45);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.settings-scm-configuration-error {
+  margin: 10px 0;
+  color: #f87171;
+  font-size: 12px;
+}
+
+/* =========================
+   Predefined checks panel (unchanged)
+   ========================= */
+
+.settings-scm-configuration-validationPanel {
+  margin-top: 16px;
+  background: #1f2732;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.settings-scm-configuration-statusRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.settings-scm-configuration-statusText {
+  font-size: 15px;
+  font-weight: 700;
+  color: rgba(233, 238, 246, 0.92);
+}
+
+.settings-scm-configuration-sequenceList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-scm-sequenceNode {
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.settings-scm-sequenceBadge {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(120, 96, 255, 0.25);
+  border: 1px solid rgba(120, 96, 255, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  color: rgba(233, 238, 246, 0.95);
+}
+
+.settings-scm-sequenceLabel {
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(233, 238, 246, 0.92);
+}
+
+.settings-scm-sequenceStatus {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(233, 238, 246, 0.80);
+}
+
+.settings-scm-sequenceNode-completed .settings-scm-sequenceStatus {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.30);
+  color: rgba(233, 238, 246, 0.92);
+}
+
+.settings-scm-sequenceNode-failed .settings-scm-sequenceStatus {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.30);
+  color: rgba(233, 238, 246, 0.92);
+}

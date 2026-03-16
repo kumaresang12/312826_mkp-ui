@@ -1,0 +1,33 @@
+{
+    "basic_info": {
+        "name": "",
+        "version": "",
+        "description": "",
+        "domain": [],
+        "department": "",
+        "capabilities": []
+    },
+    "roi_&_value": {
+        "business_outcome": {
+            "expected_business_outcome": "",
+            "problem_being_solved": ""
+        },
+        "value_metrics": {
+            "time_saved_per_execution": "",
+            "cost_per_execution": "",
+            "executions_per_month": "",
+            "manual_process_being_replaced": ""
+        },
+        "current_baseline": {
+            "monthly_manual_effort": "",
+            "monthly_manual_cost": ""
+        }
+    },
+    "audience": {
+        "target_audience": []
+    },
+    "compliance": {
+        "a2a_protocol_compliance": "",
+        "mcp_compliance": ""
+    }
+}

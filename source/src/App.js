@@ -1,0 +1,162 @@
+import React from "react";
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { useEffect } from "react";
+import { useDispatch, useSelector } from 'react-redux';
+import { HashRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { ApolloClient, ApolloLink, InMemoryCache } from "@apollo/client";
+import { HttpLink } from "@apollo/client";
+import { ApolloProvider } from "@apollo/client/react";
+import { onError } from "@apollo/client/link/error";
+import axios from "axios";
+import PPLMyAgents from "./pages/PPLMyAgents";
+import PPLExternalMarketplace from "./pages/PPLExternalMarketplace";
+import PPLReInventedOrgAdmin from "./pages/PPLReInventedOrgAdmin";
+import PPLReInventedEngineering from "./pages/PPLReInventedEngineering";
+import PPLReInvented, { PPLReInventedHubRoute, PPLReInventedTowerRoute } from "./pages/PPLReInvented";
+import PPLReInventedMarketplace from "./pages/PPLReInventedMarketplace";
+import PPLReInventedMyAgents from "./pages/PPLReInventedMyAgents";
+import PPLReInventedSettings from "./pages/PPLReInventedSettings";
+import PPLReInventedRegisterActivate from "./pages/PPLReInventedRegisterActivate";
+import PPLReInventedValidation from "./pages/PPLReInventedValidation";
+import PPLReInventedAssetDetails from "./pages/PPLReInventedAssetDetails";
+import PPLLogin from "./pages/PPLLogin";
+import NotFound from "./pages/NotFound";
+import "./index.css"
+import "./styles/hub-theme.css"
+import "./styles/tower-theme.css"
+import { encryptWithKeyIvAES } from "./helpers/util-common";
+import AuthProvider from "./auth/AuthProvider";
+import { setEnterpriseId } from "./store/actions/common.action";
+
+/**
+ * @param {{ children: import("react").ReactNode }} props
+ */
+function RequireAuth({ children }) {
+  const isAuth = sessionStorage.getItem("ppl-auth") === "true";
+  if (!isAuth) return <Navigate to="/ppl-reinv/login" replace />;
+  return <>{children}</>;
+}
+
+export default function App() {
+  const { email } = useSelector((state) => state.UserReducer);
+  const user = email?.split('@')[0]
+  const enterpriseId = encryptWithKeyIvAES(user);
+  const dispatch = useDispatch();
+  
+  useEffect(() => {
+    if (enterpriseId && dispatch) {
+      dispatch(setEnterpriseId(enterpriseId));
+    }
+  },[dispatch, enterpriseId]);
+
+  const httpLink = new HttpLink({
+      uri: `${process.env.API_URL}/graphql/`, credentials: 'same-origin'
+  });
+  
+  const errorLink = onError(({ networkError }) => {
+      if (networkError && networkError.statusCode === 401) {
+          document.getElementById("expire").style.display = "grid";
+      }
+  });
+  const apiBaseUrl = process.env.API_URL.replace(/\/+$/, "");
+
+  useEffect(() => {
+  const fetchCookies = async () => {
+      try {
+      await axios.get(`${apiBaseUrl}/getcookies`);
+      } catch (error) {
+      if (axios.isAxiosError(error)) {
+        console.error(
+          "API Error:",
+          error.response?.status,
+          error.response?.data
+        );
+      } else {
+        console.error("Unexpected Error:", error);
+      }
+      }
+  };
+  fetchCookies();
+  }, [apiBaseUrl]);
+  
+  const client = new ApolloClient({
+      link: ApolloLink.from([errorLink, httpLink]),
+      cache: new InMemoryCache(),
+  });
+
+  const baseObj = [];
+  let mcScope = [];
+
+
+  if (`${process.env.CHILD_SCOPE}` !== "N/A") {
+      mcScope = `${process.env.CHILD_SCOPE}`.split(',');
+      mcScope.forEach((childelement) => {
+          if (childelement !== "N/A") {
+              const scope = childelement;
+              const remoteURL = `###APP_URL###/${scope}/remoteEntry.js`;
+              baseObj.push({
+                  url: remoteURL,
+                  scope,
+                  module: './App',
+              });
+          }
+      }
+      );
+  }
+
+  return (
+    <AuthProvider>
+      <ApolloProvider client={client}>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <Router basename="/">
+            <Routes>
+              {/* <Route path="/" element={<Navigate to="/ppl-reinv/login" replace />} /> */}
+              <Route path="/" element={<Navigate to="/ppl-reinv" replace />} />
+              <Route path="/newdashboard" element={<Navigate to="/ppl-reinv" replace />} />
+              <Route path="/ppl/my-agents" element={<PPLMyAgents />} />
+              <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
+              <Route path="/ppl-reinv/login" element={<PPLLogin />} />
+              <Route path="/ppl-reinv" element={<PPLReInvented />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
+                <Route index element={<Navigate to="marketplace" replace />} />
+                <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+                <Route path="myagents" element={<PPLReInventedMyAgents />} />
+                <Route path="hub" element={<PPLReInventedHubRoute />} />
+                <Route path="tower" element={<PPLReInventedTowerRoute />} />
+                <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
+                <Route path="*" element={<Navigate to="marketplace" replace />} />
+              </Route>
+
+              <Route path="/ppl-reinv-orgadmin" element={<PPLReInventedOrgAdmin />}>
+                <Route index element={<Navigate to="marketplace" replace />} />
+                <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+                <Route path="myagents" element={<PPLReInventedMyAgents />} />
+                <Route path="hub" element={<PPLReInventedHubRoute />} />
+                <Route path="tower" element={<PPLReInventedTowerRoute />} />
+                <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
+                <Route path="settings" element={<PPLReInventedSettings />} />
+                <Route path="*" element={<Navigate to="marketplace" replace />} />
+              </Route>
+
+              <Route path="/ppl-reinv-engineering" element={<PPLReInventedEngineering />}>
+                <Route index element={<Navigate to="marketplace" replace />} />
+                <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+                <Route path="myagents" element={<PPLReInventedMyAgents />} />
+                <Route path="hub" element={<PPLReInventedHubRoute />} />
+                <Route path="tower" element={<PPLReInventedTowerRoute />} />
+                <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
+                <Route path="register/*" element={<PPLReInventedRegisterActivate baseRoute = "/ppl-reinv-engineering" user = {user} />} />
+                <Route path="validation" element={<PPLReInventedValidation />} />
+                <Route path="*" element={<Navigate to="marketplace" replace />} />
+              </Route>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Router>
+        </TooltipProvider>
+      </ApolloProvider>
+    </AuthProvider>
+  );
+}

@@ -1,0 +1,66 @@
+apiVersion: {{ include "deployment.apiVersion" . }}
+kind: Deployment
+metadata:
+  name: {{ include "common.fullname" . }}
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
+  {{- with .Values.deployment.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  replicas: {{ .Values.deployment.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "common.selectorLabels" . | nindent 6 }} 
+      {{- include "common.appLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "common.appLabels" . | nindent 8 }}
+        {{- include "common.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.image.registry }}{{ default .Values.image.repository .Values.global.image.repository }}{{ .Values.image.name }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}  
+          ports:
+          {{- with .Values.Ports }}
+              {{- toYaml . | nindent 10 }}
+          {{- end }}
+          env:
+            {{- /*
+             Mention the Mandatory Default ENV Values(Don't Remove the values added below)
+            */}}
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          envFrom:
+            {{- if .Values.configmapEnvFrom.enabled }}
+              {{- range $value := .Values.configmapEnvFromField }}
+          - configMapRef:
+              name: {{ $value.configMapName }}
+              {{- end }}
+            {{- end }}
+          volumeMounts:
+          {{- /* 
+             Mention the required default volume mounts here,please refer to the below snippet 
+          */}}
+          {{- /* 
+             Custom volume mounts can be mentioned here from values.yaml 
+          */}}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

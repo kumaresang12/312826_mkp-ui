@@ -1,0 +1,524 @@
+/* =========================
+   VECTOR STORE Configuration (Aligned like LLM)
+   ========================= */
+
+.settings-vectorstore-configuration-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.settings-vectorstore-configuration-card {
+  background: #1F2D3D;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.settings-vectorstore-configuration-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.settings-vectorstore-configuration-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: 0.2px;
+}
+
+.settings-vectorstore-configuration-subtitle {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(226, 232, 240, 0.75);
+}
+
+.settings-vectorstore-configuration-newBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 10px;
+  background: #2C3A4F;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #E2E8F0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-vectorstore-configuration-newBtn:hover {
+  background: #344055;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.settings-vectorstore-configuration-plus {
+  font-size: 16px;
+  font-weight: 700;
+  opacity: 0.95;
+}
+
+/* ===== Table header ===== */
+.settings-vectorstore-configuration-table-header {
+  display: grid;
+  grid-template-columns: 40px 1fr 1.8fr 1fr 104px; /* MUST match row */
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  background: #0B1E33;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px 10px 0 0;
+  color: rgba(226, 232, 240, 0.85);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Default header cells: left */
+.settings-vectorstore-configuration-th {
+  min-width: 0;
+  text-align: left;
+  justify-self: start;
+}
+
+/* Radio header centered */
+.settings-vectorstore-configuration-th-radio {
+  text-align: center;
+  justify-self: center;
+}
+
+/* Actions header centered (match action buttons column) */
+.settings-vectorstore-configuration-th-actions {
+  text-align: center;
+  justify-self: center;
+}
+
+/* ===== List rows ===== */
+.settings-vectorstore-configuration-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-vectorstore-configuration-horizontal-box {
+  display: grid;
+  grid-template-columns: 40px 1fr 1.8fr 1fr 104px; /* MUST match header */
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px; /* consistent spacing */
+  background: #252F3B; /* row bg like LLM */
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-vectorstore-configuration-horizontal-box:hover {
+  background: #2A3542;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.settings-vectorstore-configuration-horizontal-box.is-selected {
+  background: #2C3A4F;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+/* Row cells: left + ellipsis */
+.settings-vectorstore-configuration-box-cell {
+  min-width: 0;
+  font-size: 14px;
+  color: #E2E8F0;
+  text-align: left;
+  justify-self: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-vectorstore-configuration-box-url {
+  font-size: 13px;
+  color: rgba(226, 232, 240, 0.9);
+}
+
+/* Radio cell centered */
+.settings-vectorstore-configuration-box-radio-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Radio */
+.settings-vectorstore-configuration-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(226, 232, 240, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.settings-vectorstore-configuration-horizontal-box.is-selected .settings-vectorstore-configuration-radio {
+  border-color: #3182CE;
+  background: transparent;
+}
+
+.settings-vectorstore-configuration-radio-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3182CE;
+}
+
+/* Actions: proper alignment (NO margin hacks) */
+.settings-vectorstore-configuration-box-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end; /* right edge */
+  gap: 8px;
+  justify-self: stretch; /* take full column */
+  pointer-events: auto;
+}
+
+.settings-vectorstore-configuration-editBtn,
+.settings-vectorstore-configuration-deleteBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #2C3A4F;
+  color: rgba(226, 232, 240, 0.9);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-vectorstore-configuration-editBtn:hover,
+.settings-vectorstore-configuration-deleteBtn:hover {
+  color: #ffffff;
+  background: #344055;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.settings-vectorstore-configuration-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.settings-vectorstore-configuration-empty-row {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: rgba(226, 232, 240, 0.65);
+  background: #252F3B;
+  border: 1px dashed rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+}
+
+<<<<<<< HEAD
+/* -------------------------- */
+
+/* Light theme overrides */
+html[data-theme='light'] .settings-vectorstore-configuration-card {
+  background: var(--mp-surface-bg) !important;
+  border: 1px solid var(--mp-border) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-title {
+  color: var(--mp-text) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-subtitle {
+  color: var(--mp-text-muted) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-newBtn {
+  background: var(--mp-btn-secondary-bg) !important;
+  border-color: var(--mp-btn-secondary-border) !important;
+  color: var(--mp-btn-secondary-text) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-newBtn:hover {
+  background: var(--mp-btn-secondary-hover-bg) !important;
+  border-color: rgba(161, 0, 255, 0.22) !important;
+  color: var(--mp-text) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-table-header {
+  background: rgba(15, 23, 42, 0.03) !important;
+  border-color: var(--mp-border) !important;
+  color: var(--mp-text-muted) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-horizontal-box {
+  background: var(--mp-surface-bg) !important;
+  border-color: var(--mp-border) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-horizontal-box:hover {
+  background: rgba(15, 23, 42, 0.03) !important;
+  border-color: rgba(15, 23, 42, 0.22) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-horizontal-box.is-selected {
+  background: rgba(161, 0, 255, 0.06) !important;
+  border-color: rgba(161, 0, 255, 0.22) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-box-cell,
+html[data-theme='light'] .settings-vectorstore-configuration-box-url {
+  color: var(--mp-text) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-radio {
+  border-color: rgba(15, 23, 42, 0.28) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-horizontal-box.is-selected .settings-vectorstore-configuration-radio {
+  border-color: rgba(161, 0, 255, 0.55) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-radio-dot {
+  background: var(--mp-accent) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-editBtn,
+html[data-theme='light'] .settings-vectorstore-configuration-deleteBtn {
+  background: rgba(15, 23, 42, 0.04) !important;
+  border-color: var(--mp-border) !important;
+  color: var(--mp-text) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-editBtn:hover,
+html[data-theme='light'] .settings-vectorstore-configuration-deleteBtn:hover {
+  background: rgba(15, 23, 42, 0.07) !important;
+  border-color: rgba(15, 23, 42, 0.22) !important;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-icon {
+  filter: brightness(0) saturate(100%) !important;
+  opacity: 0.86;
+}
+
+html[data-theme='light'] .settings-vectorstore-configuration-empty-row {
+  color: var(--mp-text-muted) !important;
+  background: var(--mp-surface-bg) !important;
+  border-color: var(--mp-border) !important;
+}
+
+/* =========================
+=======
+/* --------------------------
+>>>>>>> a3dd939169753980d2b86e986ee1e694d7b4e038
+   ADD VECTOR STORE (separate page)
+   ========================= */
+
+/* Outer wrapper */
+.vs-add-page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.vs-add-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Top row */
+.vs-add-topRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.vs-add-titleCard {
+  font-size: 22px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.2px;
+}
+
+.vs-add-title {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  letter-spacing: 0.2px;
+}
+
+.vs-add-subtitle {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Section containers */
+.vs-add-section {
+  background: #1F2D3D;
+  border-radius: 14px;
+  padding: 10px 12px 12px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Section title */
+.vs-add-sectionTitle {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+  border-radius: 6px;
+}
+
+/* Fields */
+.vs-add-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.vs-add-label {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Input */
+.vs-add-input {
+  height: 34px;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 10, 14, 0.55);
+  color: rgba(233, 238, 246, 0.92);
+  padding: 0 10px;
+  outline: none;
+  font-size: 12px;
+}
+
+.vs-add-input::placeholder {
+  color: rgba(233, 238, 246, 0.45);
+}
+
+.vs-add-input:focus {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+/* Connection checks list */
+.vs-checksList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vs-checkRow {
+  display: grid;
+  grid-template-columns: 1fr 86px;
+  align-items: center;
+  gap: 10px;
+}
+
+.vs-checkLabel {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Status pill */
+.vs-checkPill {
+  justify-self: end;
+  min-width: 72px;
+  text-align: center;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 900;
+  color: rgba(233, 238, 246, 0.92);
+}
+
+.vs-checkPill.passed {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+/* Footer buttons */
+.vs-add-actions {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 8px;
+}
+
+.vs-add-actionBtn {
+  min-width: 118px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  transition: background 0.15s ease, transform 0.05s ease;
+}
+
+.vs-add-actionBtn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.vs-add-actionBtn:active {
+  transform: translateY(1px);
+}
+
+
+
+/* Form Actions and Save Button (match LLM/SCM styling) */
+.settings-vectorstore-configuration-formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.settings-vectorstore-configuration-saveBtn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(120, 96, 255, 0.18);
+  border: 1px solid rgba(120, 96, 255, 0.45);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.settings-vectorstore-configuration-saveBtn:hover {
+  background: rgba(120, 96, 255, 0.24);
+}
+
+.settings-vectorstore-configuration-saveBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

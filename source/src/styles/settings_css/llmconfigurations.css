@@ -1,0 +1,620 @@
+/* ============================
+   LLM Configuration (FULL CSS)
+   ============================ */
+
+.settings-llm-configuration-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Card — match Settings content panels */
+.settings-llm-configuration-card {
+  background: #1F2D3D;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+/* Model Detail page: two stacked cards */
+.settings-llm-model-detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Card title icon (Provider & Endpoint, Model Detail) */
+.settings-llm-configuration-head-icon {
+  flex-shrink: 0;
+  margin-right: 12px;
+  display: flex;
+  align-items: flex-start;
+}
+
+.settings-llm-configuration-card-icon {
+  width: 24px;
+  height: 24px;
+  color: rgba(226, 232, 240, 0.85);
+}
+
+/* Header row */
+.settings-llm-configuration-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.settings-llm-configuration-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: 0.2px;
+}
+
+.settings-llm-configuration-subtitle {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(226, 232, 240, 0.75);
+}
+
+/* "New Configure +" button */
+.settings-llm-configuration-newBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 10px;
+  background: #2C3A4F;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #E2E8F0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-llm-configuration-newBtn:hover {
+  background: #344055;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.settings-llm-configuration-plus {
+  font-size: 16px;
+  font-weight: 700;
+  opacity: 0.95;
+}
+
+/* =========================
+   TABLE HEADER (SCM aligned)
+   ========================= */
+
+.settings-llm-configuration-table-header {
+  display: grid;
+  grid-template-columns: 40px 1fr 1fr 1.6fr 104px; /* MUST match row */
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  background: #0B1E33;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px 10px 0 0;
+  color: rgba(226, 232, 240, 0.85);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Default header cells: left */
+.settings-llm-configuration-th {
+  min-width: 0;
+  text-align: left;
+  justify-self: start;
+}
+
+/* Radio header: center */
+.settings-llm-configuration-th-radio {
+  text-align: center;
+  justify-self: center;
+}
+
+/* Actions header: center (like SCM) */
+.settings-llm-configuration-th-actions {
+  text-align: center;
+  justify-self: center;
+}
+
+/* =========================
+   LIST ROWS (SCM aligned)
+   ========================= */
+
+.settings-llm-configuration-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Row */
+.settings-llm-configuration-horizontal-box {
+  display: grid;
+  grid-template-columns: 40px 1fr 1fr 1.6fr 104px; /* MUST match header */
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;            /*  match SCM spacing */
+  background: #252F3B;           /*  match SCM/LLM row bg */
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-llm-configuration-horizontal-box:hover {
+  background: #2A3542;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.settings-llm-configuration-horizontal-box.is-selected {
+  background: #2C3A4F;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+/* Content cells: left */
+.settings-llm-configuration-box-cell {
+  min-width: 0;
+  font-size: 14px;
+  color: #E2E8F0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  justify-self: start;
+}
+
+.settings-llm-configuration-box-cell.settings-llm-configuration-box-endpoint {
+  font-size: 13px;
+  color: rgba(226, 232, 240, 0.9);
+}
+
+/* Radio cell */
+.settings-llm-configuration-box-radio-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Radio */
+.settings-llm-configuration-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(226, 232, 240, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.settings-llm-configuration-horizontal-box.is-selected .settings-llm-configuration-radio {
+  border-color: #3182CE;
+  background: transparent;
+}
+
+.settings-llm-configuration-radio-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3182CE;
+}
+
+/* Actions cell */
+.settings-llm-configuration-box-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center; /*  align buttons to right inside column */
+  justify-self: center;         /*  align actions column to the end */
+  pointer-events: auto;
+}
+
+/* Action buttons */
+.settings-llm-configuration-editBtn,
+.settings-llm-configuration-copyBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #2C3A4F;
+  color: rgba(226, 232, 240, 0.9);
+  border-radius: 10px; /*  match SCM */
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-llm-configuration-editBtn:hover,
+.settings-llm-configuration-copyBtn:hover {
+  color: #ffffff;
+  background: #344055;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.settings-llm-configuration-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Empty row */
+.settings-llm-configuration-empty-row {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: rgba(226, 232, 240, 0.65);
+  background: #252F3B;
+  border: 1px dashed rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+}
+
+/* Status row */
+.settings-llm-configuration-statusRow {
+  min-height: 18px;
+  margin-bottom: 10px;
+}
+
+.settings-llm-configuration-statusText {
+  font-size: 12px;
+  color: rgba(233, 238, 246, 0.72);
+}
+
+.settings-llm-configuration-linkBtn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(233, 238, 246, 0.9);
+  text-decoration: underline;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0;
+}
+
+/* Toast */
+.settings-llm-configuration-toast {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  font-size: 12px;
+  color: rgba(233, 238, 246, 0.82);
+}
+
+.settings-llm-configuration-toastCode {
+  margin: 8px 0 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: auto;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+/* Error */
+.settings-llm-configuration-error {
+  margin: 10px 0;
+  color: #f87171;
+  font-size: 12px;
+}
+
+/* =========================
+   FORM (unchanged)
+   ========================= */
+
+.settings-llm-configuration-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-llm-configuration-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-llm-configuration-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(233, 238, 246, 0.70);
+}
+
+.settings-llm-configuration-input,
+.settings-llm-configuration-select {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(8, 10, 14, 0.55);
+  color: rgba(233, 238, 246, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 8px;
+  padding: 10px 12px;
+  outline: none;
+  font-size: 13px;
+}
+
+.settings-llm-configuration-input::placeholder {
+  color: rgba(233, 238, 246, 0.40);
+}
+
+.settings-llm-configuration-input:focus,
+.settings-llm-configuration-select:focus {
+  border-color: rgba(59, 130, 246, 0.55);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18);
+}
+
+.settings-llm-configuration-selectWrap {
+  position: relative;
+}
+
+.settings-llm-configuration-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.settings-llm-configuration-secondaryBtn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-llm-configuration-secondaryBtn:hover {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.settings-llm-configuration-primaryBtn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(120, 96, 255, 0.18);
+  border: 1px solid rgba(120, 96, 255, 0.45);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.settings-llm-configuration-primaryBtn:hover {
+  background: rgba(120, 96, 255, 0.24);
+}
+
+.settings-llm-configuration-primaryBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.settings-llm-configuration-empty {
+  margin-top: 8px;
+  font-size: 12px;
+  color: rgba(233, 238, 246, 0.65);
+}
+
+.settings-llm-configuration-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(8, 10, 14, 0.55);
+  color: rgba(233, 238, 246, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 8px;
+  padding: 10px 12px;
+  outline: none;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.settings-llm-configuration-textarea:focus {
+  border-color: rgba(59, 130, 246, 0.55);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18);
+}
+
+.settings-llm-configuration-formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.settings-llm-configuration-closeBtn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-llm-configuration-closeBtn:hover {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.settings-llm-configuration-saveBtn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(120, 96, 255, 0.18);
+  border: 1px solid rgba(120, 96, 255, 0.45);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.settings-llm-configuration-saveBtn:hover {
+  background: rgba(120, 96, 255, 0.24);
+}
+
+.settings-llm-configuration-saveBtn:disabled,
+.settings-llm-configuration-closeBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.settings-llm-configuration-error-message {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.30);
+  border-radius: 8px;
+  color: #FCA5A5;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* =========================
+   "New LLM Configuration" page
+   ========================= */
+
+.settings-new-llm-configuration-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-new-llm-configuration-back-button {
+  width: fit-content;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(233, 238, 246, 0.9);
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.settings-new-llm-configuration-back-button:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.settings-new-llm-configuration-header {
+  padding-top: 4px;
+}
+
+.settings-new-llm-configuration-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 750;
+  color: rgba(233, 238, 246, 0.95);
+}
+
+.settings-new-llm-configuration-subtitle {
+  margin-top: 8px;
+  margin-bottom: 0;
+  font-size: 13px;
+  color: rgba(233, 238, 246, 0.68);
+}
+
+.settings-new-llm-configuration-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.settings-new-llm-configuration-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.settings-new-llm-configuration-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-new-llm-configuration-label {
+  font-size: 13px;
+  font-weight: 650;
+  color: rgba(233, 238, 246, 0.78);
+}
+
+.settings-new-llm-configuration-control {
+  width: min(560px, 100%);
+  background: rgba(8, 10, 14, 0.9);
+  color: rgba(233, 238, 246, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 10px 12px;
+  outline: none;
+}
+
+.settings-new-llm-configuration-control:focus {
+  border-color: rgba(120, 96, 255, 0.6);
+  box-shadow: 0 0 0 3px rgba(120, 96, 255, 0.18);
+}
+
+.settings-new-llm-configuration-control:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.settings-new-llm-configuration-error {
+  margin-top: 2px;
+  color: #f87171;
+  font-size: 13px;
+}
+
+.settings-new-llm-configuration-form-error {
+  color: #f87171;
+  font-size: 13px;
+}
+
+.settings-new-llm-configuration-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.settings-new-llm-configuration-secondary-button {
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(233, 238, 246, 0.9);
+  padding: 10px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.settings-new-llm-configuration-secondary-button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.settings-new-llm-configuration-save-button {
+  border: 1px solid rgba(120, 96, 255, 0.35);
+  background: rgba(120, 96, 255, 0.18);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.settings-new-llm-configuration-save-button:hover {
+  background: rgba(120, 96, 255, 0.25);
+  border-color: rgba(120, 96, 255, 0.5);
+}
+
+.settings-new-llm-configuration-save-button:disabled,
+.settings-new-llm-configuration-secondary-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}

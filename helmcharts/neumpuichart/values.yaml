@@ -1,0 +1,184 @@
+# Default values for <Enter the Tool Name here>.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+#below are global variables declared in the same way for most of the tools
+
+global:
+  image:
+    repository: ""
+  dns:
+    enabled: false
+  tls:
+    secret: ""
+  ingress:
+    host: ""
+  storageClass: ""
+  config:
+    enable: true
+    MYWD_IV: ""
+    MYWD_KEY: ""
+
+deployment:
+  # Annotations to add to deployment
+  annotations: {}
+  replicaCount: 1
+#aiindevops.azurecr.io/aiindevops/development/neumpui:v1.0.0
+image:
+  registry: aiindevops.azurecr.io/aiindevops/
+  repository: development/
+  name: neumpui
+  tag: v1.0.0
+  pullPolicy: IfNotPresent
+# Overrides the image tag whose default is the chart appVersion.
+
+ui_base_path: "/neump(/|$)(.*)"
+approotingress_base_path: "/"
+
+imagePullSecrets:
+- name: regcred
+nameOverride: ""
+fullnameOverride: ""
+
+##########Container ENV Values derived from Configmaps and secrets#############
+
+configmapEnvFrom:
+  enabled: true
+configmapEnvFromField:
+  - configMapName: neumpui-env
+
+#############Generic Container Values############
+
+Ports:
+  - name: http
+    containerPort: 5001
+    protocol: TCP
+  - name: https
+    containerPort: 443
+    protocol: TCP
+
+#############Generic Pod Values###################
+
+resources:
+  # We usually recommend not to specify default resources and to leave this as a conscious
+  # choice for the user. This also increases chances charts run on environments with little
+  # resources, such as Minikube. If you do want to specify resources, uncomment the following
+  # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
+  requests:
+    cpu: 50m
+    memory: 100Mi
+  limits:
+    cpu: 300m
+    memory: 300Mi
+
+Probes:
+  enable: false
+
+podAnnotations: {}
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+###########Configmap File Values###############
+
+configmap:
+  create: true
+  # The name of the configmap to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: neumpui-env
+  setImmutable: false
+  # Annotations to add to the configmap
+  annotations: {} 
+  configmapFromValues:
+    enabled: true
+  configmapContents:
+    APP_URL: "https://{{- .Values.global.ingress.host }}"
+    MYWD_IV: "{{- .Values.global.config.MYWD_IV }}"
+    MYWD_KEY: "{{- .Values.global.config.MYWD_KEY }}"
+    API_URL: "https://{{- .Values.global.ingress.host }}/neumpapi"
+    WEBSOCKET_URL: "wss://{{- .Values.global.ingress.host }}"
+
+############HPA (HorizontalPodAutoscaler) Section##############
+hpa:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  # average total CPU usage per pod (1-100)
+  targetCPUUtilizationPercentage: 80
+  # average memory usage per pod (100Mi-1Gi)
+  # targetMemoryUtilizationPercentage: 80
+
+#####THE BELOW BLOCKS ARE FOR SERVICE.YAML FILES#####
+#Add the extra service ports from here or uncomment##
+
+service:
+  type: ClusterIP
+
+servicePorts:
+  - port: 5001
+    targetPort: 5001
+    protocol: TCP
+    name: neumpui
+
+###########Ingress Values##############
+
+ingress:
+  enabled: true
+  servicePort: 5001
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    #kubernetes.io/tls-acme: "true"
+    # nginx.ingress.kubernetes.io/auth-signin: https://$host/oauth2/start?rd=$escaped_request_uri
+    # nginx.ingress.kubernetes.io/auth-url: https://$host/oauth2/auth
+    nginx.ingress.kubernetes.io/proxy-body-size: 100m
+    nginx.ingress.kubernetes.io/limit-connections: "100"
+    nginx.ingress.kubernetes.io/limit-rpm: "1000"
+    nginx.ingress.kubernetes.io/limit-rps: "50"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "X-Xss-Protection: 1; mode=block";
+      more_set_headers "Permissions-Policy: picture-in-picture=self, geolocation=self, camera=(), accelerometer=(), ambient-light-sensor=(), autoplay=self, battery=(), display-capture=(), hid=()";
+      more_set_headers "Strict-Transport-Security: max-age=31536000; includeSubDomains; preload" always;
+      more_set_headers "Content-Security-Policy: frame-src 'self'; frame-ancestors 'self'; object-src 'none'";
+      more_set_headers "X-Content-Type-Options: nosniff";
+      more_set_headers "X-Frame-Options: DENY";
+      more_set_headers "Cache-Control: no-store";
+      more_set_headers "Referrer-Policy: no-referrer";
+  path: "/neump(/|$)(.*)"
+  hosts:
+    - host: "{{- .Values.global.ingress.host }}"
+      paths:
+        - "{{- default `/neump(/|$)(.*)` .Values.ui_base_path }}" #/neump(/|$)(.*)
+  tls:
+    - secretName: "{{- .Values.global.tls.secret }}"
+      hosts:
+        - "{{- .Values.global.ingress.host }}"
+
+approotingress:
+  enabled: false
+  servicePort: 5001
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/app-root: /neump/
+    nginx.ingress.kubernetes.io/proxy-body-size: 100m
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "X-Xss-Protection: 1; mode=block";
+      more_set_headers "Strict-Transport-Security: max-age=31536000; includeSubDomains; preload" always;
+      more_set_headers "Content-Security-Policy: frame-src 'self'; frame-ancestors 'self'; object-src 'none'";
+  path: "{{- default `/` .Values.approotingress_base_path }}"
+  hosts: []
+          #- host: "{{- .Values.global.ingress.host }}"
+          #    - paths:
+          #        - "{{- default `/` .Values.approotingress_base_path }}" #/
+
+  tls: []
+          #    - secretName: "{{- .Values.global.tls.secret }}"
+          #      hosts:
+          #        - "{{- .Values.global.ingress.host }}"

@@ -1,0 +1,1305 @@
+{
+  "common": {
+    "language": "Language",
+    "changeLanguage": "Change language",
+    "details": "Details",
+    "runAgent": "Run Agent",
+    "addToFavorites": "Add to favorites",
+    "removeFromFavorites": "Remove from favorites",
+    "search": "Search",
+    "searching": "Searching...",
+    "downloadJson": "Download JSON",
+    "noDataFound": "No data found",
+    "agent": "Agent",
+    "agents": "Agents",
+    "department": "Department",
+    "status": "Status",
+    "lastRun": "Last Run",
+    "risk": "Risk",
+    "favorites": "Favorites",
+    "recentlyUsed": "Recently Used",
+    "totalRuns": "Total Runs",
+    "avgRating": "Avg Rating",
+    "activeRuns": "Active Runs",
+    "recommendedForYou": "Recommended for You",
+    "unknownAgent": "Unknown Agent",
+    "noDescriptionProvided": "No description provided.",
+    "target": "Target",
+    "live": "Live",
+    "cpuPct": "CPU %",
+    "memory": "Memory",
+    "volume": "Volume",
+    "cacheHit": "Cache Hit",
+    "agentProxy": "Agent Proxy",
+    "latency": "Latency",
+    "backToOverview": "Back to overview",
+    "prev": "Prev",
+    "next": "Next",
+    "updated": "Updated",
+    "runId": "Run ID",
+    "workflow": "Workflow",
+    "tenant": "Tenant",
+    "region": "Region",
+    "started": "Started",
+    "duration": "Duration",
+    "created": "Created",
+    "completed": "Completed",
+    "step": "Step",
+    "type": "Type",
+    "flags": "Flags",
+    "event": "Event",
+    "events": "Events",
+    "timestamp": "Timestamp",
+    "traceId": "Trace ID",
+    "connector": "Connector",
+    "version": "Version",
+    "invocations": "Invocations",
+    "failures": "Failures",
+    "failureRate": "Failure Rate",
+    "rate": "Rate",
+    "ratePct": "Rate %",
+    "http429s": "429s",
+    "throttles429": "429 Throttles",
+    "lastError": "Last Error",
+    "none": "None",
+    "operation": "Operation",
+    "reason": "Reason",
+    "tool": "Tool",
+    "errors": "Errors",
+    "errorRate": "Error Rate",
+    "errorRatePct": "Error Rate %",
+    "exportDenials": "Export Denials",
+    "artifact": "Artifact",
+    "failedAt": "Failed At",
+    "trace": "Trace",
+    "calls": "calls",
+    "fail": "fail",
+    "rule": "Rule",
+    "detected": "Detected",
+    "section": "Section",
+    "id": "ID",
+    "na": "N/A",
+    "runs": "runs",
+    "category": "Category",
+    "rating": "Rating",
+    "integrations": "Integrations",
+    "currentVersion": "Current Version",
+    "lastUpdated": "Last Updated",
+    "owner": "Owner",
+    "view": "View",
+    "download": "Download",
+    "releaseDate": "Release Date",
+    "changes": "Changes",
+    "author": "Author",
+    "passed": "Passed",
+    "warnings": "Warnings",
+    "check": "Check",
+    "standardVersion": "Standard/Version",
+    "lastAudit": "Last Audit",
+    "pageNotFound": "Oops! Page not found",
+    "returnToHome": "Return to Home",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign In",
+    "toggleTheme": "Toggle theme",
+    "notifications": "Notifications",
+    "menu": "Menu",
+    "cancel": "Cancel",
+    "deploy": "Deploy",
+    "close": "Close",
+    "reject": "Reject",
+    "activate": "Activate",
+    "asset": "Asset",
+    "contributor": "Contributor",
+    "deployment": "Deployment",
+    "actions": "Actions",
+    "tryAgain": "Try again",
+    "add": "Add",
+    "edit": "Edit",
+    "register": "Register",
+    "name": "Name",
+    "remove": "Remove",
+    "upload": "Upload",
+    "reset": "Reset",
+    "publish": "Publish",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "toggleAll": "Toggle all",
+    "removeItem": "Remove item",
+    "enterItemName": "Enter item name...",
+    "addItem": "Add item",
+    "required": "Required",
+    "mandatory": "Mandatory",
+    "enabled": "Enabled",
+    "loading": "Loading...",
+    "saving": "Saving...",
+    "description": "Description",
+    "back": "Back",
+    "continue": "Continue",
+    "select": "Select",
+    "selected": "selected",
+    "approve": "Approve",
+    "optional": "Optional",
+    "skip": "Skip",
+    "load": "Load"
+  },
+  "ppl": {
+    "brand": {
+      "title": "PPL Electric",
+      "subtitle": "ReInvented"
+    },
+    "searchPlaceholder": "Search agents, runs, connectors...",
+    "persona": {
+      "label": "Persona",
+      "consumer": "Consumer",
+      "orgadmin": "Org Admin",
+      "engineering": "Engineering"
+    },
+    "hero": {
+      "badge": "PPL Electric Utilities — Unified AI Platform",
+      "welcomeBackPrefix": "Welcome back,",
+      "welcomeBack": "Welcome back, {{name}}",
+      "tagline": "Marketplace · Integration Hub · Control Tower — all in one place"
+    },
+    "tabs": {
+      "marketplace": "Agent Marketplace",
+      "hub": "Integration Hub",
+      "tower": "Control Tower"
+    },
+    "sidebar": {
+      "main": "Main",
+      "marketplace": "Marketplace",
+      "myAgents": "My Agents",
+      "registerActivate": "Register & Activate",
+      "validation": "Validation",
+      "settings": "Settings"
+    },
+    "marketplace": {
+      "stats": {
+        "agentsAvailable": "Agents Available",
+        "runsThisMonth": "Runs This Month",
+        "nercCompliance": "NERC Compliance",
+        "deliveryVelocity": "Delivery Velocity"
+      },
+      "title": {
+        "allAgents": "All Agents",
+        "search": "Search: {{query}}"
+      },
+      "catalogMcp": "Catalog MCP",
+      "noAgentsFound": "No agents found for \"{{query}}\"",
+      "activeAgentRuns": "Active Agent Runs"
+    },
+    "myAgents": {
+      "subtitle": "Your favorited grid operations, field service, and compliance agents.",
+      "recommendedSubtitle": "Based on your role & usage patterns",
+      "risk": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      }
+    },
+    "login": {
+      "subtitle": "Sign in to your AI platform",
+      "errorMissingCredentials": "Please enter your credentials.",
+      "demoLabel": "Demo:",
+      "demoHint": "Use any email & password to sign in"
+    },
+    "registerActivate": {
+      "page": {
+        "subtitle": "Register and activate agents, MCPs, products, skills, and methods",
+        "dashboardAccess": "Dashboard Access"
+      },
+      "topTabs": {
+        "contribute": "Contribute Asset",
+        "dashboard": "Dashboard"
+      },
+      "assetTypeSelector": {
+        "title": "Select Asset Type",
+        "subtitle": "Choose what type of asset you want to contribute",
+        "typesAvailable": "{{value}} types available",
+        "error": "Unable to fetch asset types.",
+        "empty": "No asset types available.",
+        "defaultDescription": "Contribute this asset type"
+      },
+      "catalogDestination": {
+        "title": "Where does this contribution go?",
+        "subtitle": "Select the catalog section and specific category where your asset will appear in the marketplace.",
+        "loading": "Loading catalog destinations...",
+        "error": "Unable to fetch catalog destinations.",
+        "empty": "No catalog destinations available."
+      },
+      "audienceSelector": {
+        "title": "Target Audience *",
+        "subtitle": "Select who will use this asset. Consumer-facing assets require additional compliance checks.",
+        "mandatoryCount": "{{count}} mandatory",
+        "internal": {
+          "title": "Internal Business User",
+          "description": "For employees, internal teams, and enterprise workflows",
+          "standardChecks": "Standard checks"
+        },
+        "consumer": {
+          "title": "Consumer-Facing",
+          "description": "For retail customers, public users, and external audiences",
+          "enhancedChecks": "Enhanced checks"
+        }
+      },
+      "complianceChecks": {
+        "title": "Compliance Checks",
+        "passedCount": "{{count}} passed",
+        "failedCount": "{{count}} failed",
+        "consumerBanner": {
+          "title": "Consumer-Facing Asset",
+          "subtitle": "Enhanced compliance and safety checks required before deployment."
+        },
+        "mandatory": {
+          "title": "Mandatory Checks",
+          "badge": "Blockers"
+        },
+        "optional": {
+          "title": "Optional Checks",
+          "badge": "Recommended"
+        },
+        "status": {
+          "not_started": "Pending Review",
+          "pending": "In Progress",
+          "passed": "Passed",
+          "failed": "Failed"
+        },
+        "howToFix": "How to Fix",
+        "viewDocumentation": "View Documentation"
+      },
+      "steps": {
+        "selectAssetType": "Select asset type",
+        "selectCatalogDestination": "Select catalog destination",
+        "provideAssetDetails": "Provide asset details",
+        "selectContributionMode": "Select contribution mode",
+        "provideAgentDetails": "Provide agent details & ROI metrics",
+        "reviewValidationResults": "Review validation results"
+      },
+      "bulkUpload": {
+        "title": "Bulk Upload",
+        "subtitle": "Upload multiple asset manifests at once",
+        "button": "Upload Multiple Manifests"
+      },
+      "buttons": {
+        "backToAssetTypes": "Back to Asset Types",
+        "saveContribution": "Save Contribution",
+        "validating": "Validating...",
+        "validateContinue": "Validate & Continue",
+        "validatingAgent": "Validating agent..."
+      },
+      "modes": {
+        "bannerTitle": "Contribute Agent",
+        "bannerSubtitle": "Choose how you want to contribute your agent",
+        "comingSoon": "Coming soon...",
+        "packagedagent": {
+          "title": "Packaged Agent",
+          "description": "Upload packaged agent artifact for registration"
+        },
+        "deployed": {
+          "title": "Deployed Agent",
+          "description": "Register an existing deployed agent with endpoint validation"
+        },
+        "sourcecode": {
+          "title": "Source Code",
+          "description": "Upload source code for platform-managed build and deployment"
+        }
+      },
+      "step4": {
+        "title": {
+          "packagedagent": "Upload Agent Manifest",
+          "deployed": "Register Deployed Agent",
+          "sourcecode": "Upload Source Code"
+        },
+        "subtitle": "Provide the required information to register your agent"
+      },
+      "formTabs": {
+        "technical": "Technical",
+        "basic": "Basic Info",
+        "roi": "ROI & Value",
+        "validation": "Validation",
+        "catalogPolicy": "Catalog Policy",
+        "source": "Source"
+      },
+      "technical": {
+        "uploadManifest": "Upload Manifest File",
+        "downloadTemplate": "Download Manifest Template",
+        "dropHere": "Drop your manifest.json here",
+        "browseFile": "Browse File",
+        "cancelFile": "Cancel File",
+        "loadedFile": "Loaded file: {{file}}"
+      },
+      "manifest": {
+        "errors": {
+          "noFileSelected": "Please browse a manifest file before loading.",
+          "parseFailed": "Unable to parse JSON manifest file.",
+          "invalidSubset": "Uploaded manifest is not a valid subset of template manifest."
+        }
+      },
+      "basic": {
+        "agentName": "Agent Name *",
+        "agentNamePlaceholder": "e.g., Customer Insights Analyzer",
+        "version": "Version *",
+        "versionPlaceholder": "e.g., 1.0.0",
+        "descriptionPlaceholder": "Describe what your agent does...",
+        "domain": "Domain *",
+        "domainPlaceholder": "Select domain",
+        "departmentPlaceholder": "Select department",
+        "capabilities": "Capabilities",
+        "capabilityPlaceholder": "Type capability",
+        "errors": {
+          "nameRequired": "Agent Name is required.",
+          "versionRequired": "Version is required.",
+          "versionFormat": "Version must be in format 1.0.0.",
+          "descriptionRequired": "Description is required.",
+          "descriptionMin": "Description must be at least 10 characters.",
+          "domainRequired": "Select at least one domain.",
+          "departmentRequired": "Department is required.",
+          "capabilitiesRequired": "Add at least one capability.",
+          "tabError": "Please fix the highlighted errors in Basic Info.",
+          "toastTitle": "Basic Info has validation errors"
+        }
+      },
+      "common": {
+        "validationToastDesc": "Please review field-level messages and try again.",
+        "errors": {
+          "positiveNumber": "Enter a valid positive number."
+        }
+      },
+      "catalogPolicy": {
+        "title": "Catalog Policy Requirements",
+        "subtitlePrefix": "Your organization requires the following details for every asset. Items marked",
+        "subtitleSuffix": "must be provided before submission.",
+        "addLink": "Add Link",
+        "provide": "Provide",
+        "categories": {
+          "media": { "label": "Media & Visuals" },
+          "documentation": { "label": "Documentation" },
+          "metrics": { "label": "Metrics & Analytics" },
+          "metadata": { "label": "Metadata" }
+        },
+        "items": {
+          "cover_image": {
+            "label": "Cover Image",
+            "description": "Primary image or screenshot of the asset"
+          },
+          "gallery_images": {
+            "label": "Gallery Images",
+            "description": "Additional screenshots or visual previews"
+          },
+          "demo_video": {
+            "label": "Demo Video",
+            "description": "Video walkthrough or demonstration"
+          },
+          "architecture_diagram": {
+            "label": "Architecture Diagram",
+            "description": "Technical architecture or flow diagram"
+          },
+          "wiki": {
+            "label": "Wiki / Documentation",
+            "description": "Detailed documentation or wiki page link"
+          },
+          "how_to_use": {
+            "label": "How to Use Guide",
+            "description": "Step-by-step usage instructions"
+          },
+          "api_reference": {
+            "label": "API Reference",
+            "description": "API endpoints and parameter documentation"
+          },
+          "changelog": {
+            "label": "Changelog",
+            "description": "Version history and release notes"
+          },
+          "faq": {
+            "label": "FAQ",
+            "description": "Frequently asked questions"
+          },
+          "roi_metrics": {
+            "label": "ROI Metrics",
+            "description": "Expected return on investment calculations"
+          },
+          "usage_analytics": {
+            "label": "Usage Analytics Config",
+            "description": "Analytics tracking and usage reporting setup"
+          },
+          "sla_definition": {
+            "label": "SLA Definition",
+            "description": "Service level agreement and uptime commitments"
+          },
+          "cost_model": {
+            "label": "Cost Model",
+            "description": "Pricing and cost-per-invocation details"
+          },
+          "tags": {
+            "label": "Tags & Keywords",
+            "description": "Searchable tags for discovery"
+          },
+          "owner_contact": {
+            "label": "Owner Contact",
+            "description": "Maintainer or team contact information"
+          },
+          "support_channel": {
+            "label": "Support Channel",
+            "description": "Slack channel, email, or ticketing link"
+          },
+          "related_assets": {
+            "label": "Related Assets",
+            "description": "Links to related agents, MCPs, or tools"
+          }
+        }
+      },
+      "roi": {
+        "bannerTitle": "Why ROI Metrics Matter",
+        "bannerSubtitle": "Providing accurate ROI metrics helps calculate expected vs actual return on investment.",
+        "businessOutcomeTitle": "Business Outcome",
+        "expectedOutcome": "Expected Business Outcome *",
+        "expectedOutcomePlaceholder": "e.g., Reduce time-to-insight from days to minutes",
+        "problemBeingSolved": "Problem Being Solved *",
+        "problemBeingSolvedPlaceholder": "e.g., Marketing teams spend 2+ days manually analyzing customer data",
+        "valueMetricsTitle": "Value Metrics",
+        "timeSavedMinutes": "Time Saved per Execution (minutes) *",
+        "timeSavedPlaceholder": "e.g., 45",
+        "costPerExecution": "Cost per Execution ($) *",
+        "costPerExecutionPlaceholder": "e.g., 12.50",
+        "executionsPerMonth": "Executions per month *",
+        "executionsPerMonthPlaceholder": "e.g., 150",
+        "currentBaselineTitle": "Current Baseline",
+        "monthlyManualEffortHours": "Monthly Manual Effort (hours) *",
+        "monthlyManualEffortPlaceholder": "e.g., 480",
+        "monthlyManualCost": "Monthly Manual Cost ($) *",
+        "monthlyManualCostPlaceholder": "e.g., 28800",
+        "preview": {
+          "title": "Estimated ROI Preview",
+          "estimatedRoi": "Estimated ROI",
+          "estimatedTimeSaved": "Est. Time Saved/mo",
+          "estimatedNetValue": "Est. Net Value/mo",
+          "footnote": "* Estimates based on provided metrics. Actual ROI will be calculated from real usage data."
+        },
+        "errors": {
+          "expectedOutcomeRequired": "Expected Business Outcome is required.",
+          "expectedOutcomeMin": "Expected Business Outcome must be at least 10 characters.",
+          "problemRequired": "Problem Being Solved is required.",
+          "problemMin": "Problem Being Solved must be at least 10 characters.",
+          "timeSavedRequired": "Time Saved per Execution is required.",
+          "costRequired": "Cost per Execution is required.",
+          "executionsRequired": "Executions per month is required.",
+          "manualEffortRequired": "Monthly Manual Effort is required.",
+          "manualCostRequired": "Monthly Manual Cost is required.",
+          "tabError": "Please fix the highlighted errors in ROI & Value.",
+          "toastTitle": "ROI & Value has validation errors"
+        }
+      },
+      "validation": {
+        "complianceChecks": "Compliance Checks",
+        "mandatoryCount": "{{count}} mandatory",
+        "a2aLabel": "A2A Protocol Compliance",
+        "mcpLabel": "MCP Compliance",
+        "selectStatus": "Select status",
+        "status": {
+          "compliant": "Compliant",
+          "non_compliant": "Non compliant"
+        },
+        "errors": {
+          "audienceRequired": "Select at least one audience.",
+          "a2aRequired": "A2A Protocol Compliance is required.",
+          "mcpRequired": "MCP Compliance is required.",
+          "tabError": "Please fix the highlighted errors in Validation.",
+          "toastTitle": "Validation tab has validation errors"
+        }
+      },
+      "source": {
+        "repoUrl": "Repository URL",
+        "noRepoUrl": "No repository URL",
+        "branch": "Branch"
+      },
+      "save": {
+        "failedTitle": "Save failed",
+        "failedDesc": "Unable to save contribution."
+      },
+      "review": {
+        "failedTitle": "Review failed",
+        "missingAgentDesc": "Unable to identify agent for review submission.",
+        "submittedTitle": "Review submitted",
+        "submittedDesc": "Submitted for review.",
+        "failedDesc": "Unable to submit review.",
+        "submitting": "Submitting...",
+        "submit": "Submit Review"
+      },
+      "reset": {
+        "toastTitle": "Submitted for Review",
+        "toastDesc": "Your contribution has been submitted for validation."
+      },
+      "validationResults": {
+        "title": "Validation Results",
+        "summaryLine": "{{passed}} passed · {{warnings}} warnings · {{failed}} failed — {{status}}",
+        "fixErrorsFirst": "Fix errors before submitting",
+        "readyToSubmit": "Ready to submit",
+        "loading": "Loading validation results...",
+        "failedLabel": "Failed",
+        "updatedAt": "Updated at {{value}}",
+        "inProgress": "Validation in progress",
+        "category": {
+          "validations": "Validations"
+        },
+        "passedOfTotal": "{{passed}}/{{total}} passed",
+        "autoFixable": "Auto-fixable",
+        "suggestedFix": "Suggested Fix",
+        "fieldSuffixValidation": " Validation",
+        "status": {
+          "not_started": "Not Started",
+          "in_progress": "In Progress",
+          "passed": "Passed",
+          "failed": "Failed"
+        }
+      },
+      "finalManifest": {
+        "title": "Final Manifest",
+        "subtitle": "Review final manifest before running validation.",
+        "processing": "Processing...",
+        "proceed": "Proceed"
+      },
+      "dashboard": {
+        "stats": {
+          "total": "Total"
+        },
+        "departmentSummary": {
+          "stable": "Stable",
+          "totalContributions": "Total Contributions",
+          "approvalRate": "Approval Rate"
+        },
+        "departmentOverview": {
+          "title": "Department Overview",
+          "subtitle": "Contribution health by department",
+          "export": "Export"
+        },
+        "contributionStatus": {
+          "title": "Contribution Status",
+          "count": "{{count}} contributions",
+          "inDepartment": " in {{department}}"
+        },
+        "empty": {
+          "title": "No contributions found",
+          "subtitle": "Try adjusting your filters."
+        },
+        "table": {
+          "loading": "Loading contributions...",
+          "failedToFetchReport": "Failed to fetch report"
+        },
+        "filters": {
+          "searchPlaceholder": "Search agents...",
+          "clear": "Clear",
+          "department": {
+            "all": "All Departments"
+          },
+          "status": {
+            "all": "All Statuses"
+          },
+          "failure": {
+            "all": "All Failure Types",
+            "placeholder": "Failure Type"
+          }
+        },
+        "actions": {
+          "viewFix": "View Fix",
+          "resubmit": "Resubmit",
+          "requestReview": "Request Review",
+          "approving": "Approving..."
+        },
+        "genAiFix": {
+          "title": "GenAI Fix Recommendation",
+          "subtitle": "AI-powered analysis and suggested fix",
+          "body": "Validation results available here",
+          "loadingReport": "Loading report...",
+          "fallbackReportName": "Report",
+          "summaryLabel": "Summary",
+          "noSummary": "No summary available.",
+          "checksLabel": "Checks"
+        },
+        "activateModal": {
+          "fallbackContribution": "this contribution"
+        },
+        "contributionTypes": {
+          "manifest": "Manifest",
+          "deployed": "Deployed",
+          "source": "Source-based",
+          "source_code": "Source-based",
+          "packaged_agent": "Packaged Agent"
+        },
+        "status": {
+          "submitted": "Submitted",
+          "validating": "Validating",
+          "in_review": "In Review",
+          "validated": "Validated",
+          "approved": "Approved",
+          "failed": "Failed",
+          "not_started": "Not Started",
+          "in_progress": "In Progress",
+          "stuck": "Stuck"
+        },
+        "failureTypes": {
+          "a2a_non_compliance": "A2A Non-Compliance",
+          "mcp_non_compliance": "MCP Non-Compliance",
+          "security_vulnerability": "Security Vulnerability",
+          "responsible_ai_violation": "Responsible AI Violation",
+          "build_failure": "Build Failure",
+          "deployment_failure": "Deployment Failure"
+        },
+        "toasts": {
+          "exporting": "Exporting...",
+          "openValidationFailed": {
+            "title": "Unable to open validation",
+            "desc": "Contribution id is missing."
+          },
+          "approved": {
+            "title": "Contribution approved",
+            "desc": "Approved successfully."
+          },
+          "approvalFailed": {
+            "title": "Approval failed",
+            "desc": "Unable to approve contribution."
+          },
+          "activating": {
+            "title": "Activating {{name}}",
+            "desc": "Deploying to {{runtime}}.",
+            "fallbackName": "contribution",
+            "fallbackRuntime": "selected runtime"
+          },
+          "viewingFix": "Viewing fix for {{name}}",
+          "resubmitting": "Resubmitting {{name}}"
+        }
+      }
+    },
+    "legacyHeader": {
+      "title": "AI Agent Marketplace",
+      "searchPlaceholder": "Search agents, workflows..."
+    },
+    "legacySidebar": {
+      "brandTitle": "PPL Electric AI Hub",
+      "sections": {
+        "functions": "Functions",
+        "enterpriseSystems": "Enterprise Systems",
+        "serviceAreas": "Service Areas"
+      },
+      "functions": {
+        "customerService": "Customer Service",
+        "engineering": "Engineering",
+        "fieldServices": "Field Services",
+        "finance": "Finance",
+        "gridOperations": "Grid Operations",
+        "hr": "HR",
+        "it": "IT",
+        "safetyCompliance": "Safety & Compliance"
+      },
+      "systems": {
+        "gis": "GIS",
+        "oms": "OMS",
+        "sap": "SAP",
+        "scada": "SCADA",
+        "serviceNow": "ServiceNow"
+      },
+      "serviceAreas": {
+        "distribution": "Distribution",
+        "meteringAmi": "Metering (AMI)",
+        "stormResponse": "Storm Response",
+        "substations": "Substations",
+        "transmission": "Transmission",
+        "vegetationMgmt": "Vegetation Mgmt"
+      }
+    },
+    "external": {
+      "utilities": "Utilities",
+      "nav": {
+        "services": "Services",
+        "saveEnergy": "Save Energy",
+        "outages": "Outages",
+        "contactUs": "Contact Us",
+        "myAccount": "My Account",
+        "chatWithUs": "Chat with Us"
+      },
+      "hero": {
+        "badge": "AI-Powered Customer Service",
+        "titlePrefix": "How can we",
+        "titleHighlight": "help you today?",
+        "subtitle": "Pay your bill, report an outage, find energy savings, or manage your account — all through our AI-powered assistants.",
+        "browseServices": "Browse Services",
+        "reportOutage": "Report Outage"
+      },
+      "trust": {
+        "pucApproved": "PUC Regulated & Approved",
+        "secureEncrypted": "Secure & Encrypted",
+        "available247": "Available 24/7",
+        "liveSupport": "Live support: {{phone}}"
+      },
+      "servicesHeading": "What do you need help with?",
+      "servicesAvailableSingular": "{{count}} service available",
+      "servicesAvailablePlural": "{{count}} services available",
+      "allServices": "All Services",
+      "conversationsCount": "{{value}}+ conversations",
+      "cta": {
+        "payNow": "Pay Now",
+        "reportNow": "Report Now",
+        "getSavings": "Get Savings",
+        "open": "Open",
+        "getStarted": "Get Started",
+        "startConversation": "Start Conversation"
+      },
+      "footer": {
+        "rights": "© 2026 PPL Electric Utilities. All rights reserved.",
+        "privacy": "Privacy Policy",
+        "terms": "Terms of Service",
+        "accessibility": "Accessibility",
+        "spanish": "Español"
+      }
+    },
+    "validation": {
+      "title": "Validation Dashboard",
+      "subtitle": "Review and validate contributed assets",
+      "summary": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "needsChanges": "Needs Changes",
+        "rejected": "Rejected",
+        "score": "Score"
+      },
+      "reviewQueue": {
+        "title": "Review Queue",
+        "itemsToReview": "{{count}} items to review"
+      },
+      "searchPlaceholder": "Search...",
+      "statusFilter": {
+        "all": "All Statuses"
+      },
+      "reviewStatus": {
+        "pending": "Pending Review",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "needs_changes": "Needs Changes"
+      },
+      "deploymentStatus": {
+        "pending": "Pending",
+        "deploying": "Deploying",
+        "completed": "Deployed",
+        "failed": "Failed"
+      },
+      "deployment": {
+        "notDeployed": "Not deployed"
+      },
+      "activateModal": {
+        "title": "Activate",
+        "subtitle": "Select a runtime to deploy \"{{name}}\"",
+        "availableRuntimes": "Available Runtime Registrations (Integration Hubs)"
+      },
+      "toasts": {
+        "deploying": "Deploying {{agent}} to {{runtime}}",
+        "deployed": "{{agent}} deployed successfully!",
+        "rejected": "Rejected: {{agent}}"
+      },
+      "reviewDetail": {
+        "byline": "by {{contributor}} · {{department}} · {{type}}",
+        "fixErrorsFirst": "Fix Errors First"
+      },
+      "categories": {
+        "metadata": "Metadata",
+        "endpoint": "Endpoint",
+        "protocol": "Protocol",
+        "security": "Security",
+        "catalog": "Catalog"
+      },
+      "checkStatus": {
+        "passed": "Passed",
+        "warning": "Warning",
+        "failed": "Failed"
+      },
+      "fixBadge": "Fix",
+      "fixPrefix": "Fix:",
+      "emptyState": "No items match your filters"
+    },
+    "filters": {
+      "category": {
+        "skill": "Skill",
+        "function": "Function",
+        "system": "System",
+        "tool": "Tool",
+        "area": "Area"
+      }
+    },
+    "hub": {
+      "overviewTitle": "Integration Hub — Overview",
+      "successRate": "Success Rate",
+      "p95Duration": "P95 Duration",
+      "activeNow": "Active Now",
+      "runVolume24h": "Run Volume (24h)",
+      "agentRuntimeTitle": "Agent Runtime — Real-time Metrics",
+      "cpuMemoryAvgTitle": "CPU & Memory (Avg across Agents)",
+      "memoryPct": "Memory %",
+      "cacheHitAndVolumeTitle": "Cache Hit Rate & Request Volume",
+      "volumeKReq": "Volume (K req)",
+      "cacheHitPct": "Cache Hit %",
+      "directConnections": "Direct Connections",
+      "proxiedAgents": "Proxied Agents",
+      "avgProxyLatency": "Avg Proxy Latency",
+      "cacheSavings": "Cache Savings",
+      "recentRuns": "Recent Runs",
+      "runNotFound": "Run not found",
+      "stepTimeline": "Step Timeline",
+      "runEvents": "Run Events",
+      "flags": {
+        "policyDenied": "POLICY DENIED",
+        "budgetExceeded": "BUDGET EXCEEDED"
+      },
+      "status": {
+        "queued": "Queued",
+        "awaiting_input": "Awaiting Input",
+        "running": "Running",
+        "succeeded": "Succeeded",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "timed_out": "Timed out",
+        "completed": "Completed",
+        "retrying": "Retrying",
+        "pending": "Pending"
+      },
+      "agentStatus": {
+        "running": "Running",
+        "idle": "Idle",
+        "scaling": "Scaling"
+      }
+    },
+    "tower": {
+      "overviewTitle": "Control Tower — Platform Overview",
+      "health": {
+        "healthy": "Healthy",
+        "degraded": "Degraded",
+        "incident": "Incident"
+      },
+      "connectorCalls": "Connector Calls",
+      "toolInvocations": "Tool Invocations",
+      "policyDenials": "Policy Denials",
+      "residencyDenials": "Residency Denials",
+      "activeAnomalies": "Active Anomalies",
+      "connectorPosture": "Connector Posture",
+      "connectorFailureRates": "Connector Failure Rates",
+      "recentConnectorDenials": "Recent Connector Denials",
+      "toolPosture": "Tool Posture",
+      "toolErrorRates": "Tool Error Rates",
+      "exportDeniedTrend7d": "Export-Denied Trend (7d)",
+      "topFailingTools": "Top Failing Tools",
+      "memoryPosture": "Memory Posture",
+      "memoryDenyRate7d": "Memory Deny Rate (7d)",
+      "recentMemoryDenials": "Recent Memory Denials",
+      "recentFailedRuns": "Recent Failed Runs",
+      "connectorNotFound": "Connector not found",
+      "toolNotFound": "Tool not found",
+      "anomalyNotFound": "Anomaly not found",
+      "runNotFound": "Run not found",
+      "crossProductTimeline": "Cross-Product Event Timeline",
+      "recentDenials": "Recent Denials",
+      "relatedAnomalies": "Related Anomalies",
+      "relatedConnector": "Related Connector",
+      "relatedTool": "Related Tool",
+      "denialReason": {
+        "residency_denied": "Residency denied",
+        "policy_denied": "Policy denied"
+      }
+    },
+    "agentDetails": {
+      "fallbackTitle": "Agent Details",
+      "noDescription": "No description available",
+      "aboutThisAgent": "About This Agent",
+      "quickFacts": "Quick Facts",
+      "noIntegrationsListed": "No integrations listed",
+      "noDetailsAvailable": "No details available",
+      "noAboutProvided": "About information has not been provided for this agent.",
+      "executionPreview": "Execution Preview",
+      "simulatedRunPipelineFor": "Simulated run pipeline for {{name}}",
+      "estimatedTotalDuration": "Estimated Total Duration",
+      "noUseCasesAvailable": "No use cases available",
+      "noUseCasesProvided": "Use case information has not been provided for this agent.",
+      "pricingModelTitle": "Pricing Model",
+      "pricingModel": "Pricing Model",
+      "basePrice": "Base Price",
+      "perRun": "Per Run",
+      "estimatedMonthlyCost": "Est. Monthly Cost",
+      "enterpriseTier": "Enterprise Tier",
+      "costBreakdown": "Cost Breakdown",
+      "noCostBreakdownAvailable": "No cost breakdown available",
+      "noPricingAvailable": "No pricing available",
+      "noPricingProvided": "Pricing information has not been provided for this agent.",
+      "noRoiDataAvailable": "No ROI data available",
+      "noRoiProvided": "ROI information has not been provided for this agent.",
+      "agentWiki": "Agent Wiki",
+      "knowledgeBaseFor": "Knowledge base for {{name}}",
+      "versionHistory": "Version History",
+      "allReleasesFor": "All releases for {{name}}",
+      "noVersionHistoryAvailable": "No version history available",
+      "noVersionInfoProvided": "Version information has not been provided for this agent.",
+      "noComplianceDataAvailable": "No compliance data available",
+      "noComplianceProvided": "Compliance information has not been provided for this agent.",
+      "sections": {
+        "about": "About",
+        "preview": "Execution Preview",
+        "offers": "What It Offers",
+        "pricing": "Pricing",
+        "roi": "ROI",
+        "wiki": "Wiki",
+        "techdocs": "Tech Docs",
+        "versions": "Versions",
+        "compliance": "Compliance"
+      },
+      "exec": {
+        "initialize": "Initialize",
+        "authenticate": "Authenticate",
+        "connect": "Connect",
+        "process": "Process",
+        "validate": "Validate",
+        "output": "Output"
+      },
+      "techDocs": {
+        "apiReference": "API Reference",
+        "apiReferenceDesc": "REST & A2A endpoint specifications",
+        "integrationGuide": "Integration Guide",
+        "integrationGuideDesc": "Connect to {{system}}",
+        "configurationSchema": "Configuration Schema",
+        "configurationSchemaDesc": "YAML/JSON config parameters",
+        "runbook": "Runbook",
+        "runbookDesc": "Operational procedures & troubleshooting",
+        "dataDictionary": "Data Dictionary",
+        "dataDictionaryDesc": "Input/output field definitions",
+        "releaseNotes": "Release Notes",
+        "releaseNotesDesc": "Changelog & migration guides"
+      },
+      "roi": {
+        "monthlySavings": "Monthly Savings",
+        "hoursSavedPerMonth": "Hours Saved/Month",
+        "errorReduction": "Error Reduction",
+        "paybackPeriod": "Payback Period",
+        "adoptionRate": "Adoption Rate",
+        "satisfaction": "Satisfaction",
+        "impactSummary": "ROI Impact Summary",
+        "noSummaryAvailable": "No summary available."
+      },
+      "versionStatus": {
+        "current": "Current",
+        "stable": "Stable",
+        "deprecated": "Deprecated"
+      },
+      "complianceStatus": {
+        "passed": "Passed",
+        "warning": "Warning",
+        "failed": "Failed"
+      }
+    },
+    "chat": {
+      "suggestedQuestions": "Suggested questions",
+      "typeAnswerOrClickOption": "Type your answer or click an option...",
+      "askAnything": "Ask {{name}} anything..."
+    },
+    "mcp": {
+      "title": "Catalog MCP Server",
+      "subtitle": "Connect your IDE or AI assistant to the PPL Agent Catalog",
+      "whatIsTitle": "What is Catalog MCP?",
+      "serverEndpoint": "Server Endpoint",
+      "clientConfigurations": "Client Configurations",
+      "availableTools": "Available Tools",
+      "securityAccess": "Security & Access"
+    }
+  },
+  "settings": {
+    "tabs": {
+      "catalog": "Catalog",
+      "department": "Department",
+      "iamRbac": "IAM & RBAC",
+      "validation": "Validation",
+      "branding": "Branding",
+      "integration": "Integration",
+      "navigation": "Navigation",
+      "notifications": "Notifications",
+      "runtime": "Runtime"
+    },
+    "orgSettings": {
+      "orgAdmin": "Org Admin",
+      "save": "Save Organization Settings"
+    },
+    "departments": {
+      "title": "Department Configuration",
+      "subtitle": "Define departments and control which catalog sections each department can access",
+      "defaultDept": "Default Department",
+      "selectDept": "Select department",
+      "activeDepts": "Active Departments",
+      "deleteDept": "Delete department",
+      "enterDeptName": "Enter department name...",
+      "addDept": "Add Department",
+      "catalogAccessTitle": "Department Catalog Access",
+      "catalogAccessSubtitle": "Control which catalog sections are visible to each department in the marketplace",
+      "catalogAccessCount": "Access to {{enabled}} of {{total}} catalog sections",
+      "workflowTitle": "Workflow Settings",
+      "workflowSubtitle": "Configure approval and validation workflows for departments",
+      "requireApproval": {
+        "label": "Require Approval for New Assets",
+        "help": "All new submissions require manual approval"
+      },
+      "autoValidation": {
+        "label": "Automatic Validation",
+        "help": "Run automated validation on submission"
+      },
+      "enforceCompliance": {
+        "label": "Enforce Compliance",
+        "help": "Block assets that fail compliance checks"
+      }
+    },
+    "iam": {
+      "title": "Organization IAM & RBAC",
+      "subtitle": "Configure organization-level access control and role mappings",
+      "identityProvider": "Identity Provider",
+      "selectProvider": "Select provider",
+      "roleMappings": "Organization Role Mappings",
+      "addRole": "Add Role",
+      "roleDesc": {
+        "admin": "Full org access",
+        "reviewer": "Review & approve assets",
+        "engineering": "Contribute & consume assets",
+        "business": "Consume assets only"
+      }
+    },
+    "notifications": {
+      "title": "Notification Preferences",
+      "subtitle": "Configure how your organization receives notifications",
+      "email": {
+        "label": "Email Notifications",
+        "help": "Receive updates via email"
+      },
+      "teams": {
+        "help": "Post to Teams channels"
+      },
+      "slack": {
+        "help": "Post to Slack channels",
+        "webhookLabel": "Slack Webhook URL",
+        "webhookPlaceholder": "https://hooks.slack.com/..."
+      }
+    },
+    "navigation": {
+      "title": "Navigation Pane Configuration",
+      "subtitle": "Control which sections and links appear in the {{tenant}} marketplace sidebar",
+      "items": {
+        "marketplace": {
+          "label": "Marketplace",
+          "help": "Main marketplace landing page"
+        },
+        "my-agents": {
+          "label": "My Agents",
+          "help": "User's deployed agents dashboard"
+        },
+        "functions": {
+          "label": "Functions Section",
+          "help": "Department filter sidebar section"
+        },
+        "systems": {
+          "label": "Systems Section",
+          "help": "Enterprise systems filter section"
+        },
+        "service-areas": {
+          "label": "Service Areas Section",
+          "help": "Service area filter section"
+        }
+      },
+      "alwaysVisible": "Always visible",
+      "behavior": {
+        "title": "Sidebar Behavior",
+        "defaultCollapsed": {
+          "title": "Default Collapsed",
+          "help": "Start with sidebar minimized"
+        },
+        "showDeptCounts": {
+          "title": "Show Department Counts",
+          "help": "Display agent count per dept"
+        },
+        "collapsibleSections": {
+          "title": "Collapsible Sections",
+          "help": "Allow section expand/collapse"
+        },
+        "showBrand": {
+          "title": "Show Brand Label",
+          "help": "Display org name in sidebar"
+        }
+      }
+    },
+    "runtime": {
+      "title": "Runtime Registration",
+      "subtitle": "Register and manage AI agent runtimes across cloud providers",
+      "registerRuntime": "Register Runtime",
+      "newRegistration": "New Runtime Registration",
+      "runtimeName": "Runtime Name",
+      "runtimeNamePlaceholder": "e.g. Grid LangGraph Prod",
+      "endpointOptional": "Endpoint URL (optional)",
+      "endpointPlaceholder": "https://...",
+      "framework": "Runtime Framework",
+      "cloudProvider": "Cloud Provider",
+      "selectRegion": "Select region",
+      "registeredRuntimes": "Registered Runtimes ({{value}})",
+      "runtimeColumn": "Runtime",
+      "cloudColumn": "Cloud",
+      "registeredColumn": "Registered",
+      "status": {
+        "active": "Active",
+        "provisioning": "Provisioning",
+        "error": "Error"
+      }
+    },
+    "validation": {
+      "title": "Validation Configuration",
+      "subtitle": "Configure validation checks per department. Each department can have its own set of validation rules.",
+      "selectDept": "Select Department",
+      "loadingDepts": "Loading departments...",
+      "failedToLoadDepts": "Failed to load departments",
+      "showingRulesFor": "Showing validation rules for:"
+    },
+    "integrations": {
+      "tabs": {
+        "llm": "LLM",
+        "scm": "SCM",
+        "vectorStore": "Vector Store",
+        "dbStore": "DB Store"
+      },
+      "llm": {
+        "subtitle": "Configure LLM providers and models"
+      },
+      "scm": {
+        "subtitle": "Configure Source Control Management systems"
+      },
+      "vectorStore": {
+        "subtitle": "Configure and validate your Vector store connection"
+      },
+      "dbStore": {
+        "subtitle": "Configure Database systems"
+      }
+    },
+    "catalog": {
+      "visibilityTitle": "Catalog Visibility Policies",
+      "visibilitySubtitle": "Control which navigation sections and items are visible in the Marketplace sidebar",
+      "newSectionTitle": "New Catalog Section",
+      "sectionName": "Section Name",
+      "sectionNamePlaceholder": "e.g. Cloud Providers",
+      "sectionDescPlaceholder": "e.g. Cloud provider categories",
+      "createSection": "Create Section",
+      "addNewSection": "Add New Section",
+      "displayCardPolicyTitle": "Display Card Policy",
+      "displayCardPolicySubtitle": "Control what information is shown on each agent card in the marketplace UI",
+      "previewNoteLabel": "Preview note:",
+      "previewNoteText": "Enabled fields will appear on agent cards across all marketplace views.",
+      "policyAgentTitle": "Catalog Policy Agent",
+      "policyAgentActiveCount": "{{active}}/{{total}} active",
+      "addRequirement": "Add Requirement"
+    },
+    "branding": {
+      "unsaved": {
+        "title": "Unsaved Changes",
+        "desc": "You have unpublished changes. Save as draft or publish to apply them."
+      },
+      "theme": {
+        "title": "Theme Settings",
+        "subtitle": "Configure the visual appearance of your marketplace",
+        "colorMode": "Color Mode",
+        "brandColors": "Brand Colors",
+        "primaryColor": "Primary Color",
+        "secondaryColor": "Secondary Color",
+        "customHsl": "Custom HSL:",
+        "applyTheme": "Apply Theme",
+        "scope": {
+          "global": "Globally",
+          "globalHelp": "Apply to all users and departments",
+          "department": "Per Department",
+          "departmentHelp": "Apply to a specific department only"
+        },
+        "selectDepartment": "Select Department",
+        "chooseDepartment": "Choose department"
+      },
+      "assets": {
+        "title": "Branding Settings",
+        "subtitle": "Upload logos and configure branding assets",
+        "headerLogo": "Portal Header Logo",
+        "headerLogoHelp": "Recommended size: 200×50px. Supports PNG, JPG, SVG.",
+        "noLogo": "No logo uploaded",
+        "favicon": "Favicon",
+        "faviconHelp": "Recommended size: 32×32px or 64×64px. Supports ICO, PNG, SVG.",
+        "noFavicon": "No favicon",
+        "footerLogo": "Footer Logo",
+        "footerLogoHelp": "Recommended size: 150×40px. Supports PNG, JPG, SVG."
+      },
+      "actions": {
+        "resetToDefault": "Reset to Default",
+        "discardChanges": "Discard Changes",
+        "saveDraft": "Save Draft"
+      },
+      "resetDialog": {
+        "title": "Reset Theme & Branding?",
+        "desc": "This will reset all theme and branding settings to their default values. This action cannot be undone."
+      },
+      "toasts": {
+        "invalidFileType": {
+          "title": "Invalid file type",
+          "desc": "Please upload an image file (PNG, JPG, SVG)"
+        },
+        "fileTooLarge": {
+          "title": "File too large",
+          "desc": "Please upload an image smaller than 2MB"
+        },
+        "imageUploaded": {
+          "title": "Image uploaded",
+          "desc": "Preview your changes below. Publish to apply."
+        },
+        "resetComplete": {
+          "title": "Reset complete",
+          "desc": "All settings have been reset to defaults."
+        },
+        "draftSaved": {
+          "title": "Draft saved",
+          "desc": "Your changes have been saved as a draft."
+        },
+        "published": {
+          "title": "Changes published",
+          "desc": "Theme and branding changes are now live."
+        }
+      }
+    },
+    "validationConfig": {
+      "summary": {
+        "internalChecks": "Internal Checks",
+        "consumerChecks": "Consumer Checks",
+        "blockers": "Blockers",
+        "blockersHelp": "Will prevent deployment"
+      },
+      "table": {
+        "checkName": "Check Name",
+        "audience": "Audience",
+        "assetTypes": "Asset Types",
+        "severity": "Severity"
+      },
+      "audience": {
+        "internal": "Internal",
+        "consumer": "Consumer"
+      },
+      "severity": {
+        "blocker": "Blocker",
+        "warning": "Warning",
+        "advisory": "Advisory"
+      },
+      "severityHelp": {
+        "blocker": "checks prevent deployment if failed.",
+        "warning": "checks show alerts but allow deployment.",
+        "advisory": "checks are recommendations only."
+      },
+      "save": "Save Validation Configuration",
+      "dialog": {
+        "editTitle": "Edit Validation Check",
+        "addTitle": "Add Custom Validation Check",
+        "subtitle": "Configure the check details and define when it should be applied",
+        "fixSuggestion": "Fix Suggestion",
+        "fixSuggestionPlaceholder": "How to resolve failures...",
+        "docsUrl": "Documentation URL"
+      }
+    }
+  }
+}
+
