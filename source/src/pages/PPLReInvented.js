@@ -268,7 +268,10 @@ useEffect(() => {
       theme={light ? "light" : "dark"}
       onThemeChange={(next) => setLight(next === "light")}
     >
-    <div className={`min-h-screen ${t.pageBg} transition-colors duration-300 flex`}>
+    <div
+      data-ppl-theme={light ? "light" : "dark"}
+      className={`min-h-screen ${t.pageBg} transition-colors duration-300 flex`}
+    >
       {/* Fixed Sidebar */}
       <ReInventedSidebar
         collapsed={sidebarCollapsed}
@@ -280,7 +283,10 @@ useEffect(() => {
       />
 
       {/* Main scrollable area */}
-      <div ref={mainScrollRef} className={`flex-1 overflow-auto h-screen transition-all duration-300 ${sidebarCollapsed ? "ml-[68px]" : "ml-60"}`}>
+      <div
+        ref={mainScrollRef}
+        className={`ppl-scrollbar flex-1 overflow-auto h-screen transition-all duration-300 ${sidebarCollapsed ? "ml-[68px]" : "ml-60"}`}
+      >
         {/* Header */}
         <header className={`sticky top-0 z-50 ${t.headerBg} backdrop-blur-xl border-b ${t.border}`}>
           <div className="flex items-center justify-between h-14 px-6">
@@ -602,7 +608,7 @@ function ReInventedSidebar({ collapsed, setCollapsed, activeFilter, onFilterChan
         )}
       </div>
 
-      <nav className="flex-1 py-3 px-2 space-y-4 overflow-y-auto">
+      <nav className="ppl-scrollbar flex-1 py-3 px-2 space-y-4 overflow-y-auto">
         <div className="space-y-0.5">
           {!collapsed && <p className={`text-[10px] font-semibold ${themeTokens.sectionLabel} uppercase tracking-wider px-3 mb-2`}>{tr("ppl.sidebar.main", { defaultValue: "Main" })}</p>}
           <NavLink

@@ -10,7 +10,6 @@ import { HttpLink } from "@apollo/client";
 import { ApolloProvider } from "@apollo/client/react";
 import { onError } from "@apollo/client/link/error";
 import axios from "axios";
-import PPLMyAgents from "./pages/PPLMyAgents";
 import PPLExternalMarketplace from "./pages/PPLExternalMarketplace";
 import PPLReInventedOrgAdmin from "./pages/PPLReInventedOrgAdmin";
 import PPLReInventedEngineering from "./pages/PPLReInventedEngineering";
@@ -21,7 +20,6 @@ import PPLReInventedSettings from "./pages/PPLReInventedSettings";
 import PPLReInventedRegisterActivate from "./pages/PPLReInventedRegisterActivate";
 import PPLReInventedValidation from "./pages/PPLReInventedValidation";
 import PPLReInventedAssetDetails from "./pages/PPLReInventedAssetDetails";
-import PPLLogin from "./pages/PPLLogin";
 import NotFound from "./pages/NotFound";
 import "./index.css"
 import "./styles/hub-theme.css"
@@ -117,9 +115,7 @@ export default function App() {
               {/* <Route path="/" element={<Navigate to="/ppl-reinv/login" replace />} /> */}
               <Route path="/" element={<Navigate to="/ppl-reinv" replace />} />
               <Route path="/newdashboard" element={<Navigate to="/ppl-reinv" replace />} />
-              <Route path="/ppl/my-agents" element={<PPLMyAgents />} />
               <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
-              <Route path="/ppl-reinv/login" element={<PPLLogin />} />
               <Route path="/ppl-reinv" element={<PPLReInvented />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
                 <Route index element={<Navigate to="marketplace" replace />} />
                 <Route path="marketplace" element={<PPLReInventedMarketplace />} />
