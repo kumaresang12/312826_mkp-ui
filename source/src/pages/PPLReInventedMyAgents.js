@@ -130,7 +130,7 @@ export default function PPLReInventedMyAgents() {
           <Heart className="h-5 w-5 text-[hsl(0_72%_55%)]" />
           <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.favorites", { defaultValue: "Favorites" })}</h2>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(275px,1fr))] gap-5">
           {favorites && favorites.length > 0 ? favorites.map((agent, i) => (
             <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
           )) : tr("common.noDataFound", { defaultValue: "No data found" })}
@@ -143,7 +143,7 @@ export default function PPLReInventedMyAgents() {
           <Clock className="h-5 w-5 text-[hsl(187_100%_27%)]" />
           <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.recentlyUsed", { defaultValue: "Recently Used" })}</h2>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(275px,1fr))] gap-5">
           {recent && recent.length > 0 ? recent.map((agent, i) => (
             <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
           )) : tr("common.noDataFound", { defaultValue: "No data found" })}
@@ -217,7 +217,7 @@ export default function PPLReInventedMyAgents() {
           <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.recommendedForYou", { defaultValue: "Recommended for You" })}</h2>
           <span className={`text-xs ${t.textMuted} ml-2`}>{tr("ppl.myAgents.recommendedSubtitle", { defaultValue: "Based on your role & usage patterns" })}</span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(275px,1fr))] gap-5">
           {recommended && recommended.length > 0 ? recommended.map((agent, i) => (
             <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
           )) : tr("common.noDataFound", { defaultValue: "No data found" })}

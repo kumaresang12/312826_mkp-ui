@@ -52,8 +52,8 @@ export default function IntegrationsPanel() {
       },
       {
         id: "secret",
-        label: t("settings.integrations.tabs.secretStore", { defaultValue: "Secret Store" }),
-        subtitle: t("settings.integrations.secretStore.subtitle", {
+        label: tr("settings.integrations.tabs.secretStore", { defaultValue: "Secret Store" }),
+        subtitle: tr("settings.integrations.secretStore.subtitle", {
           defaultValue: "Configure Secret systems",
         }),
         component: <SecretStoreConfiguration />,
@@ -61,8 +61,8 @@ export default function IntegrationsPanel() {
       },
       {
         id: "object",
-        label: t("settings.integrations.tabs.objectStore", { defaultValue: "Object Store" }),
-        subtitle: t("settings.integrations.objectStore.subtitle", {
+        label: tr("settings.integrations.tabs.objectStore", { defaultValue: "Object Store" }),
+        subtitle: tr("settings.integrations.objectStore.subtitle", {
           defaultValue: "Configure Object Store systems",
         }),
         component: <ObjectStoreConfiguration />,
