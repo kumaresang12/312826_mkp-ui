@@ -61,10 +61,39 @@ const agentContributionModeMeta = [
 
 const FORM_TABS = ['technical', 'basic', 'roi', 'validation', 'catalog-policy', 'source'];
 const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
+const INITIAL_BASIC_INFO = {
+  name: "",
+  version: "",
+  description: "",
+  domains: [],
+  departmentId: "",
+  capabilities: [],
+};
+const INITIAL_ROI_VALUE = {
+  expectedBusinessOutcome: "",
+  problemBeingSolved: "",
+  timeSavedPerExecution: "",
+  costPerExecution: "",
+  executionsPerMonth: "",
+  monthlyManualEffort: "",
+  monthlyManualCost: "",
+};
+const INITIAL_VALIDATION_FORM = {
+  audience: [],
+  a2aCompliant: "",
+  mcpCompliant: "",
+};
+const roundToOneDecimal = (value) => {
+  const numericValue = Number(value);
+  if (!Number.isFinite(numericValue)) return 0;
+  return Math.round((numericValue + Number.EPSILON) * 10) / 10;
+};
+const formatOneDecimal = (value) => roundToOneDecimal(value).toFixed(1);
 
 export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user = "" }) {
   const { t: tr } = useTranslation();
   const { groups = [] } = useSelector((state) => state.UserReducer || {});
+  const validatorStatusMap = useSelector((state) => state.commonReducer?.validatorStatusMap || {});
   const usergroups = groups?.length
     ? groups
     : [
@@ -93,33 +122,14 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [agentId, setAgentId] = useState(null);
   const [savedSource, setSavedSource] = useState({ repoUrl: "", branch: "" });
   const [finalManifest, setFinalManifest] = useState("");
-  const [basicInfo, setBasicInfo] = useState({
-    name: "",
-    version: "",
-    description: "",
-    domains: [],
-    departmentId: "",
-    capabilities: [],
-  });
-  const [roiValue, setRoiValue] = useState({
-    expectedBusinessOutcome: "",
-    problemBeingSolved: "",
-    timeSavedPerExecution: "",
-    costPerExecution: "",
-    executionsPerMonth: "",
-    monthlyManualEffort: "",
-    monthlyManualCost: "",
-  });
+  const [basicInfo, setBasicInfo] = useState(INITIAL_BASIC_INFO);
+  const [roiValue, setRoiValue] = useState(INITIAL_ROI_VALUE);
   const [roiEstimates, setRoiEstimates] = useState({
     estimatedTimeSaved: 0,
     estimatedNetValue: 0,
     estimatedRoi: 0,
   });
-  const [validationForm, setValidationForm] = useState({
-    audience: [],
-    a2aCompliant: "",
-    mcpCompliant: "",
-  });
+  const [validationForm, setValidationForm] = useState(INITIAL_VALIDATION_FORM);
   const [tabErrorMessage, setTabErrorMessage] = useState("");
   const [basicErrors, setBasicErrors] = useState({});
   const [roiErrors, setRoiErrors] = useState({});
@@ -230,6 +240,34 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [runReviewContribution, { loading: reviewLoading }] = useMutation(reviewContribution);
 
   const canAccessDashboard = true; // Engineering persona
+  const resetContributionFlowState = () => {
+    setSelectedCatalogMap({});
+    setSelectedMode(null);
+    setActiveFormTab("technical");
+    setIsCapabilityInputOpen(false);
+    setCapabilityInput("");
+    setManifestFileName("");
+    setManifestFileContent("");
+    setManifestData(null);
+    setManifestErrors([]);
+    if (manifestInputRef.current) {
+      manifestInputRef.current.value = "";
+    }
+    setContributionId(null);
+    setAgentId(null);
+    setSavedSource({ repoUrl: "", branch: "" });
+    setFinalManifest("");
+    setBasicInfo(INITIAL_BASIC_INFO);
+    setRoiValue(INITIAL_ROI_VALUE);
+    setValidationForm(INITIAL_VALIDATION_FORM);
+    setTabErrorMessage("");
+    setBasicErrors({});
+    setRoiErrors({});
+    setValidationErrors({});
+    setIsValidating(false);
+    setValidationComplete(false);
+    setIsFinalManifestOpen(false);
+  };
   const agentContributionModes = useMemo(
     () => agentContributionModeMeta.map((mode) => ({
       ...mode,
@@ -241,9 +279,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
 
   useEffect(() => {
     if (normalizedPath === `${baseRoute}` || normalizedPath === `${contributeBasePath}`) {
+      resetContributionFlowState();
       navigate(`${contributeBasePath}/asset`, { replace: true });
     }
   }, [baseRoute, contributeBasePath, navigate, normalizedPath]);
+
+  useEffect(() => {
+    if (normalizedPath === `${contributeBasePath}/asset`) {
+      resetContributionFlowState();
+    }
+  }, [contributeBasePath, normalizedPath]);
 
   useEffect(() => {
     if (normalizedPath.endsWith("/sourcecode")) setSelectedMode("sourcecode");
@@ -266,7 +311,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       const parsed = Number.parseFloat(value);
       return Number.isFinite(parsed) ? parsed : 0;
     };
-    const roundToOneDecimal = (value) => Math.round(value * 10) / 10;
     const timeSavedPerExecution = toNumber(roiValue.timeSavedPerExecution);
     const costPerExecution = toNumber(roiValue.costPerExecution);
     const executionsPerMonth = toNumber(roiValue.executionsPerMonth);
@@ -647,6 +691,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         },
       };
       try {
+        const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
+        const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
+        const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
         const response = await runSaveContribution({
           variables: {
             agentType: "source_code",
@@ -660,9 +707,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
             departmentId: selectedDepartmentApiId,
             description: basicInfo.description || "",
             domainIds: basicInfo.domains.map((domainId) => Number.parseInt(domainId, 10)).filter(Number.isFinite),
-            estNetValPerMonth: Number.parseFloat(roiEstimates.estimatedNetValue || 0),
-            estRoi: Number.parseFloat(roiEstimates.estimatedRoi || 0),
-            estTimePerMonth: Number.parseFloat(roiEstimates.estimatedTimeSaved || 0),
+            estNetValPerMonth: roundedEstimatedNetValue,
+            estRoi: roundedEstimatedRoi,
+            estTimePerMonth: roundedEstimatedTimeSaved,
             mcpCompliant: validationForm.mcpCompliant === "compliant",
             timeSavedPerExec: Number.parseFloat(roiValue.timeSavedPerExecution || 0),
             version: basicInfo.version || "1.0.0",
@@ -818,7 +865,25 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     navigate(`${contributeBasePath}/asset`);
   };
   const validatorRows = validatorStatusResponse?.fetchValidatorStatus?.data?.validators || [];
-  const allChecksPassed = validatorRows.length > 0 && validatorRows.every((row) => (row.validatorStatus || "").toLowerCase() === "passed");
+  const validations = useMemo(() => {
+    const contributionKey = String(contributionId || "");
+    const liveValidationMap = contributionKey ? (validatorStatusMap?.[contributionKey] || {}) : {};
+    return validatorRows.map((row) => {
+      const rowValidationId = String(row?.validationId ?? row?.id ?? "");
+      const liveData = rowValidationId ? liveValidationMap?.[rowValidationId] : null;
+      const rawStatus = liveData?.status ?? row?.validatorStatus ?? "not_started";
+      const normalizedStatus = String(rawStatus || "").toLowerCase();
+      const status = ["not_started", "in_progress", "passed", "failed"].includes(normalizedStatus)
+        ? normalizedStatus
+        : "not_started";
+      return {
+        ...row,
+        validationId: row?.validationId ?? row?.id,
+        validatorStatus: status,
+      };
+    });
+  }, [validatorRows, validatorStatusMap, contributionId]);
+  const allChecksPassed = validations.length > 0 && validations.every((row) => (row.validatorStatus || "").toLowerCase() === "passed");
   const manifestDownloadPayload = useMemo(() => {
     if (typeof finalManifest === "string" && finalManifest.trim()) {
       try {
@@ -1470,18 +1535,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         </CardHeader>
                         <CardContent>
                           <div className="grid gap-4 sm:grid-cols-3">
-                            <div className="rounded-lg bg-background/50 p-3 text-center">
-                              <p className="text-2xl font-bold text-emerald-600">{roiEstimates.estimatedRoi}%</p>
-                              <p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.roi.preview.estimatedRoi", { defaultValue: "Estimated ROI" })}</p>
-                            </div>
-                            <div className="rounded-lg bg-background/50 p-3 text-center">
-                              <p className="text-2xl font-bold text-foreground">{roiEstimates.estimatedTimeSaved}h</p>
-                              <p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.roi.preview.estimatedTimeSaved", { defaultValue: "Est. Time Saved/mo" })}</p>
-                            </div>
-                            <div className="rounded-lg bg-background/50 p-3 text-center">
-                              <p className="text-2xl font-bold text-foreground">${roiEstimates.estimatedNetValue}</p>
-                              <p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.roi.preview.estimatedNetValue", { defaultValue: "Est. Net Value/mo" })}</p>
-                            </div>
+                            <div className="rounded-lg bg-background/50 p-3 text-center"><p className="text-2xl font-bold text-emerald-600">{formatOneDecimal(roiEstimates.estimatedRoi)}%</p><p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.roi.preview.estimatedRoi", { defaultValue: "Estimated ROI" })}</p></div>
+                            <div className="rounded-lg bg-background/50 p-3 text-center"><p className="text-2xl font-bold text-foreground">{formatOneDecimal(roiEstimates.estimatedTimeSaved)}h</p><p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.roi.preview.estimatedTimeSaved", { defaultValue: "Est. Time Saved/mo" })}</p></div>
+                            <div className="rounded-lg bg-background/50 p-3 text-center"><p className="text-2xl font-bold text-foreground">${formatOneDecimal(roiEstimates.estimatedNetValue)}</p><p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.roi.preview.estimatedNetValue", { defaultValue: "Est. Net Value/mo" })}</p></div>
                           </div>
                           <p className="mt-3 text-xs text-muted-foreground text-center">
                             {tr("ppl.registerActivate.roi.preview.footnote", {
@@ -1632,7 +1688,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                   <CardTitle>{tr("ppl.registerActivate.validationResults.title", { defaultValue: "Validation Results" })}</CardTitle>
                   <CardDescription>
                     {(() => {
-                      const normalizedRows = validatorRows.map((row) => {
+                      const normalizedRows = validations.map((row) => {
                         const status = String(row.validatorStatus || "").toLowerCase();
                         if (["not_started", "in_progress", "passed", "failed"].includes(status)) return { status };
                         return { status: "not_started" };
@@ -1662,9 +1718,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                   {/* Summary bar */}
                   <div className="flex gap-3">
                     {[
-                      { label: tr("common.passed", { defaultValue: "Passed" }), count: validatorRows.filter((row) => String(row.validatorStatus || "").toLowerCase() === "passed").length, color: 'text-emerald-500', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+                      { label: tr("common.passed", { defaultValue: "Passed" }), count: validations.filter((row) => String(row.validatorStatus || "").toLowerCase() === "passed").length, color: 'text-emerald-500', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
                       { label: tr("common.warnings", { defaultValue: "Warnings" }), count: 0, color: 'text-amber-500', bg: 'bg-amber-500/10', border: 'border-amber-500/20' },
-                      { label: tr("ppl.registerActivate.validationResults.failedLabel", { defaultValue: "Failed" }), count: validatorRows.filter((row) => String(row.validatorStatus || "").toLowerCase() === "failed").length, color: 'text-destructive', bg: 'bg-destructive/10', border: 'border-destructive/20' },
+                      { label: tr("ppl.registerActivate.validationResults.failedLabel", { defaultValue: "Failed" }), count: validations.filter((row) => String(row.validatorStatus || "").toLowerCase() === "failed").length, color: 'text-destructive', bg: 'bg-destructive/10', border: 'border-destructive/20' },
                     ].map(s => (
                       <div key={s.label} className={`flex-1 rounded-xl border ${s.border} ${s.bg} p-3 text-center`}>
                         <p className={`text-xl font-bold ${s.color}`}>{s.count}</p>
@@ -1675,17 +1731,26 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
 
                   {/* Grouped by category */}
                   {(() => {
-                    const enhanced = validatorRows.map((row) => {
+                    const enhanced = validations.map((row) => {
                       const status = String(row.validatorStatus || "").toLowerCase();
+                      const contributionKey = String(contributionId || "");
+                      const validationKey = String(row?.validationId ?? row?.id ?? "");
+                      const liveEntry = contributionKey && validationKey
+                        ? validatorStatusMap?.[contributionKey]?.[validationKey]
+                        : null;
+                      const hasLiveMessage = Boolean(liveEntry && typeof liveEntry.message === "string" && liveEntry.message.length > 0);
                       return {
                         field: row.validatorName,
+                        validationId: row.validationId,
                         status: ["not_started", "in_progress", "passed", "failed"].includes(status) ? status : "not_started",
-                        message: row.updatedAt
-                          ? tr("ppl.registerActivate.validationResults.updatedAt", {
+                        message: hasLiveMessage
+                          ? liveEntry.message
+                          : row.updatedAt
+                            ? tr("ppl.registerActivate.validationResults.updatedAt", {
                             defaultValue: "Updated at {{value}}",
                             value: row.updatedAt,
                           })
-                          : tr("ppl.registerActivate.validationResults.inProgress", { defaultValue: "Validation in progress" }),
+                            : tr("ppl.registerActivate.validationResults.inProgress", { defaultValue: "Validation in progress" }),
                         category: tr("ppl.registerActivate.validationResults.category.validations", { defaultValue: "Validations" }),
                       };
                     });

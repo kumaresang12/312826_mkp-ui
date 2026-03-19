@@ -15,8 +15,7 @@
         "value_metrics": {
             "time_saved_per_execution": "",
             "cost_per_execution": "",
-            "executions_per_month": "",
-            "manual_process_being_replaced": ""
+            "executions_per_month": ""
         },
         "current_baseline": {
             "monthly_manual_effort": "",

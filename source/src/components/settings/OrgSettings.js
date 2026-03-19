@@ -1,13 +1,12 @@
-import React from 'react';
-import { useState } from 'react';
-import { 
-  Building2, Save, Palette, Briefcase,
-  Users, Monitor, DollarSign, Zap, Shield, Sparkles, Crown, Eye,
-  GitBranch, Wand2, FlaskConical, Globe, Settings2, Cpu,
-  BarChart3, Server, Factory, HeartPulse,
+import React, { useEffect, useState } from 'react';
+import {
+  Building2,
+  Palette,
+  Briefcase,
+  Users,
+  Loader2,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ThemeBrandingSettings } from './ThemeBrandingSettings';
@@ -22,62 +21,10 @@ import { DEFAULT_CATALOG_POLICY } from '@/data/catalogPolicy';
 import IntegrationsPanel from './IntegrationPanel';
 import { useTranslation } from "react-i18next";
 
-const DEFAULT_CATALOG = [
-  {
-    key: 'functions', title: 'PPL Functions', description: 'Department-based navigation categories', icon: Briefcase,
-    items: [
-      { key: 'Customer Service', label: 'Customer Service', icon: Users },
-      { key: 'Engineering', label: 'Engineering', icon: Monitor },
-      { key: 'Field Services', label: 'Field Services', icon: Briefcase },
-      { key: 'Finance', label: 'Finance', icon: DollarSign },
-      { key: 'Grid Operations', label: 'Grid Operations', icon: Zap },
-      { key: 'HR', label: 'HR', icon: Users },
-      { key: 'IT', label: 'IT', icon: Monitor },
-      { key: 'Safety & Compliance', label: 'Safety & Compliance', icon: Shield },
-    ],
-  },
-  {
-    key: 'skills', title: 'Accenture Skills', description: 'Consulting & delivery capabilities', icon: Sparkles,
-    items: [
-      { key: 'Strategy & Consulting', label: 'Strategy & Consulting', icon: Crown },
-      { key: 'Experience Design', label: 'Experience Design', icon: Eye },
-      { key: 'Technology & Engineering', label: 'Technology & Engineering', icon: Monitor },
-      { key: 'Delivery & Operations', label: 'Delivery & Operations', icon: Briefcase },
-      { key: 'Change & Transformation', label: 'Change & Transformation', icon: GitBranch },
-    ],
-  },
-  {
-    key: 'tools', title: 'Accenture Tools', description: 'Proprietary tools & platforms', icon: Wand2,
-    items: [
-      { key: 'ART', label: 'ART', icon: Sparkles },
-      { key: 'GenWizard', label: 'GenWizard', icon: Wand2 },
-      { key: 'MethodOne', label: 'MethodOne', icon: FlaskConical },
-      { key: 'MyISP', label: 'MyISP', icon: Globe },
-      { key: 'SynOps', label: 'SynOps', icon: Settings2 },
-    ],
-  },
-  {
-    key: 'systems', title: 'PPL Systems', description: 'Enterprise platform integrations', icon: Cpu,
-    items: [
-      { key: 'GIS', label: 'GIS', icon: BarChart3 },
-      { key: 'OMS', label: 'OMS', icon: Cpu },
-      { key: 'SAP', label: 'SAP', icon: Building2 },
-      { key: 'SCADA', label: 'SCADA', icon: Server },
-      { key: 'ServiceNow', label: 'ServiceNow', icon: Monitor },
-    ],
-  },
-  {
-    key: 'serviceAreas', title: 'Service Areas', description: 'Utility service area categories', icon: Factory,
-    items: [
-      { key: 'Distribution', label: 'Distribution', icon: Factory },
-      { key: 'Metering (AMI)', label: 'Metering (AMI)', icon: Cpu },
-      { key: 'Storm Response', label: 'Storm Response', icon: Shield },
-      { key: 'Substations', label: 'Substations', icon: Server },
-      { key: 'Transmission', label: 'Transmission', icon: Zap },
-      { key: 'Vegetation Mgmt', label: 'Vegetation Mgmt', icon: HeartPulse },
-    ],
-  },
-];
+
+import { useQuery } from '@apollo/client/react';
+import { FETCH_CATALOG_DATA_QUERY } from '../../helpers/GraphQL/Queries';
+
 
 export function OrgSettings() {
   const tenantName = 'PPL Electric';
@@ -94,33 +41,10 @@ export function OrgSettings() {
     slackNotifications: true,
   });
 
-  const [catalogConfig, setCatalogConfig] = useState(DEFAULT_CATALOG);
-
-  const [deptCatalogAccess, setDeptCatalogAccess] = useState(() => {
-    const initial = {};
-    const depts = DEFAULT_CATALOG.find(s => s.key === 'functions')?.items || [];
-    const sections = DEFAULT_CATALOG.filter(s => s.key !== 'functions');
-    depts.forEach(dept => {
-      initial[dept.key] = {};
-      sections.forEach(sec => { initial[dept.key][sec.key] = true; });
-    });
-    return initial;
-  });
-
-  const [catalogSections, setCatalogSections] = useState(() => {
-    const initial = {};
-    DEFAULT_CATALOG.forEach(s => {
-      initial[s.key] = {};
-      s.items.forEach(item => { initial[s.key][item.key] = true; });
-    });
-    return initial;
-  });
-
-  const [sectionPolicies, setSectionPolicies] = useState(() => {
-    const initial = {};
-    DEFAULT_CATALOG.forEach(s => { initial[s.key] = [...DEFAULT_CATALOG_POLICY.map(p => ({ ...p }))]; });
-    return initial;
-  });
+  const [catalogConfig, setCatalogConfig] = useState([]);
+  const [deptCatalogAccess, setDeptCatalogAccess] = useState({});
+  const [catalogSections, setCatalogSections] = useState({});
+  const [sectionPolicies, setSectionPolicies] = useState({});
 
   const [displayCardFields, setDisplayCardFields] = useState({
     one_liner: true,
@@ -139,22 +63,103 @@ export function OrgSettings() {
     tags: true,
   });
 
+  const mapCatalogData = (data = []) => {
+    return data.map((d) => ({
+      key: d?.catalogId,
+      title: d?.catalogName,
+      description: d?.catalogDescription,
+      catalogIsActive: d?.isActive,
+      icon: Briefcase,
+      items: (d?.catalogItems || []).map((item) => ({
+        key: item?.catalogDataId,
+        label: item?.catalogDataName,
+        itemIsActive: item?.isActive,
+        icon: Users,
+      })),
+    }));
+  };
+
+  const {
+    data: catalogData,
+    error: fetchCatalogError,
+    loading: fetchCatalogLoading,
+    refetch,
+  } = useQuery(FETCH_CATALOG_DATA_QUERY, {
+    fetchPolicy: 'network-only',
+    notifyOnNetworkStatusChange: true,
+  });
+
+  useEffect(() => {
+    const statusCode = catalogData?.fetchCatalogData?.statusCode;
+
+    if (Number(statusCode) === 200) {
+      const data = catalogData?.fetchCatalogData?.data || [];
+      const mappedCatalog = mapCatalogData(data);
+      setCatalogConfig(mappedCatalog);
+    }
+  }, [catalogData]);
+
+  useEffect(() => {
+    if (!catalogConfig.length) {
+      setDeptCatalogAccess({});
+      setCatalogSections({});
+      setSectionPolicies({});
+      return;
+    }
+
+    setDeptCatalogAccess((prev) => {
+      const initial = {};
+      const depts = catalogConfig.find((s) => s.key === 'functions')?.items || [];
+      const sections = catalogConfig.filter((s) => s.key !== 'functions');
+
+      depts.forEach((dept) => {
+        initial[dept.key] = {};
+        sections.forEach((sec) => {
+          initial[dept.key][sec.key] = prev?.[dept.key]?.[sec.key] ?? true;
+        });
+      });
+
+      return initial;
+    });
+
+    setCatalogSections((prev) => {
+      const initial = {};
+
+      catalogConfig.forEach((s) => {
+        initial[s.key] = {};
+        (s.items || []).forEach((item) => {
+          initial[s.key][item.key] = prev?.[s.key]?.[item.key] ?? true;
+        });
+      });
+
+      return initial;
+    });
+
+    setSectionPolicies((prev) => {
+      const initial = {};
+
+      catalogConfig.forEach((s) => {
+        initial[s.key] =
+          prev?.[s.key] || DEFAULT_CATALOG_POLICY.map((p) => ({ ...p }));
+      });
+
+      return initial;
+    });
+  }, [catalogConfig]);
+
+  
+
   return (
     <div className="space-y-6">
       {/* Tenant Context Header */}
-      <Card className="border-primary/20 bg-primary/5">
-        <CardContent className="py-4 flex items-center gap-4">
-          <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-            <Building2 className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-foreground">
-              {tr("settings.orgSettings.orgAdmin", { defaultValue: "Org Admin" })} - <span className="text-primary">{tenantName}</span>
-            </p>
-          </div>
-          <Badge variant="secondary" className="ml-auto">{tenantPlan}</Badge>
-        </CardContent>
-      </Card>
+              <div>
+          <h1 className="text-2xl font-bold text-gray-600 dark:text-gray-400" >
+            Organization Settings
+          </h1>
+          <p className="tk.textSecondary text-gray-600 dark:text-gray-400">
+            Configure organization settings and preferences
+          </p>
+        </div>
 
       <Tabs defaultValue="catalog" className="space-y-6">
         <TabsList className="grid w-full grid-cols-9">
@@ -194,7 +199,6 @@ export function OrgSettings() {
             </TabsTrigger>
           </TabsList>
 
-        {/* Department Settings */}
         <TabsContent value="department" className="space-y-6">
           <DepartmentSettings
             catalogConfig={catalogConfig}
@@ -203,45 +207,50 @@ export function OrgSettings() {
             setDeptCatalogAccess={setDeptCatalogAccess}
             settings={settings}
             setSettings={setSettings}
+            refreshCatalogData={refetch}
           />
         </TabsContent>
 
-        {/* IAM & RBAC */}
         <TabsContent value="iam" className="space-y-6">
           <IAMRBACSettings />
         </TabsContent>
 
-        {/* Runtime */}
         <TabsContent value="runtime" className="space-y-6">
           <RuntimeSettings />
         </TabsContent>
 
-        {/* Validation */}
         <TabsContent value="validation" className="space-y-6">
-          <ValidationSettings catalogConfig={catalogConfig} />
+          <ValidationSettings
+            catalogConfig={catalogConfig}
+            refreshCatalogData={refetch}
+          />
         </TabsContent>
 
-        {/* Branding */}
         <TabsContent value="branding" className="space-y-6">
           <ThemeBrandingSettings />
         </TabsContent>
 
-        {/* Navigation Pane */}
         <TabsContent value="navigation" className="space-y-6">
           <NavigationSettings tenantName={tenantName} />
         </TabsContent>
 
-        {/* Notifications */}
         <TabsContent value="notifications" className="space-y-6">
-          <NotificationSettings settings={settings} setSettings={setSettings} />
+          <NotificationSettings
+            settings={settings}
+            setSettings={setSettings}
+          />
         </TabsContent>
-         {/* Notifications */}
+
         <TabsContent value="integration" className="space-y-6">
           <IntegrationsPanel />
         </TabsContent>
 
-        {/* Catalog */}
         <TabsContent value="catalog" className="space-y-6">
+          {fetchCatalogLoading ?  
+          <div className="min-h-[100px] flex items-center justify-center text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              Loading catalogs...
+          </div> : 
           <CatalogSettings
             catalogConfig={catalogConfig}
             catalogSections={catalogSections}
@@ -251,17 +260,10 @@ export function OrgSettings() {
             setSectionPolicies={setSectionPolicies}
             displayCardFields={displayCardFields}
             setDisplayCardFields={setDisplayCardFields}
-          />
+            refreshCatalogData={refetch}
+          />}
         </TabsContent>
       </Tabs>
-
-      {/* Save Button */}
-      <div className="flex justify-end">
-        <Button className="gap-2">
-          <Save className="h-4 w-4" />
-          {tr("settings.orgSettings.save", { defaultValue: "Save Organization Settings" })}
-        </Button>
-      </div>
     </div>
   );
 }

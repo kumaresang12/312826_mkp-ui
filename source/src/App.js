@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,6 +10,7 @@ import { HttpLink } from "@apollo/client";
 import { ApolloProvider } from "@apollo/client/react";
 import { onError } from "@apollo/client/link/error";
 import axios from "axios";
+import PPLMyAgents from "./pages/PPLMyAgents";
 import PPLExternalMarketplace from "./pages/PPLExternalMarketplace";
 import PPLReInventedOrgAdmin from "./pages/PPLReInventedOrgAdmin";
 import PPLReInventedEngineering from "./pages/PPLReInventedEngineering";
@@ -20,13 +21,14 @@ import PPLReInventedSettings from "./pages/PPLReInventedSettings";
 import PPLReInventedRegisterActivate from "./pages/PPLReInventedRegisterActivate";
 import PPLReInventedValidation from "./pages/PPLReInventedValidation";
 import PPLReInventedAssetDetails from "./pages/PPLReInventedAssetDetails";
+import PPLLogin from "./pages/PPLLogin";
 import NotFound from "./pages/NotFound";
 import "./index.css"
 import "./styles/hub-theme.css"
 import "./styles/tower-theme.css"
 import { encryptWithKeyIvAES } from "./helpers/util-common";
 import AuthProvider from "./auth/AuthProvider";
-import { setEnterpriseId } from "./store/actions/common.action";
+import { setEnterpriseId, setValidatorStatusMap } from "./store/actions/common.action";
 
 /**
  * @param {{ children: import("react").ReactNode }} props
@@ -42,6 +44,7 @@ export default function App() {
   const user = email?.split('@')[0]
   const enterpriseId = encryptWithKeyIvAES(user);
   const dispatch = useDispatch();
+  const bufferRef = useRef([]);
   
   useEffect(() => {
     if (enterpriseId && dispatch) {
@@ -59,6 +62,7 @@ export default function App() {
       }
   });
   const apiBaseUrl = process.env.API_URL.replace(/\/+$/, "");
+  const wsBaseUrl = process.env.WEBSOCKET_URL.replace(/\/+$/, "");
 
   useEffect(() => {
   const fetchCookies = async () => {
@@ -83,6 +87,57 @@ export default function App() {
       link: ApolloLink.from([errorLink, httpLink]),
       cache: new InMemoryCache(),
   });
+
+  useEffect(() => {
+        if (!user) return;
+
+        const ws = new WebSocket(
+            `${wsBaseUrl}/ws_contribution?user=${encodeURIComponent(user)}`
+        );
+
+        ws.onopen = () => {
+            console.log("WS CONNECTED");
+        };
+
+        ws.onmessage = (event) => {
+            const msg = JSON.parse(event.data);
+
+            if (msg.type === "validation_event") {
+                bufferRef.current.push(msg);
+            }
+        };
+
+        ws.onerror = (e) => console.error("WS ERROR", e);
+        ws.onclose = () => console.log("WS CLOSED");
+
+        // return () => ws.close();
+    }, [user]);
+
+    useEffect(() => {
+        const timer = setInterval(() => {
+            if (bufferRef.current.length > 0) {
+                const inner = bufferRef.current.shift();
+                let contStatus = "in_progress"
+                if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "failed" && inner?.event?.data?.final === true) {
+                    contStatus = "failed"
+                }
+                if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "completed" && inner?.event?.data?.final === true) {
+                    contStatus = "passed"
+                }
+                dispatch(setValidatorStatusMap(
+                    {
+                        contribution_id: inner.contribution_id,
+                        validation_id: inner.validation_id,
+                        status: contStatus,
+                        message: inner?.event?.data?.message,
+                        timestamp: inner?.event?.data?.timestamp
+                    }
+                ))
+            }
+        }, 200);
+
+        return () => clearInterval(timer);
+    }, []);
 
   const baseObj = [];
   let mcScope = [];
@@ -115,7 +170,9 @@ export default function App() {
               {/* <Route path="/" element={<Navigate to="/ppl-reinv/login" replace />} /> */}
               <Route path="/" element={<Navigate to="/ppl-reinv" replace />} />
               <Route path="/newdashboard" element={<Navigate to="/ppl-reinv" replace />} />
+              <Route path="/ppl/my-agents" element={<PPLMyAgents />} />
               <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
+              <Route path="/ppl-reinv/login" element={<PPLLogin />} />
               <Route path="/ppl-reinv" element={<PPLReInvented />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
                 <Route index element={<Navigate to="marketplace" replace />} />
                 <Route path="marketplace" element={<PPLReInventedMarketplace />} />

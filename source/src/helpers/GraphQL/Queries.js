@@ -390,3 +390,135 @@ export const FETCH_OBJECT_STORE_CONFIGS = gql`
         }
     }
 }`;
+export const FETCH_NAVIGATION_PANE = gql`
+  query FetchNavigationPane {
+    fetchNavigationPane {
+      statusCode
+      statusMessage
+      data {
+        navigationPaneId
+        navigationPaneName
+        navigationPaneDescription
+        isActive
+      }
+    }
+  }
+`;
+
+export const ValidateSCMConf = gql`
+    query ValidateSCMConf($url: String!, $token: String!, $organization: String!, $scmType: String!, $enterpriseId: String!) {
+        validateSCMConf(url: $url, token: $token, organization: $organization, scmType: $scmType, enterpriseId: $enterpriseId) {
+        status
+        statusCode
+        details {
+            overallStatus
+            validations {
+                toolName
+                status
+                message
+            }
+        }
+    }
+}
+`;
+
+export const FETCH_CATALOG_DATA_QUERY = gql`
+  query FetchCatalogData {
+    fetchCatalogData {
+        statusCode
+        statusMessage
+        data {
+            catalogId
+            catalogName
+            catalogDescription
+            isActive
+            catalogItems {
+                catalogDataId
+                catalogDataName
+                isActive
+            }
+        }
+    }
+}`;
+
+export const ListDBConfigurations = gql`
+  query FetchConfigsByType($configType: String!) {
+    fetchConfigsByType(configType: $configType) {
+      statusCode
+      statusMessage
+      data {
+        id
+        configType
+        configName
+        configData
+        isActive
+      }
+    }
+  }
+`;
+export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
+  query FetchLeftNavCatalogData {
+    fetchLeftNavCatalogData {
+        statusCode
+        statusMessage
+        data {
+            catalogId
+            catalogName
+            catalogDescription
+            catalogItems {
+                catalogDataId
+                catalogDataName
+                isActive
+            }
+        }
+    }
+}`;
+
+export const getSCMConfiguration = gql`
+query FetchSCMConfig {
+  fetchscmconfig {
+    statusCode
+    statusMessage
+    data {
+      scmName
+      repoUrl
+      organization
+      tokenName
+    }
+  }
+}
+`;
+export const ListVectorConfigurations = gql`
+  query ListVectorConfig {
+    listVectorConfig {
+      statusCode
+      statusMessage
+      data {
+        vectorConfigId
+        vectorType
+        url
+        port
+        username
+      }
+    }
+  }
+`;
+
+export const ListLLMConfigurations = gql`
+  query LlmConfigs {
+    llmConfigs {
+      statusCode
+      statusMessage
+      data {
+        llmId
+        agentOrchestratorName
+        provider
+        model
+        modelDescription
+        endpoint
+        token
+      }
+    }
+  }
+`;
+

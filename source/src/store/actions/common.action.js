@@ -20,3 +20,10 @@ export const setEnterpriseId = (enterpriseId) => {
         enterpriseId
     }
 };
+
+export const setValidatorStatusMap = (validatorStatusMap) => {
+    return{
+        type: type.VALIDATOR_STATUS_MAP,
+        validatorStatusMap
+    }
+};

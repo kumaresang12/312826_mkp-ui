@@ -6,6 +6,7 @@ import * as type from '../action-types';
 const initialState = {
   allAssetsDetails: [],
   selectedFavorite: [],
+  validatorStatusMap: {},
 };
 
 const reducerCommon = (state = initialState, action) => {
@@ -14,6 +15,24 @@ const reducerCommon = (state = initialState, action) => {
       return { ...state, allAssetsDetails: action.allAssetsDetails };
     case type.SELECTED_FAVORITE:
       return { ...state, selectedFavorite: action.selectedFavorite };
+    case type.VALIDATOR_STATUS_MAP: {
+      const { contribution_id, validation_id, status, timestamp, message } = action.validatorStatusMap;
+
+      return {
+        ...state,
+        validatorStatusMap: {
+          ...state.validatorStatusMap,
+          [contribution_id]: {
+            ...(state.validatorStatusMap[contribution_id] || {}),
+            [validation_id]: {
+              ["status"]: status,
+              ["message"]: message,
+              ["timestamp"]: timestamp
+            }
+          }
+        }
+      };
+    }
     default:
       return state;
   }

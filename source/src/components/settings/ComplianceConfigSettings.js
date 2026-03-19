@@ -72,6 +72,27 @@ const normalizeArray = (val) => {
   return [];
 };
 
+function getGqlErrorMessage(err) {
+  if (!err) return "Unknown error";
+
+  const gql = err?.graphQLErrors
+    ?.map((e) => e?.message)
+    .filter(Boolean)
+    .join(" | ");
+  if (gql) return gql;
+
+  const net = err?.networkError?.message;
+  if (net) return net;
+
+  if (err?.message) return err.message;
+
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return "Unknown error";
+  }
+}
+
 // API -> UI
 const mapApiSeverityToUi = (sev) => {
   const s = String(sev || "").toLowerCase();
@@ -80,11 +101,14 @@ const mapApiSeverityToUi = (sev) => {
   return "warning";
 };
 
-const _mapUiSeverityToApi = (uiSev) => {
-  const s = String(uiSev || "").toLowerCase();
-  if (s === "blocker" || s === "high") return "high";
-  if (s === "advisory" || s === "medium") return "medium";
-  return "low";
+const mapApiAudienceToUi = (audience) => {
+  const arr = normalizeArray(audience).map((a) => String(a).toLowerCase());
+
+  const out = [];
+  if (arr.some((a) => a === "internal")) out.push("internal");
+  if (arr.some((a) => a === "consumer-facing")) out.push("consumer");
+
+  return out;
 };
 
 const mapValidationsToChecks = (apiList) => {
@@ -101,13 +125,13 @@ const mapValidationsToChecks = (apiList) => {
       v?.isMandatory === true,
     enabled:
       String(v?.isActive).toLowerCase() === "true" || v?.isActive === true,
-    appliesTo: normalizeArray(v?.audience).map((a) => String(a).toLowerCase()),
+
+    appliesTo: mapApiAudienceToUi(v?.audience),
+
     assetTypes: normalizeArray(v?.assetType).map((a) => String(a).toLowerCase()),
     contributionType: normalizeArray(v?.contributionType),
-    validationType: v?.validationType ?? "security",
+    validationType: String(v?.validationType ?? "security").toLowerCase(),
     severity: mapApiSeverityToUi(v?.severity),
-
-    // IMPORTANT: dialog category select items are Title Case strings
     category: String(v?.category || "Security"),
     isCustom: false,
   }));
@@ -119,7 +143,51 @@ const titleCaseCategory = (val) => {
   return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 };
 
-/** ---------------- Default UI data (until API loads) ---------------- */
+const mapAudienceToApi = (appliesTo = []) => {
+  const list = Array.isArray(appliesTo) ? appliesTo : [];
+  const result = [];
+
+  if (list.includes("internal")) {
+    result.push("Internal");
+  }
+
+  if (list.includes("consumer")) {
+    result.push("Consumer-Facing");
+  }
+
+  // keep at least one value
+  if (result.length === 0) {
+    result.push("Internal");
+  }
+
+  return result;
+};
+
+const mapAssetTypeToApi = (assetTypes = []) => {
+  const list = Array.isArray(assetTypes) ? assetTypes : [];
+  const result = [];
+
+  list.forEach((t) => {
+    const value = String(t).toLowerCase();
+    if (value === "agent") result.push("Agent");
+    else if (value === "mcp") result.push("Mcp");
+    else if (value === "skill") result.push("Skill");
+    else if (value === "product") result.push("Product");
+    else if (value === "method") result.push("Method");
+  });
+
+  return result.length ? result : ["Agent"];
+};
+
+const mapSeverityToApi = (severity) => {
+  const s = String(severity || "warning").toLowerCase();
+
+  if (s === "blocker") return "Blocker";
+  if (s === "advisory") return "Advisory";
+  return "Warning";
+};
+
+/** ---------------- Default UI data ---------------- */
 const defaultChecks = [
   {
     id: "a2a",
@@ -131,8 +199,8 @@ const defaultChecks = [
     docsUrl: "/docs/a2a-protocol",
     mandatory: true,
     enabled: true,
-    appliesTo: ["internal", "consumer"],
-    assetTypes: ["agent", "mcp", "skill"],
+    appliesTo: ["internal"],
+    assetTypes: ["agent"],
     contributionType: ["source_code"],
     validationType: "security",
     severity: "blocker",
@@ -168,12 +236,6 @@ export function ComplianceConfigSettings({ department, departmentId }) {
     notifyOnNetworkStatusChange: true,
     skip: !departmentId,
   });
-
-  //  Debugger log: shows what DB/API already accepts for audience
-  useEffect(() => {
-    const rows = validationsData?.fetchValidationsByDepartment?.data;
-    if (!Array.isArray(rows)) return;    
-  }, [validationsData]);
 
   useEffect(() => {
     if (!departmentId) return;
@@ -213,52 +275,6 @@ export function ComplianceConfigSettings({ department, departmentId }) {
     );
   };
 
-  /**
-   *  Audience Fix:
-   * Choose an audience value that DB already accepts by reusing existing values from API/DB.
-   */
-  const pickAllowedAudienceValue = (appliesTo) => {
-    const wantsConsumer = (appliesTo || []).includes("consumer");
-    const wantsInternal = (appliesTo || []).includes("internal");
-
-    const apiRows = validationsData?.fetchValidationsByDepartment?.data;
-    if (!Array.isArray(apiRows) || apiRows.length === 0) {
-      // fallback if nothing loaded yet (may still fail if DB expects different)
-      return wantsConsumer ? "Consumer" : "Internal";
-    }
-
-    const rawAudienceValues = apiRows
-      .map((r) => r?.audience)
-      .filter((v) => v != null);
-
-    const candidates = rawAudienceValues.map((raw) => {
-      const list = Array.isArray(raw) ? raw : [raw];
-      const normalized = list.map((x) => String(x).toLowerCase());
-      return { raw, normalized };
-    });
-
-    if (wantsConsumer) {
-      const hit = candidates.find((c) =>
-        c.normalized.some((x) => x.includes("consumer"))
-      );
-      if (hit) return hit.raw;
-    }
-
-    if (wantsInternal) {
-      const hit = candidates.find((c) =>
-        c.normalized.some((x) => x.includes("internal"))
-      );
-      if (hit) return hit.raw;
-    }
-
-    return candidates[0]?.raw;
-  };
-
-  /**
-   *  FIX: split ADD vs UPDATE inputs
-   * - ADD requires departmentId
-   * - UPDATE must NOT include departmentId
-   */
   const buildValidationUpdateInput = (formData) => ({
     validationName: (formData.name || "").trim(),
     description: (formData.description || "").trim(),
@@ -270,32 +286,17 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
     url: (formData.docsUrl || "").trim() || null,
 
-    //  use DB-accepted audience format
-    audience: pickAllowedAudienceValue(formData.appliesTo),
+    audience: mapAudienceToApi(formData.appliesTo),
 
-    // backend expects STRING
-    assetType: (() => {
-      const t = (formData.assetTypes?.[0] || "agent").toLowerCase();
-      if (t === "agent") return "Agents";
-      if (t === "mcp") return "Mcp";
-      if (t === "skill") return "Skill";
-      if (t === "product") return "Product";
-      if (t === "method") return "Method";
-      return "Agents";
-    })(),
+    assetType: mapAssetTypeToApi(formData.assetTypes),
+    severity: mapSeverityToApi(formData.severity),
 
-    // backend expects STRING
-    severity: (() => {
-      const s = String(formData.severity || "warning").toLowerCase();
-      if (s === "blocker") return "Blocker";
-      if (s === "advisory") return "Advisory";
-      return "Warning";
-    })(),
+    contributionType: Array.isArray(formData.contributionType) &&
+      formData.contributionType.length
+      ? formData.contributionType
+      : ["source_code"],
 
-    // backend expects STRING
-    contributionType: String(formData.contributionType?.[0] || "source_code"),
-
-    validationType: String(formData.validationType || "security").toLowerCase(),
+    validationType: String(formData.validationType || "security"),
   });
 
   const buildValidationCreateInput = (formData) => ({
@@ -334,7 +335,10 @@ export function ComplianceConfigSettings({ department, departmentId }) {
           return;
         }
       } else {
-        const input = buildValidationCreateInput(formData);        
+        const input = buildValidationCreateInput(formData);
+
+        console.log("ADD_VALIDATION input:", input);
+
         const res = await addValidation({
           variables: { input },
         });
@@ -350,7 +354,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
       setIsDialogOpen(false);
       await refetchValidations({ departmentId: Number(departmentId) });
     } catch (e) {
-      setLoadError(e?.message || "Failed to save validation");
+      setLoadError(getGqlErrorMessage(e));
     }
   };
 
@@ -358,7 +362,6 @@ export function ComplianceConfigSettings({ department, departmentId }) {
     setChecks((prev) => prev.filter((c) => c.id !== id));
   };
 
-  // Bulk save toggles
   const handleSaveValidationSettings = async () => {
     try {
       setLoadError(null);
@@ -388,7 +391,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
       await refetchValidations({ departmentId: Number(departmentId) });
     } catch (e) {
-      setLoadError(e?.message || "Failed to save validation settings");
+      setLoadError(getGqlErrorMessage(e));
     }
   };
 
@@ -655,10 +658,10 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                                   category: titleCaseCategory(check.category),
                                   appliesTo: Array.isArray(check.appliesTo)
                                     ? check.appliesTo
-                                    : [],
+                                    : ["internal"],
                                   assetTypes: Array.isArray(check.assetTypes)
                                     ? check.assetTypes
-                                    : [],
+                                    : ["agent"],
                                   contributionType: Array.isArray(check.contributionType)
                                     ? check.contributionType
                                     : ["source_code"],
@@ -769,7 +772,7 @@ function ComplianceCheckDialog({ check, onSave, onCancel }) {
   return (
     <DialogContent
       className="max-w-2xl"
-      style={{ maxHeight: "70vh", overflowY: "auto", padding: "16px" }}
+      style={{ maxHeight: "90vh", overflowY: "auto", padding: "16px" }}
     >
       <DialogHeader>
         <DialogTitle>
@@ -781,7 +784,6 @@ function ComplianceCheckDialog({ check, onSave, onCancel }) {
       </DialogHeader>
 
       <div className="space-y-3 py-2">
-        {/* Department dropdown */}
         <div className="space-y-2">
           <Label>{tr("common.department", { defaultValue: "Department" })} *</Label>
 
@@ -816,7 +818,6 @@ function ComplianceCheckDialog({ check, onSave, onCancel }) {
           ) : null}
         </div>
 
-        {/* name + category */}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="name">Check Name *</Label>
@@ -912,10 +913,8 @@ function ComplianceCheckDialog({ check, onSave, onCancel }) {
                   checked={(formData.appliesTo || []).includes(aud)}
                   onCheckedChange={() => handleAudienceToggle(aud)}
                 />
-                <span className="text-sm">
-                  {aud === "internal"
-                    ? tr("settings.validationConfig.audience.internal", { defaultValue: "Internal" })
-                    : tr("settings.validationConfig.audience.consumer", { defaultValue: "Consumer" })}
+                <span className="text-sm capitalize">
+                  {aud === "consumer" ? "Consumer-Facing" : "Internal"}
                 </span>
               </label>
             ))}
