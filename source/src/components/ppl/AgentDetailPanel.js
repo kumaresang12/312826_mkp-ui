@@ -49,34 +49,58 @@ const generateTechDocs = (agent, tr) => [
   { title: tr("ppl.agentDetails.techDocs.releaseNotes", { defaultValue: "Release Notes" }), description: tr("ppl.agentDetails.techDocs.releaseNotesDesc", { defaultValue: "Changelog & migration guides" }), icon: GitBranch, url: "#" },
 ];
 
-/** agentEndpoint from API, else manifest hasUI / service + invocation route. */
+/** agent_endpoint / agentEndpoint from API, else manifest (root, deployment, static_manifest): hasUI or service + invocation. */
 function resolveAgentEndpointUrl(agent, manifest) {
-  const direct = String(
+  const fromAgent = String(
     agent?.agentEndpoint ?? agent?.agent_endpoint ?? "",
   ).trim();
-  if (direct) return direct;
+  if (fromAgent) return fromAgent;
+
   const m = manifest && typeof manifest === "object" ? manifest : {};
-  const hasUiEp = String(m?.hasUI?.endpoint ?? "").trim();
-  if (m?.hasUI?.enabled && hasUiEp) return hasUiEp;
-  const baseUrl = String(m?.serviceEndpoint?.baseUrl ?? "")
-    .trim()
-    .replace(/\/+$/, "");
-  const route = String(m?.invocationEndpoint?.route ?? "").trim();
-  if (baseUrl && route) {
-    const path = route.startsWith("/") ? route : `/${route}`;
-    try {
-      return new URL(path, `${baseUrl}/`).href;
-    } catch {
-      return `${baseUrl}${path}`;
+  const candidates = [
+    m,
+    typeof m.deployment === "object" ? m.deployment : null,
+    ...(Array.isArray(m.static_manifest)
+      ? m.static_manifest.filter((x) => x && typeof x === "object")
+      : []),
+  ].filter(Boolean);
+
+  for (const obj of candidates) {
+    const hasUiEp = String(obj.hasUI?.endpoint ?? "").trim();
+    if (obj.hasUI?.enabled === true && hasUiEp) return hasUiEp;
+
+    const se = obj.serviceEndpoint || obj.service_endpoint;
+    const ie = obj.invocationEndpoint || obj.invocation_endpoint;
+    const baseUrl =
+      se && typeof se === "object"
+        ? String(se.baseUrl ?? se.base_url ?? "").trim().replace(/\/+$/, "")
+        : "";
+    const route =
+      ie && typeof ie === "object"
+        ? String(ie.route ?? ie.path ?? "").trim()
+        : "";
+    if (baseUrl && route) {
+      const path = route.startsWith("/") ? route : `/${route}`;
+      try {
+        return new URL(path, `${baseUrl}/`).href;
+      } catch {
+        return `${baseUrl}${path}`;
+      }
     }
+    if (baseUrl) return baseUrl;
   }
-  if (baseUrl) return baseUrl;
   return "";
 }
 
 function openAgentEndpointInNewTab(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return false;
+  if (/^https?:\/\//i.test(raw)) {
+    window.open(raw, "_blank", "noopener,noreferrer");
+    return true;
+  }
   try {
-    const u = new URL(url);
+    const u = new URL(raw);
     if (u.protocol !== "http:" && u.protocol !== "https:") return false;
     window.open(u.href, "_blank", "noopener,noreferrer");
     return true;
@@ -106,6 +130,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
     [agent, data],
   );
 
+  /** Opens `agent_endpoint` / resolved manifest URL in a new browser tab. */
   const handleRunAgent = () => {
     if (agentEndpointUrl) {
       const ok = openAgentEndpointInNewTab(agentEndpointUrl);
