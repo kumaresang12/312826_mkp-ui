@@ -1,0 +1,525 @@
+import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
+import { useQuery } from "@apollo/client/react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Pause,
+  Timer,
+  XCircle,
+} from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
+  Legend,
+  LineChart,
+  Line,
+} from "recharts";
+
+import { runs, runVolume24h, slos, steps, events } from "@/data/hubMockData";
+import { fetchAgentQuery } from "@/helpers/GraphQL/Queries";
+import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
+
+// eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
+const _motion = motion;
+
+const hubStatusConfig = {
+  queued:    { hex: "#6b7a90", icon: Clock },
+  running:   { hex: "#3b82f6", icon: Timer },
+  succeeded: { hex: "#22a55e", icon: CheckCircle2 },
+  failed:    { hex: "#ef4444", icon: XCircle },
+  cancelled: { hex: "#6b7a90", icon: Pause },
+  timed_out: { hex: "#f59e0b", icon: AlertTriangle },
+};
+
+/* ── Hub Tab ── */
+/**
+ * @param {object} props
+ * @param {boolean} props.light
+ */
+export default function HubTab({ light }) {
+  const s = (v) => `hsl(var(${v}))`;
+  const sm = (v) => `hsl(var(${v}-muted))`;
+  const { t: tr } = useTranslation();
+  const [selectedRunId, setSelectedRunId] = useState(null);
+  const [allAssets, setAllAssets] = useState([]);
+
+  const { data: FetchAgentData } = useQuery(fetchAgentQuery);
+
+  useEffect(() => {
+    if (FetchAgentData?.fetchAgents?.statusCode === 200) {
+      setAllAssets(normalizeAgentsData(FetchAgentData?.fetchAgents?.data));
+    }
+  }, [FetchAgentData]);
+
+  const counts = Object.fromEntries(
+    Object.keys(hubStatusConfig).map(st => [st, runs.filter(r => r.status === st).length])
+  );
+  const total = runs.length;
+  const successRate = total ? ((counts.succeeded / total) * 100).toFixed(1) : "0";
+  const durations = runs.filter(r => r.duration_ms).map(r => r.duration_ms).sort((a, b) => a - b);
+  const p95 = durations.length ? (durations[Math.floor(durations.length * 0.95)] / 1000).toFixed(1) : "–";
+
+  // If a run is selected, show the detail view
+  if (selectedRunId) {
+    return <HubRunDetailInline runId={selectedRunId} onBack={() => setSelectedRunId(null)} />;
+  }
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-lg font-semibold" style={{ color: s("--hub-text") }}>
+        {tr("ppl.hub.overviewTitle", { defaultValue: "Integration Hub — Overview" })}
+      </h2>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {Object.entries(hubStatusConfig).map(([status, cfg]) => {
+          const Icon = cfg.icon;
+          return (
+            <div key={status} className="rounded-lg p-4" style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${s("--hub-border")}` }}>
+              <div className="flex items-center gap-2 mb-1">
+                <Icon className="h-4 w-4" style={{ color: cfg.hex }} />
+                <span className="text-xs capitalize" style={{ color: s("--hub-text-muted") }}>
+                  {tr(`ppl.hub.status.${status}`, { defaultValue: status.replaceAll("_", " ") })}
+                </span>
+              </div>
+              <div className="text-2xl font-bold font-mono" style={{ color: cfg.hex }}>{counts[status]}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Metrics */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {[
+          { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: total, color: s("--hub-text") },
+          { label: tr("ppl.hub.successRate", { defaultValue: "Success Rate" }), value: `${successRate}%`, color: s("--hub-success") },
+          { label: tr("ppl.hub.p95Duration", { defaultValue: "P95 Duration" }), value: `${p95}s`, color: s("--hub-text") },
+          { label: tr("ppl.hub.activeNow", { defaultValue: "Active Now" }), value: counts.running + counts.queued, color: s("--hub-info") },
+        ].map(m => (
+          <div key={m.label} className="rounded-lg p-4" style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${s("--hub-border")}` }}>
+            <div className="text-xs mb-1" style={{ color: s("--hub-text-muted") }}>{m.label}</div>
+            <div className="text-2xl font-bold font-mono" style={{ color: m.color }}>{m.value}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Chart */}
+      <div className="rounded-lg p-5" style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${s("--hub-border")}` }}>
+        <h3 className="text-sm font-medium mb-4" style={{ color: s("--hub-text-secondary") }}>
+          {tr("ppl.hub.runVolume24h", { defaultValue: "Run Volume (24h)" })}
+        </h3>
+        <ResponsiveContainer width="100%" height={240}>
+          <BarChart data={runVolume24h} barGap={1}>
+            <CartesianGrid strokeDasharray="3 3" stroke={light ? "hsl(215 18% 88%)" : "hsl(215 20% 18%)"} />
+            <XAxis dataKey="hour" tick={{ fill: light ? "hsl(215, 12%, 55%)" : "hsl(215, 12%, 42%)", fontSize: 10 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: light ? "hsl(215, 12%, 55%)" : "hsl(215, 12%, 42%)", fontSize: 10 }} axisLine={false} tickLine={false} />
+            <Tooltip contentStyle={{ backgroundColor: light ? "#fff" : "hsl(216, 22%, 11%)", border: `1px solid ${light ? "hsl(215, 18%, 86%)" : "hsl(215, 20%, 18%)"}`, borderRadius: 8, fontSize: 12, color: light ? "hsl(216, 28%, 12%)" : "hsl(210, 25%, 90%)" }} />
+            <Legend wrapperStyle={{ fontSize: 11 }} />
+            <Bar dataKey="succeeded" stackId="a" fill="#22a55e" name={tr("ppl.hub.status.succeeded", { defaultValue: "Succeeded" })} />
+            <Bar dataKey="failed" stackId="a" fill="#ef4444" name={tr("ppl.hub.status.failed", { defaultValue: "Failed" })} />
+            <Bar dataKey="cancelled" stackId="a" fill="#6b7a90" radius={[2, 2, 0, 0]} name={tr("ppl.hub.status.cancelled", { defaultValue: "Cancelled" })} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* SLOs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {slos.map(slo => {
+          const statusVar = slo.status === "ok" ? "--hub-success" : slo.status === "warn" ? "--hub-warning" : "--hub-error";
+          return (
+            <div key={slo.name} className="rounded-lg p-4"
+              style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${sm(statusVar)}` }}>
+              <div className="text-xs mb-1" style={{ color: s("--hub-text-muted") }}>{slo.name}</div>
+              <div className="text-xl font-bold font-mono" style={{ color: s(statusVar) }}>{slo.current}{slo.unit}</div>
+              <div className="text-[10px] mt-1" style={{ color: s("--hub-text-muted") }}>
+                {tr("common.target", { defaultValue: "Target" })}: {slo.target}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Agent Runtime Metrics */}
+      <div className="rounded-lg overflow-hidden" style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${s("--hub-border")}` }}>
+        <div className="px-5 py-3 flex items-center justify-between" style={{ borderBottom: `1px solid ${s("--hub-border")}` }}>
+          <h3 className="text-sm font-medium" style={{ color: s("--hub-text-secondary") }}>
+            {tr("ppl.hub.agentRuntimeTitle", { defaultValue: "Agent Runtime — Real-time Metrics" })}
+          </h3>
+          <span className="flex items-center gap-1.5 text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: "hsl(152 50% 40% / 0.12)", color: s("--hub-success") }}>
+            <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" /> {tr("common.live", { defaultValue: "Live" })}
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr style={{ borderBottom: `1px solid ${s("--hub-border")}`, color: s("--hub-text-muted") }}>
+                {[
+                  { key: "common.agent", dv: "Agent" },
+                  { key: "common.department", dv: "Department" },
+                  { key: "common.status", dv: "Status" },
+                  { key: "common.cpuPct", dv: "CPU %" },
+                  { key: "common.memory", dv: "Memory" },
+                  { key: "common.volume", dv: "Volume" },
+                  { key: "common.cacheHit", dv: "Cache Hit" },
+                  { key: "common.agentProxy", dv: "Agent Proxy" },
+                  { key: "common.latency", dv: "Latency" },
+                ].map(h => {
+                  const label = tr(h.key, { defaultValue: h.dv });
+                  const isRight = ["common.cpuPct", "common.memory", "common.volume", "common.cacheHit", "common.latency"].includes(h.key);
+                  return (
+                    <th key={h.key} className={`${isRight ? "text-right" : "text-left"} px-4 py-2.5 font-medium`}>{label}</th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {allAssets.slice(0, 18).map((agent, i) => {
+                const cpu = [12, 45, 78, 23, 56, 89, 34, 67, 8, 91, 42, 15, 63, 37, 72, 28, 54, 19][i] || 30;
+                const mem = [128, 256, 512, 192, 384, 640, 224, 448, 96, 768, 320, 160, 480, 288, 576, 208, 416, 144][i] || 256;
+                const vol = [1.2, 3.4, 8.7, 2.1, 5.6, 12.3, 3.8, 7.2, 0.8, 15.6, 4.5, 1.9, 6.8, 3.2, 9.4, 2.6, 5.1, 1.4][i] || 2.0;
+                const cache = [94, 87, 72, 96, 83, 65, 91, 78, 98, 58, 85, 93, 76, 89, 69, 92, 81, 95][i] || 80;
+                const proxy = ["direct", "proxy-us-east", "proxy-eu-west", "direct", "proxy-ap-south", "proxy-us-west", "direct", "proxy-eu-central", "direct", "proxy-us-east", "proxy-ap-south", "direct", "proxy-eu-west", "proxy-us-west", "direct", "proxy-eu-central", "proxy-ap-south", "direct"][i] || "direct";
+                const latency = [12, 45, 89, 18, 67, 134, 23, 56, 9, 178, 38, 14, 72, 31, 95, 21, 48, 11][i] || 30;
+                const agentStatus = ["Running", "Running", "Idle", "Running", "Scaling", "Running", "Idle", "Running", "Idle", "Running", "Running", "Idle", "Running", "Idle", "Running", "Running", "Idle", "Running"][i] || "Idle";
+                const statusStyle = agentStatus === "Running"
+                  ? { bg: "hsl(152 50% 40% / 0.12)", color: s("--hub-success") }
+                  : agentStatus === "Scaling"
+                  ? { bg: "hsl(38 70% 50% / 0.12)", color: s("--hub-warning") }
+                  : { bg: light ? "hsl(215 18% 90%)" : "hsl(215 20% 18%)", color: s("--hub-text-muted") };
+                const cpuColor = cpu > 80 ? s("--hub-error") : cpu > 50 ? s("--hub-warning") : s("--hub-success");
+                const cacheColor = cache >= 90 ? s("--hub-success") : cache >= 75 ? s("--hub-warning") : s("--hub-error");
+                const latencyColor = latency > 100 ? s("--hub-error") : latency > 50 ? s("--hub-warning") : s("--hub-success");
+
+                return (
+                  <tr key={agent.agent_id} style={{ borderBottom: `1px solid ${light ? "hsl(215 18% 92%)" : "hsl(215 20% 14%)"}` }}
+                    onMouseEnter={e => (e.currentTarget.style.backgroundColor = light ? "hsl(215 18% 96%)" : "hsl(216 22% 12%)")}
+                    onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}>
+                    <td className="px-4 py-2.5 font-medium max-w-[180px] truncate" style={{ color: s("--hub-text") }}>{agent.name}</td>
+                    <td className="px-4 py-2.5" style={{ color: s("--hub-text-secondary") }}>{agent.catalog_data_name}</td>
+                    <td className="px-4 py-2.5">
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-medium" style={{ backgroundColor: statusStyle.bg, color: statusStyle.color }}>
+                        {tr(`ppl.hub.agentStatus.${agentStatus.toLowerCase()}`, { defaultValue: agentStatus })}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono" style={{ color: cpuColor }}>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <div className="w-12 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: light ? "hsl(215 18% 90%)" : "hsl(215 20% 16%)" }}>
+                          <div className="h-full rounded-full transition-all" style={{ width: `${cpu}%`, backgroundColor: cpuColor }} />
+                        </div>
+                        {cpu}%
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono" style={{ color: s("--hub-text") }}>{mem} MB</td>
+                    <td className="px-4 py-2.5 text-right font-mono" style={{ color: s("--hub-text") }}>{vol}K req</td>
+                    <td className="px-4 py-2.5 text-right font-mono" style={{ color: cacheColor }}>{cache}%</td>
+                    <td className="px-4 py-2.5">
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono" style={{
+                        backgroundColor: proxy === "direct" ? (light ? "hsl(187 50% 92%)" : "hsl(187 50% 15%)") : (light ? "hsl(270 40% 93%)" : "hsl(270 40% 15%)"),
+                        color: proxy === "direct" ? s("--hub-info") : "hsl(270 60% 60%)",
+                      }}>{proxy}</span>
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono" style={{ color: latencyColor }}>{latency}ms</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Aggregate Resource Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="rounded-lg p-5" style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${s("--hub-border")}` }}>
+          <h3 className="text-sm font-medium mb-4" style={{ color: s("--hub-text-secondary") }}>
+            {tr("ppl.hub.cpuMemoryAvgTitle", { defaultValue: "CPU & Memory (Avg across Agents)" })}
+          </h3>
+          <ResponsiveContainer width="100%" height={200}>
+            <LineChart data={[
+              { t: "00:00", cpu: 32, mem: 48 }, { t: "04:00", cpu: 28, mem: 45 }, { t: "08:00", cpu: 55, mem: 62 },
+              { t: "10:00", cpu: 72, mem: 71 }, { t: "12:00", cpu: 68, mem: 68 }, { t: "14:00", cpu: 81, mem: 76 },
+              { t: "16:00", cpu: 74, mem: 72 }, { t: "18:00", cpu: 58, mem: 64 }, { t: "20:00", cpu: 42, mem: 55 },
+              { t: "22:00", cpu: 35, mem: 50 }, { t: "Now", cpu: 47, mem: 58 },
+            ]}>
+              <CartesianGrid strokeDasharray="3 3" stroke={light ? "hsl(215 18% 88%)" : "hsl(215 20% 18%)"} />
+              <XAxis dataKey="t" tick={{ fill: light ? "hsl(215 12% 55%)" : "hsl(215 12% 42%)", fontSize: 10 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: light ? "hsl(215 12% 55%)" : "hsl(215 12% 42%)", fontSize: 10 }} axisLine={false} tickLine={false} domain={[0, 100]} />
+              <Tooltip contentStyle={{ backgroundColor: light ? "#fff" : "hsl(216 22% 11%)", border: `1px solid ${light ? "hsl(215 18% 86%)" : "hsl(215 20% 18%)"}`, borderRadius: 8, fontSize: 12, color: light ? "hsl(216 28% 12%)" : "hsl(210 25% 90%)" }} />
+              <Line type="monotone" dataKey="cpu" stroke="#009CDE" strokeWidth={2} dot={false} name={tr("common.cpuPct", { defaultValue: "CPU %" })} />
+              <Line type="monotone" dataKey="mem" stroke="#f59e0b" strokeWidth={2} dot={false} name={tr("ppl.hub.memoryPct", { defaultValue: "Memory %" })} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="rounded-lg p-5" style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${s("--hub-border")}` }}>
+          <h3 className="text-sm font-medium mb-4" style={{ color: s("--hub-text-secondary") }}>
+            {tr("ppl.hub.cacheHitAndVolumeTitle", { defaultValue: "Cache Hit Rate & Request Volume" })}
+          </h3>
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={[
+              { t: "00:00", cache: 92, vol: 4.2 }, { t: "04:00", cache: 94, vol: 3.1 }, { t: "08:00", cache: 86, vol: 8.5 },
+              { t: "10:00", cache: 78, vol: 12.4 }, { t: "12:00", cache: 81, vol: 11.2 }, { t: "14:00", cache: 74, vol: 14.8 },
+              { t: "16:00", cache: 79, vol: 13.1 }, { t: "18:00", cache: 85, vol: 9.6 }, { t: "20:00", cache: 90, vol: 6.3 },
+              { t: "22:00", cache: 93, vol: 4.8 }, { t: "Now", cache: 88, vol: 7.2 },
+            ]}>
+              <CartesianGrid strokeDasharray="3 3" stroke={light ? "hsl(215 18% 88%)" : "hsl(215 20% 18%)"} />
+              <XAxis dataKey="t" tick={{ fill: light ? "hsl(215 12% 55%)" : "hsl(215 12% 42%)", fontSize: 10 }} axisLine={false} tickLine={false} />
+              <YAxis yAxisId="left" tick={{ fill: light ? "hsl(215 12% 55%)" : "hsl(215 12% 42%)", fontSize: 10 }} axisLine={false} tickLine={false} domain={[0, 100]} />
+              <YAxis yAxisId="right" orientation="right" tick={{ fill: light ? "hsl(215 12% 55%)" : "hsl(215 12% 42%)", fontSize: 10 }} axisLine={false} tickLine={false} />
+              <Tooltip contentStyle={{ backgroundColor: light ? "#fff" : "hsl(216 22% 11%)", border: `1px solid ${light ? "hsl(215 18% 86%)" : "hsl(215 20% 18%)"}`, borderRadius: 8, fontSize: 12, color: light ? "hsl(216 28% 12%)" : "hsl(210 25% 90%)" }} />
+              <Bar yAxisId="right" dataKey="vol" fill="#22a55e" radius={[2, 2, 0, 0]} name={tr("ppl.hub.volumeKReq", { defaultValue: "Volume (K req)" })} />
+              <Line yAxisId="left" type="monotone" dataKey="cache" stroke="#a855f7" strokeWidth={2} dot={false} name={tr("ppl.hub.cacheHitPct", { defaultValue: "Cache Hit %" })} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Agent Proxy Summary */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {[
+          { label: tr("ppl.hub.directConnections", { defaultValue: "Direct Connections" }), value: "7", color: s("--hub-info"), icon: "⚡" },
+          { label: tr("ppl.hub.proxiedAgents", { defaultValue: "Proxied Agents" }), value: "11", color: "hsl(270 60% 60%)", icon: "🔀" },
+          { label: tr("ppl.hub.avgProxyLatency", { defaultValue: "Avg Proxy Latency" }), value: "62ms", color: s("--hub-warning"), icon: "⏱" },
+          { label: tr("ppl.hub.cacheSavings", { defaultValue: "Cache Savings" }), value: "34.2 GB", color: s("--hub-success"), icon: "💾" },
+        ].map(m => (
+          <div key={m.label} className="rounded-lg p-4" style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${s("--hub-border")}` }}>
+            <div className="text-lg mb-1">{m.icon}</div>
+            <div className="text-xl font-bold font-mono" style={{ color: m.color }}>{m.value}</div>
+            <div className="text-[10px] mt-1" style={{ color: s("--hub-text-muted") }}>{m.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Recent Runs Table */}
+      <div className="rounded-lg overflow-hidden" style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${s("--hub-border")}` }}>
+        <div className="px-5 py-3" style={{ borderBottom: `1px solid ${s("--hub-border")}` }}>
+          <h3 className="text-sm font-medium" style={{ color: s("--hub-text-secondary") }}>
+            {tr("ppl.hub.recentRuns", { defaultValue: "Recent Runs" })}
+          </h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr style={{ borderBottom: `1px solid ${s("--hub-border")}`, color: s("--hub-text-muted") }}>
+                {[
+                  { key: "common.runId", dv: "Run ID" },
+                  { key: "common.workflow", dv: "Workflow" },
+                  { key: "common.status", dv: "Status" },
+                  { key: "common.tenant", dv: "Tenant" },
+                  { key: "common.region", dv: "Region" },
+                  { key: "common.started", dv: "Started" },
+                  { key: "common.duration", dv: "Duration" },
+                ].map(h => (
+                  <th key={h.key} className="text-left px-4 py-2.5 font-medium">{tr(h.key, { defaultValue: h.dv })}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {runs.slice(0, 15).map(r => (
+                <tr key={r.run_id} className="transition-colors cursor-pointer"
+                  onClick={() => setSelectedRunId(r.run_id)}
+                  style={{ borderBottom: `1px solid ${sm("--hub-border")}` }}
+                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = light ? "hsl(215 18% 96%)" : "hsl(216 22% 12%)")}
+                  onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}>
+                  <td className="px-4 py-2.5 font-mono" style={{ color: s("--hub-accent-text") }}>{r.run_id.slice(0, 12)}…</td>
+                  <td className="px-4 py-2.5 font-mono" style={{ color: s("--hub-text") }}>{r.workflow_id}</td>
+                  <td className="px-4 py-2.5">
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium"
+                      style={{ color: hubStatusConfig[r.status]?.hex, backgroundColor: hubStatusConfig[r.status]?.hex + "18" }}>
+                      {tr(`ppl.hub.status.${r.status}`, { defaultValue: r.status.replaceAll("_", " ") })}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2.5" style={{ color: s("--hub-text-secondary") }}>{r.tenant_id}</td>
+                  <td className="px-4 py-2.5" style={{ color: s("--hub-text-secondary") }}>{r.region}</td>
+                  <td className="px-4 py-2.5" style={{ color: s("--hub-text-secondary") }}>{r.started_at ? new Date(r.started_at).toLocaleTimeString() : "–"}</td>
+                  <td className="px-4 py-2.5 font-mono" style={{ color: s("--hub-text-secondary") }}>{r.duration_ms ? `${(r.duration_ms / 1000).toFixed(1)}s` : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Hub Run Detail (inline) ── */
+const runDetailStatusHex = {
+  queued: "#6b7a90", running: "#3b82f6", succeeded: "#22a55e",
+  failed: "#ef4444", cancelled: "#6b7a90", timed_out: "#f59e0b",
+  completed: "#22a55e", retrying: "#f59e0b", pending: "#6b7a90",
+};
+
+/**
+ * @param {object} props
+ * @param {string} props.runId
+ * @param {() => void} props.onBack
+ */
+function HubRunDetailInline({ runId, onBack }) {
+  const s = (v) => `hsl(var(${v}))`;
+  const { t: tr } = useTranslation();
+  const run = runs.find(r => r.run_id === runId);
+  const runSteps = steps.filter(st => st.run_id === runId);
+  const runEvents = events.filter(e => e.run_id === runId);
+  const [eventsPage, setEventsPage] = useState(0);
+  const eventsPerPage = 10;
+
+  if (!run) return (
+    <div className="text-center py-20" style={{ color: s("--hub-text-muted") }}>
+      <p className="text-lg">{tr("ppl.hub.runNotFound", { defaultValue: "Run not found" })}</p>
+      <button onClick={onBack} className="text-sm mt-2 hover:underline" style={{ color: s("--hub-accent-text") }}>
+        ← {tr("common.backToOverview", { defaultValue: "Back to overview" })}
+      </button>
+    </div>
+  );
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: 20 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.2 }}
+      className="space-y-6"
+    >
+      <button onClick={onBack} className="inline-flex items-center gap-1.5 text-sm transition-colors hover:opacity-80" style={{ color: s("--hub-text-muted") }}>
+        <ArrowLeft className="h-4 w-4" /> {tr("common.backToOverview", { defaultValue: "Back to overview" })}
+      </button>
+
+      {/* Header */}
+      <div className="rounded-lg p-5" style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${s("--hub-border")}` }}>
+        <div className="flex items-start justify-between">
+          <div>
+            <div className="flex items-center gap-3 mb-3">
+              <h1 className="text-lg font-mono" style={{ color: s("--hub-text") }}>{run.run_id}</h1>
+              <span className="px-2 py-0.5 rounded text-xs font-medium"
+                style={{ color: runDetailStatusHex[run.status], backgroundColor: runDetailStatusHex[run.status] + "18" }}>
+                {tr(`ppl.hub.status.${run.status}`, { defaultValue: String(run.status).replaceAll("_", " ") })}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-2 text-xs">
+              {[
+                { key: "common.workflow", dv: "Workflow", value: run.workflow_id, mono: true },
+                { key: "common.tenant", dv: "Tenant", value: run.tenant_id },
+                { key: "common.region", dv: "Region", value: run.region },
+                { key: "common.duration", dv: "Duration", value: run.duration_ms ? `${(run.duration_ms / 1000).toFixed(1)}s` : "–", mono: true },
+                { key: "common.created", dv: "Created", value: new Date(run.created_at).toLocaleString() },
+                { key: "common.started", dv: "Started", value: run.started_at ? new Date(run.started_at).toLocaleString() : "–" },
+                { key: "common.completed", dv: "Completed", value: run.completed_at ? new Date(run.completed_at).toLocaleString() : "–" },
+              ].map(({ key, dv, value, mono }) => (
+                <div key={key}>
+                  <span style={{ color: s("--hub-text-muted") }}>{tr(key, { defaultValue: dv })}:</span>{" "}
+                  <span className={mono ? "font-mono" : ""} style={{ color: s("--hub-text"), marginLeft: 4 }}>{String(value)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Steps */}
+      <div className="rounded-lg overflow-hidden" style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${s("--hub-border")}` }}>
+        <div className="px-5 py-3" style={{ borderBottom: `1px solid ${s("--hub-border")}` }}>
+          <h2 className="text-sm font-medium" style={{ color: s("--hub-text-secondary") }}>
+            {tr("ppl.hub.stepTimeline", { defaultValue: "Step Timeline" })}
+          </h2>
+        </div>
+        <table className="w-full text-xs">
+          <thead>
+            <tr style={{ borderBottom: `1px solid ${s("--hub-border")}`, color: s("--hub-text-muted") }}>
+              {[
+                { key: "common.step", dv: "Step" },
+                { key: "common.type", dv: "Type" },
+                { key: "common.status", dv: "Status" },
+                { key: "common.started", dv: "Started" },
+                { key: "common.duration", dv: "Duration" },
+                { key: "common.flags", dv: "Flags" },
+              ].map(h => <th key={h.key} className="text-left px-4 py-2.5 font-medium">{tr(h.key, { defaultValue: h.dv })}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {runSteps.map(st => (
+              <tr key={st.step_id} style={{ borderBottom: `1px solid ${s("--hub-border")}` }}>
+                <td className="px-4 py-2.5 font-mono" style={{ color: s("--hub-text") }}>{st.name}</td>
+                <td className="px-4 py-2.5" style={{ color: s("--hub-text-secondary") }}>{st.step_type}</td>
+                <td className="px-4 py-2.5">
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-medium"
+                    style={{ color: runDetailStatusHex[st.status], backgroundColor: runDetailStatusHex[st.status] + "18" }}>
+                    {tr(`ppl.hub.status.${st.status}`, { defaultValue: String(st.status).replaceAll("_", " ") })}
+                  </span>
+                </td>
+                <td className="px-4 py-2.5" style={{ color: s("--hub-text-secondary") }}>{new Date(st.started_at).toLocaleTimeString()}</td>
+                <td className="px-4 py-2.5 font-mono" style={{ color: s("--hub-text-secondary") }}>{st.duration_ms ? `${(st.duration_ms / 1000).toFixed(1)}s` : "–"}</td>
+                <td className="px-4 py-2.5 flex gap-1">
+                  {st.policy_denied && (
+                    <span className="px-1 py-0.5 rounded text-[9px]" style={{ backgroundColor: `${s("--hub-error")}18`, color: s("--hub-error") }}>
+                      {tr("ppl.hub.flags.policyDenied", { defaultValue: "POLICY DENIED" })}
+                    </span>
+                  )}
+                  {st.budget_exceeded && (
+                    <span className="px-1 py-0.5 rounded text-[9px]" style={{ backgroundColor: `${s("--hub-warning")}18`, color: s("--hub-warning") }}>
+                      {tr("ppl.hub.flags.budgetExceeded", { defaultValue: "BUDGET EXCEEDED" })}
+                    </span>
+                  )}
+                  {st.error && <span className="text-[9px]" style={{ color: s("--hub-error") }}>{st.error}</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Events */}
+      <div className="rounded-lg overflow-hidden" style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${s("--hub-border")}` }}>
+        <div className="px-5 py-3 flex items-center justify-between" style={{ borderBottom: `1px solid ${s("--hub-border")}` }}>
+          <h2 className="text-sm font-medium" style={{ color: s("--hub-text-secondary") }}>
+            {tr("ppl.hub.runEvents", { defaultValue: "Run Events" })}
+          </h2>
+          <span className="text-[10px]" style={{ color: s("--hub-text-muted") }}>
+            {runEvents.length} {tr(runEvents.length === 1 ? "common.event" : "common.events", { defaultValue: runEvents.length === 1 ? "event" : "events" })}
+          </span>
+        </div>
+        <table className="w-full text-xs">
+          <thead>
+            <tr style={{ borderBottom: `1px solid ${s("--hub-border")}`, color: s("--hub-text-muted") }}>
+              {[
+                { key: "common.event", dv: "Event" },
+                { key: "common.timestamp", dv: "Timestamp" },
+                { key: "common.traceId", dv: "Trace ID" },
+                { key: "common.step", dv: "Step" },
+                { key: "common.details", dv: "Details" },
+              ].map(h => <th key={h.key} className="text-left px-4 py-2.5 font-medium">{tr(h.key, { defaultValue: h.dv })}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {runEvents.slice(eventsPage * eventsPerPage, (eventsPage + 1) * eventsPerPage).map((e, i) => (
+              <tr key={i} style={{ borderBottom: `1px solid ${s("--hub-border")}` }}>
+                <td className="px-4 py-2.5 font-mono" style={{ color: s("--hub-text") }}>{e.event_type}</td>
+                <td className="px-4 py-2.5" style={{ color: s("--hub-text-secondary") }}>{new Date(e.timestamp).toLocaleString()}</td>
+                <td className="px-4 py-2.5 font-mono" style={{ color: s("--hub-text-muted") }}>{e.trace_id}</td>
+                <td className="px-4 py-2.5 font-mono" style={{ color: s("--hub-text-secondary") }}>{e.step_id || "–"}</td>
+                <td className="px-4 py-2.5" style={{ color: s("--hub-text-secondary") }}>{e.details || "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {runEvents.length > eventsPerPage && (
+          <div className="px-5 py-3 flex gap-2" style={{ borderTop: `1px solid ${s("--hub-border")}` }}>
+            <button onClick={() => setEventsPage(p => Math.max(0, p - 1))} disabled={eventsPage === 0}
+              className="text-xs disabled:opacity-30" style={{ color: s("--hub-text-muted") }}>← {tr("common.prev", { defaultValue: "Prev" })}</button>
+            <button onClick={() => setEventsPage(p => p + 1)} disabled={(eventsPage + 1) * eventsPerPage >= runEvents.length}
+              className="text-xs disabled:opacity-30" style={{ color: s("--hub-text-muted") }}>{tr("common.next", { defaultValue: "Next" })} →</button>
+          </div>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
