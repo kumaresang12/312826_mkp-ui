@@ -242,6 +242,19 @@ useEffect(() => {
   }
 }, [searchText]);
 
+const formatUsername = (username = "") => {
+  return username
+    .split('.')
+    .filter(Boolean)
+    .map(part => part[0].toUpperCase() + part.slice(1))
+    .join('.');
+};
+
+const handleLogOut =()=>{
+    console.log("inside logout")
+    window.location.href = "https://login.microsoftonline.com/3946245e-d486-44ff-8819-16cf8d49689b/oauth2/v2.0/logout";
+}
+
   const filterCategoryLabel =
     sidebarFilter.category === 2
       ? tr("ppl.filters.category.skill", { defaultValue: "Skill" })
@@ -365,6 +378,8 @@ useEffect(() => {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuLabel className="font-normal">{tr("ppl.user.label", {defaultValue: formatUsername(username)})}</DropdownMenuLabel>
+
                   <DropdownMenuLabel className="text-xs">{tr("ppl.persona.label", { defaultValue: "Persona" })}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   {([
@@ -382,6 +397,10 @@ useEffect(() => {
                       {persona === p.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5 text-[hsl(187_100%_27%)]" />}
                     </DropdownMenuItem>
                   ))}
+                  <DropdownMenuSeparator />
+                   <button className="px-2 py-1.5 text-sm" onClick={handleLogOut}>
+                    Log out
+                  </button>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -400,7 +419,7 @@ useEffect(() => {
               <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
                 className={`text-3xl md:text-4xl font-bold ${t.textPrimary} leading-tight`}>
                 {tr("ppl.hero.welcomeBackPrefix", { defaultValue: "Welcome back," })}{" "}
-                <span className="bg-gradient-to-r from-[hsl(187_100%_30%)] to-[hsl(25_95%_53%)] bg-clip-text text-transparent">{username}</span>
+                <span className="bg-gradient-to-r from-[hsl(187_100%_30%)] to-[hsl(25_95%_53%)] bg-clip-text text-transparent">{formatUsername(username)}</span>
               </motion.h1>
               <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
                 className={`mt-2 text-base ${t.textSecondary}`}>
