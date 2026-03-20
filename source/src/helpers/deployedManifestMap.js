@@ -225,3 +225,41 @@ export function mapDeployedManifestToAgentDetailStatic(manifest) {
     compliance: complianceObj,
   };
 }
+
+/** Normalize contribution / agent type labels for comparison ("Deployed", "deployed_agent", etc.). */
+export function normalizeAgentContributionKind(value) {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[-_\s]/g, "");
+}
+
+/**
+ * True when the catalog row or loaded manifest explicitly marks the asset as a deployed agent
+ * (external endpoint / new tab). Other types should use in-app chat via onRun.
+ */
+export function isDeployedAgentContributionType(agent, manifest) {
+  const manifestObj = manifest && typeof manifest === "object" ? manifest : null;
+  if (manifestObj) {
+    const ctRaw =
+      manifestObj.contributionType != null && String(manifestObj.contributionType).trim() !== ""
+        ? manifestObj.contributionType
+        : manifestObj.contribution_type != null && String(manifestObj.contribution_type).trim() !== ""
+          ? manifestObj.contribution_type
+          : null;
+    if (ctRaw != null) {
+      const n = normalizeAgentContributionKind(ctRaw);
+      return n === "deployed" || n === "deployedagent";
+    }
+  }
+  const fromAgent = [
+    agent?.agentType,
+    agent?.agent_type,
+    agent?.contributionType,
+    agent?.contribution_type,
+  ];
+  return fromAgent.some((v) => {
+    const n = normalizeAgentContributionKind(v);
+    return n === "deployed" || n === "deployedagent";
+  });
+}

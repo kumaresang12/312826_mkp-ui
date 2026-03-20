@@ -1,4 +1,4 @@
-import { getDeployedManifestEndpoints } from "./deployedManifestMap";
+import { getDeployedManifestEndpoints, isDeployedAgentContributionType } from "./deployedManifestMap";
 
 const hasUiEnabled = (v) => v === true || String(v ?? "").trim().toLowerCase() === "true";
 
@@ -208,6 +208,20 @@ export async function probeAgentEndpointReachable(rawUrl) {
       return { ok: false, reason: "network" };
     }
   }
+}
+
+/**
+ * Deployed-type agents: open resolved endpoint in a new tab; otherwise invoke in-app run (e.g. chat).
+ * @param {object} agent
+ * @param {object|null|undefined} manifest optional manifest for endpoint resolution
+ * @param {(a: object) => void} [setRunningAgent]
+ */
+export function handleAgentRunNavigation(agent, manifest, setRunningAgent) {
+  if (isDeployedAgentContributionType(agent, manifest)) {
+    const raw = resolveAgentEndpointUrl(agent, manifest);
+    if (openAgentEndpointInNewTab(raw)) return;
+  }
+  setRunningAgent?.(agent);
 }
 
 /** Opens the agent endpoint in a new browser tab (new top-level browsing context). */

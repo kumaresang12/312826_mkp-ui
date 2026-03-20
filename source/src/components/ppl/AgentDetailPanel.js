@@ -8,28 +8,10 @@ import {
   ArrowLeft, Star, ShieldCheck, FileCheck, Eye, Play, Users, Bot, Clock,
   DollarSign, TrendingUp, BookOpen, FileText, GitBranch, CheckCircle2,
   XCircle, AlertTriangle, Zap, Activity, Server, Cpu, BarChart3,
-  ChevronDown, ChevronRight, ExternalLink, Download, Copy, Tag, Loader2,
+  ChevronDown, ChevronRight, ExternalLink, Download, Copy, Tag,
 } from "lucide-react";
 import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
-import { useToast } from "@/hooks/use-toast";
-import {
-  resolveAgentEndpointUrl,
-  openAgentEndpointInNewTab,
-  probeAgentEndpointReachable,
-  resolveNavigableAgentEndpointUrl,
-} from "@/helpers/agentEndpointUrl";
-import { mapDeployedManifestToAgentDetailStatic } from "@/helpers/deployedManifestMap";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -68,12 +50,9 @@ const generateTechDocs = (agent, tr) => [
 
 export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const { t: tr } = useTranslation();
-  const { toast } = useToast();
   const [activeSection, setActiveSection] = useState("about");
   const [expandedWiki, setExpandedWiki] = useState(0);
-  const [contributionId, setContributionId] = useState(
-    () => agent?.contribution_id ?? agent?.contributionId ?? "",
-  );
+  const [contributionId, setContributionId] = useState(agent?.contribution_id);
   const executionSteps = useMemo(() => generateExecutionSteps(agent, tr), [agent, tr]);
   const techDocs = useMemo(() => generateTechDocs(agent, tr), [agent, tr]);
   
@@ -83,115 +62,13 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   // const contributionId = agent.contribution_id;
   const [data, setData] = useState({});
   const [staticdata, setStaticData] = useState({});
-  const [runAgentChecking, setRunAgentChecking] = useState(false);
-  const [runAgentConfirmOpen, setRunAgentConfirmOpen] = useState(false);
-  const [runAgentConfirmHref, setRunAgentConfirmHref] = useState("");
-
-  const agentEndpointUrl = useMemo(
-    () => String(resolveAgentEndpointUrl(agent, data) || "").trim(),
-    [agent, data],
-  );
-
-  const runAgentHref = useMemo(
-    () => resolveNavigableAgentEndpointUrl(agentEndpointUrl),
-    [agentEndpointUrl],
-  );
-
-  /**
-   * Resolves URL on click so manifest fetch finishing just before click is respected.
-   * Probes the endpoint; on success shows confirm dialog, then opens in a new tab.
-   */
-  const beginRunAgentFlow = async () => {
-    const resolved = String(resolveAgentEndpointUrl(agent, data) || "").trim();
-    const href = resolveNavigableAgentEndpointUrl(resolved);
-
-    if (href) {
-      setRunAgentChecking(true);
-      try {
-        const result = await probeAgentEndpointReachable(href);
-        if (result.ok) {
-          setRunAgentConfirmHref(href);
-          setRunAgentConfirmOpen(true);
-        } else if (result.reason === "network") {
-          toast({
-            title: tr("ppl.agentDetails.runAgent.probeFailedTitle", {
-              defaultValue: "Could not verify endpoint",
-            }),
-            description: tr("ppl.agentDetails.runAgent.probeFailedNetworkDesc", {
-              defaultValue:
-                "The request failed or was blocked (for example, by network or browser security). The URL may still work if you open it manually.",
-            }),
-            variant: "destructive",
-          });
-        } else {
-          toast({
-            title: tr("ppl.agentDetails.runAgent.unreachableTitle", {
-              defaultValue: "Endpoint unavailable",
-            }),
-            description: tr("ppl.agentDetails.runAgent.unreachableDesc", {
-              defaultValue:
-                "The agent endpoint did not return a successful response (HTTP {{status}}).",
-              status: result.status != null ? String(result.status) : "—",
-            }),
-            variant: "destructive",
-          });
-        }
-      } catch {
-        toast({
-          title: tr("ppl.agentDetails.runAgent.probeFailedTitle", {
-            defaultValue: "Could not verify endpoint",
-          }),
-          description: tr("ppl.agentDetails.runAgent.probeFailedNetworkDesc", {
-            defaultValue:
-              "The request failed or was blocked (for example, by network or browser security). The URL may still work if you open it manually.",
-          }),
-          variant: "destructive",
-        });
-      } finally {
-        setRunAgentChecking(false);
-      }
-      return;
-    }
-
-    if (resolved) {
-      toast({
-        title: tr("ppl.agentDetails.runAgent.invalidUrlTitle", {
-          defaultValue: "Invalid URL",
-        }),
-        description: tr("ppl.agentDetails.runAgent.invalidUrlDesc", {
-          defaultValue: "The agent endpoint must be a valid http or https URL.",
-        }),
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (typeof onRun === "function") {
-      onRun(agent);
-      return;
-    }
-
-    toast({
-      title: tr("ppl.agentDetails.runAgent.noEndpointTitle", {
-        defaultValue: "No agent URL",
-      }),
-      description: tr("ppl.agentDetails.runAgent.noEndpointDesc", {
-        defaultValue: "No agent endpoint is configured for this agent.",
-      }),
-      variant: "destructive",
-    });
-  };
-
-  const canRunAgent = Boolean(agentEndpointUrl) || typeof onRun === "function";
-
-  const runAgentButtonClass =
-    "h-10 px-5 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all shadow-[0_2px_12px_hsl(187_100%_27%/0.3)] disabled:opacity-50 disabled:pointer-events-none";
 
   // Update contributionId when agent prop changes
   useEffect(() => {
-    const id = agent?.contribution_id ?? agent?.contributionId;
-    if (id) setContributionId(id);
-  }, [agent?.contribution_id, agent?.contributionId]);
+    if (agent?.contribution_id) {
+      setContributionId(agent.contribution_id);
+    }
+  }, [agent?.contribution_id]);
 
   useEffect(() => {
     if (contributionId && process.env.CDN_URL) {
@@ -215,18 +92,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
           const json = await res.json();
           if (!cancelled) {
             setData(json);
-            const legacyStatic = json?.static_manifest?.[0];
-            const hasLegacy =
-              legacyStatic && typeof legacyStatic === "object" && Object.keys(legacyStatic).length > 0;
-            const contribution = String(json?.contributionType ?? "").trim().toLowerCase();
-            const isDeployedLike =
-              contribution.replace(/[-_\s]/g, "") === "deployed" ||
-              (json?.deployment &&
-                typeof json.deployment === "object" &&
-                (json.deployment.service_endpoint || json.deployment.serviceEndpoint));
-            const fromFlat =
-              isDeployedLike ? mapDeployedManifestToAgentDetailStatic(json) : {};
-            setStaticData(hasLegacy ? { ...fromFlat, ...legacyStatic } : fromFlat);
+            setStaticData(json?.static_manifest?.[0] || {}); // Set static data if available
           }
         } catch (e) {
           console.error("fetch error:", e);
@@ -307,34 +173,12 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
               <span className={`text-sm font-medium ${t.textPrimary}`}>{staticdata.totalRuns.toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
             </div>
           )}
-          <button
-            type="button"
-            onClick={beginRunAgentFlow}
-            disabled={!canRunAgent || runAgentChecking}
-            title={
-              runAgentHref
-                ? tr("ppl.agentDetails.runAgent.verifyThenOpen", {
-                    defaultValue: "Verify the endpoint, then open in a new tab",
-                  })
-                : onRun
-                  ? tr("ppl.agentDetails.runAgent.fallbackRun", {
-                      defaultValue: "Run using default flow",
-                    })
-                  : tr("ppl.agentDetails.runAgent.unavailable", {
-                      defaultValue: "Run is not available",
-                    })
-            }
-            className={runAgentButtonClass}
-          >
-            {runAgentChecking ? (
-              <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-            ) : (
-              <Play className="h-4 w-4 shrink-0" />
-            )}
-            {runAgentChecking
-              ? tr("ppl.agentDetails.runAgent.checking", { defaultValue: "Checking…" })
-              : tr("common.runAgent", { defaultValue: "Run Agent" })}
-          </button>
+          {onRun && (
+            <button onClick={() => onRun(agent)}
+              className="h-10 px-5 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all shadow-[0_2px_12px_hsl(187_100%_27%/0.3)]">
+              <Play className="h-4 w-4" /> {tr("common.runAgent", { defaultValue: "Run Agent" })}
+            </button>
+          )}
         </div>
       </div>
 
@@ -742,43 +586,6 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
         </motion.div>
       </AnimatePresence>) : null}
-
-      <AlertDialog
-        open={runAgentConfirmOpen}
-        onOpenChange={(open) => {
-          setRunAgentConfirmOpen(open);
-          if (!open) setRunAgentConfirmHref("");
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {tr("ppl.agentDetails.runAgent.confirmTitle", {
-                defaultValue: "Open agent endpoint?",
-              })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {tr("ppl.agentDetails.runAgent.confirmDesc", {
-                defaultValue:
-                  "The endpoint responded successfully. Do you want to open it in a new tab?",
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              {tr("common.no", { defaultValue: "No" })}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                const href = runAgentConfirmHref;
-                if (href) openAgentEndpointInNewTab(href);
-              }}
-            >
-              {tr("common.yes", { defaultValue: "Yes" })}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </motion.div>
   );
 }
