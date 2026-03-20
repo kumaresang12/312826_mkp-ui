@@ -1,3 +1,7 @@
+import { getDeployedManifestEndpoints } from "./deployedManifestMap";
+
+const hasUiEnabled = (v) => v === true || String(v ?? "").trim().toLowerCase() === "true";
+
 /** agent_endpoint / agentEndpoint from API, else manifest (root, deployment, static_manifest): hasUI or service + invocation. */
 export function resolveAgentEndpointUrl(agent, manifest) {
   const fromAgent = String(
@@ -21,8 +25,23 @@ export function resolveAgentEndpointUrl(agent, manifest) {
 
   for (const obj of candidates) {
     const hasUiEp = String(obj.hasUI?.endpoint ?? "").trim();
-    if (obj.hasUI?.enabled === true && hasUiEp) return hasUiEp;
+    if (hasUiEnabled(obj.hasUI?.enabled) && hasUiEp) return hasUiEp;
+  }
 
+  const smart = getDeployedManifestEndpoints(m);
+  const smartBase = String(smart.baseUrl || "").trim().replace(/\/+$/, "");
+  const smartRoute = String(smart.route || "").trim();
+  if (smartBase && smartRoute) {
+    const path = smartRoute.startsWith("/") ? smartRoute : `/${smartRoute}`;
+    try {
+      return new URL(path, `${smartBase}/`).href;
+    } catch {
+      return `${smartBase}${path}`;
+    }
+  }
+  if (smartBase) return smartBase;
+
+  for (const obj of candidates) {
     const se = obj.serviceEndpoint || obj.service_endpoint;
     const ie = obj.invocationEndpoint || obj.invocation_endpoint;
     const baseUrl =
@@ -130,6 +149,65 @@ export function normalizeAgentEndpointForNavigation(raw) {
 
   encodeHttpUrlPathname(u);
   return u.href;
+}
+
+/** Returns an http(s) href suitable for navigation/probing, or "" if invalid. */
+export function resolveNavigableAgentEndpointUrl(raw) {
+  const n = normalizeAgentEndpointForNavigation(String(raw || "").trim());
+  if (!n) return "";
+  if (/^https?:\/\//i.test(n)) return n;
+  try {
+    const u = new URL(n);
+    if (u.protocol === "http:" || u.protocol === "https:") return u.href;
+  } catch {
+    return "";
+  }
+  return "";
+}
+
+const PROBE_TIMEOUT_MS = 20000;
+
+/**
+ * Best-effort reachability check (CORS must allow the app origin to read the response).
+ * Uses HEAD, then GET if HEAD is not allowed or fails.
+ */
+export async function probeAgentEndpointReachable(rawUrl) {
+  const href = resolveNavigableAgentEndpointUrl(rawUrl);
+  if (!href) return { ok: false, reason: "invalid" };
+
+  const fetchProbe = async (method) => {
+    const controller = new AbortController();
+    const tid = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+    try {
+      return await fetch(href, {
+        method,
+        mode: "cors",
+        credentials: "omit",
+        redirect: "follow",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(tid);
+    }
+  };
+
+  try {
+    let res = await fetchProbe("HEAD");
+    if (res.status === 405 || res.status === 501) {
+      res = await fetchProbe("GET");
+    }
+    if (res.ok) return { ok: true, status: res.status };
+    return { ok: false, status: res.status };
+  } catch {
+    try {
+      const res = await fetchProbe("GET");
+      if (res.ok) return { ok: true, status: res.status };
+      return { ok: false, status: res.status };
+    } catch {
+      return { ok: false, reason: "network" };
+    }
+  }
 }
 
 /** Opens the agent endpoint in a new browser tab (new top-level browsing context). */
