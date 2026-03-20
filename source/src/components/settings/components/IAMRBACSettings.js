@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Shield, Plus } from 'lucide-react';
+import { Shield, Plus,Save } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -14,6 +14,7 @@ export function IAMRBACSettings() {
   const { t: tr } = useTranslation();
 
   return (
+    <>
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
@@ -69,5 +70,15 @@ export function IAMRBACSettings() {
         </div>
       </CardContent>
     </Card>
+    
+    <div className="flex justify-end">
+        <Button
+          className="gap-2"
+          style={{ opacity: 0.5, cursor: "not-allowed" }}
+        >
+          <Save className="h-4 w-4" />
+          Save IAM Settings
+        </Button>
+      </div></>
   );
 }

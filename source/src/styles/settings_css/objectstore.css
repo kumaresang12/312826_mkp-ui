@@ -1,4 +1,4 @@
-:root {
+.objectstorage-page {
   color-scheme: dark;
   --bg: #0b1220;
   /* --card: #0f172a; */
@@ -15,14 +15,7 @@
   --pill-error: #ef4444;
 }
 
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  font-family: "Inter", system-ui, -apple-system, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-}
+.objectstorage-page * { box-sizing: border-box; }
 
 .objectstorage-page {
   max-width: 100%;
@@ -31,6 +24,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
 }
 
 .objectstorage-card {
@@ -279,7 +275,7 @@ html[data-theme='light'] .settings-webhook {
 }
 
 /* Object Storage page (lives inside Settings bundle) */
-html[data-theme='light'] {
+html[data-theme='light'] .objectstorage-page {
   color-scheme: light;
   --bg: #ffffff;
   --card: #ffffff;

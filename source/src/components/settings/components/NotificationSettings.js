@@ -1,7 +1,8 @@
 import * as React from 'react';
-import { Bell, Mail, Users, MessageSquare } from 'lucide-react';
+import { Bell, Mail, Users, MessageSquare,Save } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
@@ -63,6 +64,15 @@ export function NotificationSettings({ settings, setSettings }) {
           )}
         </CardContent>
       </Card>
+      <div className="flex justify-end">
+        <Button
+          className="gap-2"
+          style={{ opacity: 0.5, cursor: "not-allowed" }}
+        >
+          <Save className="h-4 w-4" />
+          Save Notification Settings
+        </Button>
+      </div>
     </div>
   );
 }

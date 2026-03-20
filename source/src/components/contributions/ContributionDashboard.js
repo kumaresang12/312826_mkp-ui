@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { fetchContributionByDepartment, fetchContributionCount, fetchContributions } from "@/helpers/GraphQL/Queries";
-import { approveContribution } from "@/helpers/GraphQL/Mutations";
+import { approveContribution, rejectContribution } from "@/helpers/GraphQL/Mutations";
 import { encryptWithKeyIvAES } from '@/helpers/util-common';
 import { DepartmentSummaryCard } from './DepartmentSummaryCard';
 import { ContributionStatusTable } from './ContributionStatusTable';
@@ -24,6 +24,7 @@ const statusOptions = [
   { value: 'validated', labelKey: 'ppl.registerActivate.dashboard.status.validated', defaultLabel: 'Validated' },
   { value: 'approved', labelKey: 'ppl.registerActivate.dashboard.status.approved', defaultLabel: 'Approved' },
   { value: 'failed', labelKey: 'ppl.registerActivate.dashboard.status.failed', defaultLabel: 'Failed' },
+  { value: 'rejected', labelKey: 'ppl.registerActivate.dashboard.status.rejected', defaultLabel: 'Rejected' },
 ];
 
 const failureTypeOptions = [
@@ -48,6 +49,7 @@ export function ContributionDashboard() {
   const usergroups = groups ;
   const { toast } = useToast();
   const [approveContributionMutation] = useMutation(approveContribution);
+  const [rejectContributionMutation] = useMutation(rejectContribution);
   const hasEncryptionConfig = Boolean(window?._env_?.MYWD_IV && window?._env_?.MYWD_KEY);
   const encodeContributionIdForUrl = (value) => {
     const raw = String(value || "");
@@ -197,6 +199,42 @@ export function ContributionDashboard() {
       }),
     });
   };
+  const handleReject = async (contribution) => {
+    try {
+      const response = await rejectContributionMutation({
+        variables: {
+          agentId: Number(contribution.agentId),
+          mergeRef: contribution.mergeRef || null,
+          name: contribution.agentName || null,
+        },
+      });
+      const payload = response?.data?.rejectContribution;
+      const isSuccess = payload?.statusCode === 200;
+      const toastRef = toast({
+        title: isSuccess
+          ? tr("ppl.registerActivate.dashboard.toasts.rejected.title", { defaultValue: "Contribution rejected" })
+          : tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.title", { defaultValue: "Rejection failed" }),
+        description: payload?.statusMessage || (isSuccess
+          ? tr("ppl.registerActivate.dashboard.toasts.rejected.desc", { defaultValue: "Rejected successfully." })
+          : tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.desc", { defaultValue: "Unable to reject contribution." })),
+        variant: isSuccess ? "default" : "destructive",
+        duration: 2000,
+      });
+
+      if (isSuccess) {
+        setTimeout(async () => {
+          toastRef.dismiss();
+          await Promise.all([refetchContributions(), refetchCount(), refetchDepartment()]);
+        }, 2100);
+      }
+    } catch (error) {
+      toast({
+        title: tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.title", { defaultValue: "Rejection failed" }),
+        description: error?.message || tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.desc", { defaultValue: "Unable to reject contribution." }),
+        variant: "destructive",
+      });
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -303,6 +341,7 @@ export function ContributionDashboard() {
             onResubmit={(c) => action(tr("ppl.registerActivate.dashboard.toasts.resubmitting", { defaultValue: "Resubmitting {{name}}", name: c.agentName }))}
             onRequestReview={handleRequestReview}
             onApprove={handleApprove}
+            onReject={handleReject}
             onActivate={handleActivate}
           />
           {!contributionsLoading && filtered.length === 0 && (

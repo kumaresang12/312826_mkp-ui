@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { 
-  Server, Plus, Cloud, Cpu,
+  Server, Plus, Cloud, Cpu,Save
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -217,6 +217,15 @@ export function RuntimeSettings() {
           </div>
         </CardContent>
       </Card>
+      <div className="flex justify-end">
+        <Button
+          className="gap-2"
+          style={{ opacity: 0.5, cursor: "not-allowed" }}
+        >
+          <Save className="h-4 w-4" />
+          Save Runtime Settings
+        </Button>
+      </div>
     </div>
   );
 }

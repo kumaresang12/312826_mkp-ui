@@ -395,6 +395,15 @@ export function ThemeBrandingSettings() {
           </Button>
         </div>
       </div>
+      <div className="flex justify-end">
+              <Button
+                className="gap-2"
+                style={{ opacity: 0.5, cursor: "not-allowed" }}
+              >
+                <Save className="h-4 w-4" />
+                Save Branding Settings
+              </Button>
+            </div>
     </div>
   );
 }

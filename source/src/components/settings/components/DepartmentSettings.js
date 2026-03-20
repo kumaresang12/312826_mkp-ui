@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useState } from 'react';
 import { 
   Building2, Eye, Settings2, Plus, ChevronDown,
-  Briefcase, Users, Monitor, DollarSign, Zap, Shield,
+  Briefcase, Users, Monitor, DollarSign, Zap, Shield,Save
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -260,6 +260,15 @@ export function DepartmentSettings({
           </div>
         </CardContent>
       </Card>
+      <div className="flex justify-end">
+        <Button
+          className="gap-2"
+          style={{ opacity: 0.5, cursor: "not-allowed" }}
+        >
+          <Save className="h-4 w-4" />
+          Save Department Settings
+        </Button>
+      </div>
     </>
   );
 }

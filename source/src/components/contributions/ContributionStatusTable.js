@@ -13,12 +13,13 @@ import { getContributionTypeLabel, getStatusLabel } from '@/data/contributions';
 import { fetchDataHubFileContent } from "@/helpers/GraphQL/Queries";
 
 const getStatusIcon = (s) => {
-  if (s === 'approved') return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
-  if (s === 'validated') return <CircleCheck className="h-4 w-4 text-blue-500" />;
-  if (s === 'failed') return <XCircle className="h-4 w-4 text-destructive" />;
-  if (s === 'validating') return <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />;
-  if (s === 'in_review') return <Clock className="h-4 w-4 text-blue-500" />;
-  if (s === 'not_started') return <Circle className="h-4 w-4 text-muted-foreground" />;
+  const normalizedStatus = String(s || '').toLowerCase().replace(/[\s-]+/g, '_');
+  if (normalizedStatus === 'approved') return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
+  if (normalizedStatus === 'validated') return <CircleCheck className="h-4 w-4 text-blue-500" />;
+  if (normalizedStatus === 'failed' || normalizedStatus === 'rejected') return <XCircle className="h-4 w-4 text-destructive" />;
+  if (normalizedStatus === 'validating') return <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />;
+  if (normalizedStatus === 'in_review') return <Clock className="h-4 w-4 text-blue-500" />;
+  if (normalizedStatus === 'not_started') return <Circle className="h-4 w-4 text-muted-foreground" />;
   return <FileText className="h-4 w-4 text-muted-foreground" />;
 };
 
@@ -52,7 +53,30 @@ const formatDuration = (value) => {
   return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d${h % 24 ? ` ${h % 24}h` : ''}`;
 };
 
-export function ContributionStatusTable({ contributions, isLoading = false, onViewFix, onResubmit, onRequestReview, onApprove, onActivate }) {
+const normalizeDeepJson = (value, depth = 0) => {
+  if (depth > 25) return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return value;
+    try {
+      const parsed = JSON.parse(trimmed);
+      return normalizeDeepJson(parsed, depth + 1);
+    } catch {
+      return value;
+    }
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeDeepJson(item, depth + 1));
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, normalizeDeepJson(item, depth + 1)])
+    );
+  }
+  return value;
+};
+
+export function ContributionStatusTable({ contributions, isLoading = false, onViewFix, onResubmit, onRequestReview, onApprove, onReject, onActivate }) {
   const { t: tr } = useTranslation();
   const { roles = [] } = useSelector((state) => state.UserReducer);
   const userrole = roles;
@@ -64,22 +88,20 @@ export function ContributionStatusTable({ contributions, isLoading = false, onVi
 
   const hasAdminRole = useMemo(() => {
     if (Array.isArray(effectiveRoles)) {
-      return effectiveRoles.some((role) => String(role).toLowerCase() === 'admin');
+      return effectiveRoles.some((role) => String(role).trim().toLowerCase() === 'admin');
     }
     if (typeof effectiveRoles === 'string') {
-      return effectiveRoles.toLowerCase() === 'admin';
+      return effectiveRoles.trim().toLowerCase() === 'admin';
     }
     return false;
   }, [effectiveRoles]);
 
   const hasContributorRole = useMemo(() => {
     if (Array.isArray(effectiveRoles)) {
-      return effectiveRoles.some((role) =>
-        String(role).toLowerCase().includes('contributor')
-      );
+      return effectiveRoles.some((role) => String(role).trim().toLowerCase() === 'contributor');
     }
     if (typeof effectiveRoles === 'string') {
-      return effectiveRoles.toLowerCase().includes('contributor');
+      return effectiveRoles.trim().toLowerCase() === 'contributor';
     }
     return false;
   }, [effectiveRoles]);
@@ -88,6 +110,7 @@ export function ContributionStatusTable({ contributions, isLoading = false, onVi
   const [selectedValidationMap, setSelectedValidationMap] = useState({});
   const [reportStateMap, setReportStateMap] = useState({});
   const [approvingRowId, setApprovingRowId] = useState(null);
+  const [rejectingRowId, setRejectingRowId] = useState(null);
   const [activateContribution, setActivateContribution] = useState(null);
   const [selectedRuntimeId, setSelectedRuntimeId] = useState("");
   const [getReport] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
@@ -98,7 +121,10 @@ export function ContributionStatusTable({ contributions, isLoading = false, onVi
     { id: '3', name: 'Finance AutoGen', runtime: 'AutoGen', cloud: 'GCP', region: 'us-central1' },
   ];
   const toggle = (id) => setExpanded(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const hasFail = (c) => c.status === 'failed';
+  const hasFail = (c) => {
+    const normalizedStatus = String(c?.status || '').toLowerCase().replace(/[\s-]+/g, '_');
+    return normalizedStatus === 'failed' || normalizedStatus === 'rejected';
+  };
   const handleReportDisplay = async (contributionId, validationId) => {
     const filePath = `contribution/agent/${contributionId}/validations/${validationId}/report.json`;
     setReportStateMap((prev) => ({ ...prev, [contributionId]: { loading: true, error: "", data: null } }));
@@ -173,6 +199,17 @@ export function ContributionStatusTable({ contributions, isLoading = false, onVi
       setApprovingRowId((prev) => (prev === rowId ? null : prev));
     }
   };
+  const handleRejectClick = async (contribution) => {
+    const isRowEnabled = contribution?.enabledForUser !== false;
+    if (!isRowEnabled) return;
+    const rowId = contribution.id;
+    setRejectingRowId(rowId);
+    try {
+      await onReject?.(contribution);
+    } finally {
+      setRejectingRowId((prev) => (prev === rowId ? null : prev));
+    }
+  };
   const handleOpenActivate = (contribution) => {
     const isRowEnabled = contribution?.enabledForUser !== false;
     if (!isRowEnabled) return;
@@ -227,6 +264,7 @@ export function ContributionStatusTable({ contributions, isLoading = false, onVi
                   const canApprove = normalizedStatus === 'in_review' && hasAdminRole;
                   const canActivate = normalizedStatus === 'approved' && hasAdminRole;
                   const isApproving = approvingRowId === c.id;
+                  const isRejecting = rejectingRowId === c.id;
                   return (
                     <TableRow className={cn("transition-colors", hasFail(c) && "bg-destructive/5", expanded.has(c.id) && "border-b-0", !isRowEnabled && "opacity-60")}>
                       <TableCell>{hasFail(c) && isRowEnabled && <CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => handleToggle(c)}>{expanded.has(c.id) ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button></CollapsibleTrigger>}</TableCell>
@@ -245,8 +283,8 @@ export function ContributionStatusTable({ contributions, isLoading = false, onVi
                         <div className="flex items-center gap-2">
                           {getStatusIcon(c.status)}
                           <Badge
-                            variant={c.status === 'approved' ? 'default' : c.status === 'failed' ? 'destructive' : 'secondary'}
-                            className={cn(c.status === 'approved' && "bg-emerald-500")}
+                            variant={normalizedStatus === 'approved' ? 'default' : (normalizedStatus === 'failed' || normalizedStatus === 'rejected') ? 'destructive' : 'secondary'}
+                            className={cn(normalizedStatus === 'approved' && "bg-emerald-500")}
                           >
                             {tr(`ppl.registerActivate.dashboard.status.${normalizedStatus}`, {
                               defaultValue: getStatusLabel(c.status) || String(c.status || ""),
@@ -300,11 +338,20 @@ export function ContributionStatusTable({ contributions, isLoading = false, onVi
                               variant="outline"
                               size="sm"
                               className="h-8 text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
-                              disabled={!isRowEnabled}
-                              onClick={() => { }}
+                              disabled={!isRowEnabled || isRejecting}
+                              onClick={() => handleRejectClick(c)}
                             >
-                              <XCircle className="h-3.5 w-3.5" />
-                              {tr("common.reject", { defaultValue: "Reject" })}
+                              {isRejecting ? (
+                                <>
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  {tr("ppl.registerActivate.dashboard.actions.rejecting", { defaultValue: "Rejecting..." })}
+                                </>
+                              ) : (
+                                <>
+                                  <XCircle className="h-3.5 w-3.5" />
+                                  {tr("common.reject", { defaultValue: "Reject" })}
+                                </>
+                              )}
                             </Button>
                           </>
                         )}
@@ -411,14 +458,7 @@ export function ContributionStatusTable({ contributions, isLoading = false, onVi
                                   </div>
                                   {(() => {
                                     const rawChecks = reportStateMap[c.contributionId]?.data?.checks;
-                                    let parsedChecks = rawChecks;
-                                    if (typeof rawChecks === "string") {
-                                      try {
-                                        parsedChecks = JSON.parse(rawChecks);
-                                      } catch {
-                                        parsedChecks = rawChecks;
-                                      }
-                                    }
+                                    const parsedChecks = normalizeDeepJson(rawChecks);
                                     const hasChecks =
                                       (Array.isArray(parsedChecks) && parsedChecks.length > 0) ||
                                       (parsedChecks && typeof parsedChecks === "object" && !Array.isArray(parsedChecks) && Object.keys(parsedChecks).length > 0) ||

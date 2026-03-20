@@ -49,7 +49,6 @@ mutation RemoveFavoriteAsset($assetId: String!, $enterpriseId: String!) {
         data
     }
 }`;
-
 export const saveContribution = gql`
 mutation SaveContribution(
         $agentType: String!
@@ -137,6 +136,21 @@ mutation ValidateContribution(
 }
 `;
 
+
+
+export const SecretStoreValidation = gql`
+  mutation secretStoreDetailsValidation($input: SecretStoreValidationInput!) {
+    secretStoreDetailsValidation(input: $input) {
+      validationReport {
+        stepName
+        status
+        message
+        statusCode
+        secretName
+      }
+    }
+  }
+`;
 export const reviewContribution = gql`
 mutation ReviewContribution(
         $agentId: Int!
@@ -165,18 +179,14 @@ mutation ApproveContribution($agentId: Int!, $mergeRef: String, $name: String) {
 }
 `;
 
-export const SecretStoreValidation = gql`
-  mutation secretStoreDetailsValidation($input: SecretStoreValidationInput!) {
-    secretStoreDetailsValidation(input: $input) {
-      validationReport {
-        stepName
-        status
-        message
+export const rejectContribution = gql`
+mutation RejectContribution($agentId: Int!, $mergeRef: String, $name: String) {
+    rejectContribution(agentId: $agentId, mergeRef: $mergeRef, name: $name) {
         statusCode
-        secretName
-      }
+        statusMessage
+        statusDetails
     }
-  }
+}
 `;
 
 export const SaveSecretStoreConfiguration = gql`
@@ -217,7 +227,6 @@ export const SAVE_OBJECT_STORAGE = gql`
   }
 `;
 
-
 export const OBJECT_STORAGE_VALIDATION = gql`
   mutation ObjectStorageValidation($input: ObjectStorageInput!) {
     objectStorageValidation(input: $input) {
@@ -226,6 +235,207 @@ export const OBJECT_STORAGE_VALIDATION = gql`
         status
         message
       }
+    }
+  }
+`;
+
+export const SAVE_NAVIGATION_PANE_CONFIG = gql`
+mutation SaveNavigationPaneConfig($input: SaveNavigationPaneConfigInput!) {
+    saveNavigationPaneConfig(input: $input) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
+
+export const ADD_NAVIGATION_PANE = gql`
+  mutation AddNavigationPane($input: NavigationPaneCreateInput!) {
+    addNavigationPane(input: $input) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
+export const updateLLMConfigMutation = gql`
+mutation UpdateLlmConfig($llmId: Int!, $input: LlmConfigCreateInput!) {
+  updateLlmConfig(input: $input, llmId: $llmId) {
+    statusCode
+    statusMessage
+    data
+  }
+}
+`
+
+export const createLLMConfigMutation = gql`
+mutation CreateLlmConfig($input: LlmConfigCreateInput!) {
+  createLlmConfig(input: $input) {
+    statusCode
+    statusMessage
+    data
+  }
+}
+`
+export const EditVectorConfiguration = gql`
+  mutation EditVectorConfig(
+    $vectorConfigId: Int!
+    $username: String!
+    $password: String!
+  ) {
+    editVectorConfig(
+      vectorConfigId: $vectorConfigId
+      username: $username
+      password: $password
+    ) {
+      success
+      username
+      errorCode
+      message
+    }
+  }
+`;
+
+export const insertScmConfigMutation = gql`
+  mutation Scmconfig(
+    $organization: String!
+    $repoUrl: String!
+    $scmName: String!
+    $tokenName: String!
+  ) {
+    scmconfig(
+      organization: $organization
+      repoUrl: $repoUrl
+      scmName: $scmName
+      tokenName: $tokenName
+    ) {
+      SCMConfigoutput {
+        statusCode
+        statusMessage
+        data
+      }
+    }
+  }
+`;
+
+export const InsertVectorConfiguration = gql`
+    mutation AddVectorConfig(
+        $password: String!
+        $port: Int!
+        $url: String!
+        $username: String!
+        $vectorType: String!
+    ) {
+    addVectorConfig(
+        password: $password
+        port: $port
+        url: $url
+        username: $username
+        vectorType: $vectorType
+    ) {
+        success
+        username
+        errorCode
+        message
+    }
+}`
+
+
+
+export const ValidateDBConfiguration = gql`
+  mutation VerifyDbConnection($input: DBConnectionInput!) {
+    verifyDbConnection(input: $input) {
+      status
+      statusCode
+      details {
+        overallStatus
+        validations {
+          toolName
+          status
+          message
+        }
+      }
+    }
+  }
+`;
+export const ValidateVectorConfigMutation = gql`
+    mutation ValidateVectorConfig(
+    $host: String!
+    $password : String!
+    $port : Int!
+    $username : String!
+    ) {
+    validateVectorConfig(
+        host: $host
+        password: $password
+        port: $port
+        username: $username
+    ) {
+        statusCode
+        statusMessage
+        data {
+            validationSuccessful
+            operations {
+                name
+                success
+                message
+            }
+        }
+    }
+}
+`
+export const InsertDBConfiguration = gql`
+  mutation AddAppConfig($input: AppConfigCreateInput!) {
+    addAppConfig(input: $input) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
+
+export const ADD_CATALOG_MUTATION = gql`
+  mutation AddCatalog ($input: AddCatalogInput!) {
+    addCatalog(input: $input) {
+        statusCode
+        statusMessage
+        data {
+            catalogId
+            catalogName
+            catalogDescription
+            isActive
+        }
+    }
+}`;
+
+export const ADD_CATALOG_DATA_MUTATION = gql`
+  mutation AddCatalogData($input:AddCatalogDataInput!) {
+    addCatalogData(input: $input) {
+        statusCode
+        statusMessage
+        data {
+            catalogDataId
+            catalogId
+            catalogDataName
+            isActive
+        }
+    }
+}`;
+
+export const SAVE_CATALOG_DATA_MUTATION = gql`
+  mutation SaveCatalogData($input: SaveCatalogDataInput!) {
+    saveCatalogData(input: $input) {
+        statusCode
+        statusMessage
+    }
+}`;
+
+export const UpdateAppConfig = gql`
+  mutation UpdateAppConfig($configId: Int!, $input: AppConfigInput!) {
+    updateAppConfig(configId: $configId, input: $input) {
+      statusCode
+      statusMessage
+      data
     }
   }
 `;

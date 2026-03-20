@@ -256,6 +256,9 @@ useEffect(() => {
   const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
   const onClearFilter = () => setSidebarFilter({ category: null, value: null });
   const isDetailsRoute = location.pathname.includes("/details/");
+  const isSettingsRoute = location.pathname.includes("/settings");
+  const showHero = !isSettingsRoute;
+  const showMainTabs = !isSettingsRoute;
 
   useEffect(() => {
     if (isDetailsRoute) {
@@ -386,31 +389,34 @@ useEffect(() => {
         </header>
 
         {/* Hero */}
-        <section className="pt-10 pb-6 px-6">
-          <div className="max-w-3xl mx-auto text-center">
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-              className={`inline-flex items-center gap-2 px-3 py-1 rounded-full ${t.pillBg} border ${t.pillBorder} text-[hsl(187_100%_35%)] text-xs font-medium mb-4`}>
-              <span className="h-1.5 w-1.5 rounded-full bg-[hsl(25_95%_53%)] animate-pulse" />
-              {tr("ppl.hero.badge", { defaultValue: "PPL Electric Utilities — Unified AI Platform" })}
-            </motion.div>
-            <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
-              className={`text-3xl md:text-4xl font-bold ${t.textPrimary} leading-tight`}>
-              {tr("ppl.hero.welcomeBackPrefix", { defaultValue: "Welcome back," })}{" "}
-              <span className="bg-gradient-to-r from-[hsl(187_100%_30%)] to-[hsl(25_95%_53%)] bg-clip-text text-transparent">{username}</span>
-            </motion.h1>
-            <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-              className={`mt-2 text-base ${t.textSecondary}`}>
-              {tr("ppl.hero.tagline", { defaultValue: "Marketplace · Integration Hub · Control Tower — all in one place" })}
-            </motion.p>
-          </div>
-        </section>
+        {showHero && (
+          <section className="pt-10 pb-6 px-6">
+            <div className="max-w-3xl mx-auto text-center">
+              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                className={`inline-flex items-center gap-2 px-3 py-1 rounded-full ${t.pillBg} border ${t.pillBorder} text-[hsl(187_100%_35%)] text-xs font-medium mb-4`}>
+                <span className="h-1.5 w-1.5 rounded-full bg-[hsl(25_95%_53%)] animate-pulse" />
+                {tr("ppl.hero.badge", { defaultValue: "PPL Electric Utilities — Unified AI Platform" })}
+              </motion.div>
+              <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
+                className={`text-3xl md:text-4xl font-bold ${t.textPrimary} leading-tight`}>
+                {tr("ppl.hero.welcomeBackPrefix", { defaultValue: "Welcome back," })}{" "}
+                <span className="bg-gradient-to-r from-[hsl(187_100%_30%)] to-[hsl(25_95%_53%)] bg-clip-text text-transparent">{username}</span>
+              </motion.h1>
+              <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+                className={`mt-2 text-base ${t.textSecondary}`}>
+                {tr("ppl.hero.tagline", { defaultValue: "Marketplace · Integration Hub · Control Tower — all in one place" })}
+              </motion.p>
+            </div>
+          </section>
+        )}
 
         {/* Tab Navigation */}
-        <div className="px-6 pb-6">
-          <div className="max-w-[1440px] mx-auto">
-            <div className={`flex gap-2 p-1.5 rounded-2xl ${t.cardBg} border ${t.border} w-fit mx-auto`}>
-              {tabs.map(tab => (
-                <NavLink
+        {showMainTabs && (
+          <div className="px-6 pb-6">
+            <div className="max-w-[1440px] mx-auto">
+              <div className={`flex gap-2 p-1.5 rounded-2xl ${t.cardBg} border ${t.border} w-fit mx-auto`}>
+                {tabs.map(tab => (
+                  <NavLink
                   key={tab.id}
                   to={tab.id}
                   className={({ isActive }) => `flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
@@ -426,6 +432,7 @@ useEffect(() => {
             </div>
           </div>
         </div>
+        )}
 
         {/* Tab Content */}
         <div className="px-6 pb-12">

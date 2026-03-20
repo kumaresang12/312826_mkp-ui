@@ -1,395 +1,277 @@
-/* =========================
-   DB STORE Configuration (Aligned like LLM)
-   ========================= */
-
-.settings-dbstore-configuration-wrap {
+.settings-db-model-detail-page {
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.settings-dbstore-configuration-card {
-  background: #1F2D3D;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+.settings-db-configuration-card {
+  background: var(--card, #1f2d3d);
+  border: 1px solid var(--border, #1f2937);
   border-radius: 14px;
-  padding: 20px;
+  padding: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
 }
 
-.settings-dbstore-configuration-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
-}
-
-.settings-dbstore-configuration-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #ffffff;
-  letter-spacing: 0.2px;
-}
-
-.settings-dbstore-configuration-subtitle {
-  margin-top: 6px;
-  font-size: 14px;
-  font-weight: 400;
-  color: rgba(226, 232, 240, 0.75);
-}
-
-.settings-dbstore-configuration-newBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px;
-  border-radius: 10px;
-  background: #2C3A4F;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  color: #E2E8F0;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.settings-dbstore-configuration-newBtn:hover {
-  background: #344055;
-  border-color: rgba(255, 255, 255, 0.14);
-}
-
-.settings-dbstore-configuration-plus {
-  font-size: 16px;
-  font-weight: 700;
-  opacity: 0.95;
-}
-
-/* ===== table header ===== */
-.settings-dbstore-configuration-table-header {
-  display: grid;
-  grid-template-columns: 40px 1fr 1.8fr 1fr 104px; /* MUST match row */
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  margin-bottom: 8px;
-  background: #0B1E33;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px 10px 0 0;
-  color: rgba(226, 232, 240, 0.85);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* Default header cells: left */
-.settings-dbstore-configuration-th {
-  min-width: 0;
-  text-align: left;
-  justify-self: start;
-}
-
-/* Radio header: centered */
-.settings-dbstore-configuration-th-radio {
-  text-align: center;
-  justify-self: center;
-}
-
-/* Actions header: centered (align with button column) */
-.settings-dbstore-configuration-th-actions {
-  text-align: center;
-  justify-self: center;
-}
-
-/* ===== list rows ===== */
-.settings-dbstore-configuration-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.settings-dbstore-configuration-horizontal-box {
-  display: grid;
-  grid-template-columns: 40px 1fr 1.8fr 1fr 104px; /* MUST match header */
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px; /* consistent spacing */
-  background: #252F3B; /* row bg like LLM */
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.settings-dbstore-configuration-horizontal-box:hover {
-  background: #2A3542;
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
-.settings-dbstore-configuration-horizontal-box.is-selected {
-  background: #2C3A4F;
-  border-color: rgba(255, 255, 255, 0.10);
-}
-
-/* Row cells: left + ellipsis */
-.settings-dbstore-configuration-box-cell {
-  min-width: 0;
-  font-size: 14px;
-  color: #E2E8F0;
-  text-align: left;
-  justify-self: start;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.settings-dbstore-configuration-box-url {
-  font-size: 13px;
-  color: rgba(226, 232, 240, 0.9);
-}
-
-/* Radio cell: centered */
-.settings-dbstore-configuration-box-radio-cell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* radio */
-.settings-dbstore-configuration-radio {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid rgba(226, 232, 240, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.settings-dbstore-configuration-horizontal-box.is-selected .settings-dbstore-configuration-radio {
-  border-color: #3182CE;
-  background: transparent;
-}
-
-.settings-dbstore-configuration-radio-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #3182CE;
-}
-
-/* Actions: proper alignment (NO margin hacks) */
-.settings-dbstore-configuration-box-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end; /* right edge */
-  gap: 8px;
-  justify-self: stretch; /* take full column */
-  pointer-events: auto;
-}
-
-.settings-dbstore-configuration-editBtn,
-.settings-dbstore-configuration-deleteBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #2C3A4F;
-  color: rgba(226, 232, 240, 0.9);
-  border-radius: 10px;
-  cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
-}
-
-.settings-dbstore-configuration-editBtn:hover,
-.settings-dbstore-configuration-deleteBtn:hover {
-  color: #ffffff;
-  background: #344055;
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
-.settings-dbstore-configuration-icon {
-  width: 16px;
-  height: 16px;
-}
-
-.settings-dbstore-configuration-empty-row {
-  padding: 28px 16px;
-  text-align: center;
-  font-size: 14px;
-  color: rgba(226, 232, 240, 0.65);
-  background: #252F3B;
-  border: 1px dashed rgba(255, 255, 255, 0.10);
-  border-radius: 10px;
-}
-
-/* =========================
-   ADD DB STORE (separate page)
-   ========================= */
-
-.dbs-add-page {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.dbs-add-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.dbs-add-topRow {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+.settings-db-configuration-head {
   margin-bottom: 14px;
 }
 
-.dbs-add-titleCard {
-  font-size: 22px;
+.settings-db-configuration-title {
+  font-size: 15px;
   font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 0.2px;
+  color:#000000;
 }
 
-.dbs-add-title {
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: 700;
-  margin-bottom: 8px;
-  letter-spacing: 0.2px;
+.settings-db-configuration-subtitle {
+  margin-top: 4px;
+  color: var(--muted, #9ca3af);
+  font-size: 13px;
 }
 
-.dbs-add-subtitle {
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 12px;
-  font-weight: 600;
+.settings-db-configuration-body {
+  display: grid;
+  gap: 14px;
 }
 
-/* Section containers */
-.dbs-add-section {
-  background: #1F2D3D;
-  border-radius: 14px;
-  padding: 10px 12px 12px;
-  margin-bottom: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+.settings-db-configuration-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 
-.dbs-add-sectionTitle {
-  display: inline-block;
-  margin-bottom: 10px;
-  font-size: 14px;
-  font-weight: 700;
-  color: white;
-  border-radius: 6px;
-}
-
-/* Fields */
-.dbs-add-field {
+.settings-db-configuration-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 10px;
 }
 
-.dbs-add-label {
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 12px;
+.settings-db-configuration-label {
+  font-size: 13px;
   font-weight: 600;
+  color:#000000;
 }
 
-.dbs-add-input {
-  height: 34px;
+.settings-db-configuration-input,
+.settings-db-configuration-select {
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--input-border, #1f2937);
+  background: #0b1730;
+  color: var(--text, #e5e7eb);
+  padding: 0 14px;
+  font-size: 14px;
   width: 100%;
-  box-sizing: border-box;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(8, 10, 14, 0.55);
-  color: rgba(233, 238, 246, 0.92);
-  padding: 0 10px;
   outline: none;
+}
+
+.settings-db-configuration-input::placeholder,
+.settings-db-configuration-select::placeholder {
+  color: var(--muted, #9ca3af);
+}
+
+.settings-db-configuration-input:focus,
+.settings-db-configuration-select:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+}
+
+.settings-db-configuration-input:disabled,
+.settings-db-configuration-input[readonly],
+.settings-db-configuration-select:disabled {
+  opacity: 0.9;
+  cursor: not-allowed;
+}
+
+.settings-db-configuration-selectWrap {
+  width: 100%;
+}
+
+.settings-db-configuration-saveBtn,
+.settings-db-configuration-closeBtn {
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.18s ease;
+}
+
+.settings-db-configuration-saveBtn {
+  border: 1px solid rgba(167, 139, 250, 0.75);
+  background: rgba(196, 181, 253, 0.22);
+  color: #f8fafc;
+}
+
+.settings-db-configuration-saveBtn:hover:not(:disabled) {
+  background: rgba(196, 181, 253, 0.3);
+}
+
+.settings-db-configuration-saveBtn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.settings-db-configuration-closeBtn {
+  background: transparent;
+  color: var(--text, #e5e7eb);
+  border: 1px solid var(--border, #1f2937);
+}
+
+.settings-db-configuration-closeBtn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.settings-db-configuration-validateBtn {
+  width: 100%;
+}
+
+.settings-db-configuration-error {
+  color: #ef4444;
   font-size: 12px;
+  margin-top: 2px;
 }
 
-.dbs-add-input::placeholder {
-  color: rgba(233, 238, 246, 0.45);
+.settings-db-configuration-success {
+  color: #10b981;
+  font-size: 12px;
+  margin-top: 2px;
 }
 
-.dbs-add-input:focus {
-  border-color: rgba(255, 255, 255, 0.28);
+.settings-db-status-message {
+  margin-top: 10px;
 }
 
-/* Checks list */
-.dbs-checksList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.settings-db-configuration-statusRow {
+  margin-bottom: 12px;
 }
 
-.dbs-checkRow {
+.settings-db-configuration-statusText {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text, #e5e7eb);
+}
+
+.settings-db-configuration-sequenceList {
   display: grid;
-  grid-template-columns: 1fr 86px;
-  align-items: center;
   gap: 10px;
 }
 
-.dbs-checkLabel {
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.dbs-checkPill {
-  justify-self: end;
-  min-width: 72px;
-  text-align: center;
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.10);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 11px;
-  font-weight: 900;
-  color: rgba(233, 238, 246, 0.92);
-}
-
-.dbs-checkPill.passed {
-  background: rgba(52, 211, 153, 0.14);
-  border-color: rgba(52, 211, 153, 0.35);
-}
-
-/* Footer buttons */
-.dbs-add-actions {
+.settings-db-sequenceNode {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #1f2937);
+  border-radius: 10px;
+  background: #0d1526;
+}
+
+.settings-db-sequenceBadge {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 18px;
-  margin-top: 8px;
-}
-
-.dbs-add-actionBtn {
-  min-width: 118px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1px solid rgba(0, 0, 0, 0.55);
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text, #e5e7eb);
   font-size: 12px;
-  font-weight: 900;
-  cursor: pointer;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
-  transition: background 0.15s ease, transform 0.05s ease;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 
-.dbs-add-actionBtn:hover {
-  background: rgba(255, 255, 255, 0.16);
+.settings-db-sequenceContent {
+  flex: 1;
+  min-width: 0;
 }
 
-.dbs-add-actionBtn:active {
-  transform: translateY(1px);
+.settings-db-sequenceLabel {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.settings-db-sequenceMessage {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 4px;
+  word-break: break-word;
+}
+
+.settings-db-sequenceStatus {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 96px;
+  text-align: center;
+  color: #0b1020;
+}
+
+.settings-db-sequenceNode-idle .settings-db-sequenceStatus {
+  background: #64748b;
+  color: #ffffff;
+}
+
+.settings-db-sequenceNode-in_progress .settings-db-sequenceStatus {
+  background: #f59e0b;
+}
+
+.settings-db-sequenceNode-completed .settings-db-sequenceStatus {
+  background: #10b981;
+}
+
+.settings-db-sequenceNode-failed .settings-db-sequenceStatus {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.settings-db-configuration-formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+@media (max-width: 900px) {
+  .settings-db-configuration-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Light theme */
+html[data-theme="light"] .settings-db-configuration-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .settings-db-configuration-title,
+html[data-theme="light"] .settings-db-configuration-label,
+html[data-theme="light"] .settings-db-configuration-statusText,
+html[data-theme="light"] .settings-db-sequenceLabel,
+html[data-theme="light"] .settings-db-sequenceBadge {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .settings-db-configuration-subtitle {
+  color: rgba(15, 23, 42, 0.72);
+}
+
+html[data-theme="light"] .settings-db-configuration-input,
+html[data-theme="light"] .settings-db-configuration-select {
+  background: #0b1730;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .settings-db-sequenceNode {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="light"] .settings-db-sequenceMessage {
+  color: rgba(15, 23, 42, 0.6);
 }
