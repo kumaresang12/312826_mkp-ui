@@ -390,14 +390,45 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     [basicInfo.domains, domainApiOptions]
   );
   const selectedDepartmentApiId = useMemo(() => {
-    const selected = String(basicInfo.departmentId || "").replace(/\//g, " ").trim().toLowerCase();
-    if (!selected) return null;
+    const raw = String(basicInfo.departmentId || "").trim();
+    if (!raw) return null;
+    const asNum = Number.parseInt(raw, 10);
+    if (Number.isFinite(asNum) && asNum > 0) {
+      const exists = departmentApiOptions.some((d) => Number(d.departmentId) === asNum);
+      if (exists) return asNum;
+    }
+    const selected = raw.replace(/\//g, " ").trim().toLowerCase();
     const matched = departmentApiOptions.find((department) => {
       const apiName = String(department?.departmentName || "").trim().toLowerCase();
       return apiName === selected || apiName.includes(selected) || selected.includes(apiName);
     });
-    return matched?.departmentId ?? null;
+    return matched?.departmentId != null ? Number(matched.departmentId) : null;
   }, [basicInfo.departmentId, departmentApiOptions]);
+
+  useEffect(() => {
+    if (!departmentApiOptions.length) return;
+    const raw = String(basicInfo.departmentId || "").trim();
+    if (!raw) return;
+    const parsedId = Number.parseInt(raw, 10);
+    if (
+      Number.isFinite(parsedId) &&
+      parsedId > 0 &&
+      departmentApiOptions.some((d) => Number(d.departmentId) === parsedId)
+    ) {
+      return;
+    }
+    const norm = raw.replace(/\//g, " ").trim().toLowerCase();
+    const matched = departmentApiOptions.find((d) => {
+      const n = String(d?.departmentName || "").trim().toLowerCase();
+      return n === norm || n.includes(norm) || norm.includes(n);
+    });
+    if (!matched) return;
+    setBasicInfo((prev) => {
+      if (String(prev.departmentId || "").trim() !== raw) return prev;
+      return { ...prev, departmentId: String(matched.departmentId) };
+    });
+  }, [departmentApiOptions, basicInfo.departmentId]);
+
   const deployedHasUiCombinedEndpoint = useMemo(() => {
     if (selectedMode !== "deployed" || basicInfo.hasUI !== "yes" || !manifestData) return "";
     const { baseUrl, route } = getDeployedManifestEndpoints(manifestData);
@@ -642,10 +673,19 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       .map((domain) => (domain ? String(domain.domainId) : ""))
       .filter(Boolean);
     const manifestDepartment = String(basic.department || "").trim();
-    const matchedDepartment = departmentOptions.find((department) => {
-      const name = String(department || "").replace(/\//g, " ").toLowerCase();
-      return name === manifestDepartment.toLowerCase() || name.includes(manifestDepartment.toLowerCase()) || manifestDepartment.toLowerCase().includes(name);
+    const normalizedDept = manifestDepartment.replace(/\//g, " ").trim();
+    const matchedDeptApi = departmentApiOptions.find((option) => {
+      const optionName = String(option?.departmentName || "").replace(/\//g, " ").trim().toLowerCase();
+      const dep = normalizedDept.toLowerCase();
+      return optionName === dep || optionName.includes(dep) || dep.includes(optionName);
     });
+    const matchedDepartment = !matchedDeptApi
+      ? departmentOptions.find((department) => {
+        const name = String(department || "").replace(/\//g, " ").toLowerCase();
+        const dep = normalizedDept.toLowerCase();
+        return name === dep || name.includes(dep) || dep.includes(name);
+      })
+      : null;
     const hasUiEnabled = parsedManifest.deployment?.hasUI?.enabled;
     const hasUISelect = hasUiEnabled === true ? "yes" : hasUiEnabled === false ? "no" : "";
     setBasicInfo((prev) => ({
@@ -654,7 +694,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       version: basic.version || prev.version,
       description: basic.description || prev.description,
       domains: matchedDomains.length > 0 ? matchedDomains : prev.domains,
-      departmentId: matchedDepartment ? String(matchedDepartment) : prev.departmentId,
+      departmentId: matchedDeptApi
+        ? String(matchedDeptApi.departmentId)
+        : matchedDepartment
+          ? String(matchedDepartment)
+          : prev.departmentId,
       hasUI: hasUISelect || prev.hasUI,
       capabilities: Array.isArray(basic.capabilities) ? basic.capabilities : prev.capabilities,
     }));
@@ -870,7 +914,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           branch: savedSource.branch,
           contributionAsset: selectedMode === "sourcecode" ? "source_code" : "packaged",
           contributionId,
-          createdBy: user || "unknown",
+          createdBy: userUsername || "unknown",
           domains: selectedDomainNames,
           repoUrl: savedSource.repoUrl,
           validators,
@@ -1906,11 +1950,19 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         </div>
                         <div className="space-y-2">
                           <Label>{tr("common.department", { defaultValue: "Department" })} *</Label>
-                          <Select value={basicInfo.departmentId} onValueChange={(value) => { setBasicInfo((prev) => ({ ...prev, departmentId: value })); setBasicErrors((prev) => ({ ...prev, departmentId: "" })); }}>
+                          <Select
+                            value={basicInfo.departmentId}
+                            onValueChange={(value) => {
+                              setBasicInfo((prev) => ({ ...prev, departmentId: value }));
+                              setBasicErrors((prev) => ({ ...prev, departmentId: "" }));
+                            }}
+                          >
                             <SelectTrigger className="bg-background"><SelectValue placeholder={tr("ppl.registerActivate.basic.departmentPlaceholder", { defaultValue: "Select department" })} /></SelectTrigger>
                             <SelectContent className="bg-card">
-                              {departmentOptions.map((department) => (
-                                <SelectItem key={String(department)} value={String(department)}>{String(department).replace(/\//g, " ")}</SelectItem>
+                              {departmentApiOptions.map((department) => (
+                                <SelectItem key={String(department.departmentId)} value={String(department.departmentId)}>
+                                  {String(department.departmentName || "").replace(/\//g, " ")}
+                                </SelectItem>
                               ))}
                             </SelectContent>
                           </Select>

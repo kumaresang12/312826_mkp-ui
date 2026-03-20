@@ -13,6 +13,11 @@ import {
 import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
 import { useToast } from "@/hooks/use-toast";
+import {
+  resolveAgentEndpointUrl,
+  normalizeAgentEndpointForNavigation,
+  openAgentEndpointInNewTab,
+} from "@/helpers/agentEndpointUrl";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -49,72 +54,14 @@ const generateTechDocs = (agent, tr) => [
   { title: tr("ppl.agentDetails.techDocs.releaseNotes", { defaultValue: "Release Notes" }), description: tr("ppl.agentDetails.techDocs.releaseNotesDesc", { defaultValue: "Changelog & migration guides" }), icon: GitBranch, url: "#" },
 ];
 
-/** agent_endpoint / agentEndpoint from API, else manifest (root, deployment, static_manifest): hasUI or service + invocation. */
-function resolveAgentEndpointUrl(agent, manifest) {
-  const fromAgent = String(
-    agent?.agentEndpoint ?? agent?.agent_endpoint ?? "",
-  ).trim();
-  if (fromAgent) return fromAgent;
-
-  const m = manifest && typeof manifest === "object" ? manifest : {};
-  const candidates = [
-    m,
-    typeof m.deployment === "object" ? m.deployment : null,
-    ...(Array.isArray(m.static_manifest)
-      ? m.static_manifest.filter((x) => x && typeof x === "object")
-      : []),
-  ].filter(Boolean);
-
-  for (const obj of candidates) {
-    const hasUiEp = String(obj.hasUI?.endpoint ?? "").trim();
-    if (obj.hasUI?.enabled === true && hasUiEp) return hasUiEp;
-
-    const se = obj.serviceEndpoint || obj.service_endpoint;
-    const ie = obj.invocationEndpoint || obj.invocation_endpoint;
-    const baseUrl =
-      se && typeof se === "object"
-        ? String(se.baseUrl ?? se.base_url ?? "").trim().replace(/\/+$/, "")
-        : "";
-    const route =
-      ie && typeof ie === "object"
-        ? String(ie.route ?? ie.path ?? "").trim()
-        : "";
-    if (baseUrl && route) {
-      const path = route.startsWith("/") ? route : `/${route}`;
-      try {
-        return new URL(path, `${baseUrl}/`).href;
-      } catch {
-        return `${baseUrl}${path}`;
-      }
-    }
-    if (baseUrl) return baseUrl;
-  }
-  return "";
-}
-
-function openAgentEndpointInNewTab(url) {
-  const raw = String(url || "").trim();
-  if (!raw) return false;
-  if (/^https?:\/\//i.test(raw)) {
-    window.open(raw, "_blank", "noopener,noreferrer");
-    return true;
-  }
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
-    window.open(u.href, "_blank", "noopener,noreferrer");
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const { t: tr } = useTranslation();
   const { toast } = useToast();
   const [activeSection, setActiveSection] = useState("about");
   const [expandedWiki, setExpandedWiki] = useState(0);
-  const [contributionId, setContributionId] = useState(agent?.contribution_id);
+  const [contributionId, setContributionId] = useState(
+    () => agent?.contribution_id ?? agent?.contributionId ?? "",
+  );
   const executionSteps = useMemo(() => generateExecutionSteps(agent, tr), [agent, tr]);
   const techDocs = useMemo(() => generateTechDocs(agent, tr), [agent, tr]);
   
@@ -126,14 +73,15 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const [staticdata, setStaticData] = useState({});
 
   const agentEndpointUrl = useMemo(
-    () => resolveAgentEndpointUrl(agent, data),
+    () => String(resolveAgentEndpointUrl(agent, data) || "").trim(),
     [agent, data],
   );
 
-  /** Opens `agent_endpoint` / resolved manifest URL in a new browser tab. */
+  /** Resolves URL on click so manifest fetch finishing just before click is respected; opens in a new tab. */
   const handleRunAgent = () => {
-    if (agentEndpointUrl) {
-      const ok = openAgentEndpointInNewTab(agentEndpointUrl);
+    const url = String(resolveAgentEndpointUrl(agent, data) || "").trim();
+    if (url) {
+      const ok = openAgentEndpointInNewTab(url);
       if (!ok) {
         toast({
           title: tr("ppl.agentDetails.runAgent.invalidUrlTitle", {
@@ -165,12 +113,27 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
   const canRunAgent = Boolean(agentEndpointUrl) || typeof onRun === "function";
 
+  const runAgentHref = useMemo(() => {
+    const n = normalizeAgentEndpointForNavigation(agentEndpointUrl);
+    if (!n) return "";
+    if (/^https?:\/\//i.test(n)) return n;
+    try {
+      const u = new URL(n);
+      if (u.protocol === "http:" || u.protocol === "https:") return u.href;
+    } catch {
+      return "";
+    }
+    return "";
+  }, [agentEndpointUrl]);
+
+  const runAgentButtonClass =
+    "h-10 px-5 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all shadow-[0_2px_12px_hsl(187_100%_27%/0.3)] disabled:opacity-50 disabled:pointer-events-none";
+
   // Update contributionId when agent prop changes
   useEffect(() => {
-    if (agent?.contribution_id) {
-      setContributionId(agent.contribution_id);
-    }
-  }, [agent?.contribution_id]);
+    const id = agent?.contribution_id ?? agent?.contributionId;
+    if (id) setContributionId(id);
+  }, [agent?.contribution_id, agent?.contributionId]);
 
   useEffect(() => {
     if (contributionId && process.env.CDN_URL) {
@@ -275,28 +238,39 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
               <span className={`text-sm font-medium ${t.textPrimary}`}>{staticdata.totalRuns.toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
             </div>
           )}
-          <button
-            type="button"
-            onClick={handleRunAgent}
-            disabled={!canRunAgent}
-            title={
-              agentEndpointUrl
-                ? tr("ppl.agentDetails.runAgent.openInNewTab", {
-                    defaultValue: "Open agent endpoint in a new tab",
-                  })
-                : onRun
+          {runAgentHref ? (
+            <a
+              href={runAgentHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={tr("ppl.agentDetails.runAgent.openInNewTab", {
+                defaultValue: "Open agent endpoint in a new tab",
+              })}
+              className={runAgentButtonClass}
+            >
+              <Play className="h-4 w-4" />
+              {tr("common.runAgent", { defaultValue: "Run Agent" })}
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={handleRunAgent}
+              disabled={!canRunAgent}
+              title={
+                onRun
                   ? tr("ppl.agentDetails.runAgent.fallbackRun", {
                       defaultValue: "Run using default flow",
                     })
                   : tr("ppl.agentDetails.runAgent.unavailable", {
                       defaultValue: "Run is not available",
                     })
-            }
-            className="h-10 px-5 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all shadow-[0_2px_12px_hsl(187_100%_27%/0.3)] disabled:opacity-50 disabled:pointer-events-none"
-          >
-            <Play className="h-4 w-4" />
-            {tr("common.runAgent", { defaultValue: "Run Agent" })}
-          </button>
+              }
+              className={runAgentButtonClass}
+            >
+              <Play className="h-4 w-4" />
+              {tr("common.runAgent", { defaultValue: "Run Agent" })}
+            </button>
+          )}
         </div>
       </div>
 
