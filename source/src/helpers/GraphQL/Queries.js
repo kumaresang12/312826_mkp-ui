@@ -390,3 +390,22 @@ export const FETCH_OBJECT_STORE_CONFIGS = gql`
         }
     }
 }`;
+
+/** Deployed agent validation. Variables: { input: ValidateAgentInput }; manifest is a structured object (agentType, metadata, serviceEndpoint, invocationEndpoint, health, hasUI). */
+export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
+    query validateAgent($input: ValidateAgentInput!) {
+    validateAgent(input: $input) {
+        statusCode
+        statusMessage
+        data {
+            validManifest
+            errors
+            warnings
+            agentName
+            healthStatus
+            chatStatus
+            chatResponse
+        }
+    }
+}
+`;

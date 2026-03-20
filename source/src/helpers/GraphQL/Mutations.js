@@ -229,4 +229,12 @@ export const OBJECT_STORAGE_VALIDATION = gql`
     }
   }
 `;
-
+export const ADD_AGENT_MUTATION = gql`
+    mutation AddAgent ($input: AgentCreateInput!) {
+        addAgent(input: $input ) {
+            statusCode
+            statusMessage
+            data
+        }
+    }
+`

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
+import { useToast } from "@/hooks/use-toast";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -48,8 +49,45 @@ const generateTechDocs = (agent, tr) => [
   { title: tr("ppl.agentDetails.techDocs.releaseNotes", { defaultValue: "Release Notes" }), description: tr("ppl.agentDetails.techDocs.releaseNotesDesc", { defaultValue: "Changelog & migration guides" }), icon: GitBranch, url: "#" },
 ];
 
+/** agentEndpoint from API, else manifest hasUI / service + invocation route. */
+function resolveAgentEndpointUrl(agent, manifest) {
+  const direct = String(
+    agent?.agentEndpoint ?? agent?.agent_endpoint ?? "",
+  ).trim();
+  if (direct) return direct;
+  const m = manifest && typeof manifest === "object" ? manifest : {};
+  const hasUiEp = String(m?.hasUI?.endpoint ?? "").trim();
+  if (m?.hasUI?.enabled && hasUiEp) return hasUiEp;
+  const baseUrl = String(m?.serviceEndpoint?.baseUrl ?? "")
+    .trim()
+    .replace(/\/+$/, "");
+  const route = String(m?.invocationEndpoint?.route ?? "").trim();
+  if (baseUrl && route) {
+    const path = route.startsWith("/") ? route : `/${route}`;
+    try {
+      return new URL(path, `${baseUrl}/`).href;
+    } catch {
+      return `${baseUrl}${path}`;
+    }
+  }
+  if (baseUrl) return baseUrl;
+  return "";
+}
+
+function openAgentEndpointInNewTab(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    window.open(u.href, "_blank", "noopener,noreferrer");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const { t: tr } = useTranslation();
+  const { toast } = useToast();
   const [activeSection, setActiveSection] = useState("about");
   const [expandedWiki, setExpandedWiki] = useState(0);
   const [contributionId, setContributionId] = useState(agent?.contribution_id);
@@ -62,6 +100,45 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   // const contributionId = agent.contribution_id;
   const [data, setData] = useState({});
   const [staticdata, setStaticData] = useState({});
+
+  const agentEndpointUrl = useMemo(
+    () => resolveAgentEndpointUrl(agent, data),
+    [agent, data],
+  );
+
+  const handleRunAgent = () => {
+    if (agentEndpointUrl) {
+      const ok = openAgentEndpointInNewTab(agentEndpointUrl);
+      if (!ok) {
+        toast({
+          title: tr("ppl.agentDetails.runAgent.invalidUrlTitle", {
+            defaultValue: "Invalid URL",
+          }),
+          description: tr("ppl.agentDetails.runAgent.invalidUrlDesc", {
+            defaultValue: "The agent endpoint must be a valid http or https URL.",
+          }),
+          variant: "destructive",
+        });
+      }
+      return;
+    }
+    if (typeof onRun === "function") {
+      onRun(agent);
+      return;
+    }
+    toast({
+      title: tr("ppl.agentDetails.runAgent.noEndpointTitle", {
+        defaultValue: "No agent URL",
+      }),
+      description: tr("ppl.agentDetails.runAgent.noEndpointDesc", {
+        defaultValue:
+          "No agent endpoint is configured for this agent.",
+      }),
+      variant: "destructive",
+    });
+  };
+
+  const canRunAgent = Boolean(agentEndpointUrl) || typeof onRun === "function";
 
   // Update contributionId when agent prop changes
   useEffect(() => {
@@ -173,12 +250,28 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
               <span className={`text-sm font-medium ${t.textPrimary}`}>{staticdata.totalRuns.toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
             </div>
           )}
-          {onRun && (
-            <button onClick={() => onRun(agent)}
-              className="h-10 px-5 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all shadow-[0_2px_12px_hsl(187_100%_27%/0.3)]">
-              <Play className="h-4 w-4" /> {tr("common.runAgent", { defaultValue: "Run Agent" })}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleRunAgent}
+            disabled={!canRunAgent}
+            title={
+              agentEndpointUrl
+                ? tr("ppl.agentDetails.runAgent.openInNewTab", {
+                    defaultValue: "Open agent endpoint in a new tab",
+                  })
+                : onRun
+                  ? tr("ppl.agentDetails.runAgent.fallbackRun", {
+                      defaultValue: "Run using default flow",
+                    })
+                  : tr("ppl.agentDetails.runAgent.unavailable", {
+                      defaultValue: "Run is not available",
+                    })
+            }
+            className="h-10 px-5 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all shadow-[0_2px_12px_hsl(187_100%_27%/0.3)] disabled:opacity-50 disabled:pointer-events-none"
+          >
+            <Play className="h-4 w-4" />
+            {tr("common.runAgent", { defaultValue: "Run Agent" })}
+          </button>
         </div>
       </div>
 
