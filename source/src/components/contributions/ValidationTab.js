@@ -353,12 +353,7 @@ const DeploymentProgress = ({ status }) => {
 
 export function ValidationTab() {
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
-  const userrole = [
-                "default-roles-devopsplatform",
-                "offline_access",
-                "uma_authorization",
-                "admin"
-            ] || roles;
+  const userrole = roles;
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('_all');
   const [reviewItems, setReviewItems] = useState([]);
