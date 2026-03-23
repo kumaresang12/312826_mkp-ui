@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useLazyQuery } from "@apollo/client/react";
 import { useSelector } from 'react-redux';
-import { FileJson, Server, Code, Clock, CheckCircle2, XCircle, Loader2, FileText, ChevronDown, ChevronUp, Eye, RefreshCw, MessageSquare, CircleCheck, Circle, Sparkles } from 'lucide-react';
+import { FileJson, Server, Code, Clock, CheckCircle2, XCircle, Loader2, FileText, ChevronDown, ChevronUp, Eye, RefreshCw, MessageSquare, CircleCheck, Circle, Sparkles, AlertTriangle } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +16,7 @@ const getStatusIcon = (s) => {
   if (normalizedStatus === 'approved') return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
   if (normalizedStatus === 'validated') return <CircleCheck className="h-4 w-4 text-blue-500" />;
   if (normalizedStatus === 'failed' || normalizedStatus === 'rejected') return <XCircle className="h-4 w-4 text-destructive" />;
+  if (normalizedStatus === 'needs_changes') return <AlertTriangle className="h-4 w-4 text-blue-500" />;
   if (normalizedStatus === 'validating') return <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />;
   if (normalizedStatus === 'in_review') return <Clock className="h-4 w-4 text-blue-500" />;
   if (normalizedStatus === 'not_started') return <Circle className="h-4 w-4 text-muted-foreground" />;
@@ -75,7 +76,7 @@ const normalizeDeepJson = (value, depth = 0) => {
   return value;
 };
 
-export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onRequestReview }) {
+export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onRequestReview, requestReviewLoadingId = null }) {
   const { t: tr } = useTranslation();
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
   const userrole = roles;
@@ -263,9 +264,21 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                           </>
                         )}
                         {canRequestReview && (
-                          <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" disabled={!isRowEnabled} onClick={() => onRequestReview?.(c)}>
-                            <MessageSquare className="h-3.5 w-3.5" />
-                            {tr("ppl.registerActivate.dashboard.actions.requestReview", { defaultValue: "Request Review" })}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 gap-1 text-xs"
+                            disabled={!isRowEnabled || requestReviewLoadingId === c.id}
+                            onClick={() => onRequestReview?.(c)}
+                          >
+                            {requestReviewLoadingId === c.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <MessageSquare className="h-3.5 w-3.5" />
+                            )}
+                            {requestReviewLoadingId === c.id
+                              ? tr("ppl.registerActivate.dashboard.actions.submitting", { defaultValue: "Submitting..." })
+                              : tr("ppl.registerActivate.dashboard.actions.requestReview", { defaultValue: "Request Review" })}
                           </Button>
                         )}
                       </div></TableCell>

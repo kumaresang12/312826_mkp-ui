@@ -93,7 +93,7 @@ const getStatusesForFetchContributions = (statusFilter) => {
   if (statusFilter === "approved") return ["approved"];
   if (statusFilter === "rejected") return ["rejected"];
   if (statusFilter === "needs_changes") return ["needs_changes"];
-  return ["in_review", "approved", "rejected"];
+  return ["in_review", "approved", "rejected", "needs_changes"];
 };
 const getComplianceScoreFromReviewStatus = (reviewStatus) => {
   if (reviewStatus === "approved") return 100;
@@ -360,6 +360,8 @@ export function ValidationTab() {
   const [activateItem, setActivateItem] = useState(null);
   const [reviewDetailItem, setReviewDetailItem] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [approvingRowId, setApprovingRowId] = useState(null);
+  const [rejectingRowId, setRejectingRowId] = useState(null);
   const { toast } = useToast();
   const { t: tr } = useTranslation();
   const effectiveRoles = useMemo(() => {
@@ -381,6 +383,15 @@ export function ValidationTab() {
       agentName: search || null,
       departments: null,
       statuses: contributionStatuses,
+      failureTypes: null,
+    },
+    fetchPolicy: "no-cache",
+  });
+  const { data: summaryContributionsResponse } = useQuery(fetchContributions, {
+    variables: {
+      agentName: null,
+      departments: null,
+      statuses: ["in_review", "approved", "rejected", "needs_changes"],
       failureTypes: null,
     },
     fetchPolicy: "no-cache",
@@ -438,15 +449,21 @@ export function ValidationTab() {
   });
 
   const stats = useMemo(() => {
+    const summaryRows = summaryContributionsResponse?.fetchContributions?.data || [];
+    const summaryByStatus = summaryRows.reduce((acc, row) => {
+      const key = normalizeBackendStatus(row?.contributionStatus);
+      acc[key] = (acc[key] || 0) + 1;
+      return acc;
+    }, {});
     const counts = countResponse?.fetchContributionCount?.data || [];
     const byStatus = Object.fromEntries(counts.map((item) => [normalizeBackendStatus(item?.status), Number(item?.count || 0)]));
     return {
-      pending: byStatus.in_review || 0,
-      approved: byStatus.approved || 0,
-      rejected: byStatus.rejected || 0,
-      needsChanges: 0,
+      total: Number(countResponse?.fetchContributionCount?.totalCount ?? summaryRows.length ?? 0),
+      approved: Number(byStatus.approved ?? summaryByStatus.approved ?? 0),
+      rejected: Number(byStatus.rejected ?? summaryByStatus.rejected ?? 0),
+      needsChanges: Number(byStatus.needs_changes ?? summaryByStatus.needs_changes ?? 0),
     };
-  }, [countResponse]);
+  }, [countResponse, summaryContributionsResponse]);
 
   const getRiskBadge = (risk) => {
     switch (risk) {
@@ -483,6 +500,7 @@ export function ValidationTab() {
 
   const handleReject = async (item) => {
     setActionLoading(true);
+    setRejectingRowId(item?.id || null);
     try {
       const response = await rejectContributionMutation({
         variables: {
@@ -513,11 +531,13 @@ export function ValidationTab() {
         variant: "destructive",
       });
     } finally {
+      setRejectingRowId(null);
       setActionLoading(false);
     }
   };
   const handleApprove = async (item) => {
     setActionLoading(true);
+    setApprovingRowId(item?.id || null);
     try {
       const response = await approveContributionMutation({
         variables: {
@@ -548,6 +568,7 @@ export function ValidationTab() {
         variant: "destructive",
       });
     } finally {
+      setApprovingRowId(null);
       setActionLoading(false);
     }
   };
@@ -605,16 +626,16 @@ export function ValidationTab() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">{tr("ppl.validation.title", { defaultValue: "Validation Dashboard" })}</h1>
-        <p className="text-muted-foreground">{tr("ppl.validation.subtitle", { defaultValue: "Review and validate contributed assets" })}</p>
+        <h1 className="text-2xl font-bold text-foreground">{tr("ppl.validation.title", { defaultValue: "Review Dashboard" })}</h1>
+        <p className="text-muted-foreground">{tr("ppl.validation.subtitle", { defaultValue: "Review and activate contributed assets" })}</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
         {[
-          { key: 'pending', label: tr("ppl.validation.summary.pending", { defaultValue: "Pending" }), val: stats.pending, icon: Clock, color: 'text-amber-500', bg: 'bg-amber-500/10' },
+          { key: 'total', label: tr("ppl.validation.summary.total", { defaultValue: "Total Contributions" }), val: stats.total, icon: FileCheck, color: 'text-primary', bg: 'bg-primary/10' },
           { key: 'approved', label: tr("ppl.validation.summary.approved", { defaultValue: "Approved" }), val: stats.approved, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-          { key: 'needsChanges', label: tr("ppl.validation.summary.needsChanges", { defaultValue: "Needs Changes" }), val: stats.needsChanges, icon: AlertTriangle, color: 'text-blue-500', bg: 'bg-blue-500/10' },
           { key: 'rejected', label: tr("ppl.validation.summary.rejected", { defaultValue: "Rejected" }), val: stats.rejected, icon: XCircle, color: 'text-destructive', bg: 'bg-destructive/10' },
+          { key: 'needsChanges', label: tr("ppl.validation.summary.needsChanges", { defaultValue: "Needs Changes" }), val: stats.needsChanges, icon: AlertTriangle, color: 'text-blue-500', bg: 'bg-blue-500/10' },
         ].map(m => (
           <Card key={m.key}>
             <CardContent className="pt-6">
@@ -685,6 +706,8 @@ export function ValidationTab() {
                 {filtered.map(item => {
                   const sc = statusConfig[item.status];
                   const statusLabel = sc ? tr(sc.labelKey, { defaultValue: sc.defaultLabel }) : item.status;
+                  const isApproving = approvingRowId === item.id;
+                  const isRejecting = rejectingRowId === item.id;
                   return (
                     <TableRow key={item.id} className="cursor-pointer hover:bg-muted/30" onClick={() => openReviewDetail(item)}>
                       <TableCell className="font-medium">{item.agentName}</TableCell>
@@ -711,20 +734,38 @@ export function ValidationTab() {
                                 size="sm"
                                 className="h-8 text-xs gap-1 text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
                                 onClick={() => handleApprove(item)}
-                                disabled={actionLoading}
+                                disabled={actionLoading || isApproving}
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                {tr("common.approve", { defaultValue: "Approve" })}
+                                {isApproving ? (
+                                  <>
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    {tr("ppl.registerActivate.dashboard.actions.approving", { defaultValue: "Approving..." })}
+                                  </>
+                                ) : (
+                                  <>
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                    {tr("common.approve", { defaultValue: "Approve" })}
+                                  </>
+                                )}
                               </Button>
                               <Button
                                 variant="outline"
                                 size="sm"
                                 className="h-8 text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
                                 onClick={() => handleReject(item)}
-                                disabled={actionLoading}
+                                disabled={actionLoading || isRejecting}
                               >
-                                <XCircle className="h-3.5 w-3.5" />
-                                {tr("common.reject", { defaultValue: "Reject" })}
+                                {isRejecting ? (
+                                  <>
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    {tr("ppl.registerActivate.dashboard.actions.rejecting", { defaultValue: "Rejecting..." })}
+                                  </>
+                                ) : (
+                                  <>
+                                    <XCircle className="h-3.5 w-3.5" />
+                                    {tr("common.reject", { defaultValue: "Reject" })}
+                                  </>
+                                )}
                               </Button>
                               <Button
                                 variant="outline"

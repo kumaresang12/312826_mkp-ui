@@ -202,13 +202,18 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const domainApiOptions = (domainsResponse?.fetchDomains?.data || []).filter((domain) => domain?.isActive !== false);
   const departmentApiOptions = (departmentsResponse?.fetchDepartments?.data || []).filter((department) => department?.isActive !== false);
   const departmentOptions = useMemo(() => {
+    const blockedGroups = new Set(["defaultproject", "cloveui-group"]);
     const fromGroups = (Array.isArray(usergroups) ? usergroups : [])
       .map((group) => {
         if (typeof group === "string") return group;
         if (group && typeof group === "object") return group.groupName || group.name || group.value || "";
         return "";
       })
-      .filter(Boolean);
+      .filter((group) => {
+        const normalized = String(group || "").replace(/^\/+/, "").trim().toLowerCase();
+        if (!normalized) return false;
+        return !blockedGroups.has(normalized);
+      });
     return fromGroups;
   }, [usergroups]);
   const selectedDomainNames = useMemo(
@@ -524,8 +529,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
     if (!basicInfo.description.trim()) {
       errors.description = tr("ppl.registerActivate.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
-    } else if (basicInfo.description.trim().length < 10) {
-      errors.description = tr("ppl.registerActivate.basic.errors.descriptionMin", { defaultValue: "Description must be at least 10 characters." });
+    } else if (basicInfo.description.trim().length < 300) {
+      errors.description = tr("ppl.registerActivate.basic.errors.descriptionMin", { defaultValue: "Description must be at least 300 characters." });
     }
     if (!basicInfo.domains.length) {
       errors.domains = tr("ppl.registerActivate.basic.errors.domainRequired", { defaultValue: "Select at least one domain." });
@@ -791,7 +796,32 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         setValidationComplete(true);
         setIsFinalManifestOpen(false);
         navigate(`${contributeBasePath}/asset/agent/catalog/sourcecode/validation:${encodeURIComponent(encryptedContributionId)}`);
+        return;
       }
+      const statusMessage = String(payload?.statusMessage || "");
+      const isNoComplianceConfigured =
+        payload?.statusCode === 404 &&
+        statusMessage.toLowerCase().includes("no compliance checks configured");
+      if (isNoComplianceConfigured) {
+        setIsFinalManifestOpen(false);
+        toast({
+          title: tr("ppl.registerActivate.save.savedTitle", { defaultValue: "Contribution registered successfully" }),
+          description: tr("ppl.registerActivate.save.savedDesc", { defaultValue: "Contribution registered successfully." }),
+        });
+        navigate(`${contributeBasePath}/dashboard`);
+        return;
+      }
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: statusMessage || tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+        variant: "destructive",
+      });
+    } catch {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+        variant: "destructive",
+      });
     } finally {
       setIsValidating(false);
     }

@@ -108,7 +108,7 @@ function normalizeAgentsData(raw) {
   return [];
 }
 
-/** @typedef {'marketplace'|'myagents'|'hub'|'tower'|'settings'|'register'|'validation'} Tab */
+/** @typedef {'marketplace'|'myagents'|'hub'|'tower'|'settings'|'register'|'review'} Tab */
 /** @typedef {{ category: (string|null), value: (string|null) }} ReInventedFilter */
 /** @typedef {'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -651,10 +651,10 @@ function ReInventedSidebar({ collapsed, setCollapsed, activeFilter, onFilterChan
                 }`}
               >
                 <Sparkles className="h-[18px] w-[18px] flex-shrink-0" />
-                {!collapsed && <span>{tr("ppl.sidebar.registerActivate", { defaultValue: "Register & Activate" })}</span>}
+                {!collapsed && <span>{tr("ppl.sidebar.registerActivate", { defaultValue: "Register" })}</span>}
               </NavLink>
               <NavLink
-                to="validation"
+                to="review"
                 className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
                   isActive
                     ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
@@ -662,7 +662,7 @@ function ReInventedSidebar({ collapsed, setCollapsed, activeFilter, onFilterChan
                 }`}
               >
                 <Shield className="h-[18px] w-[18px] flex-shrink-0" />
-                {!collapsed && <span>{tr("ppl.sidebar.validation", { defaultValue: "Validation" })}</span>}
+                {!collapsed && <span>{tr("ppl.sidebar.reviewActivate", { defaultValue: "Review & Activate" })}</span>}
               </NavLink>
             </>
           )}
