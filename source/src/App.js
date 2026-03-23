@@ -199,7 +199,7 @@ export default function App() {
                 <Route path="tower" element={<PPLReInventedTowerRoute />} />
                 <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
                 <Route path="register/*" element={<PPLReInventedRegisterActivate baseRoute = "/ppl-reinv-engineering" user = {user} />} />
-                <Route path="validation" element={<PPLReInventedValidation />} />
+                <Route path="review" element={<PPLReInventedValidation />} />
                 <Route path="*" element={<Navigate to="marketplace" replace />} />
               </Route>
               <Route path="*" element={<NotFound />} />

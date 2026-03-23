@@ -1017,11 +1017,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">
-            {tr("ppl.sidebar.registerActivate", { defaultValue: "Register & Activate" })}
+            {tr("ppl.sidebar.registerActivate", { defaultValue: "Register" })}
           </h1>
           <p className="text-muted-foreground">
             {tr("ppl.registerActivate.page.subtitle", {
-              defaultValue: "Register and activate agents, MCPs, products, skills, and methods",
+              defaultValue: "Register agents, MCPs, products, skills, and methods",
             })}
           </p>
         </div>
