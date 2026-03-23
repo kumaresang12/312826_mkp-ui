@@ -754,8 +754,8 @@
       }
     },
     "validation": {
-      "title": "Validation Dashboard",
-      "subtitle": "Review and validate contributed assets",
+      "title": "Review Dashboard",
+      "subtitle": "Review and activate contributed assets",
       "summary": {
         "pending": "Pending",
         "approved": "Approved",
