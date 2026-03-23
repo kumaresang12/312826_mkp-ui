@@ -681,19 +681,30 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         manifestData?.compliance && typeof manifestData.compliance === "object" && !Array.isArray(manifestData.compliance)
           ? manifestData.compliance
           : {};
+      const existingRoiAndValue =
+        manifestData?.["roi_&_value"] && typeof manifestData["roi_&_value"] === "object" && !Array.isArray(manifestData["roi_&_value"])
+          ? manifestData["roi_&_value"]
+          : {};
+      const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
+      const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
+      const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
       const manifestPayload = {
         category: selectedCatalogCategory,
         categoryValue: selectedCatalogValueLabel,
         ...(manifestData || {}),
+        "roi_&_value": {
+          ...existingRoiAndValue,
+          estimated_roi: roundedEstimatedRoi,
+          estimated_time_saved_per_month: roundedEstimatedTimeSaved,
+          estimated_net_value_per_month: roundedEstimatedNetValue,
+        },
         compliance: {
           ...existingCompliance,
           validators: [...new Set(validatorNames)],
         },
+        publisher: user || "unknown",
       };
       try {
-        const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
-        const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
-        const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
         const response = await runSaveContribution({
           variables: {
             agentType: "source_code",
@@ -743,6 +754,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const openValidationDialog = () => setIsFinalManifestOpen(true);
   const handleValidateProceed = async () => {
     if (!contributionId || !savedSource.repoUrl || !savedSource.branch) return;
+    const validateAgentId = Number(agentId);
+    if (!Number.isFinite(validateAgentId) || validateAgentId <= 0) {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.missingAgentDesc", {
+          defaultValue: "Unable to identify agent for validation.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
     const validators = [...new Set(
       (selectedAudienceChecks.length ? selectedAudienceChecks : normalizedChecks)
         .map((check) => String(check?.name || "").trim())
@@ -759,7 +781,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           domains: selectedDomainNames,
           repoUrl: savedSource.repoUrl,
           validators,
-          departmentId: selectedDepartmentApiId
+          departmentId: selectedDepartmentApiId,
+          agentId: validateAgentId,
         },
       });
       const payload = response?.data?.validateContribution;
@@ -993,7 +1016,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         </TabsList>
 
         <TabsContent value="dashboard" className="mt-6">
-          <ContributionDashboard />
+          <ContributionDashboard user={user} />
         </TabsContent>
 
         <TabsContent value="contribute" className="mt-6">
