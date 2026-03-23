@@ -21,6 +21,13 @@ export const setEnterpriseId = (enterpriseId) => {
     }
 };
 
+export const setSessionId = (sessionId) => {
+    return{
+        type: type.SESSIONID,
+        sessionId
+    }
+};
+
 export const setValidatorStatusMap = (validatorStatusMap) => {
     return{
         type: type.VALIDATOR_STATUS_MAP,
