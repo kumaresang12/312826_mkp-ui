@@ -1,0 +1,345 @@
+import React, { useMemo, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useQuery } from "@apollo/client/react";
+import {
+  Activity,
+  BarChart3,
+  Bot,
+  Building2,
+  ChevronDown,
+  ChevronLeft,
+  Cpu,
+  DollarSign,
+  Factory,
+  FlaskConical,
+  Globe,
+  HardHat,
+  Heart,
+  HeartPulse,
+  Layers,
+  LayoutDashboard,
+  Monitor,
+  Phone,
+  Plug,
+  Server,
+  Settings2,
+  Shield,
+  Sparkles,
+  Star,
+  Users,
+  Wand2,
+  Wrench,
+  Zap,
+} from "lucide-react";
+
+import { fetchSectionsQuery } from "@/helpers/GraphQL/Queries";
+
+/** @typedef {{ category: (string|number|null), value: (string|null) }} ReInventedFilter */
+/** @typedef {'consumer'|'orgadmin'|'engineering'} Persona */
+
+const LUCIDE_ICON_BY_NAME = {
+  Heart,
+  Star,
+  Zap,
+  Bot,
+  Shield,
+  Activity,
+  LayoutDashboard,
+  BarChart3,
+  Server,
+  Plug,
+  Users,
+  Monitor,
+  Wrench,
+  DollarSign,
+  Phone,
+  HardHat,
+  Cpu,
+  Factory,
+  Building2,
+  HeartPulse,
+  Sparkles,
+  Wand2,
+  FlaskConical,
+  Settings2,
+  Globe,
+  Layers,
+};
+
+const LUCIDE_ICON_BY_NAME_LOWER = Object.fromEntries(
+  Object.entries(LUCIDE_ICON_BY_NAME).map(([k, v]) => [k.toLowerCase(), v]),
+);
+
+/**
+ * @param {unknown} icon
+ * @returns {import('react').ElementType}
+ */
+function resolveLucideIcon(icon) {
+  if (typeof icon === "string") {
+    return LUCIDE_ICON_BY_NAME_LOWER[icon.trim().toLowerCase()] || Layers;
+  }
+  return icon || Layers;
+}
+
+/* ── Collapsible Filter Section ── */
+/**
+ * @param {object} props
+ * @param {string} props.label
+ * @param {boolean} props.collapsed
+ * @param {Array<{ catalogDataName: string, icon?: (string | import('react').ElementType), to?: string }>} props.items
+ * @param {any} props.t
+ * @param {boolean} [props.defaultOpen]
+ * @param {string|number} props.category
+ * @param {ReInventedFilter} props.activeFilter
+ * @param {(f: ReInventedFilter) => void} props.onFilter
+ */
+function CollapsibleFilterSection({ label, collapsed, items, t: themeTokens, defaultOpen = false, category, activeFilter, onFilter }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const isActive = (l) => activeFilter.category === category && activeFilter.value === l;
+  return (
+    <div className="space-y-0.5">
+      {!collapsed ? (
+        <button
+          onClick={() => setOpen(!open)}
+          className={`w-full flex items-center justify-between text-[10px] font-semibold ${themeTokens.sectionLabel} uppercase tracking-wider px-3 mb-1 hover:opacity-80 transition-opacity`}
+          type="button"
+        >
+          <span>{label}</span>
+          <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
+        </button>
+      ) : (
+        <div className="h-px mx-2 my-2 bg-current opacity-10" />
+      )}
+      {(open || collapsed) && items.map(item => {
+        const Icon = resolveLucideIcon(item.icon);
+        return (
+          <button
+            key={item.catalogDataName}
+            onClick={() => isActive(item.catalogDataName) ? onFilter({ category: null, value: null }) : onFilter({ category, value: item.catalogDataName })}
+            className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${
+              isActive(item.catalogDataName)
+                ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                : `${themeTokens.navText} ${themeTokens.navHover}`
+            }`}
+            type="button"
+          >
+            {Icon ? <Icon className="h-[18px] w-[18px] flex-shrink-0" /> : null}
+            {!collapsed && <span className="truncate">{item.catalogDataName}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Collapsible Nav Link Section (for Accenture Tools – filter or coming soon) ── */
+/**
+ * @param {object} props
+ * @param {string} props.label
+ * @param {boolean} props.collapsed
+ * @param {any} props.t
+ * @param {Array<{ catalogDataName: string, icon?: (string | import('react').ElementType), to?: string }>} props.items
+ * @param {ReInventedFilter} [props.activeFilter]
+ * @param {(f: ReInventedFilter) => void} [props.onFilter]
+ */
+function CollapsibleNavLinkSection({ label, collapsed, t: themeTokens, items, activeFilter, onFilter }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="space-y-0.5">
+      {!collapsed ? (
+        <button
+          onClick={() => setOpen(!open)}
+          className={`w-full flex items-center justify-between text-[10px] font-semibold ${themeTokens.sectionLabel} uppercase tracking-wider px-3 mb-1 hover:opacity-80 transition-opacity`}
+          type="button"
+        >
+          <span>{label}</span>
+          <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
+        </button>
+      ) : (
+        <div className="h-px mx-2 my-2 bg-current opacity-10" />
+      )}
+      {(open || collapsed) && items.map(item => {
+        const isActive = activeFilter?.category === 3 && activeFilter?.value === item.catalogDataName;
+        const Icon = resolveLucideIcon(item.icon);
+        return (
+          <button
+            key={item.catalogDataName}
+            onClick={() => {
+              if (onFilter) {
+                onFilter(isActive ? { category: null, value: null } : { category: 3, value: item.catalogDataName });
+              }
+            }}
+            className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm ${
+              isActive
+                ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                : `${themeTokens.navText} ${themeTokens.navHover}`
+            } transition-colors text-left`}
+            type="button"
+          >
+            {Icon ? <Icon className="h-[18px] w-[18px] flex-shrink-0" /> : null}
+            {!collapsed && <span>{item.catalogDataName}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Sidebar ── */
+/**
+ * @param {object} props
+ * @param {boolean} props.collapsed
+ * @param {(v: boolean) => void} props.setCollapsed
+ * @param {ReInventedFilter} props.activeFilter
+ * @param {(f: ReInventedFilter) => void} props.onFilterChange
+ * @param {any} props.t
+ * @param {Persona} [props.persona]
+ */
+export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilter, onFilterChange, t: themeTokens, persona = "consumer" }) {
+  const isOrgAdmin = persona === "orgadmin";
+  const isEngineering = persona === "engineering";
+  const location = useLocation();
+  const isDetailsRoute = location.pathname.includes("/details/");
+  const { t: tr } = useTranslation();
+
+  const { data: fetchSectionsData } = useQuery(fetchSectionsQuery);
+
+  const sectionsData = useMemo(() => {
+    if (fetchSectionsData?.fetchSections?.statusCode === 200) {
+      return fetchSectionsData?.fetchSections?.data;
+    }
+    return [];
+  }, [fetchSectionsData]);
+
+  return (
+    <aside
+      className={`fixed top-0 left-0 h-screen z-40 ${themeTokens.sidebarBg} border-r ${themeTokens.border} flex flex-col transition-all duration-300 shrink-0 ${collapsed ? "w-[68px]" : "w-60"}`}
+    >
+      <div className={`flex items-center gap-3 h-16 px-4 border-b ${themeTokens.border}`}>
+        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-[hsl(276_100%_50%)] to-[hsl(187_100%_27%)] flex items-center justify-center flex-shrink-0">
+          <span className="text-white font-bold text-sm">{">"}</span>
+        </div>
+        {!collapsed && (
+          <div className="flex flex-col min-w-0">
+            <span className={`text-sm font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
+              {isOrgAdmin ? "Org Admin" : isEngineering ? "Engineering" : "Navigation"}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <nav className="ppl-scrollbar flex-1 py-3 px-2 space-y-4 overflow-y-auto">
+        <div className="space-y-0.5">
+          {!collapsed && (
+            <p className={`text-[10px] font-semibold ${themeTokens.sectionLabel} uppercase tracking-wider px-3 mb-2`}>
+              {tr("ppl.sidebar.main", { defaultValue: "Main" })}
+            </p>
+          )}
+          <NavLink
+            to="marketplace"
+            className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+              (isActive || isDetailsRoute)
+                ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                : `${themeTokens.navText} ${themeTokens.navHover}`
+            }`}
+          >
+            <LayoutDashboard className="h-[18px] w-[18px] flex-shrink-0" />
+            {!collapsed && <span>{tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" })}</span>}
+          </NavLink>
+          <NavLink
+            to="myagents"
+            className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+              isActive
+                ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                : `${themeTokens.navText} ${themeTokens.navHover}`
+            }`}
+          >
+            <Heart className="h-[18px] w-[18px] flex-shrink-0" />
+            {!collapsed && <span>{tr("ppl.sidebar.myAgents", { defaultValue: "My Agents" })}</span>}
+          </NavLink>
+          {isEngineering && (
+            <>
+              <NavLink
+                to="register"
+                className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+                  isActive
+                    ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                    : `${themeTokens.navText} ${themeTokens.navHover}`
+                }`}
+              >
+                <Sparkles className="h-[18px] w-[18px] flex-shrink-0" />
+                {!collapsed && <span>{tr("ppl.sidebar.registerActivate", { defaultValue: "Register" })}</span>}
+              </NavLink>
+              <NavLink
+                to="review"
+                className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+                  isActive
+                    ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                    : `${themeTokens.navText} ${themeTokens.navHover}`
+                }`}
+              >
+                <Shield className="h-[18px] w-[18px] flex-shrink-0" />
+                {!collapsed && <span>{tr("ppl.sidebar.reviewActivate", { defaultValue: "Review & Activate" })}</span>}
+              </NavLink>
+            </>
+          )}
+          {isOrgAdmin && (
+            <NavLink
+              to="settings"
+              className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+                isActive
+                  ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                  : `${themeTokens.navText} ${themeTokens.navHover}`
+              }`}
+            >
+              <Settings2 className="h-[18px] w-[18px] flex-shrink-0" />
+              {!collapsed && <span>{tr("ppl.sidebar.settings", { defaultValue: "Settings" })}</span>}
+            </NavLink>
+          )}
+        </div>
+
+        {sectionsData && sectionsData.length > 0 && sectionsData.map((sections) => {
+          if (sections.catalogId === 3) {
+            return (
+              <CollapsibleNavLinkSection
+                key={`${sections.catalogId}-${sections.catalogName}`}
+                label={sections.catalogName}
+                collapsed={collapsed}
+                t={themeTokens}
+                items={sections.catalogData}
+                activeFilter={activeFilter}
+                onFilter={onFilterChange}
+              />
+            );
+          }
+          return (
+            <CollapsibleFilterSection
+              key={`${sections.catalogId}-${sections.catalogName}`}
+              label={sections.catalogName}
+              collapsed={collapsed}
+              items={sections.catalogData}
+              t={themeTokens}
+              defaultOpen
+              category={sections.catalogId}
+              activeFilter={activeFilter}
+              onFilter={onFilterChange}
+            />
+          );
+        })}
+      </nav>
+
+      <div className={`border-t ${themeTokens.border} p-2`}>
+        <button
+          onClick={() => setCollapsed(!collapsed)}
+          className={`w-full flex items-center justify-center h-9 rounded-xl ${themeTokens.navText} ${themeTokens.navHover} transition-colors`}
+          type="button"
+        >
+          <ChevronLeft className={`h-4 w-4 transition-transform ${collapsed ? "rotate-180" : ""}`} />
+        </button>
+      </div>
+    </aside>
+  );
+}
+
