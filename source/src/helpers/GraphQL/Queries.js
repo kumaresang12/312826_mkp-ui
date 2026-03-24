@@ -1,8 +1,8 @@
 import { gql } from "@apollo/client";
 
 export const fetchAgentQuery = gql`
-query FetchAgents {
-    fetchAgents {
+query FetchAgents($lang: String) {
+    fetchAgents(lang: $lang) {
         statusCode
         statusMessage
         data

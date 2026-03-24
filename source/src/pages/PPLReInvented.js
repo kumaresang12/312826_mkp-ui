@@ -37,6 +37,7 @@ import { getTwoInitials } from "@/helpers/util-common";
 import { useTranslation } from "react-i18next";
 import { LANGUAGE_STORAGE_KEY, SUPPORTED_LANGS } from "@/i18n";
 import { normalizeAgentsData, tk } from "@/components/ppl/PPLReInventedUtils";
+import { setCurrentLanguage } from "../store/actions/common.action";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -83,6 +84,8 @@ export default function PPLReInvented({ persona = "consumer" } = {}) {
     ja: "日本語",
     ko: "한국어",
   };
+  const selectedLanguage = `${currentLang}-${langNames[currentLang]}`;
+  dispatch(setCurrentLanguage(selectedLanguage));
 
   const onChangeLanguage = (lng) => {
     i18n.changeLanguage(lng);
@@ -93,7 +96,7 @@ export default function PPLReInvented({ persona = "consumer" } = {}) {
     }
   };
 
-  const { data: FetchAgentData } = useQuery(fetchAgentQuery);
+  const { data: FetchAgentData } = useQuery(fetchAgentQuery, {variables: {lang: selectedLanguage}});
   const [fetchSearch, { data: SearchAgentData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
 
   useEffect(() => {
