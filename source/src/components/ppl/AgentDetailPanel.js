@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
+import { accent, usePPLTheme } from "./PPLThemeContext";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -50,6 +51,8 @@ const generateTechDocs = (agent, tr) => [
 
 export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const { t: tr } = useTranslation();
+  const { theme } = usePPLTheme();
+  const a = accent(theme);
   const [activeSection, setActiveSection] = useState("about");
   const [expandedWiki, setExpandedWiki] = useState(0);
   const [contributionId, setContributionId] = useState(agent?.contribution_id);
@@ -125,7 +128,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   };
 
   const versionStatusColor = (s) => {
-    if (s === "current") return "bg-[hsl(187_100%_27%)] text-white";
+    if (s === "current") return `${a.solidBg} text-white`;
     if (s === "stable") return light ? "bg-[hsl(152_60%_40%/0.1)] text-[hsl(152_60%_30%)]" : "bg-[hsl(152_60%_40%/0.12)] text-[hsl(152_60%_55%)]";
     if (s === "deprecated") return light ? "bg-[hsl(38_80%_50%/0.1)] text-[hsl(38_80%_40%)]" : "bg-[hsl(38_80%_50%/0.12)] text-[hsl(38_80%_55%)]";
     return light ? "bg-[hsl(200_10%_90%)] text-[hsl(200_10%_50%)]" : "bg-[hsl(200_25%_15%)] text-[hsl(200_10%_50%)]";
@@ -133,7 +136,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
   const stepStatusIcon = (s) => {
     if (s === "completed") return <CheckCircle2 className="h-4 w-4 text-[hsl(152_60%_45%)]" />;
-    if (s === "running") return <Activity className="h-4 w-4 text-[hsl(187_100%_35%)] animate-pulse" />;
+    if (s === "running") return <Activity className={`h-4 w-4 ${a.softText} animate-pulse`} />;
     return <Clock className="h-4 w-4 text-[hsl(200_10%_50%)]" />;
   };
   // const isLoading =
@@ -153,7 +156,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
           <div className="flex items-center gap-3">
             <h1 className={`text-2xl font-bold ${t.textPrimary}`}>{agent?.name || tr("ppl.agentDetails.fallbackTitle", { defaultValue: "Agent Details" })}</h1>
             {(agent?.catalog_data_name) && (
-              <span className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase ${light ? "bg-[hsl(187_100%_27%/0.08)] text-[hsl(187_100%_30%)]" : "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_40%)]"}`}>
+              <span className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase ${a.softBg} ${a.softText}`}>
                 {agent?.catalog_data_name}
               </span>
             )}
@@ -169,13 +172,13 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
           )}
           {staticdata.totalRuns != null && (
             <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]"}`}>
-              <Users className="h-4 w-4 text-[hsl(187_100%_35%)]" />
+              <Users className={`h-4 w-4 ${a.softText}`} />
               <span className={`text-sm font-medium ${t.textPrimary}`}>{staticdata.totalRuns.toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
             </div>
           )}
           {onRun && (
             <button onClick={() => onRun(agent)}
-              className="h-10 px-5 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all shadow-[0_2px_12px_hsl(187_100%_27%/0.3)]">
+              className={`h-10 px-5 rounded-xl ${a.solidBg} text-white text-sm font-semibold flex items-center gap-2 ${a.solidHover} active:scale-[0.98] transition-all ${a.solidShadow}`}>
               <Play className="h-4 w-4" /> {tr("common.runAgent", { defaultValue: "Run Agent" })}
             </button>
           )}
@@ -188,8 +191,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
           <button key={s.id} onClick={() => setActiveSection(s.id)}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
               activeSection === s.id
-                ? "bg-[hsl(187_100%_27%)] text-white shadow-md"
-                : `${t.textSecondary} hover:${t.textPrimary} hover:bg-[hsl(187_100%_27%/0.06)]`
+                ? `${a.solidBg} text-white shadow-md`
+                : `${t.textSecondary} hover:${t.textPrimary} ${a.softHover}`
             }`}>
             <s.icon className="h-3.5 w-3.5" />
             {s.label}
@@ -270,10 +273,10 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                 {executionSteps.map((step, i) => (
                   <motion.div key={step.step} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.1 }}
                     className={`flex items-center gap-4 p-4 rounded-xl border ${
-                      step.status === "running" ? (light ? "border-[hsl(187_100%_27%/0.3)] bg-[hsl(187_100%_27%/0.04)]" : "border-[hsl(187_100%_35%/0.3)] bg-[hsl(187_100%_35%/0.06)]") : t.border + " " + (light ? "bg-[hsl(200_15%_98%)]" : "bg-[hsl(200_25%_9%)]")
+                      step.status === "running" ? `${a.border} ${a.softBg}` : t.border + " " + (light ? "bg-[hsl(200_15%_98%)]" : "bg-[hsl(200_25%_9%)]")
                     }`}>
                     <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
-                      step.status === "completed" ? "bg-[hsl(152_60%_40%/0.1)]" : step.status === "running" ? "bg-[hsl(187_100%_27%/0.1)]" : (light ? "bg-[hsl(200_15%_94%)]" : "bg-[hsl(200_25%_14%)]")
+                      step.status === "completed" ? "bg-[hsl(152_60%_40%/0.1)]" : step.status === "running" ? a.softBg : (light ? "bg-[hsl(200_15%_94%)]" : "bg-[hsl(200_25%_14%)]")
                     }`}>
                       {stepStatusIcon(step.status)}
                     </div>
@@ -281,7 +284,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                       <div className="flex items-center gap-2">
                         <span className={`text-sm font-semibold ${t.textPrimary}`}>{tr("common.step", { defaultValue: "Step" })} {step.step}: {step.label}</span>
                         {step.status === "running" && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[hsl(187_100%_27%/0.12)] text-[hsl(187_100%_35%)] font-medium animate-pulse">
+                          <span className={`text-[10px] px-2 py-0.5 rounded-full ${a.softBg} ${a.softText} font-medium animate-pulse`}>
                             {tr("ppl.hub.status.running", { defaultValue: "Running" })}
                           </span>
                         )}
@@ -299,7 +302,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                 </div>
                 <div className="mt-2 h-2 rounded-full bg-[hsl(200_15%_90%)] overflow-hidden">
                   <motion.div initial={{ width: 0 }} animate={{ width: "55%" }} transition={{ duration: 2, ease: "easeInOut" }}
-                    className="h-full rounded-full bg-gradient-to-r from-[hsl(187_100%_27%)] to-[hsl(152_60%_45%)]" />
+                    className={`h-full rounded-full bg-gradient-to-r ${theme === "accenture" ? "from-[hsl(276_100%_50%)] to-[hsl(264_80%_60%)]" : "from-[hsl(187_100%_27%)] to-[hsl(152_60%_45%)]"}`} />
                 </div>
               </div>
             </div>
@@ -312,8 +315,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                 {staticdata.useCases.map((offer, i) => (
                   <motion.div key={offer.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
                     className={`${t.cardBg} rounded-2xl border ${t.border} p-6`}>
-                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center mb-4 ${light ? "bg-[hsl(187_100%_27%/0.08)]" : "bg-[hsl(187_100%_27%/0.12)]"}`}>
-                      <Zap className="h-5 w-5 text-[hsl(187_100%_35%)]" />
+                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center mb-4 ${a.softBg}`}>
+                      <Zap className={`h-5 w-5 ${a.softText}`} />
                     </div>
                     <h3 className={`text-sm font-semibold ${t.textPrimary} mb-2`}>{offer.title}</h3>
                     <p className={`text-xs ${t.textSecondary} leading-relaxed`}>{offer.description}</p>
@@ -349,9 +352,9 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                     ))}
                   </div>
                   {(staticdata.enterpriseTier || []).length > 0 && (
-                    <div className={`p-4 rounded-xl border-2 border-[hsl(187_100%_27%/0.2)] ${light ? "bg-[hsl(187_100%_27%/0.03)]" : "bg-[hsl(187_100%_27%/0.05)]"}`}>
+                    <div className={`p-4 rounded-xl border-2 ${a.border} ${a.softBg}`}>
                       <div className="flex items-center gap-2 mb-3">
-                        <Tag className="h-4 w-4 text-[hsl(187_100%_35%)]" />
+                        <Tag className={`h-4 w-4 ${a.softText}`} />
                         <span className={`text-sm font-semibold ${t.textPrimary}`}>{tr("ppl.agentDetails.enterpriseTier", { defaultValue: "Enterprise Tier" })}</span>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
@@ -375,7 +378,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                           <span className={`text-xs font-medium ${t.textPrimary}`}>{value}</span>
                         </div>
                         <div className={`h-1.5 rounded-full ${light ? "bg-[hsl(200_15%_92%)]" : "bg-[hsl(200_25%_15%)]"}`}>
-                          <div className="h-full rounded-full bg-[hsl(187_100%_27%)]" style={{ width: value }} />
+                          <div className={`h-full rounded-full ${a.solidBg}`} style={{ width: value }} />
                         </div>
                       </div>
                     )) : <span className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.noCostBreakdownAvailable", { defaultValue: "No cost breakdown available" })}</span>}
@@ -398,10 +401,10 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
                   {[
                     { label: tr("ppl.agentDetails.roi.monthlySavings", { defaultValue: "Monthly Savings" }), value: staticdata["roi_&_value"].monthlySavings, icon: DollarSign, color: "text-[hsl(152_60%_45%)]" },
-                    { label: tr("ppl.agentDetails.roi.hoursSavedPerMonth", { defaultValue: "Hours Saved/Month" }), value: staticdata["roi_&_value"].hoursSavedPerMonth?.toLocaleString(), icon: Clock, color: "text-[hsl(187_100%_35%)]" },
+                    { label: tr("ppl.agentDetails.roi.hoursSavedPerMonth", { defaultValue: "Hours Saved/Month" }), value: staticdata["roi_&_value"].hoursSavedPerMonth?.toLocaleString(), icon: Clock, color: a.softText },
                     { label: tr("ppl.agentDetails.roi.errorReduction", { defaultValue: "Error Reduction" }), value: staticdata["roi_&_value"].errorReduction, icon: TrendingUp, color: "text-[hsl(25_95%_53%)]" },
                     { label: tr("ppl.agentDetails.roi.paybackPeriod", { defaultValue: "Payback Period" }), value: staticdata["roi_&_value"].paybackPeriod, icon: Activity, color: "text-[hsl(260_60%_60%)]" },
-                    { label: tr("ppl.agentDetails.roi.adoptionRate", { defaultValue: "Adoption Rate" }), value: staticdata["roi_&_value"].adoptionRate, icon: Users, color: "text-[hsl(187_100%_35%)]" },
+                    { label: tr("ppl.agentDetails.roi.adoptionRate", { defaultValue: "Adoption Rate" }), value: staticdata["roi_&_value"].adoptionRate, icon: Users, color: a.softText },
                     { label: tr("ppl.agentDetails.roi.satisfaction", { defaultValue: "Satisfaction" }), value: staticdata["roi_&_value"].satisfaction, icon: Star, color: "text-[hsl(25_95%_53%)]" },
                   ].map((m, i) => (
                     <motion.div key={m.label} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.06 }}
@@ -431,7 +434,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
             <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
               <div className="p-6 pb-3">
                 <div className="flex items-center gap-2 mb-1">
-                  <BookOpen className="h-5 w-5 text-[hsl(187_100%_35%)]" />
+                  <BookOpen className={`h-5 w-5 ${a.softText}`} />
                   <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("ppl.agentDetails.agentWiki", { defaultValue: "Agent Wiki" })}</h2>
                 </div>
                 <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: staticdata.stepName || "" })}</p>
@@ -451,7 +454,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {techDocs.map((doc, i) => (
                 <motion.div key={doc.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
-                  className={`${t.cardBg} rounded-2xl border ${t.border} p-5 hover:border-[hsl(187_100%_27%/0.3)] transition-colors cursor-pointer group`}>
+                  className={`${t.cardBg} rounded-2xl border ${t.border} p-5 ${a.borderHover} transition-colors cursor-pointer group`}>
                   <div className="flex items-start justify-between mb-3">
                     <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_14%)]"}`}>
                       <doc.icon className={`h-5 w-5 ${t.textSecondary}`} />
@@ -461,10 +464,10 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                   <h3 className={`text-sm font-semibold ${t.textPrimary} mb-1`}>{doc.title}</h3>
                   <p className={`text-xs ${t.textMuted}`}>{doc.description}</p>
                   <div className="flex gap-2 mt-4">
-                    <button className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"} hover:bg-[hsl(187_100%_27%/0.1)] transition-colors`}>
+                    <button className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"} ${a.softHover} transition-colors`}>
                       <Eye className="h-3 w-3" /> {tr("common.view", { defaultValue: "View" })}
                     </button>
-                    <button className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"} hover:bg-[hsl(187_100%_27%/0.1)] transition-colors`}>
+                    <button className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"} ${a.softHover} transition-colors`}>
                       <Download className="h-3 w-3" /> {tr("common.download", { defaultValue: "Download" })}
                     </button>
                   </div>

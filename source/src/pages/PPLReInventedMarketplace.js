@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bot, FileDown, Server, ShieldCheck, TrendingUp, XCircle, Zap } from "lucide-react";
+import { Bot, FileDown, Server, XCircle } from "lucide-react";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from "react-i18next";
 import PPLAgentCard from "@/components/ppl/PPLAgentCard";
 import CatalogMCPPanel from "@/components/ppl/CatalogMCPPanel";
+import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 
 import { accPplActiveAgents, enrichAgent } from "@/data/accenturePplAgents";
 import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries";
@@ -58,6 +59,9 @@ export default function PPLReInventedMarketplace() {
 function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, filterLabel, searchData, searchText, searchTriggered, SearcgAgentLoading, onClearFilter, persona = "consumer" }) {
   const isOrgAdmin = persona === "orgadmin";
   const [showMCPPanel, setShowMCPPanel] = useState(false);
+  const [activeView, setActiveView] = useState("agents");
+  const { theme } = usePPLTheme();
+  const a = accent(theme);
   const { t: tr } = useTranslation();
   const dispatch = useDispatch();
   const {enterpriseId} = useSelector((state) => state?.UserReducer);
@@ -87,53 +91,60 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
   const isSearching = searchText && searchText.trim().length > 0;
 
   const agentsToShow = isSearching && searchTriggered? filterdData  : filtered; 
-
-  const stats = [
-    { label: tr("ppl.marketplace.stats.agentsAvailable", { defaultValue: "Agents Available" }), value: String(filtered?.length ?? 0), icon: Bot },
-    { label: tr("ppl.marketplace.stats.runsThisMonth", { defaultValue: "Runs This Month" }), value: "384K", icon: Zap },
-    { label: tr("ppl.marketplace.stats.nercCompliance", { defaultValue: "NERC Compliance" }), value: "100%", icon: ShieldCheck },
-    { label: tr("ppl.marketplace.stats.deliveryVelocity", { defaultValue: "Delivery Velocity" }), value: "+41%", icon: TrendingUp },
+  const mcpItems = [
+    {
+      id: "catalog-mcp",
+      name: tr("ppl.mcp.title", { defaultValue: "Catalog MCP Server" }),
+      description: tr("ppl.mcp.subtitle", { defaultValue: "Connect your IDE or AI assistant to the PPL Agent Catalog" }),
+      endpoint: "https://ppl-catalog-mcp.lovable.app/mcp",
+    },
   ];
+  const isAgentView = activeView === "agents";
+  const visibleCount = isAgentView ? agentsToShow.length : mcpItems.length;
 
   return (
     <div className="space-y-8">
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((s, i) => (
-          <motion.div
-            key={s.label}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 + i * 0.05 }}
-            className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}
-          >
-            <s.icon className="h-5 w-5 text-[hsl(25_95%_53%)] mb-2" />
-            <p className={`text-2xl font-bold ${t.textPrimary}`}>{s.value}</p>
-            <p className={`text-xs ${t.textMuted} mt-1`}>{s.label}</p>
-          </motion.div>
-        ))}
+      <div className={`inline-flex items-center gap-2 rounded-[22px] p-1.5 ${t.inputBg} border ${t.border}`}>
+        {[
+          { id: "agents", label: tr("common.agents", { defaultValue: "Agents" }), icon: Bot },
+          { id: "mcps", label: tr("common.mcps", { defaultValue: "MCPs" }), icon: Server },
+        ].map((viewOption) => {
+          const selected = activeView === viewOption.id;
+          return (
+            <button
+              key={viewOption.id}
+              type="button"
+              onClick={() => setActiveView(viewOption.id)}
+              className={`flex items-center gap-2 rounded-[18px] px-5 py-3 text-sm font-semibold transition-all ${selected ? `${a.solidBg} text-white ${a.solidShadow}` : `${t.textSecondary} hover:opacity-80`}`}
+            >
+              <viewOption.icon className="h-4 w-4" />
+              {viewOption.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Agent Grid */}
       <div>
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
              <div className="flex flex-col">
             <h2 className={`text-xl font-semibold ${t.textPrimary}`}>
-              {searchText
+              {isAgentView && searchText
                 ? tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: searchText })
-                : filterLabel
+                : isAgentView && filterLabel
                   ? filterLabel.split(": ")[1]
-                  : tr("ppl.marketplace.title.allAgents", { defaultValue: "All Agents" })}
+                  : isAgentView
+                    ? tr("ppl.marketplace.title.allAgents", { defaultValue: "All Agents" })
+                    : tr("common.mcps", { defaultValue: "MCPs" })}
             </h2>
-            {SearcgAgentLoading && (
+            {isAgentView && SearcgAgentLoading && (
               <p className={`text-sm ${t.textMuted}`}>{tr("common.searching", { defaultValue: "Searching..." })}</p>
         )}
         </div>
-            {filterLabel && (
+            {isAgentView && filterLabel && (
               <button
                 onClick={onClearFilter}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[hsl(187_100%_27%/0.12)] text-[hsl(187_100%_35%)] hover:bg-[hsl(187_100%_27%/0.2)] transition-colors"
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${a.softBg} ${a.softText} ${a.softHover} transition-colors`}
               >
                 {filterLabel}
                 <XCircle className="h-3 w-3" />
@@ -142,16 +153,16 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
           </div>
           <div className="flex items-center gap-3">
             <span className={`text-sm ${t.textMuted}`}>
-              {agentsToShow.length}{" "}
-              {tr(agentsToShow.length === 1 ? "common.agent" : "common.agents", {
-                defaultValue: agentsToShow.length === 1 ? "Agent" : "Agents",
+              {visibleCount}{" "}
+              {tr(visibleCount === 1 ? (isAgentView ? "common.agent" : "common.mcp") : (isAgentView ? "common.agents" : "common.mcps"), {
+                defaultValue: visibleCount === 1 ? (isAgentView ? "Agent" : "MCP") : (isAgentView ? "Agents" : "MCPs"),
               })}
             </span>
             {isOrgAdmin && (
               <>
                 <button
                   onClick={() => setShowMCPPanel(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[hsl(187_100%_27%)] text-[hsl(187_100%_27%)] hover:bg-[hsl(187_100%_27%/0.08)] transition-colors"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border ${a.border} ${a.softText} ${a.softHover} transition-colors`}
                 >
                   <Server className="h-3.5 w-3.5" /> {tr("ppl.marketplace.catalogMcp", { defaultValue: "Catalog MCP" })}
                 </button>
@@ -184,7 +195,7 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
                     a.click();
                     URL.revokeObjectURL(url);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[hsl(187_100%_27%)] text-white hover:bg-[hsl(187_100%_32%)] transition-colors shadow-sm"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${a.solidBg} text-white ${a.solidHover} ${a.solidShadow} transition-colors`}
                 >
                   <FileDown className="h-3.5 w-3.5" /> {tr("common.downloadJson", { defaultValue: "Download JSON" })}
                 </button>
@@ -193,42 +204,92 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
           </div>
         </div>
         <AnimatePresence mode="wait">
-          <motion.div
-            key={filterLabel || "all"}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.25 }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
-          >
+          {isAgentView ? (
+            <motion.div
+              key={filterLabel || "agents"}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25 }}
+              className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5"
+            >
+              {!SearcgAgentLoading && agentsToShow.length > 0 && (
+                agentsToShow.map((agent, i) => (
+                  <PPLAgentCard
+                    key={agent.asset_id}
+                    agent={agent}
+                    index={i}
+                    onRun={() => setRunningAgent(agent)}
+                    onDetails={() => onOpenDetails(agent)}
+                    hideRun={agent.category === "skill"}
+                    fetchFavorite={() => refetchFavoriteAgents()}
+                  />
+                ))
+              )}
+              {!SearcgAgentLoading && isSearching && agentsToShow.length === 0 && (
+                <p className={`text-sm ${t.textMuted}`}>
+                  {tr("ppl.marketplace.noAgentsFound", { defaultValue: 'No agents found for "{{query}}"', query: searchText })}
+                </p>
+              )}
 
-            {!SearcgAgentLoading && agentsToShow.length > 0 && (
-              agentsToShow.map((agent, i) => (
-                <PPLAgentCard
-                  key={agent.asset_id}
-                  agent={agent}
-                  index={i}
-                  onRun={() => setRunningAgent(agent)}
-                  onDetails={() => onOpenDetails(agent)}
-                  hideRun={agent.category === "skill"}
-                  fetchFavorite={() => refetchFavoriteAgents()}
-                />
-              ))
-            )}
-            {!SearcgAgentLoading && isSearching && agentsToShow.length === 0 && (
-              <p className={`text-sm ${t.textMuted}`}>
-                {tr("ppl.marketplace.noAgentsFound", { defaultValue: 'No agents found for "{{query}}"', query: searchText })}
-              </p>
-            )}
-
-            {!isSearching && !SearcgAgentLoading && agentsToShow.length === 0 && (
-              <p className={`text-sm ${t.textMuted}`}>{tr("common.noDataFound", { defaultValue: "No data found" })}</p>
-            )}
-          </motion.div>
+              {!isSearching && !SearcgAgentLoading && agentsToShow.length === 0 && (
+                <p className={`text-sm ${t.textMuted}`}>{tr("common.noDataFound", { defaultValue: "No data found" })}</p>
+              )}
+            </motion.div>
+          ) : (
+            <motion.div
+              key="mcps"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25 }}
+              className="grid grid-cols-1 xl:grid-cols-3 gap-5"
+            >
+              {mcpItems.map((mcp) => (
+                <div key={mcp.id} className={`xl:col-span-2 ${t.cardBg} rounded-2xl border ${t.border} p-6`}>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full ${a.softBg} ${a.softText} text-xs font-semibold mb-4`}>
+                        <Server className="h-3.5 w-3.5" />
+                        MCP
+                      </div>
+                      <h3 className={`text-2xl font-semibold ${t.textPrimary}`}>{mcp.name}</h3>
+                      <p className={`mt-2 max-w-2xl text-sm ${t.textSecondary}`}>{mcp.description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowMCPPanel(true)}
+                      className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold ${a.solidBg} text-white ${a.solidHover} ${a.solidShadow} transition-colors`}
+                    >
+                      {tr("ppl.marketplace.catalogMcp", { defaultValue: "Catalog MCP" })}
+                    </button>
+                  </div>
+                  <div className={`mt-6 rounded-2xl ${t.inputBg} border ${t.borderSubtle} p-5`}>
+                    <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${t.textMuted}`}>
+                      {tr("ppl.mcp.serverEndpoint", { defaultValue: "Server Endpoint" })}
+                    </p>
+                    <p className={`mt-2 break-all text-sm font-medium ${t.textPrimary}`}>{mcp.endpoint}</p>
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      {[
+                        tr("ppl.mcp.availableTools", { defaultValue: "Available Tools" }),
+                        tr("ppl.mcp.clientConfigurations", { defaultValue: "Client Configurations" }),
+                        tr("ppl.mcp.securityAccess", { defaultValue: "Security & Access" }),
+                      ].map((item) => (
+                        <span key={item} className={`px-3 py-1 rounded-full text-xs font-medium ${t.pillBg} border ${t.pillBorder} ${a.softText}`}>
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
 
       {/* Active Runs Table */}
+      {isAgentView && (
       <div>
         <h2 className={`text-lg font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.marketplace.activeAgentRuns", { defaultValue: "Active Agent Runs" })}</h2>
         <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
@@ -250,32 +311,32 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
                 </tr>
               </thead>
               <tbody>
-                {accPplActiveAgents.map((a, i) => (
+                {accPplActiveAgents.map((activeAgent, i) => (
                   <tr key={i} className={`border-b ${t.borderSubtle} last:border-0 ${t.tableRowHover} transition-colors`}>
-                    <td className={`px-5 py-4 font-medium ${t.textPrimary}`}>{a.agent}</td>
-                    <td className={`px-5 py-4 ${t.textSecondary}`}>{a.department}</td>
+                    <td className={`px-5 py-4 font-medium ${t.textPrimary}`}>{activeAgent.agent}</td>
+                    <td className={`px-5 py-4 ${t.textSecondary}`}>{activeAgent.department}</td>
                     <td className="px-5 py-4">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-xs font-medium ${a.status === "Running"
-                          ? "bg-[hsl(187_100%_27%/0.12)] text-[hsl(187_100%_35%)]"
-                          : a.status === "Completed"
-                            ? "bg-[hsl(152_50%_40%/0.12)] text-[hsl(152_60%_45%)]"
-                            : "bg-[hsl(25_95%_53%/0.12)] text-[hsl(25_95%_50%)]"
+                        className={`px-2 py-0.5 rounded-full text-xs font-medium ${activeAgent.status === "Running"
+                          ? `${a.softBg} ${a.softText}`
+                          : activeAgent.status === "Completed"
+                            ? "bg-[hsl(103_30%_58%/0.14)] text-[hsl(103_40%_38%)]"
+                            : "bg-[hsl(42_70%_57%/0.14)] text-[hsl(42_70%_45%)]"
                           }`}
                       >
-                        {a.status}
+                        {activeAgent.status}
                       </span>
                     </td>
-                    <td className={`px-5 py-4 ${t.textSecondary}`}>{a.lastRun}</td>
+                    <td className={`px-5 py-4 ${t.textSecondary}`}>{activeAgent.lastRun}</td>
                     <td
-                      className={`px-5 py-4 font-medium ${a.riskLevel === "Low"
-                        ? "text-[hsl(152_60%_45%)]"
-                        : a.riskLevel === "Medium"
-                          ? "text-[hsl(25_95%_53%)]"
+                      className={`px-5 py-4 font-medium ${activeAgent.riskLevel === "Low"
+                        ? "text-[hsl(103_40%_38%)]"
+                        : activeAgent.riskLevel === "Medium"
+                          ? "text-[hsl(42_70%_45%)]"
                           : "text-[hsl(0_72%_55%)]"
                         }`}
                     >
-                      {a.riskLevel}
+                      {activeAgent.riskLevel}
                     </td>
                   </tr>
                 ))}
@@ -284,6 +345,7 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
           </div>
         </div>
       </div>
+      )}
 
       {/* Catalog MCP Panel */}
       <AnimatePresence>
