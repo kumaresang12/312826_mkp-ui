@@ -114,6 +114,7 @@ mutation ValidateContribution(
   $repoUrl: String!
   $validators: [String!]!
   $departmentId: Int!
+  $agentId: Int!
 ) {
   validateContribution(
     branch: $branch
@@ -124,6 +125,7 @@ mutation ValidateContribution(
     repoUrl: $repoUrl
     validators: $validators
     departmentId: $departmentId
+    agentId: $agentId
   ) {
     statusCode
     statusMessage
@@ -182,6 +184,16 @@ mutation ApproveContribution($agentId: Int!, $mergeRef: String, $name: String) {
 export const rejectContribution = gql`
 mutation RejectContribution($agentId: Int!, $mergeRef: String, $name: String) {
     rejectContribution(agentId: $agentId, mergeRef: $mergeRef, name: $name) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;
+
+export const needsChangesContribution = gql`
+mutation NeedsChangesContribution($agentId: Int!) {
+    needsChangesContribution(agentId: $agentId) {
         statusCode
         statusMessage
         statusDetails
@@ -439,3 +451,12 @@ export const UpdateAppConfig = gql`
     }
   }
 `;
+export const ADD_AGENT_MUTATION = gql`
+    mutation AddAgent ($input: AgentCreateInput!) {
+        addAgent(input: $input ) {
+            statusCode
+            statusMessage
+            data
+        }
+    }
+`

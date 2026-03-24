@@ -178,7 +178,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
           )}
           {onRun && (
             <button onClick={() => onRun(agent)}
-              className={`h-10 px-5 rounded-xl ${a.solidBg} text-white text-sm font-semibold flex items-center gap-2 ${a.solidHover} active:scale-[0.98] transition-all ${a.solidShadow}`}>
+              className={`h-11 px-7 rounded-full ${a.runAgentBg} text-white text-[15px] font-semibold flex items-center gap-2 ${a.runAgentHover} active:scale-[0.98] transition-all ${a.runAgentShadow}`}>
               <Play className="h-4 w-4" /> {tr("common.runAgent", { defaultValue: "Run Agent" })}
             </button>
           )}
@@ -217,7 +217,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                     {(staticdata.capabilities || agent?.capabilities || []).map(badge => {
                       const Icon = badgeIcons[badge] || ShieldCheck;
                       return (
-                        <span key={badge} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${light ? "bg-[hsl(152_50%_40%/0.06)] text-[hsl(152_60%_30%)]" : "bg-[hsl(152_50%_40%/0.1)] text-[hsl(152_60%_55%)]"}`}>
+                        <span key={badge} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[16px] text-xs font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}>
                           <Icon className="h-3.5 w-3.5" />{badge}
                         </span>
                       );

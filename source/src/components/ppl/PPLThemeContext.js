@@ -63,6 +63,7 @@ export const PPLThemeProvider = ({ children, theme: controlledTheme, onThemeChan
 
 export const accent = (theme) => {
   const acc = theme === "accenture";
+  const dark = theme === "dark";
 
   return {
     color: acc ? "hsl(276 100% 50%)" : "hsl(174 33% 49%)",
@@ -76,6 +77,31 @@ export const accent = (theme) => {
     solidShadow: acc ? "shadow-[0_1px_8px_hsl(276_100%_50%/0.3)]" : "shadow-[0_1px_8px_hsl(174_33%_49%/0.25)]",
     gradient: acc ? "from-[hsl(276_100%_50%)] to-[hsl(264_80%_60%)]" : "from-[hsl(174_33%_49%)] to-[hsl(42_70%_57%)]",
     focusRing: acc ? "focus:ring-[hsl(276_100%_50%/0.3)]" : "focus:ring-[hsl(174_33%_49%/0.3)]",
+    metadataBadgeBg: acc
+      ? "bg-[hsl(276_35%_95%)]"
+      : dark
+        ? "bg-[hsl(145_18%_20%)]"
+        : "bg-[hsl(120_20%_94%)]",
+    metadataBadgeText: acc
+      ? "text-[hsl(276_30%_42%)]"
+      : dark
+        ? "text-[hsl(118_28%_76%)]"
+        : "text-[hsl(112_34%_39%)]",
+    runAgentBg: acc
+      ? "bg-gradient-to-r from-[hsl(276_54%_61%)] to-[hsl(270_44%_57%)]"
+      : dark
+        ? "bg-gradient-to-r from-[hsl(191_86%_30%)] to-[hsl(180_56%_35%)]"
+        : "bg-gradient-to-r from-[hsl(191_84%_33%)] to-[hsl(181_56%_37%)]",
+    runAgentHover: acc
+      ? "hover:from-[hsl(276_50%_57%)] hover:to-[hsl(270_40%_53%)]"
+      : dark
+        ? "hover:from-[hsl(191_86%_27%)] hover:to-[hsl(180_56%_32%)]"
+        : "hover:from-[hsl(191_84%_30%)] hover:to-[hsl(181_56%_34%)]",
+    runAgentShadow: acc
+      ? "shadow-[0_8px_18px_hsl(276_52%_63%/0.24)]"
+      : dark
+        ? "shadow-[0_8px_18px_hsl(189_88%_28%/0.24)]"
+        : "shadow-[0_8px_18px_hsl(190_84%_31%/0.28)]",
   };
 };
 

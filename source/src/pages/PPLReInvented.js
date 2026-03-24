@@ -43,7 +43,7 @@ import { normalizeLanguage } from "@/i18n";
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <moty
 const _motion = motion;
 
-/** @typedef {'marketplace'|'myagents'|'hub'|'tower'|'settings'|'register'|'validation'} Tab */
+/** @typedef {'marketplace'|'myagents'|'hub'|'tower'|'settings'|'register'|'review'} Tab */
 /** @typedef {{ category: (string|null), value: (string|null) }} ReInventedFilter */
 /** @typedef {'consumer'|'orgadmin'|'engineering'} Persona */
 

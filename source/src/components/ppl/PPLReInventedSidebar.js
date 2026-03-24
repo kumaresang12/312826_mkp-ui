@@ -280,10 +280,10 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
                 }`}
               >
                 <Sparkles className="h-[18px] w-[18px] flex-shrink-0" />
-                {!collapsed && <span>{tr("ppl.sidebar.registerActivate", { defaultValue: "Register & Activate" })}</span>}
+                {!collapsed && <span>{tr("ppl.sidebar.registerActivate", { defaultValue: "Register" })}</span>}
               </NavLink>
               <NavLink
-                to="validation"
+                to="review"
                 className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
                   isActive
                     ? `${a.softBg} ${a.softText} font-medium`
@@ -291,7 +291,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
                 }`}
               >
                 <Shield className="h-[18px] w-[18px] flex-shrink-0" />
-                {!collapsed && <span>{tr("ppl.sidebar.validation", { defaultValue: "Validation" })}</span>}
+                {!collapsed && <span>{tr("ppl.sidebar.reviewActivate", { defaultValue: "Review & Activate" })}</span>}
               </NavLink>
             </>
           )}

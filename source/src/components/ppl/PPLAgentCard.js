@@ -192,7 +192,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
         {["NERC Compliant", "IT Verified", "Audit Enabled"].map(badge => {    // agent.badges : ["NERC Compliant", "IT Verified", "Audit Enabled"]
           const Icon = badgeIcons[badge] || ShieldCheck;
           return (
-            <span key={badge} className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium ${light ? "bg-[hsl(103_30%_58%/0.1)] text-[hsl(103_40%_32%)]" : "bg-[hsl(103_30%_58%/0.14)] text-[hsl(103_35%_68%)]"}`}>
+            <span key={badge} className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}>
               <Icon className="h-3 w-3" />{badge}
             </span>
           );
@@ -200,15 +200,15 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
       </div>
 
       {/* Actions */}
-      <div className={`relative flex items-center gap-3 pt-4 border-t ${tk.border}`}>
+      <div className={`relative flex flex-nowrap items-center justify-start gap-3 pt-4 border-t ${tk.border}`}>
         {!hideRun && (
           <button onClick={() => onRun?.(agent)}
-            className={`flex-1 h-9 rounded-xl ${a.solidBg} text-white text-sm font-semibold flex items-center justify-center gap-2 ${a.solidHover} active:scale-[0.98] transition-all duration-200 ${a.solidShadow}`}>
+            className={`flex-1 min-w-0 max-w-[220px] h-11 rounded-full ${a.runAgentBg} text-white text-[15px] font-semibold flex items-center justify-center gap-2 ${a.runAgentHover} active:scale-[0.98] transition-all duration-200 ${a.runAgentShadow}`}>
             <Play className="h-3.5 w-3.5" />{tr("common.runAgent", { defaultValue: "Run Agent" })}
           </button>
         )}
         <button onClick={() => onDetails?.(agent)}
-          className={`${hideRun ? "flex-1" : ""} h-9 px-4 rounded-xl text-sm font-medium ${tk.detailBtnText} ${tk.detailBtnHover} transition-all duration-200`}>
+          className={`${hideRun ? "flex-1" : "shrink-0"} h-9 px-4 rounded-xl text-sm font-medium ${tk.detailBtnText} ${tk.detailBtnHover} transition-all duration-200`}>
           {tr("common.details", { defaultValue: "Details" })}
         </button>
       </div>

@@ -193,6 +193,7 @@ query FetchContributions(
             contributionId
             contributionStatus
             mergeRef
+            branch
             duration
             createdBy
             departmentName
@@ -522,3 +523,23 @@ export const ListLLMConfigurations = gql`
   }
 `;
 
+
+
+export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
+  query validateAgent($input: ValidateAgentInput!) {
+    validateAgent(input: $input) {
+      statusCode
+      statusMessage
+      data {
+        validManifest
+        errors
+        warnings
+        agentName
+        agentMode
+        healthStatus
+        chatStatus
+        chatResponse
+      }
+    }
+  }
+`;

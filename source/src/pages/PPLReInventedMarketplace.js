@@ -12,6 +12,7 @@ import { accPplActiveAgents, enrichAgent } from "@/data/accenturePplAgents";
 import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries";
 import { useQuery } from "@apollo/client/react";
 import { setSelectedFavorite } from "../store/actions/common.action";
+import { handleAgentRunNavigation } from "@/helpers/agentEndpointUrl";
 
 /** @typedef {'consumer'|'orgadmin'|'engineering'} Persona */
 

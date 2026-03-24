@@ -11,6 +11,7 @@ import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import PPLAgentCard from "@/components/ppl/PPLAgentCard";
 import { accPplActiveAgents } from "@/data/accenturePplAgents";
 import { setAllAssetsDetails, setSelectedFavorite } from "../store/actions/common.action";
+import { handleAgentRunNavigation } from "@/helpers/agentEndpointUrl";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -98,6 +99,8 @@ export default function PPLReInventedMyAgents() {
         integrations: ["API"],
         badges: ag.capabilities && ag.capabilities.length > 0 ? ag.capabilities : ["IT Verified"],
         category: "function",
+        agentType: ag.agentType,
+        agentEndpoint: ag.agentEndpoint,
       }));
     }
     return pplAgentsData ? pplAgentsData.filter(a => ["agent_2", "agent_12"].includes(a.asset_id)) : [];
@@ -136,7 +139,7 @@ export default function PPLReInventedMyAgents() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
           {favorites && favorites.length > 0 ? favorites.map((agent, i) => (
-            <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
+            <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
           )) : tr("common.noDataFound", { defaultValue: "No data found" })}
         </div>
       </section>
@@ -149,7 +152,7 @@ export default function PPLReInventedMyAgents() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
           {recent && recent.length > 0 ? recent.map((agent, i) => (
-            <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
+            <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
           )) : tr("common.noDataFound", { defaultValue: "No data found" })}
         </div>
       </section>
@@ -223,7 +226,7 @@ export default function PPLReInventedMyAgents() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
           {recommended && recommended.length > 0 ? recommended.map((agent, i) => (
-            <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
+            <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
           )) : tr("common.noDataFound", { defaultValue: "No data found" })}
         </div>
       </section>
