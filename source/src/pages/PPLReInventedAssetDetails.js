@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate, useOutletContext, useParams } from 
 import { useSelector } from "react-redux";
 
 import AgentDetailPanel from "@/components/ppl/AgentDetailPanel";
+import { handleAgentRunNavigation } from "@/helpers/agentEndpointUrl";
 
 export default function PPLReInventedAssetDetails() {
   const { assetsId } = useParams();
@@ -21,7 +22,7 @@ export default function PPLReInventedAssetDetails() {
       light={light}
       t={t}
       onBack={() => (hasFrom ? navigate(-1) : navigate("../marketplace", { replace: true }))}
-      onRun={(a) => setRunningAgent(a)}
+      onRun={(a) => handleAgentRunNavigation(a, null, setRunningAgent)}
     />
   );
 }
