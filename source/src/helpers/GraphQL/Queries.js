@@ -193,6 +193,7 @@ query FetchContributions(
             contributionId
             contributionStatus
             mergeRef
+            branch
             duration
             createdBy
             departmentName

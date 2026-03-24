@@ -28,6 +28,7 @@ export const getStatusLabel = (status) => {
     approved: 'Approved',
     failed: 'Failed',
     rejected: 'Rejected',
+    needs_changes: 'Needs Changes',
     not_started: 'Not Started',
     in_progress: 'In Progress',
     stuck: 'Stuck',

@@ -1,27 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useSelector } from 'react-redux';
-import { useLocation, useNavigate } from 'react-router-dom';
 import { Building2, CheckCircle2, XCircle, Clock, Filter, Download, Search, RefreshCw, CircleCheck, Loader2 } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { fetchContributionByDepartment, fetchContributionCount, fetchContributions } from "@/helpers/GraphQL/Queries";
-import { approveContribution, rejectContribution } from "@/helpers/GraphQL/Mutations";
-import { encryptWithKeyIvAES } from '@/helpers/util-common';
+import { reviewContribution } from "@/helpers/GraphQL/Mutations";
 import { DepartmentSummaryCard } from './DepartmentSummaryCard';
 import { ContributionStatusTable } from './ContributionStatusTable';
 
 const statusOptions = [
   { value: '_all', labelKey: 'ppl.registerActivate.dashboard.filters.status.all', defaultLabel: 'All Statuses' },
-  { value: 'not_started', labelKey: 'ppl.registerActivate.dashboard.status.not_started', defaultLabel: 'Not Started' },
   { value: 'validating', labelKey: 'ppl.registerActivate.dashboard.status.validating', defaultLabel: 'Validating' },
   { value: 'in_review', labelKey: 'ppl.registerActivate.dashboard.status.in_review', defaultLabel: 'In Review' },
   { value: 'validated', labelKey: 'ppl.registerActivate.dashboard.status.validated', defaultLabel: 'Validated' },
+  { value: 'needs_changes', labelKey: 'ppl.registerActivate.dashboard.status.needs_changes', defaultLabel: 'Needs Changes' },
   { value: 'approved', labelKey: 'ppl.registerActivate.dashboard.status.approved', defaultLabel: 'Approved' },
   { value: 'failed', labelKey: 'ppl.registerActivate.dashboard.status.failed', defaultLabel: 'Failed' },
   { value: 'rejected', labelKey: 'ppl.registerActivate.dashboard.status.rejected', defaultLabel: 'Rejected' },
@@ -37,32 +34,18 @@ const failureTypeOptions = [
   { value: 'deployment_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.deployment_failure', defaultLabel: 'Deployment Failure' },
 ];
 
-export function ContributionDashboard() {
+export function ContributionDashboard({ user = "" }) {
   const { t: tr } = useTranslation();
   const [selectedDept, setSelectedDept] = useState('_all');
   const [selectedStatus, setSelectedStatus] = useState('_all');
   const [selectedFailure, setSelectedFailure] = useState('_all');
   const [search, setSearch] = useState('');
-  const navigate = useNavigate();
-  const location = useLocation();
+  const [requestReviewLoadingId, setRequestReviewLoadingId] = useState(null);
   const { groups = [] } = useSelector((state) => state.UserReducer);
   const usergroups = groups ;
   const { toast } = useToast();
-  const [approveContributionMutation] = useMutation(approveContribution);
-  const [rejectContributionMutation] = useMutation(rejectContribution);
-  const hasEncryptionConfig = Boolean(window?._env_?.MYWD_IV && window?._env_?.MYWD_KEY);
-  const encodeContributionIdForUrl = (value) => {
-    const raw = String(value || "");
-    if (!raw) return "";
-    if (hasEncryptionConfig) return encryptWithKeyIvAES(raw);
-    try {
-      return btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    } catch {
-      return raw;
-    }
-  };
-  const { data: countResponse, loading: countLoading, refetch: refetchCount } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
-  const { data: departmentResponse, loading: departmentLoading, refetch: refetchDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
+  const { data: countResponse, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
+  const { data: departmentResponse, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
   const { data: contributionsResponse, loading: contributionsLoading, refetch: refetchContributions } = useQuery(fetchContributions, {
     variables: {
       agentName: search || null,
@@ -72,6 +55,7 @@ export function ContributionDashboard() {
     },
     fetchPolicy: "no-cache",
   });
+  const [runReviewContribution] = useMutation(reviewContribution);
   const departmentRows = departmentResponse?.fetchContributionByDepartment?.data || [];
   const contributionRows = contributionsResponse?.fetchContributions?.data || [];
 
@@ -100,6 +84,7 @@ export function ContributionDashboard() {
     owner: row.createdBy || "Unknown",
     department: row.departmentName || "Unknown",
     data: row.data || [],
+    branch: row.branch || "",
     mergeRef: row.mergeRef,
     enabledUser: row.enabledUser,
     enabledForUser: row.enabledForUser,
@@ -129,110 +114,52 @@ export function ContributionDashboard() {
   }), [departmentRows]);
 
   const action = (msg) => toast({ title: msg });
-  const handleRequestReview = (contribution) => {
-    const rawContributionId = String(contribution?.contributionId || "").trim();
-    if (!rawContributionId) {
+  const handleRequestReview = async (contribution) => {
+    const reviewAgentId = Number(contribution?.agentId);
+    if (!Number.isFinite(reviewAgentId) || reviewAgentId <= 0) {
       toast({
-        title: tr("ppl.registerActivate.dashboard.toasts.openValidationFailed.title", { defaultValue: "Unable to open validation" }),
-        description: tr("ppl.registerActivate.dashboard.toasts.openValidationFailed.desc", { defaultValue: "Contribution id is missing." }),
+        title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
+        description: tr("ppl.registerActivate.review.missingAgentDesc", {
+          defaultValue: "Unable to identify agent for review submission.",
+        }),
         variant: "destructive",
       });
       return;
     }
-
-    const encodedContributionId = encodeURIComponent(encodeContributionIdForUrl(rawContributionId));
-
-    const pathPrefix = location.pathname.includes("/register")
-      ? location.pathname.split("/register")[0]
-      : "";
-    navigate(`${pathPrefix}/register/asset/agent/catalog/sourcecode/validation:${encodedContributionId}`);
-  };
-
-  const handleApprove = async (contribution) => {
+    setRequestReviewLoadingId(contribution.id);
     try {
-      const response = await approveContributionMutation({
+      const response = await runReviewContribution({
         variables: {
-          agentId: Number(contribution.agentId),
-          mergeRef: contribution.mergeRef || null,
-          name: contribution.agentName || null,
+          agentId: reviewAgentId,
+          branch: contribution?.branch || contribution?.mergeRef || "",
+          name: contribution?.agentName || "",
         },
       });
-      const payload = response?.data?.approveContribution;
-      const isSuccess = payload?.statusCode === 200;
-      const toastRef = toast({
-        title: isSuccess
-          ? tr("ppl.registerActivate.dashboard.toasts.approved.title", { defaultValue: "Contribution approved" })
-          : tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
-        description: payload?.statusMessage || (isSuccess
-          ? tr("ppl.registerActivate.dashboard.toasts.approved.desc", { defaultValue: "Approved successfully." })
-          : tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." })),
-        variant: isSuccess ? "default" : "destructive",
-        duration: 2000,
-      });
-
-      if (isSuccess) {
-        setTimeout(async () => {
-          toastRef.dismiss();
-          await Promise.all([refetchContributions(), refetchCount(), refetchDepartment()]);
-        }, 2100);
+      const payload = response?.data?.reviewContribution;
+      if (payload?.statusCode === 200) {
+        toast({
+          title: tr("ppl.registerActivate.review.submittedTitle", { defaultValue: "Review submitted" }),
+          description: payload?.statusMessage || tr("ppl.registerActivate.review.submittedDesc", { defaultValue: "Submitted for review." }),
+        });
+        await Promise.allSettled([
+          refetchContributions(),
+          refetchByDepartment(),
+        ]);
+        return;
       }
-    } catch (error) {
       toast({
-        title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
-        description: error?.message || tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+        title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
+        description: payload?.statusMessage || tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
         variant: "destructive",
       });
-    }
-  };
-  const handleActivate = (contribution, runtime) => {
-    const runtimeName =
-      runtime?.name ||
-      tr("ppl.registerActivate.dashboard.toasts.activating.fallbackRuntime", { defaultValue: "selected runtime" });
-    toast({
-      title: tr("ppl.registerActivate.dashboard.toasts.activating.title", {
-        defaultValue: "Activating {{name}}",
-        name: contribution?.agentName || tr("ppl.registerActivate.dashboard.toasts.activating.fallbackName", { defaultValue: "contribution" }),
-      }),
-      description: tr("ppl.registerActivate.dashboard.toasts.activating.desc", {
-        defaultValue: "Deploying to {{runtime}}.",
-        runtime: runtimeName,
-      }),
-    });
-  };
-  const handleReject = async (contribution) => {
-    try {
-      const response = await rejectContributionMutation({
-        variables: {
-          agentId: Number(contribution.agentId),
-          mergeRef: contribution.mergeRef || null,
-          name: contribution.agentName || null,
-        },
-      });
-      const payload = response?.data?.rejectContribution;
-      const isSuccess = payload?.statusCode === 200;
-      const toastRef = toast({
-        title: isSuccess
-          ? tr("ppl.registerActivate.dashboard.toasts.rejected.title", { defaultValue: "Contribution rejected" })
-          : tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.title", { defaultValue: "Rejection failed" }),
-        description: payload?.statusMessage || (isSuccess
-          ? tr("ppl.registerActivate.dashboard.toasts.rejected.desc", { defaultValue: "Rejected successfully." })
-          : tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.desc", { defaultValue: "Unable to reject contribution." })),
-        variant: isSuccess ? "default" : "destructive",
-        duration: 2000,
-      });
-
-      if (isSuccess) {
-        setTimeout(async () => {
-          toastRef.dismiss();
-          await Promise.all([refetchContributions(), refetchCount(), refetchDepartment()]);
-        }, 2100);
-      }
-    } catch (error) {
+    } catch {
       toast({
-        title: tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.title", { defaultValue: "Rejection failed" }),
-        description: error?.message || tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.desc", { defaultValue: "Unable to reject contribution." }),
+        title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
+        description: tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
         variant: "destructive",
       });
+    } finally {
+      setRequestReviewLoadingId(null);
     }
   };
 
@@ -335,14 +262,13 @@ export function ContributionDashboard() {
             )}
           </div>
           <ContributionStatusTable
+            user={user}
             contributions={filtered}
             isLoading={contributionsLoading}
+            requestReviewLoadingId={requestReviewLoadingId}
             onViewFix={(c) => action(tr("ppl.registerActivate.dashboard.toasts.viewingFix", { defaultValue: "Viewing fix for {{name}}", name: c.agentName }))}
             onResubmit={(c) => action(tr("ppl.registerActivate.dashboard.toasts.resubmitting", { defaultValue: "Resubmitting {{name}}", name: c.agentName }))}
             onRequestReview={handleRequestReview}
-            onApprove={handleApprove}
-            onReject={handleReject}
-            onActivate={handleActivate}
           />
           {!contributionsLoading && filtered.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-center">
