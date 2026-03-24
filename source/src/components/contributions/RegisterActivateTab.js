@@ -202,13 +202,18 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const domainApiOptions = (domainsResponse?.fetchDomains?.data || []).filter((domain) => domain?.isActive !== false);
   const departmentApiOptions = (departmentsResponse?.fetchDepartments?.data || []).filter((department) => department?.isActive !== false);
   const departmentOptions = useMemo(() => {
+    const blockedGroups = new Set(["defaultproject", "cloveui-group"]);
     const fromGroups = (Array.isArray(usergroups) ? usergroups : [])
       .map((group) => {
         if (typeof group === "string") return group;
         if (group && typeof group === "object") return group.groupName || group.name || group.value || "";
         return "";
       })
-      .filter(Boolean);
+      .filter((group) => {
+        const normalized = String(group || "").replace(/^\/+/, "").trim().toLowerCase();
+        if (!normalized) return false;
+        return !blockedGroups.has(normalized);
+      });
     return fromGroups;
   }, [usergroups]);
   const selectedDomainNames = useMemo(
@@ -524,8 +529,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
     if (!basicInfo.description.trim()) {
       errors.description = tr("ppl.registerActivate.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
-    } else if (basicInfo.description.trim().length < 10) {
-      errors.description = tr("ppl.registerActivate.basic.errors.descriptionMin", { defaultValue: "Description must be at least 10 characters." });
+    } else if (basicInfo.description.trim().length < 300) {
+      errors.description = tr("ppl.registerActivate.basic.errors.descriptionMin", { defaultValue: "Description must be at least 300 characters." });
     }
     if (!basicInfo.domains.length) {
       errors.domains = tr("ppl.registerActivate.basic.errors.domainRequired", { defaultValue: "Select at least one domain." });
@@ -681,19 +686,30 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         manifestData?.compliance && typeof manifestData.compliance === "object" && !Array.isArray(manifestData.compliance)
           ? manifestData.compliance
           : {};
+      const existingRoiAndValue =
+        manifestData?.["roi_&_value"] && typeof manifestData["roi_&_value"] === "object" && !Array.isArray(manifestData["roi_&_value"])
+          ? manifestData["roi_&_value"]
+          : {};
+      const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
+      const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
+      const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
       const manifestPayload = {
         category: selectedCatalogCategory,
         categoryValue: selectedCatalogValueLabel,
         ...(manifestData || {}),
+        "roi_&_value": {
+          ...existingRoiAndValue,
+          estimated_roi: roundedEstimatedRoi,
+          estimated_time_saved_per_month: roundedEstimatedTimeSaved,
+          estimated_net_value_per_month: roundedEstimatedNetValue,
+        },
         compliance: {
           ...existingCompliance,
           validators: [...new Set(validatorNames)],
         },
+        publisher: user || "unknown",
       };
       try {
-        const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
-        const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
-        const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
         const response = await runSaveContribution({
           variables: {
             agentType: "source_code",
@@ -743,6 +759,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const openValidationDialog = () => setIsFinalManifestOpen(true);
   const handleValidateProceed = async () => {
     if (!contributionId || !savedSource.repoUrl || !savedSource.branch) return;
+    const validateAgentId = Number(agentId);
+    if (!Number.isFinite(validateAgentId) || validateAgentId <= 0) {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.missingAgentDesc", {
+          defaultValue: "Unable to identify agent for validation.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
     const validators = [...new Set(
       (selectedAudienceChecks.length ? selectedAudienceChecks : normalizedChecks)
         .map((check) => String(check?.name || "").trim())
@@ -759,7 +786,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           domains: selectedDomainNames,
           repoUrl: savedSource.repoUrl,
           validators,
-          departmentId: selectedDepartmentApiId
+          departmentId: selectedDepartmentApiId,
+          agentId: validateAgentId,
         },
       });
       const payload = response?.data?.validateContribution;
@@ -768,7 +796,32 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         setValidationComplete(true);
         setIsFinalManifestOpen(false);
         navigate(`${contributeBasePath}/asset/agent/catalog/sourcecode/validation:${encodeURIComponent(encryptedContributionId)}`);
+        return;
       }
+      const statusMessage = String(payload?.statusMessage || "");
+      const isNoComplianceConfigured =
+        payload?.statusCode === 404 &&
+        statusMessage.toLowerCase().includes("no compliance checks configured");
+      if (isNoComplianceConfigured) {
+        setIsFinalManifestOpen(false);
+        toast({
+          title: tr("ppl.registerActivate.save.savedTitle", { defaultValue: "Contribution registered successfully" }),
+          description: tr("ppl.registerActivate.save.savedDesc", { defaultValue: "Contribution registered successfully." }),
+        });
+        navigate(`${contributeBasePath}/dashboard`);
+        return;
+      }
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: statusMessage || tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+        variant: "destructive",
+      });
+    } catch {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+        variant: "destructive",
+      });
     } finally {
       setIsValidating(false);
     }
@@ -964,11 +1017,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">
-            {tr("ppl.sidebar.registerActivate", { defaultValue: "Register & Activate" })}
+            {tr("ppl.sidebar.registerActivate", { defaultValue: "Register" })}
           </h1>
           <p className="text-muted-foreground">
             {tr("ppl.registerActivate.page.subtitle", {
-              defaultValue: "Register and activate agents, MCPs, products, skills, and methods",
+              defaultValue: "Register agents, MCPs, products, skills, and methods",
             })}
           </p>
         </div>
@@ -993,7 +1046,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         </TabsList>
 
         <TabsContent value="dashboard" className="mt-6">
-          <ContributionDashboard />
+          <ContributionDashboard user={user} />
         </TabsContent>
 
         <TabsContent value="contribute" className="mt-6">

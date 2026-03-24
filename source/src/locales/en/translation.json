@@ -171,8 +171,8 @@
       "main": "Main",
       "marketplace": "Marketplace",
       "myAgents": "My Agents",
-      "registerActivate": "Register & Activate",
-      "validation": "Validation",
+      "registerActivate": "Register",
+      "reviewActivate": "Review & Activate",
       "settings": "Settings"
     },
     "marketplace": {
@@ -353,7 +353,7 @@
           "versionRequired": "Version is required.",
           "versionFormat": "Version must be in format 1.0.0.",
           "descriptionRequired": "Description is required.",
-          "descriptionMin": "Description must be at least 10 characters.",
+          "descriptionMin": "Description must be at least 300 characters.",
           "domainRequired": "Select at least one domain.",
           "departmentRequired": "Department is required.",
           "capabilitiesRequired": "Add at least one capability.",
@@ -754,8 +754,8 @@
       }
     },
     "validation": {
-      "title": "Validation Dashboard",
-      "subtitle": "Review and validate contributed assets",
+      "title": "Review Dashboard",
+      "subtitle": "Review and activate contributed assets",
       "summary": {
         "pending": "Pending",
         "approved": "Approved",
