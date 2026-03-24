@@ -1,5 +1,6 @@
 import React from "react";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useQuery, useLazyQuery } from "@apollo/client/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
@@ -7,7 +8,8 @@ import {
   CheckCircle2, ArrowLeft, Sparkles,
 } from "lucide-react";
 import { enrichAgent } from "@/data/accenturePplAgents";
-import { accent, p, usePPLTheme } from "./PPLThemeContext";
+import { FetchChatHistory, InvokeAgentRuntime } from "../../helpers/GraphQL/Queries"
+import { useSelector } from 'react-redux';
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -86,8 +88,16 @@ function generateResponse(agent, userMsg) {
     return "No problem! Let me know what you'd like to change and I'll update the parameters.";
   }
 
-  return `I can help you with **${agent.name}**. Here's what I know:\n\n• **Department:** ${agent.department}\n• **Rating:** ${agent.rating}/5\n• **Usage:** ${agent.usageCount.toLocaleString()} runs\n• **Badges:** ${agent.badges.join(", ")}\n\nAsk me about capabilities, integrations, use cases, or say **"Run"** to execute the agent.`;
+  return `I can help you with **${agent.name}**. Here's what I know:
+
+  • **Department:** ${agent.department}
+  • **Rating:** ${agent.rating}/5
+  • **Usage:** ${agent.usageCount ? agent.usageCount.toLocaleString() : "N/A"} runs
+  • **Badges:** ${agent.badges?.join(", ") || "None"}
+  
+  Ask me about capabilities, integrations, use cases, or say **"Run"** to execute the agent.`;
 }
+
 
 /* ── Component ── */
 export default function AgentChatCanvas({ agent, light, onClose }) {
@@ -108,6 +118,43 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   const [flowMode, setFlowMode] = useState(isSequence);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const [userPrompt, setUserPrompt] = useState("");
+  const { enterpriseId } = useSelector((state) => state?.UserReducer);
+  const { sessionId } = useSelector((state) => state?.UserReducer);
+  const [assistantMessages, setAssistantMessages] = useState([]);
+  const [nextPrompts, setNextPrompts] = useState([]);
+
+  const { data: chatHistoryData, loading, error } = useQuery(FetchChatHistory, {
+    variables: {
+      sessionId: sessionId,
+      assetId: agent?.asset_id,
+      username: enterpriseId,
+    },
+    skip: !sessionId || !enterpriseId || !agent?.asset_id,
+  });
+  const [invokeAgentRuntime, { loading: agentLoading }] = useLazyQuery(InvokeAgentRuntime);
+
+  useEffect(() => {
+    if (!chatHistoryData?.fetchChatHistory) return;
+
+    const { statusCode, data } = chatHistoryData.fetchChatHistory;
+
+    if (statusCode === 200 && Array.isArray(data) && data.length > 0) {
+      const session = data[0];
+
+      const allMessages = session.conversation.map((msg) => ({
+        id: uid(),
+        role: msg.role,
+        content: msg.content,
+        timestamp: new Date(),
+      }));
+
+      setMessages(allMessages);
+      setNextPrompts(session.nextPrompt || []);
+      setFlowMode(false);
+      setFlowIndex(-1);
+    }
+  }, [chatHistoryData]);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -125,8 +172,6 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
         : `👋 Hi! I'm **${agent.name}** — your AI assistant for ${agent.department}.\n\n${enriched.about}\n\nHow can I help you today?`,
       timestamp: new Date(),
     };
-    setMessages([greeting]);
-    setFlowMode(isSequence);
     setFlowIndex(isSequence ? 0 : -1);
     setInput("");
     setIsTyping(false);
@@ -136,43 +181,60 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     if (!content.trim()) return;
 
     const userMsg = {
-      id: uid(), role: "user", content, timestamp: new Date(),
+      id: uid(),
+      role: "user",
+      content,
+      timestamp: new Date(),
     };
+
     setMessages(prev => [...prev, userMsg]);
     setInput("");
     setIsTyping(true);
 
-    await delay(800 + Math.random() * 800);
+    try {
+      // CALL GRAPHQL HERE
+      const { data } = await invokeAgentRuntime({
+        variables: {
+          assetId: agent.asset_id,
+          agentRuntimeType: "AWS_Bedrock_AgentCore",
+          username: enterpriseId,
+          userPrompt: content,
+          sessionId: sessionId,
+        },
+      });
 
-    let response;
+      // adjust this path based on your API response shape
+      const responseText =
+        data?.invokeAgentRuntime?.data?.agentResponse ||
+        "No response received";
 
-    if (flowMode && flowIndex >= 0 && flowIndex < flowSteps.length) {
-      const currentStep = flowSteps[flowIndex];
-      const nextIdx = flowIndex + 1;
+      const newNextPrompts =
+        data?.invokeAgentRuntime?.data?.nextPrompt || []; // if available
 
-      if (content.toLowerCase().includes("adjust") || content.toLowerCase().includes("let me")) {
-        response = "No problem! Let me know what you'd like to change.";
-        setFlowMode(false);
-        setFlowIndex(-1);
-      } else if (nextIdx < flowSteps.length) {
-        response = `Got it — **${currentStep.label}** set to: *${content}*\n\n${flowSteps[nextIdx].question}`;
-        setFlowIndex(nextIdx);
-      } else {
-        // Last step — run
-        response = generateResponse(agent, content);
-        setFlowMode(false);
-        setFlowIndex(-1);
-      }
-    } else {
-      response = generateResponse(agent, content);
+      setNextPrompts(newNextPrompts);
+      const assistantMsg = {
+        id: uid(),
+        role: "assistant",
+        content: responseText,
+        timestamp: new Date(),
+      };
+
+      setMessages(prev => [...prev, assistantMsg]);
+
+    } catch (err) {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: uid(),
+          role: "assistant",
+          content: "Failed to get response from agent runtime.",
+          timestamp: new Date(),
+        },
+      ]);
+    } finally {
+      setIsTyping(false);
     }
-
-    const assistantMsg = {
-      id: uid(), role: "assistant", content: response, timestamp: new Date(),
-    };
-    setIsTyping(false);
-    setMessages(prev => [...prev, assistantMsg]);
-  }, [agent, flowIndex, flowMode, flowSteps]);
+  }, [agent, enterpriseId, sessionId, invokeAgentRuntime]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -236,7 +298,6 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
             <AnimatePresence>
               {messages.map(msg => (
                 <motion.div
-                  key={msg.id}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   className={`flex gap-3 ${msg.role === "user" ? "justify-end" : ""}`}
@@ -251,7 +312,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                       ? "text-white rounded-br-md"
                       : `${cardBg} border ${border} ${textPrimary} rounded-bl-md`
                   }`}
-                  style={msg.role === "user" ? { background: accentColor } : undefined}
+                  style={msg.role === "user" ? { background: teal } : undefined}
                   >
                     <RenderMarkdown text={msg.content} />
                   </div>
@@ -296,9 +357,9 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap gap-2 pb-3">
                 {currentOptions.map(opt => (
                   <button key={opt} onClick={() => addMessage(opt, true)}
-                    className={`px-4 py-2 rounded-xl text-sm font-medium border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textPrimary} ${a.borderHover}`}
+                    className={`px-4 py-2 rounded-xl text-sm font-medium border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textPrimary} hover:border-[hsl(187_100%_27%/0.5)]`}
                   >
-                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: accentColor }} />
+                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: teal }} />
                     {opt}
                   </button>
                 ))}
@@ -306,14 +367,18 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
             )}
 
             {/* Suggested questions (shown when few messages) */}
-            {messages.length <= 1 && !currentOptions && !isTyping && (
+            {!currentOptions && !isTyping && (nextPrompts.length > 0 || messages.length <= 1) && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="pb-3">
-                <p className={`text-xs font-medium ${textMuted} mb-2`}>{tr("ppl.chat.suggestedQuestions", { defaultValue: "Suggested questions" })}</p>
+                <p className={`text-xs font-medium ${textMuted} mb-2`}>
+                  Suggested questions</p>
+
                 <div className="flex flex-wrap gap-2">
                   {suggestedQuestions.map(q => (
                     <button key={q} onClick={() => addMessage(q)}
-                      className={`px-3.5 py-2 rounded-xl text-xs border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textSecondary} ${a.borderHover}`}
+                      className={`px-3.5 py-2 rounded-xl text-xs border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textSecondary} hover:border-[hsl(187_100%_27%/0.5)]`}
                     >
+                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: teal }} />
+
                       {q}
                     </button>
                   ))}

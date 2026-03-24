@@ -460,3 +460,14 @@ export const ADD_AGENT_MUTATION = gql`
         }
     }
 `
+export const CheckSessionId = gql`
+mutation checkSessionId($agentName: String!, $assetId: String!, $username: String!) {
+  checkSessionId(agentName: $agentName, assetId: $assetId,  username: $username) {
+        statusCode
+        statusMessage
+        data {
+          sessionId
+          isNew
+      }
+    }
+}`;

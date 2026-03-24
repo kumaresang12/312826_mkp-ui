@@ -159,7 +159,7 @@ export default function App() {
   }
 
   return (
-    //<AuthProvider>
+    <AuthProvider>
       <ApolloProvider client={client}>
         <TooltipProvider>
           <Toaster />
@@ -207,6 +207,6 @@ export default function App() {
           </Router>
         </TooltipProvider>
       </ApolloProvider>
-    //</AuthProvider>
+    </AuthProvider>
   );
 }
