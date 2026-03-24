@@ -201,12 +201,9 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
       {/* Actions */}
       <div className={`relative flex items-center gap-3 pt-4 border-t ${tk.border}`}>
         {!hideRun && (
-          <button
-          onClick={handleRunAgent}
-            className="flex-1 h-9 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all duration-200 shadow-[0_1px_8px_hsl(187_100%_27%/0.3)]"
-          >
-            <Play className="h-3.5 w-3.5" />
-            {tr("common.runAgent", { defaultValue: "Run Agent" })}
+          <button type="button" onClick={handleRunAgent}
+            className="flex-1 h-9 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all duration-200 shadow-[0_1px_8px_hsl(187_100%_27%/0.3)]">
+            <Play className="h-3.5 w-3.5" />{tr("common.runAgent", { defaultValue: "Run Agent" })}
           </button>
         )}
         <button onClick={() => onDetails?.(agent)}

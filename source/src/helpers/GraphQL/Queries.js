@@ -523,6 +523,25 @@ export const ListLLMConfigurations = gql`
   }
 `;
 
+export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
+  query validateAgent($input: ValidateAgentInput!) {
+    validateAgent(input: $input) {
+      statusCode
+      statusMessage
+      data {
+        validManifest
+        errors
+        warnings
+        agentName
+        agentMode
+        healthStatus
+        chatStatus
+        chatResponse
+      }
+    }
+  }
+`;
+
 export const FetchChatHistory = gql`
 query fetchChatHistory($sessionId: String!,  $assetId: String!, $username: String!) {
     fetchChatHistory(sessionId: $sessionId,  assetId: $assetId, username: $username) {

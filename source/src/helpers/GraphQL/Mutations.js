@@ -451,7 +451,15 @@ export const UpdateAppConfig = gql`
     }
   }
 `;
-
+export const ADD_AGENT_MUTATION = gql`
+    mutation AddAgent ($input: AgentCreateInput!) {
+        addAgent(input: $input ) {
+            statusCode
+            statusMessage
+            data
+        }
+    }
+`
 export const CheckSessionId = gql`
 mutation checkSessionId($agentName: String!, $assetId: String!, $username: String!) {
   checkSessionId(agentName: $agentName, assetId: $assetId,  username: $username) {
@@ -463,4 +471,3 @@ mutation checkSessionId($agentName: String!, $assetId: String!, $username: Strin
       }
     }
 }`;
-
