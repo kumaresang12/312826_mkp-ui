@@ -41,7 +41,7 @@ import { normalizeAgentsData, tk } from "@/components/ppl/PPLReInventedUtils";
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
 
-/** @typedef {'marketplace'|'myagents'|'hub'|'tower'|'settings'|'register'|'validation'} Tab */
+/** @typedef {'marketplace'|'myagents'|'hub'|'tower'|'settings'|'register'|'review'} Tab */
 /** @typedef {{ category: (string|null), value: (string|null) }} ReInventedFilter */
 /** @typedef {'consumer'|'orgadmin'|'engineering'} Persona */
 
