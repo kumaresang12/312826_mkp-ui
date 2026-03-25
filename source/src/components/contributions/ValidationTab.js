@@ -684,7 +684,7 @@ export function ValidationTab() {
           </div>
 
           <ScrollArea className="rounded-md border h-[440px] w-full">
-              <Table className="min-w-[1450px]">
+            <Table className="min-w-[1000px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>{tr("common.asset", { defaultValue: "Asset" })}</TableHead><TableHead>{tr("common.contributor", { defaultValue: "Contributor" })}</TableHead><TableHead>{tr("common.department", { defaultValue: "Department" })}</TableHead>

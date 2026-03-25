@@ -35,7 +35,7 @@
     fetchValidatorStatusQuery,
     VALIDATE_DEPLOYED_AGENT_QUERY,
   } from "@/helpers/GraphQL/Queries";
-  import { reviewContribution, saveContribution, validateContribution, ADD_AGENT_MUTATION } from "@/helpers/GraphQL/Mutations";
+  import { reviewContribution, saveContribution, validateContribution, ADD_AGENT_MUTATION, uploadDocumentationContribution } from "@/helpers/GraphQL/Mutations";
   import { decryptWithKeyIvAES, encryptWithKeyIvAES } from "@/helpers/util-common";
   import {
     getDeployedManifestEndpoints,
@@ -167,6 +167,7 @@
       return v.toString(16);
     });
   };
+  const DOCUMENTATION_UPLOAD_KEYS = new Set(["wiki", "how_to_use", "api_reference"]);
 
   /** Remove trailing commas before } or ] (respects JSON double-quoted strings). */
   const removeTrailingCommasFromJsonLike = (str) => {
@@ -431,6 +432,10 @@
     const [manifestErrors, setManifestErrors] = useState([]);
     const manifestInputRef = useRef(null);
     const [isFinalManifestOpen, setIsFinalManifestOpen] = useState(false);
+    const documentationInputRefs = useRef({});
+    const [documentationUploadMap, setDocumentationUploadMap] = useState({});
+    const [documentationUploadLoadingMap, setDocumentationUploadLoadingMap] = useState({});
+    const [isSourceContributionSaved, setIsSourceContributionSaved] = useState(false);
     const [contributionId, setContributionId] = useState(null);
     const [agentId, setAgentId] = useState(null);
     const [savedSource, setSavedSource] = useState({ repoUrl: "", branch: "" });
@@ -601,6 +606,7 @@
     const [runValidateContribution, { loading: validateLoading }] = useMutation(validateContribution);
     const [runReviewContribution, { loading: reviewLoading }] = useMutation(reviewContribution);
     const [runAddAgent, { loading: addAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
+    const [runUploadDocumentationContribution] = useMutation(uploadDocumentationContribution);
     const [validateDeployedAgent, { loading: validateDeployedAgentLoading }] = useLazyQuery(VALIDATE_DEPLOYED_AGENT_QUERY, {
       fetchPolicy: "no-cache",
     });
@@ -619,6 +625,10 @@
       if (manifestInputRef.current) {
         manifestInputRef.current.value = "";
       }
+      documentationInputRefs.current = {};
+      setDocumentationUploadMap({});
+      setDocumentationUploadLoadingMap({});
+      setIsSourceContributionSaved(false);
       setContributionId(null);
       setAgentId(null);
       setSavedSource({ repoUrl: "", branch: "" });
@@ -776,6 +786,7 @@
       setSelectedMode(mode.id);
       setActiveFormTab("technical");
       setValidationComplete(false);
+      setIsSourceContributionSaved(false);
       navigate(`${contributeBasePath}/asset/agent/catalog/${mode.id}`);
     };
     const isSubsetOfTemplate = (templateObj, dataObj) => {
@@ -1120,6 +1131,142 @@
       setTabErrorMessage("");
       return true;
     };
+    const handleDocumentationUploadClick = (itemKey) => {
+      if (documentationUploadMap[itemKey]) {
+        toast({
+          title: tr("ppl.registerActivate.catalogPolicy.docs.uploadSuccess", { defaultValue: "Already uploaded" }),
+          description: tr("ppl.registerActivate.catalogPolicy.docs.alreadyUploadedDesc", {
+            defaultValue: "This documentation file is already uploaded.",
+          }),
+        });
+        return;
+      }
+      if (itemKey === "wiki" && !String(contributionId || "").trim()) {
+        toast({
+          title: tr("ppl.registerActivate.catalogPolicy.docs.errors.contributionMissing", { defaultValue: "Save contribution first" }),
+          description: tr("ppl.registerActivate.catalogPolicy.docs.errors.contributionMissingDesc", {
+            defaultValue: "Please save contribution before uploading Wiki documentation.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      documentationInputRefs.current?.[itemKey]?.click();
+    };
+    const getDocumentationFilePath = ({ itemKey, fileName }) => {
+      const normalized = String(fileName || "").trim();
+      if (normalized) return normalized;
+      return `${String(itemKey || "wiki").trim()}.json`;
+    };
+    const markDocumentationUploaded = (itemKey, value = true) => {
+      setDocumentationUploadMap((prev) => ({ ...prev, [itemKey]: value }));
+    };
+    const setDocumentationUploading = (itemKey, value) => {
+      setDocumentationUploadLoadingMap((prev) => ({ ...prev, [itemKey]: value }));
+    };
+    const handleDocumentationFileChange = async (itemKey, event) => {
+      const selectedFile = event?.target?.files?.[0];
+      if (event?.target) {
+        event.target.value = "";
+      }
+      if (!selectedFile) return;
+      if (itemKey !== "wiki") {
+        markDocumentationUploaded(itemKey, true);
+        toast({
+          title: tr("common.upload", { defaultValue: "Upload" }),
+          description: tr("ppl.registerActivate.catalogPolicy.docs.uploadQueued", {
+            defaultValue: "File selected. API integration is currently enabled only for Wiki / Documentation.",
+          }),
+        });
+        return;
+      }
+      const contributionIdString = String(contributionId || "").trim();
+      if (!contributionIdString) {
+        markDocumentationUploaded(itemKey, false);
+        toast({
+          title: tr("ppl.registerActivate.catalogPolicy.docs.errors.contributionMissing", { defaultValue: "Save contribution first" }),
+          description: tr("ppl.registerActivate.catalogPolicy.docs.errors.contributionMissingDesc", {
+            defaultValue: "Contribution ID is required before uploading Wiki documentation.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const fileName = String(selectedFile.name || "").trim();
+      const lowerFileName = fileName.toLowerCase();
+      if (lowerFileName !== "wiki.json") {
+        markDocumentationUploaded(itemKey, false);
+        toast({
+          title: tr("ppl.registerActivate.catalogPolicy.docs.errors.invalidWikiFile", { defaultValue: "Invalid Wiki file" }),
+          description: tr("ppl.registerActivate.catalogPolicy.docs.errors.invalidWikiFileDesc", {
+            defaultValue: "Please upload a JSON file named exactly wiki.json.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      let contentAsJson;
+      try {
+        const fileText = await selectedFile.text();
+        contentAsJson = JSON.parse(fileText);
+      } catch {
+        markDocumentationUploaded(itemKey, false);
+        toast({
+          title: tr("ppl.registerActivate.catalogPolicy.docs.errors.invalidJson", { defaultValue: "Invalid JSON file" }),
+          description: tr("ppl.registerActivate.catalogPolicy.docs.errors.invalidJsonDesc", {
+            defaultValue: "The selected wiki.json file must contain valid JSON.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      setDocumentationUploading(itemKey, true);
+      markDocumentationUploaded(itemKey, false);
+      try {
+        const response = await runUploadDocumentationContribution({
+          variables: {
+            contributionId: contributionIdString,
+            fileName,
+            filePath: getDocumentationFilePath({ itemKey, fileName }),
+            content: JSON.stringify(contentAsJson),
+          },
+        });
+        const payload = response?.data?.uploadContributionDocumentation;
+        const isSuccess = Number(payload?.statusCode) === 200;
+        if (!isSuccess) {
+          toast({
+            title: tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailed", { defaultValue: "Wiki upload failed" }),
+            description:
+              payload?.statusMessage ||
+              tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailedDesc", {
+                defaultValue: "Unable to upload wiki.json. Please try again.",
+              }),
+            variant: "destructive",
+          });
+          return;
+        }
+        markDocumentationUploaded(itemKey, true);
+        toast({
+          title: tr("ppl.registerActivate.catalogPolicy.docs.uploadSuccess", { defaultValue: "Wiki uploaded successfully" }),
+          description:
+            payload?.uploadedFilePath ||
+            tr("ppl.registerActivate.catalogPolicy.docs.uploadSuccessDesc", {
+              defaultValue: "wiki.json has been uploaded.",
+            }),
+        });
+      } catch {
+        markDocumentationUploaded(itemKey, false);
+        toast({
+          title: tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailed", { defaultValue: "Wiki upload failed" }),
+          description: tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailedDesc", {
+            defaultValue: "Unable to upload wiki.json. Please try again.",
+          }),
+          variant: "destructive",
+        });
+      } finally {
+        setDocumentationUploading(itemKey, false);
+      }
+    };
     const validateRoiTab = () => {
       const errors = {};
       const isPositiveNumber = (value) => {
@@ -1318,9 +1465,11 @@
     };
     const handleSubmitReview = async () => {
       const validationData = validatorStatusResponse?.fetchValidatorStatus?.data;
-      const resolvedAgentId = agentId ?? validationData?.agentId;
-      const resolvedBranch = savedSource.branch || validationData?.branch || "";
-      const resolvedName = basicInfo.name || validationData?.name || "";
+      // Prioritize server-fetched validation context for the selected contribution
+      // to avoid stale values from local form state.
+      const resolvedAgentId = validationData?.agentId ?? agentId;
+      const resolvedBranch = validationData?.branch || savedSource.branch || "";
+      const resolvedName = validationData?.name || basicInfo.name || "";
       const reviewAgentId = Number(resolvedAgentId);
 
       if (!Number.isFinite(reviewAgentId) || reviewAgentId <= 0) {
@@ -1376,6 +1525,12 @@
         navigate(`${contributeBasePath}/asset/agent/catalog/sourcecode`);
       }
       else if (currentStep === 4) {
+        if (selectedMode !== "deployed" && isSourceContributionSaved) {
+          if (activeFormTab === "source") {
+            setActiveFormTab("catalog-policy");
+          }
+          return;
+        }
         if (validationComplete) {
           setValidationComplete(false);
           setActiveFormTab("source");
@@ -1393,7 +1548,20 @@
       }
     };
     const handleFormTabChange = (nextTab) => {
-      if (activeFormTab === "source") return;
+      if (selectedMode !== "deployed" && isSourceContributionSaved) {
+        if (nextTab === "catalog-policy" || nextTab === "source") {
+          setTabErrorMessage("");
+          setActiveFormTab(nextTab);
+        }
+        return;
+      }
+      if (activeFormTab === "source") {
+        if (nextTab === "catalog-policy" || nextTab === "source") {
+          setTabErrorMessage("");
+          setActiveFormTab(nextTab);
+        }
+        return;
+      }
       if (nextTab === "technical" || nextTab === "basic") {
         setTabErrorMessage("");
         if (selectedMode === "deployed" && activeFormTab === "validation") {
@@ -1616,9 +1784,19 @@
             });
             setActiveFormTab("technical");
           } else {
-            setActiveFormTab("source");
+            setIsSourceContributionSaved(true);
+            setActiveFormTab("catalog-policy");
+            toast({
+              title: tr("ppl.registerActivate.save.successTitle", { defaultValue: "Contribution saved" }),
+              description: payload?.statusMessage || tr("ppl.registerActivate.save.successDesc", {
+                defaultValue: "Contribution saved successfully. You can now upload Wiki documentation.",
+              }),
+            });
           }
           return;
+        }
+        if (selectedMode !== "deployed") {
+          setIsSourceContributionSaved(false);
         }
         toast({
           title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
@@ -1626,6 +1804,9 @@
           variant: "destructive",
         });
       } catch {
+        if (selectedMode !== "deployed") {
+          setIsSourceContributionSaved(false);
+        }
         toast({
           title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
           description: tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
@@ -2012,6 +2193,10 @@
         return;
       }
       if (activeFormTab === "catalog-policy") {
+        if (isSourceContributionSaved) {
+          setActiveFormTab("source");
+          return;
+        }
         await executeSaveContribution(resolveCatalogFromSelectedMap());
       }
     };
@@ -2080,7 +2265,7 @@
           </TabsList>
 
           <TabsContent value="dashboard" className="mt-6">
-            <ContributionDashboard user={user} />
+            <ContributionDashboard user={user} baseRoute={baseRoute} />
           </TabsContent>
 
           <TabsContent value="contribute" className="mt-6">
@@ -2591,17 +2776,50 @@
                                             {tr("common.upload", { defaultValue: "Upload" })}
                                           </Button>
                                         ) : item.key.includes('wiki') || item.key.includes('api') || item.key.includes('how') || item.key.includes('faq') || item.key.includes('changelog') ? (
-                                          <Button variant="outline" size="sm" className="h-7 text-xs gap-1">
-                                            <FileText className="h-3 w-3" />
-                                            {tr("ppl.registerActivate.catalogPolicy.addLink", { defaultValue: "Add Link" })}
-                                          </Button>
+                                          <>
+                                            {DOCUMENTATION_UPLOAD_KEYS.has(item.key) && (
+                                              <input
+                                                type="file"
+                                                accept=".json,application/json"
+                                                className="hidden"
+                                                ref={(node) => {
+                                                  documentationInputRefs.current[item.key] = node;
+                                                }}
+                                                onChange={(event) => {
+                                                  handleDocumentationFileChange(item.key, event);
+                                                }}
+                                              />
+                                            )}
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              className="h-7 text-xs gap-1"
+                                              disabled={Boolean(documentationUploadMap[item.key] || documentationUploadLoadingMap[item.key])}
+                                              onClick={() => {
+                                                if (DOCUMENTATION_UPLOAD_KEYS.has(item.key)) {
+                                                  handleDocumentationUploadClick(item.key);
+                                                }
+                                              }}
+                                            >
+                                              <Upload className="h-3 w-3" />
+                                              {documentationUploadMap[item.key]
+                                                ? tr("ppl.registerActivate.catalogPolicy.uploaded", { defaultValue: "Uploaded" })
+                                                : tr("common.upload", { defaultValue: "Upload" })}
+                                            </Button>
+                                          </>
                                         ) : (
                                           <Button variant="outline" size="sm" className="h-7 text-xs gap-1">
                                             <Plus className="h-3 w-3" />
                                             {tr("ppl.registerActivate.catalogPolicy.provide", { defaultValue: "Provide" })}
                                           </Button>
                                         )}
-                                        <CheckCircle2 className="h-4 w-4 text-muted-foreground/30" />
+                                        {documentationUploadLoadingMap[item.key] ? (
+                                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                                        ) : documentationUploadMap[item.key] ? (
+                                          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                                        ) : (
+                                          <CheckCircle2 className="h-4 w-4 text-muted-foreground/30" />
+                                        )}
                                       </div>
                                     </div>
                                   );
@@ -2932,7 +3150,9 @@
                     </Tabs>
 
                     <div className="flex justify-between pt-4">
-                      {activeFormTab !== "source" ? <Button variant="outline" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button> : <div />}
+                      {!(selectedMode !== "deployed" && isSourceContributionSaved && activeFormTab === "catalog-policy")
+                        ? <Button variant="outline" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
+                        : <div />}
                       <div className="flex gap-2">
                         {activeFormTab === "technical" && (
                           <>
@@ -2963,7 +3183,9 @@
                               {activeFormTab === "catalog-policy"
                                 ? (saveLoading
                                   ? tr("common.saving", { defaultValue: "Saving..." })
-                                  : tr("ppl.registerActivate.buttons.saveContribution", { defaultValue: "Save Contribution" }))
+                                  : (isSourceContributionSaved
+                                    ? tr("common.next", { defaultValue: "Next" })
+                                    : tr("ppl.registerActivate.buttons.saveContribution", { defaultValue: "Save Contribution" })))
                                 : tr("common.next", { defaultValue: "Next" })}
                             </Button>
                           )

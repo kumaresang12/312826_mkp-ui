@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useSelector } from 'react-redux';
+import { useNavigate } from "react-router-dom";
 import { Building2, CheckCircle2, XCircle, Clock, Filter, Download, Search, RefreshCw, CircleCheck, Loader2 } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -34,8 +35,9 @@ const failureTypeOptions = [
   { value: 'deployment_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.deployment_failure', defaultLabel: 'Deployment Failure' },
 ];
 
-export function ContributionDashboard({ user = "" }) {
+export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engineering" }) {
   const { t: tr } = useTranslation();
+  const navigate = useNavigate();
   const [selectedDept, setSelectedDept] = useState('_all');
   const [selectedStatus, setSelectedStatus] = useState('_all');
   const [selectedFailure, setSelectedFailure] = useState('_all');
@@ -114,7 +116,33 @@ export function ContributionDashboard({ user = "" }) {
   }), [departmentRows]);
 
   const action = (msg) => toast({ title: msg });
+  const encodeContributionIdForUrl = (value) => {
+    const raw = String(value || "");
+    if (!raw) return "";
+    try {
+      return btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    } catch {
+      return raw;
+    }
+  };
   const handleRequestReview = async (contribution) => {
+    const hasValidationRows = Array.isArray(contribution?.data) && contribution.data.length > 0;
+    if (hasValidationRows) {
+      const contributionIdRaw = String(contribution?.contributionId || "").trim();
+      if (!contributionIdRaw) {
+        toast({
+          title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+          description: tr("ppl.registerActivate.validation.missingContributionDesc", {
+            defaultValue: "Unable to identify contribution for validation results.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const encodedContributionId = encodeContributionIdForUrl(contributionIdRaw);
+      navigate(`${baseRoute}/register/asset/agent/catalog/sourcecode/validation:${encodeURIComponent(encodedContributionId)}`);
+      return;
+    }
     const reviewAgentId = Number(contribution?.agentId);
     if (!Number.isFinite(reviewAgentId) || reviewAgentId <= 0) {
       toast({

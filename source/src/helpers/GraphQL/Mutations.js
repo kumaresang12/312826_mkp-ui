@@ -201,6 +201,28 @@ mutation NeedsChangesContribution($agentId: Int!) {
 }
 `;
 
+export const uploadDocumentationContribution = gql`
+mutation UploadContributionDocumentation(
+        $content: JSONString!
+        $contributionId: String!
+        $fileName: String!
+        $filePath: String!
+    ) {
+    uploadContributionDocumentation(
+        content: $content
+        contributionId: $contributionId
+        fileName: $fileName
+        filePath: $filePath
+    ) {
+        statusCode
+        statusMessage
+        statusDetails
+        uploadedFilePath
+    }
+}
+
+`;
+
 export const SaveSecretStoreConfiguration = gql`
   mutation SaveSecretStoreDetails($input: SaveSecretInput!) {
     SaveSecretStoreDetails(input: $input) {
