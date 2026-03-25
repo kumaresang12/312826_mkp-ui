@@ -165,11 +165,7 @@ export function OrgSettings() {
         <TabsList className="grid w-full grid-cols-9">
             <TabsTrigger value="catalog">{tr("settings.tabs.catalog", { defaultValue: "Catalog" })}</TabsTrigger>
             
-            <TabsTrigger 
-              value="department" 
-              
-              className="gap-1.5"
-            >
+            <TabsTrigger value="department" className="gap-1.5">
               <Briefcase className="h-3.5 w-3.5" />
               {tr("settings.tabs.department", { defaultValue: "Department" })}
             </TabsTrigger>
@@ -204,37 +200,19 @@ export function OrgSettings() {
           </TabsList>
 
         <TabsContent value="department" className="space-y-6">
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12 text-center space-y-3">
-              <Briefcase className="h-8 w-8 text-muted-foreground" />
-              <h3 className="text-lg font-semibold">
-                {tr("common.comingSoon", { defaultValue: "Coming Soon" })}
-              </h3>
-              <p className="text-sm text-muted-foreground max-w-sm">
-                {tr("settings.department.comingSoonDesc", {
-                  defaultValue: "Department settings will be available in an upcoming release."
-                })}
-              </p>
-              <Badge variant="secondary">Coming Soon</Badge>
-            </CardContent>
-          </Card>
+          <DepartmentSettings
+            catalogConfig={catalogConfig}
+            setCatalogConfig={setCatalogConfig}
+            deptCatalogAccess={deptCatalogAccess}
+            setDeptCatalogAccess={setDeptCatalogAccess}
+            settings={settings}
+            setSettings={setSettings}
+            refreshCatalogData={refetch}
+          />
         </TabsContent>
 
         <TabsContent value="iam" className="space-y-6">
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12 text-center space-y-3">
-              <Briefcase className="h-8 w-8 text-muted-foreground" />
-              <h3 className="text-lg font-semibold">
-                {tr("common.comingSoon", { defaultValue: "Coming Soon" })}
-              </h3>
-              <p className="text-sm text-muted-foreground max-w-sm">
-                {tr("settings.iam.comingSoonDesc", {
-                  defaultValue: "IAM & RBAC settings will be available in an upcoming release."
-                })}
-              </p>
-              <Badge variant="secondary">Coming Soon</Badge>
-            </CardContent>
-          </Card>
+          <IAMRBACSettings />
         </TabsContent>
 
         <TabsContent value="runtime" className="space-y-6">
@@ -249,20 +227,7 @@ export function OrgSettings() {
         </TabsContent>
 
         <TabsContent value="branding" className="space-y-6">
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12 text-center space-y-3">
-              <Briefcase className="h-8 w-8 text-muted-foreground" />
-              <h3 className="text-lg font-semibold">
-                {tr("common.comingSoon", { defaultValue: "Coming Soon" })}
-              </h3>
-              <p className="text-sm text-muted-foreground max-w-sm">
-                {tr("settings.branding.comingSoonDesc", {
-                  defaultValue: "Branding settings will be available in an upcoming release."
-                })}
-              </p>
-              <Badge variant="secondary">Coming Soon</Badge>
-            </CardContent>
-          </Card>
+          <ThemeBrandingSettings />
         </TabsContent>
 
         <TabsContent value="navigation" className="space-y-6">
@@ -270,20 +235,10 @@ export function OrgSettings() {
         </TabsContent>
 
         <TabsContent value="notifications" className="space-y-6">
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12 text-center space-y-3">
-              <Briefcase className="h-8 w-8 text-muted-foreground" />
-              <h3 className="text-lg font-semibold">
-                {tr("common.comingSoon", { defaultValue: "Coming Soon" })}
-              </h3>
-              <p className="text-sm text-muted-foreground max-w-sm">
-                {tr("settings.notifications.comingSoonDesc", {
-                  defaultValue: "Notification settings will be available in an upcoming release."
-                })}
-              </p>
-              <Badge variant="secondary">Coming Soon</Badge>
-            </CardContent>
-          </Card>
+          <NotificationSettings
+            settings={settings}
+            setSettings={setSettings}
+          />
         </TabsContent>
 
         <TabsContent value="integration" className="space-y-6">
