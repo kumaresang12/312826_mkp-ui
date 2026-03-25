@@ -33,7 +33,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import { fetchSectionsQuery } from "@/helpers/GraphQL/Queries";
+import { FETCH_LEFT_NAV_CATALOG_DATA_QUERY, FETCH_ACTIVE_NAVIGATION_PANE_QUERY } from "@/helpers/GraphQL/Queries";
 
 /** @typedef {{ category: (string|number|null), value: (string|null) }} ReInventedFilter */
 /** @typedef {'consumer'|'orgadmin'|'engineering'} Persona */
@@ -204,14 +204,45 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
   const isDetailsRoute = location.pathname.includes("/details/");
   const { t: tr } = useTranslation();
 
-  const { data: fetchSectionsData } = useQuery(fetchSectionsQuery);
+  const { data: fetchSectionsData } = useQuery(FETCH_LEFT_NAV_CATALOG_DATA_QUERY);
 
   const sectionsData = useMemo(() => {
-    if (fetchSectionsData?.fetchSections?.statusCode === 200) {
-      return fetchSectionsData?.fetchSections?.data;
+    if (fetchSectionsData?.fetchLeftNavCatalogData?.statusCode === 200) {
+      return (fetchSectionsData?.fetchLeftNavCatalogData?.data || []).map((section) => ({
+        catalogId: section?.catalogId,
+        catalogName: section?.catalogName,
+        catalogDescription: section?.catalogDescription,
+        catalogData: Array.isArray(section?.catalogItems)
+          ? section.catalogItems
+              .filter((item) => item?.isActive)
+              .map((item) => ({
+                catalogDataId: item?.catalogDataId,
+                catalogDataName: item?.catalogDataName,
+              }))
+          : [],
+      }));
+    } else {
+      return [];
     }
-    return [];
   }, [fetchSectionsData]);
+
+  const { data: fetchActiveNavPaneData } = useQuery(FETCH_ACTIVE_NAVIGATION_PANE_QUERY);
+
+  const activeNavPanes = useMemo(() => {
+    const payload = fetchActiveNavPaneData?.fetchActiveNavigationPane;
+    if (!payload || (payload?.statusCode != null && Number(payload.statusCode) !== 200)) {
+      return [];
+    }
+
+    return Array.isArray(payload?.data)
+      ? payload.data
+          .filter((item) => item?.isActive)
+          .map((item) => ({
+            catalogDataId: item.navigationPaneId,
+            catalogDataName: item.navigationPaneName,
+          }))
+      : [];
+  }, [fetchActiveNavPaneData]);
 
   return (
     <aside
@@ -223,9 +254,9 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
         </div>
         {!collapsed && (
           <div className="flex flex-col min-w-0">
-            <span className={`text-sm font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
+           <span className={`text-sm font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
               {isOrgAdmin ? "Org Admin" : isEngineering ? "Engineering" : "Navigation"}
-            </span>
+            </span>                          
           </div>
         )}
       </div>
@@ -299,6 +330,19 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
             </NavLink>
           )}
         </div>
+
+        {activeNavPanes && activeNavPanes.length > 0 && (
+          <CollapsibleFilterSection
+            label={tr("ppl.sidebar.activeNavigation", { defaultValue: "Navigation" })}
+            collapsed={collapsed}
+            items={activeNavPanes}
+            t={themeTokens}
+            defaultOpen
+            category={5}
+            activeFilter={activeFilter}
+            onFilter={onFilterChange}
+          />
+        )}
 
         {sectionsData && sectionsData.length > 0 && sectionsData.map((sections) => {
           if (sections.catalogId === 3) {

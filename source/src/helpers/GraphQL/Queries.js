@@ -406,6 +406,21 @@ export const FETCH_NAVIGATION_PANE = gql`
   }
 `;
 
+export const FETCH_ACTIVE_NAVIGATION_PANE_QUERY = gql`
+  query FetchActiveNavigationPane {
+    fetchActiveNavigationPane {
+      statusCode
+      statusMessage
+      data {
+        navigationPaneId
+        navigationPaneName
+        navigationPaneDescription
+        isActive
+      }
+    }
+  }
+`;
+
 export const ValidateSCMConf = gql`
     query ValidateSCMConf($url: String!, $token: String!, $organization: String!, $scmType: String!, $enterpriseId: String!) {
         validateSCMConf(url: $url, token: $token, organization: $organization, scmType: $scmType, enterpriseId: $enterpriseId) {
@@ -506,8 +521,6 @@ export const ListLLMConfigurations = gql`
   }
 `;
 
-
-
 export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
   query validateAgent($input: ValidateAgentInput!) {
     validateAgent(input: $input) {
@@ -526,6 +539,39 @@ export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
     }
   }
 `;
+
+export const FetchChatHistory = gql`
+query fetchChatHistory($sessionId: String!,  $assetId: String!, $username: String!) {
+    fetchChatHistory(sessionId: $sessionId,  assetId: $assetId, username: $username) {
+        statusCode
+        statusMessage
+        data {
+            sessionId
+            userName
+            assetId
+            updatedAt
+            conversation {
+                role
+                content
+            }
+            nextPrompt
+        }
+    }
+}`;
+
+export const InvokeAgentRuntime = gql`
+  query invokeAgentRuntime($assetId: String!, $agentRuntimeType: String!, $username: String!, $userPrompt: String!, $sessionId: String!) {
+    invokeAgentRuntime(assetId: $assetId, agentRuntimeType: $agentRuntimeType, username: $username, userPrompt: $userPrompt, sessionId: $sessionId) {
+      statusCode
+      statusMessage
+      data {
+        agentResponse
+        nextPrompt
+      }
+    }
+  }
+`;
+
 export const FETCH_DISPLAY_CARD_ITEMS = gql`
   query FetchDisplayCardItems {
     fetchDisplayCardItems {

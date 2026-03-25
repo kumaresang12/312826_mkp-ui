@@ -529,7 +529,7 @@ export function RuntimeSettings() {
         </CardContent>
       </Card>
 
-      <div className="flex justify-end">
+      {/* <div className="flex justify-end">
         <Button
           type="button"
           className="gap-2"
@@ -539,7 +539,7 @@ export function RuntimeSettings() {
           <Save className="h-4 w-4" />
           Save Runtime Settings
         </Button>
-      </div>
+      </div> */}
     </div>
   );
 }
