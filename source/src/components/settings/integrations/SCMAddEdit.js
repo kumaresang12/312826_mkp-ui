@@ -1,5 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLazyQuery, useMutation } from "@apollo/client/react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import "@/styles/settings_css/scmconfiguration.css";
 import { insertScmConfigMutation } from "../../../helpers/GraphQL/Mutations";
 import { ValidateSCMConf } from "../../../helpers/GraphQL/Queries";
@@ -37,6 +44,7 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
   const timeoutsRef = useRef([]);
 
   const [isSaving, setIsSaving] = useState(false);
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
 
   const [insertScmConfigAPI] = useMutation(insertScmConfigMutation);
 
@@ -336,6 +344,7 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
       };
 
       if (typeof onSaved === "function") onSaved(config);
+      setSuccessDialogOpen(true);
       if (typeof onClose === "function") onClose();
     } catch (e) {
       setError(getErrorMessage(e));
@@ -466,6 +475,7 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
             <button
               className="settings-scm-configuration-saveBtn settings-scm-configuration-validateBtn"
               type="button"
+              style={{backgroundColor: "hsl(var(--primary))"}}
               onClick={handleValidate}
               disabled={!canValidate || isValidating}
             >
@@ -513,6 +523,21 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
           </div>
         </section>
       )}
+
+      <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {isUpdate ? "SCM Updated Successfully" : "SCM Added Successfully"}
+            </DialogTitle>
+            <DialogDescription>
+              {isUpdate
+                ? "Your SCM configuration has been updated successfully."
+                : "Your SCM configuration has been created successfully."}
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

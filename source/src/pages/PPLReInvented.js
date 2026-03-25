@@ -147,7 +147,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           ? tr("ppl.filters.category.system", { defaultValue: "System" })
           : sidebarFilter.category === 3
             ? tr("ppl.filters.category.tool", { defaultValue: "Tool" })
-            : tr("ppl.filters.category.area", { defaultValue: "Area" });
+            : sidebarFilter.category === 5
+              ? tr("ppl.filters.category.navigation", { defaultValue: "Navigation" })
+              : tr("ppl.filters.category.area", { defaultValue: "Area" });
 
   const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
   const onClearFilter = () => setSidebarFilter({ category: null, value: null });

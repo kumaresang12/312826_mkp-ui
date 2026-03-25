@@ -196,7 +196,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
       const { data } = await invokeAgentRuntime({
         variables: {
           assetId: agent.asset_id,
-          agentRuntimeType: "AWS_Bedrock_AgentCore",
+          agentRuntimeType: agent.runtime,
           username: enterpriseId,
           userPrompt: content,
           sessionId: sessionId,

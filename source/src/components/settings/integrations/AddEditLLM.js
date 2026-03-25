@@ -1,5 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import "@/styles/settings_css/llmconfigurations.css";
 import {
   createLLMConfigMutation,
@@ -39,6 +46,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
   const [fieldError, setFieldError] = useState({});
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
 
   const {
     data: listData,
@@ -160,6 +168,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
       }
 
       await refetchList();
+      setSuccessDialogOpen(true);
       onSaved?.(config);
       onBack?.();
     } catch (e) {
@@ -383,6 +392,21 @@ export default function AddEditLLm({ onBack, onSaved }) {
           </div>
         </div>
       </section>
+
+      <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {isUpdate ? "LLM Updated Successfully" : "LLM Added Successfully"}
+            </DialogTitle>
+            <DialogDescription>
+              {isUpdate
+                ? "Your LLM configuration has been updated successfully."
+                : "Your LLM configuration has been created successfully."}
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

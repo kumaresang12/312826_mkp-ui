@@ -1,4 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import "@/styles/settings_css/vectorstore.css";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { EditVectorConfiguration, InsertVectorConfiguration, ValidateVectorConfigMutation } from "../../../helpers/GraphQL/Mutations";
@@ -111,6 +118,7 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
 
   const [isValidating, setIsValidating] = useState(false);
   const [isVectorSaved, setIsVectorSaved] = useState(false);
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
 
   const [validationError, setValidationError] = useState("");
   const [savingError, setSavingError] = useState("");
@@ -376,6 +384,8 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
 
       setIsVectorSaved(true);
       await refetchList();
+
+      setSuccessDialogOpen(true);
 
       if (typeof onSubmit === "function") {
         onSubmit({
@@ -694,6 +704,21 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
           )}
         </section>
       )}
+
+      <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {isEditMode ? "Vector Store Updated Successfully" : "Vector Store Added Successfully"}
+            </DialogTitle>
+            <DialogDescription>
+              {isEditMode
+                ? "Your vector store configuration has been updated successfully."
+                : "Your vector store configuration has been created successfully."}
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

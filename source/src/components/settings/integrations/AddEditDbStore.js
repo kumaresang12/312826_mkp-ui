@@ -1,4 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import "@/styles/settings_css/dbstore.css";
 import { useMutation, useQuery } from "@apollo/client/react";
 import {
@@ -168,6 +175,7 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
 
   const [isValidating, setIsValidating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
 
   const [validationError, setValidationError] = useState("");
   const [savingError, setSavingError] = useState("");
@@ -493,6 +501,8 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
 
       await refetchList({ configType: "DB" });
 
+      setSuccessDialogOpen(true);
+
       if (typeof onSubmit === "function") {
         await onSubmit();
       }
@@ -756,6 +766,21 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
           )}
         </section>
       )}
+
+      <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {isEditMode ? "DB Store Updated Successfully" : "DB Store Added Successfully"}
+            </DialogTitle>
+            <DialogDescription>
+              {isEditMode
+                ? "Your DB store configuration has been updated successfully."
+                : "Your DB store configuration has been created successfully."}
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

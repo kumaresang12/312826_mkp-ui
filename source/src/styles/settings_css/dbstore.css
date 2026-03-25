@@ -56,12 +56,19 @@
 .settings-db-configuration-select {
   height: 44px;
   border-radius: 10px;
-  border: 1px solid var(--input-border, #1f2937);
-  background: #0b1730;
-  color: var(--text, #e5e7eb);
+  border: 2px solid hsl(187, 100%, 35%);
+  background: #ffffff;
+  color: #000000;
   padding: 0 14px;
   font-size: 14px;
   width: 100%;
+  outline: none;
+}
+
+.settings-db-configuration-input:focus,
+.settings-db-configuration-select:focus {
+  border-color: hsl(187, 100%, 35%) !important;
+  box-shadow: 0 0 0 3px hsla(187, 100%, 35%, 0.25);
   outline: none;
 }
 
@@ -99,13 +106,13 @@
 }
 
 .settings-db-configuration-saveBtn {
-  border: 1px solid rgba(167, 139, 250, 0.75);
-  background: rgba(196, 181, 253, 0.22);
-  color: #f8fafc;
+  border: 1px solid hsl(187, 100%, 35%);
+  background: hsl(var(--primary));
+  color: #ffffff;
 }
 
 .settings-db-configuration-saveBtn:hover:not(:disabled) {
-  background: rgba(196, 181, 253, 0.3);
+  background: hsl(187, 100%, 30%);
 }
 
 .settings-db-configuration-saveBtn:disabled {
@@ -114,13 +121,13 @@
 }
 
 .settings-db-configuration-closeBtn {
-  background: transparent;
-  color: var(--text, #e5e7eb);
-  border: 1px solid var(--border, #1f2937);
+  background: hsl(187, 100%, 27%);
+  color: #ffffff;
+  border: 1px solid hsl(187, 100%, 43%);
 }
 
 .settings-db-configuration-closeBtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.04);
+  background: hsl(187, 100%, 23%);
 }
 
 .settings-db-configuration-validateBtn {
@@ -150,7 +157,7 @@
 .settings-db-configuration-statusText {
   font-size: 15px;
   font-weight: 700;
-  color: var(--text, #e5e7eb);
+  color: #000000;
 }
 
 .settings-db-configuration-sequenceList {
@@ -166,7 +173,7 @@
   padding: 10px 12px;
   border: 1px solid var(--border, #1f2937);
   border-radius: 10px;
-  background: #0d1526;
+  background: hsl(187, 100%, 27%, 0.15);
 }
 
 .settings-db-sequenceBadge {
@@ -177,7 +184,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(255, 255, 255, 0.08);
-  color: var(--text, #e5e7eb);
+  color: #000000;
   font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
@@ -191,12 +198,12 @@
 .settings-db-sequenceLabel {
   font-size: 13px;
   font-weight: 700;
-  color: #ffffff;
+  color: #000000;
 }
 
 .settings-db-sequenceMessage {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.72);
+  color: #000000;
   margin-top: 4px;
   word-break: break-word;
 }
@@ -263,12 +270,12 @@ html[data-theme="light"] .settings-db-configuration-subtitle {
 
 html[data-theme="light"] .settings-db-configuration-input,
 html[data-theme="light"] .settings-db-configuration-select {
-  background: #0b1730;
-  color: #ffffff;
+  background: hsl(187, 100%, 27%, 0.15);
+  color: hsl(187, 100%, 35%);
 }
 
 html[data-theme="light"] .settings-db-sequenceNode {
-  background: #ffffff;
+  background: hsl(187, 100%, 27%, 0.15);
   border-color: rgba(15, 23, 42, 0.12);
 }
 
