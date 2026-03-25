@@ -143,12 +143,12 @@ const handleLogOut =()=>{
     console.log("inside logout")
     localStorage.clear();
     sessionStorage.clear();
-    // const azureLogoutUrl = "https://login.microsoftonline.com/3946245e-d486-44ff-8819-16cf8d49689b/oauth2/v2.0/logout";
-
-    // const keycloakLogoutUrl =
-    //     "https://reinvention-marketplace.gvsmb.com/auth/realms/devopsplatform/protocol/openid-connect/logout"
-    //     + "?post_logout_redirect_uri=" + encodeURIComponent(azureLogoutUrl);
-
+    document.cookie.split(";").forEach(cookie => {
+      const eqPos = cookie.indexOf("=");
+      const name = eqPos > -1 ? cookie.substr(0, eqPos) : cookie;
+      document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+    });
+    
     window.location.href =  "https://reinvention-marketplace.gvsmb.com/auth/realms/devopsplatform/protocol/openid-connect/logout"
 }
 
