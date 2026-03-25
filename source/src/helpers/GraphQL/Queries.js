@@ -457,23 +457,6 @@ export const ListDBConfigurations = gql`
     }
   }
 `;
-export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
-  query FetchLeftNavCatalogData {
-    fetchLeftNavCatalogData {
-        statusCode
-        statusMessage
-        data {
-            catalogId
-            catalogName
-            catalogDescription
-            catalogItems {
-                catalogDataId
-                catalogDataName
-                isActive
-            }
-        }
-    }
-}`;
 
 export const getSCMConfiguration = gql`
 query FetchSCMConfig {
@@ -539,6 +522,73 @@ export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
         healthStatus
         chatStatus
         chatResponse
+      }
+    }
+  }
+`;
+export const FETCH_DISPLAY_CARD_ITEMS = gql`
+  query FetchDisplayCardItems {
+    fetchDisplayCardItems {
+      statusCode
+      statusMessage
+      data {
+        cardItemsId
+        cardName
+        description
+        logo
+        isActive
+      }
+    }
+  }
+`;
+
+
+export const FETCH_AGENTS = gql`
+  query FetchAgents {
+    fetchAgents {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
+
+export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
+  query FetchLeftNavCatalogData {
+    fetchLeftNavCatalogData {
+        statusCode
+        statusMessage
+        data {
+            catalogId
+            catalogName
+            catalogDescription
+            catalogItems {
+                catalogDataId
+                catalogDataName
+                isActive
+            }
+        }
+    }
+}`;
+
+
+export const FETCH_RUNTIMES = gql`
+  query FetchRuntimes {
+    fetchRuntimes {
+      statusCode
+      statusMessage
+      data {
+        runtimeId
+        runtimeName
+        endpoint
+        description
+        runtimeFrameworkName
+        cloudProvider
+        region
+        status
+        isActive
+        createdAt
+        updatedAt
       }
     }
   }
