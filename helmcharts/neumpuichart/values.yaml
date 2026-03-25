@@ -18,7 +18,8 @@ global:
     enable: true
     MYWD_IV: ""
     MYWD_KEY: ""
-
+    CDN_URL: ""
+    
 deployment:
   # Annotations to add to deployment
   annotations: {}
@@ -100,6 +101,7 @@ configmap:
     MYWD_KEY: "{{- .Values.global.config.MYWD_KEY }}"
     API_URL: "https://{{- .Values.global.ingress.host }}/neumpapi"
     WEBSOCKET_URL: "wss://{{- .Values.global.ingress.host }}"
+    CDN_URL: "{{- .Values.global.config.CDN_URL }}"
 
 ############HPA (HorizontalPodAutoscaler) Section##############
 hpa:
