@@ -32,7 +32,13 @@ export function NotificationSettings({ settings, setSettings }) {
                 <p className="text-sm text-muted-foreground">{tr("settings.notifications.email.help", { defaultValue: "Receive updates via email" })}</p>
               </div>
             </div>
-            <Switch checked={settings.emailNotifications} onCheckedChange={(checked) => setSettings({ ...settings, emailNotifications: checked })} />
+            <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+              <Switch
+                checked={settings.emailNotifications}
+                onCheckedChange={(checked) => setSettings({ ...settings, emailNotifications: checked })}
+                disabled
+              />
+            </div>
           </div>
           <Separator />
           <div className="flex items-center justify-between">
@@ -43,7 +49,13 @@ export function NotificationSettings({ settings, setSettings }) {
                 <p className="text-sm text-muted-foreground">{tr("settings.notifications.teams.help", { defaultValue: "Post to Teams channels" })}</p>
               </div>
             </div>
-            <Switch checked={settings.teamsNotifications} onCheckedChange={(checked) => setSettings({ ...settings, teamsNotifications: checked })} />
+            <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+              <Switch
+                checked={settings.teamsNotifications}
+                onCheckedChange={(checked) => setSettings({ ...settings, teamsNotifications: checked })}
+                disabled
+              />
+            </div>
           </div>
           <Separator />
           <div className="flex items-center justify-between">
@@ -54,20 +66,22 @@ export function NotificationSettings({ settings, setSettings }) {
                 <p className="text-sm text-muted-foreground">{tr("settings.notifications.slack.help", { defaultValue: "Post to Slack channels" })}</p>
               </div>
             </div>
-            <Switch checked={settings.slackNotifications} onCheckedChange={(checked) => setSettings({ ...settings, slackNotifications: checked })} />
-          </div>
-          {settings.slackNotifications && (
-            <div className="ml-8 space-y-2">
-              <Label htmlFor="slackWebhook">{tr("settings.notifications.slack.webhookLabel", { defaultValue: "Slack Webhook URL" })}</Label>
-              <Input id="slackWebhook" placeholder={tr("settings.notifications.slack.webhookPlaceholder", { defaultValue: "https://hooks.slack.com/..." })} className="bg-background" />
+            <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+              <Switch
+                checked={settings.slackNotifications}
+                onCheckedChange={(checked) => setSettings({ ...settings, slackNotifications: checked })}
+                disabled
+              />
             </div>
-          )}
+          </div>
         </CardContent>
       </Card>
       <div className="flex justify-end">
         <Button
           className="gap-2"
           style={{ opacity: 0.5, cursor: "not-allowed" }}
+          disabled
+          title="Coming soon"
         >
           <Save className="h-4 w-4" />
           Save Notification Settings

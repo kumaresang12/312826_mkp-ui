@@ -288,7 +288,9 @@
         "saveContribution": "Save Contribution",
         "validating": "Validating...",
         "validateContinue": "Validate & Continue",
-        "validatingAgent": "Validating agent..."
+        "validatingAgent": "Validating agent...",
+        "validateDeployedAgent": "Validate",
+        "submitDeployedAgent": "Submit"
       },
       "modes": {
         "bannerTitle": "Contribute Agent",
@@ -310,7 +312,7 @@
       "step4": {
         "title": {
           "packagedagent": "Upload Agent Manifest",
-          "deployed": "Register Deployed Agent",
+          "deployed": "Deployed Agent",
           "sourcecode": "Upload Source Code"
         },
         "subtitle": "Provide the required information to register your agent"
@@ -347,6 +349,12 @@
         "domain": "Domain *",
         "domainPlaceholder": "Select domain",
         "departmentPlaceholder": "Select department",
+        "hasUI": "Has UI",
+        "hasUIPlaceholder": "Select",
+        "hasUIYes": "Yes",
+        "hasUINo": "No",
+        "hasUIEndpoint": "UI Endpoint",
+        "hasUIEndpointPlaceholder": "e.g., https://example.com/ui",
         "capabilities": "Capabilities",
         "capabilityPlaceholder": "Type capability",
         "errors": {

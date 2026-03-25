@@ -1,0 +1,384 @@
+{
+  "assetType": "",
+  "contributionType": "",
+  "stepName": "",
+  "description": "",
+  "version": "",
+  "publisher": "",
+  "license": "",
+  "lastUpdated": "",
+  "domain": [ "", "" ],
+  "department": "",
+  "capabilities": [ "", "", "" ],
+  "integration": [ "", "" ],
+  "category": [
+    {
+      "name": "",
+      "values": [ "", "" ]
+    }
+  ],
+  "usecases": [
+    {
+      "title": "",
+      "description": ""
+    },
+    {
+      "title": "",
+      "description": ""
+    }
+  ],
+  "roiAndValue": {
+    "businessOutcomes": {
+      "expectedBusinessOutcome": "",
+      "problemBeingSolved": ""
+    },
+    "currentBaseline": {
+      "monthlyManualCost": "",
+      "monthlyManualHours": ""
+    },
+    "pricing": {
+      "pricingModel": "",
+      "basePrice": "",
+      "pricePerRun": "",
+      "timeSavedPerRun": "",
+      "estimatedRunsPerMonth": "",
+      "estimatedMonthlyPrice": "",
+      "benefits": {
+        "label": "",
+        "value": [ "", "" ]
+      },
+      "costBreakdown": {
+        "compute": "",
+        "apiCalls": "",
+        "storage": "",
+        "support": ""
+      }
+    },
+    "roi": {
+      "roiImpactSummary": "",
+      "monthlyCostSaved": "",
+      "hoursSavedPerMonth": "",
+      "calculatedRoi": "",
+      "errorReduction": "",
+      "paybackPeriod": "",
+      "adoptionRate": "",
+      "satisfaction": ""
+    }
+  },
+  "validations": {
+    "audience": [ "", "" ],
+    "complianceChecks": [
+      {
+        "name": "NA",
+        "status": "NA",
+        "version": "NA",
+        "last_audit": "NA"
+      }
+    ]
+  },
+  "catalogPolicies": {
+    "media": {
+      "coverImage": "",
+      "galleryImages": [ "", "" ],
+      "demoVideo": "",
+      "architecturalDiagram": ""
+    },
+    "documentation": {
+      "wiki": "",
+      "userGuide": "",
+      "apiDocumentation": ""
+    },
+    "metricsandAnalytics": {
+      "roiMetrics": "",
+      "usageMetrics": "",
+      "slaDefinitions": "",
+      "costModel": ""
+    },
+    "metaData": {
+      "tagsAndkeywords": "",
+      "ownerContact": "",
+      "supportChannel": ""
+    }
+  },
+  "performance_stats": [
+    {
+      "label": "",
+      "value": ""
+    },
+    {
+      "label": "",
+      "value": ""
+    },
+    {
+      "label": "",
+      "value": ""
+    }
+  ],
+  "usage": {
+    "rating": "",
+    "total_runs": ""
+  },
+  "source": {
+    "repoUrl": "",
+    "branch": "",
+    "commit": "",
+    "artifactPath": ""
+  },
+  "dependencies": {
+    "agents": [
+      {
+        "name": "NA",
+        "version": "NA",
+        "provider": "NA"
+      }
+    ],
+    "tools": [
+      {
+        "name": "NA",
+        "version": "NA"
+      }
+    ],
+    "packages": {
+      "python": [ "NA", "NA" ]
+    }
+  },
+  "runtime": {
+    "runtime_name": "NA",
+    "language": "NA",
+    "python_version": "NA",
+    "main_module": "NA",
+    "port": 0,
+    "image": {
+      "ref": "NA",
+      "resources": {
+        "cpu": "NA",
+        "memory": "NA"
+      },
+      "timeouts": {
+        "invoke_seconds": 0
+      },
+      "concurrency": {
+        "max_in_flight": 0
+      }
+    },
+    "runtime_platforms": {
+      "supported": [
+        "NA"
+      ],
+      "selected": ""
+    }
+  },
+  "input_output": {
+    "input": {
+      "methods": [ "", "" ],
+      "content_type": "",
+      "input_prompt": {
+        "chat_test": {
+          "endpoint": "",
+          "method": "",
+          "request_body": {
+            "message": ""
+          }
+        }
+      },
+      "input_parameters": {
+        "required": [
+          {
+            "name": "",
+            "type": "",
+            "description": ""
+          }
+        ],
+        "optional": [
+          {
+            "name": "",
+            "type": "",
+            "description": "",
+            "pattern": "",
+            "default": "",
+            "schema": "",
+            "min": 0,
+            "max": 0
+          }
+        ]
+      }
+    },
+    "output": {
+      "output_schema": {
+        "type": "",
+        "properties": {
+          "response": {
+            "type": "",
+            "description": ""
+          },
+          "metadata": {
+            "type": "",
+            "description": ""
+          }
+        },
+        "required": [ "" ]
+      }
+    }
+  },
+  "packaging": {
+    "entrypoint": {
+      "type": "",
+      "route": "",
+      "health_route": ""
+    },
+    "configuration": {
+      "parameters": [
+        {
+          "name": "",
+          "type": "",
+          "required": true,
+          "default": "",
+          "description": ""
+        }
+      ]
+    },
+    "secrets": {
+      "required": [
+        {
+          "name": "",
+          "description": "",
+          "value": ""
+        }
+      ]
+    }
+  },
+  "deployment": {
+    "service_endpoint": {
+      "base_url": "",
+      "protocol": "",
+      "port": 0,
+      "timeout": {
+        "connect_seconds": 0,
+        "read_seconds": 0
+      },
+      "retry_policy": {
+        "max_attempts": 0,
+        "backoff_multiplier": 0,
+        "initial_delay_seconds": 0
+      }
+    },
+    "invocation_endpoint": {
+      "type": "",
+      "route": ""
+    },
+    "rate_limit": {
+      "requests_per_minute": 0,
+      "requests_per_hour": 0,
+      "requests_per_day": 0,
+      "burst_limit": 0,
+      "throttle_on_exceed": true
+    },
+    "error_handling": {
+      "retryable_status_codes": [ 429, 500, 503 ],
+      "non_retryable_status_codes": [ 400, 401, 403, 404 ],
+      "error_mapping": {
+        "400": "",
+        "401": "",
+        "403": "",
+        "404": "",
+        "429": "",
+        "500": "",
+        "503": ""
+      }
+    },
+    "health": {
+      "readiness": {
+        "path": "",
+        "method": "",
+        "initial_delay_seconds": 0,
+        "timeout_seconds": 0,
+        "expected_status_code": 200
+      },
+      "liveness": {
+        "path": "",
+        "method": "",
+        "period_seconds": 0,
+        "timeout_seconds": 0,
+        "failure_threshold": 0
+      }
+    },
+    "hasUI": {
+      "enabled": "",
+      "config": {
+        "authentication": {
+          "type": "NA",
+          "required": "NA",
+          "headerName": "NA",
+          "prefix": "NA",
+          "tokenEndpoint": "NA",
+          "alternativeSchemes": [
+            {
+              "type": "NA",
+              "location": "NA",
+              "headerName": "NA"
+            },
+            {
+              "type": "NA",
+              "location": "NA",
+              "headerName": "NA",
+              "tokenEndpoint": "NA",
+              "grantType": "NA",
+              "scope": "NA"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "environment": {
+    "provider": "NA",
+    "endpoint": "NA",
+    "api_key": "NA",
+    "model_deployment": "NA",
+    "api_version": "NA",
+    "configuration": {
+      "temperature": "NA",
+      "max_tokens": "NA"
+    }
+  },
+  "permissions": {
+    "network": {
+      "default_deny": "",
+      "allow": [ "", "" ]
+    },
+    "data": {
+      "classification": [ "", "" ],
+      "retention_days": 0,
+      "log_redaction": [ "", "" ],
+      "encryption": {
+        "in_transit": true,
+        "at_rest": true
+      }
+    }
+  },
+  "observability": {
+    "logging": {
+      "level": "",
+      "framework": ""
+    },
+    "metrics": {
+      "enabled": true
+    },
+    "tracing": {
+      "enabled": true
+    }
+  },
+  "monitoring": {
+    "metrics_endpoint": "",
+    "logs_endpoint": "",
+    "tracing_enabled": false,
+    "alerting": {
+      "enabled": true,
+      "thresholds": {
+        "error_rate": "",
+        "response_time": "",
+        "availability": ""
+      }
+    }
+  }
+}

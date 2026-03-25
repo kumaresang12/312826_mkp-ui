@@ -56,12 +56,20 @@
 .settings-llm-configuration-select {
   height: 44px;
   border-radius: 10px;
-  border: 1px solid var(--input-border, #1f2937);
-  background: #0b1730;
-  color: var(--text, #e5e7eb);
+  border: 2px solid hsl(187, 100%, 35%);
+  background: #ffffff;
+  color: #000000;
   padding: 0 14px;
   font-size: 14px;
   width: 100%;
+  outline: none;
+}
+
+.settings-llm-configuration-input:focus,
+.settings-llm-configuration-select:focus,
+.settings-llm-configuration-textarea:focus {
+  border-color: hsl(187, 100%, 35%) !important;
+  box-shadow: 0 0 0 3px hsla(187, 100%, 35%, 0.25);
   outline: none;
 }
 
@@ -87,8 +95,8 @@
   min-height: 120px;
   border-radius: 10px;
   border: 1px solid var(--input-border, #1f2937);
-  background: #0b1730;
-  color: var(--text, #e5e7eb);
+  background: hsl(187, 100%, 27%, 0.15);
+  color: hsl(187, 100%, 35%);
   padding: 12px 14px;
   font-size: 14px;
   resize: vertical;
@@ -119,30 +127,38 @@
   transition: 0.18s ease;
 }
 
-.settings-llm-configuration-saveBtn {
-  border: 1px solid rgba(167, 139, 250, 0.75);
-  background: rgba(196, 181, 253, 0.22);
-  color: #f8fafc;
+.settings-llm-configuration-saveBtn,
+.settings-llm-configuration-closeBtn,
+.settings-llm-configuration-validateBtn {
+  border: 2px solid hsl(187, 100%, 35%);
+  background: hsl(var(--primary));
+  color: #ffffff;
+}
+
+.settings-llm-configuration-saveBtn:hover:not(:disabled),
+.settings-llm-configuration-closeBtn:hover:not(:disabled),
+.settings-llm-configuration-validateBtn:hover:not(:disabled) {
+  background: hsl(187, 100%, 30%);
 }
 
 .settings-llm-configuration-saveBtn:hover:not(:disabled) {
-  background: rgba(196, 181, 253, 0.3);
+  background: hsl(187, 100%, 30%);
+}
+
+.settings-llm-configuration-closeBtn {
+  background: hsl(187, 100%, 27%);
+  color: #ffffff;
+  border: 1px solid hsl(187, 100%, 43%);
+}
+
+.settings-llm-configuration-closeBtn:hover:not(:disabled) {
+  background: hsl(187, 100%, 23%);
 }
 
 .settings-llm-configuration-saveBtn:disabled,
 .settings-llm-configuration-closeBtn:disabled {
   opacity: 0.65;
   cursor: not-allowed;
-}
-
-.settings-llm-configuration-closeBtn {
-  background: transparent;
-  color: var(--text, #e5e7eb);
-  border: 1px solid var(--border, #1f2937);
-}
-
-.settings-llm-configuration-closeBtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.04);
 }
 
 @media (max-width: 900px) {
@@ -170,6 +186,6 @@ html[data-theme="light"] .settings-llm-configuration-subtitle {
 html[data-theme="light"] .settings-llm-configuration-input,
 html[data-theme="light"] .settings-llm-configuration-select,
 html[data-theme="light"] .settings-llm-configuration-textarea {
-  background: #0b1730;
-  color: #ffffff;
+  background: hsl(187, 100%, 27%, 0.15);
+  color: hsl(187, 100%, 35%);
 }

@@ -4,10 +4,10 @@ import { motion } from "framer-motion";
 import { enrichAgent } from "@/data/accenturePplAgents";
 import { usePPLTheme, p } from "./PPLThemeContext";
 import { useMutation } from "@apollo/client/react";
-import { useSelector } from 'react-redux';
-import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../../helpers/GraphQL/Mutations";
+import { useDispatch, useSelector } from 'react-redux';
+import { addFavoriteAssetMutation, removeFavoriteAssetMutation, CheckSessionId } from "../../helpers/GraphQL/Mutations";
 import { useTranslation } from "react-i18next";
-
+import { setSessionId } from "../../store/actions/common.action"
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
 
@@ -58,7 +58,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
   const enriched = enrichAgent(accAgent, index);
   const stColor = statusColors[enriched.status || "available"]?.[theme] || statusColors.available[theme];
   const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite);
-  const {enterpriseId} = useSelector((state) => state?.UserReducer);
+  const { enterpriseId } = useSelector((state) => state?.UserReducer);
   const isFavorite = Boolean(selectedFavorite?.includes(agent.asset_id));
   const favoriteLabel = isFavorite
     ? tr("common.removeFromFavorites", { defaultValue: "Remove from favorites" })
@@ -66,10 +66,39 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
 
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
   const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
+  const [runcheckSessionId, { data, loading, error }] = useMutation(CheckSessionId);
+  const dispatch = useDispatch();
+
+
+  const handleRunAgent = async () => {
+    try {
+      const response = await runcheckSessionId({
+        variables: {
+          username: enterpriseId,
+          agentName: agent.name,
+          assetId: agent.asset_id
+        }
+      });
+
+      if (response?.data?.checkSessionId?.statusCode === 200) {
+        const sessionId = response.data.checkSessionId.data.sessionId;
+        dispatch(setSessionId(sessionId));
+
+        if (agent.has_ui) {
+          window.open(agent.agent_endpoint, "_blank", "noopener,noreferrer");
+        } else {
+          onRun?.(agent);
+        }
+
+      }
+    } catch (err) {
+      console.error("Session error", err);
+    }
+  };
 
   const handleAddAndRemoveFavorite = (asset_id) => {
     if (selectedFavorite?.includes(asset_id)) {
-      removeFavoriteAsset({variables: {assetId: asset_id, enterpriseId: enterpriseId}}).then(
+      removeFavoriteAsset({ variables: { assetId: asset_id, enterpriseId: enterpriseId } }).then(
         response => {
           if (response?.data?.removeFavoriteAsset?.statusCode === 200) {
             fetchFavorite();
@@ -77,8 +106,8 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
         }
       )
     }
-    else{
-      addFavoriteAsset({variables: {assetId: asset_id, enterpriseId: enterpriseId}}).then(
+    else {
+      addFavoriteAsset({ variables: { assetId: asset_id, enterpriseId: enterpriseId } }).then(
         response => {
           if (response?.data?.addFavoriteAsset?.statusCode === 200) {
             fetchFavorite();
@@ -118,9 +147,8 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
             className={`h-8 w-8 rounded-lg flex items-center justify-center ${tk.detailBtnHover} transition-colors`}
           >
             <Heart
-              className={`h-[18px] w-[18px] flex-shrink-0 ${
-                isFavorite ? "text-[hsl(0_72%_55%)]" : tk.textMuted
-              }`}
+              className={`h-[18px] w-[18px] flex-shrink-0 ${isFavorite ? "text-[hsl(0_72%_55%)]" : tk.textMuted
+                }`}
             />
           </button>
 
@@ -186,7 +214,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
       {/* Actions */}
       <div className={`relative flex items-center gap-3 pt-4 border-t ${tk.border}`}>
         {!hideRun && (
-          <button onClick={() => onRun?.(agent)}
+          <button type="button" onClick={handleRunAgent}
             className="flex-1 h-9 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all duration-200 shadow-[0_1px_8px_hsl(187_100%_27%/0.3)]">
             <Play className="h-3.5 w-3.5" />{tr("common.runAgent", { defaultValue: "Run Agent" })}
           </button>

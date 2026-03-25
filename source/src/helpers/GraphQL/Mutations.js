@@ -32,6 +32,32 @@ export const UPDATE_VALIDATION = gql`
     }
   }
 `;
+export const UPDATE_RUNTIME = gql`
+  mutation UpdateRuntime($runtimeId: Int!, $input: RuntimeUpdateInput!) {
+    updateRuntime(runtimeId: $runtimeId, input: $input) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
+export const UPDATE_DISPLAY_CARD_ITEMS_MUTATION = gql`
+  mutation UpdateDisplayCardItems($input: UpdateDisplayCardItemsInput!) {
+    updateDisplayCardItems(input: $input) {
+      statusCode
+      statusMessage
+    }
+  }
+`;
+export const ADD_RUNTIME = gql`
+  mutation AddRuntime($input: RuntimeCreateInput!) {
+    addRuntime(input: $input) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
 export const addFavoriteAssetMutation = gql`
 mutation AddFavoriteAsset($assetId: String!, $enterpriseId: String!) {
     addFavoriteAsset(assetId: $assetId, enterpriseId: $enterpriseId) {
@@ -451,3 +477,23 @@ export const UpdateAppConfig = gql`
     }
   }
 `;
+export const ADD_AGENT_MUTATION = gql`
+    mutation AddAgent ($input: AgentCreateInput!) {
+        addAgent(input: $input ) {
+            statusCode
+            statusMessage
+            data
+        }
+    }
+`
+export const CheckSessionId = gql`
+mutation checkSessionId($agentName: String!, $assetId: String!, $username: String!) {
+  checkSessionId(agentName: $agentName, assetId: $assetId,  username: $username) {
+        statusCode
+        statusMessage
+        data {
+          sessionId
+          isNew
+      }
+    }
+}`;

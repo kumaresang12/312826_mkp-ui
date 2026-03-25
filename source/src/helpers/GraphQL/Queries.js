@@ -406,6 +406,21 @@ export const FETCH_NAVIGATION_PANE = gql`
   }
 `;
 
+export const FETCH_ACTIVE_NAVIGATION_PANE_QUERY = gql`
+  query FetchActiveNavigationPane {
+    fetchActiveNavigationPane {
+      statusCode
+      statusMessage
+      data {
+        navigationPaneId
+        navigationPaneName
+        navigationPaneDescription
+        isActive
+      }
+    }
+  }
+`;
+
 export const ValidateSCMConf = gql`
     query ValidateSCMConf($url: String!, $token: String!, $organization: String!, $scmType: String!, $enterpriseId: String!) {
         validateSCMConf(url: $url, token: $token, organization: $organization, scmType: $scmType, enterpriseId: $enterpriseId) {
@@ -457,23 +472,6 @@ export const ListDBConfigurations = gql`
     }
   }
 `;
-export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
-  query FetchLeftNavCatalogData {
-    fetchLeftNavCatalogData {
-        statusCode
-        statusMessage
-        data {
-            catalogId
-            catalogName
-            catalogDescription
-            catalogItems {
-                catalogDataId
-                catalogDataName
-                isActive
-            }
-        }
-    }
-}`;
 
 export const getSCMConfiguration = gql`
 query FetchSCMConfig {
@@ -523,3 +521,121 @@ export const ListLLMConfigurations = gql`
   }
 `;
 
+export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
+  query validateAgent($input: ValidateAgentInput!) {
+    validateAgent(input: $input) {
+      statusCode
+      statusMessage
+      data {
+        validManifest
+        errors
+        warnings
+        agentName
+        agentMode
+        healthStatus
+        chatStatus
+        chatResponse
+      }
+    }
+  }
+`;
+
+export const FetchChatHistory = gql`
+query fetchChatHistory($sessionId: String!,  $assetId: String!, $username: String!) {
+    fetchChatHistory(sessionId: $sessionId,  assetId: $assetId, username: $username) {
+        statusCode
+        statusMessage
+        data {
+            sessionId
+            userName
+            assetId
+            updatedAt
+            conversation {
+                role
+                content
+            }
+            nextPrompt
+        }
+    }
+}`;
+
+export const InvokeAgentRuntime = gql`
+  query invokeAgentRuntime($assetId: String!, $agentRuntimeType: String!, $username: String!, $userPrompt: String!, $sessionId: String!) {
+    invokeAgentRuntime(assetId: $assetId, agentRuntimeType: $agentRuntimeType, username: $username, userPrompt: $userPrompt, sessionId: $sessionId) {
+      statusCode
+      statusMessage
+      data {
+        agentResponse
+        nextPrompt
+      }
+    }
+  }
+`;
+
+export const FETCH_DISPLAY_CARD_ITEMS = gql`
+  query FetchDisplayCardItems {
+    fetchDisplayCardItems {
+      statusCode
+      statusMessage
+      data {
+        cardItemsId
+        cardName
+        description
+        logo
+        isActive
+      }
+    }
+  }
+`;
+
+
+export const FETCH_AGENTS = gql`
+  query FetchAgents {
+    fetchAgents {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
+
+export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
+  query FetchLeftNavCatalogData {
+    fetchLeftNavCatalogData {
+        statusCode
+        statusMessage
+        data {
+            catalogId
+            catalogName
+            catalogDescription
+            catalogItems {
+                catalogDataId
+                catalogDataName
+                isActive
+            }
+        }
+    }
+}`;
+
+
+export const FETCH_RUNTIMES = gql`
+  query FetchRuntimes {
+    fetchRuntimes {
+      statusCode
+      statusMessage
+      data {
+        runtimeId
+        runtimeName
+        endpoint
+        description
+        runtimeFrameworkName
+        cloudProvider
+        region
+        status
+        isActive
+        createdAt
+        updatedAt
+      }
+    }
+  }
+`;
