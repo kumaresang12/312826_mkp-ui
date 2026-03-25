@@ -138,25 +138,25 @@ export default function App() {
         return () => clearInterval(timer);
     }, []);
 
-  const baseObj = [];
-  let mcScope = [];
+  // const baseObj = [];
+  // let mcScope = [];
 
 
-  if (`${process.env.CHILD_SCOPE}` !== "N/A") {
-      mcScope = `${process.env.CHILD_SCOPE}`.split(',');
-      mcScope.forEach((childelement) => {
-          if (childelement !== "N/A") {
-              const scope = childelement;
-              const remoteURL = `###APP_URL###/${scope}/remoteEntry.js`;
-              baseObj.push({
-                  url: remoteURL,
-                  scope,
-                  module: './App',
-              });
-          }
-      }
-      );
-  }
+  // if (`${process.env.CHILD_SCOPE}` !== "N/A") {
+  //     mcScope = `${process.env.CHILD_SCOPE}`.split(',');
+  //     mcScope.forEach((childelement) => {
+  //         if (childelement !== "N/A") {
+  //             const scope = childelement;
+  //             const remoteURL = `###APP_URL###/${scope}/remoteEntry.js`;
+  //             baseObj.push({
+  //                 url: remoteURL,
+  //                 scope,
+  //                 module: './App',
+  //             });
+  //         }
+  //     }
+  //     );
+  // }
 
   return (
     <AuthProvider>

@@ -44,10 +44,6 @@ module.exports = {
       MYWD_IV: "###MYWD_IV###",
       WEBSOCKET_URL: "###WEBSOCKET_URL###",
       CDN_URL: "###CDN_URL###",
-      IMGDIRPATH: "###IMGDIRPATH###",
-      VIDEODIRPATH: "###VIDEODIRPATH###",
-      GRAPHQL_API_URL: "###GRAPHQL_API_URL###",
-      CHILD_SCOPE: "###CHILD_SCOPE###"
     }),
     new webpack.HotModuleReplacementPlugin(),
     new ESLintPlugin({
