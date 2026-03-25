@@ -1,7 +1,7 @@
 import React from "react";
 import { createContext, useContext, useEffect, useState } from "react";
 
-/** @typedef {'dark'|'light'|'accenture'} Theme */
+/** @typedef {'dark'|'light'} Theme */
 
 export const PPL_THEME_STORAGE_KEY = "ppl-theme";
 
@@ -22,13 +22,16 @@ export const usePPLTheme = () => useContext(PPLThemeContext);
  * }} props
  */
 export const PPLThemeProvider = ({ children, theme: controlledTheme, onThemeChange }) => {
-  const isControlled = controlledTheme === "light" || controlledTheme === "dark" || controlledTheme === "accenture";
+  const isControlled = controlledTheme === "light" || controlledTheme === "dark";
   const [uncontrolledTheme, setUncontrolledTheme] = useState(/** @type {Theme} */ (() => {
     if (isControlled) return controlledTheme;
     try {
       const savedTheme = window.localStorage.getItem(PPL_THEME_STORAGE_KEY);
-      if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "accenture") {
+      if (savedTheme === "light" || savedTheme === "dark") {
         return savedTheme;
+      }
+      if (savedTheme === "accenture") {
+        return "light";
       }
     } catch {
       // ignore storage failures
@@ -62,7 +65,7 @@ export const PPLThemeProvider = ({ children, theme: controlledTheme, onThemeChan
 };
 
 export const accent = (theme) => {
-  const acc = theme === "accenture";
+  const acc = false;
   const dark = theme === "dark";
 
   return {
@@ -108,7 +111,7 @@ export const accent = (theme) => {
 // Reinvention.AI color system from the reference application.
 export const p = (theme) => {
   const light = theme === "light";
-  const acc = theme === "accenture";
+  const acc = false;
 
   if (acc) {
     return {

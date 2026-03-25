@@ -1,5 +1,5 @@
 import React from "react";
-import { Star, ShieldCheck, FileCheck, Eye, Play, Users, Cpu, DollarSign, Heart } from "lucide-react";
+import { Activity, Star, ShieldCheck, FileCheck, Eye, Play, Cpu, DollarSign, Heart } from "lucide-react";
 import { motion } from "framer-motion";
 import { enrichAgent } from "@/data/accenturePplAgents";
 import { usePPLTheme, p, accent } from "./PPLThemeContext";
@@ -67,7 +67,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
   const a = accent(theme);
   const visualMode = theme === "dark" ? "dark" : "light";
   const light = visualMode === "light";
-  const titleColorClass = theme === "accenture" ? tk.textPrimary : a.softText;
+  const titleColorClass = tk.textPrimary;
   const deptColor = departmentColors[agent?.catalog_data_name]?.[visualMode] || (light ? "bg-[hsl(200_30%_93%)] text-[hsl(200_40%_35%)]" : "bg-[hsl(200_30%_16%)] text-[hsl(200_40%_65%)]");
 
   const accAgent = isAccPPLAgent(agent) ? agent : { ...agent, catalog_id: 1 };
@@ -112,9 +112,10 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
       removeFavoriteAsset({ variables: { assetId: asset_id, enterpriseId: enterpriseId } }).then(
         response => {
           if (response?.data?.removeFavoriteAsset?.statusCode === 200) {
-            const nextFavorites = (selectedFavorite || []).filter((favoriteId) => favoriteId !== asset_id);
+            /*const nextFavorites = (selectedFavorite || []).filter((favoriteId) => favoriteId !== asset_id);
             dispatch(setSelectedFavorite(nextFavorites));
-            fetchFavorite?.();
+            fetchFavorite?.();*/
+            fetchFavorite();
           }
         }
       )
@@ -123,9 +124,10 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
       addFavoriteAsset({ variables: { assetId: asset_id, enterpriseId: enterpriseId } }).then(
         response => {
           if (response?.data?.addFavoriteAsset?.statusCode === 200) {
-            const nextFavorites = Array.from(new Set([...(selectedFavorite || []), asset_id]));
+            /*const nextFavorites = Array.from(new Set([...(selectedFavorite || []), asset_id]));
             dispatch(setSelectedFavorite(nextFavorites));
-            fetchFavorite?.();
+            fetchFavorite?.();*/
+            fetchFavorite();
           }
         }
       )
@@ -150,9 +152,9 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
             {agent?.catalog_data_name}
           </span>
           <div>
-            <span className={`inline-flex px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-[0.12em] ${headerStatus}`}>
+            {/*<span className={`inline-flex px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-[0.12em] ${headerStatus}`}>
               {enriched.status}
-            </span>
+            </span>*/}
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -167,7 +169,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
             className={`h-8 w-8 rounded-full flex items-center justify-center transition-colors ${light ? "hover:bg-[hsl(0_80%_97%)]" : tk.detailBtnHover}`}
           >
             <Heart
-              className={`h-[18px] w-[18px] flex-shrink-0 ${isFavorite ? "text-[hsl(0_72%_55%)]" : tk.textMuted
+              className={`h-[18px] w-[18px] flex-shrink-0 ${isFavorite ? "fill-[hsl(0_72%_55%)] text-[hsl(0_72%_55%)]" : tk.textMuted
                 }`}
             />
           </button>
@@ -185,14 +187,14 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
         <p className={`text-[13px] ${tk.textSecondary} leading-relaxed line-clamp-2`}>{agent.description}</p>
       </div>
 
-      {/* Provider / Model / Cost row */}
+      {/* Provider / Model / Cost row 
       <div className={`relative flex items-center gap-3 text-[11px] ${tk.textMuted} mb-3`}>
         <span className="flex items-center gap-1"><Cpu className="h-3 w-3" />{enriched.provider} · {enriched.model}</span>
         <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>|</span>
         <span className="flex items-center gap-1"><DollarSign className="h-3 w-3" />{enriched.cost}</span>
-      </div>
+      </div>*/}
 
-      {/* Performance Stats */}
+      {/* Performance Stats 
       <div className={`relative grid grid-cols-3 gap-2 mb-3 p-2 rounded-lg ${tk.inputBg}`}>
         {enriched.performanceStats.map((stat) => (
           <div key={stat.label} className="text-center">
@@ -200,11 +202,11 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
             <div className={`text-[10px] ${tk.textMuted}`}>{stat.label}</div>
           </div>
         ))}
-      </div>
+      </div> */}
 
       {/* Meta: Usage + Integrations */}
       <div className={`relative flex items-center gap-1.5 text-xs ${tk.textMuted} mb-3`}>
-        <Users className="h-3.5 w-3.5" />
+        <Activity className="h-3.5 w-3.5" />
         <span className="font-medium">28400</span>
         <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>•</span>
         <span className="truncate">{["SCADA", "OMS", "Weather API"].join(" · ")}</span>

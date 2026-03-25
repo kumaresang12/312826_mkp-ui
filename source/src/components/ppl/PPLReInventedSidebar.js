@@ -37,7 +37,7 @@ import {
 import { fetchSectionsQuery } from "@/helpers/GraphQL/Queries";
 
 /** @typedef {{ category: (string|number|null), value: (string|null) }} ReInventedFilter */
-/** @typedef {'consumer'|'orgadmin'|'engineering'} Persona */
+/** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
 const LUCIDE_ICON_BY_NAME = {
   Heart,
@@ -202,9 +202,10 @@ function CollapsibleNavLinkSection({ label, collapsed, t: themeTokens, items, ac
  * @param {any} props.t
  * @param {Persona} [props.persona]
  */
-export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilter, onFilterChange, t: themeTokens, persona = "consumer" }) {
+export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilter, onFilterChange, t: themeTokens, persona = "employee" }) {
   const { theme } = usePPLTheme();
   const a = accent(theme);
+  const isConsumer = persona === "consumer";
   const isOrgAdmin = persona === "orgadmin";
   const isEngineering = persona === "engineering";
   const location = useLocation();
@@ -310,7 +311,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
           )}
         </div>
 
-        {sectionsData && sectionsData.length > 0 && sectionsData.map((sections) => {
+        {!isConsumer && sectionsData && sectionsData.length > 0 && sectionsData.map((sections) => {
           if (sections.catalogId === 3) {
             return (
               <CollapsibleNavLinkSection

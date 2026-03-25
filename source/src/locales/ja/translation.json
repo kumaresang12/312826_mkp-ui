@@ -152,9 +152,14 @@
     "searchPlaceholder": "エージェント、実行、コネクタを検索…",
     "persona": {
       "label": "ペルソナ",
+      "employee": "従業員",
       "consumer": "コンシューマー",
       "orgadmin": "組織管理者",
       "engineering": "エンジニアリング"
+    },
+    "consumerMarketplace": {
+      "title": "コンシューマーカタログ",
+      "emptyState": "コンシューマー向けアクセスで利用可能なエージェントカタログはまだありません。後でもう一度確認してください。"
     },
     "hero": {
       "badge": "PPL エレクトリック（公益事業）— 統合AIプラットフォーム",
@@ -1278,7 +1283,7 @@
       },
       "audience": {
         "internal": "内部",
-        "consumer": "コンシューマー"
+        "consumer": "従業員"
       },
       "severity": {
         "blocker": "ブロッカー",

@@ -152,9 +152,14 @@
     "searchPlaceholder": "Cerca agenti, esecuzioni e connettori…",
     "persona": {
       "label": "Persona",
+      "employee": "Dipendente",
       "consumer": "Consumatore",
       "orgadmin": "Admin org.",
       "engineering": "Ingegneria"
+    },
+    "consumerMarketplace": {
+      "title": "Catalogo consumatore",
+      "emptyState": "Nessun catalogo agenti e ancora disponibile per l'accesso consumer. Controlla di nuovo piu tardi."
     },
     "hero": {
       "badge": "Servizi pubblici di PPL Elettrica — Piattaforma IA unificata",
@@ -1278,7 +1283,7 @@
       },
       "audience": {
         "internal": "Interno",
-        "consumer": "Consumatore"
+        "consumer": "Dipendente"
       },
       "severity": {
         "blocker": "Bloccante",

@@ -152,9 +152,14 @@
     "searchPlaceholder": "ابحث عن الوكلاء والتشغيلات والموصلات…",
     "persona": {
       "label": "الشخصية",
+      "employee": "موظف",
       "consumer": "مستهلك",
       "orgadmin": "مسؤول المؤسسة",
       "engineering": "الهندسة"
+    },
+    "consumerMarketplace": {
+      "title": "كتالوج المستهلك",
+      "emptyState": "لا توجد كتالوجات وكلاء متاحة بعد لوصول المستهلك. يرجى التحقق مرة اخرى قريباً."
     },
     "hero": {
       "badge": "مرافق بي بي إل للكهرباء — منصة ذكاء اصطناعي موحدة",
@@ -1278,7 +1283,7 @@
       },
       "audience": {
         "internal": "داخلي",
-        "consumer": "مستهلك"
+        "consumer": "موظف"
       },
       "severity": {
         "blocker": "مُعيق",

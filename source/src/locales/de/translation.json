@@ -152,9 +152,14 @@
     "searchPlaceholder": "Agenten, Runs und Konnektoren suchen…",
     "persona": {
       "label": "Persona",
+      "employee": "Mitarbeiter",
       "consumer": "Verbraucher",
       "orgadmin": "Org-Admin",
       "engineering": "Engineering"
+    },
+    "consumerMarketplace": {
+      "title": "Verbraucherkatalog",
+      "emptyState": "Derzeit sind keine Agentenkataloge fuer den Verbraucherzugang verfuegbar. Bitte spaeter erneut pruefen."
     },
     "hero": {
       "badge": "PPL Elektrik Versorger — Einheitliche KI-Plattform",
@@ -1278,7 +1283,7 @@
       },
       "audience": {
         "internal": "Intern",
-        "consumer": "Verbraucher"
+        "consumer": "Mitarbeiter"
       },
       "severity": {
         "blocker": "Blocker",

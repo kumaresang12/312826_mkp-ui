@@ -152,9 +152,14 @@
     "searchPlaceholder": "Pesquisar agentes, execuções e conectores…",
     "persona": {
       "label": "Persona",
+      "employee": "Funcionario",
       "consumer": "Consumidor",
       "orgadmin": "Admin da organização",
       "engineering": "Engenharia"
+    },
+    "consumerMarketplace": {
+      "title": "Catalogo do consumidor",
+      "emptyState": "Ainda nao ha catalogos de agentes disponiveis para acesso do consumidor. Volte em breve."
     },
     "hero": {
       "badge": "Serviços públicos da PPL Elétrica — Plataforma de IA unificada",
@@ -1278,7 +1283,7 @@
       },
       "audience": {
         "internal": "Interno",
-        "consumer": "Consumidor"
+        "consumer": "Funcionario"
       },
       "severity": {
         "blocker": "Bloqueador",

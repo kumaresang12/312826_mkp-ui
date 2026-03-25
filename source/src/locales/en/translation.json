@@ -152,9 +152,14 @@
     "searchPlaceholder": "Search agents, runs, connectors...",
     "persona": {
       "label": "Persona",
+      "employee": "Employee",
       "consumer": "Consumer",
       "orgadmin": "Org Admin",
       "engineering": "Engineering"
+    },
+    "consumerMarketplace": {
+      "title": "Consumer Catalog",
+      "emptyState": "No agent catalogs available for consumer access yet. Check back soon."
     },
     "hero": {
       "badge": "Accenture — Unified AI Platform",
@@ -1286,7 +1291,7 @@
       },
       "audience": {
         "internal": "Internal",
-        "consumer": "Consumer"
+        "consumer": "Employee"
       },
       "severity": {
         "blocker": "Blocker",

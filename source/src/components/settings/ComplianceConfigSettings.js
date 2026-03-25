@@ -587,7 +587,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                                 variant="secondary"
                                 className="text-xs bg-amber-500/10 text-amber-700"
                               >
-                                {tr("settings.validationConfig.audience.consumer", { defaultValue: "Consumer" })}
+                                {tr("settings.validationConfig.audience.consumer", { defaultValue: "Employee" })}
                               </Badge>
                             )}
                           </div>

@@ -10,7 +10,6 @@ import {
   HardHat,
   LayoutDashboard,
   Moon,
-  Palette,
   Search,
   Shield,
   Sun,
@@ -45,7 +44,7 @@ const _motion = motion;
 
 /** @typedef {'marketplace'|'myagents'|'hub'|'tower'|'settings'|'register'|'review'} Tab */
 /** @typedef {{ category: (string|null), value: (string|null) }} ReInventedFilter */
-/** @typedef {'consumer'|'orgadmin'|'engineering'} Persona */
+/** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
 const tabs = [
   { id: "marketplace", label: "Agent & MCP Marketplace", icon: LayoutDashboard, description: "Browse and deploy AI agents" },
@@ -68,7 +67,7 @@ const languageOptions = [
 /**
  * @param {{ persona?: Persona }} [props]
  */
-export default function PPLReInvented({ persona = "consumer" } = {}) {
+export default function PPLReInvented({ persona = "employee" } = {}) {
   return (
     <PPLThemeProvider>
       <PPLReInventedInner persona={persona} />
@@ -76,13 +75,13 @@ export default function PPLReInvented({ persona = "consumer" } = {}) {
   );
 }
 
-function PPLReInventedInner({ persona = "consumer" } = {}) {
+function PPLReInventedInner({ persona = "employee" } = {}) {
   const location = useLocation();
   const navigate = useNavigate();
   const mainScrollRef = useRef(null);
   const dispatch = useDispatch();
   const { theme, setTheme } = usePPLTheme();
-  const light = theme === "light" || theme === "accenture";
+  const light = theme === "light";
   const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null });
   const [runningAgent, setRunningAgent] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
@@ -155,7 +154,6 @@ function PPLReInventedInner({ persona = "consumer" } = {}) {
   const isDetailsRoute = location.pathname.includes("/details/");
   const isSettingsRoute = location.pathname.includes("/settings");
   const showHero = !isSettingsRoute;
-  const showMainTabs = !isSettingsRoute;
 
   useEffect(() => {
     if (isDetailsRoute) {
@@ -229,14 +227,13 @@ function PPLReInventedInner({ persona = "consumer" } = {}) {
                       aria-label={tr("ppl.theme.label", { defaultValue: "Theme" })}
                       type="button"
                     >
-                      {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : theme === "accenture" ? <Palette className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
+                      {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-40">
                     {[
                       { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
                       { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
-                      { id: "accenture", label: tr("ppl.theme.accenture", { defaultValue: "Accenture" }), icon: Palette },
                     ].map((option) => (
                       <DropdownMenuItem
                         key={option.id}
@@ -258,7 +255,7 @@ function PPLReInventedInner({ persona = "consumer" } = {}) {
                       aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
                       type="button"
                     >
-                      <Globe className="h-[18px] w-[18px]" />
+                      <Globe className="h-4 w-4" />
                       <span className="text-sm font-semibold uppercase">{currentLanguageOption.shortLabel}</span>
                     </button>
                   </DropdownMenuTrigger>
@@ -296,9 +293,10 @@ function PPLReInventedInner({ persona = "consumer" } = {}) {
                     <DropdownMenuLabel className="text-xs">{tr("ppl.persona.label", { defaultValue: "Persona" })}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {([
-                      { id: "consumer", labelKey: "ppl.persona.consumer", defaultLabel: "Consumer", icon: Users, route: "/ppl-reinv" },
-                      { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
+                      { id: "consumer", labelKey: "ppl.persona.consumer", defaultLabel: "Consumer", icon: Globe, route: "/ppl-reinv-consumer" },
+                      { id: "employee", labelKey: "ppl.persona.employee", defaultLabel: "Employee", icon: Users, route: "/ppl-reinv" },
                       { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/ppl-reinv-engineering" },
+                      { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
                     ]).map(p => (
                       <DropdownMenuItem
                         key={p.id}
@@ -330,36 +328,8 @@ function PPLReInventedInner({ persona = "consumer" } = {}) {
                   {tr("ppl.hero.welcomeBackPrefix", { defaultValue: "Welcome back," })}{" "}
                   <span className={`bg-gradient-to-r ${a.gradient} bg-clip-text text-transparent`}>{firstName}.</span>
                 </motion.h1>
-                <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-                  className={`mt-2 text-base ${t.textSecondary}`}>
-                  {tr("ppl.hero.tagline", { defaultValue: "Marketplace · Integration Hub · Control Tower - all in one place" })}
-                </motion.p>
               </div>
             </section>
-          )}
-
-          {/* Tab Navigation */}
-          {showMainTabs && (
-            <div className="px-6 md:px-12 lg:px-16 pb-6">
-              <div className="max-w-[1440px] mx-auto">
-                <div className={`flex gap-2 p-1.5 rounded-2xl ${t.cardBg} border ${t.border} w-fit mx-auto`}>
-                  {tabs.map(tab => (
-                    <NavLink
-                      key={tab.id}
-                      to={tab.id}
-                      className={({ isActive }) => `flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                        (isActive || (isDetailsRoute && tab.id === "marketplace"))
-                          ? `${a.solidBg} text-white shadow-lg ${a.solidShadow}`
-                          : `${t.textSecondary} hover:opacity-80`
-                      }`}
-                    >
-                      <tab.icon className="h-4 w-4" />
-                      <span className="hidden sm:inline">{tr(`ppl.tabs.${tab.id}`, { defaultValue: tab.label })}</span>
-                    </NavLink>
-                  ))}
-                </div>
-              </div>
-            </div>
           )}
 
           {/* Tab Content */}

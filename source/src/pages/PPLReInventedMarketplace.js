@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import PPLAgentCard from "@/components/ppl/PPLAgentCard";
 import CatalogMCPPanel from "@/components/ppl/CatalogMCPPanel";
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { accPplActiveAgents, enrichAgent } from "@/data/accenturePplAgents";
 import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries";
@@ -14,13 +15,13 @@ import { useQuery } from "@apollo/client/react";
 import { setSelectedFavorite } from "../store/actions/common.action";
 import { handleAgentRunNavigation } from "@/helpers/agentEndpointUrl";
 
-/** @typedef {'consumer'|'orgadmin'|'engineering'} Persona */
+/** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
 
 export default function PPLReInventedMarketplace() {
-  const { t, filtered, setRunningAgent, light, filterLabel, onClearFilter, searchText, searchData, searchTriggered, SearcgAgentLoading, persona = "consumer" } = useOutletContext();
+  const { t, filtered, setRunningAgent, light, filterLabel, onClearFilter, searchText, searchData, searchTriggered, SearcgAgentLoading, persona = "employee" } = useOutletContext();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -57,7 +58,7 @@ export default function PPLReInventedMarketplace() {
  * @param {() => void} props.onClearFilter
  * @param {Persona} [props.persona]
  */
-function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, filterLabel, searchData, searchText, searchTriggered, SearcgAgentLoading, onClearFilter, persona = "consumer" }) {
+function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, filterLabel, searchData, searchText, searchTriggered, SearcgAgentLoading, onClearFilter, persona = "employee" }) {
   const isOrgAdmin = persona === "orgadmin";
   const [showMCPPanel, setShowMCPPanel] = useState(false);
   const [activeView, setActiveView] = useState("agents");
@@ -102,31 +103,38 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
   ];
   const isAgentView = activeView === "agents";
   const visibleCount = isAgentView ? agentsToShow.length : mcpItems.length;
+  const viewOptions = [
+    {
+      id: "agents",
+      label: tr("common.agents", { defaultValue: "Agents" }),
+      count: agentsToShow.length,
+    },
+    {
+      id: "mcps",
+      label: tr("common.mcps", { defaultValue: "MCP Servers" }),
+      count: mcpItems.length,
+    },
+  ];
 
   return (
-    <div className="space-y-8">
-      <div className={`inline-flex items-center gap-2 rounded-[22px] p-1.5 ${t.inputBg} border ${t.border}`}>
-        {[
-          { id: "agents", label: tr("common.agents", { defaultValue: "Agents" }), icon: Bot },
-          { id: "mcps", label: tr("common.mcps", { defaultValue: "MCPs" }), icon: Server },
-        ].map((viewOption) => {
-          const selected = activeView === viewOption.id;
-          return (
-            <button
-              key={viewOption.id}
-              type="button"
-              onClick={() => setActiveView(viewOption.id)}
-              className={`flex items-center gap-2 rounded-[18px] px-5 py-3 text-sm font-semibold transition-all ${selected ? `${a.solidBg} text-white ${a.solidShadow}` : `${t.textSecondary} hover:opacity-80`}`}
-            >
-              <viewOption.icon className="h-4 w-4" />
-              {viewOption.label}
-            </button>
-          );
-        })}
-      </div>
+    <div className="space-y-10 pt-4 md:space-y-12 md:pt-8">
+      <div className="space-y-8 md:space-y-10">
+        <div className="flex justify-end">
+          <Select value={activeView} onValueChange={setActiveView}>
+            <SelectTrigger className={`w-[252px] rounded-[22px] border-2 px-5 py-6 text-base font-medium ${t.cardBg} ${t.border} ${t.textPrimary}`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className={`${t.cardBg} ${t.border}`}>
+              {viewOptions.map((viewOption) => (
+                <SelectItem key={viewOption.id} value={viewOption.id} className="text-base">
+                  {viewOption.label} ({viewOption.count})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-      <div>
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="flex items-center gap-3">
              <div className="flex flex-col">
             <h2 className={`text-xl font-semibold ${t.textPrimary}`}>
@@ -152,7 +160,7 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
               </button>
             )}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3 md:ml-auto">
             <span className={`text-sm ${t.textMuted}`}>
               {visibleCount}{" "}
               {tr(visibleCount === 1 ? (isAgentView ? "common.agent" : "common.mcp") : (isAgentView ? "common.agents" : "common.mcps"), {

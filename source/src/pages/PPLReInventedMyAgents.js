@@ -124,7 +124,7 @@ export default function PPLReInventedMyAgents() {
             transition={{ delay: 0.1 + i * 0.05 }}
             className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}
           >
-            <s.icon className={`h-5 w-5 ${s.color} mb-2`} />
+            <s.icon className={`h-5 w-5 ${s.color} ${s.icon === Heart ? "fill-[hsl(0_72%_55%)]" : ""} mb-2`} />
             <p className={`text-2xl font-bold ${t.textPrimary}`}>{s.value}</p>
             <p className={`text-xs ${t.textMuted} mt-1`}>{s.label}</p>
           </motion.div>
@@ -134,7 +134,7 @@ export default function PPLReInventedMyAgents() {
       {/* Favorites */}
       <section>
         <div className="flex items-center gap-2 mb-5">
-          <Heart className="h-5 w-5 text-[hsl(0_72%_55%)]" />
+          <Heart className="h-5 w-5 fill-[hsl(0_72%_55%)] text-[hsl(0_72%_55%)]" />
           <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.favorites", { defaultValue: "Favorites" })}</h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">

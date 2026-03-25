@@ -302,7 +302,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                 </div>
                 <div className="mt-2 h-2 rounded-full bg-[hsl(200_15%_90%)] overflow-hidden">
                   <motion.div initial={{ width: 0 }} animate={{ width: "55%" }} transition={{ duration: 2, ease: "easeInOut" }}
-                    className={`h-full rounded-full bg-gradient-to-r ${theme === "accenture" ? "from-[hsl(276_100%_50%)] to-[hsl(264_80%_60%)]" : "from-[hsl(187_100%_27%)] to-[hsl(152_60%_45%)]"}`} />
+                    className="h-full rounded-full bg-gradient-to-r from-[hsl(187_100%_27%)] to-[hsl(152_60%_45%)]" />
                 </div>
               </div>
             </div>
