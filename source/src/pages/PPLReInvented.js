@@ -141,7 +141,17 @@ export default function PPLReInvented({ persona = "consumer" } = {}) {
 
 const handleLogOut =()=>{
     console.log("inside logout")
-    window.location.href = "https://login.microsoftonline.com/3946245e-d486-44ff-8819-16cf8d49689b/oauth2/v2.0/logout";
+    localStorage.clear();
+    sessionStorage.clear();
+    const azureLogoutUrl = "https://login.microsoftonline.com/3946245e-d486-44ff-8819-16cf8d49689b/oauth2/v2.0/logout";
+
+    const keycloakLogoutUrl =
+        "https://reinvention-marketplace.gvsmb.com/auth/realms/devopsplatform/protocol/openid-connect/logout"
+        + "?post_logout_redirect_uri=" + encodeURIComponent(azureLogoutUrl);
+
+    // 4. Redirect to Keycloak logout
+    window.location.href = keycloakLogoutUrl;
+    // window.location.href = "https://login.microsoftonline.com/3946245e-d486-44ff-8819-16cf8d49689b/oauth2/v2.0/logout";
 }
 
   const filterCategoryLabel =
