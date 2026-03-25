@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Eye,
   Layers,
@@ -26,6 +26,7 @@ import {
   Save,
   X,
 } from 'lucide-react';
+import { useMutation, useQuery } from '@apollo/client/react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,11 +42,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { DEFAULT_CATALOG_POLICY, POLICY_CATEGORIES } from '@/data/catalogPolicy';
-import { useMutation } from '@apollo/client/react';
+import { FETCH_DISPLAY_CARD_ITEMS } from '../../../helpers/GraphQL/Queries';
 import {
   ADD_CATALOG_DATA_MUTATION,
   ADD_CATALOG_MUTATION,
   SAVE_CATALOG_DATA_MUTATION,
+  UPDATE_DISPLAY_CARD_ITEMS_MUTATION,
 } from '../../../helpers/GraphQL/Mutations';
 
 const DISPLAY_CARD_FIELDS = [
@@ -83,6 +85,34 @@ const policyIconMap = {
   owner_contact: Users,
   support_channel: MessageSquare,
   related_assets: Bot,
+};
+
+const normalizeValue = (value = '') =>
+  String(value)
+    .trim()
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[^\w\s]/g, '')
+    .replace(/\s+/g, '_');
+
+const displayFieldLookup = DISPLAY_CARD_FIELDS.reduce((acc, field) => {
+  acc[field.key] = field;
+  acc[normalizeValue(field.key)] = field;
+  acc[normalizeValue(field.label)] = field;
+  return acc;
+}, {});
+
+const getDisplayFieldMeta = (cardName) => {
+  const normalized = normalizeValue(cardName);
+  return (
+    displayFieldLookup[cardName] ||
+    displayFieldLookup[normalized] || {
+      key: normalized || cardName,
+      label: cardName,
+      description: '',
+      icon: FileText,
+    }
+  );
 };
 
 const CatalogSection = ({
@@ -462,23 +492,76 @@ export function CatalogSettings({
   const [itemMessages, setItemMessages] = useState({});
   const [itemLoadingSection, setItemLoadingSection] = useState('');
   const [pendingRefresh, setPendingRefresh] = useState(false);
+  const [pendingDisplayCardRefresh, setPendingDisplayCardRefresh] = useState(false);
 
   const [addCatalogFunc, { loading: addCatalogLoading }] = useMutation(ADD_CATALOG_MUTATION);
   const [addCatalogData] = useMutation(ADD_CATALOG_DATA_MUTATION);
   const [saveCatalogData, { loading: saveCatalogDataLoading }] = useMutation(SAVE_CATALOG_DATA_MUTATION);
+  const [updateDisplayCardItems, { loading: updateDisplayCardLoading }] = useMutation(
+    UPDATE_DISPLAY_CARD_ITEMS_MUTATION
+  );
+
+  const {
+    data: displayCardData,
+    loading: fetchDisplayCardLoading,
+    error: fetchDisplayCardError,
+    refetch: refetchDisplayCardItems,
+  } = useQuery(FETCH_DISPLAY_CARD_ITEMS, {
+    fetchPolicy: 'network-only',
+  });
+
+  const fetchedDisplayCardFields = useMemo(() => {
+    const apiItems = displayCardData?.fetchDisplayCardItems?.data || [];
+
+    return apiItems.map((item) => {
+      const fieldMeta = getDisplayFieldMeta(item.cardName);
+
+      return {
+        ...fieldMeta,
+        key: fieldMeta.key,
+        label: fieldMeta.label,
+        description: item.description || fieldMeta.description || '',
+        icon: fieldMeta.icon || FileText,
+        cardItemsId: Number(item.cardItemsId),
+        cardName: item.cardName,
+        logo: item.logo,
+        isActive: !!item.isActive,
+      };
+    });
+  }, [displayCardData]);
+
+  useEffect(() => {
+    const apiItems = displayCardData?.fetchDisplayCardItems?.data || [];
+    if (!apiItems.length) return;
+
+    const mappedState = apiItems.reduce((acc, item) => {
+      const fieldMeta = getDisplayFieldMeta(item.cardName);
+      acc[fieldMeta.key] = !!item.isActive;
+      return acc;
+    }, {});
+
+    setDisplayCardFields(mappedState);
+  }, [displayCardData, setDisplayCardFields]);
 
   const clearMainMessage = () => {
     setApiMessage('');
     setApiMessageType('');
     setPendingRefresh(false);
+    setPendingDisplayCardRefresh(false);
   };
 
   const handleCloseSuccessMessage = async () => {
-    const shouldRefresh = pendingRefresh;
+    const shouldRefreshCatalog = pendingRefresh;
+    const shouldRefreshDisplayCards = pendingDisplayCardRefresh;
+
     clearMainMessage();
 
-    if (shouldRefresh && refreshCatalogData) {
+    if (shouldRefreshCatalog && refreshCatalogData) {
       await refreshCatalogData();
+    }
+
+    if (shouldRefreshDisplayCards) {
+      await refetchDisplayCardItems();
     }
   };
 
@@ -490,6 +573,7 @@ export function CatalogSettings({
     setApiMessage('');
     setApiMessageType('');
     setPendingRefresh(false);
+    setPendingDisplayCardRefresh(false);
 
     try {
       const { data } = await addCatalogFunc({
@@ -658,35 +742,70 @@ export function CatalogSettings({
     };
   };
 
+  const buildDisplayCardSavePayload = () => {
+    return {
+      cardItems: fetchedDisplayCardFields
+        .map((field) => ({
+          cardItemsId: Number(field.cardItemsId),
+          isActive: Boolean(displayCardFields[field.key]),
+        }))
+        .filter((item) => !Number.isNaN(item.cardItemsId)),
+    };
+  };
+
   const handleSaveCatalogSettings = async () => {
     setApiMessage('');
     setApiMessageType('');
     setPendingRefresh(false);
+    setPendingDisplayCardRefresh(false);
 
     try {
-      const payload = buildSavePayload();
+      const catalogPayload = buildSavePayload();
+      const displayCardPayload = buildDisplayCardSavePayload();
 
-      console.log('saveCatalogData payload:', payload);
+      const saveOperations = [
+        saveCatalogData({
+          variables: {
+            input: catalogPayload,
+          },
+        }),
+      ];
 
-      const { data } = await saveCatalogData({
-        variables: {
-          input: payload,
-        },
-      });
+      if (displayCardPayload.cardItems.length > 0) {
+        saveOperations.push(
+          updateDisplayCardItems({
+            variables: {
+              input: displayCardPayload,
+            },
+          })
+        );
+      }
 
-      const result = data?.saveCatalogData;
+      const results = await Promise.all(saveOperations);
 
-      if (!result) {
+      const saveCatalogResult = results?.[0]?.data?.saveCatalogData;
+      const updateDisplayCardResult = results?.[1]?.data?.updateDisplayCardItems || null;
+
+      if (!saveCatalogResult) {
         throw new Error('No response received from save catalog data API');
       }
 
-      if (Number(result.statusCode) !== 200) {
-        throw new Error(result.statusMessage || 'Failed to save catalog settings');
+      if (Number(saveCatalogResult.statusCode) !== 200) {
+        throw new Error(saveCatalogResult.statusMessage || 'Failed to save catalog settings');
       }
 
-      setApiMessage(result.statusMessage || 'Catalog data saved successfully');
+      if (updateDisplayCardResult && Number(updateDisplayCardResult.statusCode) !== 200) {
+        throw new Error(updateDisplayCardResult.statusMessage || 'Failed to save display card settings');
+      }
+
+      setApiMessage(
+        updateDisplayCardResult?.statusMessage ||
+          saveCatalogResult.statusMessage ||
+          'Catalog and display card settings saved successfully'
+      );
       setApiMessageType('success');
       setPendingRefresh(true);
+      setPendingDisplayCardRefresh(true);
     } catch (error) {
       let errorMessage = 'Something went wrong while saving catalog settings';
 
@@ -701,6 +820,7 @@ export function CatalogSettings({
       setApiMessage(errorMessage);
       setApiMessageType('error');
       setPendingRefresh(false);
+      setPendingDisplayCardRefresh(false);
     }
   };
 
@@ -834,6 +954,8 @@ export function CatalogSettings({
     setDisplayCardFields((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const isSaving = saveCatalogDataLoading || updateDisplayCardLoading;
+
   return (
     <div className="space-y-6">
       <Card>
@@ -938,6 +1060,7 @@ export function CatalogSettings({
                     setApiMessage('');
                     setApiMessageType('');
                     setPendingRefresh(false);
+                    setPendingDisplayCardRefresh(false);
                   }}
                 >
                   Cancel
@@ -951,6 +1074,7 @@ export function CatalogSettings({
                 setApiMessage('');
                 setApiMessageType('');
                 setPendingRefresh(false);
+                setPendingDisplayCardRefresh(false);
               }}
               className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/40 p-4 text-sm text-muted-foreground hover:text-primary transition-colors"
               type="button"
@@ -974,9 +1098,22 @@ export function CatalogSettings({
         </CardHeader>
 
         <CardContent className="space-y-3">
+          {fetchDisplayCardLoading && (
+            <div className="rounded-lg border px-3 py-2 text-xs text-muted-foreground">
+              Loading display card items...
+            </div>
+          )}
+
+          {fetchDisplayCardError && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              Failed to load display card items
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
-            {DISPLAY_CARD_FIELDS.map((field) => {
-              const FieldIcon = field.icon;
+            {(fetchedDisplayCardFields.length > 0 ? fetchedDisplayCardFields : DISPLAY_CARD_FIELDS).map((field) => {
+              const FieldIcon = field.icon || FileText;
+
               return (
                 <div
                   key={field.key}
@@ -994,7 +1131,7 @@ export function CatalogSettings({
                     </div>
                   </div>
                   <Switch
-                    checked={displayCardFields[field.key]}
+                    checked={!!displayCardFields[field.key]}
                     onCheckedChange={() => toggleDisplayField(field.key)}
                     className="scale-75"
                   />
@@ -1023,7 +1160,7 @@ export function CatalogSettings({
           <div className="flex items-start justify-between gap-3">
             <div className="pr-2">
               <p>{apiMessage}</p>
-              {apiMessageType === 'success' && pendingRefresh && (
+              {apiMessageType === 'success' && (pendingRefresh || pendingDisplayCardRefresh) && (
                 <p className="mt-1 text-xs opacity-80">
                   Click close to refresh and load the updated data.
                 </p>
@@ -1047,10 +1184,10 @@ export function CatalogSettings({
           <Button
             className="gap-2"
             onClick={handleSaveCatalogSettings}
-            disabled={saveCatalogDataLoading}
+            disabled={isSaving}
           >
             <Save className="h-4 w-4" />
-            {saveCatalogDataLoading ? 'Saving...' : 'Save Catalog Settings'}
+            {isSaving ? 'Saving...' : 'Save Catalog Settings'}
           </Button>
         </div>
       </div>

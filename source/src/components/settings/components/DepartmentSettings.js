@@ -84,16 +84,18 @@ export function DepartmentSettings({
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="defaultDept">{tr("settings.departments.defaultDept", { defaultValue: "Default Department" })}</Label>
-            <Select>
-              <SelectTrigger className="bg-background">
-                <SelectValue placeholder={tr("settings.departments.selectDept", { defaultValue: "Select department" })} />
-              </SelectTrigger>
-              <SelectContent className="bg-card">
-                {(catalogConfig.find(s => s.key === 'functions')?.items || []).map(dept => (
-                  <SelectItem key={dept.key} value={dept.key.toLowerCase()}>{dept.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+              <Select disabled>
+                <SelectTrigger className="bg-background">
+                  <SelectValue placeholder={tr("settings.departments.selectDept", { defaultValue: "Select department" })} />
+                </SelectTrigger>
+                <SelectContent className="bg-card">
+                  {(catalogConfig.find(s => s.key === 'functions')?.items || []).map(dept => (
+                    <SelectItem key={dept.key} value={dept.key.toLowerCase()}>{dept.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <Separator />
@@ -112,6 +114,8 @@ export function DepartmentSettings({
                     onClick={() => deleteDepartment(dept.key)}
                     className="opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive/80 transition-opacity p-0.5"
                     title={tr("settings.departments.deleteDept", { defaultValue: "Delete department" })}
+                    disabled
+                    style={{ cursor: "not-allowed" }}
                   >
                     <Plus className="h-3 w-3 rotate-45" />
                   </button>
@@ -130,14 +134,19 @@ export function DepartmentSettings({
                 onKeyDown={(e) => e.key === 'Enter' && addDepartment()}
                 autoFocus
                 maxLength={40}
+                disabled
+                style={{ opacity: 0.5, cursor: "not-allowed" }}
               />
-              <Button size="sm" variant="default" className="h-8 text-xs px-3" onClick={addDepartment} disabled={!newDeptName.trim()}>{tr("common.add", { defaultValue: "Add" })}</Button>
-              <Button size="sm" variant="ghost" className="h-8 text-xs px-2" onClick={() => { setAddingDept(false); setNewDeptName(''); }}>{tr("common.cancel", { defaultValue: "Cancel" })}</Button>
+              <Button size="sm" variant="default" className="h-8 text-xs px-3" onClick={addDepartment} disabled={!newDeptName.trim()} disabled style={{ opacity: 0.5, cursor: "not-allowed" }} title="Coming soon">{tr("common.add", { defaultValue: "Add" })}</Button>
+              <Button size="sm" variant="ghost" className="h-8 text-xs px-2" onClick={() => { setAddingDept(false); setNewDeptName(''); }} disabled style={{ opacity: 0.5, cursor: "not-allowed" }} title="Coming soon">{tr("common.cancel", { defaultValue: "Cancel" })}</Button>
             </div>
           ) : (
             <button
               onClick={() => setAddingDept(true)}
               className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors"
+              disabled
+              style={{ opacity: 0.5, cursor: "not-allowed" }}
+              title="Coming soon"
             >
               <Plus className="h-3.5 w-3.5" />
               {tr("settings.departments.addDept", { defaultValue: "Add Department" })}
@@ -168,6 +177,9 @@ export function DepartmentSettings({
                 <button
                   onClick={() => setExpandedDept(expandedDept === dept.key ? null : dept.key)}
                   className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors"
+                  disabled
+                  style={{ opacity: 0.5, cursor: "not-allowed" }}
+                  title="Coming soon"
                 >
                   <div className="flex items-center gap-3">
                     <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -211,6 +223,9 @@ export function DepartmentSettings({
                               checked={isEnabled}
                               onCheckedChange={() => toggleDeptCatalogAccess(dept.key, section.key)}
                               className="scale-75"
+                              disabled
+                              style={{ opacity: 0.5, cursor: "not-allowed" }}
+                              title="Coming soon"
                             />
                           </div>
                         );
@@ -242,21 +257,27 @@ export function DepartmentSettings({
               <Label>{tr("settings.departments.requireApproval.label", { defaultValue: "Require Approval for New Assets" })}</Label>
               <p className="text-sm text-muted-foreground">{tr("settings.departments.requireApproval.help", { defaultValue: "All new submissions require manual approval" })}</p>
             </div>
-            <Switch checked={settings.requireApproval} onCheckedChange={(checked) => setSettings({ ...settings, requireApproval: checked })} />
+            <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+              <Switch checked={settings.requireApproval} onCheckedChange={(checked) => setSettings({ ...settings, requireApproval: checked })} disabled />
+            </div>
           </div>
           <div className="flex items-center justify-between">
             <div>
               <Label>{tr("settings.departments.autoValidation.label", { defaultValue: "Automatic Validation" })}</Label>
               <p className="text-sm text-muted-foreground">{tr("settings.departments.autoValidation.help", { defaultValue: "Run automated validation on submission" })}</p>
             </div>
-            <Switch checked={settings.autoValidation} onCheckedChange={(checked) => setSettings({ ...settings, autoValidation: checked })} />
+            <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+              <Switch checked={settings.autoValidation} onCheckedChange={(checked) => setSettings({ ...settings, autoValidation: checked })} disabled />
+            </div>
           </div>
           <div className="flex items-center justify-between">
             <div>
               <Label>{tr("settings.departments.enforceCompliance.label", { defaultValue: "Enforce Compliance" })}</Label>
               <p className="text-sm text-muted-foreground">{tr("settings.departments.enforceCompliance.help", { defaultValue: "Block assets that fail compliance checks" })}</p>
             </div>
-            <Switch checked={settings.enforceCompliance} onCheckedChange={(checked) => setSettings({ ...settings, enforceCompliance: checked })} />
+            <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+              <Switch checked={settings.enforceCompliance} onCheckedChange={(checked) => setSettings({ ...settings, enforceCompliance: checked })} disabled />
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -264,6 +285,8 @@ export function DepartmentSettings({
         <Button
           className="gap-2"
           style={{ opacity: 0.5, cursor: "not-allowed" }}
+          disabled
+          title="Coming soon"
         >
           <Save className="h-4 w-4" />
           Save Department Settings
