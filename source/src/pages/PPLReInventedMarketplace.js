@@ -11,6 +11,7 @@ import { accPplActiveAgents, enrichAgent } from "@/data/accenturePplAgents";
 import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries";
 import { useQuery } from "@apollo/client/react";
 import { setSelectedFavorite } from "../store/actions/common.action";
+import { handleAgentRunNavigation } from "@/helpers/agentEndpointUrl";
 
 /** @typedef {'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -208,7 +209,7 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
                   key={agent.asset_id}
                   agent={agent}
                   index={i}
-                  onRun={() => setRunningAgent(agent)}
+                  onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)}
                   onDetails={() => onOpenDetails(agent)}
                   hideRun={agent.category === "skill"}
                   fetchFavorite={() => refetchFavoriteAgents()}

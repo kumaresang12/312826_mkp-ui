@@ -193,6 +193,7 @@ query FetchContributions(
             contributionId
             contributionStatus
             mergeRef
+            branch
             duration
             createdBy
             departmentName
@@ -522,3 +523,53 @@ export const ListLLMConfigurations = gql`
   }
 `;
 
+export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
+  query validateAgent($input: ValidateAgentInput!) {
+    validateAgent(input: $input) {
+      statusCode
+      statusMessage
+      data {
+        validManifest
+        errors
+        warnings
+        agentName
+        agentMode
+        healthStatus
+        chatStatus
+        chatResponse
+      }
+    }
+  }
+`;
+
+export const FetchChatHistory = gql`
+query fetchChatHistory($sessionId: String!,  $assetId: String!, $username: String!) {
+    fetchChatHistory(sessionId: $sessionId,  assetId: $assetId, username: $username) {
+        statusCode
+        statusMessage
+        data {
+            sessionId
+            userName
+            assetId
+            updatedAt
+            conversation {
+                role
+                content
+            }
+            nextPrompt
+        }
+    }
+}`;
+
+export const InvokeAgentRuntime = gql`
+  query invokeAgentRuntime($assetId: String!, $agentRuntimeType: String!, $username: String!, $userPrompt: String!, $sessionId: String!) {
+    invokeAgentRuntime(assetId: $assetId, agentRuntimeType: $agentRuntimeType, username: $username, userPrompt: $userPrompt, sessionId: $sessionId) {
+      statusCode
+      statusMessage
+      data {
+        agentResponse
+        nextPrompt
+      }
+    }
+  }
+`;
