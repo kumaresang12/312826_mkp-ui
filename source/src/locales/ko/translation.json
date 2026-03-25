@@ -73,6 +73,7 @@
     "failedAt": "실패 시각",
     "trace": "추적",
     "calls": "호출",
+    "perMonth": "월당",
     "fail": "실패",
     "rule": "규칙",
     "detected": "감지됨",
@@ -696,6 +697,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "날씨 API",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {

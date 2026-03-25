@@ -105,9 +105,9 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
           <span className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold tracking-wide uppercase ${deptColor}`}>
             {agent?.catalog_data_name}
           </span>
-          <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider ${stColor}`}>
+          {/* <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider ${stColor}`}>
             {enriched.status}
-          </span>
+          </span> */}
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
@@ -141,7 +141,10 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
       <div className={`relative flex items-center gap-3 text-[11px] ${tk.textMuted} mb-3`}>
         <span className="flex items-center gap-1"><Cpu className="h-3 w-3" />{enriched.provider} · {enriched.model}</span>
         <span className={light ? "text-[hsl(200_15%_85%)]" : "text-[hsl(200_25%_20%)]"}>|</span>
-        <span className="flex items-center gap-1"><DollarSign className="h-3 w-3" />{enriched.cost}</span>
+        <span className="flex items-center gap-1">
+          <DollarSign className="h-3 w-3" />
+          {`${agent.est_net_val_per_month || 0} ${tr("common.perMonth", { defaultValue: "per month" })}`}
+        </span>
       </div>
 
       {/* Performance Stats */}
@@ -159,12 +162,18 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
         <Users className="h-3.5 w-3.5" />
         <span className="font-medium">28400</span>
         <span className={light ? "text-[hsl(200_15%_85%)]" : "text-[hsl(200_25%_20%)]"}>•</span>
-        <span className="truncate">{["SCADA", "OMS", "Weather API"].join(" · ")}</span>
+        <span className="truncate">
+          {[
+            tr("ppl.legacySidebar.systems.scada", { defaultValue: "SCADA" }),
+            tr("ppl.legacySidebar.systems.oms", { defaultValue: "OMS" }),
+            tr("ppl.legacySidebar.systems.weatherApi", { defaultValue: "Weather API" }),
+          ].join(" · ")}
+        </span>
       </div>
 
       {/* Badges */}
       <div className="relative flex flex-wrap gap-1.5 mb-4">
-        {["NERC Compliant", "IT Verified", "Audit Enabled"].map(badge => {    // agent.badges : ["NERC Compliant", "IT Verified", "Audit Enabled"]
+        {agent?.capabilities?.map(badge => {    // agent.badges : ["NERC Compliant", "IT Verified", "Audit Enabled"]
           const Icon = badgeIcons[badge] || ShieldCheck;
           return (
             <span key={badge} className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium ${light ? "bg-[hsl(152_50%_40%/0.06)] text-[hsl(152_60%_30%)]" : "bg-[hsl(152_50%_40%/0.1)] text-[hsl(152_60%_55%)]"}`}>

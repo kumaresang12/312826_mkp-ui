@@ -10,8 +10,8 @@ query FetchAgents($lang: String) {
 }`;
 
 export const recommendAgentsQuery = gql`
-query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int]) {
-    recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds) {
+query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lang: String) {
+    recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
         statusCode
         statusMessage
         data {

@@ -35,6 +35,7 @@ export default function PPLReInventedMyAgents() {
   const { t, setRunningAgent } = useOutletContext();
   const { t: tr } = useTranslation();
   const { enterpriseId } = useSelector((state) => state?.UserReducer);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const { data: FetchAgentData, loading: FetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery);
   const { data: fetchFavoriteAgentsData, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId }, skip: !enterpriseId });
@@ -42,7 +43,8 @@ export default function PPLReInventedMyAgents() {
     variables: {
       name: enterpriseId,
       departmentId: 1,
-      domainIds: [1]
+      domainIds: [1],
+      lang: selectedLanguage
     },
     skip: !enterpriseId,
   });

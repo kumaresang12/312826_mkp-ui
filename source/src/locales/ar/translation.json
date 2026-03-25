@@ -73,6 +73,7 @@
     "failedAt": "فشل في",
     "trace": "تتبع",
     "calls": "استدعاءات",
+    "perMonth": "شهريًا",
     "fail": "فشل",
     "rule": "قاعدة",
     "detected": "تم الاكتشاف",
@@ -696,6 +697,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "واجهة برمجة تطبيقات الطقس",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {

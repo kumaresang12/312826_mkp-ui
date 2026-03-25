@@ -73,6 +73,7 @@
     "failedAt": "Échec à",
     "trace": "Trace",
     "calls": "appels",
+    "perMonth": "par mois",
     "fail": "échec",
     "rule": "Règle",
     "detected": "Détecté",
@@ -696,6 +697,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "API météo",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {

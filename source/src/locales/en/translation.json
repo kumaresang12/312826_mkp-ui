@@ -73,6 +73,7 @@
     "failedAt": "Failed At",
     "trace": "Trace",
     "calls": "calls",
+    "perMonth": "per month",
     "fail": "fail",
     "rule": "Rule",
     "detected": "Detected",
@@ -697,6 +698,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "Weather API",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {
