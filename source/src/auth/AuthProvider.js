@@ -23,7 +23,7 @@ const AuthProvider = ({ children }) => {
 
     if (isAuthenticated === false && !redirectRef.current) {
         redirectRef.current = true;
-        window.location.href = `${apiUrl}/keycloak/login`;
+        window.location.href = `${apiUrl}/auth/login`;
     }
   }, [userLoaded, isAuthenticated, apiUrl]);
 

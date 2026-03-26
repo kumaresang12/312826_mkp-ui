@@ -10,7 +10,7 @@ export const fetchUserData = () => {
     }
 
     try {
-      const response = await axios.get(`${baseUrl}/keycloak/logindetails`,
+      const response = await axios.get(`${baseUrl}/auth/logindetails`,
         { withCredentials: true }
       );
 
