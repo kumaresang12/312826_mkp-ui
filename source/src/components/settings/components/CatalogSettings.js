@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 import {
   Eye,
   Layers,
@@ -27,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { useMutation, useQuery } from '@apollo/client/react';
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -137,6 +139,7 @@ const CatalogSection = ({
   itemApiMessageType,
   itemApiLoading,
 }) => {
+  const { t: tr } = useTranslation();
   const [open, setOpen] = useState(true);
   const [adding, setAdding] = useState(false);
   const [newItemName, setNewItemName] = useState('');
@@ -344,11 +347,19 @@ const CatalogSection = ({
                   <div key={cat.key} className="space-y-1.5">
                     <div className="flex items-center gap-1.5">
                       <CatIcon className="h-3 w-3 text-muted-foreground" />
-                      <span className="text-[11px] font-medium text-muted-foreground">{cat.label}</span>
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        {tr(cat.labelKey || `ppl.registerActivate.catalogPolicy.categories.${cat.key}.label`, {
+                          defaultValue: cat.label,
+                        })}
+                      </span>
                     </div>
 
                     {catItems.map((item) => {
                       const ItemIcon = policyIconMap[item.key] || FileText;
+                      const itemLabel = tr(
+                        item.labelKey || `ppl.registerActivate.catalogPolicy.items.${item.key}.label`,
+                        { defaultValue: item.label }
+                      );
 
                       return (
                         <div
@@ -359,7 +370,7 @@ const CatalogSection = ({
                         >
                           <div className="flex items-center gap-2">
                             <ItemIcon className="h-3 w-3 text-muted-foreground" />
-                            <span className="text-[11px] font-medium text-foreground">{item.label}</span>
+                            <span className="text-[11px] font-medium text-foreground">{itemLabel}</span>
                             {item.mandatory && item.enabled && (
                               <Badge variant="destructive" className="text-[9px] px-1 py-0 h-4">
                                 Required
@@ -426,7 +437,9 @@ const CatalogSection = ({
                       <SelectContent className="bg-card">
                         {POLICY_CATEGORIES.map((c) => (
                           <SelectItem key={c.key} value={c.key}>
-                            {c.label}
+                            {tr(c.labelKey || `ppl.registerActivate.catalogPolicy.categories.${c.key}.label`, {
+                              defaultValue: c.label,
+                            })}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -493,6 +506,7 @@ export function CatalogSettings({
   const [itemLoadingSection, setItemLoadingSection] = useState('');
   const [pendingRefresh, setPendingRefresh] = useState(false);
   const [pendingDisplayCardRefresh, setPendingDisplayCardRefresh] = useState(false);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const [addCatalogFunc, { loading: addCatalogLoading }] = useMutation(ADD_CATALOG_MUTATION);
   const [addCatalogData] = useMutation(ADD_CATALOG_DATA_MUTATION);
@@ -507,6 +521,7 @@ export function CatalogSettings({
     error: fetchDisplayCardError,
     refetch: refetchDisplayCardItems,
   } = useQuery(FETCH_DISPLAY_CARD_ITEMS, {
+    variables: {lang: selectedLanguage},
     fetchPolicy: 'network-only',
   });
 

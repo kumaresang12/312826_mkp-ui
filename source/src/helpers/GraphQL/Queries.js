@@ -123,8 +123,8 @@ query FetchCatalogData {
 `;
 
 export const fetchDepartmentsQuery = gql`
-query FetchDepartments {
-    fetchDepartments {
+query FetchDepartments($lang: String) {
+    fetchDepartments(lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -327,8 +327,8 @@ export const FETCH_ACTIVE_VALIDATIONS = gql`
 `;
 
 export const FETCH_VALIDATIONS_BY_DEPARTMENT = gql`
-  query FetchValidationsByDepartment($departmentId: Int!) {
-    fetchValidationsByDepartment(departmentId: $departmentId) {
+  query FetchValidationsByDepartment($departmentId: Int!, $lang: String) {
+    fetchValidationsByDepartment(departmentId: $departmentId, lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -392,8 +392,8 @@ export const FETCH_OBJECT_STORE_CONFIGS = gql`
     }
 }`;
 export const FETCH_NAVIGATION_PANE = gql`
-  query FetchNavigationPane {
-    fetchNavigationPane {
+  query FetchNavigationPane($lang: String) {
+    fetchNavigationPane(lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -439,8 +439,8 @@ export const ValidateSCMConf = gql`
 `;
 
 export const FETCH_CATALOG_DATA_QUERY = gql`
-  query FetchCatalogData {
-    fetchCatalogData {
+  query FetchCatalogData($lang: String) {
+    fetchCatalogData(lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -488,8 +488,8 @@ query FetchSCMConfig {
 }
 `;
 export const ListVectorConfigurations = gql`
-  query ListVectorConfig {
-    listVectorConfig {
+  query ListVectorConfig($lang: String) {
+    listVectorConfig(lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -504,8 +504,8 @@ export const ListVectorConfigurations = gql`
 `;
 
 export const ListLLMConfigurations = gql`
-  query LlmConfigs {
-    llmConfigs {
+  query LlmConfigs($lang: String) {
+    llmConfigs(lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -573,8 +573,8 @@ export const InvokeAgentRuntime = gql`
 `;
 
 export const FETCH_DISPLAY_CARD_ITEMS = gql`
-  query FetchDisplayCardItems {
-    fetchDisplayCardItems {
+  query FetchDisplayCardItems($lang: String) {
+    fetchDisplayCardItems(lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -584,17 +584,6 @@ export const FETCH_DISPLAY_CARD_ITEMS = gql`
         logo
         isActive
       }
-    }
-  }
-`;
-
-
-export const FETCH_AGENTS = gql`
-  query FetchAgents {
-    fetchAgents {
-      statusCode
-      statusMessage
-      data
     }
   }
 `;
@@ -619,8 +608,8 @@ export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
 
 
 export const FETCH_RUNTIMES = gql`
-  query FetchRuntimes {
-    fetchRuntimes {
+  query FetchRuntimes($lang: String) {
+    fetchRuntimes(lang: $lang) {
       statusCode
       statusMessage
       data {
