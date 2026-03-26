@@ -163,7 +163,7 @@
       "emptyState": "No agent catalogs available for consumer access yet. Check back soon."
     },
     "hero": {
-      "badge": "Accenture — Unified AI Platform",
+      "badge": "Accenture - Unified AI Platform",
       "welcomeBackPrefix": "Welcome back,",
       "welcomeBack": "Welcome back, {{name}}",
       "tagline": "Marketplace · Integration Hub · Control Tower — all in one place"
