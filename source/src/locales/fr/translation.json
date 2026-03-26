@@ -152,14 +152,68 @@
     "searchPlaceholder": "Rechercher des agents, des exécutions et des connecteurs…",
     "persona": {
       "label": "Persona",
+      "employee": "Employe",
       "consumer": "Consommateur",
       "orgadmin": "Admin org.",
       "engineering": "Ingénierie"
+    },
+    "consumerMarketplace": {
+      "title": "Catalogue consommateur",
+      "emptyState": "Aucun catalogue d'agents n'est encore disponible pour l'acces consommateur. Revenez bientot."
     },
     "hero": {
       "badge": "Services publics de PPL Électrique — Plateforme IA unifiée",
       "welcomeBackPrefix": "Bon retour,",
       "tagline": "Marketplace · Hub d’intégration · Tour de contrôle — tout au même endroit"
+    },
+    "landing": {
+      "header": {
+        "title": "Reinvention",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "Découvrez, comparez et lancez des agents IA d’entreprise depuis un marketplace sélectionné.",
+        "subtitle": "Accédez au catalogue Reinvention avec des points d’entrée par persona, des agents validés et un chemin plus clair vers l’expérience complète du marketplace.",
+        "primaryCta": "Explorer tout le catalogue",
+        "secondaryCta": "Voir l’aperçu"
+      },
+      "stats": {
+        "departments": "Départements",
+        "personas": "Personas",
+        "governance": "Gouvernance"
+      },
+      "overview": {
+        "title": "Pourquoi commencer depuis la page d’accueil",
+        "subtitle": "Cette page est l’entrée guidée vers la même expérience Reinvention. Elle donne aux équipes une vue rapide de ce qui est disponible, de la persona à choisir et de la prochaine étape avant d’entrer dans l’espace principal."
+      },
+      "features": {
+        "catalog": {
+          "title": "Marketplace IA sélectionné",
+          "description": "Parcourez des agents d’entreprise prêts à l’emploi avec une propriété, des métadonnées et un contexte de déploiement clairement définis."
+        },
+        "governance": {
+          "title": "Gouvernance intégrée",
+          "description": "La conformité, la validation et l’accès selon la persona font partie par défaut de l’expérience du catalogue."
+        },
+        "visibility": {
+          "title": "Visibilité opérationnelle",
+          "description": "Consultez l’usage, les notes, les intégrations et les signaux de valeur avant qu’une équipe adopte un agent."
+        }
+      },
+      "preview": {
+        "title": "Aperçu du marketplace",
+        "subtitle": "Consultez un aperçu compact des départements et des agents d’exemple, puis passez au catalogue complet sur `/ppl-reinv`.",
+        "open": "Ouvrir"
+      },
+      "routes": {
+        "title": "Choisissez où aller ensuite",
+        "subtitle": "Chaque point d’entrée ci-dessous redirige vers l’espace de travail Reinvention correspondant. La vue Employé ouvre directement `/ppl-reinv`, et les autres personas arrivent sur leurs routes dédiées."
+      },
+      "finalCta": {
+        "title": "Prêt à entrer dans le marketplace ?",
+        "subtitle": "Commencez depuis la page d’accueil puis poursuivez vers l’expérience complète du marketplace employé.",
+        "button": "Ouvrir le marketplace"
+      }
     },
     "tabs": {
       "marketplace": "Marketplace des agents",
@@ -1278,7 +1332,7 @@
       },
       "audience": {
         "internal": "Interne",
-        "consumer": "Consommateur"
+        "consumer": "Employe"
       },
       "severity": {
         "blocker": "Bloquant",

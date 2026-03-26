@@ -1,7 +1,7 @@
-  import React, { useEffect, useMemo, useRef, useState } from 'react';
+  import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
   import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
   import ReactMarkdown from "react-markdown";
-  import { Upload, FileJson, Server, Code, ChevronRight, CheckCircle2, XCircle, AlertCircle, Circle, Loader2, FileUp, Plus, Trash2, Target, Clock, DollarSign, Lightbulb, TrendingUp, LayoutDashboard, Lock, Bot, Sparkles, Image, Video, BookOpen, BarChart3, Tag, FileText, MessageSquare, Shield, Download, ExternalLink } from 'lucide-react';
+  import { Upload, ChevronRight, CheckCircle2, XCircle, AlertCircle, Circle, Loader2, FileUp, Plus, Trash2, Target, Clock, DollarSign, Lightbulb, TrendingUp, LayoutDashboard, Lock, Bot, Sparkles, Image, Video, BookOpen, BarChart3, Tag, FileText, MessageSquare, Shield, Download, ExternalLink, FileJson, Server, Code } from 'lucide-react';
   import { useTranslation } from "react-i18next";
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
   import { Button } from '@/components/ui/button';
@@ -19,11 +19,34 @@
   import { DEFAULT_CATALOG_POLICY, POLICY_CATEGORIES } from '@/data/catalogPolicy';
   import { cn } from '@/lib/utils';
   import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+  import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
   import { AssetTypeSelector } from './AssetTypeSelector';
   import { AudienceSelector } from './AudienceSelector';
   import { ComplianceCheckList } from './ComplianceCheckList';
   import { ContributionDashboard } from './ContributionDashboard';
   import { CatalogDestinationSelector } from './CatalogDestinationSelector';
+  import {
+    RegisterActivateDeployedAgentFields,
+    RegisterActivateDeployedAgentValidationSummary,
+  } from "./DeployedAgent/RegisterActivateDeployedAgentFields";
+  import { deployedMoneyToNumber, roundToOneDecimal } from "./DeployedAgent/deployedAgentRegistrationUtils";
+  import {
+    DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS,
+    DEPLOYED_AGENT_FORM_TAB_ORDER,
+    applyDeployedAgentBasicTabValidation,
+    applyDeployedAgentSaveManifestPatch,
+    getDeployedAgentEndpointFieldForManifestForm,
+    getDeployedAgentRoiFieldErrors,
+    isDeployedAgentInvalidNoUiNoMcp,
+    isDeployedAgentMode,
+    parseManifestJsonForAgentMode,
+    runDeployedAgentSaveSuccessHandlers,
+  } from "./DeployedAgent/registerActivateDeployedAgentHelpers";
+  import {
+    RegisterActivateDeployedAgentProvider,
+    RegisterActivateDeployedAgentValidationFooterButton,
+  } from "./DeployedAgent/RegisterActivateDeployedAgentIntegration";
+  import { useRegisterActivateRoiEstimates } from "./DeployedAgent/useRegisterActivateRoiEstimates";
   import manifestTemplate from "@/helpers/asset/files/manifest-template.json";
   import hostedAgentManifestTemplate from "@/helpers/asset/files/hostedagentmanifesttemplate.json";
   import {
@@ -33,48 +56,41 @@
     fetchDepartmentsQuery,
     fetchDomainsQuery,
     fetchValidatorStatusQuery,
-    VALIDATE_DEPLOYED_AGENT_QUERY,
   } from "@/helpers/GraphQL/Queries";
-  import { reviewContribution, saveContribution, validateContribution, ADD_AGENT_MUTATION } from "@/helpers/GraphQL/Mutations";
+  import { reviewContribution, saveContribution, validateContribution } from "@/helpers/GraphQL/Mutations";
   import { decryptWithKeyIvAES, encryptWithKeyIvAES } from "@/helpers/util-common";
-  import {
-    getDeployedManifestEndpoints,
-    getDeployedHealthReadinessPath,
-    isPlaceholderManifestPath,
-  } from '../../helpers/deployedManifestMap';
 
   const agentContributionModeMeta = [
-    {
-      id: 'packagedagent',
-      titleKey: 'ppl.registerActivate.modes.packagedagent.title',
-      defaultTitle: 'Packaged Agent',
-      descKey: 'ppl.registerActivate.modes.packagedagent.description',
-      defaultDesc: 'Upload packaged agent artifact for registration',
-      icon: FileJson,
-      enabled: false,
-    },
-    {
-      id: 'deployed',
-      titleKey: 'ppl.registerActivate.modes.deployed.title',
-      defaultTitle: 'Deployed Agent',
-      descKey: 'ppl.registerActivate.modes.deployed.description',
-      defaultDesc: 'Register an existing deployed agent with endpoint validation',
-      icon: Server,
-      enabled: true,
-    },
-    {
-      id: 'sourcecode',
-      titleKey: 'ppl.registerActivate.modes.sourcecode.title',
-      defaultTitle: 'Source Code',
-      descKey: 'ppl.registerActivate.modes.sourcecode.description',
-      defaultDesc: 'Upload source code for platform-managed build and deployment',
-      icon: Code,
-      enabled: true,
-    },
-  ];
+  {
+    id: "packagedagent",
+    titleKey: "ppl.registerActivate.modes.packagedagent.title",
+    defaultTitle: "Packaged Agent",
+    descKey: "ppl.registerActivate.modes.packagedagent.description",
+    defaultDesc: "Upload packaged agent artifact for registration",
+    icon: FileJson,
+    enabled: false,
+  },
+  {
+    id: "deployed",
+    titleKey: "ppl.registerActivate.modes.deployed.title",
+    defaultTitle: "Deployed Agent",
+    descKey: "ppl.registerActivate.modes.deployed.description",
+    defaultDesc: "Register an existing deployed agent with endpoint validation",
+    icon: Server,
+    enabled: true,
+  },
+  {
+    id: "sourcecode",
+    titleKey: "ppl.registerActivate.modes.sourcecode.title",
+    defaultTitle: "Source Code",
+    descKey: "ppl.registerActivate.modes.sourcecode.description",
+    defaultDesc: "Upload source code for platform-managed build and deployment",
+    icon: Code,
+    enabled: true,
+  },
+];
 
   const FORM_TABS = ['technical', 'basic', 'roi', 'validation', 'catalog-policy', 'source'];
-  const FORM_TABS_DEPLOYED = ['technical', 'basic', 'roi', 'validation'];
   const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
   const INITIAL_BASIC_INFO = {
     name: "",
@@ -84,7 +100,7 @@
     departmentId: "",
     hasUI: "",
     capabilities: [],
-    deployedAgentEndpoint: "",
+    ...DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS,
   };
   const INITIAL_ROI_VALUE = {
     expectedBusinessOutcome: "",
@@ -106,302 +122,7 @@
     a2aCompliant: "",
     mcpCompliant: "",
   };
-  const roundToOneDecimal = (value) => {
-    const numericValue = Number(value);
-    if (!Number.isFinite(numericValue)) return 0;
-    return Math.round((numericValue + Number.EPSILON) * 10) / 10;
-  };
   const formatOneDecimal = (value) => roundToOneDecimal(value).toFixed(1);
-
-  const combineDeployedAgentEndpoint = (baseUrl, route) => {
-    const base = String(baseUrl || "").replace(/\/+$/, "");
-    const path = String(route || "").trim();
-    if (!base && !path) return "";
-    if (!base) return path.startsWith("/") ? path : `/${path}`;
-    if (!path) return base;
-    return `${base}${path.startsWith("/") ? path : `/${path}`}`;
-  };
-
-  /** Split a full agent URL from the Basic Info field into baseUrl + route for validateAgent payload. */
-  const parseDeployedEditableEndpoint = (combined) => {
-    const s = String(combined || "").trim();
-    if (!s) return { baseUrl: "", route: "" };
-    const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
-    try {
-      const u = new URL(withProto);
-      const seg = u.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
-      if (seg.length === 0) return { baseUrl: u.origin.replace(/\/+$/, ""), route: "" };
-      const route = seg[seg.length - 1];
-      const basePath = seg.length > 1 ? `/${seg.slice(0, -1).join("/")}` : "";
-      const baseUrl = `${u.origin}${basePath}`.replace(/\/+$/, "") || u.origin;
-      return { baseUrl, route };
-    } catch {
-      return { baseUrl: s, route: "" };
-    }
-  };
-
-  const deployedMoneyToNumber = (value) => {
-    const n = Number.parseFloat(String(value ?? "").replace(/[^0-9.-]/g, ""));
-    return Number.isFinite(n) ? n : 0;
-  };
-
-  const deployedTimeSavedToMinutes = (value) => {
-    const str = String(value ?? "").trim().toLowerCase();
-    const n = Number.parseFloat(str.replace(/[^0-9.]/g, ""));
-    if (!Number.isFinite(n)) return 0;
-    if (str.includes("hour")) return n * 60;
-    return n;
-  };
-
-  const isUuidString = (value) =>
-    typeof value === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.trim());
-
-  const newUuid = () => {
-    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-      return crypto.randomUUID();
-    }
-    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-      const r = (Math.random() * 16) | 0;
-      const v = c === "x" ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
-  };
-
-  /** Remove trailing commas before } or ] (respects JSON double-quoted strings). */
-  const removeTrailingCommasFromJsonLike = (str) => {
-    let out = "";
-    let i = 0;
-    const len = str.length;
-    let inString = false;
-    let escape = false;
-    while (i < len) {
-      const c = str[i];
-      if (escape) {
-        out += c;
-        escape = false;
-        i += 1;
-        continue;
-      }
-      if (inString) {
-        if (c === "\\") {
-          escape = true;
-          out += c;
-        } else if (c === '"') {
-          inString = false;
-          out += c;
-        } else {
-          out += c;
-        }
-        i += 1;
-        continue;
-      }
-      if (c === '"') {
-        inString = true;
-        out += c;
-        i += 1;
-        continue;
-      }
-      if (c === ",") {
-        let j = i + 1;
-        while (j < len && /[\s\r\n\t]/.test(str[j])) j += 1;
-        if (j < len && (str[j] === "}" || str[j] === "]")) {
-          i += 1;
-          continue;
-        }
-      }
-      out += c;
-      i += 1;
-    }
-    return out;
-  };
-
-  /**
-   * Deployed manifest templates often include // comments and trailing commas.
-   * Strips block/line comments outside of strings, then trailing commas, then JSON.parse.
-   */
-  const parseDeployedManifestFileContent = (text) => {
-    const input = String(text ?? "");
-    let out = "";
-    let i = 0;
-    const len = input.length;
-    let inString = false;
-    let escape = false;
-    while (i < len) {
-      const c = input[i];
-      const next = input[i + 1];
-      if (escape) {
-        out += c;
-        escape = false;
-        i += 1;
-        continue;
-      }
-      if (inString) {
-        if (c === "\\") {
-          escape = true;
-          out += c;
-        } else if (c === '"') {
-          inString = false;
-          out += c;
-        } else {
-          out += c;
-        }
-        i += 1;
-        continue;
-      }
-      if (c === '"') {
-        inString = true;
-        out += c;
-        i += 1;
-        continue;
-      }
-      if (c === "/" && next === "*") {
-        i += 2;
-        while (i < len - 1 && !(input[i] === "*" && input[i + 1] === "/")) i += 1;
-        i += 2;
-        continue;
-      }
-      if (c === "/" && next === "/") {
-        i += 2;
-        while (i < len && input[i] !== "\n" && input[i] !== "\r") i += 1;
-        continue;
-      }
-      out += c;
-      i += 1;
-    }
-    const normalized = removeTrailingCommasFromJsonLike(out);
-    return JSON.parse(normalized);
-  };
-
-  const cloneJsonDeep = (value) => {
-    try {
-      return JSON.parse(JSON.stringify(value));
-    } catch {
-      return null;
-    }
-  };
-
-  /**
-   * Full contribution manifest for validateAgent (deployed flow only).
-   * Matches backend shape: assetType, contributionType "Deployed", flat agent fields + deployment (snake_case).
-   */
-  const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
-    if (!manifestData || typeof manifestData !== "object") {
-      return { manifest: null, missing: ["manifest"] };
-    }
-    const root = cloneJsonDeep(manifestData);
-    if (!root || typeof root !== "object") {
-      return { manifest: null, missing: ["manifest"] };
-    }
-    root.assetType = String(root.assetType || "Agent").trim() || "Agent";
-    root.contributionType = "Deployed";
-
-    const nameFromForm = String(basicInfo?.name || "").trim();
-    if (nameFromForm) root.stepName = nameFromForm;
-    const descFromForm = String(basicInfo?.description || "").trim();
-    if (descFromForm) root.description = descFromForm;
-    const verFromForm = String(basicInfo?.version || "").trim();
-    if (verFromForm) root.version = verFromForm;
-    if (Array.isArray(basicInfo?.capabilities) && basicInfo.capabilities.length > 0) {
-      const caps = basicInfo.capabilities.map((c) => String(c).trim()).filter(Boolean);
-      if (caps.length) root.capabilities = caps;
-    }
-
-    const dep =
-      root.deployment && typeof root.deployment === "object"
-        ? root.deployment
-        : (root.deployment = {});
-
-    const se =
-      dep.service_endpoint && typeof dep.service_endpoint === "object"
-        ? dep.service_endpoint
-        : (dep.service_endpoint = {});
-    if (!se.base_url && dep.serviceEndpoint && typeof dep.serviceEndpoint === "object") {
-      const c = dep.serviceEndpoint;
-      se.base_url = String(c.base_url ?? c.baseUrl ?? "").trim() || se.base_url;
-    }
-
-    const ie =
-      dep.invocation_endpoint && typeof dep.invocation_endpoint === "object"
-        ? dep.invocation_endpoint
-        : (dep.invocation_endpoint = {});
-    if (!ie.route && dep.invocationEndpoint && typeof dep.invocationEndpoint === "object") {
-      ie.route = String(dep.invocationEndpoint.route ?? dep.invocationEndpoint.path ?? "").trim() || ie.route;
-    }
-
-    const combinedOverride =
-      basicInfo?.hasUI === "yes" ? String(basicInfo?.deployedAgentEndpoint ?? "").trim() : "";
-    if (combinedOverride) {
-      const parsed = parseDeployedEditableEndpoint(combinedOverride);
-      if (parsed.baseUrl) se.base_url = parsed.baseUrl;
-      if (parsed.route) ie.route = parsed.route;
-    } else {
-      const ep = getDeployedManifestEndpoints(manifestData);
-      if (ep.baseUrl && !String(se.base_url || "").trim()) se.base_url = ep.baseUrl;
-      const r = String(ep.route || "").trim();
-      if (r && !String(ie.route || "").trim()) ie.route = r;
-    }
-
-    const health =
-      dep.health && typeof dep.health === "object" ? dep.health : (dep.health = {});
-    const readiness =
-      health.readiness && typeof health.readiness === "object"
-        ? health.readiness
-        : (health.readiness = {});
-    const pathRaw = String(readiness.path ?? "").trim();
-    let effectiveReadinessPath =
-      pathRaw && !isPlaceholderManifestPath(pathRaw) ? pathRaw : getDeployedHealthReadinessPath(root);
-    const baseUrlEff = String(se.base_url || "").trim();
-    const routeEff = String(ie.route || "").trim();
-    if (!effectiveReadinessPath && baseUrlEff && routeEff) {
-      effectiveReadinessPath = "/health";
-    }
-    if (effectiveReadinessPath) {
-      readiness.path = effectiveReadinessPath;
-    }
-
-    const hasUI =
-      dep.hasUI && typeof dep.hasUI === "object" ? dep.hasUI : (dep.hasUI = {});
-    if (basicInfo?.hasUI === "yes") {
-      hasUI.enabled = "True";
-    } else if (basicInfo?.hasUI === "no") {
-      hasUI.enabled = "False";
-    }
-
-    const stepName = String(root.stepName || "").trim();
-    const missing = [];
-    if (!stepName) missing.push("stepName");
-    if (!baseUrlEff) missing.push("deployment.service_endpoint.base_url");
-    if (!routeEff) missing.push("deployment.invocation_endpoint.route");
-    if (!String(readiness.path || "").trim()) missing.push("deployment.health.readiness.path");
-
-    return { manifest: root, missing };
-  };
-
-  const deployedValidateAsStringList = (arr) => {
-    if (!Array.isArray(arr)) return [];
-    return arr
-      .map((item) => {
-        if (item == null) return "";
-        if (typeof item === "string") return item;
-        if (typeof item === "object") return item.message || item.msg || JSON.stringify(item);
-        return String(item);
-      })
-      .filter(Boolean);
-  };
-
-  const formatDeployedChatResponseSnippet = (chatResponse) => {
-    if (chatResponse == null) return "";
-    if (typeof chatResponse === "string") return chatResponse;
-    if (typeof chatResponse === "object" && chatResponse.response != null) {
-      return String(chatResponse.response);
-    }
-    try {
-      return JSON.stringify(chatResponse, null, 2);
-    } catch {
-      return String(chatResponse);
-    }
-  };
 
   export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user = "" }) {
     const { t: tr } = useTranslation();
@@ -462,20 +183,11 @@
             : 1;
     const selectedAssetType = currentStep > 1 ? "agents" : null;
     const formTabOrder = useMemo(
-      () => (selectedMode === "deployed" ? FORM_TABS_DEPLOYED : FORM_TABS),
+      () => (isDeployedAgentMode(selectedMode) ? DEPLOYED_AGENT_FORM_TAB_ORDER : FORM_TABS),
       [selectedMode]
     );
     const [isValidating, setIsValidating] = useState(false);
     const [validationComplete, setValidationComplete] = useState(false);
-    const [deployedAgentValidatePassed, setDeployedAgentValidatePassed] = useState(false);
-    const [deployedValidateDialogOpen, setDeployedValidateDialogOpen] = useState(false);
-    const [deployedValidateDialog, setDeployedValidateDialog] = useState({
-      variant: "default",
-      title: "",
-      description: "",
-      bullets: [],
-      chatMarkdown: "",
-    });
     const activeTab = normalizedPath === `${contributeBasePath}/dashboard` ? 'dashboard' : 'contribute';
     const { toast } = useToast();
     const hasEncryptionConfig = Boolean(window?._env_?.MYWD_IV && window?._env_?.MYWD_KEY);
@@ -600,10 +312,43 @@
     const [runSaveContribution, { loading: saveLoading }] = useMutation(saveContribution);
     const [runValidateContribution, { loading: validateLoading }] = useMutation(validateContribution);
     const [runReviewContribution, { loading: reviewLoading }] = useMutation(reviewContribution);
-    const [runAddAgent, { loading: addAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
-    const [validateDeployedAgent, { loading: validateDeployedAgentLoading }] = useLazyQuery(VALIDATE_DEPLOYED_AGENT_QUERY, {
-      fetchPolicy: "no-cache",
-    });
+
+    const validateBasicTabRef = useRef(() => false);
+    const validateRoiTabRef = useRef(() => false);
+    const validateValidationTabRef = useRef(() => false);
+    const deployedAgentApiRef = useRef(null);
+
+    const getDeployedAgentContext = useCallback(
+      () => ({
+        selectedMode,
+        manifestData,
+        basicInfo,
+        roiValue,
+        validationForm,
+        selectedDepartmentApiId,
+        contributionId,
+        agentId,
+        roiEstimates,
+        userEmail,
+        userUsername,
+        user,
+        setActiveFormTab,
+      }),
+      [
+        selectedMode,
+        manifestData,
+        basicInfo,
+        roiValue,
+        validationForm,
+        selectedDepartmentApiId,
+        contributionId,
+        agentId,
+        roiEstimates,
+        userEmail,
+        userUsername,
+        user,
+      ]
+    );
 
     const canAccessDashboard = true; // Engineering persona
     const resetContributionFlowState = () => {
@@ -633,8 +378,7 @@
       setIsValidating(false);
       setValidationComplete(false);
       setIsFinalManifestOpen(false);
-      setDeployedAgentValidatePassed(false);
-      setDeployedValidateDialogOpen(false);
+      deployedAgentApiRef.current?.resetDeployedAgentGraphqlState?.();
     };
     const agentContributionModes = useMemo(
       () => agentContributionModeMeta.map((mode) => ({
@@ -674,55 +418,7 @@
       }
     }, [encryptedContributionIdFromPath, hasEncryptionConfig]);
 
-    useEffect(() => {
-      if (selectedMode === "deployed") {
-        const perRunMin = deployedTimeSavedToMinutes(roiValue.timeSavedPerRun);
-        const runs = deployedMoneyToNumber(roiValue.estimatedRunsPerMonth);
-        const manual = deployedMoneyToNumber(roiValue.monthlyManualCost);
-        const price = deployedMoneyToNumber(roiValue.estimatedMonthlyPrice);
-        const costPerRunTotal = deployedMoneyToNumber(roiValue.pricePerRun) * runs;
-        const hoursSavedPerMo = (perRunMin * runs) / 60;
-        const estimatedNetValue = manual - price;
-        const estimatedRoi = costPerRunTotal > 0 ? (estimatedNetValue / costPerRunTotal) * 100 : 0;
-        setRoiEstimates({
-          estimatedTimeSaved: roundToOneDecimal(hoursSavedPerMo),
-          estimatedNetValue: roundToOneDecimal(estimatedNetValue),
-          estimatedRoi: roundToOneDecimal(estimatedRoi),
-        });
-        return;
-      }
-      const toNumber = (value) => {
-        const parsed = Number.parseFloat(value);
-        return Number.isFinite(parsed) ? parsed : 0;
-      };
-      const timeSavedPerExecution = toNumber(roiValue.timeSavedPerExecution);
-      const costPerExecution = toNumber(roiValue.costPerExecution);
-      const executionsPerMonth = toNumber(roiValue.executionsPerMonth);
-      const monthlyManualEffort = toNumber(roiValue.monthlyManualEffort);
-      const monthlyManualCost = toNumber(roiValue.monthlyManualCost);
-      const executionHoursPerMonth = (timeSavedPerExecution * executionsPerMonth) / 60;
-      const estimatedTimeSaved = monthlyManualEffort - executionHoursPerMonth;
-      const costSavedPerMonth = costPerExecution * executionsPerMonth;
-      const estimatedNetValue = monthlyManualCost - costSavedPerMonth;
-      const estimatedRoi = costSavedPerMonth > 0 ? (estimatedNetValue / costSavedPerMonth) * 100 : 0;
-      setRoiEstimates({
-        estimatedTimeSaved: roundToOneDecimal(estimatedTimeSaved),
-        estimatedNetValue: roundToOneDecimal(estimatedNetValue),
-        estimatedRoi: roundToOneDecimal(estimatedRoi),
-      });
-    }, [
-      selectedMode,
-      roiValue.timeSavedPerRun,
-      roiValue.estimatedRunsPerMonth,
-      roiValue.monthlyManualCost,
-      roiValue.estimatedMonthlyPrice,
-      roiValue.pricePerRun,
-      roiValue.timeSavedPerExecution,
-      roiValue.costPerExecution,
-      roiValue.executionsPerMonth,
-      roiValue.monthlyManualEffort,
-      roiValue.monthlyManualCost,
-    ]);
+    useRegisterActivateRoiEstimates(selectedMode, roiValue, setRoiEstimates);
 
     useEffect(() => {
       const departmentId = Number(selectedDepartmentApiId);
@@ -807,7 +503,7 @@
       setManifestFileContent("");
       setManifestData(null);
       setManifestErrors([]);
-      setDeployedAgentValidatePassed(false);
+      deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
       if (manifestInputRef.current) {
         manifestInputRef.current.value = "";
       }
@@ -884,8 +580,6 @@
           : hasUiRaw === false || String(hasUiRaw ?? "").trim().toLowerCase() === "false"
             ? "no"
             : "";
-      const { baseUrl: depBase, route: depRoute } = getDeployedManifestEndpoints(parsedManifest);
-      const combinedEndpoint = combineDeployedAgentEndpoint(depBase, depRoute);
       const capList = Array.isArray(parsedManifest.capabilities)
         ? parsedManifest.capabilities
         : Array.isArray(basic.capabilities)
@@ -908,7 +602,7 @@
             : prev.departmentId,
         hasUI: hasUISelect || prev.hasUI,
         capabilities: manifestCapabilities != null ? manifestCapabilities : prev.capabilities,
-        deployedAgentEndpoint: combinedEndpoint || prev.deployedAgentEndpoint,
+        deployedAgentEndpoint: getDeployedAgentEndpointFieldForManifestForm(parsedManifest, prev.deployedAgentEndpoint),
       }));
       setRoiValue((prev) => {
         const businessOutcome = useNewRoi
@@ -1014,46 +708,16 @@
         ]);
         return false;
       }
-      let parsedManifest = null;
-      if (selectedMode === "deployed") {
-        try {
-          parsedManifest = JSON.parse(manifestFileContent);
-        } catch {
-          try {
-            parsedManifest = parseDeployedManifestFileContent(manifestFileContent);
-          } catch {
-            setManifestErrors([
-              tr("ppl.registerActivate.manifest.errors.parseFailed", {
-                defaultValue: "Unable to parse JSON manifest file.",
-              }),
-            ]);
-            return false;
-          }
-        }
-      } else {
-        try {
-          parsedManifest = JSON.parse(manifestFileContent);
-        } catch {
-          setManifestErrors([
-            tr("ppl.registerActivate.manifest.errors.parseFailed", {
-              defaultValue: "Unable to parse JSON manifest file.",
-            }),
-          ]);
-          return false;
-        }
+      const parsedResult = parseManifestJsonForAgentMode(manifestFileContent, selectedMode, tr);
+      if (!parsedResult.ok) {
+        setManifestErrors(parsedResult.errors);
+        return false;
       }
-      if (selectedMode === "deployed") {
-        if (!parsedManifest || typeof parsedManifest !== "object") {
-          setManifestErrors([
-            tr("ppl.registerActivate.manifest.errors.invalidDeployed", {
-              defaultValue: "Invalid manifest file.",
-            }),
-          ]);
-          return false;
-        }
+      const parsedManifest = parsedResult.parsed;
+      if (isDeployedAgentMode(selectedMode)) {
         setManifestErrors([]);
         setManifestData(parsedManifest);
-        setDeployedAgentValidatePassed(false);
+        deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
         applyManifestToFormState(parsedManifest);
         return true;
       }
@@ -1095,16 +759,7 @@
       if (!basicInfo.capabilities.length) {
         errors.capabilities = tr("ppl.registerActivate.basic.errors.capabilitiesRequired", { defaultValue: "Add at least one capability." });
       }
-      if (selectedMode === "deployed") {
-        if (!basicInfo.hasUI) {
-          errors.hasUI = tr("ppl.registerActivate.basic.errors.hasUIRequired", { defaultValue: "Has UI is required." });
-        }
-        if (basicInfo.hasUI === "yes" && !basicInfo.deployedAgentEndpoint.trim()) {
-          errors.deployedAgentEndpoint = tr("ppl.registerActivate.basic.errors.deployedEndpointRequired", {
-            defaultValue: "Agent endpoint is required.",
-          });
-        }
-      }
+      applyDeployedAgentBasicTabValidation(errors, { selectedMode, basicInfo, tr });
       setBasicErrors(errors);
       if (Object.keys(errors).length > 0) {
         setTabErrorMessage(
@@ -1136,33 +791,8 @@
       } else if (roiValue.problemBeingSolved.trim().length < 10) {
         errors.problemBeingSolved = tr("ppl.registerActivate.roi.errors.problemMin", { defaultValue: "Problem Being Solved must be at least 10 characters." });
       }
-      if (selectedMode === "deployed") {
-        if (!String(roiValue.pricePerRun ?? "").trim()) {
-          errors.pricePerRun = tr("ppl.registerActivate.roi.errors.deployed.pricePerRun", { defaultValue: "Price per run is required." });
-        }
-        if (!String(roiValue.timeSavedPerRun ?? "").trim()) {
-          errors.timeSavedPerRun = tr("ppl.registerActivate.roi.errors.deployed.timeSavedPerRun", { defaultValue: "Time saved per run is required." });
-        }
-        if (!String(roiValue.estimatedRunsPerMonth ?? "").trim()) {
-          errors.estimatedRunsPerMonth = tr("ppl.registerActivate.roi.errors.deployed.estimatedRunsPerMonth", {
-            defaultValue: "Estimated runs per month is required.",
-          });
-        }
-        if (!String(roiValue.estimatedMonthlyPrice ?? "").trim()) {
-          errors.estimatedMonthlyPrice = tr("ppl.registerActivate.roi.errors.deployed.estimatedMonthlyPrice", {
-            defaultValue: "Estimated monthly price is required.",
-          });
-        }
-        if (!String(roiValue.monthlyManualCost ?? "").trim()) {
-          errors.monthlyManualCost = tr("ppl.registerActivate.roi.errors.deployed.monthlyManualCost", {
-            defaultValue: "Monthly manual cost is required.",
-          });
-        }
-        if (!String(roiValue.monthlyManualHours ?? "").trim()) {
-          errors.monthlyManualHours = tr("ppl.registerActivate.roi.errors.deployed.monthlyManualHours", {
-            defaultValue: "Monthly manual hours is required.",
-          });
-        }
+      if (isDeployedAgentMode(selectedMode)) {
+        Object.assign(errors, getDeployedAgentRoiFieldErrors(roiValue, tr));
         setRoiErrors(errors);
         if (Object.keys(errors).length > 0) {
           setTabErrorMessage(
@@ -1223,7 +853,7 @@
       if (!validationForm.audience.length) {
         errors.audience = tr("ppl.registerActivate.validation.errors.audienceRequired", { defaultValue: "Select at least one audience." });
       }
-      if (selectedMode !== "deployed") {
+      if (!isDeployedAgentMode(selectedMode)) {
         if (!validationForm.a2aCompliant) {
           errors.a2aCompliant = tr("ppl.registerActivate.validation.errors.a2aRequired", { defaultValue: "A2A Protocol Compliance is required." });
         }
@@ -1246,6 +876,9 @@
       setTabErrorMessage("");
       return true;
     };
+    validateBasicTabRef.current = validateBasicTab;
+    validateRoiTabRef.current = validateRoiTab;
+    validateValidationTabRef.current = validateValidationTab;
     const openValidationDialog = () => setIsFinalManifestOpen(true);
     const handleValidateProceed = async () => {
       if (!contributionId || !savedSource.repoUrl || !savedSource.branch) return;
@@ -1383,8 +1016,8 @@
         }
         const currentTabIndex = formTabOrder.indexOf(activeFormTab);
         if (currentTabIndex > 0) {
-          if (selectedMode === "deployed" && activeFormTab === "validation") {
-            setDeployedAgentValidatePassed(false);
+          if (isDeployedAgentMode(selectedMode) && activeFormTab === "validation") {
+            deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
           }
           setActiveFormTab(formTabOrder[currentTabIndex - 1]);
           return;
@@ -1396,8 +1029,8 @@
       if (activeFormTab === "source") return;
       if (nextTab === "technical" || nextTab === "basic") {
         setTabErrorMessage("");
-        if (selectedMode === "deployed" && activeFormTab === "validation") {
-          setDeployedAgentValidatePassed(false);
+        if (isDeployedAgentMode(selectedMode) && activeFormTab === "validation") {
+          deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
         }
         setActiveFormTab(nextTab);
         return;
@@ -1548,26 +1181,8 @@
           validators: validatorNames,
         },
       };
-      if (selectedMode === "deployed") {
-        manifestPayload.deployment = {
-          ...(baseManifest.deployment || {}),
-          hasUI: {
-            ...(baseManifest.deployment?.hasUI || {}),
-            enabled: basicInfo.hasUI === "yes",
-          },
-        };
-        const roiKey = baseManifest["roi_&_value"] != null && baseManifest.roi_and_value == null ? "roi_&_value" : "roi_and_value";
-        const prevRoi = baseManifest.roi_and_value || baseManifest["roi_&_value"] || {};
-        const savingsTrimmed = String(roiValue.monthlySavings || "").trim();
-        if (savingsTrimmed || Object.keys(prevRoi).length > 0) {
-          manifestPayload[roiKey] = {
-            ...prevRoi,
-            value_metrics: {
-              ...(prevRoi.value_metrics || {}),
-              ...(savingsTrimmed ? { monthly_savings: roiValue.monthlySavings } : {}),
-            },
-          };
-        }
+      if (isDeployedAgentMode(selectedMode)) {
+        applyDeployedAgentSaveManifestPatch(manifestPayload, { baseManifest, basicInfo, roiValue });
       }
       try {
         const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
@@ -1599,22 +1214,21 @@
         const payload = response?.data?.saveContribution;
         const ok = payload?.statusCode === 200;
         const repoReady = Boolean(payload?.repoUrl && payload?.branch);
-        if (ok && (selectedMode === "deployed" || repoReady)) {
+        if (ok && (isDeployedAgentMode(selectedMode) || repoReady)) {
           setContributionId(payload?.contributionId || null);
           setAgentId(payload?.agentId ?? null);
           if (repoReady) {
             setSavedSource({ repoUrl: payload.repoUrl, branch: payload.branch });
             setFinalManifest(payload?.finalManifest || "");
           }
-          if (selectedMode === "deployed") {
-            setDeployedAgentValidatePassed(false);
-            toast({
-              title: tr("ppl.registerActivate.save.deployedSuccessTitle", { defaultValue: "Contribution saved" }),
-              description: payload?.statusMessage || tr("ppl.registerActivate.save.deployedSuccessDesc", {
-                defaultValue: "Deployed agent contribution has been saved.",
-              }),
+          if (isDeployedAgentMode(selectedMode)) {
+            runDeployedAgentSaveSuccessHandlers({
+              toast,
+              tr,
+              payload,
+              setActiveFormTab,
+              clearDeployedValidatePassed: () => deployedAgentApiRef.current?.clearDeployedValidatePassed?.(),
             });
-            setActiveFormTab("technical");
           } else {
             setActiveFormTab("source");
           }
@@ -1629,354 +1243,6 @@
         toast({
           title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
           description: tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
-          variant: "destructive",
-        });
-      }
-    };
-    const handleDeployedAgentValidate = async () => {
-      if (selectedMode !== "deployed") return;
-      if (!validateValidationTab()) return;
-      if (!manifestData) {
-        toast({
-          title: tr("ppl.registerActivate.deployedValidate.noManifestTitle", { defaultValue: "Manifest required" }),
-          description: tr("ppl.registerActivate.deployedValidate.noManifestDesc", {
-            defaultValue: "Load a deployed agent manifest from the Technical tab before validating.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
-      const { manifest, missing } = buildDeployedValidateAgentManifest(manifestData, basicInfo);
-      if (!manifest || missing.length > 0) {
-        toast({
-          title: tr("ppl.registerActivate.deployedValidate.incompleteTitle", { defaultValue: "Incomplete agent configuration" }),
-          description: tr("ppl.registerActivate.deployedValidate.incompleteDesc", {
-            defaultValue: "Missing: {{fields}}. Update your manifest or Basic Info and try again.",
-            fields: missing.join(", "),
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
-      try {
-        const { data, error: gqlErr } = await validateDeployedAgent({
-          variables: { input: { manifest } },
-        });
-        if (gqlErr) {
-          setDeployedAgentValidatePassed(false);
-          const gqlMessages = (gqlErr.graphQLErrors || []).map((e) => e?.message).filter(Boolean);
-          const msg =
-            gqlMessages[0] ||
-            gqlErr.message ||
-            tr("ppl.registerActivate.deployedValidate.networkError", { defaultValue: "Request failed." });
-          setDeployedValidateDialog({
-            variant: "destructive",
-            title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
-            description: msg,
-            bullets: gqlMessages,
-            chatMarkdown: "",
-          });
-          setDeployedValidateDialogOpen(true);
-          toast({
-            title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
-            description: msg,
-            variant: "destructive",
-          });
-          return;
-        }
-        const result = data?.validateAgent;
-        if (!result) {
-          setDeployedAgentValidatePassed(false);
-          setDeployedValidateDialog({
-            variant: "destructive",
-            title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
-            description: tr("ppl.registerActivate.deployedValidate.emptyResponse", { defaultValue: "No response from validation service." }),
-            bullets: [],
-            chatMarkdown: "",
-          });
-          setDeployedValidateDialogOpen(true);
-          toast({
-            title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
-            description: tr("ppl.registerActivate.deployedValidate.emptyResponse", { defaultValue: "No response from validation service." }),
-            variant: "destructive",
-          });
-          return;
-        }
-        const statusCode = result?.statusCode;
-        const statusMessage = String(result?.statusMessage || "").trim();
-        const inner = result?.data && typeof result.data === "object" ? result.data : {};
-        const validManifest = Boolean(inner.validManifest);
-        const errList = deployedValidateAsStringList(inner.errors);
-        const warnList = deployedValidateAsStringList(inner.warnings);
-        const httpOk = Number(statusCode) === 200;
-        const noErrors = errList.length === 0;
-        const success = httpOk && validManifest && noErrors;
-        setDeployedAgentValidatePassed(success);
-        const detailLines = [];
-        if (inner.agentName != null && String(inner.agentName).trim()) {
-          detailLines.push(
-            tr("ppl.registerActivate.deployedValidate.agentName", { defaultValue: "Agent: {{name}}", name: inner.agentName })
-          );
-        }
-        if (inner.agentMode != null && String(inner.agentMode).trim()) {
-          detailLines.push(
-            tr("ppl.registerActivate.deployedValidate.agentMode", { defaultValue: "Mode: {{mode}}", mode: inner.agentMode })
-          );
-        }
-        if (inner.healthStatus != null && String(inner.healthStatus).trim() !== "") {
-          detailLines.push(
-            tr("ppl.registerActivate.deployedValidate.healthStatus", { defaultValue: "Health status: {{v}}", v: String(inner.healthStatus) })
-          );
-        }
-        if (inner.chatStatus != null && String(inner.chatStatus).trim() !== "") {
-          detailLines.push(
-            tr("ppl.registerActivate.deployedValidate.chatStatus", { defaultValue: "Chat status: {{v}}", v: String(inner.chatStatus) })
-          );
-        }
-        const chatSnippet = formatDeployedChatResponseSnippet(inner.chatResponse);
-        const chatMarkdown = chatSnippet
-          ? `### ${tr("ppl.registerActivate.deployedValidate.chatPreview", { defaultValue: "Chat preview" })}\n\n${chatSnippet}`
-          : "";
-        if (success) {
-          const bullets = [...detailLines, ...warnList.map((w) => `${w}`)];
-          setDeployedValidateDialog({
-            variant: "success",
-            title: tr("ppl.registerActivate.deployedValidate.successTitle", { defaultValue: "Validated successfully" }),
-            description:
-              statusMessage ||
-              tr("ppl.registerActivate.deployedValidate.successDesc", {
-                defaultValue: "You can submit to register the deployed agent.",
-              }),
-            bullets,
-            chatMarkdown,
-          });
-          setDeployedValidateDialogOpen(true);
-          toast({
-            title: tr("ppl.registerActivate.deployedValidate.successTitle", { defaultValue: "Validated successfully" }),
-            description:
-              statusMessage ||
-              tr("ppl.registerActivate.deployedValidate.successToastDesc", { defaultValue: "Use Submit to register the agent." }),
-          });
-          return;
-        }
-        const bullets = [
-          ...errList,
-          ...warnList.map((w) => tr("ppl.registerActivate.deployedValidate.warningLine", { defaultValue: "Warning: {{w}}", w })),
-          ...detailLines,
-        ];
-        setDeployedValidateDialog({
-          variant: "destructive",
-          title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description:
-            statusMessage ||
-            tr("ppl.registerActivate.deployedValidate.errorDesc", {
-              defaultValue: "The agent did not pass validation. Review the details below.",
-            }),
-          bullets: bullets.length
-            ? bullets
-            : [tr("ppl.registerActivate.deployedValidate.noDetails", { defaultValue: "No additional details returned." })],
-          chatMarkdown,
-        });
-        setDeployedValidateDialogOpen(true);
-        toast({
-          title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description:
-            statusMessage ||
-            errList[0] ||
-            tr("ppl.registerActivate.deployedValidate.errorToastDesc", { defaultValue: "See details in the dialog." }),
-          variant: "destructive",
-        });
-      } catch (e) {
-        setDeployedAgentValidatePassed(false);
-        const msg =
-          e?.message ||
-          tr("ppl.registerActivate.deployedValidate.unexpectedError", { defaultValue: "Something went wrong." });
-        setDeployedValidateDialog({
-          variant: "destructive",
-          title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: msg,
-          bullets: [],
-          chatMarkdown: "",
-        });
-        setDeployedValidateDialogOpen(true);
-        toast({
-          title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: msg,
-          variant: "destructive",
-        });
-      }
-    };
-    const handleDeployedSubmitContribution = async () => {
-      if (selectedMode !== "deployed" || !deployedAgentValidatePassed) return;
-      if (!validateBasicTab()) return;
-      if (!validateRoiTab()) return;
-      if (!validateValidationTab()) return;
-      if (!manifestData) {
-        toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.noManifestTitle", { defaultValue: "Manifest required" }),
-          description: tr("ppl.registerActivate.deployedAddAgent.noManifestDesc", {
-            defaultValue: "Manifest data is missing. Reload from the Technical tab.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
-      const ep = getDeployedManifestEndpoints(manifestData);
-      const manifestCombined = combineDeployedAgentEndpoint(ep.baseUrl, ep.route);
-      const agentEndpoint =
-        basicInfo.hasUI === "yes"
-          ? String(basicInfo.deployedAgentEndpoint || "").trim() || manifestCombined
-          : manifestCombined;
-      if (!agentEndpoint) {
-        toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.noEndpointTitle", { defaultValue: "Agent endpoint missing" }),
-          description: tr("ppl.registerActivate.deployedAddAgent.noEndpointDesc", {
-            defaultValue: "Enter an agent endpoint or load a manifest with service base URL and invocation route.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
-      const departmentIdNum =
-        selectedDepartmentApiId != null && Number.isFinite(Number(selectedDepartmentApiId))
-          ? Number(selectedDepartmentApiId)
-          : null;
-      if (departmentIdNum == null) {
-        toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.noDepartmentTitle", { defaultValue: "Department required" }),
-          description: tr("ppl.registerActivate.deployedAddAgent.noDepartmentDesc", {
-            defaultValue: "Select a department that matches an entry from the directory.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
-      const domainIds = basicInfo.domains
-        .map((domainId) => Number.parseInt(domainId, 10))
-        .filter((id) => Number.isFinite(id));
-      if (!domainIds.length) {
-        toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.noDomainsTitle", { defaultValue: "Domain required" }),
-          description: tr("ppl.registerActivate.deployedAddAgent.noDomainsDesc", {
-            defaultValue: "Select at least one domain.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
-      const createdBy =
-        String(userEmail || userUsername || user || "").trim() || "unknown";
-      const contributionIdStr = contributionId != null ? String(contributionId).trim() : "";
-      const contributionIdForInput = isUuidString(contributionIdStr) ? contributionIdStr : newUuid();
-      const assetIdStr = agentId != null ? String(agentId).trim() : "";
-      const assetIdForInput = assetIdStr && isUuidString(assetIdStr) ? assetIdStr : newUuid();
-      const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
-      const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
-      const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
-      const capsFromManifestAdd = [
-        ...(Array.isArray(manifestData?.capabilities)
-          ? manifestData.capabilities.map((c) => String(c).trim()).filter(Boolean)
-          : []),
-        ...(Array.isArray(manifestData?.basic_info?.capabilities)
-          ? manifestData.basic_info.capabilities.map((c) => String(c).trim()).filter(Boolean)
-          : []),
-      ];
-      const capabilitiesForAdd =
-        basicInfo.capabilities.length > 0 ? [...basicInfo.capabilities] : capsFromManifestAdd;
-      if (!capabilitiesForAdd.length) {
-        toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.noCapabilitiesTitle", { defaultValue: "Capabilities required" }),
-          description: tr("ppl.registerActivate.deployedAddAgent.noCapabilitiesDesc", {
-            defaultValue: "Add at least one capability in Basic Info or include capabilities in the manifest.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
-      const input = {
-        agentType: "deployed",
-        contributionId: contributionIdForInput,
-        name: String(basicInfo.name || "").trim() || "Untitled",
-        description: String(basicInfo.description || "").trim(),
-        audience: [...validationForm.audience],
-        version: String(basicInfo.version || "1.0.0").trim(),
-        capabilities: capabilitiesForAdd,
-        domainIds,
-        departmentId: departmentIdNum,
-        repoUrl: "",
-        ecrUrl: "",
-        branch: "",
-        agentEndpoint,
-        validationStatus: "approved",
-        isPublish: true,
-        isActive: true,
-        a2aCompliant: validationForm.a2aCompliant === "compliant",
-        mcpCompliant: validationForm.mcpCompliant === "compliant",
-        timeSavedPerExec: deployedTimeSavedToMinutes(roiValue.timeSavedPerRun),
-        costPerExec: deployedMoneyToNumber(roiValue.pricePerRun),
-        estRoi: roundedEstimatedRoi,
-        estTimePerMonth: roundedEstimatedTimeSaved,
-        estNetValPerMonth: roundedEstimatedNetValue,
-        createdBy,
-        assetId: assetIdForInput,
-      };
-      try {
-        const response = await runAddAgent({ variables: { input } });
-        const graphErrors = response?.errors;
-        if (Array.isArray(graphErrors) && graphErrors.length > 0) {
-          const msg =
-            graphErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
-            tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." });
-          toast({
-            title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
-            description: msg,
-            variant: "destructive",
-          });
-          return;
-        }
-        const payload = response?.data?.addAgent;
-        if (payload == null) {
-          toast({
-            title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
-            description: tr("ppl.registerActivate.deployedAddAgent.emptyResponse", {
-              defaultValue: "No response payload from server.",
-            }),
-            variant: "destructive",
-          });
-          return;
-        }
-        const ok = Number(payload?.statusCode) === 200;
-        if (ok) {
-          setDeployedAgentValidatePassed(false);
-          const toastRef = toast({
-            title: tr("ppl.registerActivate.deployedAddAgent.successTitle", { defaultValue: "Agent added" }),
-            description:
-              String(payload?.statusMessage || "").trim() ||
-              tr("ppl.registerActivate.deployedAddAgent.successDesc", {
-                defaultValue: "Deployed agent was registered successfully.",
-              }),
-            duration: 2000,
-          });
-          setActiveFormTab("technical");
-          setTimeout(() => {
-            toastRef.dismiss();
-            navigate(`${contributeBasePath}/dashboard`);
-          }, 2100);
-          return;
-        }
-        toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
-          description:
-            String(payload?.statusMessage || "").trim() ||
-            tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." }),
-          variant: "destructive",
-        });
-      } catch (e) {
-        toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
-          description:
-            e?.message ||
-            tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." }),
           variant: "destructive",
         });
       }
@@ -1996,8 +1262,8 @@
       if (activeFormTab === "roi") {
         if (!validateRoiTab()) return;
         setTabErrorMessage("");
-        if (selectedMode === "deployed") {
-          setDeployedAgentValidatePassed(false);
+        if (isDeployedAgentMode(selectedMode)) {
+          deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
         }
         setActiveFormTab("validation");
         return;
@@ -2005,7 +1271,7 @@
       if (activeFormTab === "validation") {
         if (!validateValidationTab()) return;
         setTabErrorMessage("");
-        if (selectedMode === "deployed") {
+        if (isDeployedAgentMode(selectedMode)) {
           return;
         }
         setActiveFormTab("catalog-policy");
@@ -2032,6 +1298,12 @@
       return "failed";
     };
 
+    const isDeployedBasicNoUiMcpComingSoon =
+      isDeployedAgentMode(selectedMode) &&
+      activeFormTab === "basic" &&
+      basicInfo.hasUI === "no" &&
+      basicInfo.isMcpAgent === "yes";
+
     const stepCount = 5;
     const stepLabel =
       currentStep === 1
@@ -2047,6 +1319,17 @@
                 : tr("ppl.registerActivate.steps.reviewValidationResults", { defaultValue: "Review validation results" });
 
     return (
+      <RegisterActivateDeployedAgentProvider
+        tr={tr}
+        toast={toast}
+        navigate={navigate}
+        contributeBasePath={contributeBasePath}
+        validateBasicTabRef={validateBasicTabRef}
+        validateRoiTabRef={validateRoiTabRef}
+        validateValidationTabRef={validateValidationTabRef}
+        getContext={getDeployedAgentContext}
+        apiRef={deployedAgentApiRef}
+      >
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -2209,7 +1492,7 @@
                     <CardTitle>
                       {selectedMode === 'packagedagent'
                         ? tr("ppl.registerActivate.step4.title.packagedagent", { defaultValue: "Upload Agent Manifest" })
-                        : selectedMode === 'deployed'
+                        : isDeployedAgentMode(selectedMode)
                           ? tr("ppl.registerActivate.step4.title.deployed", { defaultValue: "Register Deployed Agent" })
                           : tr("ppl.registerActivate.step4.title.sourcecode", { defaultValue: "Upload Source Code" })}
                     </CardTitle>
@@ -2231,7 +1514,7 @@
                         <TabsTrigger value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
                         <TabsTrigger value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
                         <TabsTrigger value="validation">{tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}</TabsTrigger>
-                        {selectedMode !== "deployed" && (
+                        {!isDeployedAgentMode(selectedMode) && (
                           <>
                             <TabsTrigger value="catalog-policy">{tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog Policy" })}</TabsTrigger>
                             <TabsTrigger value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
@@ -2247,7 +1530,7 @@
                               variant="outline"
                               size="sm"
                               onClick={() => {
-                                const isDeployed = selectedMode === "deployed";
+                                const isDeployed = isDeployedAgentMode(selectedMode);
                                 const template = isDeployed ? hostedAgentManifestTemplate : manifestTemplate;
                                 const downloadName = isDeployed
                                   ? "hostedagentmanifesttemplate.json"
@@ -2277,7 +1560,7 @@
                                 </Button>
                                 {manifestFileName && (
                                   <Button variant="outline" size="sm" onClick={clearManifestFile}>
-                                    {selectedMode === "deployed"
+                                    {isDeployedAgentMode(selectedMode)
                                       ? tr("ppl.registerActivate.technical.removeFile", { defaultValue: "Remove File" })
                                       : tr("ppl.registerActivate.technical.cancelFile", { defaultValue: "Cancel File" })}
                                   </Button>
@@ -2372,105 +1655,21 @@
                             {basicErrors.departmentId && <p className="text-xs text-destructive">{basicErrors.departmentId}</p>}
                           </div>
                         </div>
-                        {selectedMode === "deployed" && (
-                          <>
-                            <div className="space-y-2">
-                              <Label>{tr("ppl.registerActivate.basic.hasUI", { defaultValue: "Has UI *" })}</Label>
-                              <Select
-                                value={basicInfo.hasUI}
-                                onValueChange={(value) => {
-                                  setBasicInfo((prev) => ({ ...prev, hasUI: value }));
-                                  setBasicErrors((prev) => ({ ...prev, hasUI: "", deployedAgentEndpoint: "" }));
-                                }}
-                              >
-                                <SelectTrigger className="bg-background w-full">
-                                  <SelectValue placeholder={tr("ppl.registerActivate.basic.hasUIPlaceholder", { defaultValue: "Select" })} />
-                                </SelectTrigger>
-                                <SelectContent className="bg-card">
-                                  <SelectItem value="yes">{tr("ppl.registerActivate.basic.hasUI.yes", { defaultValue: "Yes" })}</SelectItem>
-                                  <SelectItem value="no">{tr("ppl.registerActivate.basic.hasUI.no", { defaultValue: "No" })}</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              {basicErrors.hasUI && <p className="text-xs text-destructive">{basicErrors.hasUI}</p>}
-                            </div>
-                            {basicInfo.hasUI === "yes" && (
-                              <div className="space-y-2">
-                                <Label>
-                                  {tr("ppl.registerActivate.basic.deployedAgentEndpoint", {
-                                    defaultValue: "Agent endpoint *",
-                                  })}
-                                </Label>
-                                <Input
-                                  className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
-                                  value={basicInfo.deployedAgentEndpoint}
-                                  onChange={(e) => {
-                                    setBasicInfo((prev) => ({ ...prev, deployedAgentEndpoint: e.target.value }));
-                                    setBasicErrors((prev) => ({ ...prev, deployedAgentEndpoint: "" }));
-                                  }}
-                                  placeholder={tr("ppl.registerActivate.basic.deployedAgentEndpointPlaceholder", {
-                                    defaultValue: "Combined service base URL and invocation route (from manifest)",
-                                  })}
-                                  title={basicInfo.deployedAgentEndpoint || undefined}
-                                />
-                                {basicErrors.deployedAgentEndpoint && (
-                                  <p className="text-xs text-destructive">{basicErrors.deployedAgentEndpoint}</p>
-                                )}
-                              </div>
-                            )}
-                            <div className="space-y-2">
-                              <Label>
-                                {tr("ppl.registerActivate.basic.capabilitiesDeployed", { defaultValue: "Capabilities *" })}
-                              </Label>
-                              <div className="flex flex-wrap gap-2">
-                                {basicInfo.capabilities.map((capability) => (
-                                  <Badge key={capability} variant="secondary" className="gap-1">
-                                    {capability}
-                                    <button type="button" className="ml-1 hover:text-destructive" onClick={() => setBasicInfo((prev) => ({ ...prev, capabilities: prev.capabilities.filter((item) => item !== capability) }))}><Trash2 className="h-3 w-3" /></button>
-                                  </Badge>
-                                ))}
-                                {!isCapabilityInputOpen ? (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="h-8 gap-1 text-xs"
-                                    onClick={() => setIsCapabilityInputOpen(true)}
-                                  >
-                                    {tr("common.add", { defaultValue: "Add" })} +
-                                  </Button>
-                                ) : (
-                                  <Input
-                                    autoFocus
-                                    placeholder={tr("ppl.registerActivate.basic.capabilityPlaceholder", { defaultValue: "Type capability" })}
-                                    value={capabilityInput}
-                                    onChange={(e) => setCapabilityInput(e.target.value)}
-                                    onBlur={() => {
-                                      if (!capabilityInput.trim()) {
-                                        setIsCapabilityInputOpen(false);
-                                      }
-                                    }}
-                                    onKeyDown={(event) => {
-                                      if (event.key === "Enter") {
-                                        event.preventDefault();
-                                        const value = capabilityInput.trim();
-                                        if (!value) {
-                                          setIsCapabilityInputOpen(false);
-                                          return;
-                                        }
-                                        setBasicInfo((prev) => ({ ...prev, capabilities: [...prev.capabilities, value] }));
-                                        setBasicErrors((prev) => ({ ...prev, capabilities: "" }));
-                                        setCapabilityInput("");
-                                        setIsCapabilityInputOpen(false);
-                                      }
-                                    }}
-                                    className="h-8 w-44"
-                                  />
-                                )}
-                              </div>
-                              {basicErrors.capabilities && <p className="text-xs text-destructive">{basicErrors.capabilities}</p>}
-                            </div>
-                          </>
+                        {isDeployedAgentMode(selectedMode) && (
+                          <RegisterActivateDeployedAgentFields
+                            variant="basic"
+                            tr={tr}
+                            basicInfo={basicInfo}
+                            setBasicInfo={setBasicInfo}
+                            basicErrors={basicErrors}
+                            setBasicErrors={setBasicErrors}
+                            isCapabilityInputOpen={isCapabilityInputOpen}
+                            setIsCapabilityInputOpen={setIsCapabilityInputOpen}
+                            capabilityInput={capabilityInput}
+                            setCapabilityInput={setCapabilityInput}
+                          />
                         )}
-                        {selectedMode !== "deployed" && (
+                        {!isDeployedAgentMode(selectedMode) && (
                           <div className="space-y-2">
                             <Label>{tr("ppl.registerActivate.basic.capabilities", { defaultValue: "Capabilities" })}</Label>
                             <div className="flex flex-wrap gap-2">
@@ -2523,7 +1722,7 @@
                         )}
                       </TabsContent>
 
-                      {selectedMode !== "deployed" && (
+                      {!isDeployedAgentMode(selectedMode) && (
                       <TabsContent value="catalog-policy" className="mt-6 space-y-6">
                         <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
                           <div className="flex gap-3">
@@ -2662,84 +1861,15 @@
                           </div>
                         </div>
                         <Separator />
-                        {selectedMode === "deployed" ? (
-                          <>
-                            <div className="space-y-4">
-                              <div className="flex items-center gap-2">
-                                <DollarSign className="h-5 w-5 text-primary" />
-                                <h3 className="font-semibold text-foreground">
-                                  {tr("ppl.registerActivate.roi.valueMetricsTitle", { defaultValue: "Value Metrics" })}
-                                </h3>
-                              </div>
-                              <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="space-y-2">
-                                  <Label>{tr("ppl.registerActivate.roi.deployed.pricePerRun", { defaultValue: "Price Per Run *" })}</Label>
-                                  <Input
-                                    placeholder={tr("ppl.registerActivate.roi.deployed.pricePerRunPh", { defaultValue: "e.g., $0.15" })}
-                                    value={roiValue.pricePerRun}
-                                    onChange={(e) => { setRoiValue((prev) => ({ ...prev, pricePerRun: e.target.value })); setRoiErrors((prev) => ({ ...prev, pricePerRun: "" })); }}
-                                  />
-                                  {roiErrors.pricePerRun && <p className="text-xs text-destructive">{roiErrors.pricePerRun}</p>}
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>{tr("ppl.registerActivate.roi.deployed.timeSavedPerRun", { defaultValue: "Time Saved Per Run *" })}</Label>
-                                  <Input
-                                    placeholder={tr("ppl.registerActivate.roi.deployed.timeSavedPerRunPh", { defaultValue: "e.g., 12 minutes" })}
-                                    value={roiValue.timeSavedPerRun}
-                                    onChange={(e) => { setRoiValue((prev) => ({ ...prev, timeSavedPerRun: e.target.value })); setRoiErrors((prev) => ({ ...prev, timeSavedPerRun: "" })); }}
-                                  />
-                                  {roiErrors.timeSavedPerRun && <p className="text-xs text-destructive">{roiErrors.timeSavedPerRun}</p>}
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>{tr("ppl.registerActivate.roi.deployed.estimatedRunsPerMonth", { defaultValue: "Estimated Runs Per Month *" })}</Label>
-                                  <Input
-                                    placeholder={tr("ppl.registerActivate.roi.deployed.estimatedRunsPerMonthPh", { defaultValue: "e.g., 15000" })}
-                                    value={roiValue.estimatedRunsPerMonth}
-                                    onChange={(e) => { setRoiValue((prev) => ({ ...prev, estimatedRunsPerMonth: e.target.value })); setRoiErrors((prev) => ({ ...prev, estimatedRunsPerMonth: "" })); }}
-                                  />
-                                  {roiErrors.estimatedRunsPerMonth && <p className="text-xs text-destructive">{roiErrors.estimatedRunsPerMonth}</p>}
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>{tr("ppl.registerActivate.roi.deployed.estimatedMonthlyPrice", { defaultValue: "Estimated Monthly Price *" })}</Label>
-                                  <Input
-                                    placeholder={tr("ppl.registerActivate.roi.deployed.estimatedMonthlyPricePh", { defaultValue: "e.g., $2250" })}
-                                    value={roiValue.estimatedMonthlyPrice}
-                                    onChange={(e) => { setRoiValue((prev) => ({ ...prev, estimatedMonthlyPrice: e.target.value })); setRoiErrors((prev) => ({ ...prev, estimatedMonthlyPrice: "" })); }}
-                                  />
-                                  {roiErrors.estimatedMonthlyPrice && <p className="text-xs text-destructive">{roiErrors.estimatedMonthlyPrice}</p>}
-                                </div>
-                              </div>
-                            </div>
-                            <Separator />
-                            <div className="space-y-4">
-                              <div className="flex items-center gap-2">
-                                <Clock className="h-5 w-5 text-primary" />
-                                <h3 className="font-semibold text-foreground">
-                                  {tr("ppl.registerActivate.roi.currentBaselineTitle", { defaultValue: "Current Baseline" })}
-                                </h3>
-                              </div>
-                              <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="space-y-2">
-                                  <Label>{tr("ppl.registerActivate.roi.deployed.monthlyManualCost", { defaultValue: "Monthly Manual Cost *" })}</Label>
-                                  <Input
-                                    placeholder={tr("ppl.registerActivate.roi.deployed.monthlyManualCostPh", { defaultValue: "e.g., $75000" })}
-                                    value={roiValue.monthlyManualCost}
-                                    onChange={(e) => { setRoiValue((prev) => ({ ...prev, monthlyManualCost: e.target.value })); setRoiErrors((prev) => ({ ...prev, monthlyManualCost: "" })); }}
-                                  />
-                                  {roiErrors.monthlyManualCost && <p className="text-xs text-destructive">{roiErrors.monthlyManualCost}</p>}
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>{tr("ppl.registerActivate.roi.deployed.monthlyManualHours", { defaultValue: "Monthly Manual Hours *" })}</Label>
-                                  <Input
-                                    placeholder={tr("ppl.registerActivate.roi.deployed.monthlyManualHoursPh", { defaultValue: "e.g., 3000 hours" })}
-                                    value={roiValue.monthlyManualHours}
-                                    onChange={(e) => { setRoiValue((prev) => ({ ...prev, monthlyManualHours: e.target.value })); setRoiErrors((prev) => ({ ...prev, monthlyManualHours: "" })); }}
-                                  />
-                                  {roiErrors.monthlyManualHours && <p className="text-xs text-destructive">{roiErrors.monthlyManualHours}</p>}
-                                </div>
-                              </div>
-                            </div>
-                          </>
+                        {isDeployedAgentMode(selectedMode) ? (
+                          <RegisterActivateDeployedAgentFields
+                            variant="roi"
+                            tr={tr}
+                            roiValue={roiValue}
+                            setRoiValue={setRoiValue}
+                            roiErrors={roiErrors}
+                            setRoiErrors={setRoiErrors}
+                          />
                         ) : (
                           <>
                             <div className="space-y-4">
@@ -2839,6 +1969,9 @@
                       </TabsContent>
 
                       <TabsContent value="validation" className="mt-6 space-y-4">
+                        {isDeployedAgentMode(selectedMode) && (
+                          <RegisterActivateDeployedAgentValidationSummary basicInfo={basicInfo} tr={tr} />
+                        )}
                         <AudienceSelector
                           audience={validationForm.audience}
                           mandatoryCounts={mandatoryCountsByAudience}
@@ -2848,7 +1981,7 @@
                           }}
                         />
                         {validationErrors.audience && <p className="text-xs text-destructive">{validationErrors.audience}</p>}
-                        {selectedMode !== "deployed" && validationForm.audience.length > 0 && (
+                        {!isDeployedAgentMode(selectedMode) && validationForm.audience.length > 0 && (
                           <>
                             <Separator />
                             <div className="flex items-center justify-between">
@@ -2863,7 +1996,7 @@
                             <ComplianceCheckList audience={validationForm.audience} checks={normalizedChecks} />
                           </>
                         )}
-                        {selectedMode !== "deployed" && (
+                        {!isDeployedAgentMode(selectedMode) && (
                           <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
                               <Label>{tr("ppl.registerActivate.validation.a2aLabel", { defaultValue: "A2A Protocol Compliance" })}</Label>
@@ -2900,7 +2033,7 @@
                           </div>
                         )}
                       </TabsContent>
-                      {selectedMode !== "deployed" && (
+                      {!isDeployedAgentMode(selectedMode) && (
                       <TabsContent value="source" className="mt-6 space-y-4">
                         <div className="space-y-2">
                           <Label>{tr("ppl.registerActivate.source.repoUrl", { defaultValue: "Repository URL" })}</Label>
@@ -2936,7 +2069,7 @@
                       <div className="flex gap-2">
                         {activeFormTab === "technical" && (
                           <>
-                            {selectedMode !== "deployed" && (
+                            {!isDeployedAgentMode(selectedMode) && (
                               <Button variant="outline" onClick={handleNextFormTab}>{tr("common.skip", { defaultValue: "Skip" })}</Button>
                             )}
                             <Button onClick={() => { if (loadFromManifest()) handleNextFormTab(); }} disabled={!manifestFileName}>
@@ -2945,30 +2078,52 @@
                           </>
                         )}
                         {activeFormTab !== "technical" && activeFormTab !== "source" && (
-                          selectedMode === "deployed" && activeFormTab === "validation" ? (
-                            <Button
-                              onClick={deployedAgentValidatePassed ? handleDeployedSubmitContribution : handleDeployedAgentValidate}
-                              disabled={validateDeployedAgentLoading || (deployedAgentValidatePassed && addAgentLoading)}
-                            >
-                              {deployedAgentValidatePassed
-                                ? (addAgentLoading
-                                  ? tr("ppl.registerActivate.deployedAddAgent.submitting", { defaultValue: "Submitting..." })
-                                  : tr("ppl.registerActivate.buttons.submit", { defaultValue: "Submit" }))
-                                : validateDeployedAgentLoading
-                                  ? tr("ppl.registerActivate.deployedValidate.validating", { defaultValue: "Validating..." })
-                                  : tr("ppl.registerActivate.buttons.validate", { defaultValue: "Validate" })}
-                            </Button>
-                          ) : (
-                            <Button onClick={handleNextFormTab} disabled={saveLoading}>
-                              {activeFormTab === "catalog-policy"
-                                ? (saveLoading
-                                  ? tr("common.saving", { defaultValue: "Saving..." })
-                                  : tr("ppl.registerActivate.buttons.saveContribution", { defaultValue: "Save Contribution" }))
-                                : tr("common.next", { defaultValue: "Next" })}
-                            </Button>
-                          )
+                          <RegisterActivateDeployedAgentValidationFooterButton
+                            tr={tr}
+                            activeFormTab={activeFormTab}
+                            selectedMode={selectedMode}
+                            basicInfo={basicInfo}
+                            fallback={
+                              isDeployedBasicNoUiMcpComingSoon ? (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="inline-flex cursor-not-allowed">
+                                      <Button type="button" disabled className="opacity-50">
+                                        {tr("common.next", { defaultValue: "Next" })}
+                                      </Button>
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>
+                                      {tr("ppl.registerActivate.deployedBasic.comingSoonNext", {
+                                        defaultValue: "Coming soon...",
+                                      })}
+                                    </p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              ) : (
+                                <Button
+                                  onClick={handleNextFormTab}
+                                  disabled={
+                                    saveLoading ||
+                                    (isDeployedAgentMode(selectedMode) &&
+                                      activeFormTab === "basic" &&
+                                      isDeployedAgentInvalidNoUiNoMcp(basicInfo))
+                                  }
+                                >
+                                  {activeFormTab === "catalog-policy"
+                                    ? saveLoading
+                                      ? tr("common.saving", { defaultValue: "Saving..." })
+                                      : tr("ppl.registerActivate.buttons.saveContribution", {
+                                          defaultValue: "Save Contribution",
+                                        })
+                                    : tr("common.next", { defaultValue: "Next" })}
+                                </Button>
+                              )
+                            }
+                          />
                         )}
-                        {selectedMode !== "deployed" && activeFormTab === "source" && (
+                        {!isDeployedAgentMode(selectedMode) && activeFormTab === "source" && (
                           <Button onClick={openValidationDialog} disabled={!savedSource.repoUrl || !savedSource.branch || validateLoading}>
                             {validateLoading
                               ? tr("ppl.registerActivate.buttons.validating", { defaultValue: "Validating..." })
@@ -3153,35 +2308,6 @@
                   </CardContent>
                 </Card>
               )}
-              <Dialog open={deployedValidateDialogOpen} onOpenChange={setDeployedValidateDialogOpen}>
-                <DialogContent className="max-w-lg">
-                  <DialogHeader>
-                    <DialogTitle className={deployedValidateDialog.variant === "destructive" ? "text-destructive" : ""}>
-                      {deployedValidateDialog.title}
-                    </DialogTitle>
-                    <DialogDescription className="text-foreground/90">
-                      {deployedValidateDialog.description}
-                    </DialogDescription>
-                  </DialogHeader>
-                  {deployedValidateDialog.bullets?.length > 0 && (
-                    <ul className="max-h-40 list-disc space-y-1 overflow-y-auto pl-4 text-sm text-muted-foreground">
-                      {deployedValidateDialog.bullets.map((line, idx) => (
-                        <li key={idx}>{line}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {deployedValidateDialog.chatMarkdown ? (
-                    <div className="max-h-48 overflow-y-auto rounded-md border bg-muted/20 p-3 text-xs">
-                      <ReactMarkdown>{deployedValidateDialog.chatMarkdown}</ReactMarkdown>
-                    </div>
-                  ) : null}
-                  <DialogFooter>
-                    <Button variant="outline" onClick={() => setDeployedValidateDialogOpen(false)}>
-                      {tr("common.close", { defaultValue: "Close" })}
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
               <Dialog open={isFinalManifestOpen} onOpenChange={setIsFinalManifestOpen}>
                 <DialogContent className="max-w-2xl">
                   <DialogHeader>
@@ -3226,5 +2352,6 @@
           </TabsContent>
         </Tabs>
       </div>
+      </RegisterActivateDeployedAgentProvider>
     );
   }

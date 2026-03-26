@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,7 +6,7 @@
 
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 
     --background: 220 25% 97%;
     --foreground: 227 47% 11%;
@@ -150,42 +150,31 @@
   }
 }
 
-@layer base {
-  [data-ppl-theme="light"] {
-    --ppl-scrollbar-track: 200 15% 97%;
-    --ppl-scrollbar-thumb: 200 15% 65%;
-    --ppl-scrollbar-thumb-hover: 200 15% 55%;
-  }
-
-  [data-ppl-theme="dark"] {
-    --ppl-scrollbar-track: 200 30% 8%;
-    --ppl-scrollbar-thumb: 200 15% 45%;
-    --ppl-scrollbar-thumb-hover: 200 15% 55%;
-  }
+/* ── Thin, theme-aware scrollbars ── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(220 13% 70% / 0.4) transparent;
 }
 
-@layer utilities {
-  .ppl-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: hsl(var(--ppl-scrollbar-thumb)) hsl(var(--ppl-scrollbar-track));
-  }
+.dark *,
+[data-theme="dark"] * {
+  scrollbar-color: hsl(220 13% 40% / 0.4) transparent;
+}
 
-  .ppl-scrollbar::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
 
-  .ppl-scrollbar::-webkit-scrollbar-track {
-    background: hsl(var(--ppl-scrollbar-track));
-  }
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
 
-  .ppl-scrollbar::-webkit-scrollbar-thumb {
-    background: hsl(var(--ppl-scrollbar-thumb));
-    border-radius: 9999px;
-    border: 2px solid hsl(var(--ppl-scrollbar-track));
-  }
+*::-webkit-scrollbar-thumb {
+  background: hsl(220 13% 70% / 0.4);
+  border-radius: 9999px;
+}
 
-  .ppl-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--ppl-scrollbar-thumb-hover));
-  }
+*::-webkit-scrollbar-thumb:hover {
+  background: hsl(220 13% 60% / 0.6);
 }

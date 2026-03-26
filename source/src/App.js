@@ -12,8 +12,10 @@ import { onError } from "@apollo/client/link/error";
 import axios from "axios";
 import PPLExternalMarketplace from "./pages/PPLExternalMarketplace";
 import PPLReInventedOrgAdmin from "./pages/PPLReInventedOrgAdmin";
+import PPLReInventedConsumer from "./pages/PPLReInventedConsumer";
 import PPLReInventedEngineering from "./pages/PPLReInventedEngineering";
 import PPLReInvented from "./pages/PPLReInvented";
+import PPLReInventedLanding from "./pages/PPLReInventedLanding";
 import { PPLReInventedHubRoute, PPLReInventedTowerRoute } from "@/components/ppl/PPLReInventedRoutes";
 import PPLReInventedMarketplace from "./pages/PPLReInventedMarketplace";
 import PPLReInventedMyAgents from "./pages/PPLReInventedMyAgents";
@@ -170,6 +172,7 @@ export default function App() {
               <Route path="/" element={<Navigate to="/ppl-reinv" replace />} />
               <Route path="/newdashboard" element={<Navigate to="/ppl-reinv" replace />} />
               <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
+              <Route path="/ppl-reinv-landing" element={<PPLReInventedLanding />} />
               <Route path="/ppl-reinv" element={<PPLReInvented />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
                 <Route index element={<Navigate to="marketplace" replace />} />
                 <Route path="marketplace" element={<PPLReInventedMarketplace />} />
@@ -188,6 +191,16 @@ export default function App() {
                 <Route path="tower" element={<PPLReInventedTowerRoute />} />
                 <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
                 <Route path="settings" element={<PPLReInventedSettings />} />
+                <Route path="*" element={<Navigate to="marketplace" replace />} />
+              </Route>
+
+              <Route path="/ppl-reinv-consumer" element={<PPLReInventedConsumer />}>
+                <Route index element={<Navigate to="marketplace" replace />} />
+                <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+                <Route path="myagents" element={<PPLReInventedMyAgents />} />
+                <Route path="hub" element={<PPLReInventedHubRoute />} />
+                <Route path="tower" element={<PPLReInventedTowerRoute />} />
+                <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
                 <Route path="*" element={<Navigate to="marketplace" replace />} />
               </Route>
 
