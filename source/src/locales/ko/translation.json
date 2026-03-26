@@ -73,6 +73,7 @@
     "failedAt": "실패 시각",
     "trace": "추적",
     "calls": "호출",
+    "perMonth": "월당",
     "fail": "실패",
     "rule": "규칙",
     "detected": "감지됨",
@@ -162,7 +163,7 @@
       "emptyState": "소비자 접근용 에이전트 카탈로그가 아직 없습니다. 나중에 다시 확인해 주세요."
     },
     "hero": {
-      "badge": "PPL 일렉트릭 유틸리티 — 통합 AI 플랫폼",
+      "badge": "Accenture - 통합 AI 플랫폼",
       "welcomeBackPrefix": "다시 오신 것을 환영합니다,",
       "tagline": "에이전트 마켓플레이스 · 통합 허브 · 컨트롤 타워 — 한 곳에서 모두"
     },
@@ -750,6 +751,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "날씨 API",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {

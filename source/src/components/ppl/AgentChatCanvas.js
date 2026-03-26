@@ -10,6 +10,7 @@ import {
 import { enrichAgent } from "@/data/accenturePplAgents";
 import { FetchChatHistory, InvokeAgentRuntime } from "../../helpers/GraphQL/Queries"
 import { useSelector } from 'react-redux';
+import { accent, p, usePPLTheme } from "./PPLThemeContext";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -312,7 +313,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                       ? "text-white rounded-br-md"
                       : `${cardBg} border ${border} ${textPrimary} rounded-bl-md`
                   }`}
-                  style={msg.role === "user" ? { background: teal } : undefined}
+                  style={msg.role === "user" ? { background: "teal" } : undefined}
                   >
                     <RenderMarkdown text={msg.content} />
                   </div>
@@ -359,7 +360,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                   <button key={opt} onClick={() => addMessage(opt, true)}
                     className={`px-4 py-2 rounded-xl text-sm font-medium border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textPrimary} hover:border-[hsl(187_100%_27%/0.5)]`}
                   >
-                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: teal }} />
+                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: "teal" }} />
                     {opt}
                   </button>
                 ))}
@@ -377,7 +378,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                     <button key={q} onClick={() => addMessage(q)}
                       className={`px-3.5 py-2 rounded-xl text-xs border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textSecondary} hover:border-[hsl(187_100%_27%/0.5)]`}
                     >
-                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: teal }} />
+                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: "teal" }} />
 
                       {q}
                     </button>

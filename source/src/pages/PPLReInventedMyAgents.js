@@ -40,14 +40,16 @@ export default function PPLReInventedMyAgents() {
   const a = accent(theme);
   const { enterpriseId } = useSelector((state) => state?.UserReducer);
   const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
-  const { data: FetchAgentData, loading: FetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery);
+  const { data: FetchAgentData, loading: FetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, { variables: {lang: selectedLanguage} });
   const { data: fetchFavoriteAgentsData, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId }, skip: !enterpriseId });
   const { data: recommendedData } = useQuery(recommendAgentsQuery, {
     variables: {
       name: enterpriseId,
       departmentId: 1,
-      domainIds: [1]
+      domainIds: [1],
+      lang: selectedLanguage
     },
     skip: !enterpriseId,
   });

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { useQuery, useMutation } from '@apollo/client/react';
+import { useSelector } from 'react-redux';
 import {
   Server, Plus, Cloud, Cpu, Save, Edit2
 } from 'lucide-react';
@@ -59,8 +60,10 @@ export function RuntimeSettings() {
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
   const [submitError, setSubmitError] = useState('');
   const { t: tr } = useTranslation();
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const { data, loading, error, refetch } = useQuery(FETCH_RUNTIMES, {
+    variables: {lang: selectedLanguage},
     fetchPolicy: 'network-only',
   });
 

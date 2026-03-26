@@ -176,12 +176,14 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
               <span className={`text-sm font-medium ${t.textPrimary}`}>{Number(data.usage.total_runs).toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
             </div>
           )}
-          {onRun && (
-            <button onClick={() => onRun(agent)}
-              className={`h-11 px-7 rounded-full ${a.runAgentBg} text-white text-[15px] font-semibold flex items-center gap-2 ${a.runAgentHover} active:scale-[0.98] transition-all ${a.runAgentShadow}`}>
+          {/* {onRun && (
+            <button
+              onClick={() => onRun(agent)}
+              className={`h-11 px-7 rounded-full ${a.runAgentBg} text-white text-[15px] font-semibold flex items-center gap-2 ${a.runAgentHover} active:scale-[0.98] transition-all ${a.runAgentShadow}`}
+            >
               <Play className="h-4 w-4" /> {tr("common.runAgent", { defaultValue: "Run Agent" })}
             </button>
-          )}
+          )} */}
         </div>
       </div>
 

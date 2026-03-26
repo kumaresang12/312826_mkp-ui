@@ -34,3 +34,10 @@ export const setValidatorStatusMap = (validatorStatusMap) => {
         validatorStatusMap
     }
 };
+
+export const setCurrentLanguage = (currentLang) => {
+    return{
+        type: type.CURRENT_LANG,
+        currentLang
+    }
+};

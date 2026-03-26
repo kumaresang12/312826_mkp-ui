@@ -38,6 +38,7 @@ import { getTwoInitials } from "@/helpers/util-common";
 import { useTranslation } from "react-i18next";
 import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
+import { setCurrentLanguage } from "../store/actions/common.action";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <moty
 const _motion = motion;
@@ -98,8 +99,21 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const accentColor = a.color;
   const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language) || "en";
   const currentLanguageOption = languageOptions.find((option) => option.id === currentLanguage) || languageOptions[0];
+  const langNames = {
+    en: "English",
+    es: "Español",
+    fr: "Français",
+    de: "Deutsch",
+    pt: "Português",
+    it: "Italiano",
+    ar: "العربية",
+    ja: "日本語",
+    ko: "한국어",
+  };
+  const selectedLanguage = `${currentLanguage}-${langNames[currentLanguage]}`;
+  dispatch(setCurrentLanguage(selectedLanguage));
 
-  const { data: FetchAgentData } = useQuery(fetchAgentQuery);
+  const { data: FetchAgentData } = useQuery(fetchAgentQuery, {variables: {lang: selectedLanguage}});
   const [fetchSearch, { data: SearchAgentData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
   const totalAgentCount = useMemo(() => {
     if (FetchAgentData?.fetchAgents?.statusCode !== 200) return 0;
