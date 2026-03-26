@@ -17,7 +17,11 @@ import {
   newUuid,
   roundToOneDecimal,
 } from "./deployedAgentRegistrationUtils";
-import { isDeployedAgentMode } from "./registerActivateDeployedAgentHelpers";
+import {
+  isDeployedAgentInvalidNoUiNoMcp,
+  isDeployedAgentMcpBasicConfigIncomplete,
+  isDeployedAgentMode,
+} from "./registerActivateDeployedAgentHelpers";
 
 const DeployedAgentRegistrationContext = createContext(null);
 
@@ -456,13 +460,14 @@ export function useDeployedAgentRegistration({
   const handleDeployedValidateButtonClick = useCallback(() => {
     const ctx = getContext();
     if (ctx.selectedMode !== "deployed") return;
+    if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
     if (ctx.basicInfo?.hasUI === "no" && ctx.basicInfo?.isMcpAgent === "yes") {
       showMcpAgentDemoValidated();
       return;
     }
     handleDeployedAgentValidate();
-  }, [getContext, handleDeployedAgentValidate, validateValidationTab, showMcpAgentDemoValidated]);
+  }, [getContext, handleDeployedAgentValidate, validateBasicTab, validateValidationTab, showMcpAgentDemoValidated]);
 
   return {
     deployedAgentValidatePassed,
@@ -543,8 +548,11 @@ export function RegisterActivateDeployedAgentProvider({
   );
 }
 
-export function RegisterActivateDeployedAgentValidationFooterButton({ tr, activeFormTab, selectedMode, fallback }) {
+export function RegisterActivateDeployedAgentValidationFooterButton({ tr, activeFormTab, selectedMode, basicInfo, fallback }) {
   const ctx = useContext(DeployedAgentRegistrationContext);
+  const validationTabBlocked =
+    Boolean(basicInfo) &&
+    (isDeployedAgentInvalidNoUiNoMcp(basicInfo) || isDeployedAgentMcpBasicConfigIncomplete(basicInfo));
   if (!isDeployedAgentMode(selectedMode) || activeFormTab !== "validation" || !ctx) {
     return fallback;
   }
@@ -554,7 +562,11 @@ export function RegisterActivateDeployedAgentValidationFooterButton({ tr, active
       onClick={
         ctx.deployedAgentValidatePassed ? ctx.handleDeployedSubmitContribution : ctx.handleDeployedValidateButtonClick
       }
-      disabled={ctx.validateDeployedAgentLoading || (ctx.deployedAgentValidatePassed && ctx.addAgentLoading)}
+      disabled={
+        ctx.validateDeployedAgentLoading ||
+        (ctx.deployedAgentValidatePassed && ctx.addAgentLoading) ||
+        validationTabBlocked
+      }
     >
       {ctx.deployedAgentValidatePassed
         ? ctx.addAgentLoading

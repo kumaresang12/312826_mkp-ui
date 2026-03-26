@@ -158,6 +158,37 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
     hasUI.enabled = "False";
   }
 
+  if (basicInfo?.hasUI === "no" && basicInfo?.isMcpAgent === "yes") {
+    const authType = String(basicInfo.mcpAuthenticationType || "").trim();
+    if (authType) {
+      const mcpClient =
+        dep.mcp_client_config && typeof dep.mcp_client_config === "object"
+          ? dep.mcp_client_config
+          : (dep.mcp_client_config = {});
+      mcpClient.authentication_type = authType;
+      delete mcpClient.authorization_type;
+      delete mcpClient.bearer_token;
+      delete mcpClient.api_key;
+      delete mcpClient.username;
+      delete mcpClient.password;
+      delete mcpClient.oauth_client_id;
+      delete mcpClient.oauth_client_secret;
+      delete mcpClient.oauth_authorization_url;
+      delete mcpClient.oauth_token_url;
+      if (authType === "bearer") {
+        mcpClient.bearer_token = String(basicInfo.mcpBearerToken ?? "").trim();
+      } else if (authType === "oauth") {
+        mcpClient.oauth_client_id = String(basicInfo.mcpOAuthClientId ?? "").trim();
+        mcpClient.oauth_client_secret = String(basicInfo.mcpOAuthClientSecret ?? "").trim();
+        mcpClient.oauth_authorization_url = String(basicInfo.mcpOAuthAuthorizationUrl ?? "").trim();
+        mcpClient.oauth_token_url = String(basicInfo.mcpOAuthTokenUrl ?? "").trim();
+      } else if (authType === "username_password") {
+        mcpClient.username = String(basicInfo.mcpUsername ?? "").trim();
+        mcpClient.password = String(basicInfo.mcpPassword ?? "").trim();
+      }
+    }
+  }
+
   const stepName = String(root.stepName || "").trim();
   const missing = [];
   if (!stepName) missing.push("stepName");

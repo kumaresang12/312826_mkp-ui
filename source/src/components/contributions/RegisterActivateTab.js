@@ -24,7 +24,10 @@
   import { ComplianceCheckList } from './ComplianceCheckList';
   import { ContributionDashboard } from './ContributionDashboard';
   import { CatalogDestinationSelector } from './CatalogDestinationSelector';
-  import { RegisterActivateDeployedAgentFields } from "./DeployedAgent/RegisterActivateDeployedAgentFields";
+  import {
+    RegisterActivateDeployedAgentFields,
+    RegisterActivateDeployedAgentValidationSummary,
+  } from "./DeployedAgent/RegisterActivateDeployedAgentFields";
   import { deployedMoneyToNumber, roundToOneDecimal } from "./DeployedAgent/deployedAgentRegistrationUtils";
   import {
     DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS,
@@ -33,6 +36,7 @@
     applyDeployedAgentSaveManifestPatch,
     getDeployedAgentEndpointFieldForManifestForm,
     getDeployedAgentRoiFieldErrors,
+    isDeployedAgentInvalidNoUiNoMcp,
     isDeployedAgentMode,
     parseManifestJsonForAgentMode,
     runDeployedAgentSaveSuccessHandlers,
@@ -1958,6 +1962,9 @@
                       </TabsContent>
 
                       <TabsContent value="validation" className="mt-6 space-y-4">
+                        {isDeployedAgentMode(selectedMode) && (
+                          <RegisterActivateDeployedAgentValidationSummary basicInfo={basicInfo} tr={tr} />
+                        )}
                         <AudienceSelector
                           audience={validationForm.audience}
                           mandatoryCounts={mandatoryCountsByAudience}
@@ -2068,8 +2075,17 @@
                             tr={tr}
                             activeFormTab={activeFormTab}
                             selectedMode={selectedMode}
+                            basicInfo={basicInfo}
                             fallback={(
-                            <Button onClick={handleNextFormTab} disabled={saveLoading}>
+                            <Button
+                              onClick={handleNextFormTab}
+                              disabled={
+                                saveLoading ||
+                                (isDeployedAgentMode(selectedMode) &&
+                                  activeFormTab === "basic" &&
+                                  isDeployedAgentInvalidNoUiNoMcp(basicInfo))
+                              }
+                            >
                               {activeFormTab === "catalog-policy"
                                 ? (saveLoading
                                   ? tr("common.saving", { defaultValue: "Saving..." })
