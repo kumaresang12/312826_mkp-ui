@@ -98,6 +98,25 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
     },
   ];
   const isAgentView = activeView === "agents";
+  const selectedCount = isAgentView ? agentsToShow.length : mcpItems.length;
+  const selectedCountLabel = tr(
+    isAgentView
+      ? selectedCount === 1
+        ? "common.agent"
+        : "common.agents"
+      : selectedCount === 1
+        ? "common.mcp"
+        : "common.mcps",
+    {
+      defaultValue: isAgentView
+        ? selectedCount === 1
+          ? "Agent"
+          : "Agents"
+        : selectedCount === 1
+          ? "MCP"
+          : "MCPs",
+    }
+  );
   const viewOptions = [
     {
       id: "agents",
@@ -110,26 +129,11 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   ];
 
   return (
-    <div className="space-y-10 pt-4 md:space-y-12 md:pt-8">
-      <div className="space-y-8 md:space-y-10">
-        <div className="flex justify-end">
-          <Select value={activeView} onValueChange={setActiveView}>
-            <SelectTrigger className={`h-11 w-[176px] rounded-full border px-4 text-[15px] font-medium shadow-sm ${t.cardBg} ${t.border} ${t.textPrimary}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className={`${t.cardBg} ${t.border}`}>
-              {viewOptions.map((viewOption) => (
-                <SelectItem key={viewOption.id} value={viewOption.id} className="text-sm">
-                  {viewOption.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="flex items-center gap-3">
-             <div className="flex flex-col">
+    <div className="space-y-10 pt-2 md:space-y-12 md:pt-3">
+      <div className="space-y-8 md:space-y-8">
+        <div className="flex flex-col gap-5 md:min-h-[5.5rem] md:flex-row md:items-end md:justify-between md:gap-10">
+          <div className="flex items-center gap-3 md:pb-1">
+            <div className="flex flex-col">
             <h2 className={`text-xl font-semibold ${t.textPrimary}`}>
               {isAgentView && searchText
                 ? tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: searchText })
@@ -153,12 +157,21 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
               </button>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-3 md:ml-auto">
+          <div className="flex flex-col items-start gap-5 md:items-end md:self-stretch md:justify-end">
+            <Select value={activeView} onValueChange={setActiveView}>
+              <SelectTrigger className={`h-10 w-[160px] rounded-full border px-3.5 text-sm font-medium shadow-sm ${t.cardBg} ${t.border} ${t.textPrimary}`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className={`${t.cardBg} ${t.border}`}>
+                {viewOptions.map((viewOption) => (
+                  <SelectItem key={viewOption.id} value={viewOption.id} className="text-sm">
+                    {viewOption.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <span className={`text-sm ${t.textMuted}`}>
-              {totalAgentCount}{" "}
-              {tr(totalAgentCount === 1 ? "common.agent" : "common.agents", {
-                defaultValue: totalAgentCount === 1 ? "Agent" : "Agents",
-              })}
+              {selectedCount}{" "}{selectedCountLabel}
             </span>
           </div>
         </div>
