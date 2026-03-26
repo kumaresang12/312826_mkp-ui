@@ -1,6 +1,6 @@
 global:
-  image:
-    repository: ""
+  marketplaceui:
+    image: "###marketplaceui###"
   dns:
     enabled: false
   tls:
@@ -8,7 +8,7 @@ global:
   ingress:
     host: "###HOST###"
   storageClass: ""
-  config:
-    enable: true
     MYWD_KEY: "###MYWD_KEY###"
     MYWD_IV: "###MYWD_IV###"
+    CDN_URL: "###CDN_URL###"
+    
