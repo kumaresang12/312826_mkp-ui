@@ -226,6 +226,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
               .map((item) => ({
                 catalogDataId: item?.catalogDataId,
                 catalogDataName: item?.catalogDataName,
+                icon: item?.icon
               }))
           : [],
       }));
@@ -339,7 +340,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
           )}
         </div>
 
-        {activeNavPanes && activeNavPanes.length > 0 && (
+        {!isConsumer && activeNavPanes && activeNavPanes.length > 0 && (
           <CollapsibleFilterSection
             label={tr("ppl.sidebar.activeNavigation", { defaultValue: "Navigation" })}
             collapsed={collapsed}
@@ -352,7 +353,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
           />
         )}
 
-        {sectionsData && sectionsData.length > 0 && sectionsData.map((sections) => {
+        {!isConsumer && sectionsData && sectionsData.length > 0 && sectionsData.map((sections) => {
           if (sections.catalogId === 3) {
             return (
               <CollapsibleNavLinkSection

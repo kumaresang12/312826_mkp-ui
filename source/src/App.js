@@ -169,8 +169,8 @@ export default function App() {
           <Router basename="/">
             <Routes>
               {/* <Route path="/" element={<Navigate to="/ppl-reinv/login" replace />} /> */}
-              <Route path="/" element={<Navigate to="/ppl-reinv-landing" replace />} />
-              <Route path="/newdashboard" element={<Navigate to="/ppl-reinv-landing" replace />} />
+              <Route path="/" element={<Navigate to="/ppl-reinv" replace />} />
+              <Route path="/newdashboard" element={<Navigate to="/ppl-reinv" replace />} />
               <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
               <Route path="/ppl-reinv-landing" element={<PPLReInventedLanding />} />
               <Route path="/ppl-reinv" element={<PPLReInvented />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
