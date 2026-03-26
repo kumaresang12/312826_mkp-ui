@@ -296,7 +296,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
             }`}
           >
             <Heart className="h-[18px] w-[18px] flex-shrink-0" />
-            {!collapsed && <span>{tr("ppl.sidebar.myAgents", { defaultValue: "My Agents" })}</span>}
+            {!collapsed && <span>Favourites</span>}
           </NavLink>
           {isEngineering && (
             <>
