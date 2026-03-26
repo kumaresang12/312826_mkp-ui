@@ -166,6 +166,55 @@
       "welcomeBackPrefix": "Bentornato,",
       "tagline": "Marketplace · Hub di integrazione · Torre di controllo — tutto in un unico posto"
     },
+    "landing": {
+      "header": {
+        "title": "Reinvention",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "Scopri, confronta e avvia agenti IA enterprise da un marketplace curato.",
+        "subtitle": "Accedi al catalogo Reinvention con punti di ingresso per persona, agenti validati e un percorso più chiaro verso l’esperienza completa del marketplace.",
+        "primaryCta": "Esplora il catalogo completo",
+        "secondaryCta": "Visualizza anteprima"
+      },
+      "stats": {
+        "departments": "Dipartimenti",
+        "personas": "Personas",
+        "governance": "Governance"
+      },
+      "overview": {
+        "title": "Perché iniziare dalla landing page",
+        "subtitle": "Questa pagina è l’ingresso guidato alla stessa esperienza Reinvention. Offre ai team una panoramica rapida di ciò che è disponibile, di quale persona scegliere e di dove andare dopo prima di entrare nell’area principale."
+      },
+      "features": {
+        "catalog": {
+          "title": "Marketplace IA curato",
+          "description": "Sfoglia agenti enterprise pronti all’uso con proprietà, metadati e contesto di distribuzione chiari."
+        },
+        "governance": {
+          "title": "Governance integrata",
+          "description": "Conformità, validazione e accesso per persona fanno parte dell’esperienza del catalogo fin dall’inizio."
+        },
+        "visibility": {
+          "title": "Visibilità operativa",
+          "description": "Esamina utilizzo, valutazioni, integrazioni e indicatori di valore prima che i team adottino un agente."
+        }
+      },
+      "preview": {
+        "title": "Anteprima del marketplace",
+        "subtitle": "Esamina un’anteprima compatta di dipartimenti e agenti di esempio, poi passa al catalogo completo in `/ppl-reinv`.",
+        "open": "Apri"
+      },
+      "routes": {
+        "title": "Scegli dove andare dopo",
+        "subtitle": "Ogni accesso qui sotto reindirizza allo spazio di lavoro Reinvention corrispondente. La vista Dipendente apre direttamente `/ppl-reinv`, mentre le altre personas vanno ai rispettivi percorsi dedicati."
+      },
+      "finalCta": {
+        "title": "Pronto a entrare nel marketplace?",
+        "subtitle": "Inizia dalla landing page e prosegui verso l’esperienza completa del marketplace per dipendenti.",
+        "button": "Apri marketplace"
+      }
+    },
     "tabs": {
       "marketplace": "Marketplace degli agenti",
       "hub": "Hub di integrazione",

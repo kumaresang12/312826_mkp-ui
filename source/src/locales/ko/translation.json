@@ -166,6 +166,55 @@
       "welcomeBackPrefix": "다시 오신 것을 환영합니다,",
       "tagline": "에이전트 마켓플레이스 · 통합 허브 · 컨트롤 타워 — 한 곳에서 모두"
     },
+    "landing": {
+      "header": {
+        "title": "Reinvention",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "하나의 큐레이션된 마켓플레이스에서 엔터프라이즈 AI 에이전트를 발견하고, 비교하고, 실행하세요.",
+        "subtitle": "페르소나별 진입점, 검증된 에이전트, 그리고 전체 마켓플레이스 경험으로 이어지는 더 명확한 경로를 통해 Reinvention 카탈로그에 접근할 수 있습니다.",
+        "primaryCta": "전체 카탈로그 탐색",
+        "secondaryCta": "미리보기 보기"
+      },
+      "stats": {
+        "departments": "부서",
+        "personas": "페르소나",
+        "governance": "거버넌스"
+      },
+      "overview": {
+        "title": "왜 랜딩 페이지에서 시작해야 하나요",
+        "subtitle": "이 페이지는 동일한 Reinvention 경험으로 들어가는 안내형 진입점입니다. 메인 작업 공간에 들어가기 전에 무엇이 उपलब्ध한지, 어떤 페르소나를 선택해야 하는지, 다음에 어디로 가야 하는지를 팀이 빠르게 파악할 수 있게 해줍니다."
+      },
+      "features": {
+        "catalog": {
+          "title": "큐레이션된 AI 마켓플레이스",
+          "description": "소유권, 메타데이터, 배포 맥락이 명확한 엔터프라이즈용 에이전트를 살펴보세요."
+        },
+        "governance": {
+          "title": "기본 내장 거버넌스",
+          "description": "컴플라이언스, 검증, 페르소나별 접근은 카탈로그 경험의 기본 요소입니다."
+        },
+        "visibility": {
+          "title": "운영 가시성",
+          "description": "팀이 에이전트를 도입하기 전에 사용량, 평점, 통합, 가치 신호를 검토하세요."
+        }
+      },
+      "preview": {
+        "title": "마켓플레이스 미리보기",
+        "subtitle": "부서와 샘플 에이전트의 간단한 미리보기를 확인한 다음 `/ppl-reinv` 의 전체 카탈로그로 이동하세요.",
+        "open": "열기"
+      },
+      "routes": {
+        "title": "다음에 이동할 위치를 선택하세요",
+        "subtitle": "아래 각 진입점은 해당 Reinvention 작업 공간으로 리디렉션됩니다. 직원 보기는 `/ppl-reinv` 를 직접 열고, 다른 페르소나는 각자의 전용 경로로 이동합니다."
+      },
+      "finalCta": {
+        "title": "마켓플레이스에 들어갈 준비가 되었나요?",
+        "subtitle": "랜딩 페이지에서 시작해 직원용 전체 마켓플레이스 경험으로 계속 진행하세요.",
+        "button": "마켓플레이스 열기"
+      }
+    },
     "tabs": {
       "marketplace": "에이전트 마켓플레이스",
       "hub": "통합 허브",

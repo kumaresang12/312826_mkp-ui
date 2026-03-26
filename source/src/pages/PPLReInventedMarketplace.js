@@ -1,19 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bot, FileDown, Server, XCircle } from "lucide-react";
+import { Bot, Server, XCircle } from "lucide-react";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from "react-i18next";
 import PPLAgentCard from "@/components/ppl/PPLAgentCard";
-import CatalogMCPPanel from "@/components/ppl/CatalogMCPPanel";
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import { accPplActiveAgents, enrichAgent } from "@/data/accenturePplAgents";
+import { accPplActiveAgents } from "@/data/accenturePplAgents";
 import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries";
 import { useQuery } from "@apollo/client/react";
 import { setSelectedFavorite } from "../store/actions/common.action";
-import { handleAgentRunNavigation } from "@/helpers/agentEndpointUrl";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -21,7 +19,7 @@ import { handleAgentRunNavigation } from "@/helpers/agentEndpointUrl";
 const _motion = motion;
 
 export default function PPLReInventedMarketplace() {
-  const { t, filtered, setRunningAgent, light, filterLabel, onClearFilter, searchText, searchData, searchTriggered, SearcgAgentLoading, persona = "employee" } = useOutletContext();
+  const { t, filtered, totalAgentCount, setRunningAgent, filterLabel, onClearFilter, searchText, searchData, searchTriggered, SearcgAgentLoading, persona = "employee" } = useOutletContext();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -33,9 +31,9 @@ export default function PPLReInventedMarketplace() {
     <MarketplaceTab
       t={t}
       filtered={filtered}
+      totalAgentCount={totalAgentCount}
       setRunningAgent={setRunningAgent}
       onOpenDetails={onOpenDetails}
-      light={light}
       filterLabel={filterLabel}
       onClearFilter={onClearFilter}
       searchText={searchText}
@@ -51,16 +49,14 @@ export default function PPLReInventedMarketplace() {
  * @param {object} props
  * @param {any} props.t
  * @param {Array<any>} props.filtered
+ * @param {number} [props.totalAgentCount]
  * @param {(a: any) => void} props.setRunningAgent
  * @param {(a: any) => void} props.onOpenDetails
- * @param {boolean} props.light
  * @param {string|null} props.filterLabel
  * @param {() => void} props.onClearFilter
  * @param {Persona} [props.persona]
  */
-function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, filterLabel, searchData, searchText, searchTriggered, SearcgAgentLoading, onClearFilter, persona = "employee" }) {
-  const isOrgAdmin = persona === "orgadmin";
-  const [showMCPPanel, setShowMCPPanel] = useState(false);
+function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onOpenDetails, filterLabel, searchData, searchText, searchTriggered, SearcgAgentLoading, onClearFilter, persona = "employee" }) {
   const [activeView, setActiveView] = useState("agents");
   const { theme } = usePPLTheme();
   const a = accent(theme);
@@ -102,17 +98,14 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
     },
   ];
   const isAgentView = activeView === "agents";
-  const visibleCount = isAgentView ? agentsToShow.length : mcpItems.length;
   const viewOptions = [
     {
       id: "agents",
       label: tr("common.agents", { defaultValue: "Agents" }),
-      count: agentsToShow.length,
     },
     {
       id: "mcps",
       label: tr("common.mcps", { defaultValue: "MCP Servers" }),
-      count: mcpItems.length,
     },
   ];
 
@@ -121,13 +114,13 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
       <div className="space-y-8 md:space-y-10">
         <div className="flex justify-end">
           <Select value={activeView} onValueChange={setActiveView}>
-            <SelectTrigger className={`w-[252px] rounded-[22px] border-2 px-5 py-6 text-base font-medium ${t.cardBg} ${t.border} ${t.textPrimary}`}>
+            <SelectTrigger className={`h-11 w-[176px] rounded-full border px-4 text-[15px] font-medium shadow-sm ${t.cardBg} ${t.border} ${t.textPrimary}`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent className={`${t.cardBg} ${t.border}`}>
               {viewOptions.map((viewOption) => (
-                <SelectItem key={viewOption.id} value={viewOption.id} className="text-base">
-                  {viewOption.label} ({viewOption.count})
+                <SelectItem key={viewOption.id} value={viewOption.id} className="text-sm">
+                  {viewOption.label}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -162,54 +155,11 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
           </div>
           <div className="flex flex-wrap items-center justify-end gap-3 md:ml-auto">
             <span className={`text-sm ${t.textMuted}`}>
-              {visibleCount}{" "}
-              {tr(visibleCount === 1 ? (isAgentView ? "common.agent" : "common.mcp") : (isAgentView ? "common.agents" : "common.mcps"), {
-                defaultValue: visibleCount === 1 ? (isAgentView ? "Agent" : "MCP") : (isAgentView ? "Agents" : "MCPs"),
+              {totalAgentCount}{" "}
+              {tr(totalAgentCount === 1 ? "common.agent" : "common.agents", {
+                defaultValue: totalAgentCount === 1 ? "Agent" : "Agents",
               })}
             </span>
-            {isOrgAdmin && (
-              <>
-                <button
-                  onClick={() => setShowMCPPanel(true)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border ${a.border} ${a.softText} ${a.softHover} transition-colors`}
-                >
-                  <Server className="h-3.5 w-3.5" /> {tr("ppl.marketplace.catalogMcp", { defaultValue: "Catalog MCP" })}
-                </button>
-                <button
-                  onClick={() => {
-                    const detailed = agentsToShow.map((ag, i) => {
-                      const e = enrichAgent(ag, i);
-                      return {
-                        stepName: e.name,
-                        description: e.description,
-                        about: e.about,
-                        capabilities: e.capabilities,
-                        useCases: e.useCases,
-                        performanceStats: e.performanceStats,
-                        integrations: e.integrations,
-                        provider: e.provider,
-                        model: e.model,
-                        tag: e.tag,
-                        status: e.status,
-                        cost: e.cost,
-                        Inputs: e.inputs,
-                        Outputs: e.outputs,
-                      };
-                    });
-                    const blob = new Blob([JSON.stringify(detailed, null, 2)], { type: "application/json" });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = "ppl-agents-catalog.json";
-                    a.click();
-                    URL.revokeObjectURL(url);
-                  }}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${a.solidBg} text-white ${a.solidHover} ${a.solidShadow} transition-colors`}
-                >
-                  <FileDown className="h-3.5 w-3.5" /> {tr("common.downloadJson", { defaultValue: "Download JSON" })}
-                </button>
-              </>
-            )}
           </div>
         </div>
         <AnimatePresence mode="wait">
@@ -265,13 +215,6 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
                       <h3 className={`text-2xl font-semibold ${t.textPrimary}`}>{mcp.name}</h3>
                       <p className={`mt-2 max-w-2xl text-sm ${t.textSecondary}`}>{mcp.description}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowMCPPanel(true)}
-                      className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold ${a.solidBg} text-white ${a.solidHover} ${a.solidShadow} transition-colors`}
-                    >
-                      {tr("ppl.marketplace.catalogMcp", { defaultValue: "Catalog MCP" })}
-                    </button>
                   </div>
                   <div className={`mt-6 rounded-2xl ${t.inputBg} border ${t.borderSubtle} p-5`}>
                     <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${t.textMuted}`}>
@@ -355,11 +298,6 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
         </div>
       </div>
       )}
-
-      {/* Catalog MCP Panel */}
-      <AnimatePresence>
-        {showMCPPanel && <CatalogMCPPanel light={light} onClose={() => setShowMCPPanel(false)} />}
-      </AnimatePresence>
     </div>
   );
 }

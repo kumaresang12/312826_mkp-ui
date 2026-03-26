@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { motion } from "framer-motion";
 import {
@@ -101,6 +101,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const { data: FetchAgentData } = useQuery(fetchAgentQuery);
   const [fetchSearch, { data: SearchAgentData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
+  const totalAgentCount = useMemo(() => {
+    if (FetchAgentData?.fetchAgents?.statusCode !== 200) return 0;
+    return normalizeAgentsData(FetchAgentData?.fetchAgents?.data).length;
+  }, [FetchAgentData]);
 
   useEffect(() => {
     if (FetchAgentData?.fetchAgents?.statusCode === 200) {
@@ -341,6 +345,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 context={{
                   t,
                   filtered,
+                  totalAgentCount,
                   setRunningAgent,
                   light,
                   filterLabel,
