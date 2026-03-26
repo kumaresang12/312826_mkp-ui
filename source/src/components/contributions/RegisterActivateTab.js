@@ -46,6 +46,7 @@
     RegisterActivateDeployedAgentProvider,
     RegisterActivateDeployedAgentValidationFooterButton,
   } from "./DeployedAgent/RegisterActivateDeployedAgentIntegration";
+  import { RegisterActivatePackagedAgentFlow } from "./PackagedAgent/RegisterActivatePackagedAgentFlow";
   import { useRegisterActivateRoiEstimates } from "./DeployedAgent/useRegisterActivateRoiEstimates";
   import manifestTemplate from "@/helpers/asset/files/manifest-template.json";
   import hostedAgentManifestTemplate from "@/helpers/asset/files/hostedagentmanifesttemplate.json";
@@ -68,7 +69,7 @@
     descKey: "ppl.registerActivate.modes.packagedagent.description",
     defaultDesc: "Upload packaged agent artifact for registration",
     icon: FileJson,
-    enabled: false,
+    enabled: true,
   },
   {
     id: "deployed",
@@ -1485,16 +1486,26 @@
                 </div>
               )}
 
-              {/* Step 4: Agent Details */}
-              {currentStep === 4 && selectedAssetType === 'agents' && selectedMode && (
+              {/* Step 4: Agent Details — Packaged Agent is fully isolated in its own module */}
+              {currentStep === 4 && selectedAssetType === "agents" && selectedMode === "packagedagent" && (
+                <RegisterActivatePackagedAgentFlow
+                  tr={tr}
+                  toast={toast}
+                  navigate={navigate}
+                  contributeBasePath={contributeBasePath}
+                  domainApiOptions={domainApiOptions}
+                  departmentApiOptions={departmentApiOptions}
+                  departmentOptions={departmentOptions}
+                />
+              )}
+
+              {currentStep === 4 && selectedAssetType === 'agents' && selectedMode && selectedMode !== "packagedagent" && (
                 <Card>
                   <CardHeader>
                     <CardTitle>
-                      {selectedMode === 'packagedagent'
-                        ? tr("ppl.registerActivate.step4.title.packagedagent", { defaultValue: "Upload Agent Manifest" })
-                        : isDeployedAgentMode(selectedMode)
-                          ? tr("ppl.registerActivate.step4.title.deployed", { defaultValue: "Register Deployed Agent" })
-                          : tr("ppl.registerActivate.step4.title.sourcecode", { defaultValue: "Upload Source Code" })}
+                      {isDeployedAgentMode(selectedMode)
+                        ? tr("ppl.registerActivate.step4.title.deployed", { defaultValue: "Register Deployed Agent" })
+                        : tr("ppl.registerActivate.step4.title.sourcecode", { defaultValue: "Upload Source Code" })}
                     </CardTitle>
                     <CardDescription>
                       {tr("ppl.registerActivate.step4.subtitle", {

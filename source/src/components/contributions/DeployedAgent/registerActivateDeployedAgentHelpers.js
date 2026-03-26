@@ -9,6 +9,17 @@ import { parseDeployedManifestFileContent } from "./deployedAgentManifestParse";
 
 export const DEPLOYED_AGENT_MODE_ID = "deployed";
 
+export const PACKAGED_AGENT_MODE_ID = "packagedagent";
+
+export function isPackagedAgentMode(selectedMode) {
+  return selectedMode === PACKAGED_AGENT_MODE_ID;
+}
+
+/** Deployed and Packaged agent flows share the same ROI field model and preview math. */
+export function usesDeployedStyleRoiEstimates(selectedMode) {
+  return isDeployedAgentMode(selectedMode) || isPackagedAgentMode(selectedMode);
+}
+
 export const DEPLOYED_AGENT_FORM_TAB_ORDER = ["technical", "basic", "roi", "validation"];
 
 /** Values for `basicInfo.mcpAuthenticationType` when Has UI = No and agent is MCP */
