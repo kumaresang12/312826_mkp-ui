@@ -1149,7 +1149,7 @@
     },
     "validation": {
       "title": "Configuration de la validation",
-      "subtitle": "Configurez les contrôles de validation par département. Chaque département peut avoir son propre ensemble de règles de validation.",
+      "subtitle": "Configurez les contrôles de validation par département pour l’enregistrement des agents de code source. Chaque département peut avoir son propre ensemble de règles de validation.",
       "selectDept": "Sélectionner un département",
       "loadingDepts": "Chargement des départements...",
       "failedToLoadDepts": "Échec du chargement des départements",

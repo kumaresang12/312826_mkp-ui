@@ -432,6 +432,16 @@ export const InsertDBConfiguration = gql`
   }
 `;
 
+export const UpdateAppConfig = gql`
+  mutation UpdateAppConfig($configId: Int!, $input: AppConfigUpdateInput!) {
+    updateAppConfig(configId: $configId, input: $input) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
+
 export const ADD_CATALOG_MUTATION = gql`
   mutation AddCatalog ($input: AddCatalogInput!) {
     addCatalog(input: $input) {
@@ -468,15 +478,6 @@ export const SAVE_CATALOG_DATA_MUTATION = gql`
     }
 }`;
 
-export const UpdateAppConfig = gql`
-  mutation UpdateAppConfig($configId: Int!, $input: AppConfigInput!) {
-    updateAppConfig(configId: $configId, input: $input) {
-      statusCode
-      statusMessage
-      data
-    }
-  }
-`;
 export const ADD_AGENT_MUTATION = gql`
     mutation AddAgent ($input: AgentCreateInput!) {
         addAgent(input: $input ) {
@@ -507,3 +508,13 @@ export const DELETE_NAVIGATION_PANE = gql`
     }
   }
 `;
+
+export const UpdateDepartmentCatalog = gql`
+  mutation UpdateDepartmentCatalog($input: UpdateDepartmentCatalogInput!) {
+    updateDepartmentCatalog(input: $input) {
+      statusMessage
+      statusCode
+    }
+  }
+`;
+

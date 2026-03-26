@@ -2,16 +2,28 @@
 import * as type from "../action-types";
 
 const initialState = {
-    username: "",
-    email: "",
-    roles: [],
-    groups: [],
-    isAuthenticated: false,
-    userLoaded: false,
-    enterpriseId: "",
-    sessionId:""
+    username: "dronachar.c.l",
+    email: "dronachar.c.l@accenture.com",
+    roles: [
+            "uma_authorization",
+            "default-roles-devopsplatform",
+            "contribution-contributor",
+            "contribution-admin",
+            "offline_access",
+            "admin",
+            "sreadmin",
+            "contribution-reviewer"
+        ],
+    groups: [
+        "/DefaultProject",
+        "/Engineering",
+        "/Finance",
+        "/Global",
+        "/cloveui-group"
+    ],
+    isAuthenticated: true,
+    userLoaded: false
 };
-
 const UserReducer = (state = initialState, action) => {
     switch (action.type) {
 
@@ -35,8 +47,6 @@ const UserReducer = (state = initialState, action) => {
         
         case type.ENTERPRISE_ID:
             return { ...state,  enterpriseId: action.enterpriseId};
-        case type.SESSIONID:
-            return { ...state, sessionId: action.sessionId };
 
         default:
             return state;
