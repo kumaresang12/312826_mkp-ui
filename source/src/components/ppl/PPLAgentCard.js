@@ -242,23 +242,10 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
       {/* Actions */}
       <div className={`relative flex flex-nowrap items-center justify-start gap-3 pt-4 border-t ${tk.border}`}>
         {!hideRun && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="flex-1 cursor-not-allowed">
-                <button
-                  type="button"
-                  onClick={handleRunAgent}
-                  disabled
-                  className="w-full h-9 rounded-xl bg-[hsl(187_100%_27%/0.45)] text-white/75 text-sm font-semibold flex items-center justify-center gap-2 transition-all duration-200 pointer-events-none"
-                >
-                  <Play className="h-3.5 w-3.5" /> {tr("common.runAgent", { defaultValue: "Run Agent" })}
-                </button>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="top" className="text-xs">
-              {comingSoonLabel}
-            </TooltipContent>
-          </Tooltip>
+          <button type="button" onClick={handleRunAgent}
+            className="flex-1 h-9 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all duration-200 shadow-[0_1px_8px_hsl(187_100%_27%/0.3)]">
+            <Play className="h-3.5 w-3.5" />{tr("common.runAgent", { defaultValue: "Run Agent" })}
+          </button>
         )}
         <button onClick={() => onDetails?.(agent)}
           className={`${hideRun ? "flex-1" : "shrink-0"} h-9 px-4 rounded-xl text-sm font-medium ${tk.detailBtnText} ${tk.detailBtnHover} transition-all duration-200`}>
