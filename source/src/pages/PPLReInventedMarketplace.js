@@ -220,7 +220,7 @@ function MarketplaceTab({ t, filtered, setRunningAgent, onOpenDetails, light, fi
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25 }}
-              className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5"
+              className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5"
             >
               {!SearcgAgentLoading && agentsToShow.length > 0 && (
                 agentsToShow.map((agent, i) => (

@@ -6,7 +6,7 @@ const ESLintPlugin = require("eslint-webpack-plugin");
 module.exports = {
   mode: "development",
   output: {
-    publicPath: `http://localhost:5001/neump/`,
+    publicPath: `http://localhost:5001/riai/marketplace-ui/`,
     filename: "[name].[contenthash].js",
     path: paths.outputPath,
     chunkFilename: "[name].[contenthash].js",
