@@ -19,6 +19,7 @@
   import { DEFAULT_CATALOG_POLICY, POLICY_CATEGORIES } from '@/data/catalogPolicy';
   import { cn } from '@/lib/utils';
   import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+  import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
   import { AssetTypeSelector } from './AssetTypeSelector';
   import { AudienceSelector } from './AudienceSelector';
   import { ComplianceCheckList } from './ComplianceCheckList';
@@ -1297,6 +1298,12 @@
       return "failed";
     };
 
+    const isDeployedBasicNoUiMcpComingSoon =
+      isDeployedAgentMode(selectedMode) &&
+      activeFormTab === "basic" &&
+      basicInfo.hasUI === "no" &&
+      basicInfo.isMcpAgent === "yes";
+
     const stepCount = 5;
     const stepLabel =
       currentStep === 1
@@ -2076,23 +2083,44 @@
                             activeFormTab={activeFormTab}
                             selectedMode={selectedMode}
                             basicInfo={basicInfo}
-                            fallback={(
-                            <Button
-                              onClick={handleNextFormTab}
-                              disabled={
-                                saveLoading ||
-                                (isDeployedAgentMode(selectedMode) &&
-                                  activeFormTab === "basic" &&
-                                  isDeployedAgentInvalidNoUiNoMcp(basicInfo))
-                              }
-                            >
-                              {activeFormTab === "catalog-policy"
-                                ? (saveLoading
-                                  ? tr("common.saving", { defaultValue: "Saving..." })
-                                  : tr("ppl.registerActivate.buttons.saveContribution", { defaultValue: "Save Contribution" }))
-                                : tr("common.next", { defaultValue: "Next" })}
-                            </Button>
-                            )}
+                            fallback={
+                              isDeployedBasicNoUiMcpComingSoon ? (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="inline-flex cursor-not-allowed">
+                                      <Button type="button" disabled className="opacity-50">
+                                        {tr("common.next", { defaultValue: "Next" })}
+                                      </Button>
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>
+                                      {tr("ppl.registerActivate.deployedBasic.comingSoonNext", {
+                                        defaultValue: "Coming soon...",
+                                      })}
+                                    </p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              ) : (
+                                <Button
+                                  onClick={handleNextFormTab}
+                                  disabled={
+                                    saveLoading ||
+                                    (isDeployedAgentMode(selectedMode) &&
+                                      activeFormTab === "basic" &&
+                                      isDeployedAgentInvalidNoUiNoMcp(basicInfo))
+                                  }
+                                >
+                                  {activeFormTab === "catalog-policy"
+                                    ? saveLoading
+                                      ? tr("common.saving", { defaultValue: "Saving..." })
+                                      : tr("ppl.registerActivate.buttons.saveContribution", {
+                                          defaultValue: "Save Contribution",
+                                        })
+                                    : tr("common.next", { defaultValue: "Next" })}
+                                </Button>
+                              )
+                            }
                           />
                         )}
                         {!isDeployedAgentMode(selectedMode) && activeFormTab === "source" && (

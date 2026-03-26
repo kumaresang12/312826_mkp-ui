@@ -180,7 +180,6 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
       } else if (authType === "oauth") {
         mcpClient.oauth_client_id = String(basicInfo.mcpOAuthClientId ?? "").trim();
         mcpClient.oauth_client_secret = String(basicInfo.mcpOAuthClientSecret ?? "").trim();
-        mcpClient.oauth_authorization_url = String(basicInfo.mcpOAuthAuthorizationUrl ?? "").trim();
         mcpClient.oauth_token_url = String(basicInfo.mcpOAuthTokenUrl ?? "").trim();
       } else if (authType === "username_password") {
         mcpClient.username = String(basicInfo.mcpUsername ?? "").trim();

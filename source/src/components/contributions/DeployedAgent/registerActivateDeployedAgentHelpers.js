@@ -29,7 +29,6 @@ export const DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS = {
   mcpPassword: "",
   mcpOAuthClientId: "",
   mcpOAuthClientSecret: "",
-  mcpOAuthAuthorizationUrl: "",
   mcpOAuthTokenUrl: "",
 };
 
@@ -48,7 +47,6 @@ export function isDeployedAgentMcpBasicConfigIncomplete(basicInfo) {
     return (
       !String(basicInfo.mcpOAuthClientId ?? "").trim() ||
       !String(basicInfo.mcpOAuthClientSecret ?? "").trim() ||
-      !String(basicInfo.mcpOAuthAuthorizationUrl ?? "").trim() ||
       !String(basicInfo.mcpOAuthTokenUrl ?? "").trim()
     );
   }
@@ -79,7 +77,6 @@ export function buildDeployedAgentMcpConfigurationPayload(basicInfo) {
     payload.credentials = {
       clientId: String(basicInfo.mcpOAuthClientId ?? "").trim(),
       clientSecret: String(basicInfo.mcpOAuthClientSecret ?? "").trim(),
-      authorizationUrl: String(basicInfo.mcpOAuthAuthorizationUrl ?? "").trim(),
       tokenUrl: String(basicInfo.mcpOAuthTokenUrl ?? "").trim(),
     };
   } else if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.USERNAME_PASSWORD) {
@@ -200,7 +197,7 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
       } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
         if (!String(basicInfo.mcpBearerToken ?? "").trim()) {
           errors.mcpBearerToken = tr("ppl.registerActivate.basic.errors.mcpBearerTokenRequired", {
-            defaultValue: "Bearer token is required.",
+            defaultValue: "API key is required.",
           });
         }
       } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
@@ -212,11 +209,6 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
         if (!String(basicInfo.mcpOAuthClientSecret ?? "").trim()) {
           errors.mcpOAuthClientSecret = tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", {
             defaultValue: "Client secret is required.",
-          });
-        }
-        if (!String(basicInfo.mcpOAuthAuthorizationUrl ?? "").trim()) {
-          errors.mcpOAuthAuthorizationUrl = tr("ppl.registerActivate.basic.errors.mcpOAuthAuthorizationUrlRequired", {
-            defaultValue: "Authorization URL is required.",
           });
         }
         if (!String(basicInfo.mcpOAuthTokenUrl ?? "").trim()) {
@@ -309,7 +301,6 @@ export function applyDeployedAgentSaveManifestPatch(manifestPayload, { baseManif
               ? {
                   oauth_client_id: mcpConfig.credentials.clientId,
                   oauth_client_secret: mcpConfig.credentials.clientSecret,
-                  oauth_authorization_url: mcpConfig.credentials.authorizationUrl,
                   oauth_token_url: mcpConfig.credentials.tokenUrl,
                 }
               : {}),

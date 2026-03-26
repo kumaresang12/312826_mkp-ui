@@ -43,7 +43,6 @@ function DeployedAgentBasicFields({
     mcpPassword: "",
     mcpOAuthClientId: "",
     mcpOAuthClientSecret: "",
-    mcpOAuthAuthorizationUrl: "",
     mcpOAuthTokenUrl: "",
   });
 
@@ -172,7 +171,6 @@ function DeployedAgentBasicFields({
               mcpPassword: "",
               mcpOAuthClientId: "",
               mcpOAuthClientSecret: "",
-              mcpOAuthAuthorizationUrl: "",
               mcpOAuthTokenUrl: "",
             }));
           }}
@@ -246,7 +244,6 @@ function DeployedAgentBasicFields({
                     mcpPassword: "",
                     mcpOAuthClientId: "",
                     mcpOAuthClientSecret: "",
-                    mcpOAuthAuthorizationUrl: "",
                     mcpOAuthTokenUrl: "",
                   }));
                   if (mcpJsonInputRef.current) {
@@ -354,7 +351,6 @@ function DeployedAgentBasicFields({
                       mcpPassword: "",
                       mcpOAuthClientId: "",
                       mcpOAuthClientSecret: "",
-                      mcpOAuthAuthorizationUrl: "",
                       mcpOAuthTokenUrl: "",
                     }));
                     setBasicErrors((prev) => ({
@@ -365,7 +361,6 @@ function DeployedAgentBasicFields({
                       mcpPassword: "",
                       mcpOAuthClientId: "",
                       mcpOAuthClientSecret: "",
-                      mcpOAuthAuthorizationUrl: "",
                       mcpOAuthTokenUrl: "",
                     }));
                   }}
@@ -379,13 +374,13 @@ function DeployedAgentBasicFields({
                   </SelectTrigger>
                   <SelectContent className="bg-card">
                     <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER}>
-                      {tr("ppl.registerActivate.basic.mcpAuth.bearer", { defaultValue: "Bearer Token" })}
+                      {tr("ppl.registerActivate.basic.mcpAuth.bearer", { defaultValue: "API Key" })}
                     </SelectItem>
                     <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH}>
                       {tr("ppl.registerActivate.basic.mcpAuth.oauth", { defaultValue: "OAuth" })}
                     </SelectItem>
                     <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.USERNAME_PASSWORD}>
-                      {tr("ppl.registerActivate.basic.mcpAuth.usernamePassword", { defaultValue: "Username/Password" })}
+                      {tr("ppl.registerActivate.basic.mcpAuth.usernamePassword", { defaultValue: "Basic Authentication" })}
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -395,7 +390,7 @@ function DeployedAgentBasicFields({
               </div>
               {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER && (
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.basic.mcpBearerToken", { defaultValue: "Bearer token *" })}</Label>
+                  <Label>{tr("ppl.registerActivate.basic.mcpBearerToken", { defaultValue: "API Key *" })}</Label>
                   <Input
                     type="password"
                     autoComplete="off"
@@ -405,7 +400,7 @@ function DeployedAgentBasicFields({
                       setBasicInfo((prev) => ({ ...prev, mcpBearerToken: e.target.value }));
                       setBasicErrors((prev) => ({ ...prev, mcpBearerToken: "" }));
                     }}
-                    placeholder={tr("ppl.registerActivate.basic.mcpBearerTokenPh", { defaultValue: "Enter bearer token" })}
+                    placeholder={tr("ppl.registerActivate.basic.mcpBearerTokenPh", { defaultValue: "Enter API key" })}
                   />
                   {basicErrors.mcpBearerToken && (
                     <p className="text-xs text-destructive">{basicErrors.mcpBearerToken}</p>
@@ -445,24 +440,6 @@ function DeployedAgentBasicFields({
                     />
                     {basicErrors.mcpOAuthClientSecret && (
                       <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientSecret}</p>
-                    )}
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthAuthorizationUrl", { defaultValue: "Authorization URL *" })}</Label>
-                    <Input
-                      autoComplete="off"
-                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
-                      value={basicInfo.mcpOAuthAuthorizationUrl}
-                      onChange={(e) => {
-                        setBasicInfo((prev) => ({ ...prev, mcpOAuthAuthorizationUrl: e.target.value }));
-                        setBasicErrors((prev) => ({ ...prev, mcpOAuthAuthorizationUrl: "" }));
-                      }}
-                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthAuthorizationUrlPh", {
-                        defaultValue: "https://…",
-                      })}
-                    />
-                    {basicErrors.mcpOAuthAuthorizationUrl && (
-                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthAuthorizationUrl}</p>
                     )}
                   </div>
                   <div className="space-y-2 sm:col-span-2">
@@ -701,13 +678,13 @@ export function RegisterActivateDeployedAgentFields({ variant, tr, ...rest }) {
 
 function authTypeLabel(t, tr) {
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
-    return tr("ppl.registerActivate.basic.mcpAuth.bearer", { defaultValue: "Bearer Token" });
+    return tr("ppl.registerActivate.basic.mcpAuth.bearer", { defaultValue: "API Key" });
   }
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
     return tr("ppl.registerActivate.basic.mcpAuth.oauth", { defaultValue: "OAuth" });
   }
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.USERNAME_PASSWORD) {
-    return tr("ppl.registerActivate.basic.mcpAuth.usernamePassword", { defaultValue: "Username/Password" });
+    return tr("ppl.registerActivate.basic.mcpAuth.usernamePassword", { defaultValue: "Basic Authentication" });
   }
   return "—";
 }
@@ -786,7 +763,7 @@ export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr }
             {mcpPayload.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER && (
               <div className="sm:col-span-2">
                 <dt className="text-muted-foreground">
-                  {tr("ppl.registerActivate.basic.mcpBearerToken", { defaultValue: "Bearer token" })}
+                  {tr("ppl.registerActivate.basic.mcpBearerToken", { defaultValue: "API Key" })}
                 </dt>
                 <dd>{mask(mcpPayload.credentials?.bearerToken)}</dd>
               </div>
@@ -804,12 +781,6 @@ export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr }
                     {tr("ppl.registerActivate.basic.mcpOAuthClientSecret", { defaultValue: "Client Secret" })}
                   </dt>
                   <dd>{mask(mcpPayload.credentials?.clientSecret)}</dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-muted-foreground">
-                    {tr("ppl.registerActivate.basic.mcpOAuthAuthorizationUrl", { defaultValue: "Authorization URL" })}
-                  </dt>
-                  <dd className="break-all">{mcpPayload.credentials?.authorizationUrl || "—"}</dd>
                 </div>
                 <div className="sm:col-span-2">
                   <dt className="text-muted-foreground">
