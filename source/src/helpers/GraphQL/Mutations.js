@@ -497,3 +497,13 @@ mutation checkSessionId($agentName: String!, $assetId: String!, $username: Strin
       }
     }
 }`;
+
+export const DELETE_NAVIGATION_PANE = gql`
+  mutation DeleteNavigationPane($navigationPaneId: Int!) {
+    deleteNavigationPane(navigationPaneId: $navigationPaneId) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
