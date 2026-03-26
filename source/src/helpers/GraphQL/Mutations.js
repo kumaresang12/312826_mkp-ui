@@ -518,3 +518,16 @@ export const UpdateDepartmentCatalog = gql`
   }
 `;
 
+export const CreateGroup = gql`
+  mutation CreateGroup($groupName: String!) {
+    createGroup(groupName: $groupName) {
+      statusCode
+      statusMessage
+      data {
+        departmentId
+        departmentName
+      }
+    }
+  }
+`;
+

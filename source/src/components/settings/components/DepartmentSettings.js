@@ -31,7 +31,7 @@ import {
   fetchDepartmentsQuery,
   fetchDepartmentCatalogQuery,
 } from '../../../helpers/GraphQL/Queries';
-import { UpdateDepartmentCatalog } from '../../../helpers/GraphQL/Mutations';
+import { UpdateDepartmentCatalog, CreateGroup } from '../../../helpers/GraphQL/Mutations';
 
 export function DepartmentSettings({
   catalogConfig,
@@ -46,6 +46,8 @@ export function DepartmentSettings({
   const [selectedDepartmentId, setSelectedDepartmentId] = useState('');
   const [isCatalogExpanded, setIsCatalogExpanded] = useState(true);
   const [editableCatalogs, setEditableCatalogs] = useState([]);
+  const [deptMessage, setDeptMessage] = useState('');
+  const [deptMessageType, setDeptMessageType] = useState('');
 
   const { t: tr } = useTranslation();
 
@@ -56,6 +58,30 @@ export function DepartmentSettings({
     { data: departmentCatalogResponse, loading: departmentCatalogLoading },
   ] = useLazyQuery(fetchDepartmentCatalogQuery, {
     fetchPolicy: 'network-only',
+  });
+
+  const [createGroupMutation, { loading: createGroupLoading }] = useMutation(CreateGroup, {
+    onCompleted: (response) => {
+      const result = response?.createGroup;
+      if (result?.statusCode === 200) {
+        setDeptMessage('Department created successfully!');
+        setDeptMessageType('success');
+        setNewDeptName('');
+        setAddingDept(false);
+        setTimeout(() => {
+          setDeptMessage('');
+          setDeptMessageType('');
+        }, 3000);
+      } else {
+        setDeptMessage(result?.statusMessage || 'Failed to create department');
+        setDeptMessageType('error');
+      }
+    },
+    onError: (error) => {
+      console.error('Failed to create department:', error);
+      setDeptMessage(error?.message || 'An error occurred');
+      setDeptMessageType('error');
+    },
   });
 
   const [updateDepartmentCatalog, { loading: saveLoading }] = useMutation(
@@ -103,32 +129,19 @@ export function DepartmentSettings({
     });
   };
 
-  const addDepartment = () => {
+  const addDepartment = async () => {
     const trimmed = newDeptName.trim();
-    if (!trimmed) return;
+    if (!trimmed || createGroupLoading) return;
 
-    const funcSection = catalogConfig.find((s) => s.key === 'functions');
-    if (funcSection?.items?.some((i) => i.key === trimmed)) return;
-
-    setCatalogConfig((prev) =>
-      prev.map((s) =>
-        s.key === 'functions'
-          ? {
-              ...s,
-              items: [...s.items, { key: trimmed, label: trimmed, icon: Briefcase }],
-            }
-          : s
-      )
-    );
-
-    const sections = catalogConfig.filter((s) => s.key !== 'functions');
-    setDeptCatalogAccess((prev) => ({
-      ...prev,
-      [trimmed]: Object.fromEntries(sections.map((s) => [s.key, true])),
-    }));
-
-    setNewDeptName('');
-    setAddingDept(false);
+    try {
+      await createGroupMutation({
+        variables: {
+          groupName: trimmed,
+        },
+      });
+    } catch (error) {
+      console.error('Error creating department:', error);
+    }
   };
 
   const deleteDepartment = (deptKey) => {
@@ -278,55 +291,64 @@ export function DepartmentSettings({
           </div>
 
           {addingDept ? (
-            <div className="flex items-center gap-2">
-              <Input
-                value={newDeptName}
-                onChange={(e) => setNewDeptName(e.target.value)}
-                placeholder={tr('settings.departments.enterDeptName', {
-                  defaultValue: 'Enter department name...',
-                })}
-                className="h-8 text-xs"
-                onKeyDown={(e) => e.key === 'Enter' && addDepartment()}
-                autoFocus
-                maxLength={40}
-                disabled
-                style={{ opacity: 0.5, cursor: 'not-allowed' }}
-              />
+            <div className="space-y-2">
+              {deptMessage && (
+                <div
+                  className={`rounded-lg border px-3 py-2 text-xs font-medium ${
+                    deptMessageType === 'success'
+                      ? 'border-green-200 bg-green-50 text-green-700'
+                      : 'border-red-200 bg-red-50 text-red-700'
+                  }`}
+                >
+                  {deptMessage}
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <Input
+                  value={newDeptName}
+                  onChange={(e) => setNewDeptName(e.target.value)}
+                  placeholder={tr('settings.departments.enterDeptName', {
+                    defaultValue: 'Enter department name...',
+                  })}
+                  className="h-8 text-xs"
+                  onKeyDown={(e) => e.key === 'Enter' && addDepartment()}
+                  autoFocus
+                  maxLength={40}
+                  disabled={createGroupLoading}
+                />
 
-              <Button
-                size="sm"
-                variant="default"
-                className="h-8 px-3 text-xs"
-                onClick={addDepartment}
-                disabled
-                style={{ opacity: 0.5, cursor: 'not-allowed' }}
-                title="Coming soon"
-              >
-                {tr('common.add', { defaultValue: 'Add' })}
-              </Button>
+                <Button
+                  size="sm"
+                  variant="default"
+                  className="h-8 px-3 text-xs"
+                  onClick={addDepartment}
+                  disabled={!newDeptName.trim() || createGroupLoading}
+                >
+                  {createGroupLoading
+                    ? tr('common.adding', { defaultValue: 'Adding...' })
+                    : tr('common.add', { defaultValue: 'Add' })}
+                </Button>
 
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-8 px-2 text-xs"
-                onClick={() => {
-                  setAddingDept(false);
-                  setNewDeptName('');
-                }}
-                disabled
-                style={{ opacity: 0.5, cursor: 'not-allowed' }}
-                title="Coming soon"
-              >
-                {tr('common.cancel', { defaultValue: 'Cancel' })}
-              </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 px-2 text-xs"
+                  onClick={() => {
+                    setAddingDept(false);
+                    setNewDeptName('');
+                    setDeptMessage('');
+                    setDeptMessageType('');
+                  }}
+                  disabled={createGroupLoading}
+                >
+                  {tr('common.cancel', { defaultValue: 'Cancel' })}
+                </Button>
+              </div>
             </div>
           ) : (
             <button
               onClick={() => setAddingDept(true)}
               className="flex items-center gap-1.5 text-xs text-primary transition-colors hover:text-primary/80"
-              disabled
-              style={{ opacity: 0.5, cursor: 'not-allowed' }}
-              title="Coming soon"
             >
               <Plus className="h-3.5 w-3.5" />
               {tr('settings.departments.addDept', { defaultValue: 'Add Department' })}
