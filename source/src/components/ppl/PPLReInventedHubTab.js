@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@apollo/client/react";
@@ -41,6 +41,127 @@ const hubStatusConfig = {
   timed_out: { hex: "#f59e0b", icon: AlertTriangle },
 };
 
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const minutesAgoIso = (minutesAgo) => new Date(Date.now() - minutesAgo * 60000).toISOString();
+const terminalStatuses = ["succeeded", "succeeded", "succeeded", "failed", "succeeded", "timed_out", "cancelled"];
+const runtimeStatusCycle = ["Running", "Running", "Idle", "Running", "Scaling", "Running", "Idle", "Running", "Idle"];
+const runtimeCpuSeed = [12, 45, 78, 23, 56, 89, 34, 67, 8, 91, 42, 15, 63, 37, 72, 28, 54, 19];
+const runtimeMemorySeed = [128, 256, 512, 192, 384, 640, 224, 448, 96, 768, 320, 160, 480, 288, 576, 208, 416, 144];
+const runtimeVolumeSeed = [1.2, 3.4, 8.7, 2.1, 5.6, 12.3, 3.8, 7.2, 0.8, 15.6, 4.5, 1.9, 6.8, 3.2, 9.4, 2.6, 5.1, 1.4];
+const runtimeCacheSeed = [94, 87, 72, 96, 83, 65, 91, 78, 98, 58, 85, 93, 76, 89, 69, 92, 81, 95];
+const runtimeLatencySeed = [12, 45, 89, 18, 67, 134, 23, 56, 9, 178, 38, 14, 72, 31, 95, 21, 48, 11];
+const runtimeProxySeed = ["direct", "proxy-us-east", "proxy-eu-west", "direct", "proxy-ap-south", "proxy-us-west", "direct", "proxy-eu-central", "direct", "proxy-us-east", "proxy-ap-south", "direct", "proxy-eu-west", "proxy-us-west", "direct", "proxy-eu-central", "proxy-ap-south", "direct"];
+
+function createRuntimeMetrics(agents) {
+  return agents.slice(0, 18).map((agent, index) => ({
+    agentId: agent.agent_id,
+    cpu: runtimeCpuSeed[index] || 30,
+    mem: runtimeMemorySeed[index] || 256,
+    vol: runtimeVolumeSeed[index] || 2.0,
+    cache: runtimeCacheSeed[index] || 80,
+    proxy: runtimeProxySeed[index] || "direct",
+    latency: runtimeLatencySeed[index] || 30,
+    agentStatus: runtimeStatusCycle[index % runtimeStatusCycle.length] || "Idle",
+  }));
+}
+
+function evolveRuntimeMetrics(previousMetrics, tick) {
+  return previousMetrics.map((metric, index) => {
+    const cpu = clamp(metric.cpu + (((tick + index) % 2 === 0 ? 5 : -4) + (index % 3) - 1), 6, 96);
+    const mem = clamp(metric.mem + (((tick + index) % 3 === 0 ? 24 : -16) + (index % 4) * 4), 96, 896);
+    const vol = Number(clamp(metric.vol + (((tick + index) % 2 === 0 ? 0.5 : -0.35) + ((index % 5) * 0.08)), 0.5, 18).toFixed(1));
+    const cache = clamp(metric.cache + (((tick + index) % 4 === 0 ? -3 : 2) - (index % 2)), 56, 99);
+    const latency = clamp(metric.latency + (((tick + index) % 2 === 0 ? 9 : -7) + (index % 4) - 1), 8, 210);
+    const agentStatus = cpu > 84 ? "Scaling" : cpu > 22 ? "Running" : runtimeStatusCycle[(tick + index) % runtimeStatusCycle.length];
+
+    return {
+      ...metric,
+      cpu,
+      mem,
+      vol,
+      cache,
+      latency,
+      agentStatus,
+    };
+  });
+}
+
+function evolveRuns(previousRuns, tick) {
+  return previousRuns.map((run, index) => {
+    if (index >= 24) return run;
+
+    const phase = (tick + index * 2) % 12;
+    const status = phase <= 1
+      ? "queued"
+      : phase <= 5
+        ? "running"
+        : terminalStatuses[(tick + index) % terminalStatuses.length];
+
+    if (status === "queued") {
+      return {
+        ...run,
+        status,
+        created_at: minutesAgoIso(index + 1),
+        started_at: null,
+        completed_at: null,
+        duration_ms: null,
+      };
+    }
+
+    if (status === "running") {
+      return {
+        ...run,
+        status,
+        created_at: minutesAgoIso(index + 3),
+        started_at: minutesAgoIso((index % 6) + 1),
+        completed_at: null,
+        duration_ms: null,
+      };
+    }
+
+    const completedMinutesAgo = (index % 3) + 1;
+    const startedMinutesAgo = completedMinutesAgo + (index % 8) + 2;
+
+    return {
+      ...run,
+      status,
+      created_at: minutesAgoIso(startedMinutesAgo + 1),
+      started_at: minutesAgoIso(startedMinutesAgo),
+      completed_at: minutesAgoIso(completedMinutesAgo),
+      duration_ms: (startedMinutesAgo - completedMinutesAgo) * 60000,
+    };
+  });
+}
+
+function evolveRunVolume(previousVolume, tick) {
+  return previousVolume.map((entry, index) => ({
+    ...entry,
+    succeeded: clamp(entry.succeeded + ((tick + index) % 4 === 0 ? 2 : -1), 18, 62),
+    failed: clamp(entry.failed + ((tick + index) % 5 === 0 ? 1 : 0), 1, 10),
+    cancelled: clamp(entry.cancelled + ((tick + index) % 9 === 0 ? 1 : -1), 0, 4),
+  }));
+}
+
+function evolveSlos(previousSlos, tick) {
+  return previousSlos.map((slo, index) => {
+    const delta = ((tick + index) % 3 === 0 ? 0.08 : -0.04) * (index % 2 === 0 ? 1 : -1);
+    const current = Number(clamp(slo.current + delta, 0, 1000).toFixed(2));
+    const status = index === 0
+      ? current >= 99 ? "ok" : current >= 97 ? "warn" : "error"
+      : index === 1
+        ? current < 30 ? "ok" : current < 35 ? "warn" : "error"
+        : index === 2
+          ? current < 5 ? "ok" : current < 6 ? "warn" : "error"
+          : current >= 99.9 ? "ok" : current >= 99.7 ? "warn" : "error";
+
+    return {
+      ...slo,
+      current,
+      status,
+    };
+  });
+}
+
 /* ── Hub Tab ── */
 /**
  * @param {object} props
@@ -52,6 +173,12 @@ export default function HubTab({ light }) {
   const { t: tr } = useTranslation();
   const [selectedRunId, setSelectedRunId] = useState(null);
   const [allAssets, setAllAssets] = useState([]);
+  const [liveRuns, setLiveRuns] = useState(() => runs.map((run) => ({ ...run })));
+  const [liveRunVolume, setLiveRunVolume] = useState(() => runVolume24h.map((entry) => ({ ...entry })));
+  const [liveSlos, setLiveSlos] = useState(() => slos.map((slo) => ({ ...slo })));
+  const [runtimeMetrics, setRuntimeMetrics] = useState([]);
+  const [lastUpdated, setLastUpdated] = useState(() => new Date());
+  const tickRef = useRef(0);
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const { data: FetchAgentData } = useQuery(fetchAgentQuery, { variables: {lang: selectedLanguage} });
@@ -62,24 +189,54 @@ export default function HubTab({ light }) {
     }
   }, [FetchAgentData]);
 
+  useEffect(() => {
+    if (allAssets.length > 0) {
+      setRuntimeMetrics(createRuntimeMetrics(allAssets));
+    }
+  }, [allAssets]);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      tickRef.current += 1;
+      const tick = tickRef.current;
+      setLiveRuns((previousRuns) => evolveRuns(previousRuns, tick));
+      setLiveRunVolume((previousVolume) => evolveRunVolume(previousVolume, tick));
+      setLiveSlos((previousSlos) => evolveSlos(previousSlos, tick));
+      setRuntimeMetrics((previousMetrics) => previousMetrics.length ? evolveRuntimeMetrics(previousMetrics, tick) : previousMetrics);
+      setLastUpdated(new Date());
+    }, 4000);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   const counts = Object.fromEntries(
-    Object.keys(hubStatusConfig).map(st => [st, runs.filter(r => r.status === st).length])
+    Object.keys(hubStatusConfig).map(st => [st, liveRuns.filter(r => r.status === st).length])
   );
-  const total = runs.length;
+  const total = liveRuns.length;
   const successRate = total ? ((counts.succeeded / total) * 100).toFixed(1) : "0";
-  const durations = runs.filter(r => r.duration_ms).map(r => r.duration_ms).sort((a, b) => a - b);
+  const durations = liveRuns.filter(r => r.duration_ms).map(r => r.duration_ms).sort((a, b) => a - b);
   const p95 = durations.length ? (durations[Math.floor(durations.length * 0.95)] / 1000).toFixed(1) : "–";
 
   // If a run is selected, show the detail view
   if (selectedRunId) {
-    return <HubRunDetailInline runId={selectedRunId} onBack={() => setSelectedRunId(null)} />;
+    return <HubRunDetailInline runId={selectedRunId} runsData={liveRuns} onBack={() => setSelectedRunId(null)} />;
   }
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-semibold" style={{ color: s("--hub-text") }}>
-        {tr("ppl.hub.overviewTitle", { defaultValue: "Integration Hub — Overview" })}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold" style={{ color: s("--hub-text") }}>
+          {tr("ppl.hub.overviewTitle", { defaultValue: "Integration Hub — Overview" })}
+        </h2>
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-1.5 text-[10px] font-medium px-2.5 py-1 rounded-full" style={{ backgroundColor: "hsl(152 50% 40% / 0.12)", color: s("--hub-success") }}>
+            <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" /> {tr("common.liveUpdates", { defaultValue: "Live updates" })}
+          </span>
+          <span className="text-[11px]" style={{ color: s("--hub-text-muted") }}>
+            {tr("common.lastUpdated", { defaultValue: "Last updated" })}: {lastUpdated.toLocaleTimeString()}
+          </span>
+        </div>
+      </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -120,7 +277,7 @@ export default function HubTab({ light }) {
           {tr("ppl.hub.runVolume24h", { defaultValue: "Run Volume (24h)" })}
         </h3>
         <ResponsiveContainer width="100%" height={240}>
-          <BarChart data={runVolume24h} barGap={1}>
+          <BarChart data={liveRunVolume} barGap={1}>
             <CartesianGrid strokeDasharray="3 3" stroke={light ? "hsl(215 18% 88%)" : "hsl(215 20% 18%)"} />
             <XAxis dataKey="hour" tick={{ fill: light ? "hsl(215, 12%, 55%)" : "hsl(215, 12%, 42%)", fontSize: 10 }} axisLine={false} tickLine={false} />
             <YAxis tick={{ fill: light ? "hsl(215, 12%, 55%)" : "hsl(215, 12%, 42%)", fontSize: 10 }} axisLine={false} tickLine={false} />
@@ -135,7 +292,7 @@ export default function HubTab({ light }) {
 
       {/* SLOs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {slos.map(slo => {
+        {liveSlos.map(slo => {
           const statusVar = slo.status === "ok" ? "--hub-success" : slo.status === "warn" ? "--hub-warning" : "--hub-error";
           return (
             <div key={slo.name} className="rounded-lg p-4"
@@ -185,13 +342,14 @@ export default function HubTab({ light }) {
             </thead>
             <tbody>
               {allAssets.slice(0, 18).map((agent, i) => {
-                const cpu = [12, 45, 78, 23, 56, 89, 34, 67, 8, 91, 42, 15, 63, 37, 72, 28, 54, 19][i] || 30;
-                const mem = [128, 256, 512, 192, 384, 640, 224, 448, 96, 768, 320, 160, 480, 288, 576, 208, 416, 144][i] || 256;
-                const vol = [1.2, 3.4, 8.7, 2.1, 5.6, 12.3, 3.8, 7.2, 0.8, 15.6, 4.5, 1.9, 6.8, 3.2, 9.4, 2.6, 5.1, 1.4][i] || 2.0;
-                const cache = [94, 87, 72, 96, 83, 65, 91, 78, 98, 58, 85, 93, 76, 89, 69, 92, 81, 95][i] || 80;
-                const proxy = ["direct", "proxy-us-east", "proxy-eu-west", "direct", "proxy-ap-south", "proxy-us-west", "direct", "proxy-eu-central", "direct", "proxy-us-east", "proxy-ap-south", "direct", "proxy-eu-west", "proxy-us-west", "direct", "proxy-eu-central", "proxy-ap-south", "direct"][i] || "direct";
-                const latency = [12, 45, 89, 18, 67, 134, 23, 56, 9, 178, 38, 14, 72, 31, 95, 21, 48, 11][i] || 30;
-                const agentStatus = ["Running", "Running", "Idle", "Running", "Scaling", "Running", "Idle", "Running", "Idle", "Running", "Running", "Idle", "Running", "Idle", "Running", "Running", "Idle", "Running"][i] || "Idle";
+                const runtimeMetric = runtimeMetrics[i] || createRuntimeMetrics([agent])[0] || {};
+                const cpu = runtimeMetric.cpu || 30;
+                const mem = runtimeMetric.mem || 256;
+                const vol = runtimeMetric.vol || 2.0;
+                const cache = runtimeMetric.cache || 80;
+                const proxy = runtimeMetric.proxy || "direct";
+                const latency = runtimeMetric.latency || 30;
+                const agentStatus = runtimeMetric.agentStatus || "Idle";
                 const statusStyle = agentStatus === "Running"
                   ? { bg: "hsl(152 50% 40% / 0.12)", color: s("--hub-success") }
                   : agentStatus === "Scaling"
@@ -326,7 +484,7 @@ export default function HubTab({ light }) {
               </tr>
             </thead>
             <tbody>
-              {runs.slice(0, 15).map(r => (
+              {liveRuns.slice(0, 15).map(r => (
                 <tr key={r.run_id} className="transition-colors cursor-pointer"
                   onClick={() => setSelectedRunId(r.run_id)}
                   style={{ borderBottom: `1px solid ${sm("--hub-border")}` }}
@@ -364,12 +522,13 @@ const runDetailStatusHex = {
 /**
  * @param {object} props
  * @param {string} props.runId
+ * @param {Array<any>} props.runsData
  * @param {() => void} props.onBack
  */
-function HubRunDetailInline({ runId, onBack }) {
+function HubRunDetailInline({ runId, runsData, onBack }) {
   const s = (v) => `hsl(var(${v}))`;
   const { t: tr } = useTranslation();
-  const run = runs.find(r => r.run_id === runId);
+  const run = runsData.find(r => r.run_id === runId);
   const runSteps = steps.filter(st => st.run_id === runId);
   const runEvents = events.filter(e => e.run_id === runId);
   const [eventsPage, setEventsPage] = useState(0);

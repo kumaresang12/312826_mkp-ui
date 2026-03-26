@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@apollo/client/react";
+import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import {
   Activity,
   BarChart3,
@@ -36,7 +37,7 @@ import {
 import { FETCH_LEFT_NAV_CATALOG_DATA_QUERY, FETCH_ACTIVE_NAVIGATION_PANE_QUERY } from "@/helpers/GraphQL/Queries";
 
 /** @typedef {{ category: (string|number|null), value: (string|null) }} ReInventedFilter */
-/** @typedef {'consumer'|'orgadmin'|'engineering'} Persona */
+/** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
 const LUCIDE_ICON_BY_NAME = {
   Heart,
@@ -96,6 +97,8 @@ function resolveLucideIcon(icon) {
  */
 function CollapsibleFilterSection({ label, collapsed, items, t: themeTokens, defaultOpen = false, category, activeFilter, onFilter }) {
   const [open, setOpen] = useState(defaultOpen);
+  const { theme } = usePPLTheme();
+  const a = accent(theme);
   const isActive = (l) => activeFilter.category === category && activeFilter.value === l;
   return (
     <div className="space-y-0.5">
@@ -119,7 +122,7 @@ function CollapsibleFilterSection({ label, collapsed, items, t: themeTokens, def
             onClick={() => isActive(item.catalogDataName) ? onFilter({ category: null, value: null }) : onFilter({ category, value: item.catalogDataName })}
             className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${
               isActive(item.catalogDataName)
-                ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                ? `${a.softBg} ${a.softText} font-medium`
                 : `${themeTokens.navText} ${themeTokens.navHover}`
             }`}
             type="button"
@@ -145,6 +148,8 @@ function CollapsibleFilterSection({ label, collapsed, items, t: themeTokens, def
  */
 function CollapsibleNavLinkSection({ label, collapsed, t: themeTokens, items, activeFilter, onFilter }) {
   const [open, setOpen] = useState(false);
+  const { theme } = usePPLTheme();
+  const a = accent(theme);
 
   return (
     <div className="space-y-0.5">
@@ -173,7 +178,7 @@ function CollapsibleNavLinkSection({ label, collapsed, t: themeTokens, items, ac
             }}
             className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm ${
               isActive
-                ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                ? `${a.softBg} ${a.softText} font-medium`
                 : `${themeTokens.navText} ${themeTokens.navHover}`
             } transition-colors text-left`}
             type="button"
@@ -197,7 +202,10 @@ function CollapsibleNavLinkSection({ label, collapsed, t: themeTokens, items, ac
  * @param {any} props.t
  * @param {Persona} [props.persona]
  */
-export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilter, onFilterChange, t: themeTokens, persona = "consumer" }) {
+export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilter, onFilterChange, t: themeTokens, persona = "employee" }) {
+  const { theme } = usePPLTheme();
+  const a = accent(theme);
+  const isConsumer = persona === "consumer";
   const isOrgAdmin = persona === "orgadmin";
   const isEngineering = persona === "engineering";
   const location = useLocation();
@@ -218,6 +226,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
               .map((item) => ({
                 catalogDataId: item?.catalogDataId,
                 catalogDataName: item?.catalogDataName,
+                icon: item?.icon
               }))
           : [],
       }));
@@ -248,9 +257,9 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
     <aside
       className={`fixed top-0 left-0 h-screen z-40 ${themeTokens.sidebarBg} border-r ${themeTokens.border} flex flex-col transition-all duration-300 shrink-0 ${collapsed ? "w-[68px]" : "w-60"}`}
     >
-      <div className={`flex items-center gap-3 h-16 px-4 border-b ${themeTokens.border}`}>
-        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-[hsl(276_100%_50%)] to-[hsl(187_100%_27%)] flex items-center justify-center flex-shrink-0">
-          <span className="text-white font-bold text-sm">{">"}</span>
+      <div className={`flex items-center gap-3 h-20 px-4 border-b ${themeTokens.border}`}>
+        <div className="flex h-11 w-11 items-center justify-center rounded-[18px] bg-[linear-gradient(135deg,hsl(271_89%_60%),hsl(195_39%_70%))] flex-shrink-0 shadow-[0_10px_24px_rgba(139,92,246,0.22)]">
+          <span className="text-white text-lg font-bold leading-none">{">"}</span>
         </div>
         {!collapsed && (
           <div className="flex flex-col min-w-0">
@@ -272,7 +281,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
             to="marketplace"
             className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
               (isActive || isDetailsRoute)
-                ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                ? `${a.softBg} ${a.softText} font-medium`
                 : `${themeTokens.navText} ${themeTokens.navHover}`
             }`}
           >
@@ -283,12 +292,12 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
             to="myagents"
             className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
               isActive
-                ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                ? `${a.softBg} ${a.softText} font-medium`
                 : `${themeTokens.navText} ${themeTokens.navHover}`
             }`}
           >
             <Heart className="h-[18px] w-[18px] flex-shrink-0" />
-            {!collapsed && <span>{tr("ppl.sidebar.myAgents", { defaultValue: "My Agents" })}</span>}
+            {!collapsed && <span>Favourites</span>}
           </NavLink>
           {isEngineering && (
             <>
@@ -296,7 +305,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
                 to="register"
                 className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
                   isActive
-                    ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                    ? `${a.softBg} ${a.softText} font-medium`
                     : `${themeTokens.navText} ${themeTokens.navHover}`
                 }`}
               >
@@ -307,7 +316,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
                 to="review"
                 className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
                   isActive
-                    ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                    ? `${a.softBg} ${a.softText} font-medium`
                     : `${themeTokens.navText} ${themeTokens.navHover}`
                 }`}
               >
@@ -321,7 +330,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
               to="settings"
               className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
                 isActive
-                  ? "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_35%)] font-medium"
+                  ? `${a.softBg} ${a.softText} font-medium`
                   : `${themeTokens.navText} ${themeTokens.navHover}`
               }`}
             >
@@ -331,7 +340,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
           )}
         </div>
 
-        {activeNavPanes && activeNavPanes.length > 0 && (
+        {!isConsumer && activeNavPanes && activeNavPanes.length > 0 && (
           <CollapsibleFilterSection
             label={tr("ppl.sidebar.activeNavigation", { defaultValue: "Navigation" })}
             collapsed={collapsed}
@@ -344,7 +353,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
           />
         )}
 
-        {sectionsData && sectionsData.length > 0 && sectionsData.map((sections) => {
+        {!isConsumer && sectionsData && sectionsData.length > 0 && sectionsData.map((sections) => {
           if (sections.catalogId === 3) {
             return (
               <CollapsibleNavLinkSection

@@ -110,9 +110,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   const [getReport] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
   const failedToFetchReportMessage = tr("ppl.registerActivate.dashboard.table.failedToFetchReport", { defaultValue: "Failed to fetch report" });
   const toggle = (id) => setExpanded(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const canExpandForFix = (c) => {
+  const canExpandForReport = (c) => {
     const normalizedStatus = String(c?.status || '').toLowerCase().replace(/[\s-]+/g, '_');
-    return normalizedStatus === 'needs_changes';
+    return normalizedStatus === 'failed';
   };
   const normalizeIdentity = (value) => String(value || "").trim().toLowerCase();
   const currentUser = normalizeIdentity(user);
@@ -169,7 +169,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     const id = contribution.id;
     const isOpen = expanded.has(id);
     toggle(id);
-    if (isOpen || !canExpandForFix(contribution)) return;
+    if (isOpen || !canExpandForReport(contribution)) return;
     const firstValidation = contribution?.data?.[0];
     const validationId = firstValidation?.id || firstValidation?.validationId;
     if (!validationId) return;
@@ -222,8 +222,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                   const canRequestReview = normalizedStatus === 'validated' && hasContributorRole && ownerMatched;
                   const canFixActions = normalizedStatus === 'needs_changes' && hasContributorRole && ownerMatched;
                   return (
-                    <TableRow className={cn("transition-colors", canExpandForFix(c) && "bg-destructive/5", expanded.has(c.id) && "border-b-0", !isRowEnabled && "opacity-60")}>
-                      <TableCell>{canExpandForFix(c) && isRowEnabled && canFixActions && <CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => handleToggle(c)}>{expanded.has(c.id) ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button></CollapsibleTrigger>}</TableCell>
+                    <TableRow className={cn("transition-colors", canExpandForReport(c) && "bg-destructive/5", expanded.has(c.id) && "border-b-0", !isRowEnabled && "opacity-60")}>
+                      <TableCell>{canExpandForReport(c) && isRowEnabled && <CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => handleToggle(c)}>{expanded.has(c.id) ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button></CollapsibleTrigger>}</TableCell>
                       <TableCell><div className="flex flex-col"><span className="font-medium text-foreground">{c.agentName}</span><span className="text-xs text-muted-foreground">v{c.version}</span></div></TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">

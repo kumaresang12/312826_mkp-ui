@@ -601,6 +601,7 @@ export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
                 catalogDataId
                 catalogDataName
                 isActive
+                icon
             }
         }
     }

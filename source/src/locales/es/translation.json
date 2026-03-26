@@ -153,15 +153,69 @@
     "searchPlaceholder": "Buscar agentes, ejecuciones y conectores…",
     "persona": {
       "label": "Persona",
+      "employee": "Empleado",
       "consumer": "Consumidor",
       "orgadmin": "Administrador",
       "engineering": "Ingeniería"
+    },
+    "consumerMarketplace": {
+      "title": "Catalogo del consumidor",
+      "emptyState": "Aun no hay catalogos de agentes disponibles para el acceso del consumidor. Vuelve a comprobarlo pronto."
     },
     "hero": {
       "badge": "Servicios públicos de PPL Eléctrica — Plataforma de IA unificada",
       "welcomeBackPrefix": "Bienvenido de nuevo,",
       "welcomeBack": "Bienvenido de nuevo, {{name}}",
       "tagline": "Marketplace · Hub de Integración · Torre de Control — todo en un solo lugar"
+    },
+    "landing": {
+      "header": {
+        "title": "Reinvención",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "Descubre, compara y lanza agentes de IA empresariales desde un marketplace curado.",
+        "subtitle": "Accede al catálogo de Reinvention con entradas por persona, agentes validados y un camino más claro hacia la experiencia completa del marketplace.",
+        "primaryCta": "Explorar catálogo completo",
+        "secondaryCta": "Ver vista previa"
+      },
+      "stats": {
+        "departments": "Departamentos",
+        "personas": "Personas",
+        "governance": "Gobernanza"
+      },
+      "overview": {
+        "title": "Por qué empezar desde la página de inicio",
+        "subtitle": "Esta página es la entrada guiada a la misma experiencia de Reinvention. Ofrece a los equipos una vista rápida de lo disponible, qué persona elegir y a dónde ir antes de entrar al espacio principal."
+      },
+      "features": {
+        "catalog": {
+          "title": "Marketplace de IA curado",
+          "description": "Explora agentes empresariales listos para usar con propiedad, metadatos y contexto de despliegue claros."
+        },
+        "governance": {
+          "title": "Gobernanza incorporada",
+          "description": "El cumplimiento, la validación y el acceso por persona forman parte de la experiencia del catálogo por defecto."
+        },
+        "visibility": {
+          "title": "Visibilidad operativa",
+          "description": "Revisa uso, calificaciones, integraciones y señales de valor antes de que los equipos adopten un agente."
+        }
+      },
+      "preview": {
+        "title": "Vista previa del marketplace",
+        "subtitle": "Revisa una vista compacta de departamentos y agentes de ejemplo, y luego entra al catálogo completo en `/ppl-reinv`.",
+        "open": "Abrir"
+      },
+      "routes": {
+        "title": "Elige a dónde quieres ir",
+        "subtitle": "Cada acceso a continuación redirige al espacio de trabajo correspondiente de Reinvention. La vista de empleado abre `/ppl-reinv` directamente y las demás personas van a sus rutas dedicadas."
+      },
+      "finalCta": {
+        "title": "¿Listo para entrar al marketplace?",
+        "subtitle": "Empieza desde la página de inicio y continúa hacia la experiencia completa del marketplace para empleados.",
+        "button": "Abrir marketplace"
+      }
     },
     "tabs": {
       "marketplace": "Marketplace de agentes",
@@ -1281,7 +1335,7 @@
       },
       "audience": {
         "internal": "Interno",
-        "consumer": "Consumidor"
+        "consumer": "Empleado"
       },
       "severity": {
         "blocker": "Bloqueador",
