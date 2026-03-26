@@ -191,7 +191,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           {/* Header */}
           <header className={`sticky top-0 z-50 ${t.headerBg} backdrop-blur-xl border-b ${t.border}`}>
             <div className="flex items-center justify-between h-14 px-6 md:px-12 lg:px-16">
-              <button
+              {/*<button
                 type="button"
                 onClick={() => navigate("/ppl-reinv-landing")}
                 className={`h-8 w-8 rounded-lg flex items-center justify-center ${t.textSecondary} ${t.detailBtnHover} transition-colors`}
@@ -199,7 +199,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 title={tr("common.backToLanding", { defaultValue: "Back to Landing" })}
               >
                 <ArrowLeft className="h-4 w-4" />
-              </button>
+              </button>*/}
 
               <div className="hidden md:flex flex-1 max-w-md mx-8">
                 <div className="relative w-full">
@@ -265,8 +265,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <span className="text-sm font-semibold uppercase">{currentLanguageOption.shortLabel}</span>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-64 p-0 overflow-hidden">
-                    <DropdownMenuLabel className="px-5 py-4 text-[15px] font-semibold">
+                  <DropdownMenuContent align="end" className="w-52 p-0 overflow-hidden rounded-2xl">
+                    <DropdownMenuLabel className="px-4 py-3 text-sm font-semibold">
                       {tr("changeLanguage", { defaultValue: "Language" })}
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
@@ -274,7 +274,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => i18n.changeLanguage(option.id)}
-                        className={`cursor-pointer px-5 py-3 text-[15px] ${currentLanguage === option.id ? "font-semibold" : "font-normal"}`}
+                        className={`cursor-pointer px-4 py-2.5 text-sm ${currentLanguage === option.id ? "font-semibold" : "font-normal"}`}
                       >
                         <span className={currentLanguage === option.id ? a.softText : ""}>{option.label}</span>
                         {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: accentColor }} />}
