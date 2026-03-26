@@ -166,6 +166,55 @@
       "welcomeBackPrefix": "Willkommen zurück,",
       "tagline": "Marketplace · Integrations-Hub · Control Tower — alles an einem Ort"
     },
+    "landing": {
+      "header": {
+        "title": "Reinvention",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "Entdecken, vergleichen und starten Sie Enterprise-KI-Agenten aus einem kuratierten Marketplace.",
+        "subtitle": "Greifen Sie mit persona-spezifischen Einstiegspunkten, validierten Agenten und einem klareren Weg in das vollständige Marketplace-Erlebnis auf den Reinvention-Katalog zu.",
+        "primaryCta": "Gesamten Katalog erkunden",
+        "secondaryCta": "Vorschau ansehen"
+      },
+      "stats": {
+        "departments": "Abteilungen",
+        "personas": "Personas",
+        "governance": "Governance"
+      },
+      "overview": {
+        "title": "Warum auf der Landingpage starten",
+        "subtitle": "Diese Seite ist der geführte Einstieg in dieselbe Reinvention-Erfahrung. Sie gibt Teams einen schnellen Überblick darüber, was verfügbar ist, welche Persona sie wählen sollten und wohin sie als Nächstes gehen können, bevor sie den Hauptarbeitsbereich betreten."
+      },
+      "features": {
+        "catalog": {
+          "title": "Kuratiertes KI-Marketplace",
+          "description": "Durchsuchen Sie einsatzbereite Enterprise-Agenten mit klaren Angaben zu Besitz, Metadaten und Bereitstellungskontext."
+        },
+        "governance": {
+          "title": "Governance integriert",
+          "description": "Compliance, Validierung und persona-spezifischer Zugriff sind standardmäßig Teil des Katalogerlebnisses."
+        },
+        "visibility": {
+          "title": "Operative Transparenz",
+          "description": "Prüfen Sie Nutzung, Bewertungen, Integrationen und Wertsignale, bevor Teams einen Agenten übernehmen."
+        }
+      },
+      "preview": {
+        "title": "Marketplace-Vorschau",
+        "subtitle": "Sehen Sie sich eine kompakte Vorschau von Abteilungen und Beispielagenten an und wechseln Sie dann in den vollständigen Katalog unter `/ppl-reinv`.",
+        "open": "Öffnen"
+      },
+      "routes": {
+        "title": "Wählen Sie, wohin Sie als Nächstes gehen möchten",
+        "subtitle": "Jeder Einstiegspunkt unten leitet in den entsprechenden Reinvention-Arbeitsbereich weiter. Die Mitarbeiteransicht öffnet direkt `/ppl-reinv`, und die anderen Personas landen auf ihren jeweiligen Routen."
+      },
+      "finalCta": {
+        "title": "Bereit für den Marketplace?",
+        "subtitle": "Starten Sie auf der Landingpage und wechseln Sie dann in das vollständige Marketplace-Erlebnis für Mitarbeiter.",
+        "button": "Marketplace öffnen"
+      }
+    },
     "tabs": {
       "marketplace": "Agent Marketplace",
       "hub": "Integrations-Hub",
