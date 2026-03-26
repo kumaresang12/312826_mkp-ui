@@ -152,14 +152,68 @@
     "searchPlaceholder": "エージェント、実行、コネクタを検索…",
     "persona": {
       "label": "ペルソナ",
+      "employee": "従業員",
       "consumer": "コンシューマー",
       "orgadmin": "組織管理者",
       "engineering": "エンジニアリング"
+    },
+    "consumerMarketplace": {
+      "title": "コンシューマーカタログ",
+      "emptyState": "コンシューマー向けアクセスで利用可能なエージェントカタログはまだありません。後でもう一度確認してください。"
     },
     "hero": {
       "badge": "PPL エレクトリック（公益事業）— 統合AIプラットフォーム",
       "welcomeBackPrefix": "おかえりなさい、",
       "tagline": "エージェントマーケットプレイス · 統合ハブ · コントロールタワー — すべてを一か所で"
+    },
+    "landing": {
+      "header": {
+        "title": "Reinvention",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "厳選された1つのマーケットプレイスから、エンタープライズAIエージェントを発見、比較、起動できます。",
+        "subtitle": "ペルソナ別の入口、検証済みエージェント、そして完全なマーケットプレイス体験へのより明確な導線で Reinvention カタログにアクセスできます。",
+        "primaryCta": "完全なカタログを見る",
+        "secondaryCta": "プレビューを見る"
+      },
+      "stats": {
+        "departments": "部門",
+        "personas": "ペルソナ",
+        "governance": "ガバナンス"
+      },
+      "overview": {
+        "title": "なぜランディングページから始めるのか",
+        "subtitle": "このページは同じ Reinvention 体験へのガイド付き入口です。利用可能な内容、選ぶべきペルソナ、メインワークスペースに入る前の次の行き先をチームがすばやく把握できます。"
+      },
+      "features": {
+        "catalog": {
+          "title": "厳選されたAIマーケットプレイス",
+          "description": "所有者、メタデータ、展開コンテキストが明確なエンタープライズ向けエージェントを参照できます。"
+        },
+        "governance": {
+          "title": "組み込みガバナンス",
+          "description": "コンプライアンス、検証、ペルソナ別アクセスは、カタログ体験の標準機能です。"
+        },
+        "visibility": {
+          "title": "運用の可視性",
+          "description": "チームがエージェントを採用する前に、利用状況、評価、統合、価値指標を確認できます。"
+        }
+      },
+      "preview": {
+        "title": "マーケットプレイスのプレビュー",
+        "subtitle": "部門とサンプルエージェントのコンパクトなプレビューを確認し、その後 `/ppl-reinv` の完全なカタログに進んでください。",
+        "open": "開く"
+      },
+      "routes": {
+        "title": "次に進む先を選択してください",
+        "subtitle": "以下の各入口は、対応する Reinvention ワークスペースにリダイレクトします。従業員ビューは `/ppl-reinv` を直接開き、その他のペルソナは専用ルートに移動します。"
+      },
+      "finalCta": {
+        "title": "マーケットプレイスに入る準備はできましたか？",
+        "subtitle": "ランディングページから始めて、従業員向けマーケットプレイスの完全な体験へ進んでください。",
+        "button": "マーケットプレイスを開く"
+      }
     },
     "tabs": {
       "marketplace": "エージェントマーケットプレイス",
@@ -1278,7 +1332,7 @@
       },
       "audience": {
         "internal": "内部",
-        "consumer": "コンシューマー"
+        "consumer": "従業員"
       },
       "severity": {
         "blocker": "ブロッカー",

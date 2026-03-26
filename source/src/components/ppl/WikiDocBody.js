@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, AlertTriangle, Loader2, ChevronDown, ChevronRight } from "lucide-react";
+import { accent, usePPLTheme } from "./PPLThemeContext";
 
 const MotionDiv = motion.div;
 
@@ -37,6 +38,8 @@ function parseTxtToSections(text) {
 }
 
 export default function WikiDocBody({ src, content, t, light, expandedWiki, setExpandedWiki }) {
+  const { theme } = usePPLTheme();
+  const a = accent(theme);
   const [sections, setSections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -86,7 +89,7 @@ export default function WikiDocBody({ src, content, t, light, expandedWiki, setE
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-[hsl(187_100%_35%)] mr-2" />
+        <Loader2 className={`mr-2 h-6 w-6 animate-spin ${a.softText}`} />
         <span className={`text-sm ${t.textMuted}`}>Loading wiki…</span>
       </div>
     );
