@@ -35,6 +35,8 @@ const UserReducer = (state = initialState, action) => {
         
         case type.ENTERPRISE_ID:
             return { ...state,  enterpriseId: action.enterpriseId};
+        case type.SESSIONID:
+            return { ...state, sessionId: action.sessionId };
 
         default:
             return state;
