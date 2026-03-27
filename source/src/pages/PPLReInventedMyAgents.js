@@ -34,7 +34,7 @@ function normalizeAgentsData(raw) {
 }
 
 export default function PPLReInventedMyAgents() {
-  const { t, setRunningAgent } = useOutletContext();
+  const { t, setRunningAgent, persona = "employee" } = useOutletContext();
   const { t: tr } = useTranslation();
   const { theme } = usePPLTheme();
   const a = accent(theme);
@@ -61,6 +61,10 @@ export default function PPLReInventedMyAgents() {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
+  const audience = useMemo(() => {
+    if (persona === "consumer") return ["external"];
+    return ["internal", "external"];
+  }, [persona]);
 
   useEffect(() => {
     if (FetchAgentData?.fetchAgents?.statusCode === 200) {
@@ -85,8 +89,17 @@ export default function PPLReInventedMyAgents() {
   //   }
   // },[])
 
-  const favorites = pplAgentsData ? pplAgentsData.filter(a => myAgentFavoriteIds.includes(a.asset_id)) : [];
-  const recent = pplAgentsData ? pplAgentsData.filter(a => myAgentRecentIds.includes(a.asset_id)) : [];
+const favorites = pplAgentsData
+  ? pplAgentsData.filter(
+      a =>
+        myAgentFavoriteIds.includes(a.asset_id) &&
+        Array.isArray(a.audience) &&
+        a.audience.some(val => audience.includes(val))
+    )
+  : [];  
+  console.log("11111111111")
+  console.log(favorites)
+    const recent = pplAgentsData ? pplAgentsData.filter(a => myAgentRecentIds.includes(a.asset_id)) : [];
 
   const recommended = useMemo(() => {
     if (recommendedData?.recommendAgents?.data?.length > 0) {

@@ -115,16 +115,40 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const { data: FetchAgentData } = useQuery(fetchAgentQuery, {variables: {lang: selectedLanguage}});
   const [fetchSearch, { data: SearchAgentData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
+  const audience = useMemo(() => {
+    if (persona === "consumer") return ["external"];
+    if (persona === "employee" || persona === "orgadmin" || persona === "engineering") return ["internal"];
+    return [];
+  }, [persona]);
   const totalAgentCount = useMemo(() => {
-    if (FetchAgentData?.fetchAgents?.statusCode !== 200) return 0;
-    return normalizeAgentsData(FetchAgentData?.fetchAgents?.data).length;
-  }, [FetchAgentData]);
+  const allAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
+    return allAgents.filter(
+      (agent) =>
+        Array.isArray(agent.audience) &&
+        agent.audience.some((val) => audience.includes(val)),
+    ).length;
+  }, [FetchAgentData, audience]);
+
+  const outletKey = persona;
+  useEffect(() => {
+    setSidebarFilter({ category: null, value: null });
+    setRunningAgent(null);
+    setSearchText("");
+    setSearchData([]);
+    setSearchTriggered(false);
+  }, [persona]);
 
   useEffect(() => {
     if (FetchAgentData?.fetchAgents?.statusCode === 200) {
       const allAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
+      const audienceFilteredAgents = allAgents.filter(
+        (agent) =>
+          Array.isArray(agent.audience) &&
+          agent.audience.some((val) => audience.includes(val)),
+      );
+      console.log(audienceFilteredAgents)
       dispatch(setAllAssetsDetails(allAgents));
-      const assetsData = allAgents.filter(agent => {
+      const assetsData = audienceFilteredAgents.filter(agent => {
         if (!sidebarFilter.category || !sidebarFilter.value) return true;
         if (sidebarFilter.category === 1) return agent.catalog_id === 1 && agent.catalog_data_name === sidebarFilter.value;
         if (sidebarFilter.category === 2) return agent.catalog_id === 2 && agent.catalog_data_name === sidebarFilter.value;
@@ -356,6 +380,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           <div className="px-6 md:px-12 lg:px-16 pb-12">
             <div className="max-w-[1440px] mx-auto">
               <Outlet
+                key={outletKey}
                 context={{
                   t,
                   filtered,
