@@ -146,7 +146,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           Array.isArray(agent.audience) &&
           agent.audience.some((val) => audience.includes(val)),
       );
-      console.log(audienceFilteredAgents)
       dispatch(setAllAssetsDetails(allAgents));
       const assetsData = audienceFilteredAgents.filter(agent => {
         if (!sidebarFilter.category || !sidebarFilter.value) return true;

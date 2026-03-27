@@ -97,9 +97,7 @@ const favorites = pplAgentsData
         a.audience.some(val => audience.includes(val))
     )
   : [];  
-  console.log("11111111111")
-  console.log(favorites)
-    const recent = pplAgentsData ? pplAgentsData.filter(a => myAgentRecentIds.includes(a.asset_id)) : [];
+  const recent = pplAgentsData ? pplAgentsData.filter(a => myAgentRecentIds.includes(a.asset_id)) : [];
 
   const recommended = useMemo(() => {
     if (recommendedData?.recommendAgents?.data?.length > 0) {
