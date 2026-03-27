@@ -161,7 +161,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
               </span>
             )}
           </div>
-          <p className={`text-sm ${t.textSecondary} mt-1`}>{agent?.description || tr("ppl.agentDetails.noDescription", { defaultValue: "No description available" })}</p>
+          <p className={`text-sm ${t.textSecondary} mt-1`}>{agent?.description ? (agent.description.includes('.') ? agent.description.slice(0, agent.description.indexOf('.') + 1) : agent.description) : tr("ppl.agentDetails.noDescription", { defaultValue: "No description available" })}</p>
+
         </div>
         <div className="flex items-center gap-3">
           {data.usage?.rating && (
