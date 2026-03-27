@@ -60,7 +60,7 @@ export default function PPLReInvented({ persona = "consumer" } = {}) {
   const mainScrollRef = useRef(null);
   const dispatch = useDispatch();
   const [light, setLight] = useState(true);
-  const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null });
+  const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null ,catalogDataId:null});
   const [runningAgent, setRunningAgent] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [filtered, setFiltered] = useState([]);
@@ -100,13 +100,14 @@ export default function PPLReInvented({ persona = "consumer" } = {}) {
     if (FetchAgentData?.fetchAgents?.statusCode === 200) {
       const allAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
       dispatch(setAllAssetsDetails(allAgents));
+      console.log('sidebarFilter',sidebarFilter)
       const assetsData = allAgents.filter(agent => {
         if (!sidebarFilter.category || !sidebarFilter.value) return true;
-        if (sidebarFilter.category === 1) return agent.catalog_id === 1 && agent.catalog_data_name === sidebarFilter.value;
-        if (sidebarFilter.category === 2) return agent.catalog_id === 2 && agent.catalog_data_name === sidebarFilter.value;
+        if (sidebarFilter.category === 1) return agent.catalog_id.includes(1) && agent.catalog_data_id.includes(sidebarFilter.catalogDataId);
+        if (sidebarFilter.category === 2) return agent.catalog_id.includes(2) && agent.catalog_data_id.includes(sidebarFilter.catalogDataId);
         if (sidebarFilter.category === 4) return ["SCADA", "OMS", "Weather API"].some(i => i === sidebarFilter.value);   // agent.integrations : ["SCADA", "OMS", "Weather API"]
-        if (sidebarFilter.category === 5) return agent.catalog_id === 5 && agent.catalog_data_name === sidebarFilter.value;
-        if (sidebarFilter.category === 3) return agent.catalog_id === 3 && agent.catalog_data_name === sidebarFilter.value;
+        if (sidebarFilter.category === 5) return agent.catalog_id.includes(5) && agent.catalog_data_id.includes(sidebarFilter.catalogDataId);
+        if (sidebarFilter.category === 3) return agent.catalog_id.includes(3) && agent.catalog_data_id.includes(sidebarFilter.catalogDataId);
         return true;
       });
       setFiltered(assetsData);
@@ -146,7 +147,7 @@ export default function PPLReInvented({ persona = "consumer" } = {}) {
               : tr("ppl.filters.category.area", { defaultValue: "Area" });
 
   const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
-  const onClearFilter = () => setSidebarFilter({ category: null, value: null });
+  const onClearFilter = () => setSidebarFilter({ category: null, value: null,setSidebarFilter:null,catalogDataId:null});
   const isDetailsRoute = location.pathname.includes("/details/");
   const isSettingsRoute = location.pathname.includes("/settings");
   const showHero = !isSettingsRoute;
