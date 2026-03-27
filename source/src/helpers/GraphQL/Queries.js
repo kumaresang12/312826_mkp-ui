@@ -473,19 +473,19 @@ export const ListDBConfigurations = gql`
   }
 `;
 
-export const getSCMConfiguration = gql`
-query FetchSCMConfig {
-  fetchscmconfig {
-    statusCode
-    statusMessage
-    data {
-      scmName
-      repoUrl
-      organization
-      tokenName
+export const Fetchscmconfig = gql`
+  query Fetchscmconfig {
+    fetchscmconfig {
+      statusCode
+      statusMessage
+      data {
+        scmName
+        repoUrl
+        organization
+        tokenName
+      }
     }
   }
-}
 `;
 export const ListVectorConfigurations = gql`
   query ListVectorConfig($lang: String) {
@@ -625,6 +625,25 @@ export const FETCH_RUNTIMES = gql`
         isActive
         createdAt
         updatedAt
+      }
+    }
+  }
+`;
+
+export const fetchDepartmentCatalogQuery = gql`
+  query FetchDepartmentCatalog($departmentId: Int!) {
+    fetchDepartmentCatalog(departmentId: $departmentId) {
+      statusCode
+      statusMessage
+      data {
+        departmentId
+        departmentName
+        catalogs {
+          catalogId
+          catalogName
+          catalogDescription
+          isActive
+        }
       }
     }
   }
