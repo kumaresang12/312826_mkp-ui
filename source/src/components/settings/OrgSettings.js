@@ -157,10 +157,10 @@ export function OrgSettings() {
     <div className="space-y-6">
       {/* Tenant Context Header */}
               <div>
-          <h1 className="text-2xl font-bold text-gray-600 dark:text-gray-400" >
+          <h1 className="text-2xl font-bold text-foreground" >
             Organization Settings
           </h1>
-          <p className="tk.textSecondary text-gray-600 dark:text-gray-400">
+          <p className="text-muted-foreground">
             Configure organization settings and preferences
           </p>
         </div>

@@ -11,6 +11,7 @@ const initialState = {
     enterpriseId: "",
 };
 
+
 const UserReducer = (state = initialState, action) => {
     switch (action.type) {
 
