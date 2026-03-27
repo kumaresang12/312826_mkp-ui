@@ -28,7 +28,12 @@ export function ValidationSettings() {
     // error from apollo
     if (departmentsError) {
       console.log("the error is", departmentsError);
-      setLoadError(departmentsError?.message || 'Failed to load departments');
+      setLoadError(
+        departmentsError?.message ||
+          tr("settings.validation.failedToLoadDepts", {
+            defaultValue: "Failed to load departments",
+          })
+      );
       setDepartments([]);
       return;
     }
@@ -38,7 +43,12 @@ export function ValidationSettings() {
 
     // backend statusCode/statusMessage check (same as reference)
     if (payload?.statusCode != null && Number(payload.statusCode) !== 200) {
-      setLoadError(payload?.statusMessage || 'Failed to load departments');
+      setLoadError(
+        payload?.statusMessage ||
+          tr("settings.validation.failedToLoadDepts", {
+            defaultValue: "Failed to load departments",
+          })
+      );
       setDepartments([]);
       return;
     }
@@ -57,7 +67,7 @@ export function ValidationSettings() {
 
     // select first one once
     setSelectedDept(prev => prev || list[0] || null);
-  }, [departmentsData, departmentsError]);
+  }, [departmentsData, departmentsError, tr]);
 
   return (
     <div className="space-y-6">

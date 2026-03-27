@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Shield, Plus,Save } from 'lucide-react';
+import { Shield, Plus, Save } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -33,9 +33,17 @@ export function IAMRBACSettings() {
               <SelectValue placeholder={tr("settings.iam.selectProvider", { defaultValue: "Select provider" })} />
             </SelectTrigger>
             <SelectContent className="bg-card">
-              <SelectItem value="azure">Azure AD</SelectItem>
-              <SelectItem value="okta">Okta</SelectItem>
-              <SelectItem value="google">Google Workspace</SelectItem>
+              <SelectItem value="azure">
+                {tr("settings.iam.providers.azureAd", { defaultValue: "Azure AD" })}
+              </SelectItem>
+              <SelectItem value="okta">
+                {tr("settings.iam.providers.okta", { defaultValue: "Okta" })}
+              </SelectItem>
+              <SelectItem value="google">
+                {tr("settings.iam.providers.googleWorkspace", {
+                  defaultValue: "Google Workspace",
+                })}
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -55,7 +63,11 @@ export function IAMRBACSettings() {
             {['engineering', 'business', 'reviewer', 'admin'].map((role) => (
               <div key={role} className="flex items-center justify-between rounded-lg border border-border bg-muted/30 p-3">
                 <div className="flex items-center gap-3">
-                  <Badge variant="secondary" className="capitalize">{role}</Badge>
+                  <Badge variant="secondary">
+                    {tr(`settings.iam.roles.${role}`, {
+                      defaultValue: role.charAt(0).toUpperCase() + role.slice(1),
+                    })}
+                  </Badge>
                   <span className="text-sm text-muted-foreground">
                     {role === 'admin' ? tr("settings.iam.roleDesc.admin", { defaultValue: "Full org access" }) : 
                      role === 'reviewer' ? tr("settings.iam.roleDesc.reviewer", { defaultValue: "Review & approve assets" }) :
@@ -77,7 +89,7 @@ export function IAMRBACSettings() {
           style={{ opacity: 0.5, cursor: "not-allowed" }}
         >
           <Save className="h-4 w-4" />
-          Save IAM Settings
+          {tr("settings.iam.save", { defaultValue: "Save IAM Settings" })}
         </Button>
       </div></>
   );
