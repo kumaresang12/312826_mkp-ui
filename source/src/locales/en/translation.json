@@ -364,7 +364,7 @@
       },
       "step4": {
         "title": {
-          "packagedagent": "Upload Agent Manifest",
+          "packagedagent": "Packaged Agent",
           "deployed": "Deployed Agent",
           "sourcecode": "Upload Source Code"
         },
@@ -374,7 +374,7 @@
         "technical": "Technical",
         "basic": "Basic Info",
         "roi": "ROI & Value",
-        "validation": "Validation",
+        "validation": "Audience",
         "catalogPolicy": "Catalog Policy",
         "source": "Source"
       },

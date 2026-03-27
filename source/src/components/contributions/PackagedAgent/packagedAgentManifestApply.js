@@ -1,4 +1,6 @@
 import { deployedMoneyToNumber } from "../DeployedAgent/deployedAgentRegistrationUtils";
+import { DEPLOYED_AGENT_MCP_AUTH_TYPES } from "../DeployedAgent/registerActivateDeployedAgentHelpers";
+import { getPackagedManifestInvocationRoute, joinAppUrlAndInvocationRoute } from "./packagedAgentEndpointUtils";
 
 function normalizeComplianceValue(value) {
   const normalized = String(value || "").trim().toLowerCase();
@@ -26,8 +28,48 @@ function normalizeAudienceValue(value) {
   return "";
 }
 
+/** @returns {boolean|null} true / false / null when unknown or not applicable */
+function normalizeManifestHasUIEnabled(value) {
+  if (value == null || value === "") return null;
+  if (typeof value === "boolean") return value;
+  const s = String(value).trim().toLowerCase();
+  if (["true", "yes", "1"].includes(s)) return true;
+  if (["false", "no", "0"].includes(s)) return false;
+  if (["na", "n/a"].includes(s)) return null;
+  return null;
+}
+
+/** @returns {boolean|null} */
+function normalizeManifestAuthRequired(value) {
+  if (value == null || value === "") return null;
+  if (typeof value === "boolean") return value;
+  const s = String(value).trim().toLowerCase();
+  if (["true", "yes", "1"].includes(s)) return true;
+  if (["false", "no", "0", "na", "n/a"].includes(s)) return false;
+  return null;
+}
+
+/** Maps manifest authentication.type to DEPLOYED_AGENT_MCP_AUTH_TYPES values; "" if N/A or unknown. */
+function mapManifestAuthTypeToMcpDropdown(typeRaw) {
+  if (typeRaw == null || typeRaw === "") return "";
+  const s = String(typeRaw).trim().toLowerCase();
+  if (["na", "n/a", "-", "none"].includes(s)) return "";
+  if (s === "oauth" || s === "oauth2") return DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH;
+  if (["api_key", "apikey", "bearer", "bearer_token", "api key"].includes(s)) return DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY;
+  if (s === "jwt") return DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT;
+  if (s === "basic") return DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC;
+  return "";
+}
+
+function getPackagedManifestHasUIBlock(parsedManifest) {
+  const dep = parsedManifest.deployment && typeof parsedManifest.deployment === "object" ? parsedManifest.deployment : null;
+  if (dep?.hasUI && typeof dep.hasUI === "object") return dep.hasUI;
+  if (parsedManifest.hasUI && typeof parsedManifest.hasUI === "object") return parsedManifest.hasUI;
+  return null;
+}
+
 /**
- * Maps manifest.json into Packaged Agent form state (basic info excludes Has UI / MCP / endpoint).
+ * Maps manifest.json into Packaged Agent form state.
  */
 export function applyPackagedManifestToFormState(parsedManifest, ctx) {
   const {
@@ -92,19 +134,56 @@ export function applyPackagedManifestToFormState(parsedManifest, ctx) {
       : null;
   const manifestCapabilities = Array.isArray(capList) ? capList.map((c) => String(c).trim()).filter(Boolean) : null;
 
-  setBasicInfo((prev) => ({
-    ...prev,
-    name: String(parsedManifest.stepName || basic.name || prev.name || "").trim() || prev.name,
-    version: String(parsedManifest.version || basic.version || prev.version || "").trim() || prev.version,
-    description: String(parsedManifest.description || basic.description || prev.description || "").trim() || prev.description,
-    domains: matchedDomains.length > 0 ? matchedDomains : prev.domains,
-    departmentId: matchedDeptApi
-      ? String(matchedDeptApi.departmentId)
-      : matchedDepartment
-        ? String(matchedDepartment)
-        : prev.departmentId,
-    capabilities: manifestCapabilities != null ? manifestCapabilities : prev.capabilities,
-  }));
+  const invRoute = getPackagedManifestInvocationRoute(parsedManifest);
+  const appUrl =
+    typeof process !== "undefined" && process.env && process.env.APP_URL ? String(process.env.APP_URL) : "";
+  const fullEndpointFromManifest = joinAppUrlAndInvocationRoute(appUrl, invRoute);
+
+  setBasicInfo((prev) => {
+    const hasUiBlock = getPackagedManifestHasUIBlock(parsedManifest);
+    const enabledNorm = hasUiBlock != null ? normalizeManifestHasUIEnabled(hasUiBlock.enabled) : null;
+    const nextHasUI = enabledNorm === true ? "yes" : enabledNorm === false ? "no" : prev.hasUI;
+
+    const rawAuth =
+      hasUiBlock?.config && typeof hasUiBlock.config === "object" && hasUiBlock.config.authentication != null
+        ? hasUiBlock.config.authentication
+        : null;
+    const auth = rawAuth && typeof rawAuth === "object" && !Array.isArray(rawAuth) ? rawAuth : null;
+    const reqNorm = auth ? normalizeManifestAuthRequired(auth.required) : null;
+    const mappedAuthType = auth ? mapManifestAuthTypeToMcpDropdown(auth.type) : "";
+    let nextMcpAuthType = prev.mcpAuthenticationType;
+    if (reqNorm === true && mappedAuthType) {
+      nextMcpAuthType = mappedAuthType;
+    }
+
+    const nextPackagedRoute = invRoute !== "" ? invRoute : prev.packagedInvocationRoute;
+
+    let nextDeployed = prev.deployedAgentEndpoint;
+    if (nextHasUI === "yes") {
+      nextDeployed =
+        invRoute !== "" ? fullEndpointFromManifest : joinAppUrlAndInvocationRoute(appUrl, String(nextPackagedRoute ?? ""));
+    } else if (nextHasUI === "no") {
+      nextDeployed = "";
+    }
+
+    return {
+      ...prev,
+      name: String(parsedManifest.stepName || basic.name || prev.name || "").trim() || prev.name,
+      version: String(parsedManifest.version || basic.version || prev.version || "").trim() || prev.version,
+      description: String(parsedManifest.description || basic.description || prev.description || "").trim() || prev.description,
+      domains: matchedDomains.length > 0 ? matchedDomains : prev.domains,
+      departmentId: matchedDeptApi
+        ? String(matchedDeptApi.departmentId)
+        : matchedDepartment
+          ? String(matchedDepartment)
+          : prev.departmentId,
+      capabilities: manifestCapabilities != null ? manifestCapabilities : prev.capabilities,
+      packagedInvocationRoute: nextPackagedRoute,
+      hasUI: nextHasUI,
+      mcpAuthenticationType: nextMcpAuthType,
+      deployedAgentEndpoint: nextDeployed,
+    };
+  });
 
   setRoiValue((prev) => {
     const businessOutcome = useNewRoi

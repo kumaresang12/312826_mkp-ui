@@ -497,3 +497,25 @@ mutation checkSessionId($agentName: String!, $assetId: String!, $username: Strin
       }
     }
 }`;
+
+export const PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION = gql`
+  mutation ($file: Upload!) {
+      uploadManifest(file: $file) {
+      statusCode
+      statusMessage
+      data
+    }
+}`;
+
+
+export const PACKAGED_AGENT_CREATE_REPO_MUTATION = gql`
+    mutation CreateRepoForImageSubmission ($createdBy: String!, $name: String!) {
+        CreateRepoForImageSubmission(createdBy: $createdBy, name: $name) {
+            statusCode
+            statusMessage
+            statusDetails
+            repoUrl
+            branch
+        }
+    }
+`

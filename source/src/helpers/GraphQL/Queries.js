@@ -639,3 +639,13 @@ export const FETCH_RUNTIMES = gql`
     }
   }
 `;
+
+export const PACKAGED_AGENT_CHECK_IMAGE_EXISTS = gql`
+    query CheckImageExists($projectPath: String!) {
+    checkImageExists(projectPath: $projectPath) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
+
