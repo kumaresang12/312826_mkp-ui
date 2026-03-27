@@ -100,7 +100,7 @@ configmap:
     APP_URL: "https://{{- .Values.global.ingress.host }}"
     MYWD_IV: "{{- .Values.global.config.MYWD_IV }}"
     MYWD_KEY: "{{- .Values.global.config.MYWD_KEY }}"
-    API_URL: "https://{{- .Values.global.ingress.host }}/neumpapi"
+    API_URL: "https://{{- .Values.global.ingress.host }}/riai/marketplace-api"
     WEBSOCKET_URL: "wss://{{- .Values.global.ingress.host }}"
     CDN_URL: "{{- .Values.global.config.CDN_URL }}"
     AUTH_BASE_PATH: "{{- .Values.global.config.AUTH_BASE_PATH }}"
