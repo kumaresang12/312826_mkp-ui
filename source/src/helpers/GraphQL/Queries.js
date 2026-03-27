@@ -589,8 +589,8 @@ export const FETCH_DISPLAY_CARD_ITEMS = gql`
 `;
 
 export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
-  query FetchLeftNavCatalogData {
-    fetchLeftNavCatalogData {
+  query FetchLeftNavCatalogData($lang: String) {
+    fetchLeftNavCatalogData(lang: $lang) {
         statusCode
         statusMessage
         data {
