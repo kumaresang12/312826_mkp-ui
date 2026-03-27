@@ -26,7 +26,7 @@ import "./index.css"
 import "./styles/hub-theme.css"
 import "./styles/tower-theme.css"
 import { encryptWithKeyIvAES } from "./helpers/util-common";
-import AuthProvider from "./auth/AuthProvider";
+import AuthProvider from "./helpers/auth/AuthProvider";
 import { setEnterpriseId, setValidatorStatusMap } from "./store/actions/common.action";
 
 /**
@@ -39,7 +39,7 @@ function RequireAuth({ children }) {
 }
 
 export default function App() {
-  const { email } = useSelector((state) => state.UserReducer);
+  const { email } = useSelector((state) => state.UserReducer.userdata);
   const user = email?.split('@')[0]
   const enterpriseId = encryptWithKeyIvAES(user);
   const dispatch = useDispatch();
@@ -50,6 +50,16 @@ export default function App() {
       dispatch(setEnterpriseId(enterpriseId));
     }
   },[dispatch, enterpriseId]);
+
+  const authLink = new SetContextLink(async (_, { headers }) => {
+        const token = await getToken();
+        return {
+            headers: {
+                ...headers,
+                Authorization: token ? `Bearer ${token}` : "",
+            },
+        };
+    });
 
   const httpLink = new HttpLink({
       uri: `${process.env.API_URL}/graphql/`, credentials: 'same-origin'
@@ -83,34 +93,40 @@ export default function App() {
   }, [apiBaseUrl]);
   
   const client = new ApolloClient({
-      link: ApolloLink.from([errorLink, httpLink]),
+      link: ApolloLink.from([errorLink, authLink, httpLink]),
       cache: new InMemoryCache(),
   });
 
-  useEffect(() => {
+  
+    useEffect(() => {
         if (!user) return;
 
-        const ws = new WebSocket(
-            `${wsBaseUrl}/ws_contribution?user=${encodeURIComponent(user)}`
-        );
+        let ws;
 
-        ws.onopen = () => {
-            console.log("WS CONNECTED");
+        const connect = async () => {
+            const token = await getToken();
+
+            ws = new WebSocket(
+                `${window._env_.WEBSOCKET_URL}/ws_contribution?token=${token}`
+            );
+
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                if (msg.type === "validation_event") {
+                    bufferRef.current.push(msg);
+                }
+            };
+
+            ws.onclose = () => {
+                setTimeout(connect, 5000);
+            };
         };
 
-        ws.onmessage = (event) => {
-            const msg = JSON.parse(event.data);
+        connect();
 
-            if (msg.type === "validation_event") {
-                bufferRef.current.push(msg);
-            }
-        };
+        return () => ws?.close();
+    }, [token]);
 
-        ws.onerror = (e) => console.error("WS ERROR", e);
-        ws.onclose = () => console.log("WS CLOSED");
-
-        // return () => ws.close();
-    }, [user]);
 
     useEffect(() => {
         const timer = setInterval(() => {

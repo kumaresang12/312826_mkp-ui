@@ -8,6 +8,7 @@ import {
   Globe,
   HardHat,
   LayoutDashboard,
+  LogOut,
   Moon,
   Search,
   Shield,
@@ -30,13 +31,14 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
-import { useLazyQuery, useQuery } from "@apollo/client/react";
+import { useApolloClient, useLazyQuery, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
-import { setAllAssetsDetails } from "@/store/actions/common.action";
+import { setAllAssetsDetails, setUser } from "@/store/actions/common.action";
 import { getTwoInitials } from "@/helpers/util-common";
 import { useTranslation } from "react-i18next";
 import { LANGUAGE_STORAGE_KEY, SUPPORTED_LANGS } from "@/i18n";
 import { normalizeAgentsData, tk } from "@/components/ppl/PPLReInventedUtils";
+import keycloak from "@/helpers/auth/keycloak";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -59,6 +61,7 @@ export default function PPLReInvented({ persona = "consumer" } = {}) {
   const navigate = useNavigate();
   const mainScrollRef = useRef(null);
   const dispatch = useDispatch();
+  const client = useApolloClient();
   const [light, setLight] = useState(true);
   const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null });
   const [runningAgent, setRunningAgent] = useState(null);
@@ -91,6 +94,18 @@ export default function PPLReInvented({ persona = "consumer" } = {}) {
     } catch {
       // ignore storage failures
     }
+  };
+
+  const handleLogout = async () => {
+    dispatch(setUser(null));
+  
+    try {
+      await client.clearStore();
+    } catch {
+
+    }
+  
+    keycloak.logout({ redirectUri: `${window.location.origin}/#/logged-out` });
   };
 
   const { data: FetchAgentData } = useQuery(fetchAgentQuery);
@@ -280,6 +295,14 @@ export default function PPLReInvented({ persona = "consumer" } = {}) {
                         {persona === p.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5 text-[hsl(187_100%_27%)]" />}
                       </DropdownMenuItem>
                     ))}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={handleLogout}
+                      className="cursor-pointer text-red-600 focus:text-red-600"
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      {tr("common.logout", { defaultValue: "Logout" })}
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
