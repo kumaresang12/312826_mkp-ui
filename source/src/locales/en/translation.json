@@ -1213,7 +1213,7 @@
     },
     "validation": {
       "title": "Validation Configuration",
-      "subtitle": "Configure validation checks per department. Each department can have its own set of validation rules.",
+      "subtitle": "Configure validation checks per department for source code agent registration. Each department can have its own set of validation rules.",
       "selectDept": "Select Department",
       "loadingDepts": "Loading departments...",
       "failedToLoadDepts": "Failed to load departments",

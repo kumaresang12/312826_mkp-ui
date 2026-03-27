@@ -9,7 +9,6 @@ const initialState = {
     isAuthenticated: false,
     userLoaded: false,
     enterpriseId: "",
-    sessionId:""
 };
 
 const UserReducer = (state = initialState, action) => {
