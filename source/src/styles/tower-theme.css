@@ -9,9 +9,9 @@
   --tw-bg-elevated: 200 22% 13%;
   --tw-border: 200 20% 17%;
   --tw-border-subtle: 200 20% 13%;
-  --tw-text: 200 20% 92%;
-  --tw-text-secondary: 200 12% 60%;
-  --tw-text-muted: 200 10% 42%;
+  --tw-text: 200 15% 96%;
+  --tw-text-secondary: 200 10% 72%;
+  --tw-text-muted: 200 8% 55%;
   --tw-accent: 177 100% 27%;
   --tw-accent-muted: 177 100% 27% / 0.14;
   --tw-accent-text: 177 90% 38%;
@@ -59,4 +59,34 @@
   --tw-info-muted: 198 100% 44% / 0.08;
   --tw-neutral: 200 12% 52%;
   --tw-neutral-muted: 200 12% 50% / 0.08;
+}
+
+/* ── Accenture (light base + purple accents) ── */
+.tower-root.tower-accenture {
+  --tw-bg: 240 10% 97%;
+  --tw-bg-sidebar: 0 0% 100%;
+  --tw-bg-surface: 0 0% 100%;
+  --tw-bg-elevated: 240 8% 95%;
+  --tw-border: 264 15% 88%;
+  --tw-border-subtle: 264 15% 92%;
+  --tw-text: 264 30% 12%;
+  --tw-text-secondary: 264 12% 38%;
+  --tw-text-muted: 264 10% 52%;
+  --tw-accent: 276 100% 50%;
+  --tw-accent-muted: 276 100% 50% / 0.08;
+  --tw-accent-text: 276 100% 40%;
+  --tw-brand: 276 100% 50%;
+  --tw-brand-glow: 276 80% 60%;
+  --tw-highlight: 276 80% 55%;
+  --tw-highlight-muted: 276 80% 55% / 0.08;
+  --tw-success: 152 69% 30%;
+  --tw-success-muted: 152 69% 40% / 0.08;
+  --tw-error: 0 72% 46%;
+  --tw-error-muted: 0 72% 51% / 0.08;
+  --tw-warning: 38 80% 40%;
+  --tw-warning-muted: 38 92% 50% / 0.08;
+  --tw-info: 276 80% 55%;
+  --tw-info-muted: 276 80% 55% / 0.08;
+  --tw-neutral: 264 12% 52%;
+  --tw-neutral-muted: 264 12% 50% / 0.08;
 }

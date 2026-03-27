@@ -73,6 +73,7 @@
     "failedAt": "Falhou em",
     "trace": "Rastreamento",
     "calls": "chamadas",
+    "perMonth": "por mês",
     "fail": "falha",
     "rule": "Regra",
     "detected": "Detectado",
@@ -152,14 +153,68 @@
     "searchPlaceholder": "Pesquisar agentes, execuções e conectores…",
     "persona": {
       "label": "Persona",
+      "employee": "Funcionario",
       "consumer": "Consumidor",
       "orgadmin": "Admin da organização",
       "engineering": "Engenharia"
     },
+    "consumerMarketplace": {
+      "title": "Catalogo do consumidor",
+      "emptyState": "Ainda nao ha catalogos de agentes disponiveis para acesso do consumidor. Volte em breve."
+    },
     "hero": {
-      "badge": "Serviços públicos da PPL Elétrica — Plataforma de IA unificada",
+      "badge": "Accenture - Plataforma de IA unificada",
       "welcomeBackPrefix": "Bem-vindo de volta,",
       "tagline": "Marketplace · Hub de Integração · Torre de Controle — tudo em um só lugar"
+    },
+    "landing": {
+      "header": {
+        "title": "Reinvention",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "Descubra, compare e lance agentes de IA empresariais a partir de um marketplace curado.",
+        "subtitle": "Acesse o catálogo Reinvention com pontos de entrada por persona, agentes validados e um caminho mais claro para a experiência completa do marketplace.",
+        "primaryCta": "Explorar catálogo completo",
+        "secondaryCta": "Ver prévia"
+      },
+      "stats": {
+        "departments": "Departamentos",
+        "personas": "Personas",
+        "governance": "Governança"
+      },
+      "overview": {
+        "title": "Por que começar pela landing page",
+        "subtitle": "Esta página é a entrada guiada para a mesma experiência Reinvention. Ela oferece às equipes uma visão rápida do que está disponível, de qual persona escolher e de para onde ir antes de entrar no espaço principal."
+      },
+      "features": {
+        "catalog": {
+          "title": "Marketplace de IA curado",
+          "description": "Explore agentes empresariais prontos para uso com propriedade, metadados e contexto de implantação claros."
+        },
+        "governance": {
+          "title": "Governança integrada",
+          "description": "Conformidade, validação e acesso por persona fazem parte da experiência do catálogo por padrão."
+        },
+        "visibility": {
+          "title": "Visibilidade operacional",
+          "description": "Revise uso, classificações, integrações e sinais de valor antes de as equipes adotarem um agente."
+        }
+      },
+      "preview": {
+        "title": "Prévia do marketplace",
+        "subtitle": "Revise uma prévia compacta de departamentos e agentes de exemplo e depois vá para o catálogo completo em `/ppl-reinv`.",
+        "open": "Abrir"
+      },
+      "routes": {
+        "title": "Escolha para onde deseja ir",
+        "subtitle": "Cada entrada abaixo redireciona para o espaço de trabalho Reinvention correspondente. A visualização de Funcionário abre `/ppl-reinv` diretamente, e as outras personas vão para suas rotas dedicadas."
+      },
+      "finalCta": {
+        "title": "Pronto para entrar no marketplace?",
+        "subtitle": "Comece pela landing page e siga para a experiência completa do marketplace de funcionários.",
+        "button": "Abrir marketplace"
+      }
     },
     "tabs": {
       "marketplace": "Marketplace de agentes",
@@ -696,6 +751,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "API meteorológica",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {
@@ -1278,7 +1334,7 @@
       },
       "audience": {
         "internal": "Interno",
-        "consumer": "Consumidor"
+        "consumer": "Funcionario"
       },
       "severity": {
         "blocker": "Bloqueador",

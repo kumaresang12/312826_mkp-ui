@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import {
   Building2,
   Palette,
@@ -63,6 +64,8 @@ export function OrgSettings() {
     tags: true,
   });
 
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
+
   const mapCatalogData = (data = []) => {
     return data.map((d) => ({
       key: d?.catalogId,
@@ -85,6 +88,7 @@ export function OrgSettings() {
     loading: fetchCatalogLoading,
     refetch,
   } = useQuery(FETCH_CATALOG_DATA_QUERY, {
+    variables: {lang: selectedLanguage},
     fetchPolicy: 'network-only',
     notifyOnNetworkStatusChange: true,
   });

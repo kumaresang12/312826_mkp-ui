@@ -1,3 +1,5 @@
+import i18n from "@/i18n";
+
 const providers = ["Google", "Accenture", "Microsoft", "AWS", "OpenAI", "Anthropic"];
 const models = ["Gemini", "GPT-4o", "Claude 3.5", "Bedrock", "Llama 3", "Mistral"];
 const statuses = ["installed", "available", "beta", "certified"];
@@ -20,6 +22,8 @@ const deptCapabilities = {
 
 /** Enrich agents with computed extended fields */
 export function enrichAgent(ag, index) {
+  const perMonth = i18n.t("common.perMonth", { defaultValue: "per month" });
+
   return {
     ...ag,
     about: ag.about || `${ag.name} is an enterprise-grade AI agent designed for ${ag?.catalog_data_name} operations. It leverages advanced analytics, automation, and domain-specific intelligence to streamline workflows, reduce manual effort, and deliver measurable outcomes.`,
@@ -38,7 +42,9 @@ export function enrichAgent(ag, index) {
     model: ag.model || models[index % models.length],
     tag: ag.tag || ["SCADA", "OMS", "Weather API"].slice(0, 2).map(t => t.toLowerCase()),  // ag.integrations : ["SCADA", "OMS", "Weather API"]
     status: ag.status || statuses[index % statuses.length],
-    cost: `${ag.est_net_val_per_month} per month` || `$${Math.round(28400 / 1000) + 10} per month`,     // ag.usageCount : 28400
+    cost: (ag.est_net_val_per_month || ag.est_net_val_per_month === 0)
+      ? `${ag.est_net_val_per_month} ${perMonth}`
+      : `$${Math.round(28400 / 1000) + 10} ${perMonth}`,     // ag.usageCount : 28400
     inputs: ag.inputs || [
       { title: "Department", description: "Target department or business unit", options: [ag.catalog_data_name, "Enterprise-wide"] },
       { title: "Data Source", description: "Primary data integration", options: "SCADA" },  // options: ag.integrations
