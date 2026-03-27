@@ -38,6 +38,7 @@ import { getTwoInitials } from "@/helpers/util-common";
 import { useTranslation } from "react-i18next";
 import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
+import { setCurrentLanguage } from "../store/actions/common.action";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <moty
 const _motion = motion;
@@ -98,19 +99,55 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const accentColor = a.color;
   const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language) || "en";
   const currentLanguageOption = languageOptions.find((option) => option.id === currentLanguage) || languageOptions[0];
+  const langNames = {
+    en: "English",
+    es: "Español",
+    fr: "Français",
+    de: "Deutsch",
+    pt: "Português",
+    it: "Italiano",
+    ar: "العربية",
+    ja: "日本語",
+    ko: "한국어",
+  };
+  const selectedLanguage = `${currentLanguage}-${langNames[currentLanguage]}`;
+  dispatch(setCurrentLanguage(selectedLanguage));
 
-  const { data: FetchAgentData } = useQuery(fetchAgentQuery);
+  const { data: FetchAgentData } = useQuery(fetchAgentQuery, {variables: {lang: selectedLanguage}});
   const [fetchSearch, { data: SearchAgentData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
+  const audience = useMemo(() => {
+    if (persona === "consumer") return ["external"];
+    if (persona === "employee" || persona === "orgadmin" || persona === "engineering") return ["internal"];
+    return [];
+  }, [persona]);
   const totalAgentCount = useMemo(() => {
-    if (FetchAgentData?.fetchAgents?.statusCode !== 200) return 0;
-    return normalizeAgentsData(FetchAgentData?.fetchAgents?.data).length;
-  }, [FetchAgentData]);
+  const allAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
+    return allAgents.filter(
+      (agent) =>
+        Array.isArray(agent.audience) &&
+        agent.audience.some((val) => audience.includes(val)),
+    ).length;
+  }, [FetchAgentData, audience]);
+
+  const outletKey = persona;
+  useEffect(() => {
+    setSidebarFilter({ category: null, value: null });
+    setRunningAgent(null);
+    setSearchText("");
+    setSearchData([]);
+    setSearchTriggered(false);
+  }, [persona]);
 
   useEffect(() => {
     if (FetchAgentData?.fetchAgents?.statusCode === 200) {
       const allAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
+      const audienceFilteredAgents = allAgents.filter(
+        (agent) =>
+          Array.isArray(agent.audience) &&
+          agent.audience.some((val) => audience.includes(val)),
+      );
       dispatch(setAllAssetsDetails(allAgents));
-      const assetsData = allAgents.filter(agent => {
+      const assetsData = audienceFilteredAgents.filter(agent => {
         if (!sidebarFilter.category || !sidebarFilter.value) return true;
         if (sidebarFilter.category === 1) return agent.catalog_id === 1 && agent.catalog_data_name === sidebarFilter.value;
         if (sidebarFilter.category === 2) return agent.catalog_id === 2 && agent.catalog_data_name === sidebarFilter.value;
@@ -191,7 +228,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           {/* Header */}
           <header className={`sticky top-0 z-50 ${t.headerBg} backdrop-blur-xl border-b ${t.border}`}>
             <div className="flex items-center justify-between h-14 px-6 md:px-12 lg:px-16">
-              <button
+              {/*<button
                 type="button"
                 onClick={() => navigate("/ppl-reinv-landing")}
                 className={`h-8 w-8 rounded-lg flex items-center justify-center ${t.textSecondary} ${t.detailBtnHover} transition-colors`}
@@ -199,7 +236,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 title={tr("common.backToLanding", { defaultValue: "Back to Landing" })}
               >
                 <ArrowLeft className="h-4 w-4" />
-              </button>
+              </button>*/}
 
               <div className="hidden md:flex flex-1 max-w-md mx-8">
                 <div className="relative w-full">
@@ -265,8 +302,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <span className="text-sm font-semibold uppercase">{currentLanguageOption.shortLabel}</span>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-64 p-0 overflow-hidden">
-                    <DropdownMenuLabel className="px-5 py-4 text-[15px] font-semibold">
+                  <DropdownMenuContent align="end" className="w-52 p-0 overflow-hidden rounded-2xl">
+                    <DropdownMenuLabel className="px-4 py-3 text-sm font-semibold">
                       {tr("changeLanguage", { defaultValue: "Language" })}
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
@@ -274,7 +311,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => i18n.changeLanguage(option.id)}
-                        className={`cursor-pointer px-5 py-3 text-[15px] ${currentLanguage === option.id ? "font-semibold" : "font-normal"}`}
+                        className={`cursor-pointer px-4 py-2.5 text-sm ${currentLanguage === option.id ? "font-semibold" : "font-normal"}`}
                       >
                         <span className={currentLanguage === option.id ? a.softText : ""}>{option.label}</span>
                         {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: accentColor }} />}
@@ -342,6 +379,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           <div className="px-6 md:px-12 lg:px-16 pb-12">
             <div className="max-w-[1440px] mx-auto">
               <Outlet
+                key={outletKey}
                 context={{
                   t,
                   filtered,

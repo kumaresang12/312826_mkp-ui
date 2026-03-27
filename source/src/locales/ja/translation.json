@@ -73,6 +73,7 @@
     "failedAt": "失敗時刻",
     "trace": "トレース",
     "calls": "呼び出し",
+    "perMonth": "月あたり",
     "fail": "失敗",
     "rule": "ルール",
     "detected": "検出",
@@ -162,7 +163,7 @@
       "emptyState": "コンシューマー向けアクセスで利用可能なエージェントカタログはまだありません。後でもう一度確認してください。"
     },
     "hero": {
-      "badge": "PPL エレクトリック（公益事業）— 統合AIプラットフォーム",
+      "badge": "Accenture - 統合AIプラットフォーム",
       "welcomeBackPrefix": "おかえりなさい、",
       "tagline": "エージェントマーケットプレイス · 統合ハブ · コントロールタワー — すべてを一か所で"
     },
@@ -750,6 +751,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "天気API",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {
@@ -1203,7 +1205,7 @@
     },
     "validation": {
       "title": "検証設定",
-      "subtitle": "部門ごとに検証チェックを設定します。各部門は独自の検証ルールを持てます。",
+      "subtitle": "ソースコードエージェント登録のための部門ごとの検証チェックを設定します。各部門は独自の検証ルールを持てます。",
       "selectDept": "部門を選択",
       "loadingDepts": "部門を読み込み中...",
       "failedToLoadDepts": "部門の読み込みに失敗しました",

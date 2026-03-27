@@ -10,6 +10,7 @@ import {
 import { enrichAgent } from "@/data/accenturePplAgents";
 import { FetchChatHistory, InvokeAgentRuntime } from "../../helpers/GraphQL/Queries"
 import { useSelector } from 'react-redux';
+import { accent, p, usePPLTheme } from "./PPLThemeContext";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -312,7 +313,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                       ? "text-white rounded-br-md"
                       : `${cardBg} border ${border} ${textPrimary} rounded-bl-md`
                   }`}
-                  style={msg.role === "user" ? { background: teal } : undefined}
+                  style={msg.role === "user" ? { background: "teal" } : undefined}
                   >
                     <RenderMarkdown text={msg.content} />
                   </div>
@@ -352,19 +353,6 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
         {/* Quick Options / Suggested Questions */}
         <div className="px-4 md:px-0">
           <div className="max-w-2xl mx-auto">
-            {/* Flow options */}
-            {currentOptions && !isTyping && (
-              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap gap-2 pb-3">
-                {currentOptions.map(opt => (
-                  <button key={opt} onClick={() => addMessage(opt, true)}
-                    className={`px-4 py-2 rounded-xl text-sm font-medium border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textPrimary} hover:border-[hsl(187_100%_27%/0.5)]`}
-                  >
-                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: teal }} />
-                    {opt}
-                  </button>
-                ))}
-              </motion.div>
-            )}
 
             {/* Suggested questions (shown when few messages) */}
             {!currentOptions && !isTyping && (nextPrompts.length > 0 || messages.length <= 1) && (
@@ -377,7 +365,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                     <button key={q} onClick={() => addMessage(q)}
                       className={`px-3.5 py-2 rounded-xl text-xs border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textSecondary} hover:border-[hsl(187_100%_27%/0.5)]`}
                     >
-                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: teal }} />
+                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: "teal" }} />
 
                       {q}
                     </button>

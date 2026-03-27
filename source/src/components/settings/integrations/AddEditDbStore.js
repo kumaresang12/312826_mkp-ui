@@ -119,7 +119,6 @@ function parseConfigData(raw) {
   if (raw == null) return {};
 
   if (typeof raw === "object") return raw;
-
   if (typeof raw !== "string") return {};
 
   let s = raw.trim();
@@ -127,11 +126,9 @@ function parseConfigData(raw) {
 
   try {
     let v = JSON.parse(s);
-
     if (typeof v === "string") {
       v = JSON.parse(v);
     }
-
     return v && typeof v === "object" ? v : {};
   } catch {
     try {
@@ -210,7 +207,7 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
     return parseConfigData(existingConfig?.configData);
   }, [existingConfig]);
 
-  const isEditMode = !!existingConfig;
+  const isEditMode = Boolean(existingConfig?.id);
 
   const config = useMemo(
     () => ({
@@ -254,12 +251,6 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
     setPassword("");
   }, [existingConfig, parsedExistingConfigData, listLoading]);
 
-  useEffect(() => {
-    console.log("DB listData:", listData);
-    console.log("DB existingConfig:", existingConfig);
-    console.log("DB parsedExistingConfigData:", parsedExistingConfigData);
-  }, [listData, existingConfig, parsedExistingConfigData]);
-
   const validateFields = () => {
     const next = {};
 
@@ -283,6 +274,8 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
     setValidationError("");
     setSavingError("");
     setSuccessMessage("");
+    setIsSaving(false);
+    setIsValidating(false);
   };
 
   const clearTopErrors = () => {
@@ -445,7 +438,7 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
       let res;
       let out;
 
-      const input = {
+      const payload = {
         configType: "DB",
         configName: config.dbType,
         configData: JSON.stringify({
@@ -462,7 +455,7 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
         res = await updateDBConfigurationAPI({
           variables: {
             configId: Number(config.configId),
-            input,
+            input: payload,
           },
         });
 
@@ -481,7 +474,9 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
         setSuccessMessage(out?.statusMessage || "Updated successfully.");
       } else {
         res = await createDBConfigurationAPI({
-          variables: { input },
+          variables: {
+            input: payload,
+          },
         });
 
         out = res?.data?.addAppConfig;
@@ -501,19 +496,26 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
 
       await refetchList({ configType: "DB" });
 
-      setSuccessDialogOpen(true);
-
       if (typeof onSubmit === "function") {
         await onSubmit();
       }
 
-      if (typeof onClose === "function") {
-        onClose();
-      }
+      setSuccessDialogOpen(true);
     } catch (e) {
       setSavingError(getGqlErrorMessage(e));
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleSuccessDialogChange = (open) => {
+    setSuccessDialogOpen(open);
+
+    if (!open) {
+      resetValidationUI();
+      if (typeof onClose === "function") {
+        onClose();
+      }
     }
   };
 
@@ -524,7 +526,7 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
   const detailsSubtitle = isEditMode
     ? "Existing details are shown below. Only password is editable."
     : "Provide the necessary details to connect to your database.";
-  const actionButtonText = "Update";
+  const actionButtonText = isEditMode ? "Update" : "Save";
   const validateButtonText = isValidating
     ? "Validating..."
     : isEditMode
@@ -670,6 +672,7 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
                 }}
                 placeholder={isEditMode ? "Enter new password" : "••••••••"}
                 disabled={isValidating || isSaving}
+                autoComplete="new-password"
               />
               {!!fieldError.password && (
                 <div className="settings-db-configuration-error">{fieldError.password}</div>
@@ -740,9 +743,13 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
                 type="button"
                 onClick={handleSaveOrUpdate}
                 disabled={!allSuccess || isValidating || isSaving}
-                title={!allSuccess ? "Complete validation successfully to enable Update." : ""}
+                title={
+                  !allSuccess
+                    ? `Complete validation successfully to enable ${actionButtonText}.`
+                    : ""
+                }
               >
-                {isSaving ? "Updating..." : actionButtonText}
+                {isSaving ? (isEditMode ? "Updating..." : "Saving...") : actionButtonText}
               </button>
             </div>
           )}
@@ -767,7 +774,7 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
         </section>
       )}
 
-      <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
+      <Dialog open={successDialogOpen} onOpenChange={handleSuccessDialogChange}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>

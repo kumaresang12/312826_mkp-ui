@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@apollo/client/react";
+import { useSelector } from "react-redux";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -178,8 +179,9 @@ export default function HubTab({ light }) {
   const [runtimeMetrics, setRuntimeMetrics] = useState([]);
   const [lastUpdated, setLastUpdated] = useState(() => new Date());
   const tickRef = useRef(0);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
-  const { data: FetchAgentData } = useQuery(fetchAgentQuery);
+  const { data: FetchAgentData } = useQuery(fetchAgentQuery, { variables: {lang: selectedLanguage} });
 
   useEffect(() => {
     if (FetchAgentData?.fetchAgents?.statusCode === 200) {

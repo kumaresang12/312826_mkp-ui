@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation, CheckSessionId } from "../../helpers/GraphQL/Mutations";
 import { useTranslation } from "react-i18next";
 import { setSessionId } from "../../store/actions/common.action"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
 
@@ -67,6 +68,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
   const a = accent(theme);
   const visualMode = theme === "dark" ? "dark" : "light";
   const light = visualMode === "light";
+  const comingSoonLabel = tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }).replace(/\.\.\.$/, "");
   const titleColorClass = tk.textPrimary;
   const deptColor = departmentColors[agent?.catalog_data_name]?.[visualMode] || (light ? "bg-[hsl(200_30%_93%)] text-[hsl(200_40%_35%)]" : "bg-[hsl(200_30%_16%)] text-[hsl(200_40%_65%)]");
 
@@ -195,7 +197,10 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
       <div className={`relative flex items-center gap-3 text-[11px] ${tk.textMuted} mb-3`}>
         <span className="flex items-center gap-1"><Cpu className="h-3 w-3" />{enriched.provider} · {enriched.model}</span>
         <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>|</span>
-        <span className="flex items-center gap-1"><DollarSign className="h-3 w-3" />{enriched.cost}</span>
+        <span className="flex items-center gap-1">
+          <DollarSign className="h-3 w-3" />
+          {`${agent.est_net_val_per_month || 0} ${tr("common.perMonth", { defaultValue: "per month" })}`}
+        </span>
       </div>*/}
 
       {/* Performance Stats 
@@ -213,19 +218,39 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
         <Activity className="h-3.5 w-3.5" />
         <span className="font-medium">28400</span>
         <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>•</span>
-        <span className="truncate">{["SCADA", "OMS", "Weather API"].join(" · ")}</span>
+        <span className="truncate">
+          {[
+            tr("ppl.legacySidebar.systems.scada", { defaultValue: "SCADA" }),
+            tr("ppl.legacySidebar.systems.oms", { defaultValue: "OMS" }),
+            tr("ppl.legacySidebar.systems.weatherApi", { defaultValue: "Weather API" }),
+          ].join(" · ")}
+        </span>
       </div>
 
       {/* Badges */}
+
       <div className="relative flex flex-wrap gap-1.5 mb-4">
-        {["NERC Compliant", "IT Verified", "Audit Enabled"].map(badge => {    // agent.badges : ["NERC Compliant", "IT Verified", "Audit Enabled"]
+        {agent?.capabilities?.slice(0, 2).map(badge => {   // show only first 2
           const Icon = badgeIcons[badge] || ShieldCheck;
           return (
-            <span key={badge} className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}>
-              <Icon className="h-3 w-3" />{badge}
+            <span
+              key={badge}
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}
+            >
+              <Icon className="h-3 w-3" />
+              {badge}
             </span>
           );
         })}
+
+        {/* Show remaining count if more than 2 */}
+        {agent?.capabilities?.length > 2 && (
+          <span
+            className={`flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}
+          >
+            +{agent.capabilities.length - 2}
+          </span>
+        )}
       </div>
 
       {/* Actions */}

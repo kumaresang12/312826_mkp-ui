@@ -44,6 +44,7 @@ module.exports = {
       MYWD_IV: "###MYWD_IV###",
       WEBSOCKET_URL: "###WEBSOCKET_URL###",
       CDN_URL: "###CDN_URL###",
+      AUTH_BASE_PATH: "###AUTH_BASE_PATH###",
     }),
     new webpack.HotModuleReplacementPlugin(),
     new ESLintPlugin({

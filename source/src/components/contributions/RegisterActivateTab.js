@@ -197,6 +197,7 @@
     const activeTab = normalizedPath === `${contributeBasePath}/dashboard` ? 'dashboard' : 'contribute';
     const { toast } = useToast();
     const hasEncryptionConfig = Boolean(window?._env_?.MYWD_IV && window?._env_?.MYWD_KEY);
+    const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
     const encodeContributionIdForUrl = (value) => {
       const raw = String(value || "");
       if (!raw) return "";
@@ -240,6 +241,7 @@
       skip: !(currentStep === 4),
     });
     const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
+      variables: {lang: selectedLanguage},
       fetchPolicy: "no-cache",
       skip: !(currentStep === 4),
     });

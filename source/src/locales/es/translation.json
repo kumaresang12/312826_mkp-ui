@@ -73,6 +73,7 @@
     "failedAt": "Falló a las",
     "trace": "Traza",
     "calls": "llamadas",
+    "perMonth": "al mes",
     "fail": "fallo",
     "rule": "Regla",
     "detected": "Detectado",
@@ -162,7 +163,7 @@
       "emptyState": "Aun no hay catalogos de agentes disponibles para el acceso del consumidor. Vuelve a comprobarlo pronto."
     },
     "hero": {
-      "badge": "Servicios públicos de PPL Eléctrica — Plataforma de IA unificada",
+      "badge": "Accenture - Plataforma de IA unificada",
       "welcomeBackPrefix": "Bienvenido de nuevo,",
       "welcomeBack": "Bienvenido de nuevo, {{name}}",
       "tagline": "Marketplace · Hub de Integración · Torre de Control — todo en un solo lugar"
@@ -751,6 +752,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "API meteorológica",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {
@@ -1204,7 +1206,7 @@
     },
     "validation": {
       "title": "Configuración de validación",
-      "subtitle": "Configura comprobaciones de validación por departamento. Cada departamento puede tener su propio conjunto de reglas de validación.",
+      "subtitle": "Configura comprobaciones de validación por departamento para el registro de agentes de código fuente. Cada departamento puede tener su propio conjunto de reglas de validación.",
       "selectDept": "Seleccionar departamento",
       "loadingDepts": "Cargando departamentos...",
       "failedToLoadDepts": "No se pudieron cargar los departamentos",

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
+import { useSelector } from "react-redux";
 import {
   ShieldCheck,
   Plus,
@@ -62,7 +63,7 @@ import {
 } from "../../helpers/GraphQL/Mutations";
 import {
   FETCH_VALIDATIONS_BY_DEPARTMENT,
-  FETCH_AGENTS,
+  fetchAgentQuery,
 } from "../../helpers/GraphQL/Queries";
 
 /** ---------------- Helpers ---------------- */
@@ -267,6 +268,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
   const [editingCheck, setEditingCheck] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const {
     data: validationsData,
@@ -275,7 +277,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
     networkStatus,
     refetch: refetchValidations,
   } = useQuery(FETCH_VALIDATIONS_BY_DEPARTMENT, {
-    variables: { departmentId: Number(departmentId) },
+    variables: { departmentId: Number(departmentId), lang: selectedLanguage },
     notifyOnNetworkStatusChange: true,
     skip: !departmentId,
   });
@@ -347,9 +349,17 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
       const depId = Number(formData.departmentId);
       const checkName = String(formData.name || "").trim();
+      const hasValidAssetType =
+        Array.isArray(formData.assetTypes) &&
+        (formData.assetTypes.includes("agent") || formData.assetTypes.includes("mcp"));
 
       if (!depId || !checkName) {
         setLoadError("Department and Check Name are required.");
+        return;
+      }
+
+      if (!hasValidAssetType) {
+        setLoadError("Please select either Agent or MCP for the asset type.");
         return;
       }
 
@@ -610,186 +620,189 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
           <div className="rounded-md border">
             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[40px]"></TableHead>
-                  <TableHead>
-                    {tr("settings.validationConfig.table.assetTypes", {
-                      defaultValue: "Asset Types",
-                    })}
-                  </TableHead>
-                  <TableHead>
-                    {tr("settings.validationConfig.table.checkName", {
-                      defaultValue: "Check Name",
-                    })}
-                  </TableHead>
-                  <TableHead>
-                    {tr("settings.validationConfig.table.audience", {
-                      defaultValue: "Audience",
-                    })}
-                  </TableHead>
-                  <TableHead>
-                    {tr("settings.validationConfig.table.severity", {
-                      defaultValue: "Severity",
-                    })}
-                  </TableHead>
-                  <TableHead>
-                    {tr("common.mandatory", { defaultValue: "Mandatory" })}
-                  </TableHead>
-                  <TableHead>
-                    {tr("common.enabled", { defaultValue: "Enabled" })}
-                  </TableHead>
-                  <TableHead className="w-[100px]">
-                    {tr("common.actions", { defaultValue: "Actions" })}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-
-              <TableBody>
-                {isLoading ? (
+                  <TableHeader>
                   <TableRow>
-                    <TableCell
-                      colSpan={8}
-                      className="py-6 text-sm text-muted-foreground"
-                    >
-                      {tr("common.loading", { defaultValue: "Loading..." })}
-                    </TableCell>
+                    <TableHead className="w-[40px]"></TableHead>
+                    <TableHead>
+                      {tr("settings.validationConfig.table.checkName", {
+                        defaultValue: "Check Name",
+                      })}
+                    </TableHead>
+                    <TableHead>
+                      {tr("settings.validationConfig.table.audience", {
+                        defaultValue: "Audience",
+                      })}
+                    </TableHead>
+                    <TableHead>
+                      {tr("settings.validationConfig.table.assetTypes", {
+                        defaultValue: "Asset Types",
+                      })}
+                    </TableHead>
+                    <TableHead>
+                      {tr("settings.validationConfig.table.severity", {
+                        defaultValue: "Severity",
+                      })}
+                    </TableHead>
+                    <TableHead>
+                      {tr("common.mandatory", { defaultValue: "Mandatory" })}
+                    </TableHead>
+                    <TableHead>
+                      {tr("common.enabled", { defaultValue: "Enabled" })}
+                    </TableHead>
+                    <TableHead className="w-[100px]">
+                      {tr("common.actions", { defaultValue: "Actions" })}
+                    </TableHead>
                   </TableRow>
-                ) : null}
-
-                {!isLoading && !loadError
-                  ? checks.map((check) => (
-                      <TableRow key={check.id}>
-                        <TableCell>
-                          <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
-                        </TableCell>
-
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {(check.assetTypes || []).slice(0, 2).map((type) => (
-                              <Badge key={type} variant="outline" className="text-xs">
-                                {assetTypeLabels[type] || type}
-                              </Badge>
-                            ))}
-                            {(check.assetTypes || []).length > 2 && (
-                              <Badge variant="outline" className="text-xs">
-                                +{check.assetTypes.length - 2}
-                              </Badge>
-                            )}
-                          </div>
-                        </TableCell>
-
-                        <TableCell>
-                          <div>
-                            <p className="font-medium">{check.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {check.description}
-                            </p>
-                          </div>
-                        </TableCell>
-
-                        <TableCell>
-                          <div className="flex gap-1">
-                            {check.appliesTo.includes("internal") && (
-                              <Badge variant="secondary" className="text-xs">
-                                {tr("settings.validationConfig.audience.internal", {
-                                  defaultValue: "Internal",
-                                })}
-                              </Badge>
-                            )}
-                            {check.appliesTo.includes("consumer") && (
-                              <Badge
-                                variant="secondary"
-                                className="text-xs bg-amber-500/10 text-amber-700"
-                              >
-                                {tr("settings.validationConfig.audience.consumer", {
-                                  defaultValue: "Consumer",
-                                })}
-                              </Badge>
-                            )}
-                          </div>
-                        </TableCell>
-
-                        <TableCell>
-                          <Badge
-                            variant="outline"
-                            className={cn(
-                              "text-xs",
-                              check.severity === "blocker" &&
-                                "border-destructive text-destructive",
-                              check.severity === "warning" &&
-                                "border-amber-500 text-amber-600",
-                              check.severity === "advisory" &&
-                                "border-blue-500 text-blue-600"
-                            )}
-                          >
-                            {check.severity}
-                          </Badge>
-                        </TableCell>
-
-                        <TableCell>
-                          <Switch
-                            checked={check.mandatory}
-                            onCheckedChange={() =>
-                              handleToggleCheck(check.id, "mandatory")
-                            }
-                            disabled={!check.enabled}
-                          />
-                        </TableCell>
-
-                        <TableCell>
-                          <Switch
-                            checked={check.enabled}
-                            onCheckedChange={() =>
-                              handleToggleCheck(check.id, "enabled")
-                            }
-                          />
-                        </TableCell>
-
-                        <TableCell>
-                          <div className="flex items-center gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => {
-                                setEditingCheck({
-                                  ...check,
-                                  departmentId:
-                                    check.departmentId ?? Number(departmentId),
-                                  category: titleCaseCategory(check.category),
-                                  appliesTo: Array.isArray(check.appliesTo)
-                                    ? check.appliesTo
-                                    : ["internal"],
-                                  assetTypes: Array.isArray(check.assetTypes)
-                                    ? check.assetTypes
-                                    : ["agent"],
-                                  contributionType: Array.isArray(check.contributionType)
-                                    ? check.contributionType
-                                    : ["source_code"],
-                                  validationType: check.validationType || "security",
-                                  severity: check.severity || "warning",
-                                  selectedAssetId: check.selectedAssetId || "",
-                                });
-                                setIsDialogOpen(true);
-                              }}
-                            >
-                              <Edit2 className="h-4 w-4" />
-                            </Button>
-
-                            {check.isCustom && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-destructive hover:text-destructive"
-                                onClick={() => handleDeleteCheck(check.id)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            )}
-                          </div>
+                </TableHeader>
+                    
+                  <TableBody>
+                    {isLoading ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={8}
+                          className="py-6 text-sm text-muted-foreground"
+                        >
+                          {tr("common.loading", { defaultValue: "Loading..." })}
                         </TableCell>
                       </TableRow>
+                    ) : null}
+
+                    {!isLoading && !loadError
+                      ? checks.map((check) => (
+                          <TableRow key={check.id}>
+      <TableCell>
+        <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
+      </TableCell>
+                      
+      <TableCell>
+        <div>
+          <p className="font-medium">{check.name}</p>
+          <p className="text-xs text-muted-foreground">
+            {check.description}
+          </p>
+        </div>
+      </TableCell>
+                      
+      <TableCell>
+        <div className="flex gap-1">
+          {check.appliesTo.includes("internal") && (
+            <Badge variant="secondary" className="text-xs">
+              {tr("settings.validationConfig.audience.internal", {
+                defaultValue: "Internal",
+              })}
+            </Badge>
+          )}
+          {check.appliesTo.includes("consumer") && (
+            <Badge
+              variant="secondary"
+              className="text-xs bg-amber-500/10 text-amber-700"
+            >
+              {tr("settings.validationConfig.audience.consumer", {
+                defaultValue: "Consumer",
+              })}
+            </Badge>
+          )}
+        </div>
+      </TableCell>
+        
+      <TableCell>
+        <div className="flex flex-wrap gap-1">
+          {(check.assetTypes || []).slice(0, 2).map((type) => (
+            <Badge key={type} variant="outline" className="text-xs">
+              {assetTypeLabels[type] || type}
+            </Badge>
+          ))}
+          {(check.assetTypes || []).length > 2 && (
+            <Badge variant="outline" className="text-xs">
+              +{check.assetTypes.length - 2}
+            </Badge>
+          )}
+        </div>
+      </TableCell>
+        
+      <TableCell>
+        <Badge
+          variant="outline"
+          className={cn(
+            "text-xs",
+            check.severity === "blocker" &&
+              "border-destructive text-destructive",
+            check.severity === "warning" &&
+              "border-amber-500 text-amber-600",
+            check.severity === "advisory" &&
+              "border-blue-500 text-blue-600"
+          )}
+        >
+          {check.severity}
+        </Badge>
+      </TableCell>
+        
+      <TableCell>
+        <Switch
+          checked={check.mandatory}
+          onCheckedChange={() =>
+            handleToggleCheck(check.id, "mandatory")
+          }
+          disabled={!check.enabled}
+        />
+      </TableCell>
+        
+      <TableCell>
+        <Switch
+          checked={check.enabled}
+          onCheckedChange={() =>
+            handleToggleCheck(check.id, "enabled")
+          }
+        />
+      </TableCell>
+        
+      <TableCell>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => {
+              setEditingCheck({
+                ...check,
+                departmentId: check.departmentId ?? Number(departmentId),
+                category: titleCaseCategory(check.category),
+                appliesTo: Array.isArray(check.appliesTo)
+                  ? check.appliesTo
+                  : ["internal"],
+                assetTypes: Array.isArray(check.assetTypes) && check.assetTypes.length
+                  ? check.assetTypes.includes("agent")
+                    ? ["agent"]
+                    : check.assetTypes.includes("mcp")
+                    ? ["mcp"]
+                    : ["agent"]
+                  : ["agent"],
+                contributionType: Array.isArray(check.contributionType)
+                  ? check.contributionType
+                  : ["source_code"],
+                validationType: check.validationType || "security",
+                severity: check.severity || "warning",
+                selectedAssetId: check.selectedAssetId || "",
+              });
+              setIsDialogOpen(true);
+            }}
+          >
+            <Edit2 className="h-4 w-4" />
+          </Button>
+          
+          {check.isCustom && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-destructive hover:text-destructive"
+              onClick={() => handleDeleteCheck(check.id)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      </TableCell>
+    </TableRow> 
                     ))
                   : null}
               </TableBody>
@@ -852,6 +865,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
   const [formData, setFormData] = useState(check);
   const { t: tr } = useTranslation();
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   useEffect(() => {
     setFormData(check);
@@ -859,16 +873,23 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
 
   const disabledAssetTypes = ["skill", "product", "method"];
 
-  const isAgentSelected = useMemo(() => {
-    const list = Array.isArray(formData.assetTypes) ? formData.assetTypes : [];
-    return list.includes("agent");
-  }, [formData.assetTypes]);
+const selectedPrimaryAssetType = useMemo(() => {
+  const list = Array.isArray(formData.assetTypes) ? formData.assetTypes : [];
+  if (list.includes("mcp")) return "mcp";
+  if (list.includes("agent")) return "agent";
+  return "agent";
+}, [formData.assetTypes]);
+
+const isAgentSelected = selectedPrimaryAssetType === "agent";
+const isAssetTypeValid = Array.isArray(formData.assetTypes) &&
+  (formData.assetTypes.includes("agent") || formData.assetTypes.includes("mcp"));
 
   const {
     data: assetsData,
     error: assetsError,
     loading: assetsLoading,
-  } = useQuery(FETCH_AGENTS, {
+  } = useQuery(fetchAgentQuery, {
+    variables: {lang: selectedLanguage},
     notifyOnNetworkStatusChange: true,
     fetchPolicy: "network-only",
     skip: !isAgentSelected,
@@ -915,17 +936,19 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
   };
 
   const handleAssetTypeToggle = (type) => {
-    if (disabledAssetTypes.includes(type)) return;
+  if (disabledAssetTypes.includes(type)) return;
 
-    setFormData((prev) => ({
-      ...prev,
-      assetTypes: [type],
-      selectedAssetId: "",
-      name: "",
-      description: "",
-      appliesTo: ["internal"],
-    }));
-  };
+  if (type !== "agent" && type !== "mcp") return;
+
+  setFormData((prev) => ({
+    ...prev,
+    assetTypes: [type],
+    selectedAssetId: "",
+    name: "",
+    description: "",
+    appliesTo: ["internal"],
+  }));
+};
 
   const handleAssetSelect = (value) => {
     const selected = filteredAssetList.find(
@@ -997,6 +1020,11 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
               );
             })}
           </div>
+          {!isAssetTypeValid ? (
+            <p className="text-xs text-destructive">
+              Please select either Agent or MCP for the asset type.
+            </p>
+          ) : null}
         </div>
 
         {isAgentSelected && (
@@ -1182,6 +1210,7 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
           disabled={
             !String(formData.name || "").trim() ||
             !formData.departmentId ||
+            !isAssetTypeValid ||
             (isAgentSelected && !String(formData.selectedAssetId || "").trim())
           }
         >

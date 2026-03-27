@@ -34,20 +34,22 @@ function normalizeAgentsData(raw) {
 }
 
 export default function PPLReInventedMyAgents() {
-  const { t, setRunningAgent } = useOutletContext();
+  const { t, setRunningAgent, persona = "employee" } = useOutletContext();
   const { t: tr } = useTranslation();
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const { enterpriseId } = useSelector((state) => state?.UserReducer);
   const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
-  const { data: FetchAgentData, loading: FetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery);
+  const { data: FetchAgentData, loading: FetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, { variables: {lang: selectedLanguage} });
   const { data: fetchFavoriteAgentsData, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId }, skip: !enterpriseId });
   const { data: recommendedData } = useQuery(recommendAgentsQuery, {
     variables: {
       name: enterpriseId,
       departmentId: 1,
-      domainIds: [1]
+      domainIds: [1],
+      lang: selectedLanguage
     },
     skip: !enterpriseId,
   });
@@ -59,6 +61,10 @@ export default function PPLReInventedMyAgents() {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
+  const audience = useMemo(() => {
+    if (persona === "consumer") return ["external"];
+    return ["internal", "external"];
+  }, [persona]);
 
   useEffect(() => {
     if (FetchAgentData?.fetchAgents?.statusCode === 200) {
@@ -83,7 +89,14 @@ export default function PPLReInventedMyAgents() {
   //   }
   // },[])
 
-  const favorites = pplAgentsData ? pplAgentsData.filter(a => myAgentFavoriteIds.includes(a.asset_id)) : [];
+const favorites = pplAgentsData
+  ? pplAgentsData.filter(
+      a =>
+        myAgentFavoriteIds.includes(a.asset_id) &&
+        Array.isArray(a.audience) &&
+        a.audience.some(val => audience.includes(val))
+    )
+  : [];  
   const recent = pplAgentsData ? pplAgentsData.filter(a => myAgentRecentIds.includes(a.asset_id)) : [];
 
   const recommended = useMemo(() => {

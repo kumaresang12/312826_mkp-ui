@@ -73,6 +73,7 @@
     "failedAt": "Failed At",
     "trace": "Trace",
     "calls": "calls",
+    "perMonth": "per month",
     "fail": "fail",
     "rule": "Rule",
     "detected": "Detected",
@@ -162,7 +163,7 @@
       "emptyState": "No agent catalogs available for consumer access yet. Check back soon."
     },
     "hero": {
-      "badge": "Accenture — Unified AI Platform",
+      "badge": "Accenture - Unified AI Platform",
       "welcomeBackPrefix": "Welcome back,",
       "welcomeBack": "Welcome back, {{name}}",
       "tagline": "Marketplace · Integration Hub · Control Tower — all in one place"
@@ -759,6 +760,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "Weather API",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {
@@ -1211,7 +1213,7 @@
     },
     "validation": {
       "title": "Validation Configuration",
-      "subtitle": "Configure validation checks per department. Each department can have its own set of validation rules.",
+      "subtitle": "Configure validation checks per department for source code agent registration. Each department can have its own set of validation rules.",
       "selectDept": "Select Department",
       "loadingDepts": "Loading departments...",
       "failedToLoadDepts": "Failed to load departments",
