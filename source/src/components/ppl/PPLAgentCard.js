@@ -228,15 +228,29 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
       </div>
 
       {/* Badges */}
+
       <div className="relative flex flex-wrap gap-1.5 mb-4">
-        {agent?.capabilities?.map(badge => {    // agent.badges : ["NERC Compliant", "IT Verified", "Audit Enabled"]
+        {agent?.capabilities?.slice(0, 2).map(badge => {   // show only first 2
           const Icon = badgeIcons[badge] || ShieldCheck;
           return (
-            <span key={badge} className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}>
-              <Icon className="h-3 w-3" />{badge}
+            <span
+              key={badge}
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}
+            >
+              <Icon className="h-3 w-3" />
+              {badge}
             </span>
           );
         })}
+
+        {/* Show remaining count if more than 2 */}
+        {agent?.capabilities?.length > 2 && (
+          <span
+            className={`flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}
+          >
+            +{agent.capabilities.length - 2}
+          </span>
+        )}
       </div>
 
       {/* Actions */}
