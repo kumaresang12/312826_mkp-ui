@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
+import { useSelector } from "react-redux";
 import {
   ShieldCheck,
   Plus,
@@ -62,7 +63,7 @@ import {
 } from "../../helpers/GraphQL/Mutations";
 import {
   FETCH_VALIDATIONS_BY_DEPARTMENT,
-  FETCH_AGENTS,
+  fetchAgentQuery,
 } from "../../helpers/GraphQL/Queries";
 
 /** ---------------- Helpers ---------------- */
@@ -267,6 +268,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
   const [editingCheck, setEditingCheck] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const {
     data: validationsData,
@@ -275,7 +277,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
     networkStatus,
     refetch: refetchValidations,
   } = useQuery(FETCH_VALIDATIONS_BY_DEPARTMENT, {
-    variables: { departmentId: Number(departmentId) },
+    variables: { departmentId: Number(departmentId), lang: selectedLanguage },
     notifyOnNetworkStatusChange: true,
     skip: !departmentId,
   });
@@ -863,6 +865,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
   const [formData, setFormData] = useState(check);
   const { t: tr } = useTranslation();
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   useEffect(() => {
     setFormData(check);
@@ -885,7 +888,8 @@ const isAssetTypeValid = Array.isArray(formData.assetTypes) &&
     data: assetsData,
     error: assetsError,
     loading: assetsLoading,
-  } = useQuery(FETCH_AGENTS, {
+  } = useQuery(fetchAgentQuery, {
+    variables: {lang: selectedLanguage},
     notifyOnNetworkStatusChange: true,
     fetchPolicy: "network-only",
     skip: !isAgentSelected,

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useSelector } from "react-redux";
 import {
   Dialog,
   DialogContent,
@@ -127,6 +128,7 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
   const [validationError, setValidationError] = useState("");
   const [savingError, setSavingError] = useState("");
   const [failedAt, setFailedAt] = useState(null);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const {
     data: listData,
@@ -134,6 +136,7 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
     error: listError,
     refetch: refetchList,
   } = useQuery(ListVectorConfigurations, {
+    variables: {lang: selectedLanguage},
     fetchPolicy: "network-only",
   });
 

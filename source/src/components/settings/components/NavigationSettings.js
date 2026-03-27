@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
+import { useSelector } from "react-redux";
 import {
   PanelLeft,
   GripVertical,
@@ -70,6 +71,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
     navigationPaneDescription: "",
     isActive: true,
   });
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const {
     data: navigationPaneData,
@@ -78,6 +80,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
     networkStatus,
     refetch: refetchNavigationPane,
   } = useQuery(FETCH_NAVIGATION_PANE, {
+    variables: {lang: selectedLanguage},
     notifyOnNetworkStatusChange: true,
   });
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 import {
   Eye,
   Layers,
@@ -26,6 +27,7 @@ import {
   Save,
 } from 'lucide-react';
 import { useMutation, useQuery } from '@apollo/client/react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -144,6 +146,7 @@ const CatalogSection = ({
   itemApiMessageType,
   itemApiLoading,
 }) => {
+  const { t: tr } = useTranslation();
   const [open, setOpen] = useState(true);
   const [adding, setAdding] = useState(false);
   const [newItemName, setNewItemName] = useState('');
@@ -351,11 +354,19 @@ const CatalogSection = ({
                   <div key={cat.key} className="space-y-1.5">
                     <div className="flex items-center gap-1.5">
                       <CatIcon className="h-3 w-3 text-muted-foreground" />
-                      <span className="text-[11px] font-medium text-muted-foreground">{cat.label}</span>
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        {tr(cat.labelKey || `ppl.registerActivate.catalogPolicy.categories.${cat.key}.label`, {
+                          defaultValue: cat.label,
+                        })}
+                      </span>
                     </div>
 
                     {catItems.map((item) => {
                       const ItemIcon = policyIconMap[item.key] || FileText;
+                      const itemLabel = tr(
+                        item.labelKey || `ppl.registerActivate.catalogPolicy.items.${item.key}.label`,
+                        { defaultValue: item.label }
+                      );
 
                       return (
                         <div
@@ -366,7 +377,7 @@ const CatalogSection = ({
                         >
                           <div className="flex items-center gap-2">
                             <ItemIcon className="h-3 w-3 text-muted-foreground" />
-                            <span className="text-[11px] font-medium text-foreground">{item.label}</span>
+                            <span className="text-[11px] font-medium text-foreground">{itemLabel}</span>
                             {item.mandatory && item.enabled && (
                               <Badge variant="destructive" className="text-[9px] px-1 py-0 h-4">
                                 Required
@@ -433,7 +444,9 @@ const CatalogSection = ({
                       <SelectContent className="bg-card">
                         {POLICY_CATEGORIES.map((c) => (
                           <SelectItem key={c.key} value={c.key}>
-                            {c.label}
+                            {tr(c.labelKey || `ppl.registerActivate.catalogPolicy.categories.${c.key}.label`, {
+                              defaultValue: c.label,
+                            })}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -498,8 +511,11 @@ export function CatalogSettings({
   const [apiMessageType, setApiMessageType] = useState('');
   const [itemMessages, setItemMessages] = useState({});
   const [itemLoadingSection, setItemLoadingSection] = useState('');
+  const [pendingRefresh, setPendingRefresh] = useState(false);
+  const [pendingDisplayCardRefresh, setPendingDisplayCardRefresh] = useState(false);
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const [addCatalogFunc, { loading: addCatalogLoading }] = useMutation(ADD_CATALOG_MUTATION);
   const [addCatalogData] = useMutation(ADD_CATALOG_DATA_MUTATION);
@@ -514,6 +530,7 @@ export function CatalogSettings({
     error: fetchDisplayCardError,
     refetch: refetchDisplayCardItems,
   } = useQuery(FETCH_DISPLAY_CARD_ITEMS, {
+    variables: { lang: selectedLanguage },
     fetchPolicy: 'network-only',
   });
 
@@ -553,60 +570,85 @@ export function CatalogSettings({
   const clearMainMessage = () => {
     setApiMessage('');
     setApiMessageType('');
+    setPendingRefresh(false);
+    setPendingDisplayCardRefresh(false);
+    setSuccessDialogOpen(false);
+    setSuccessMessage('');
+  };
+
+  const handleCloseSuccessMessage = async () => {
+    const shouldRefreshCatalog = pendingRefresh;
+    const shouldRefreshDisplayCards = pendingDisplayCardRefresh;
+
+    clearMainMessage();
+
+    if (shouldRefreshCatalog && refreshCatalogData) {
+      await refreshCatalogData();
+    }
+
+    if (shouldRefreshDisplayCards) {
+      await refetchDisplayCardItems();
+    }
   };
 
   const addNewSection = async () => {
-  const trimmed = newSectionName.trim();
+    const trimmed = newSectionName.trim();
 
-  if (!trimmed || addCatalogLoading) return;
+    if (!trimmed || addCatalogLoading) return;
 
-  clearMainMessage();
+    setApiMessage('');
+    setApiMessageType('');
+    setPendingRefresh(false);
+    setPendingDisplayCardRefresh(false);
 
-  try {
-    const { data } = await addCatalogFunc({
-      variables: {
-        input: {
-          catalogName: trimmed,
-          catalogDescription: newSectionDesc.trim() || 'Custom navigation section',
+    try {
+      const { data } = await addCatalogFunc({
+        variables: {
+          input: {
+            catalogName: trimmed,
+            catalogDescription: newSectionDesc.trim() || 'Custom navigation section',
+          },
         },
-      },
-    });
+      });
 
-    const result = data?.addCatalog;
+      const result = data?.addCatalog;
 
-    if (!result) {
-      throw new Error('No response received from add catalog API');
+      if (!result) {
+        throw new Error('No response received from add catalog API');
+      }
+
+      if (Number(result.statusCode) !== 200) {
+        throw new Error(result.statusMessage || 'Failed to add catalog');
+      }
+
+      if (refreshCatalogData) {
+        await refreshCatalogData();
+      }
+
+      const message = result.statusMessage || 'Catalog added successfully';
+      setApiMessage(message);
+      setApiMessageType('success');
+      setSuccessMessage(message);
+      setSuccessDialogOpen(true);
+
+      setNewSectionName('');
+      setNewSectionDesc('');
+      setAddingSection(false);
+    } catch (error) {
+      let errorMessage = 'Something went wrong while adding catalog';
+
+      if (error?.graphQLErrors?.length) {
+        errorMessage = error.graphQLErrors.map((err) => err.message).join(', ');
+      } else if (error?.networkError) {
+        errorMessage = error.networkError.message || 'Network error occurred';
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+
+      setApiMessage(errorMessage);
+      setApiMessageType('error');
     }
-
-    if (Number(result.statusCode) !== 200) {
-      throw new Error(result.statusMessage || 'Failed to add catalog');
-    }
-
-    setNewSectionName('');
-    setNewSectionDesc('');
-    setAddingSection(false);
-
-    setSuccessMessage('Catalog data saved successfully.');
-    setSuccessDialogOpen(true);
-
-    if (refreshCatalogData) {
-      refreshCatalogData();
-    }
-  } catch (error) {
-    let errorMessage = 'Something went wrong while adding catalog';
-
-    if (error?.graphQLErrors?.length) {
-      errorMessage = error.graphQLErrors.map((err) => err.message).join(', ');
-    } else if (error?.networkError) {
-      errorMessage = error.networkError.message || 'Network error occurred';
-    } else if (error?.message) {
-      errorMessage = error.message;
-    }
-
-    setApiMessage(errorMessage);
-    setApiMessageType('error');
-  }
-};
+  };
 
   const addCatalogItem = async (sectionKey, itemName) => {
     const trimmed = itemName.trim();
@@ -741,72 +783,78 @@ export function CatalogSettings({
   };
 
   const handleSaveCatalogSettings = async () => {
-  clearMainMessage();
+    setApiMessage('');
+    setApiMessageType('');
+    setPendingRefresh(false);
+    setPendingDisplayCardRefresh(false);
 
-  try {
-    const catalogPayload = buildSavePayload();
-    const displayCardPayload = buildDisplayCardSavePayload();
+    try {
+      const catalogPayload = buildSavePayload();
+      const displayCardPayload = buildDisplayCardSavePayload();
 
-    const saveOperations = [
-      saveCatalogData({
-        variables: {
-          input: catalogPayload,
-        },
-      }),
-    ];
-
-    if (displayCardPayload.cardItems.length > 0) {
-      saveOperations.push(
-        updateDisplayCardItems({
+      const saveOperations = [
+        saveCatalogData({
           variables: {
-            input: displayCardPayload,
+            input: catalogPayload,
           },
-        })
-      );
+        }),
+      ];
+
+      if (displayCardPayload.cardItems.length > 0) {
+        saveOperations.push(
+          updateDisplayCardItems({
+            variables: {
+              input: displayCardPayload,
+            },
+          })
+        );
+      }
+
+      const results = await Promise.all(saveOperations);
+
+      const saveCatalogResult = results?.[0]?.data?.saveCatalogData;
+      const updateDisplayCardResult = results?.[1]?.data?.updateDisplayCardItems || null;
+
+      if (!saveCatalogResult) {
+        throw new Error('No response received from save catalog data API');
+      }
+
+      if (Number(saveCatalogResult.statusCode) !== 200) {
+        throw new Error(saveCatalogResult.statusMessage || 'Failed to save catalog settings');
+      }
+
+      if (updateDisplayCardResult && Number(updateDisplayCardResult.statusCode) !== 200) {
+        throw new Error(updateDisplayCardResult.statusMessage || 'Failed to save display card settings');
+      }
+
+      const message =
+        updateDisplayCardResult?.statusMessage ||
+        saveCatalogResult.statusMessage ||
+        'Catalog and display card settings saved successfully';
+
+      setApiMessage(message);
+      setApiMessageType('success');
+      setPendingRefresh(true);
+      setPendingDisplayCardRefresh(true);
+      setSuccessMessage(message);
+      setSuccessDialogOpen(true);
+    } catch (error) {
+      let errorMessage = 'Something went wrong while saving catalog settings';
+
+      if (error?.graphQLErrors?.length) {
+        errorMessage = error.graphQLErrors.map((err) => err.message).join(', ');
+      } else if (error?.networkError) {
+        errorMessage = error.networkError.message || 'Network error occurred';
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+
+      setApiMessage(errorMessage);
+      setApiMessageType('error');
+      setPendingRefresh(false);
+      setPendingDisplayCardRefresh(false);
     }
-
-    const results = await Promise.all(saveOperations);
-
-    const saveCatalogResult = results?.[0]?.data?.saveCatalogData;
-    const updateDisplayCardResult = results?.[1]?.data?.updateDisplayCardItems || null;
-
-    if (!saveCatalogResult) {
-      throw new Error('No response received from save catalog data API');
-    }
-
-    if (Number(saveCatalogResult.statusCode) !== 200) {
-      throw new Error(saveCatalogResult.statusMessage || 'Failed to save catalog settings');
-    }
-
-    if (updateDisplayCardResult && Number(updateDisplayCardResult.statusCode) !== 200) {
-      throw new Error(updateDisplayCardResult.statusMessage || 'Failed to save display card settings');
-    }
-
-    setSuccessMessage('Catalog data saved successfully.');
-    setSuccessDialogOpen(true);
-
-    if (refreshCatalogData) {
-      refreshCatalogData();
-    }
-
-    if (displayCardPayload.cardItems.length > 0) {
-      refetchDisplayCardItems();
-    }
-  } catch (error) {
-    let errorMessage = 'Something went wrong while saving catalog settings';
-
-    if (error?.graphQLErrors?.length) {
-      errorMessage = error.graphQLErrors.map((err) => err.message).join(', ');
-    } else if (error?.networkError) {
-      errorMessage = error.networkError.message || 'Network error occurred';
-    } else if (error?.message) {
-      errorMessage = error.message;
-    }
-
-    setApiMessage(errorMessage);
-    setApiMessageType('error');
-  }
-};
+  };
 
   const toggleSection = (sectionKey, enabled) => {
     setCatalogConfig((prev) =>
@@ -1041,7 +1089,10 @@ export function CatalogSettings({
                     setAddingSection(false);
                     setNewSectionName('');
                     setNewSectionDesc('');
-                    clearMainMessage();
+                    setApiMessage('');
+                    setApiMessageType('');
+                    setPendingRefresh(false);
+                    setPendingDisplayCardRefresh(false);
                   }}
                 >
                   Cancel
@@ -1052,7 +1103,10 @@ export function CatalogSettings({
             <button
               onClick={() => {
                 setAddingSection(true);
-                clearMainMessage();
+                setApiMessage('');
+                setApiMessageType('');
+                setPendingRefresh(false);
+                setPendingDisplayCardRefresh(false);
               }}
               className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/40 p-4 text-sm text-muted-foreground hover:text-primary transition-colors"
               type="button"
@@ -1146,16 +1200,25 @@ export function CatalogSettings({
         </div>
       </div>
 
-     <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
+      <Dialog
+        open={successDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            handleCloseSuccessMessage();
+          } else {
+            setSuccessDialogOpen(true);
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Catalog Data Saved Successfully</DialogTitle>
+            <DialogTitle>Success</DialogTitle>
             <DialogDescription>
               {successMessage || 'Catalog data saved successfully.'}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button onClick={() => setSuccessDialogOpen(false)}>Close</Button>
+            <Button onClick={handleCloseSuccessMessage}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

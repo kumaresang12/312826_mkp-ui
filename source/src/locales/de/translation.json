@@ -73,6 +73,7 @@
     "failedAt": "Fehlgeschlagen am",
     "trace": "Trace",
     "calls": "Aufrufe",
+    "perMonth": "pro Monat",
     "fail": "fehlgeschlagen",
     "rule": "Regel",
     "detected": "Erkannt",
@@ -162,7 +163,7 @@
       "emptyState": "Derzeit sind keine Agentenkataloge fuer den Verbraucherzugang verfuegbar. Bitte spaeter erneut pruefen."
     },
     "hero": {
-      "badge": "PPL Elektrik Versorger — Einheitliche KI-Plattform",
+      "badge": "Accenture - Einheitliche KI-Plattform",
       "welcomeBackPrefix": "Willkommen zurück,",
       "tagline": "Marketplace · Integrations-Hub · Control Tower — alles an einem Ort"
     },
@@ -750,6 +751,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "Wetter-API",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {

@@ -73,6 +73,7 @@
     "failedAt": "失敗時刻",
     "trace": "トレース",
     "calls": "呼び出し",
+    "perMonth": "月あたり",
     "fail": "失敗",
     "rule": "ルール",
     "detected": "検出",
@@ -162,7 +163,7 @@
       "emptyState": "コンシューマー向けアクセスで利用可能なエージェントカタログはまだありません。後でもう一度確認してください。"
     },
     "hero": {
-      "badge": "PPL エレクトリック（公益事業）— 統合AIプラットフォーム",
+      "badge": "Accenture - 統合AIプラットフォーム",
       "welcomeBackPrefix": "おかえりなさい、",
       "tagline": "エージェントマーケットプレイス · 統合ハブ · コントロールタワー — すべてを一か所で"
     },
@@ -750,6 +751,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "天気API",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {

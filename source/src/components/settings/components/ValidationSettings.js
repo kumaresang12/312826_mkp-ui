@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
+import { useSelector } from 'react-redux';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -14,13 +15,14 @@ export function ValidationSettings() {
   const [selectedDept, setSelectedDept] = useState(null);      
   const [loadError, setLoadError] = useState(null);
   const { t: tr } = useTranslation();
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const {
     data: departmentsData,
     error: departmentsError,
     loading: departmentsLoading,
     refetch: refetchDepartments,
-  } = useQuery(fetchDepartmentsQuery, { notifyOnNetworkStatusChange: true });
+  } = useQuery(fetchDepartmentsQuery, { variables: {lang: selectedLanguage}, notifyOnNetworkStatusChange: true });
 
   useEffect(() => {
     // error from apollo

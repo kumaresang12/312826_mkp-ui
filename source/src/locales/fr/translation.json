@@ -73,6 +73,7 @@
     "failedAt": "Échec à",
     "trace": "Trace",
     "calls": "appels",
+    "perMonth": "par mois",
     "fail": "échec",
     "rule": "Règle",
     "detected": "Détecté",
@@ -162,7 +163,7 @@
       "emptyState": "Aucun catalogue d'agents n'est encore disponible pour l'acces consommateur. Revenez bientot."
     },
     "hero": {
-      "badge": "Services publics de PPL Électrique — Plateforme IA unifiée",
+      "badge": "Accenture - Plateforme IA unifiée",
       "welcomeBackPrefix": "Bon retour,",
       "tagline": "Marketplace · Hub d’intégration · Tour de contrôle — tout au même endroit"
     },
@@ -750,6 +751,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "API météo",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {
