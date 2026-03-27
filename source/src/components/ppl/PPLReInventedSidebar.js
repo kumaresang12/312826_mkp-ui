@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@apollo/client/react";
+import { useSelector } from "react-redux";
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import {
   Activity,
@@ -211,8 +212,9 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
   const location = useLocation();
   const isDetailsRoute = location.pathname.includes("/details/");
   const { t: tr } = useTranslation();
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
-  const { data: fetchSectionsData } = useQuery(FETCH_LEFT_NAV_CATALOG_DATA_QUERY);
+  const { data: fetchSectionsData } = useQuery(FETCH_LEFT_NAV_CATALOG_DATA_QUERY, {variables: {lang: selectedLanguage}});
 
   const sectionsData = useMemo(() => {
     if (fetchSectionsData?.fetchLeftNavCatalogData?.statusCode === 200) {

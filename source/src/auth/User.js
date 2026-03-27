@@ -4,13 +4,14 @@ import { SET_USER_DATA, USER_AUTH_FAILED } from "../store/action-types";
 export const fetchUserData = () => {
   return async (dispatch) => {
     const baseUrl = process.env?.API_URL;
+    const auth_basePath = process.env?.AUTH_BASE_PATH;
     if (!baseUrl) {
       dispatch({ type: USER_AUTH_FAILED });
       return;
     }
 
     try {
-      const response = await axios.get(`${baseUrl}/auth/logindetails`,
+      const response = await axios.get(`${baseUrl}/${auth_basePath}/logindetails`,
         { withCredentials: true }
       );
 

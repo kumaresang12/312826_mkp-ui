@@ -11,4 +11,5 @@ global:
     MYWD_KEY: "###MYWD_KEY###"
     MYWD_IV: "###MYWD_IV###"
     CDN_URL: "###CDN_URL###"
+    AUTH_BASE_PATH: "###AUTH_BASE_PATH###"      # "auth" or "keycloak"
     
