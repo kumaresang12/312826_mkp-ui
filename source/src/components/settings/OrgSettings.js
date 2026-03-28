@@ -1,14 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import {
-  Building2,
   Palette,
   Briefcase,
   Users,
   Loader2,
 } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ThemeBrandingSettings } from './ThemeBrandingSettings';
 import { DepartmentSettings } from './components/DepartmentSettings';
@@ -29,7 +26,6 @@ import { FETCH_CATALOG_DATA_QUERY } from '../../helpers/GraphQL/Queries';
 
 export function OrgSettings() {
   const tenantName = 'PPL Electric';
-  const tenantPlan = 'professional';
   const { t: tr } = useTranslation();
 
   const [settings, setSettings] = useState({
@@ -84,7 +80,6 @@ export function OrgSettings() {
 
   const {
     data: catalogData,
-    error: fetchCatalogError,
     loading: fetchCatalogLoading,
     refetch,
   } = useQuery(FETCH_CATALOG_DATA_QUERY, {
@@ -158,10 +153,12 @@ export function OrgSettings() {
       {/* Tenant Context Header */}
               <div>
           <h1 className="text-2xl font-bold text-gray-600 dark:text-gray-400" >
-            Organization Settings
+            {tr("settings.orgSettings.title", { defaultValue: "Organization Settings" })}
           </h1>
           <p className="tk.textSecondary text-gray-600 dark:text-gray-400">
-            Configure organization settings and preferences
+            {tr("settings.orgSettings.subtitle", {
+              defaultValue: "Configure organization settings and preferences",
+            })}
           </p>
         </div>
 
@@ -253,7 +250,7 @@ export function OrgSettings() {
           {fetchCatalogLoading ?  
           <div className="min-h-[100px] flex items-center justify-center text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              Loading catalogs...
+              {tr("settings.catalog.loadingCatalogs", { defaultValue: "Loading catalogs..." })}
           </div> : 
           <CatalogSettings
             catalogConfig={catalogConfig}

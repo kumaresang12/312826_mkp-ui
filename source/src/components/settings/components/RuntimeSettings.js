@@ -98,7 +98,11 @@ export function RuntimeSettings() {
     setSubmitError('');
 
     if (!formData.name || !formData.runtime || !formData.cloud || !formData.region) {
-      setSubmitError('Please fill all required fields.');
+      setSubmitError(
+        tr('settings.runtime.errors.requiredFields', {
+          defaultValue: 'Please fill all required fields.',
+        })
+      );
       return;
     }
 
@@ -129,7 +133,12 @@ export function RuntimeSettings() {
           return;
         }
 
-        setSubmitError(result?.statusMessage || 'Failed to update runtime.');
+        setSubmitError(
+          result?.statusMessage ||
+            tr('settings.runtime.errors.failedToUpdate', {
+              defaultValue: 'Failed to update runtime.',
+            })
+        );
         console.error('Update runtime failed:', result?.statusMessage);
         return;
       } catch (err) {
@@ -137,7 +146,9 @@ export function RuntimeSettings() {
           err?.graphQLErrors?.[0]?.message ||
           err?.networkError?.message ||
           err?.message ||
-          'Something went wrong while updating runtime.';
+          tr('settings.runtime.errors.updateUnexpected', {
+            defaultValue: 'Something went wrong while updating runtime.',
+          });
         setSubmitError(graphQLError);
         console.error('Update runtime error:', err);
         return;
@@ -167,7 +178,12 @@ export function RuntimeSettings() {
         resetForm();
         setRegistering(false);
       } else {
-        setSubmitError(result?.statusMessage || 'Failed to register runtime.');
+        setSubmitError(
+          result?.statusMessage ||
+            tr('settings.runtime.errors.failedToRegister', {
+              defaultValue: 'Failed to register runtime.',
+            })
+        );
         console.error('Add runtime failed:', result?.statusMessage);
       }
     } catch (err) {
@@ -175,7 +191,9 @@ export function RuntimeSettings() {
         err?.graphQLErrors?.[0]?.message ||
         err?.networkError?.message ||
         err?.message ||
-        'Something went wrong while registering runtime.';
+        tr('settings.runtime.errors.registerUnexpected', {
+          defaultValue: 'Something went wrong while registering runtime.',
+        });
       setSubmitError(graphQLError);
       console.error('Add runtime error:', err);
     }
@@ -196,6 +214,20 @@ export function RuntimeSettings() {
     return new Date(date).toISOString().split('T')[0];
   };
 
+  const getRuntimeStatusLabel = (status) => {
+    const normalized = String(status || '').toUpperCase();
+    if (normalized === 'ACTIVE') {
+      return tr('settings.runtime.status.active', { defaultValue: 'Active' });
+    }
+    if (normalized === 'INACTIVE') {
+      return tr('settings.runtime.status.inactive', { defaultValue: 'Inactive' });
+    }
+    if (normalized === 'ERROR') {
+      return tr('settings.runtime.status.error', { defaultValue: 'Error' });
+    }
+    return status || '-';
+  };
+
   let registerButtonLabel;
   if (savingRuntime) {
     registerButtonLabel = tr('common.registering', { defaultValue: 'Registering...' });
@@ -210,7 +242,7 @@ export function RuntimeSettings() {
     runtimeRows = (
       <tr>
         <td colSpan={7} className="p-4 text-sm text-muted-foreground text-center">
-          Loading runtimes...
+          {tr('settings.runtime.loadingRuntimes', { defaultValue: 'Loading runtimes...' })}
         </td>
       </tr>
     );
@@ -218,7 +250,9 @@ export function RuntimeSettings() {
     runtimeRows = (
       <tr>
         <td colSpan={7} className="p-4 text-sm text-destructive text-center">
-          Failed to load runtimes
+          {tr('settings.runtime.errors.failedToLoadRuntimes', {
+            defaultValue: 'Failed to load runtimes',
+          })}
         </td>
       </tr>
     );
@@ -226,7 +260,9 @@ export function RuntimeSettings() {
     runtimeRows = (
       <tr>
         <td colSpan={7} className="p-4 text-sm text-muted-foreground text-center">
-          No runtimes found
+          {tr('settings.runtime.messages.noRuntimesFound', {
+            defaultValue: 'No runtimes found',
+          })}
         </td>
       </tr>
     );
@@ -266,7 +302,7 @@ export function RuntimeSettings() {
             {rt.status === 'ERROR' && (
               <span className="w-1.5 h-1.5 rounded-full bg-destructive mr-1.5" />
             )}
-            {rt.status || '-'}
+            {getRuntimeStatusLabel(rt.status)}
           </span>
         </td>
 
@@ -357,7 +393,11 @@ export function RuntimeSettings() {
                         <opt.icon className="h-4 w-4 text-primary" />
                         <p className="text-xs font-semibold text-foreground">{opt.label}</p>
                       </div>
-                      <p className="text-[10px] text-muted-foreground">{opt.description}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {tr(`settings.runtime.cloudProviders.${opt.value}.description`, {
+                          defaultValue: opt.description,
+                        })}
+                      </p>
                     </button>
                   ))}
                 </div>
@@ -411,7 +451,9 @@ export function RuntimeSettings() {
 
                 <div className="space-y-1.5">
                   <Label className="text-xs">
-                    {tr('settings.runtime.endpointOptional', { defaultValue: 'Endpoint URL' })}
+                    {tr('settings.runtime.endpointOptional', {
+                      defaultValue: 'Endpoint URL (optional)',
+                    })}
                   </Label>
                   <Input
                     value={formData.endpoint}
@@ -429,7 +471,7 @@ export function RuntimeSettings() {
                 <Input
                   value={formData.description}
                   onChange={(e) => setFormData((p) => ({ ...p, description: e.target.value }))}
-                  placeholder={tr('common.descriptionPlaceholder', {
+                  placeholder={tr('settings.runtime.descriptionPlaceholder', {
                     defaultValue: 'Enter runtime description',
                   })}
                   className="h-9 text-sm"
@@ -454,7 +496,11 @@ export function RuntimeSettings() {
                     >
                       <Cpu className="h-5 w-5 mx-auto mb-1.5 text-primary" />
                       <p className="text-xs font-semibold text-foreground">{opt.label}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{opt.description}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">
+                        {tr(`settings.runtime.frameworks.${opt.value}.description`, {
+                          defaultValue: opt.description,
+                        })}
+                      </p>
                     </button>
                   ))}
                 </div>

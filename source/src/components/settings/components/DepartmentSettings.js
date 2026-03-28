@@ -51,6 +51,7 @@ export function DepartmentSettings({
 
   const { t: tr } = useTranslation();
 
+
   const { data: departmentsResponse, loading: departmentsLoading } = useQuery(fetchDepartmentsQuery);
 
   const [
@@ -556,7 +557,7 @@ export function DepartmentSettings({
           disabled={!hasChanges || saveLoading || departmentCatalogLoading}
         >
           <Save className="h-4 w-4" />
-          {saveLoading ? 'Saving...' : 'Save Department Settings'}
+          {saveLoading ? 'Saving...' : tr("settings.departments.save", { defaultValue: "Save Department Settings" })}
         </Button>
       </div>
     </>

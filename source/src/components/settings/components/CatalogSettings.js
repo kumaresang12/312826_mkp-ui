@@ -176,7 +176,11 @@ const CatalogSection = ({
     onAddPolicyItem({
       key,
       label: trimmed,
-      description: newPolicyDesc.trim() || 'Custom requirement',
+      description:
+        newPolicyDesc.trim() ||
+        tr("settings.catalog.policy.defaultRequirementDescription", {
+          defaultValue: "Custom requirement",
+        }),
       category: newPolicyCat,
       mandatory: false,
       enabled: true,
@@ -220,7 +224,9 @@ const CatalogSection = ({
       {open && (
         <div className="border-t border-border px-4 pb-4 pt-3 space-y-2">
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/50">
-            <Label className="text-xs text-muted-foreground">Toggle all</Label>
+            <Label className="text-xs text-muted-foreground">
+              {tr("common.toggleAll", { defaultValue: "Toggle all" })}
+            </Label>
             <Switch checked={allEnabled} onCheckedChange={onToggleAll} />
           </div>
 
@@ -253,7 +259,7 @@ const CatalogSection = ({
                   <button
                     onClick={() => onRemoveItem(item.key)}
                     className="opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive/80 transition-opacity p-0.5"
-                    title="Remove item"
+                    title={tr("common.removeItem", { defaultValue: "Remove item" })}
                     type="button"
                   >
                     <Plus className="h-3 w-3 rotate-45" />
@@ -274,7 +280,9 @@ const CatalogSection = ({
               <Input
                 value={newItemName}
                 onChange={(e) => setNewItemName(e.target.value)}
-                placeholder="Enter item name..."
+                placeholder={tr("common.enterItemName", {
+                  defaultValue: "Enter item name...",
+                })}
                 className="h-8 text-xs"
                 onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
                 autoFocus
@@ -287,7 +295,9 @@ const CatalogSection = ({
                 onClick={handleAdd}
                 disabled={!newItemName.trim() || itemApiLoading}
               >
-                {itemApiLoading ? 'Adding...' : 'Add'}
+                {itemApiLoading
+                  ? tr("common.adding", { defaultValue: "Adding..." })
+                  : tr("common.add", { defaultValue: "Add" })}
               </Button>
               <Button
                 size="sm"
@@ -299,7 +309,7 @@ const CatalogSection = ({
                 }}
                 disabled={itemApiLoading}
               >
-                Cancel
+                {tr("common.cancel", { defaultValue: "Cancel" })}
               </Button>
             </div>
           ) : (
@@ -309,7 +319,7 @@ const CatalogSection = ({
               type="button"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add item
+              {tr("common.addItem", { defaultValue: "Add item" })}
             </button>
           )}
 
@@ -322,12 +332,20 @@ const CatalogSection = ({
           >
             <div className="flex items-center gap-2">
               <Bot className="h-3.5 w-3.5 text-primary" />
-              <span className="text-xs font-semibold text-foreground">Catalog Policy Agent</span>
+              <span className="text-xs font-semibold text-foreground">
+                {tr("settings.catalog.policyAgentTitle", {
+                  defaultValue: "Catalog Policy Agent",
+                })}
+              </span>
             </div>
 
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="text-[10px]">
-                {activePolicyCount}/{safePolicyItems.length} active
+                {tr("settings.catalog.policyAgentActiveCount", {
+                  defaultValue: "{{active}}/{{total}} active",
+                  active: activePolicyCount,
+                  total: safePolicyItems.length,
+                })}
               </Badge>
               <ChevronDown
                 className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${policyOpen ? '' : '-rotate-90'}`}
@@ -380,7 +398,7 @@ const CatalogSection = ({
                             <span className="text-[11px] font-medium text-foreground">{itemLabel}</span>
                             {item.mandatory && item.enabled && (
                               <Badge variant="destructive" className="text-[9px] px-1 py-0 h-4">
-                                Required
+                                {tr("common.required", { defaultValue: "Required" })}
                               </Badge>
                             )}
                           </div>
@@ -389,7 +407,7 @@ const CatalogSection = ({
                             <button
                               onClick={() => onRemovePolicyItem(item.key)}
                               className="opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive/80 transition-opacity p-0.5"
-                              title="Remove"
+                              title={tr("common.remove", { defaultValue: "Remove" })}
                               type="button"
                             >
                               <Plus className="h-2.5 w-2.5 rotate-45" />
@@ -397,7 +415,9 @@ const CatalogSection = ({
 
                             {item.enabled && (
                               <div className="flex items-center gap-1">
-                                <span className="text-[9px] text-muted-foreground">Mandatory</span>
+                                <span className="text-[9px] text-muted-foreground">
+                                  {tr("common.mandatory", { defaultValue: "Mandatory" })}
+                                </span>
                                 <Switch
                                   checked={item.mandatory}
                                   onCheckedChange={() => onTogglePolicyMandatory(item.key)}
@@ -425,7 +445,7 @@ const CatalogSection = ({
                     <Input
                       value={newPolicyLabel}
                       onChange={(e) => setNewPolicyLabel(e.target.value)}
-                      placeholder="Name"
+                      placeholder={tr("common.name", { defaultValue: "Name" })}
                       className="h-7 text-[11px]"
                       maxLength={40}
                       autoFocus
@@ -433,7 +453,9 @@ const CatalogSection = ({
                     <Input
                       value={newPolicyDesc}
                       onChange={(e) => setNewPolicyDesc(e.target.value)}
-                      placeholder="Description"
+                      placeholder={tr("common.description", {
+                        defaultValue: "Description",
+                      })}
                       className="h-7 text-[11px]"
                       maxLength={80}
                     />
@@ -460,7 +482,7 @@ const CatalogSection = ({
                       onClick={handleAddPolicy}
                       disabled={!newPolicyLabel.trim()}
                     >
-                      Add
+                      {tr("common.add", { defaultValue: "Add" })}
                     </Button>
                     <Button
                       size="sm"
@@ -472,7 +494,7 @@ const CatalogSection = ({
                         setNewPolicyDesc('');
                       }}
                     >
-                      Cancel
+                      {tr("common.cancel", { defaultValue: "Cancel" })}
                     </Button>
                   </div>
                 </div>
@@ -482,7 +504,10 @@ const CatalogSection = ({
                   className="flex items-center gap-1 text-[11px] text-primary hover:text-primary/80 transition-colors"
                   type="button"
                 >
-                  <Plus className="h-3 w-3" /> Add Requirement
+                  <Plus className="h-3 w-3" />{" "}
+                  {tr("settings.catalog.addRequirement", {
+                    defaultValue: "Add Requirement",
+                  })}
                 </button>
               )}
             </div>
@@ -504,6 +529,7 @@ export function CatalogSettings({
   setDisplayCardFields,
   refreshCatalogData,
 }) {
+  const { t: tr } = useTranslation();
   const [addingSection, setAddingSection] = useState(false);
   const [newSectionName, setNewSectionName] = useState('');
   const [newSectionDesc, setNewSectionDesc] = useState('');
@@ -606,7 +632,11 @@ export function CatalogSettings({
         variables: {
           input: {
             catalogName: trimmed,
-            catalogDescription: newSectionDesc.trim() || 'Custom navigation section',
+            catalogDescription:
+              newSectionDesc.trim() ||
+              tr("settings.catalog.defaultSectionDescription", {
+                defaultValue: "Custom navigation section",
+              }),
           },
         },
       });
@@ -614,18 +644,29 @@ export function CatalogSettings({
       const result = data?.addCatalog;
 
       if (!result) {
-        throw new Error('No response received from add catalog API');
+        throw new Error(
+          tr("settings.catalog.errors.noResponseAddCatalog", {
+            defaultValue: "No response received from add catalog API",
+          })
+        );
       }
 
       if (Number(result.statusCode) !== 200) {
-        throw new Error(result.statusMessage || 'Failed to add catalog');
+        throw new Error(
+          result.statusMessage ||
+            tr("settings.catalog.errors.failedToAddCatalog", {
+              defaultValue: "Failed to add catalog",
+            })
+        );
       }
 
       if (refreshCatalogData) {
         await refreshCatalogData();
       }
 
-      const message = result.statusMessage || 'Catalog added successfully';
+      const message = result.statusMessage ||tr("settings.catalog.messages.catalogAdded", {
+            defaultValue: "Catalog added successfully",
+          });
       setApiMessage(message);
       setApiMessageType('success');
       setSuccessMessage(message);
@@ -635,12 +676,18 @@ export function CatalogSettings({
       setNewSectionDesc('');
       setAddingSection(false);
     } catch (error) {
-      let errorMessage = 'Something went wrong while adding catalog';
+      let errorMessage = tr("settings.catalog.errors.addCatalogGeneric", {
+        defaultValue: "Something went wrong while adding catalog",
+      });
 
       if (error?.graphQLErrors?.length) {
         errorMessage = error.graphQLErrors.map((err) => err.message).join(', ');
       } else if (error?.networkError) {
-        errorMessage = error.networkError.message || 'Network error occurred';
+        errorMessage =
+          error.networkError.message ||
+          tr("common.networkErrorOccurred", {
+            defaultValue: "Network error occurred",
+          });
       } else if (error?.message) {
         errorMessage = error.message;
       }
@@ -662,7 +709,9 @@ export function CatalogSettings({
       setItemMessages((prev) => ({
         ...prev,
         [sectionKey]: {
-          message: 'Catalog not found',
+          message: tr("settings.catalog.errors.catalogNotFound", {
+            defaultValue: "Catalog not found",
+          }),
           type: 'error',
         },
       }));
@@ -673,7 +722,9 @@ export function CatalogSettings({
       setItemMessages((prev) => ({
         ...prev,
         [sectionKey]: {
-          message: 'Catalog ID is missing for this section',
+          message: tr("settings.catalog.errors.catalogIdMissing", {
+            defaultValue: "Catalog ID is missing for this section",
+          }),
           type: 'error',
         },
       }));
@@ -703,11 +754,20 @@ export function CatalogSettings({
       const result = data?.addCatalogData;
 
       if (!result) {
-        throw new Error('No response received from add catalog item API');
+        throw new Error(
+          tr("settings.catalog.errors.noResponseAddCatalogItem", {
+            defaultValue: "No response received from add catalog item API",
+          })
+        );
       }
 
       if (Number(result.statusCode) !== 200) {
-        throw new Error(result.statusMessage || 'Failed to add catalog item');
+        throw new Error(
+          result.statusMessage ||
+            tr("settings.catalog.errors.failedToAddCatalogItem", {
+              defaultValue: "Failed to add catalog item",
+            })
+        );
       }
 
       if (refreshCatalogData) {
@@ -717,19 +777,29 @@ export function CatalogSettings({
       setItemMessages((prev) => ({
         ...prev,
         [sectionKey]: {
-          message: result.statusMessage || 'Catalog data added successfully',
+          message:
+            result.statusMessage ||
+            tr("settings.catalog.messages.catalogItemAdded", {
+              defaultValue: "Catalog data added successfully",
+            }),
           type: 'success',
         },
       }));
 
       return true;
     } catch (error) {
-      let errorMessage = 'Something went wrong while adding catalog item';
+      let errorMessage = tr("settings.catalog.errors.addCatalogItemGeneric", {
+        defaultValue: "Something went wrong while adding catalog item",
+      });
 
       if (error?.graphQLErrors?.length) {
         errorMessage = error.graphQLErrors.map((err) => err.message).join(', ');
       } else if (error?.networkError) {
-        errorMessage = error.networkError.message || 'Network error occurred';
+        errorMessage =
+          error.networkError.message ||
+          tr("common.networkErrorOccurred", {
+            defaultValue: "Network error occurred",
+          });
       } else if (error?.message) {
         errorMessage = error.message;
       }
@@ -816,21 +886,37 @@ export function CatalogSettings({
       const updateDisplayCardResult = results?.[1]?.data?.updateDisplayCardItems || null;
 
       if (!saveCatalogResult) {
-        throw new Error('No response received from save catalog data API');
+        throw new Error(
+          tr("settings.catalog.errors.noResponseSaveCatalogData", {
+            defaultValue: "No response received from save catalog data API",
+          })
+        );
       }
 
       if (Number(saveCatalogResult.statusCode) !== 200) {
-        throw new Error(saveCatalogResult.statusMessage || 'Failed to save catalog settings');
+        throw new Error(
+          saveCatalogResult.statusMessage ||
+            tr("settings.catalog.errors.failedToSaveCatalogSettings", {
+              defaultValue: "Failed to save catalog settings",
+            })
+        );
       }
 
       if (updateDisplayCardResult && Number(updateDisplayCardResult.statusCode) !== 200) {
-        throw new Error(updateDisplayCardResult.statusMessage || 'Failed to save display card settings');
+        throw new Error(
+          updateDisplayCardResult.statusMessage ||
+            tr("settings.catalog.errors.failedToSaveDisplayCardSettings", {
+              defaultValue: "Failed to save display card settings",
+            })
+        );
       }
 
       const message =
         updateDisplayCardResult?.statusMessage ||
         saveCatalogResult.statusMessage ||
-        'Catalog and display card settings saved successfully';
+        tr("settings.catalog.messages.settingsSaved", {
+            defaultValue: "Catalog and display card settings saved successfully",
+          });
 
       setApiMessage(message);
       setApiMessageType('success');
@@ -839,12 +925,18 @@ export function CatalogSettings({
       setSuccessMessage(message);
       setSuccessDialogOpen(true);
     } catch (error) {
-      let errorMessage = 'Something went wrong while saving catalog settings';
+      let errorMessage = tr("settings.catalog.errors.saveGeneric", {
+        defaultValue: "Something went wrong while saving catalog settings",
+      });
 
       if (error?.graphQLErrors?.length) {
         errorMessage = error.graphQLErrors.map((err) => err.message).join(', ');
       } else if (error?.networkError) {
-        errorMessage = error.networkError.message || 'Network error occurred';
+        errorMessage =
+          error.networkError.message ||
+          tr("common.networkErrorOccurred", {
+            defaultValue: "Network error occurred",
+          });
       } else if (error?.message) {
         errorMessage = error.message;
       }
@@ -994,10 +1086,15 @@ export function CatalogSettings({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Eye className="h-5 w-5" />
-            Catalog Visibility Policies
+            {tr("settings.catalog.visibilityTitle", {
+              defaultValue: "Catalog Visibility Policies",
+            })}
           </CardTitle>
           <CardDescription>
-            Control which navigation sections and items are visible in the Marketplace sidebar
+            {tr("settings.catalog.visibilitySubtitle", {
+              defaultValue:
+                "Control which navigation sections and items are visible in the Marketplace sidebar",
+            })}
           </CardDescription>
         </CardHeader>
 
@@ -1043,15 +1140,25 @@ export function CatalogSettings({
 
           {addingSection ? (
             <div className="rounded-xl border-2 border-dashed border-primary/30 p-4 space-y-3">
-              <p className="text-sm font-semibold text-foreground">New Catalog Section</p>
+              <p className="text-sm font-semibold text-foreground">
+                {tr("settings.catalog.newSectionTitle", {
+                  defaultValue: "New Catalog Section",
+                })}
+              </p>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-xs text-muted-foreground mb-1 block">Section Name</Label>
+                  <Label className="text-xs text-muted-foreground mb-1 block">
+                    {tr("settings.catalog.sectionName", {
+                      defaultValue: "Section Name",
+                    })}
+                  </Label>
                   <Input
                     value={newSectionName}
                     onChange={(e) => setNewSectionName(e.target.value)}
-                    placeholder="e.g. Cloud Providers"
+                    placeholder={tr("settings.catalog.sectionNamePlaceholder", {
+                      defaultValue: "e.g. Cloud Providers",
+                    })}
                     className="h-8 text-xs"
                     maxLength={40}
                     autoFocus
@@ -1059,11 +1166,15 @@ export function CatalogSettings({
                 </div>
 
                 <div>
-                  <Label className="text-xs text-muted-foreground mb-1 block">Description</Label>
+                  <Label className="text-xs text-muted-foreground mb-1 block">
+                    {tr("common.description", { defaultValue: "Description" })}
+                  </Label>
                   <Input
                     value={newSectionDesc}
                     onChange={(e) => setNewSectionDesc(e.target.value)}
-                    placeholder="e.g. Cloud provider categories"
+                    placeholder={tr("settings.catalog.sectionDescPlaceholder", {
+                      defaultValue: "e.g. Cloud provider categories",
+                    })}
                     className="h-8 text-xs"
                     maxLength={80}
                   />
@@ -1078,7 +1189,11 @@ export function CatalogSettings({
                   disabled={!newSectionName.trim() || addCatalogLoading}
                 >
                   <Plus className="h-3.5 w-3.5 mr-1" />
-                  {addCatalogLoading ? 'Creating...' : 'Create Section'}
+                  {addCatalogLoading
+                    ? tr("common.creating", { defaultValue: "Creating..." })
+                    : tr("settings.catalog.createSection", {
+                        defaultValue: "Create Section",
+                      })}
                 </Button>
 
                 <Button
@@ -1095,7 +1210,7 @@ export function CatalogSettings({
                     setPendingDisplayCardRefresh(false);
                   }}
                 >
-                  Cancel
+                  {tr("common.cancel", { defaultValue: "Cancel" })}
                 </Button>
               </div>
             </div>
@@ -1112,7 +1227,9 @@ export function CatalogSettings({
               type="button"
             >
               <Plus className="h-4 w-4" />
-              Add New Section
+              {tr("settings.catalog.addNewSection", {
+                defaultValue: "Add New Section",
+              })}
             </button>
           )}
         </CardContent>
@@ -1122,29 +1239,46 @@ export function CatalogSettings({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Layers className="h-5 w-5" />
-            Display Card Policy
+            {tr("settings.catalog.displayCardPolicyTitle", {
+              defaultValue: "Display Card Policy",
+            })}
           </CardTitle>
           <CardDescription>
-            Control what information is shown on each agent card in the marketplace UI
+            {tr("settings.catalog.displayCardPolicySubtitle", {
+              defaultValue:
+                "Control what information is shown on each agent card in the marketplace UI",
+            })}
           </CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-3">
           {fetchDisplayCardLoading && (
             <div className="rounded-lg border px-3 py-2 text-xs text-muted-foreground">
-              Loading display card items...
+              {tr("settings.catalog.displayCard.loadingItems", {
+                defaultValue: "Loading display card items...",
+              })}
             </div>
           )}
 
           {fetchDisplayCardError && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-              Failed to load display card items
+              {tr("settings.catalog.displayCard.failedToLoadItems", {
+                defaultValue: "Failed to load display card items",
+              })}
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             {(fetchedDisplayCardFields.length > 0 ? fetchedDisplayCardFields : DISPLAY_CARD_FIELDS).map((field) => {
               const FieldIcon = field.icon || FileText;
+              const fieldLabel = tr(
+                `settings.catalog.displayCard.fields.${field.key}.label`,
+                { defaultValue: field.label }
+              );
+              const fieldDescription = tr(
+                `settings.catalog.displayCard.fields.${field.key}.description`,
+                { defaultValue: field.description }
+              );
 
               return (
                 <div
@@ -1158,8 +1292,8 @@ export function CatalogSettings({
                   <div className="flex items-center gap-2.5">
                     <FieldIcon className="h-4 w-4 text-muted-foreground" />
                     <div>
-                      <p className="text-xs font-medium text-foreground">{field.label}</p>
-                      <p className="text-[10px] text-muted-foreground">{field.description}</p>
+                      <p className="text-xs font-medium text-foreground">{fieldLabel}</p>
+                      <p className="text-[10px] text-muted-foreground">{fieldDescription}</p>
                     </div>
                   </div>
                   <Switch
@@ -1174,8 +1308,15 @@ export function CatalogSettings({
 
           <div className="rounded-lg bg-muted/30 border border-border p-3 mt-4">
             <p className="text-[11px] text-muted-foreground">
-              <span className="font-medium text-foreground">Preview note:</span> Enabled fields will
-              appear on agent cards across all marketplace views.
+              <span className="font-medium text-foreground">
+                {tr("settings.catalog.previewNoteLabel", {
+                  defaultValue: "Preview note:",
+                })}
+              </span>{" "}
+              {tr("settings.catalog.previewNoteText", {
+                defaultValue:
+                  "Enabled fields will appear on agent cards across all marketplace views.",
+              })}
             </p>
           </div>
         </CardContent>
@@ -1195,7 +1336,11 @@ export function CatalogSettings({
             disabled={isSaving}
           >
             <Save className="h-4 w-4" />
-            {isSaving ? 'Saving...' : 'Save Catalog Settings'}
+            {isSaving
+              ? tr("common.saving", { defaultValue: "Saving..." })
+              : tr("settings.catalog.saveSettings", {
+                  defaultValue: "Save Catalog Settings",
+                })}
           </Button>
         </div>
       </div>

@@ -23,6 +23,7 @@
     "activeRuns": "Execuções ativas",
     "recommendedForYou": "Recomendado para você",
     "unknownAgent": "Agente desconhecido",
+    "unknownError": "Erro desconhecido",
     "noDescriptionProvided": "Nenhuma descrição fornecida.",
     "target": "Meta",
     "live": "Ao vivo",
@@ -116,8 +117,12 @@
     "actions": "Ações",
     "tryAgain": "Tentar novamente",
     "add": "Adicionar",
+    "adding": "Adicionando...",
     "edit": "Editar",
+    "creating": "Criando...",
     "register": "Registrar",
+    "registering": "Registrando...",
+    "update": "Atualizar",
     "name": "Nome",
     "remove": "Remover",
     "upload": "Enviar",
@@ -135,6 +140,7 @@
     "enabled": "Ativado",
     "loading": "Carregando...",
     "saving": "Salvando...",
+    "networkErrorOccurred": "Ocorreu um erro de rede",
     "description": "Descrição",
     "back": "Voltar",
     "continue": "Continuar",
@@ -1075,6 +1081,8 @@
       "runtime": "Runtime"
     },
     "orgSettings": {
+      "title": "Configurações da organização",
+      "subtitle": "Configure as configurações e preferências da organização",
       "orgAdmin": "Admin da organização",
       "save": "Salvar configurações da organização"
     },
@@ -1087,6 +1095,7 @@
       "deleteDept": "Excluir departamento",
       "enterDeptName": "Digite o nome do departamento...",
       "addDept": "Adicionar departamento",
+      "save": "Salvar configurações de departamentos",
       "catalogAccessTitle": "Acesso ao catálogo por departamento",
       "catalogAccessSubtitle": "Controle quais seções do catálogo são visíveis para cada departamento no marketplace",
       "catalogAccessCount": "Acesso a {{enabled}} de {{total}} seções do catálogo",
@@ -1112,6 +1121,18 @@
       "selectProvider": "Selecionar provedor",
       "roleMappings": "Mapeamentos de funções da organização",
       "addRole": "Adicionar função",
+      "save": "Salvar configurações de IAM",
+      "providers": {
+        "azureAd": "Azure AD",
+        "okta": "Okta",
+        "googleWorkspace": "Google Workspace"
+      },
+      "roles": {
+        "engineering": "Engenharia",
+        "business": "Negócios",
+        "reviewer": "Revisor",
+        "admin": "Administrador"
+      },
       "roleDesc": {
         "admin": "Acesso total à organização",
         "reviewer": "Revisar e aprovar ativos",
@@ -1127,12 +1148,17 @@
         "help": "Receber atualizações por e-mail"
       },
       "teams": {
+        "label": "Microsoft Teams",
         "help": "Publicar em canais do Teams"
       },
       "slack": {
+        "label": "Slack",
         "help": "Publicar em canais do Slack",
         "webhookLabel": "URL do webhook do Slack",
         "webhookPlaceholder": "https://hooks.slack.com/..."
+      },
+      "actions": {
+        "save": "Salvar configurações de notificações"
       }
     },
     "navigation": {
@@ -1161,6 +1187,31 @@
         }
       },
       "alwaysVisible": "Sempre visível",
+      "actions": {
+        "addPane": "Adicionar painel",
+        "save": "Salvar configuração de navegação"
+      },
+      "dialog": {
+        "addTitle": "Adicionar painel de navegação",
+        "addDescription": "Crie um novo painel de navegação para a barra lateral do marketplace",
+        "paneNameLabel": "Nome do painel *",
+        "paneNamePlaceholder": "ex.: testnavigation",
+        "paneDescriptionPlaceholder": "Digite a descrição do painel de navegação",
+        "activeLabel": "Ativo"
+      },
+      "loading": "Carregando painel de navegação...",
+      "errors": {
+        "failedToLoad": "Não foi possível carregar o painel de navegação",
+        "noResponseSave": "Nenhuma resposta recebida ao salvar a configuração do painel de navegação",
+        "failedToSave": "Não foi possível salvar a configuração do painel de navegação",
+        "paneNameRequired": "O nome do painel é obrigatório.",
+        "noResponseAdd": "Nenhuma resposta recebida ao adicionar o painel de navegação",
+        "failedToAdd": "Não foi possível adicionar o painel de navegação"
+      },
+      "messages": {
+        "saved": "Configuração do painel de navegação salva com sucesso",
+        "paneAdded": "Painel de navegação adicionado com sucesso"
+      },
       "behavior": {
         "title": "Comportamento da barra lateral",
         "defaultCollapsed": {
@@ -1186,10 +1237,12 @@
       "subtitle": "Registre e gerencie runtimes de agentes de IA em provedores de nuvem",
       "registerRuntime": "Registrar runtime",
       "newRegistration": "Novo registro de runtime",
+      "editRegistration": "Editar registro de runtime",
       "runtimeName": "Nome do runtime",
       "runtimeNamePlaceholder": "ex.: Grid LangGraph Prod",
       "endpointOptional": "URL do endpoint (opcional)",
       "endpointPlaceholder": "https://...",
+      "descriptionPlaceholder": "Digite a descrição do runtime",
       "framework": "Framework do runtime",
       "cloudProvider": "Provedor de nuvem",
       "selectRegion": "Selecionar região",
@@ -1197,8 +1250,58 @@
       "runtimeColumn": "Runtime",
       "cloudColumn": "Nuvem",
       "registeredColumn": "Registrado",
+      "loadingRuntimes": "Carregando runtimes...",
+      "errors": {
+        "requiredFields": "Por favor, preencha todos os campos obrigatórios.",
+        "failedToUpdate": "Falha ao atualizar o runtime.",
+        "updateUnexpected": "Algo deu errado ao atualizar o runtime.",
+        "failedToRegister": "Falha ao registrar o runtime.",
+        "registerUnexpected": "Algo deu errado ao registrar o runtime.",
+        "failedToLoadRuntimes": "Falha ao carregar runtimes"
+      },
+      "messages": {
+        "noRuntimesFound": "Nenhum runtime encontrado"
+      },
+      "frameworks": {
+        "langgraph": {
+          "description": "Framework de orquestração do LangChain"
+        },
+        "crewai": {
+          "description": "Orquestração multiagente"
+        },
+        "autogen": {
+          "description": "Framework multiagente da Microsoft"
+        },
+        "semantic-kernel": {
+          "description": "SDK de orquestração de IA da Microsoft"
+        },
+        "custom": {
+          "description": "Traga seu próprio runtime"
+        }
+      },
+      "cloudProviders": {
+        "aws": {
+          "description": "Amazon Web Services (gerenciado)"
+        },
+        "azure": {
+          "description": "Microsoft Azure (gerenciado)"
+        },
+        "gcp": {
+          "description": "Google Cloud Platform (gerenciado)"
+        },
+        "aws-native": {
+          "description": "AWS Bedrock + Lambda nativo"
+        },
+        "azure-native": {
+          "description": "Azure AI + Functions nativo"
+        },
+        "gcp-native": {
+          "description": "Vertex AI + Cloud Run nativo"
+        }
+      },
       "status": {
         "active": "Ativo",
+        "inactive": "Inativo",
         "provisioning": "Provisionando",
         "error": "Erro"
       }
@@ -1216,7 +1319,9 @@
         "llm": "LLM",
         "scm": "SCM",
         "vectorStore": "Armazenamento vetorial",
-        "dbStore": "Armazenamento BD"
+        "dbStore": "Armazenamento BD",
+        "secretStore": "Cofre de segredos",
+        "objectStore": "Armazenamento de objetos"
       },
       "llm": {
         "subtitle": "Configure provedores e modelos de LLM"
@@ -1228,10 +1333,122 @@
         "subtitle": "Configure e valide sua conexão com o armazenamento vetorial"
       },
       "dbStore": {
-        "subtitle": "Configure sistemas de banco de dados"
+        "subtitle": "Configure sistemas de banco de dados",
+        "pageTitle": {
+          "add": "Adicionar armazenamento BD",
+          "edit": "Editar armazenamento BD"
+        },
+        "pageSubtitle": {
+          "add": "Configure e gerencie serviços de banco de dados usados em fluxos de trabalho.",
+          "edit": "Configuração de BD existente encontrada. Apenas a senha pode ser alterada."
+        },
+        "detailsSubtitle": {
+          "add": "Forneça os detalhes necessários para conectar ao seu banco de dados.",
+          "edit": "Os detalhes existentes são mostrados abaixo. Apenas a senha é editável."
+        },
+        "loadingExisting": "Carregando armazenamento BD existente...",
+        "aria": {
+          "connectionDetails": "Detalhes de conexão",
+          "connectionChecks": "Verificações de conexão"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Detalhes de configuração",
+          "connectionChecks": "Verificações de conexão"
+        },
+        "labels": {
+          "dbType": "Tipo de BD",
+          "url": "URL",
+          "port": "Porta",
+          "username": "Usuário",
+          "password": "Senha"
+        },
+        "placeholders": {
+          "url": "postgresql-ha-pgpool / host / url",
+          "newPassword": "Digite a nova senha"
+        },
+        "buttons": {
+          "validate": "Validar",
+          "validateNewPassword": "Validar nova senha",
+          "validating": "Validando...",
+          "updating": "Atualizando..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "Conclua a validação com sucesso para habilitar {{action}}."
+        },
+        "fieldErrors": {
+          "urlRequired": "URL é obrigatória.",
+          "portRequired": "A porta é obrigatória.",
+          "usernameRequired": "O usuário é obrigatório.",
+          "passwordRequired": "A senha é obrigatória.",
+          "portValidNumber": "A porta deve ser um número válido."
+        },
+        "errors": {
+          "validation": {
+            "emptyResponse": "Resposta vazia da API de validação.",
+            "failed": "Falha na validação.",
+            "noValidationsReturned": "Nenhuma validação retornada pelo backend.",
+            "noMatchingValidation": "Nenhuma validação correspondente retornada pelo backend.",
+            "someStepsMissing": "Algumas etapas de validação não foram retornadas pelo backend.",
+            "overallNotSuccess": "Validação concluída, mas o status geral não é sucesso.",
+            "oneOrMoreFailed": "Uma ou mais verificações de validação falharam."
+          },
+          "save": {
+            "updateEmptyResponse": "Falha ao atualizar: resposta vazia do servidor.",
+            "failedToUpdate": "Falha ao atualizar a configuração do armazenamento BD.",
+            "saveEmptyResponse": "Falha ao salvar: resposta vazia do servidor.",
+            "failedToSave": "Falha ao salvar a configuração do armazenamento BD."
+          }
+        },
+        "messages": {
+          "validationCompleted": "Validação concluída.",
+          "updatedSuccessfully": "Atualizado com sucesso.",
+          "savedSuccessfully": "Salvo com sucesso."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "Armazenamento BD atualizado com sucesso",
+            "description": "Sua configuração do armazenamento BD foi atualizada com sucesso."
+          },
+          "added": {
+            "title": "Armazenamento BD adicionado com sucesso",
+            "description": "Sua configuração do armazenamento BD foi criada com sucesso."
+          }
+        },
+        "checks": {
+          "steps": {
+            "test": {
+              "label": "Testar conexão com BD"
+            },
+            "insert": {
+              "label": "Validação de inserção"
+            },
+            "get": {
+              "label": "Validação de consulta"
+            },
+            "update": {
+              "label": "Validação de atualização"
+            },
+            "delete": {
+              "label": "Validação de exclusão"
+            }
+          },
+          "status": {
+            "passed": "Aprovado",
+            "failed": "Falhou",
+            "inProgress": "Em andamento",
+            "idle": "Inativo"
+          }
+        }
+      },
+      "secretStore": {
+        "subtitle": "Configure sistemas de segredos"
+      },
+      "objectStore": {
+        "subtitle": "Configure sistemas de armazenamento de objetos"
       }
     },
     "catalog": {
+      "loadingCatalogs": "Carregando catálogos...",
       "visibilityTitle": "Políticas de visibilidade do catálogo",
       "visibilitySubtitle": "Controle quais seções de navegação e itens ficam visíveis na barra lateral do Marketplace",
       "newSectionTitle": "Nova seção do catálogo",
@@ -1246,7 +1463,94 @@
       "previewNoteText": "Campos habilitados aparecerão nos cards de agente em todas as visões do marketplace.",
       "policyAgentTitle": "Agente de política do catálogo",
       "policyAgentActiveCount": "{{active}}/{{total}} ativos",
-      "addRequirement": "Adicionar requisito"
+      "addRequirement": "Adicionar requisito",
+      "saveSettings": "Salvar configurações do catálogo",
+      "refreshHint": "Clique em fechar para atualizar e carregar os dados atualizados.",
+      "defaultSectionDescription": "Seção de navegação personalizada",
+      "policy": {
+        "defaultRequirementDescription": "Requisito personalizado"
+      },
+      "displayCard": {
+        "loadingItems": "Carregando itens do card...",
+        "failedToLoadItems": "Falha ao carregar itens do card",
+        "fields": {
+          "one_liner": {
+            "label": "Descrição em uma linha",
+            "description": "Texto de resumo curto no card"
+          },
+          "compliance_badge": {
+            "label": "Selo de conformidade",
+            "description": "Mostrar status de conformidade"
+          },
+          "a2a_badge": {
+            "label": "Protocolo A2A",
+            "description": "Indicador do protocolo agente a agente"
+          },
+          "mcp_badge": {
+            "label": "Protocolo MCP",
+            "description": "Indicador do Model Context Protocol"
+          },
+          "roi_metrics": {
+            "label": "Métricas de ROI",
+            "description": "Exibição do retorno sobre investimento"
+          },
+          "price": {
+            "label": "Preço / custo",
+            "description": "Informações de preço ou custo por uso"
+          },
+          "rating": {
+            "label": "Avaliação por estrelas",
+            "description": "Avaliação do usuário e nota de reviews"
+          },
+          "usage_count": {
+            "label": "Contagem de uso",
+            "description": "Número de invocações"
+          },
+          "department_tag": {
+            "label": "Tag de departamento",
+            "description": "Selo do departamento funcional"
+          },
+          "owner_avatar": {
+            "label": "Avatar do proprietário",
+            "description": "Avatar do contribuidor ou da equipe"
+          },
+          "version_badge": {
+            "label": "Selo de versão",
+            "description": "Número da versão atual"
+          },
+          "last_updated": {
+            "label": "Última atualização",
+            "description": "Carimbo de data/hora da última modificação"
+          },
+          "sla_indicator": {
+            "label": "Indicador de SLA",
+            "description": "Status do acordo de nível de serviço"
+          },
+          "tags": {
+            "label": "Tags e palavras-chave",
+            "description": "Tags pesquisáveis no card"
+          }
+        }
+      },
+      "errors": {
+        "noResponseAddCatalog": "Nenhuma resposta recebida da API ao adicionar o catálogo",
+        "failedToAddCatalog": "Falha ao adicionar o catálogo",
+        "addCatalogGeneric": "Algo deu errado ao adicionar o catálogo",
+        "catalogNotFound": "Catálogo não encontrado",
+        "catalogIdMissing": "O ID do catálogo está ausente para esta seção",
+        "noResponseAddCatalogItem": "Nenhuma resposta recebida da API ao adicionar o item do catálogo",
+        "failedToAddCatalogItem": "Falha ao adicionar o item do catálogo",
+        "addCatalogItemGeneric": "Algo deu errado ao adicionar o item do catálogo",
+        "noResponseSaveCatalogData": "Nenhuma resposta recebida da API ao salvar os dados do catálogo",
+        "failedToSaveCatalogSettings": "Falha ao salvar as configurações do catálogo",
+        "failedToSaveDisplayCardSettings": "Falha ao salvar as configurações do card",
+        "saveGeneric": "Algo deu errado ao salvar as configurações do catálogo"
+      },
+      "messages": {
+        "catalogAdded": "Catálogo adicionado com sucesso",
+        "catalogItemAdded": "Dados do catálogo adicionados com sucesso",
+        "settingsSaved": "Configurações de catálogo e de card salvas com sucesso"
+      }
     },
     "branding": {
       "unsaved": {
@@ -1269,7 +1573,15 @@
           "departmentHelp": "Aplicar apenas a um departamento específico"
         },
         "selectDepartment": "Selecionar departamento",
-        "chooseDepartment": "Escolher departamento"
+        "chooseDepartment": "Escolher departamento",
+        "departments": {
+          "engineering": "Engenharia",
+          "operations": "Operações",
+          "marketing": "Marketing",
+          "finance": "Finanças",
+          "sales": "Vendas",
+          "support": "Suporte"
+        }
       },
       "assets": {
         "title": "Configurações de branding",
@@ -1286,7 +1598,8 @@
       "actions": {
         "resetToDefault": "Redefinir para o padrão",
         "discardChanges": "Descartar alterações",
-        "saveDraft": "Salvar rascunho"
+        "saveDraft": "Salvar rascunho",
+        "saveBrandingSettings": "Salvar configurações de branding"
       },
       "resetDialog": {
         "title": "Redefinir tema e branding?",
@@ -1320,17 +1633,49 @@
       }
     },
     "validationConfig": {
+      "title": "Configuração de verificações de validação",
+      "titleWithDept": "{{department}} — Verificações de validação",
+      "description": "Defina e gerencie verificações de validação aplicadas durante a contribuição de ativos",
+      "descriptionWithDept": "Defina verificações de validação aplicadas às contribuições de ativos de {{department}}",
+      "loadingValidations": "Carregando validações...",
       "summary": {
         "internalChecks": "Verificações internas",
         "consumerChecks": "Verificações do consumidor",
         "blockers": "Bloqueadores",
         "blockersHelp": "Impedirá a implantação"
       },
+      "actions": {
+        "addCheck": "Adicionar verificação",
+        "updateCheck": "Atualizar verificação"
+      },
+      "errors": {
+        "failedToLoadValidations": "Não foi possível carregar as validações",
+        "departmentAndCheckNameRequired": "Departamento e nome da verificação são obrigatórios.",
+        "failedToUpdateValidation": "Não foi possível atualizar a validação",
+        "failedToAddValidation": "Não foi possível adicionar a validação",
+        "failedToSaveValidationSettings": "Não foi possível salvar as configurações de validação",
+        "failedToLoadAgents": "Não foi possível carregar os agentes"
+      },
       "table": {
         "checkName": "Nome da verificação",
         "audience": "Público",
         "assetTypes": "Tipos de ativo",
         "severity": "Severidade"
+      },
+      "assetTypes": {
+        "agent": "Agente",
+        "mcp": "MCP",
+        "skill": "Habilidades",
+        "product": "Produtos",
+        "method": "Métodos"
+      },
+      "categories": {
+        "security": "Segurança",
+        "privacy": "Privacidade",
+        "safety": "Segurança",
+        "protocol": "Protocolo",
+        "regulatory": "Regulatório",
+        "accessibility": "Acessibilidade"
       },
       "audience": {
         "internal": "Interno",
@@ -1351,9 +1696,17 @@
         "editTitle": "Editar verificação de validação",
         "addTitle": "Adicionar verificação de validação personalizada",
         "subtitle": "Configure os detalhes da verificação e defina quando ela deve ser aplicada",
+        "loadingAgents": "Carregando agentes...",
+        "selectAgent": "Selecionar agente",
+        "noAgentsFound": "Nenhum agente encontrado",
+        "checkNamePlaceholder": "ex.: SSL habilitado",
+        "selectCategory": "Selecionar categoria",
+        "descriptionPlaceholder": "O que esta verificação valida?",
         "fixSuggestion": "Sugestão de correção",
         "fixSuggestionPlaceholder": "Como resolver falhas...",
-        "docsUrl": "URL da documentação"
+        "docsUrl": "URL da documentação",
+        "docsUrlPlaceholder": "https://docs...",
+        "mandatoryCheckLabel": "Verificação obrigatória"
       }
     }
   }
