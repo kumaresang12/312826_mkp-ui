@@ -32,6 +32,32 @@ export const UPDATE_VALIDATION = gql`
     }
   }
 `;
+export const UPDATE_RUNTIME = gql`
+  mutation UpdateRuntime($runtimeId: Int!, $input: RuntimeUpdateInput!) {
+    updateRuntime(runtimeId: $runtimeId, input: $input) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
+export const UPDATE_DISPLAY_CARD_ITEMS_MUTATION = gql`
+  mutation UpdateDisplayCardItems($input: UpdateDisplayCardItemsInput!) {
+    updateDisplayCardItems(input: $input) {
+      statusCode
+      statusMessage
+    }
+  }
+`;
+export const ADD_RUNTIME = gql`
+  mutation AddRuntime($input: RuntimeCreateInput!) {
+    addRuntime(input: $input) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
 export const addFavoriteAssetMutation = gql`
 mutation AddFavoriteAsset($assetId: String!, $enterpriseId: String!) {
     addFavoriteAsset(assetId: $assetId, enterpriseId: $enterpriseId) {
@@ -591,6 +617,16 @@ export const InsertDBConfiguration = gql`
   }
 `;
 
+export const UpdateAppConfig = gql`
+  mutation UpdateAppConfig($configId: Int!, $input: AppConfigUpdateInput!) {
+    updateAppConfig(configId: $configId, input: $input) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
+
 export const ADD_CATALOG_MUTATION = gql`
   mutation AddCatalog ($input: AddCatalogInput!) {
     addCatalog(input: $input) {
@@ -627,15 +663,6 @@ export const SAVE_CATALOG_DATA_MUTATION = gql`
     }
 }`;
 
-export const UpdateAppConfig = gql`
-  mutation UpdateAppConfig($configId: Int!, $input: AppConfigInput!) {
-    updateAppConfig(configId: $configId, input: $input) {
-      statusCode
-      statusMessage
-      data
-    }
-  }
-`;
 export const ADD_AGENT_MUTATION = gql`
     mutation AddAgent ($input: AgentCreateInput!) {
         addAgent(input: $input ) {
@@ -681,3 +708,86 @@ query FetchRuntimes($lang: String) {
     }
 }
 `;
+
+export const DELETE_NAVIGATION_PANE = gql`
+  mutation DeleteNavigationPane($navigationPaneId: Int!) {
+    deleteNavigationPane(navigationPaneId: $navigationPaneId) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
+
+export const UpdateDepartmentCatalog = gql`
+  mutation UpdateDepartmentCatalog($input: UpdateDepartmentCatalogInput!) {
+    updateDepartmentCatalog(input: $input) {
+      statusMessage
+      statusCode
+    }
+  }
+`;
+
+export const CreateGroup = gql`
+  mutation CreateGroup($groupName: String!) {
+    createGroup(groupName: $groupName) {
+      statusCode
+      statusMessage
+      data {
+        departmentId
+        departmentName
+      }
+    }
+  }
+`;
+
+
+
+export const PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION = gql`
+  mutation ($file: Upload!) {
+      uploadManifest(file: $file) {
+      statusCode
+      statusMessage
+      data
+    }
+}`;
+
+
+export const PACKAGED_AGENT_CREATE_REPO_MUTATION = gql`
+    mutation CreateRepoForImageSubmission ($createdBy: String!, $name: String!) {
+        CreateRepoForImageSubmission(createdBy: $createdBy, name: $name) {
+            statusCode
+            statusMessage
+            statusDetails
+            repoUrl
+            branch
+        }
+}`;
+
+export const PACKAGED_AGENT_GENERATE_MANIFEST = gql`
+    mutation GenerateManifest ($input:ManifestValidationInput!) {
+        generateManifest(input: $input){
+            isValid
+            validationErrors
+            warnings
+            analysis
+            recommendations
+            crdGenerated
+            kubernetesVersion
+            kubernetesManifests
+            generatedFiles
+            k8sValidation
+            generationMethod    
+        }
+}`;
+
+
+export const PACKAGED_AGENT_KUBERNETES_DEPLOYMENT = gql`
+    mutation KubernetesDeployment ($input: KubernetesDeploymentInput! ) {
+    kubernetesDeployment(input: $input) {
+        statusCode
+        statusMessage
+        data
+    }
+}
+`

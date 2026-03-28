@@ -1,9 +1,16 @@
 import React from "react";
 import { RegisterActivateTab } from "@/components/contributions/RegisterActivateTab";
+import { contributionThemeVars, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 
 export default function PPLReInventedRegisterActivate({user}) {
+  const { theme } = usePPLTheme();
+
   return (
-    <div style={{ "--primary": "187 100% 27%", "--primary-foreground": "0 0% 100%", "--ring": "187 100% 27%" }}>
+    <div
+      className={theme === "dark" ? "dark" : undefined}
+      data-theme={theme}
+      style={contributionThemeVars(theme)}
+    >
       <RegisterActivateTab baseRoute = "/ppl-reinv-engineering" user ={user} />
     </div>
   );

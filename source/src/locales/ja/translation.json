@@ -23,6 +23,7 @@
     "activeRuns": "実行中",
     "recommendedForYou": "おすすめ",
     "unknownAgent": "不明なエージェント",
+    "unknownError": "不明なエラー",
     "noDescriptionProvided": "説明はありません。",
     "target": "目標",
     "live": "ライブ",
@@ -73,6 +74,7 @@
     "failedAt": "失敗時刻",
     "trace": "トレース",
     "calls": "呼び出し",
+    "perMonth": "月あたり",
     "fail": "失敗",
     "rule": "ルール",
     "detected": "検出",
@@ -115,8 +117,12 @@
     "actions": "操作",
     "tryAgain": "再試行",
     "add": "追加",
+    "adding": "追加中...",
     "edit": "編集",
+    "creating": "作成中...",
     "register": "登録",
+    "registering": "登録中...",
+    "update": "更新",
     "name": "名前",
     "remove": "削除",
     "upload": "アップロード",
@@ -134,6 +140,7 @@
     "enabled": "有効",
     "loading": "読み込み中...",
     "saving": "保存中...",
+    "networkErrorOccurred": "ネットワークエラーが発生しました",
     "description": "説明",
     "back": "戻る",
     "continue": "続行",
@@ -152,14 +159,68 @@
     "searchPlaceholder": "エージェント、実行、コネクタを検索…",
     "persona": {
       "label": "ペルソナ",
+      "employee": "従業員",
       "consumer": "コンシューマー",
       "orgadmin": "組織管理者",
       "engineering": "エンジニアリング"
     },
+    "consumerMarketplace": {
+      "title": "コンシューマーカタログ",
+      "emptyState": "コンシューマー向けアクセスで利用可能なエージェントカタログはまだありません。後でもう一度確認してください。"
+    },
     "hero": {
-      "badge": "PPL エレクトリック（公益事業）— 統合AIプラットフォーム",
+      "badge": "Accenture - 統合AIプラットフォーム",
       "welcomeBackPrefix": "おかえりなさい、",
       "tagline": "エージェントマーケットプレイス · 統合ハブ · コントロールタワー — すべてを一か所で"
+    },
+    "landing": {
+      "header": {
+        "title": "Reinvention",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "厳選された1つのマーケットプレイスから、エンタープライズAIエージェントを発見、比較、起動できます。",
+        "subtitle": "ペルソナ別の入口、検証済みエージェント、そして完全なマーケットプレイス体験へのより明確な導線で Reinvention カタログにアクセスできます。",
+        "primaryCta": "完全なカタログを見る",
+        "secondaryCta": "プレビューを見る"
+      },
+      "stats": {
+        "departments": "部門",
+        "personas": "ペルソナ",
+        "governance": "ガバナンス"
+      },
+      "overview": {
+        "title": "なぜランディングページから始めるのか",
+        "subtitle": "このページは同じ Reinvention 体験へのガイド付き入口です。利用可能な内容、選ぶべきペルソナ、メインワークスペースに入る前の次の行き先をチームがすばやく把握できます。"
+      },
+      "features": {
+        "catalog": {
+          "title": "厳選されたAIマーケットプレイス",
+          "description": "所有者、メタデータ、展開コンテキストが明確なエンタープライズ向けエージェントを参照できます。"
+        },
+        "governance": {
+          "title": "組み込みガバナンス",
+          "description": "コンプライアンス、検証、ペルソナ別アクセスは、カタログ体験の標準機能です。"
+        },
+        "visibility": {
+          "title": "運用の可視性",
+          "description": "チームがエージェントを採用する前に、利用状況、評価、統合、価値指標を確認できます。"
+        }
+      },
+      "preview": {
+        "title": "マーケットプレイスのプレビュー",
+        "subtitle": "部門とサンプルエージェントのコンパクトなプレビューを確認し、その後 `/ppl-reinv` の完全なカタログに進んでください。",
+        "open": "開く"
+      },
+      "routes": {
+        "title": "次に進む先を選択してください",
+        "subtitle": "以下の各入口は、対応する Reinvention ワークスペースにリダイレクトします。従業員ビューは `/ppl-reinv` を直接開き、その他のペルソナは専用ルートに移動します。"
+      },
+      "finalCta": {
+        "title": "マーケットプレイスに入る準備はできましたか？",
+        "subtitle": "ランディングページから始めて、従業員向けマーケットプレイスの完全な体験へ進んでください。",
+        "button": "マーケットプレイスを開く"
+      }
     },
     "tabs": {
       "marketplace": "エージェントマーケットプレイス",
@@ -317,7 +378,7 @@
         "technical": "技術",
         "basic": "基本情報",
         "roi": "ROI と価値",
-        "validation": "検証",
+        "validation": "オーディエンス",
         "catalogPolicy": "カタログポリシー",
         "source": "ソース"
       },
@@ -696,6 +757,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "天気API",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {
@@ -1019,6 +1081,8 @@
       "runtime": "ランタイム"
     },
     "orgSettings": {
+      "title": "組織設定",
+      "subtitle": "組織の設定と環境設定を構成します",
       "orgAdmin": "組織管理",
       "save": "組織設定を保存"
     },
@@ -1031,6 +1095,7 @@
       "deleteDept": "部門を削除",
       "enterDeptName": "部門名を入力...",
       "addDept": "部門を追加",
+      "save": "部門設定を保存",
       "catalogAccessTitle": "部門別カタログアクセス",
       "catalogAccessSubtitle": "マーケットプレイスで各部門に表示するカタログセクションを制御します",
       "catalogAccessCount": "{{enabled}} / {{total}} セクションにアクセス",
@@ -1056,6 +1121,18 @@
       "selectProvider": "プロバイダーを選択",
       "roleMappings": "組織ロールマッピング",
       "addRole": "ロールを追加",
+      "save": "IAM 設定を保存",
+      "providers": {
+        "azureAd": "Azure AD",
+        "okta": "Okta",
+        "googleWorkspace": "Google Workspace"
+      },
+      "roles": {
+        "engineering": "エンジニアリング",
+        "business": "ビジネス",
+        "reviewer": "レビュアー",
+        "admin": "管理者"
+      },
       "roleDesc": {
         "admin": "組織全体へのフルアクセス",
         "reviewer": "アセットのレビューと承認",
@@ -1071,12 +1148,17 @@
         "help": "メールで更新を受け取る"
       },
       "teams": {
+        "label": "Microsoft Teams",
         "help": "Teams チャンネルに投稿"
       },
       "slack": {
+        "label": "Slack",
         "help": "Slack チャンネルに投稿",
         "webhookLabel": "Slack Webhook URL",
         "webhookPlaceholder": "https://hooks.slack.com/..."
+      },
+      "actions": {
+        "save": "通知設定を保存"
       }
     },
     "navigation": {
@@ -1105,6 +1187,31 @@
         }
       },
       "alwaysVisible": "常に表示",
+      "actions": {
+        "addPane": "ペインを追加",
+        "save": "ナビゲーション設定を保存"
+      },
+      "dialog": {
+        "addTitle": "ナビゲーションペインを追加",
+        "addDescription": "マーケットプレイスのサイドバーに新しいナビゲーションペインを作成します",
+        "paneNameLabel": "ペイン名 *",
+        "paneNamePlaceholder": "例: testnavigation",
+        "paneDescriptionPlaceholder": "ナビゲーションペインの説明を入力",
+        "activeLabel": "有効"
+      },
+      "loading": "ナビゲーションペインを読み込み中...",
+      "errors": {
+        "failedToLoad": "ナビゲーションペインの読み込みに失敗しました",
+        "noResponseSave": "ナビゲーションペイン設定の保存 API から応答がありません",
+        "failedToSave": "ナビゲーションペイン設定の保存に失敗しました",
+        "paneNameRequired": "ペイン名は必須です。",
+        "noResponseAdd": "ナビゲーションペイン追加 API から応答がありません",
+        "failedToAdd": "ナビゲーションペインの追加に失敗しました"
+      },
+      "messages": {
+        "saved": "ナビゲーションペイン設定を保存しました",
+        "paneAdded": "ナビゲーションペインを追加しました"
+      },
       "behavior": {
         "title": "サイドバーの動作",
         "defaultCollapsed": {
@@ -1130,10 +1237,12 @@
       "subtitle": "クラウドプロバイダー間で AI エージェントのランタイムを登録・管理します",
       "registerRuntime": "ランタイムを登録",
       "newRegistration": "新しいランタイム登録",
+      "editRegistration": "ランタイム登録を編集",
       "runtimeName": "ランタイム名",
       "runtimeNamePlaceholder": "例: Grid LangGraph Prod",
       "endpointOptional": "エンドポイント URL（任意）",
       "endpointPlaceholder": "https://...",
+      "descriptionPlaceholder": "ランタイムの説明を入力",
       "framework": "ランタイムフレームワーク",
       "cloudProvider": "クラウドプロバイダー",
       "selectRegion": "リージョンを選択",
@@ -1141,15 +1250,65 @@
       "runtimeColumn": "ランタイム",
       "cloudColumn": "クラウド",
       "registeredColumn": "登録日",
+      "loadingRuntimes": "ランタイムを読み込み中...",
+      "errors": {
+        "requiredFields": "必須項目をすべて入力してください。",
+        "failedToUpdate": "ランタイムの更新に失敗しました。",
+        "updateUnexpected": "ランタイムの更新中に問題が発生しました。",
+        "failedToRegister": "ランタイムの登録に失敗しました。",
+        "registerUnexpected": "ランタイムの登録中に問題が発生しました。",
+        "failedToLoadRuntimes": "ランタイムの読み込みに失敗しました"
+      },
+      "messages": {
+        "noRuntimesFound": "ランタイムが見つかりません"
+      },
+      "frameworks": {
+        "langgraph": {
+          "description": "LangChain オーケストレーション フレームワーク"
+        },
+        "crewai": {
+          "description": "マルチエージェント オーケストレーション"
+        },
+        "autogen": {
+          "description": "Microsoft のマルチエージェント フレームワーク"
+        },
+        "semantic-kernel": {
+          "description": "Microsoft AI オーケストレーション SDK"
+        },
+        "custom": {
+          "description": "独自のランタイムを使用"
+        }
+      },
+      "cloudProviders": {
+        "aws": {
+          "description": "Amazon Web Services（マネージド）"
+        },
+        "azure": {
+          "description": "Microsoft Azure（マネージド）"
+        },
+        "gcp": {
+          "description": "Google Cloud Platform（マネージド）"
+        },
+        "aws-native": {
+          "description": "AWS Bedrock + Lambda ネイティブ"
+        },
+        "azure-native": {
+          "description": "Azure AI + Functions ネイティブ"
+        },
+        "gcp-native": {
+          "description": "Vertex AI + Cloud Run ネイティブ"
+        }
+      },
       "status": {
         "active": "有効",
+        "inactive": "無効",
         "provisioning": "プロビジョニング中",
         "error": "エラー"
       }
     },
     "validation": {
       "title": "検証設定",
-      "subtitle": "部門ごとに検証チェックを設定します。各部門は独自の検証ルールを持てます。",
+      "subtitle": "ソースコードエージェント登録のための部門ごとの検証チェックを設定します。各部門は独自の検証ルールを持てます。",
       "selectDept": "部門を選択",
       "loadingDepts": "部門を読み込み中...",
       "failedToLoadDepts": "部門の読み込みに失敗しました",
@@ -1160,7 +1319,9 @@
         "llm": "LLM",
         "scm": "SCM",
         "vectorStore": "ベクトルストア",
-        "dbStore": "DB ストア"
+        "dbStore": "DB ストア",
+        "secretStore": "シークレットストア",
+        "objectStore": "オブジェクトストア"
       },
       "llm": {
         "subtitle": "LLM プロバイダーとモデルを設定"
@@ -1172,10 +1333,122 @@
         "subtitle": "ベクトルストア接続を設定・検証"
       },
       "dbStore": {
-        "subtitle": "データベースシステムを設定"
+        "subtitle": "データベースシステムを設定",
+        "pageTitle": {
+          "add": "DB ストアを追加",
+          "edit": "DB ストアを編集"
+        },
+        "pageSubtitle": {
+          "add": "ワークフローで使用されるデータベースサービスを設定・管理します。",
+          "edit": "既存の DB 設定が見つかりました。変更できるのはパスワードのみです。"
+        },
+        "detailsSubtitle": {
+          "add": "データベースに接続するために必要な情報を入力してください。",
+          "edit": "既存の詳細は以下に表示されます。編集できるのはパスワードのみです。"
+        },
+        "loadingExisting": "既存の DB ストアを読み込み中...",
+        "aria": {
+          "connectionDetails": "接続の詳細",
+          "connectionChecks": "接続チェック"
+        },
+        "sectionTitles": {
+          "configurationDetails": "設定の詳細",
+          "connectionChecks": "接続チェック"
+        },
+        "labels": {
+          "dbType": "DB タイプ",
+          "url": "URL",
+          "port": "ポート",
+          "username": "ユーザー名",
+          "password": "パスワード"
+        },
+        "placeholders": {
+          "url": "postgresql-ha-pgpool / host / url",
+          "newPassword": "新しいパスワードを入力"
+        },
+        "buttons": {
+          "validate": "検証",
+          "validateNewPassword": "新しいパスワードを検証",
+          "validating": "検証中...",
+          "updating": "更新中..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "{{action}} を有効にするには、検証を正常に完了してください。"
+        },
+        "fieldErrors": {
+          "urlRequired": "URL は必須です。",
+          "portRequired": "ポートは必須です。",
+          "usernameRequired": "ユーザー名は必須です。",
+          "passwordRequired": "パスワードは必須です。",
+          "portValidNumber": "ポートは有効な数値である必要があります。"
+        },
+        "errors": {
+          "validation": {
+            "emptyResponse": "検証 API から空の応答が返されました。",
+            "failed": "検証に失敗しました。",
+            "noValidationsReturned": "バックエンドから検証結果が返されませんでした。",
+            "noMatchingValidation": "バックエンドから一致する検証結果が返されませんでした。",
+            "someStepsMissing": "一部の検証ステップがバックエンドから返されませんでした。",
+            "overallNotSuccess": "検証は完了しましたが、全体ステータスが成功ではありません。",
+            "oneOrMoreFailed": "1 つ以上の検証チェックが失敗しました。"
+          },
+          "save": {
+            "updateEmptyResponse": "更新に失敗しました: サーバーから空の応答が返されました。",
+            "failedToUpdate": "DB ストア設定を更新できませんでした。",
+            "saveEmptyResponse": "保存に失敗しました: サーバーから空の応答が返されました。",
+            "failedToSave": "DB ストア設定を保存できませんでした。"
+          }
+        },
+        "messages": {
+          "validationCompleted": "検証が完了しました。",
+          "updatedSuccessfully": "更新しました。",
+          "savedSuccessfully": "保存しました。"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "DB ストアを更新しました",
+            "description": "DB ストア設定が正常に更新されました。"
+          },
+          "added": {
+            "title": "DB ストアを追加しました",
+            "description": "DB ストア設定が正常に作成されました。"
+          }
+        },
+        "checks": {
+          "steps": {
+            "test": {
+              "label": "DB 接続をテスト"
+            },
+            "insert": {
+              "label": "挿入の検証"
+            },
+            "get": {
+              "label": "取得の検証"
+            },
+            "update": {
+              "label": "更新の検証"
+            },
+            "delete": {
+              "label": "削除の検証"
+            }
+          },
+          "status": {
+            "passed": "合格",
+            "failed": "失敗",
+            "inProgress": "進行中",
+            "idle": "待機中"
+          }
+        }
+      },
+      "secretStore": {
+        "subtitle": "シークレットシステムを設定"
+      },
+      "objectStore": {
+        "subtitle": "オブジェクトストアシステムを設定"
       }
     },
     "catalog": {
+      "loadingCatalogs": "カタログを読み込み中...",
       "visibilityTitle": "カタログ表示ポリシー",
       "visibilitySubtitle": "マーケットプレイスのサイドバーに表示するナビゲーションセクションと項目を制御します",
       "newSectionTitle": "新しいカタログセクション",
@@ -1190,7 +1463,94 @@
       "previewNoteText": "有効なフィールドは、すべてのマーケットプレイス表示でエージェントカードに表示されます。",
       "policyAgentTitle": "カタログポリシーエージェント",
       "policyAgentActiveCount": "{{active}}/{{total}} 有効",
-      "addRequirement": "要件を追加"
+      "addRequirement": "要件を追加",
+      "saveSettings": "カタログ設定を保存",
+      "refreshHint": "閉じるをクリックして更新し、更新されたデータを読み込みます。",
+      "defaultSectionDescription": "カスタムナビゲーションセクション",
+      "policy": {
+        "defaultRequirementDescription": "カスタム要件"
+      },
+      "displayCard": {
+        "loadingItems": "カード項目を読み込み中...",
+        "failedToLoadItems": "カード項目の読み込みに失敗しました",
+        "fields": {
+          "one_liner": {
+            "label": "一行説明",
+            "description": "カード上の短い要約テキスト"
+          },
+          "compliance_badge": {
+            "label": "コンプライアンスバッジ",
+            "description": "コンプライアンス状態を表示"
+          },
+          "a2a_badge": {
+            "label": "A2A プロトコル",
+            "description": "エージェント間プロトコルのインジケーター"
+          },
+          "mcp_badge": {
+            "label": "MCP プロトコル",
+            "description": "Model Context Protocol のインジケーター"
+          },
+          "roi_metrics": {
+            "label": "ROI 指標",
+            "description": "投資対効果の表示"
+          },
+          "price": {
+            "label": "価格 / コスト",
+            "description": "価格または利用単価の情報"
+          },
+          "rating": {
+            "label": "星評価",
+            "description": "ユーザー評価とレビューのスコア"
+          },
+          "usage_count": {
+            "label": "利用回数",
+            "description": "呼び出し回数"
+          },
+          "department_tag": {
+            "label": "部門タグ",
+            "description": "部門バッジ"
+          },
+          "owner_avatar": {
+            "label": "オーナーアバター",
+            "description": "貢献者またはチームのアバター"
+          },
+          "version_badge": {
+            "label": "バージョンバッジ",
+            "description": "現在のバージョン番号"
+          },
+          "last_updated": {
+            "label": "最終更新",
+            "description": "最終更新日時"
+          },
+          "sla_indicator": {
+            "label": "SLA インジケーター",
+            "description": "サービスレベル合意の状態"
+          },
+          "tags": {
+            "label": "タグとキーワード",
+            "description": "カード上の検索可能なタグ"
+          }
+        }
+      },
+      "errors": {
+        "noResponseAddCatalog": "カタログ追加 API から応答がありません",
+        "failedToAddCatalog": "カタログの追加に失敗しました",
+        "addCatalogGeneric": "カタログの追加中に問題が発生しました",
+        "catalogNotFound": "カタログが見つかりません",
+        "catalogIdMissing": "このセクションのカタログ ID がありません",
+        "noResponseAddCatalogItem": "カタログ項目追加 API から応答がありません",
+        "failedToAddCatalogItem": "カタログ項目の追加に失敗しました",
+        "addCatalogItemGeneric": "カタログ項目の追加中に問題が発生しました",
+        "noResponseSaveCatalogData": "カタログデータ保存 API から応答がありません",
+        "failedToSaveCatalogSettings": "カタログ設定の保存に失敗しました",
+        "failedToSaveDisplayCardSettings": "カード表示設定の保存に失敗しました",
+        "saveGeneric": "カタログ設定の保存中に問題が発生しました"
+      },
+      "messages": {
+        "catalogAdded": "カタログを追加しました",
+        "catalogItemAdded": "カタログデータを追加しました",
+        "settingsSaved": "カタログ設定とカード表示設定を保存しました"
+      }
     },
     "branding": {
       "unsaved": {
@@ -1213,7 +1573,15 @@
           "departmentHelp": "特定の部門のみに適用"
         },
         "selectDepartment": "部門を選択",
-        "chooseDepartment": "部門を選択"
+        "chooseDepartment": "部門を選択",
+        "departments": {
+          "engineering": "エンジニアリング",
+          "operations": "運用",
+          "marketing": "マーケティング",
+          "finance": "財務",
+          "sales": "営業",
+          "support": "サポート"
+        }
       },
       "assets": {
         "title": "ブランディング設定",
@@ -1230,7 +1598,8 @@
       "actions": {
         "resetToDefault": "既定に戻す",
         "discardChanges": "変更を破棄",
-        "saveDraft": "下書きを保存"
+        "saveDraft": "下書きを保存",
+        "saveBrandingSettings": "ブランディング設定を保存"
       },
       "resetDialog": {
         "title": "テーマとブランディングをリセットしますか？",
@@ -1264,11 +1633,28 @@
       }
     },
     "validationConfig": {
+      "title": "検証チェックの設定",
+      "titleWithDept": "{{department}} — 検証チェック",
+      "description": "アセットの登録時に適用される検証チェックを定義・管理します",
+      "descriptionWithDept": "{{department}} のアセット登録に適用される検証チェックを定義します",
+      "loadingValidations": "検証を読み込み中...",
       "summary": {
         "internalChecks": "内部チェック",
         "consumerChecks": "コンシューマーチェック",
         "blockers": "ブロッカー",
         "blockersHelp": "デプロイを防止します"
+      },
+      "actions": {
+        "addCheck": "チェックを追加",
+        "updateCheck": "チェックを更新"
+      },
+      "errors": {
+        "failedToLoadValidations": "検証の読み込みに失敗しました",
+        "departmentAndCheckNameRequired": "部門とチェック名は必須です。",
+        "failedToUpdateValidation": "検証の更新に失敗しました",
+        "failedToAddValidation": "検証の追加に失敗しました",
+        "failedToSaveValidationSettings": "検証設定の保存に失敗しました",
+        "failedToLoadAgents": "エージェントの読み込みに失敗しました"
       },
       "table": {
         "checkName": "チェック名",
@@ -1276,9 +1662,24 @@
         "assetTypes": "アセット種類",
         "severity": "重大度"
       },
+      "assetTypes": {
+        "agent": "エージェント",
+        "mcp": "MCP",
+        "skill": "スキル",
+        "product": "プロダクト",
+        "method": "メソッド"
+      },
+      "categories": {
+        "security": "セキュリティ",
+        "privacy": "プライバシー",
+        "safety": "安全性",
+        "protocol": "プロトコル",
+        "regulatory": "規制",
+        "accessibility": "アクセシビリティ"
+      },
       "audience": {
         "internal": "内部",
-        "consumer": "コンシューマー"
+        "consumer": "従業員"
       },
       "severity": {
         "blocker": "ブロッカー",
@@ -1295,9 +1696,17 @@
         "editTitle": "検証チェックを編集",
         "addTitle": "カスタム検証チェックを追加",
         "subtitle": "チェック内容を設定し、適用条件を定義します",
+        "loadingAgents": "エージェントを読み込み中...",
+        "selectAgent": "エージェントを選択",
+        "noAgentsFound": "エージェントが見つかりません",
+        "checkNamePlaceholder": "例: SSL 有効",
+        "selectCategory": "カテゴリを選択",
+        "descriptionPlaceholder": "このチェックは何を検証しますか？",
         "fixSuggestion": "修正案",
         "fixSuggestionPlaceholder": "失敗の解決方法...",
-        "docsUrl": "ドキュメント URL"
+        "docsUrl": "ドキュメント URL",
+        "docsUrlPlaceholder": "https://docs...",
+        "mandatoryCheckLabel": "必須チェック"
       }
     }
   }

@@ -60,12 +60,19 @@
 .settings-scm-configuration-select {
   height: 44px;
   border-radius: 10px;
-  border: 1px solid var(--input-border, #1f2937);
-  background: #0b1730;
-  color: var(--text, #e5e7eb);
+  border: 0.2px solid hsl(187, 100%, 35%);
+  background: #ffffff;
+  color: #000000;
   padding: 0 14px;
   font-size: 14px;
   width: 100%;
+  outline: none;
+}
+
+.settings-scm-configuration-input:focus,
+.settings-scm-configuration-select:focus {
+  border-color: hsl(187, 100%, 35%) !important;
+  box-shadow: 0 0 0 3px hsla(187, 100%, 35%, 0.25);
   outline: none;
 }
 
@@ -103,13 +110,13 @@
 }
 
 .settings-scm-configuration-saveBtn {
-  border: 1px solid rgba(167, 139, 250, 0.75);
-  background: rgba(196, 181, 253, 0.22);
-  color: #f8fafc;
+  border: 1px solid hsl(187, 100%, 35%);
+  background: hsl(var(--primary));
+  color: #ffffff;
 }
 
 .settings-scm-configuration-saveBtn:hover:not(:disabled) {
-  background: rgba(196, 181, 253, 0.3);
+  background: hsl(187, 100%, 30%);
 }
 
 .settings-scm-configuration-saveBtn:disabled {
@@ -123,13 +130,14 @@
 }
 
 .settings-scm-configuration-closeBtn {
-  background: transparent;
-  color: var(--text, #e5e7eb);
-  border: 1px solid var(--border, #1f2937);
+  background: hsl(var(--primary));
+  color: #ffffff;
+  border: 1px solid hsl(187, 100%, 43%);
+  
 }
 
 .settings-scm-configuration-closeBtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.04);
+  background: hsl(var(--primary));
 }
 
 .settings-scm-configuration-error {
@@ -151,7 +159,7 @@
 .settings-scm-configuration-statusText {
   font-size: 15px;
   font-weight: 700;
-  color: var(--text, #e5e7eb);
+  color: #000000;
 }
 
 .settings-scm-configuration-sequenceList {
@@ -167,7 +175,7 @@
   padding: 10px 12px;
   border: 1px solid var(--border, #1f2937);
   border-radius: 10px;
-  background: #0d1526;
+  background: hsl(187, 100%, 27%, 0.15);
 }
 
 .settings-scm-sequenceBadge {
@@ -178,7 +186,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(255, 255, 255, 0.08);
-  color: var(--text, #e5e7eb);
+  color: #000000;
   font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
@@ -188,7 +196,7 @@
   flex: 1;
   font-size: 13px;
   font-weight: 700;
-  color: var(--text, #e5e7eb);
+  color: #000000;
 }
 
 .settings-scm-sequenceStatus {
@@ -252,11 +260,11 @@ html[data-theme="light"] .settings-scm-configuration-subtitle {
 
 html[data-theme="light"] .settings-scm-configuration-input,
 html[data-theme="light"] .settings-scm-configuration-select {
-  background: #0b1730;
-  color: #ffffff;
+  background: hsl(187, 100%, 27%, 0.15);
+  color: hsl(var(--primary));
 }
 
 html[data-theme="light"] .settings-scm-sequenceNode {
-  background: #ffffff;
+  background: hsl(187, 100%, 27%, 0.15);
   border-color: rgba(15, 23, 42, 0.12);
 }

@@ -1,9 +1,16 @@
 import * as React from 'react';
-import { useState } from 'react';
-import { 
-  Building2, Eye, Settings2, Plus, ChevronDown,
-  Briefcase, Users, Monitor, DollarSign, Zap, Shield,Save
+import { useEffect, useMemo, useState } from 'react';
+import { useLazyQuery, useMutation, useQuery } from '@apollo/client/react';
+import {
+  Building2,
+  Eye,
+  Settings2,
+  Plus,
+  ChevronDown,
+  Briefcase,
+  Save,
 } from 'lucide-react';
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,9 +19,19 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@/components/ui/select';
-import { useTranslation } from "react-i18next";
+
+import { useTranslation } from 'react-i18next';
+import {
+  fetchDepartmentsQuery,
+  fetchDepartmentCatalogQuery,
+} from '../../../helpers/GraphQL/Queries';
+import { UpdateDepartmentCatalog, CreateGroup } from '../../../helpers/GraphQL/Mutations';
 
 export function DepartmentSettings({
   catalogConfig,
@@ -26,46 +43,169 @@ export function DepartmentSettings({
 }) {
   const [addingDept, setAddingDept] = useState(false);
   const [newDeptName, setNewDeptName] = useState('');
-  const [expandedDept, setExpandedDept] = useState(null);
+  const [selectedDepartmentId, setSelectedDepartmentId] = useState('');
+  const [isCatalogExpanded, setIsCatalogExpanded] = useState(true);
+  const [editableCatalogs, setEditableCatalogs] = useState([]);
+  const [deptMessage, setDeptMessage] = useState('');
+  const [deptMessageType, setDeptMessageType] = useState('');
+
   const { t: tr } = useTranslation();
 
-  const addDepartment = () => {
+
+  const { data: departmentsResponse, loading: departmentsLoading } = useQuery(fetchDepartmentsQuery);
+
+  const [
+    getDepartmentCatalog,
+    { data: departmentCatalogResponse, loading: departmentCatalogLoading },
+  ] = useLazyQuery(fetchDepartmentCatalogQuery, {
+    fetchPolicy: 'network-only',
+  });
+
+  const [createGroupMutation, { loading: createGroupLoading }] = useMutation(CreateGroup, {
+    onCompleted: (response) => {
+      const result = response?.createGroup;
+      if (result?.statusCode === 200) {
+        setDeptMessage('Department created successfully!');
+        setDeptMessageType('success');
+        setNewDeptName('');
+        setAddingDept(false);
+        setTimeout(() => {
+          setDeptMessage('');
+          setDeptMessageType('');
+        }, 3000);
+      } else {
+        setDeptMessage(result?.statusMessage || 'Failed to create department');
+        setDeptMessageType('error');
+      }
+    },
+    onError: (error) => {
+      console.error('Failed to create department:', error);
+      setDeptMessage(error?.message || 'An error occurred');
+      setDeptMessageType('error');
+    },
+  });
+
+  const [updateDepartmentCatalog, { loading: saveLoading }] = useMutation(
+    UpdateDepartmentCatalog,
+    {
+      onCompleted: (response) => {
+        console.log('Department catalog updated:', response);
+        getDepartmentCatalog({
+          variables: { departmentId: Number(selectedDepartmentId) },
+        });
+      },
+      onError: (error) => {
+        console.error('Failed to update department catalog:', error);
+      },
+    }
+  );
+
+  const departments = useMemo(() => {
+    return departmentsResponse?.fetchDepartments?.data?.filter((dept) => dept?.isActive) || [];
+  }, [departmentsResponse]);
+
+  const selectedDepartmentData = departmentCatalogResponse?.fetchDepartmentCatalog?.data || null;
+  const selectedDepartmentCatalogs = selectedDepartmentData?.catalogs || [];
+
+  useEffect(() => {
+    if (departments.length > 0 && !selectedDepartmentId) {
+      const firstDepartmentId = String(departments[0].departmentId);
+      setSelectedDepartmentId(firstDepartmentId);
+      getDepartmentCatalog({
+        variables: { departmentId: Number(firstDepartmentId) },
+      });
+    }
+  }, [departments, selectedDepartmentId, getDepartmentCatalog]);
+
+  useEffect(() => {
+    setEditableCatalogs(selectedDepartmentCatalogs);
+  }, [selectedDepartmentCatalogs]);
+
+  const handleDepartmentChange = (value) => {
+    setSelectedDepartmentId(value);
+    setIsCatalogExpanded(true);
+
+    getDepartmentCatalog({
+      variables: { departmentId: Number(value) },
+    });
+  };
+
+  const addDepartment = async () => {
     const trimmed = newDeptName.trim();
-    if (!trimmed) return;
-    const funcSection = catalogConfig.find(s => s.key === 'functions');
-    if (funcSection?.items.some(i => i.key === trimmed)) return;
-    setCatalogConfig(prev => prev.map(s =>
-      s.key === 'functions'
-        ? { ...s, items: [...s.items, { key: trimmed, label: trimmed, icon: Briefcase }] }
-        : s
-    ));
-    const sections = catalogConfig.filter(s => s.key !== 'functions');
-    setDeptCatalogAccess(prev => ({
-      ...prev,
-      [trimmed]: Object.fromEntries(sections.map(s => [s.key, true])),
-    }));
-    setNewDeptName('');
-    setAddingDept(false);
+    if (!trimmed || createGroupLoading) return;
+
+    try {
+      await createGroupMutation({
+        variables: {
+          groupName: trimmed,
+        },
+      });
+    } catch (error) {
+      console.error('Error creating department:', error);
+    }
   };
 
   const deleteDepartment = (deptKey) => {
-    setCatalogConfig(prev => prev.map(s =>
-      s.key === 'functions'
-        ? { ...s, items: s.items.filter(i => i.key !== deptKey) }
-        : s
-    ));
-    setDeptCatalogAccess(prev => {
-      const { [deptKey]: _, ...rest } = prev;
+    setCatalogConfig((prev) =>
+      prev.map((s) =>
+        s.key === 'functions'
+          ? { ...s, items: s.items.filter((i) => i.key !== deptKey) }
+          : s
+      )
+    );
+
+    setDeptCatalogAccess((prev) => {
+      const { [deptKey]: removed, ...rest } = prev;
       return rest;
     });
   };
 
-  const toggleDeptCatalogAccess = (deptKey, sectionKey) => {
-    setDeptCatalogAccess(prev => ({
-      ...prev,
-      [deptKey]: { ...prev[deptKey], [sectionKey]: !(prev[deptKey]?.[sectionKey] ?? true) },
-    }));
+  const toggleDeptCatalogAccess = (catalogId) => {
+    setEditableCatalogs((prev) =>
+      prev.map((catalog) =>
+        String(catalog.catalogId) === String(catalogId)
+          ? { ...catalog, isActive: !catalog.isActive }
+          : catalog
+      )
+    );
   };
+
+  const handleSaveDepartmentSettings = async () => {
+    if (!selectedDepartmentId || editableCatalogs.length === 0) return;
+
+    try {
+      await updateDepartmentCatalog({
+        variables: {
+          input: {
+            departmentId: Number(selectedDepartmentId),
+            catalogs: editableCatalogs.map((catalog) => ({
+              catalogId: Number(catalog.catalogId),
+              isActive: Boolean(catalog.isActive),
+            })),
+          },
+        },
+      });
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const hasChanges =
+    JSON.stringify(
+      selectedDepartmentCatalogs.map((catalog) => ({
+        catalogId: catalog.catalogId,
+        isActive: catalog.isActive,
+      }))
+    ) !==
+    JSON.stringify(
+      editableCatalogs.map((catalog) => ({
+        catalogId: catalog.catalogId,
+        isActive: catalog.isActive,
+      }))
+    );
+
+  const activeCatalogCount = editableCatalogs.filter((catalog) => catalog?.isActive).length;
+  const totalCatalogCount = editableCatalogs.length;
 
   return (
     <>
@@ -73,24 +213,45 @@ export function DepartmentSettings({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Building2 className="h-5 w-5" />
-            {tr("settings.departments.title", { defaultValue: "Department Configuration" })}
+            {tr('settings.departments.title', { defaultValue: 'Department Configuration' })}
           </CardTitle>
           <CardDescription>
-            {tr("settings.departments.subtitle", {
-              defaultValue: "Define departments and control which catalog sections each department can access",
+            {tr('settings.departments.subtitle', {
+              defaultValue: 'Define departments and control which catalog sections each department can access',
             })}
           </CardDescription>
         </CardHeader>
+
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="defaultDept">{tr("settings.departments.defaultDept", { defaultValue: "Default Department" })}</Label>
-            <Select>
+            <Label htmlFor="defaultDept">
+              {tr('settings.departments.defaultDept', { defaultValue: 'Default Department' })}
+            </Label>
+
+            <Select
+              value={selectedDepartmentId}
+              onValueChange={handleDepartmentChange}
+              disabled={departmentsLoading}
+            >
               <SelectTrigger className="bg-background">
-                <SelectValue placeholder={tr("settings.departments.selectDept", { defaultValue: "Select department" })} />
+                <SelectValue
+                  placeholder={tr('settings.departments.selectDept', {
+                    defaultValue: 'Select department',
+                  })}
+                />
               </SelectTrigger>
-              <SelectContent className="bg-card">
-                {(catalogConfig.find(s => s.key === 'functions')?.items || []).map(dept => (
-                  <SelectItem key={dept.key} value={dept.key.toLowerCase()}>{dept.label}</SelectItem>
+
+              <SelectContent
+                position="popper"
+                side="bottom"
+                align="start"
+                sideOffset={4}
+                className="z-50 bg-card"
+              >
+                {departments.map((dept) => (
+                  <SelectItem key={dept.departmentId} value={String(dept.departmentId)}>
+                    {dept.departmentName}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -99,19 +260,29 @@ export function DepartmentSettings({
           <Separator />
 
           <div className="space-y-2">
-            <Label className="text-sm font-medium">{tr("settings.departments.activeDepts", { defaultValue: "Active Departments" })}</Label>
+            <Label className="text-sm font-medium">
+              {tr('settings.departments.activeDepts', { defaultValue: 'Active Departments' })}
+            </Label>
+
             <div className="grid grid-cols-2 gap-2">
-              {(catalogConfig.find(s => s.key === 'functions')?.items || []).map(dept => (
-                <div key={dept.key}
-                  className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-muted/20 group">
+              {departments.map((dept) => (
+                <div
+                  key={dept.departmentId}
+                  className="group flex items-center justify-between rounded-lg border border-border bg-muted/20 p-2.5"
+                >
                   <div className="flex items-center gap-2">
-                    <dept.icon className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-xs font-medium text-foreground">{dept.label}</span>
+                    <Briefcase className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span className="text-xs font-medium text-foreground">
+                      {dept.departmentName}
+                    </span>
                   </div>
+
                   <button
-                    onClick={() => deleteDepartment(dept.key)}
-                    className="opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive/80 transition-opacity p-0.5"
-                    title={tr("settings.departments.deleteDept", { defaultValue: "Delete department" })}
+                    onClick={() => deleteDepartment(String(dept.departmentId))}
+                    className="p-0.5 text-destructive opacity-0 transition-opacity group-hover:opacity-100 hover:text-destructive/80"
+                    title={tr('settings.departments.deleteDept', { defaultValue: 'Delete department' })}
+                    disabled
+                    style={{ cursor: 'not-allowed' }}
                   >
                     <Plus className="h-3 w-3 rotate-45" />
                   </button>
@@ -121,26 +292,67 @@ export function DepartmentSettings({
           </div>
 
           {addingDept ? (
-            <div className="flex items-center gap-2">
-              <Input
-                value={newDeptName}
-                onChange={(e) => setNewDeptName(e.target.value)}
-                placeholder={tr("settings.departments.enterDeptName", { defaultValue: "Enter department name..." })}
-                className="h-8 text-xs"
-                onKeyDown={(e) => e.key === 'Enter' && addDepartment()}
-                autoFocus
-                maxLength={40}
-              />
-              <Button size="sm" variant="default" className="h-8 text-xs px-3" onClick={addDepartment} disabled={!newDeptName.trim()}>{tr("common.add", { defaultValue: "Add" })}</Button>
-              <Button size="sm" variant="ghost" className="h-8 text-xs px-2" onClick={() => { setAddingDept(false); setNewDeptName(''); }}>{tr("common.cancel", { defaultValue: "Cancel" })}</Button>
+            <div className="space-y-2">
+              {deptMessage && (
+                <div
+                  className={`rounded-lg border px-3 py-2 text-xs font-medium ${
+                    deptMessageType === 'success'
+                      ? 'border-green-200 bg-green-50 text-green-700'
+                      : 'border-red-200 bg-red-50 text-red-700'
+                  }`}
+                >
+                  {deptMessage}
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <Input
+                  value={newDeptName}
+                  onChange={(e) => setNewDeptName(e.target.value)}
+                  placeholder={tr('settings.departments.enterDeptName', {
+                    defaultValue: 'Enter department name...',
+                  })}
+                  className="h-8 text-xs"
+                  onKeyDown={(e) => e.key === 'Enter' && addDepartment()}
+                  autoFocus
+                  maxLength={40}
+                  disabled={createGroupLoading}
+                />
+
+                <Button
+                  size="sm"
+                  variant="default"
+                  className="h-8 px-3 text-xs"
+                  onClick={addDepartment}
+                  disabled={!newDeptName.trim() || createGroupLoading}
+                >
+                  {createGroupLoading
+                    ? tr('common.adding', { defaultValue: 'Adding...' })
+                    : tr('common.add', { defaultValue: 'Add' })}
+                </Button>
+
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 px-2 text-xs"
+                  onClick={() => {
+                    setAddingDept(false);
+                    setNewDeptName('');
+                    setDeptMessage('');
+                    setDeptMessageType('');
+                  }}
+                  disabled={createGroupLoading}
+                >
+                  {tr('common.cancel', { defaultValue: 'Cancel' })}
+                </Button>
+              </div>
             </div>
           ) : (
             <button
               onClick={() => setAddingDept(true)}
-              className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors"
+              className="flex items-center gap-1.5 text-xs text-primary transition-colors hover:text-primary/80"
             >
               <Plus className="h-3.5 w-3.5" />
-              {tr("settings.departments.addDept", { defaultValue: "Add Department" })}
+              {tr('settings.departments.addDept', { defaultValue: 'Add Department' })}
             </button>
           )}
         </CardContent>
@@ -150,77 +362,103 @@ export function DepartmentSettings({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Eye className="h-5 w-5" />
-            {tr("settings.departments.catalogAccessTitle", { defaultValue: "Department Catalog Access" })}
+            {tr('settings.departments.catalogAccessTitle', {
+              defaultValue: 'Department Catalog Access',
+            })}
           </CardTitle>
           <CardDescription>
-            {tr("settings.departments.catalogAccessSubtitle", {
-              defaultValue: "Control which catalog sections are visible to each department in the marketplace",
+            {tr('settings.departments.catalogAccessSubtitle', {
+              defaultValue: 'Control which catalog sections are visible to each department in the marketplace',
             })}
           </CardDescription>
         </CardHeader>
+
         <CardContent className="space-y-4">
-          {(catalogConfig.find(s => s.key === 'functions')?.items || []).map(dept => {
-            const deptAccess = deptCatalogAccess[dept.key] || {};
-            const accessibleCount = Object.values(deptAccess).filter(Boolean).length;
-            const totalSections = catalogConfig.filter(s => s.key !== 'functions').length;
-            return (
-              <div key={dept.key} className="rounded-xl border border-border overflow-hidden">
-                <button
-                  onClick={() => setExpandedDept(expandedDept === dept.key ? null : dept.key)}
-                  className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <dept.icon className="h-4 w-4 text-primary" />
-                    </div>
-                    <div className="text-left">
-                      <p className="text-sm font-semibold text-foreground">{dept.label}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {tr("settings.departments.catalogAccessCount", {
-                          defaultValue: "Access to {{enabled}} of {{total}} catalog sections",
-                          enabled: accessibleCount,
-                          total: totalSections,
-                        })}
-                      </p>
-                    </div>
+          {!selectedDepartmentId ? (
+            <p className="text-sm text-muted-foreground">
+              {tr('settings.departments.selectDept', { defaultValue: 'Select department' })}
+            </p>
+          ) : departmentCatalogLoading ? (
+            <p className="text-sm text-muted-foreground">Loading catalog access...</p>
+          ) : !selectedDepartmentData ? (
+            <p className="text-sm text-muted-foreground">No catalog access data found.</p>
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-border">
+              <button
+                onClick={() => setIsCatalogExpanded((prev) => !prev)}
+                className="flex w-full items-center justify-between p-4 transition-colors hover:bg-muted/30"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+                    <Briefcase className="h-4 w-4 text-primary" />
                   </div>
-                  <div className="flex items-center gap-3">
-                    <Badge variant="secondary" className="text-xs">{accessibleCount}/{totalSections}</Badge>
-                    <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${expandedDept === dept.key ? '' : '-rotate-90'}`} />
-                  </div>
-                </button>
-                {expandedDept === dept.key && (
-                  <div className="border-t border-border px-4 pb-4 pt-3 space-y-2">
-                    <div className="grid grid-cols-2 gap-2">
-                      {catalogConfig.filter(s => s.key !== 'functions').map(section => {
-                        const isEnabled = deptAccess[section.key] ?? true;
-                        const SIcon = section.icon;
-                        return (
-                          <div key={section.key}
-                            className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
-                              isEnabled ? 'border-primary/30 bg-primary/5' : 'border-border bg-muted/20 opacity-60'
-                            }`}>
-                            <div className="flex items-center gap-2.5">
-                              <SIcon className="h-4 w-4 text-muted-foreground" />
-                              <div>
-                                <p className="text-xs font-medium text-foreground">{section.title}</p>
-                                <p className="text-[10px] text-muted-foreground">{section.description}</p>
-                              </div>
-                            </div>
-                            <Switch
-                              checked={isEnabled}
-                              onCheckedChange={() => toggleDeptCatalogAccess(dept.key, section.key)}
-                              className="scale-75"
-                            />
-                          </div>
-                        );
+
+                  <div className="text-left">
+                    <p className="text-sm font-semibold text-foreground">
+                      {selectedDepartmentData.departmentName}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {tr('settings.departments.catalogAccessCount', {
+                        defaultValue: 'Access to {{enabled}} of {{total}} catalog sections',
+                        enabled: activeCatalogCount,
+                        total: totalCatalogCount,
                       })}
-                    </div>
+                    </p>
                   </div>
-                )}
-              </div>
-            );
-          })}
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <Badge variant="secondary" className="text-xs">
+                    {activeCatalogCount}/{totalCatalogCount}
+                  </Badge>
+                  <ChevronDown
+                    className={`h-4 w-4 text-muted-foreground transition-transform ${
+                      isCatalogExpanded ? '' : '-rotate-90'
+                    }`}
+                  />
+                </div>
+              </button>
+
+              {isCatalogExpanded && (
+                <div className="space-y-2 border-t border-border px-4 pb-4 pt-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    {editableCatalogs.map((catalog) => {
+                      const isEnabled = catalog?.isActive ?? false;
+
+                      return (
+                        <div
+                          key={catalog.catalogId}
+                          className={`flex items-center justify-between rounded-lg border p-3 transition-colors ${
+                            isEnabled
+                              ? 'border-primary/30 bg-primary/5'
+                              : 'border-border bg-muted/20 opacity-60'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <Briefcase className="h-4 w-4 text-muted-foreground" />
+                            <div>
+                              <p className="text-xs font-medium text-foreground">
+                                {catalog.catalogName}
+                              </p>
+                              <p className="text-[10px] text-muted-foreground">
+                                {catalog.catalogDescription}
+                              </p>
+                            </div>
+                          </div>
+
+                          <Switch
+                            checked={isEnabled}
+                            onCheckedChange={() => toggleDeptCatalogAccess(catalog.catalogId)}
+                            className="scale-75"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -228,45 +466,98 @@ export function DepartmentSettings({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Settings2 className="h-5 w-5" />
-            {tr("settings.departments.workflowTitle", { defaultValue: "Workflow Settings" })}
+            {tr('settings.departments.workflowTitle', { defaultValue: 'Workflow Settings' })}
           </CardTitle>
           <CardDescription>
-            {tr("settings.departments.workflowSubtitle", {
-              defaultValue: "Configure approval and validation workflows for departments",
+            {tr('settings.departments.workflowSubtitle', {
+              defaultValue: 'Configure approval and validation workflows for departments',
             })}
           </CardDescription>
         </CardHeader>
+
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <Label>{tr("settings.departments.requireApproval.label", { defaultValue: "Require Approval for New Assets" })}</Label>
-              <p className="text-sm text-muted-foreground">{tr("settings.departments.requireApproval.help", { defaultValue: "All new submissions require manual approval" })}</p>
+              <Label>
+                {tr('settings.departments.requireApproval.label', {
+                  defaultValue: 'Require Approval for New Assets',
+                })}
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                {tr('settings.departments.requireApproval.help', {
+                  defaultValue: 'All new submissions require manual approval',
+                })}
+              </p>
             </div>
-            <Switch checked={settings.requireApproval} onCheckedChange={(checked) => setSettings({ ...settings, requireApproval: checked })} />
+            <div title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}>
+              <Switch
+                checked={settings.requireApproval}
+                onCheckedChange={(checked) =>
+                  setSettings({ ...settings, requireApproval: checked })
+                }
+                disabled
+              />
+            </div>
           </div>
+
           <div className="flex items-center justify-between">
             <div>
-              <Label>{tr("settings.departments.autoValidation.label", { defaultValue: "Automatic Validation" })}</Label>
-              <p className="text-sm text-muted-foreground">{tr("settings.departments.autoValidation.help", { defaultValue: "Run automated validation on submission" })}</p>
+              <Label>
+                {tr('settings.departments.autoValidation.label', {
+                  defaultValue: 'Automatic Validation',
+                })}
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                {tr('settings.departments.autoValidation.help', {
+                  defaultValue: 'Run automated validation on submission',
+                })}
+              </p>
             </div>
-            <Switch checked={settings.autoValidation} onCheckedChange={(checked) => setSettings({ ...settings, autoValidation: checked })} />
+            <div title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}>
+              <Switch
+                checked={settings.autoValidation}
+                onCheckedChange={(checked) =>
+                  setSettings({ ...settings, autoValidation: checked })
+                }
+                disabled
+              />
+            </div>
           </div>
+
           <div className="flex items-center justify-between">
             <div>
-              <Label>{tr("settings.departments.enforceCompliance.label", { defaultValue: "Enforce Compliance" })}</Label>
-              <p className="text-sm text-muted-foreground">{tr("settings.departments.enforceCompliance.help", { defaultValue: "Block assets that fail compliance checks" })}</p>
+              <Label>
+                {tr('settings.departments.enforceCompliance.label', {
+                  defaultValue: 'Enforce Compliance',
+                })}
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                {tr('settings.departments.enforceCompliance.help', {
+                  defaultValue: 'Block assets that fail compliance checks',
+                })}
+              </p>
             </div>
-            <Switch checked={settings.enforceCompliance} onCheckedChange={(checked) => setSettings({ ...settings, enforceCompliance: checked })} />
+            <div title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}>
+              <Switch
+                checked={settings.enforceCompliance}
+                onCheckedChange={(checked) =>
+                  setSettings({ ...settings, enforceCompliance: checked })
+                }
+                disabled
+              />
+            </div>
           </div>
         </CardContent>
       </Card>
+
       <div className="flex justify-end">
         <Button
           className="gap-2"
-          style={{ opacity: 0.5, cursor: "not-allowed" }}
+          onClick={handleSaveDepartmentSettings}
+          disabled={!hasChanges || saveLoading || departmentCatalogLoading}
         >
           <Save className="h-4 w-4" />
-          Save Department Settings
+          {saveLoading ? 'Saving...' : tr("settings.departments.save", { defaultValue: "Save Department Settings" })}
         </Button>
       </div>
     </>

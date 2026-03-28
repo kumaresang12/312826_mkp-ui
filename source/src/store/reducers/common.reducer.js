@@ -12,6 +12,7 @@ const initialState = {
     byAgent: {},
     latest: null,
   },
+  currentLang: "",
 };
 
 const reducerCommon = (state = initialState, action) => {
@@ -74,6 +75,8 @@ const reducerCommon = (state = initialState, action) => {
         }
       };
     }
+    case type.CURRENT_LANG:
+      return { ...state, currentLang: action.currentLang };
     default:
       return state;
   }
