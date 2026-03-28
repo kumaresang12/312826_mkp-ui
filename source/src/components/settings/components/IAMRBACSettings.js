@@ -92,10 +92,10 @@ export function IAMRBACSettings() {
                       {role === 'Org admin'
                         ? tr("settings.iam.roleDesc.Org admin", { defaultValue: "Full org access" })
                         : role === 'consumer'
-                        ? tr("settings.iam.roleDesc.consumer", { defaultValue: "Review & approve assets" })
+                        ? tr("settings.iam.roleDesc.consumer", { defaultValue: "consume all assets" })
                         : role === 'engineering'
                         ? tr("settings.iam.roleDesc.engineering", { defaultValue: "Contribute & consume assets" })
-                        : tr("settings.iam.roleDesc.employee", { defaultValue: "Consume assets only" })}
+                        : tr("settings.iam.roleDesc.employee", { defaultValue: "Consume all assets" })}
                     </span>
                   </div>
 
