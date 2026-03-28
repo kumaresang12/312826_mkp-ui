@@ -66,12 +66,11 @@ export function RuntimeSettings() {
     variables: {lang: selectedLanguage},
     fetchPolicy: 'network-only',
   });
+  const runtimes = data?.fetchRuntimes?.data ?? [];
 
   const [addRuntime, { loading: addRuntimeLoading }] = useMutation(ADD_RUNTIME);
   const [updateRuntime, { loading: updateRuntimeLoading }] = useMutation(UPDATE_RUNTIME);
   const savingRuntime = addRuntimeLoading || updateRuntimeLoading;
-
-  const runtimes = data?.fetchRuntimes?.data ?? [];
 
   const resetForm = () => {
     setFormData(INITIAL_FORM_DATA);

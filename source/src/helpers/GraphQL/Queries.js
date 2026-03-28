@@ -657,3 +657,43 @@ export const fetchDepartmentCatalogQuery = gql`
     }
   }
 `;
+
+export const PACKAGED_AGENT_CHECK_IMAGE_EXISTS = gql`
+    query CheckImageExists($projectPath: String!) {
+    checkImageExists(projectPath: $projectPath) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
+
+export const getSCMConfiguration = gql`
+query FetchSCMConfig {
+  fetchscmconfig {
+    statusCode
+    statusMessage
+    data {
+      tokenName
+    }
+  }
+}
+`;
+
+export const DEPLOYED_AGENT_VALIDATE_MCP_AGENT = gql`
+  query ValidateMCPAgent($input: ValidateMCPInput!) {
+    validateMCPAgent(input: $input) {
+      statusCode 
+      statusMessage 
+      data {
+        validMcp 
+        mcpEndpoint 
+        toolCount 
+        tools { 
+          name 
+          description 
+        } 
+        warnings 
+        errors 
+      } 
+    }
+}`;

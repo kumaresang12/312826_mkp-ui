@@ -169,19 +169,22 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
       delete mcpClient.authorization_type;
       delete mcpClient.bearer_token;
       delete mcpClient.api_key;
+      delete mcpClient.jwt_token;
       delete mcpClient.username;
       delete mcpClient.password;
       delete mcpClient.oauth_client_id;
       delete mcpClient.oauth_client_secret;
       delete mcpClient.oauth_authorization_url;
       delete mcpClient.oauth_token_url;
-      if (authType === "bearer") {
-        mcpClient.bearer_token = String(basicInfo.mcpBearerToken ?? "").trim();
+      if (authType === "api_key") {
+        mcpClient.api_key = String(basicInfo.mcpBearerToken ?? "").trim();
+      } else if (authType === "jwt") {
+        mcpClient.jwt_token = String(basicInfo.mcpJwtToken ?? "").trim();
       } else if (authType === "oauth") {
         mcpClient.oauth_client_id = String(basicInfo.mcpOAuthClientId ?? "").trim();
         mcpClient.oauth_client_secret = String(basicInfo.mcpOAuthClientSecret ?? "").trim();
         mcpClient.oauth_token_url = String(basicInfo.mcpOAuthTokenUrl ?? "").trim();
-      } else if (authType === "username_password") {
+      } else if (authType === "basic") {
         mcpClient.username = String(basicInfo.mcpUsername ?? "").trim();
         mcpClient.password = String(basicInfo.mcpPassword ?? "").trim();
       }
