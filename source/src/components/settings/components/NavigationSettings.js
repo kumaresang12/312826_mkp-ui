@@ -389,22 +389,18 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
 
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button
-                  className="gap-2"
-                  disabled={isLoading}
-                  onClick={() =>
-                    setNewPane({
-                      navigationPaneName: "",
-                      navigationPaneDescription: "",
-                      isActive: true,
-                    })
-                  }
-                >
-                  <Plus className="h-4 w-4" />
-                  {tr("settings.navigation.actions.addPane", {
-                    defaultValue: "Add Pane",
-                  })}
-                </Button>
+                <div title="Coming soon" style={{ cursor: "not-allowed" }}>
+                  <Button
+                    className="gap-2"
+                    disabled
+                    onClick={(e) => e.preventDefault()}
+                  >
+                    <Plus className="h-4 w-4" />
+                    {tr("settings.navigation.actions.addPane", {
+                      defaultValue: "Add Pane",
+                    })}
+                  </Button>
+                </div>
               </DialogTrigger>
 
               <DialogContent
@@ -535,10 +531,6 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
                   {tr("common.tryAgain", { defaultValue: "Try again" })}
                 </button>
               </p>
-            ) : null}
-
-            {!isLoading && !loadError && saveError ? (
-              <p className="text-xs text-destructive">{saveError}</p>
             ) : null}
 
             {!isLoading && !loadError && navItems.length > 0 ? (
