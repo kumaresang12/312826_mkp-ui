@@ -201,6 +201,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                     onDetails={() => onOpenDetails(agent)}
                     hideRun={agent.category === "skill"}
                     fetchFavorite={() => refetchFavoriteAgents()}
+                    filterLabel={filterLabel}
                   />
                 ))
               )}
