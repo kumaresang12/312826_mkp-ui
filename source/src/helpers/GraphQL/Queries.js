@@ -616,11 +616,10 @@ export const FETCH_RUNTIMES = gql`
       data {
         runtimeId
         runtimeName
-        endpoint
         description
-        runtimeFrameworkName
+        runtimeService
+        runtimeType
         cloudProvider
-        region
         status
         isActive
         createdAt

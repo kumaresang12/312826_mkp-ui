@@ -65,9 +65,9 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
   const [loadError, setLoadError] = useState(null);
   const [saveError, setSaveError] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
-  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [deletingPaneId, setDeletingPaneId] = useState(null);
+  const [pendingRefresh, setPendingRefresh] = useState(false);
   const [newPane, setNewPane] = useState({
     navigationPaneName: "",
     navigationPaneDescription: "",
@@ -82,7 +82,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
     networkStatus,
     refetch: refetchNavigationPane,
   } = useQuery(FETCH_NAVIGATION_PANE, {
-    variables: {lang: selectedLanguage},
+    variables: { lang: selectedLanguage },
     notifyOnNetworkStatusChange: true,
   });
 
@@ -140,6 +140,21 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
     setLoadError(null);
   }, [navigationPaneData, navigationPaneError, tr]);
 
+  const clearMainMessage = () => {
+    setSaveError(null);
+    setSuccessMessage("");
+    setPendingRefresh(false);
+  };
+
+  const handleCloseSuccessMessage = async () => {
+    const shouldRefresh = pendingRefresh;
+    clearMainMessage();
+
+    if (shouldRefresh) {
+      await refetchNavigationPane();
+    }
+  };
+
   const toggleNavItem = (id) => {
     setNavItems((prev) =>
       prev.map((item) =>
@@ -150,12 +165,14 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
     );
     setSaveError(null);
     setSuccessMessage("");
+    setPendingRefresh(false);
   };
 
   const handleSaveNavigationSettings = async () => {
     try {
       setSaveError(null);
       setSuccessMessage("");
+      setPendingRefresh(false);
 
       const input = {
         panes: navItems.map((item) => ({
@@ -195,9 +212,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
             defaultValue: "Navigation pane configuration saved successfully",
           })
       );
-      setSuccessDialogOpen(true);
-
-      await refetchNavigationPane();
+      setPendingRefresh(true);
     } catch (e) {
       setSaveError(
         e?.message ||
@@ -205,6 +220,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
             defaultValue: "Failed to save navigation pane configuration",
           })
       );
+      setPendingRefresh(false);
     }
   };
 
@@ -212,6 +228,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
     try {
       setSaveError(null);
       setSuccessMessage("");
+      setPendingRefresh(false);
 
       const input = {
         navigationPaneName: String(newPane.navigationPaneName || "").trim(),
@@ -261,13 +278,13 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
             defaultValue: "Navigation pane added successfully",
           })
       );
-      setSuccessDialogOpen(true);
       setIsDialogOpen(false);
       setNewPane({
         navigationPaneName: "",
         navigationPaneDescription: "",
         isActive: true,
       });
+      setPendingRefresh(true);
 
       await refetchNavigationPane();
     } catch (e) {
@@ -277,51 +294,77 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
             defaultValue: "Failed to add navigation pane",
           })
       );
+      setPendingRefresh(false);
     }
   };
 
   const handleDeletePane = async (navigationPaneId) => {
-  try {
-    setSaveError(null);
-    setSuccessMessage("");
+    try {
+      setSaveError(null);
+      setSuccessMessage("");
+      setPendingRefresh(false);
 
-    const paneId = Number(navigationPaneId);
+      const paneId = Number(navigationPaneId);
 
-    if (!Number.isFinite(paneId)) {
-      setSaveError("Invalid navigation pane id");
-      return;
+      if (!Number.isFinite(paneId)) {
+        setSaveError(
+          tr("settings.navigation.errors.invalidPaneId", {
+            defaultValue: "Invalid navigation pane id",
+          })
+        );
+        return;
+      }
+
+      setDeletingPaneId(paneId);
+
+      const res = await deleteNavigationPane({
+        variables: {
+          navigationPaneId: paneId,
+        },
+      });
+
+      const payload = res?.data?.deleteNavigationPane;
+
+      if (!payload) {
+        setSaveError(
+          tr("settings.navigation.errors.noResponseDelete", {
+            defaultValue: "No response received from delete navigation pane",
+          })
+        );
+        return;
+      }
+
+      if (payload?.statusCode != null && Number(payload.statusCode) !== 200) {
+        setSaveError(
+          payload?.statusMessage ||
+            tr("settings.navigation.errors.failedToDelete", {
+              defaultValue: "Failed to delete navigation pane",
+            })
+        );
+        return;
+      }
+
+      setSuccessMessage(
+        payload?.statusMessage ||
+          tr("settings.navigation.messages.deleted", {
+            defaultValue: "Navigation pane deleted successfully",
+          })
+      );
+      setPendingRefresh(true);
+
+      await refetchNavigationPane();
+    } catch (e) {
+      setSaveError(
+        e?.message ||
+          tr("settings.navigation.errors.failedToDelete", {
+            defaultValue: "Failed to delete navigation pane",
+          })
+      );
+      setPendingRefresh(false);
+    } finally {
+      setDeletingPaneId(null);
     }
-
-    setDeletingPaneId(paneId);
-
-    const res = await deleteNavigationPane({
-      variables: {
-        navigationPaneId: paneId,
-      },
-    });
-
-    const payload = res?.data?.deleteNavigationPane;
-
-    if (!payload) {
-      setSaveError("No response received from delete navigation pane");
-      return;
-    }
-
-    if (payload?.statusCode != null && Number(payload.statusCode) !== 200) {
-      setSaveError(payload?.statusMessage || "Failed to delete navigation pane");
-      return;
-    }
-
-    setSuccessMessage(payload?.statusMessage || "Navigation pane deleted successfully");
-    setSuccessDialogOpen(true);
-
-    await refetchNavigationPane();
-  } catch (e) {
-    setSaveError(e?.message || "Failed to delete navigation pane");
-  } finally {
-    setDeletingPaneId(null);
-  }
-};
+  };
 
   return (
     <div className="space-y-6">
@@ -498,11 +541,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
               <p className="text-xs text-destructive">{saveError}</p>
             ) : null}
 
-            {!isLoading && !loadError && successMessage ? (
-              <p className="text-xs text-green-600">{successMessage}</p>
-            ) : null}
-
-            {!isLoading && !loadError ? (
+            {!isLoading && !loadError && navItems.length > 0 ? (
               <div className="space-y-2">
                 {navItems.map((item) => {
                   const iconKey = String(item.navigationPaneName || "").toLowerCase();
@@ -557,7 +596,9 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
                               type="button"
                               onClick={() => handleDeletePane(item.navigationPaneId)}
                               className="text-destructive hover:text-destructive/80 transition-colors"
-                              title="Delete pane"
+                              title={tr("settings.navigation.actions.deletePane", {
+                                defaultValue: "Delete pane",
+                              })}
                               disabled={isDeleting}
                             >
                               <X className="h-4 w-4" />
@@ -581,90 +622,122 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
               })}
             </Label>
 
-  <div className="grid grid-cols-2 gap-3">
-    <div
-      className="flex items-center justify-between p-3 rounded-lg border border-border"
-      title="Coming soon"
-      style={{ opacity: 0.5, cursor: "not-allowed" }}
-    >
-      <div>
-        <p className="text-xs font-medium text-foreground">
-          {tr("settings.navigation.behavior.defaultCollapsed.title", {
-            defaultValue: "Default Collapsed",
-          })}
-        </p>
-        <p className="text-[10px] text-muted-foreground">
-          {tr("settings.navigation.behavior.defaultCollapsed.help", {
-            defaultValue: "Start with sidebar minimized",
-          })}
-        </p>
-      </div>
-      <Switch defaultChecked disabled />
-    </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div
+                className="flex items-center justify-between p-3 rounded-lg border border-border"
+                title="Coming soon"
+                style={{ opacity: 0.5, cursor: "not-allowed" }}
+              >
+                <div>
+                  <p className="text-xs font-medium text-foreground">
+                    {tr("settings.navigation.behavior.defaultCollapsed.title", {
+                      defaultValue: "Default Collapsed",
+                    })}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {tr("settings.navigation.behavior.defaultCollapsed.help", {
+                      defaultValue: "Start with sidebar minimized",
+                    })}
+                  </p>
+                </div>
+                <Switch defaultChecked disabled />
+              </div>
 
-    <div
-      className="flex items-center justify-between p-3 rounded-lg border border-border"
-      title="Coming soon"
-      style={{ opacity: 0.5, cursor: "not-allowed" }}
-    >
-      <div>
-        <p className="text-xs font-medium text-foreground">
-          {tr("settings.navigation.behavior.showDeptCounts.title", {
-            defaultValue: "Show Department Counts",
-          })}
-        </p>
-        <p className="text-[10px] text-muted-foreground">
-          {tr("settings.navigation.behavior.showDeptCounts.help", {
-            defaultValue: "Display agent count per dept",
-          })}
-        </p>
-      </div>
-      <Switch defaultChecked disabled />
-    </div>
+              <div
+                className="flex items-center justify-between p-3 rounded-lg border border-border"
+                title="Coming soon"
+                style={{ opacity: 0.5, cursor: "not-allowed" }}
+              >
+                <div>
+                  <p className="text-xs font-medium text-foreground">
+                    {tr("settings.navigation.behavior.showDeptCounts.title", {
+                      defaultValue: "Show Department Counts",
+                    })}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {tr("settings.navigation.behavior.showDeptCounts.help", {
+                      defaultValue: "Display agent count per dept",
+                    })}
+                  </p>
+                </div>
+                <Switch defaultChecked disabled />
+              </div>
 
-    <div
-      className="flex items-center justify-between p-3 rounded-lg border border-border"
-      title="Coming soon"
-      style={{ opacity: 0.5, cursor: "not-allowed" }}
-    >
-      <div>
-        <p className="text-xs font-medium text-foreground">
-          {tr("settings.navigation.behavior.collapsibleSections.title", {
-            defaultValue: "Collapsible Sections",
-          })}
-        </p>
-        <p className="text-[10px] text-muted-foreground">
-          {tr("settings.navigation.behavior.collapsibleSections.help", {
-            defaultValue: "Allow section expand/collapse",
-          })}
-        </p>
-      </div>
-      <Switch defaultChecked disabled />
-    </div>
+              <div
+                className="flex items-center justify-between p-3 rounded-lg border border-border"
+                title="Coming soon"
+                style={{ opacity: 0.5, cursor: "not-allowed" }}
+              >
+                <div>
+                  <p className="text-xs font-medium text-foreground">
+                    {tr("settings.navigation.behavior.collapsibleSections.title", {
+                      defaultValue: "Collapsible Sections",
+                    })}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {tr("settings.navigation.behavior.collapsibleSections.help", {
+                      defaultValue: "Allow section expand/collapse",
+                    })}
+                  </p>
+                </div>
+                <Switch defaultChecked disabled />
+              </div>
 
-    <div
-      className="flex items-center justify-between p-3 rounded-lg border border-border"
-      title="Coming soon"
-      style={{ opacity: 0.5, cursor: "not-allowed" }}
-    >
-      <div>
-        <p className="text-xs font-medium text-foreground">
-          {tr("settings.navigation.behavior.showBrand.title", {
-            defaultValue: "Show Brand Label",
-          })}
-        </p>
-        <p className="text-[10px] text-muted-foreground">
-          {tr("settings.navigation.behavior.showBrand.help", {
-            defaultValue: "Display org name in sidebar",
-          })}
-        </p>
-      </div>
-      <Switch defaultChecked disabled />
-    </div>
-  </div>
-</div>
+              <div
+                className="flex items-center justify-between p-3 rounded-lg border border-border"
+                title="Coming soon"
+                style={{ opacity: 0.5, cursor: "not-allowed" }}
+              >
+                <div>
+                  <p className="text-xs font-medium text-foreground">
+                    {tr("settings.navigation.behavior.showBrand.title", {
+                      defaultValue: "Show Brand Label",
+                    })}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {tr("settings.navigation.behavior.showBrand.help", {
+                      defaultValue: "Display org name in sidebar",
+                    })}
+                  </p>
+                </div>
+                <Switch defaultChecked disabled />
+              </div>
+            </div>
+          </div>
         </CardContent>
       </Card>
+
+      {(successMessage || saveError) && (
+        <div
+          className={`rounded-lg border px-4 py-3 text-sm font-medium ${
+            successMessage
+              ? "border-green-200 bg-green-50 text-green-700"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="pr-2">
+              <p>{successMessage || saveError}</p>
+              {!!successMessage && pendingRefresh && (
+                <p className="mt-1 text-xs opacity-80">
+                  {tr("settings.navigation.refreshHint", {
+                    defaultValue: "Click close to refresh and load the updated data.",
+                  })}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCloseSuccessMessage}
+              className="shrink-0 rounded-md p-1 hover:bg-black/5 transition-colors"
+              title={tr("common.closeMessage", { defaultValue: "Close message" })}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="flex justify-end">
         <Button
@@ -680,20 +753,6 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
               })}
         </Button>
       </div>
-
-      <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>Navigation Settings Saved</DialogTitle>
-            <DialogDescription>
-              {successMessage || "Navigation settings have been saved successfully."}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button onClick={() => setSuccessDialogOpen(false)}>Close</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

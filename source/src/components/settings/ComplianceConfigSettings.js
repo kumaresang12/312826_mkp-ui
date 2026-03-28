@@ -560,35 +560,37 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button
-                  className="gap-2"
-                  disabled={!departmentId || isLoading}
-                  onClick={() =>
-                    setEditingCheck({
-                      id: "",
-                      departmentId: Number(departmentId),
-                      name: "",
-                      description: "",
-                      fixSuggestion: "",
-                      docsUrl: "",
-                      mandatory: false,
-                      enabled: true,
-                      appliesTo: ["internal"],
-                      assetTypes: ["agent"],
-                      contributionType: ["source_code"],
-                      validationType: "security",
-                      severity: "warning",
-                      category: "Security",
-                      isCustom: true,
-                      selectedAssetId: "",
-                    })
-                  }
-                >
-                  <Plus className="h-4 w-4" />
-                  {tr("settings.validationConfig.actions.addCheck", {
-                    defaultValue: "Add Check",
-                  })}
-                </Button>
+                <div title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}>
+                  <Button
+                    className="gap-2"
+                    disabled
+                    onClick={() =>
+                      setEditingCheck({
+                        id: "",
+                        departmentId: Number(departmentId),
+                        name: "",
+                        description: "",
+                        fixSuggestion: "",
+                        docsUrl: "",
+                        mandatory: false,
+                        enabled: true,
+                        appliesTo: ["internal"],
+                        assetTypes: ["agent"],
+                        contributionType: ["source_code"],
+                        validationType: "security",
+                        severity: "warning",
+                        category: "Security",
+                        isCustom: true,
+                        selectedAssetId: "",
+                      })
+                    }
+                  >
+                    <Plus className="h-4 w-4" />
+                    {tr("settings.validationConfig.actions.addCheck", {
+                      defaultValue: "Add Check",
+                    })}
+                  </Button>
+                </div>
               </DialogTrigger>
 
               {editingCheck && (

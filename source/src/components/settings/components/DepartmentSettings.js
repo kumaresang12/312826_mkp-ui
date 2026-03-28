@@ -52,7 +52,7 @@ export function DepartmentSettings({
   const { t: tr } = useTranslation();
 
 
-  const { data: departmentsResponse, loading: departmentsLoading } = useQuery(fetchDepartmentsQuery);
+  const {data: departmentsResponse,loading: departmentsLoading,refetch: refetchDepartments,} = useQuery(fetchDepartmentsQuery, {fetchPolicy: 'network-only',});
 
   const [
     getDepartmentCatalog,
@@ -62,28 +62,32 @@ export function DepartmentSettings({
   });
 
   const [createGroupMutation, { loading: createGroupLoading }] = useMutation(CreateGroup, {
-    onCompleted: (response) => {
-      const result = response?.createGroup;
-      if (result?.statusCode === 200) {
-        setDeptMessage('Department created successfully!');
-        setDeptMessageType('success');
-        setNewDeptName('');
-        setAddingDept(false);
-        setTimeout(() => {
-          setDeptMessage('');
-          setDeptMessageType('');
-        }, 3000);
-      } else {
-        setDeptMessage(result?.statusMessage || 'Failed to create department');
-        setDeptMessageType('error');
-      }
-    },
-    onError: (error) => {
-      console.error('Failed to create department:', error);
-      setDeptMessage(error?.message || 'An error occurred');
+  onCompleted: async (response) => {
+    const result = response?.createGroup;
+
+    if (result) {
+      setDeptMessage(typeof result === 'string' ? result : 'Department created successfully!');
+      setDeptMessageType('success');
+      setNewDeptName('');
+      setAddingDept(false);
+
+      await refetchDepartments();
+
+      setTimeout(() => {
+        setDeptMessage('');
+        setDeptMessageType('');
+      }, 3000);
+    } else {
+      setDeptMessage('Failed to create department');
       setDeptMessageType('error');
-    },
-  });
+    }
+  },
+  onError: (error) => {
+    console.error('Failed to create department:', error);
+    setDeptMessage(error?.message || 'An error occurred');
+    setDeptMessageType('error');
+  },
+});
 
   const [updateDepartmentCatalog, { loading: saveLoading }] = useMutation(
     UpdateDepartmentCatalog,
