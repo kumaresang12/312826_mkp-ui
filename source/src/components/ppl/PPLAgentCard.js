@@ -86,6 +86,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
   const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
   const [runcheckSessionId, { data, loading, error }] = useMutation(CheckSessionId);
+  const usageData = agent?.usage ? JSON.parse(agent.usage) : null;
 
   const handleRunAgent = async () => {
     try {
@@ -154,7 +155,12 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
       {/* Top Row: Department + Status + Rating */}
       <div className="relative flex items-start justify-between mb-3 gap-3">
         <div className="min-w-0 space-y-2">
-          <span className={`inline-flex max-w-full px-3.5 py-1.5 rounded-[18px] text-[11px] font-semibold tracking-[0.08em] uppercase ${light ? headerDepartmentColors.light : headerDepartmentColors.dark}`}>
+          <span
+            title={agent?.catalog_data_name}
+            className={`inline-block max-w-full px-3.5 py-1.5 rounded-[18px] text-[11px] font-semibold tracking-[0.08em] uppercase truncate whitespace-nowrap overflow-hidden ${
+              light ? headerDepartmentColors.light : headerDepartmentColors.dark
+            }`}
+          >
             {agent?.catalog_data_name}
           </span>
           <div>
@@ -182,7 +188,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
 
           <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full ${light ? "bg-[hsl(35_100%_96%)]" : "bg-[hsl(42_40%_18%)]"}`}>
             <Star className="h-3 w-3 text-[hsl(42_70%_57%)] fill-[hsl(42_70%_57%)]" />
-            <span className={`text-sm font-semibold ${light ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>4.9</span>
+            <span className={`text-sm font-semibold ${light ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{usageData?.rating}</span>
           </div>
         </div>
       </div>
@@ -216,37 +222,38 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
       {/* Meta: Usage + Integrations */}
       <div className={`relative flex items-center gap-1.5 text-xs ${tk.textMuted} mb-3`}>
         <Activity className="h-3.5 w-3.5" />
-        <span className="font-medium">28400</span>
+        <span className="font-medium">{usageData?.total_runs}</span>
         <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>•</span>
         <span className="truncate">
-          {[
-            tr("ppl.legacySidebar.systems.scada", { defaultValue: "SCADA" }),
-            tr("ppl.legacySidebar.systems.oms", { defaultValue: "OMS" }),
-            tr("ppl.legacySidebar.systems.weatherApi", { defaultValue: "Weather API" }),
-          ].join(" · ")}
+           {Array.isArray(agent?.integration)
+    ? agent.integration
+        .map(i => i.charAt(0).toUpperCase() + i.slice(1))
+        .join(" · ")
+    : ""}
         </span>
       </div>
 
       {/* Badges */}
 
-      <div className="relative flex flex-wrap gap-1.5 mb-4">
-        {agent?.capabilities?.slice(0, 2).map(badge => {   // show only first 2
+      <div className="relative flex items-center gap-1.5 mb-4 min-w-0">
+        {agent?.capabilities?.slice(0, 2).map((badge) => {
           const Icon = badgeIcons[badge] || ShieldCheck;
           return (
             <span
               key={badge}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}
+              title={badge}
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium max-w-[120px] whitespace-nowrap overflow-hidden truncate ${a.metadataBadgeBg} ${a.metadataBadgeText}`}
             >
-              <Icon className="h-3 w-3" />
-              {badge}
+              <Icon className="h-3 w-3 shrink-0" />
+              <span className="truncate">{badge}</span>
             </span>
           );
         })}
 
-        {/* Show remaining count if more than 2 */}
+        {/* Remaining count */}
         {agent?.capabilities?.length > 2 && (
           <span
-            className={`flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}
+            className={`flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-medium shrink-0 ${a.metadataBadgeBg} ${a.metadataBadgeText}`}
           >
             +{agent.capabilities.length - 2}
           </span>
