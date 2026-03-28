@@ -46,6 +46,7 @@
     RegisterActivateDeployedAgentProvider,
     RegisterActivateDeployedAgentValidationFooterButton,
   } from "./DeployedAgent/RegisterActivateDeployedAgentIntegration";
+  import { RegisterActivatePackagedAgentFlow } from "./PackagedAgent/RegisterActivatePackagedAgentFlow";
   import { useRegisterActivateRoiEstimates } from "./DeployedAgent/useRegisterActivateRoiEstimates";
   import manifestTemplate from "@/helpers/asset/files/manifest-template.json";
   import hostedAgentManifestTemplate from "@/helpers/asset/files/hostedagentmanifesttemplate.json";
@@ -191,7 +192,6 @@
     const activeTab = normalizedPath === `${contributeBasePath}/dashboard` ? 'dashboard' : 'contribute';
     const { toast } = useToast();
     const hasEncryptionConfig = Boolean(window?._env_?.MYWD_IV && window?._env_?.MYWD_KEY);
-    const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
     const encodeContributionIdForUrl = (value) => {
       const raw = String(value || "");
       if (!raw) return "";
@@ -235,7 +235,6 @@
       skip: !(currentStep === 4),
     });
     const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
-      variables: {lang: selectedLanguage},
       fetchPolicy: "no-cache",
       skip: !(currentStep === 4),
     });
@@ -749,8 +748,6 @@
       }
       if (!basicInfo.description.trim()) {
         errors.description = tr("ppl.registerActivate.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
-      } else if (basicInfo.description.trim().length < 300) {
-        errors.description = tr("ppl.registerActivate.basic.errors.descriptionMin", { defaultValue: "Description must be at least 300 characters." });
       }
       if (!basicInfo.domains.length) {
         errors.domains = tr("ppl.registerActivate.basic.errors.domainRequired", { defaultValue: "Select at least one domain." });
@@ -866,10 +863,16 @@
       setValidationErrors(errors);
       if (Object.keys(errors).length > 0) {
         setTabErrorMessage(
-          tr("ppl.registerActivate.validation.errors.tabError", { defaultValue: "Please fix the highlighted errors in Validation." })
+          isDeployedAgentMode(selectedMode)
+            ? tr("ppl.registerActivate.validation.errors.audienceTabError", {
+                defaultValue: "Please fix the highlighted errors in Audience.",
+              })
+            : tr("ppl.registerActivate.validation.errors.tabError", { defaultValue: "Please fix the highlighted errors in Validation." })
         );
         toast({
-          title: tr("ppl.registerActivate.validation.errors.toastTitle", { defaultValue: "Validation tab has validation errors" }),
+          title: isDeployedAgentMode(selectedMode)
+            ? tr("ppl.registerActivate.validation.errors.audienceToastTitle", { defaultValue: "Audience has validation errors" })
+            : tr("ppl.registerActivate.validation.errors.toastTitle", { defaultValue: "Validation tab has validation errors" }),
           description: tr("ppl.registerActivate.common.validationToastDesc", { defaultValue: "Please review field-level messages and try again." }),
           variant: "destructive",
         });
@@ -1300,11 +1303,7 @@
       return "failed";
     };
 
-    const isDeployedBasicNoUiMcpComingSoon =
-      isDeployedAgentMode(selectedMode) &&
-      activeFormTab === "basic" &&
-      basicInfo.hasUI === "no" &&
-      basicInfo.isMcpAgent === "yes";
+    const isDeployedBasicNoUiMcpComingSoon = false;
 
     const stepCount = 5;
     const stepLabel =
@@ -1456,29 +1455,51 @@
                     </div>
                   </div>
                   <div className="grid gap-4 md:grid-cols-3">
-                    {agentContributionModes.map(m => {
-                      return (
-                        <div
-                          key={m.id}
-                          title={!m.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
-                          className={!m.enabled ? "cursor-help" : ""}
+                    {agentContributionModes.map((m) => {
+                      const isPackagedTile = m.id === "packagedagent";
+                      const comingSoonLabel = tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." });
+                      const card = (
+                        <Card
+                          className={cn(
+                            "transition-all",
+                            m.enabled
+                              ? "cursor-pointer hover:border-primary hover:shadow-md"
+                              : isPackagedTile
+                                ? "cursor-not-allowed"
+                                : "cursor-help opacity-50",
+                            selectedMode === m.id && m.enabled && "border-primary ring-2 ring-primary/20"
+                          )}
+                          onClick={() => handleModeSelect(m)}
                         >
-                          <Card
-                            className={cn(
-                              "transition-all",
-                              m.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-help opacity-50",
-                              selectedMode === m.id && "border-primary ring-2 ring-primary/20"
-                            )}
-                            onClick={() => handleModeSelect(m)}
-                          >
-                            <CardHeader><div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary"><m.icon className="h-6 w-6" /></div><CardTitle className="text-lg">{m.title}</CardTitle><CardDescription>{m.description}</CardDescription></CardHeader>
-                            <CardContent>
-                              <Button variant="ghost" disabled={!m.enabled} className="w-full gap-2">
-                                {tr("common.select", { defaultValue: "Select" })}
-                                <ChevronRight className="h-4 w-4" />
-                              </Button>
-                            </CardContent>
-                          </Card>
+                          <CardHeader>
+                            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                              <m.icon className="h-6 w-6" />
+                            </div>
+                            <CardTitle className="text-lg">{m.title}</CardTitle>
+                            <CardDescription>{m.description}</CardDescription>
+                          </CardHeader>
+                          <CardContent>
+                            <Button variant="ghost" disabled={!m.enabled} className="w-full gap-2">
+                              {tr("common.select", { defaultValue: "Select" })}
+                              <ChevronRight className="h-4 w-4" />
+                            </Button>
+                          </CardContent>
+                        </Card>
+                      );
+                      return (
+                        <div key={m.id}>
+                          {isPackagedTile ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="block w-full cursor-not-allowed rounded-lg outline-none">{card}</div>
+                              </TooltipTrigger>
+                              <TooltipContent side="top">
+                                <p>{comingSoonLabel}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          ) : (
+                            card
+                          )}
                         </div>
                       );
                     })}
@@ -1487,16 +1508,26 @@
                 </div>
               )}
 
-              {/* Step 4: Agent Details */}
-              {currentStep === 4 && selectedAssetType === 'agents' && selectedMode && (
+              {/* Step 4: Agent Details — Packaged Agent is fully isolated in its own module */}
+              {currentStep === 4 && selectedAssetType === "agents" && selectedMode === "packagedagent" && (
+                <RegisterActivatePackagedAgentFlow
+                  tr={tr}
+                  toast={toast}
+                  navigate={navigate}
+                  contributeBasePath={contributeBasePath}
+                  domainApiOptions={domainApiOptions}
+                  departmentApiOptions={departmentApiOptions}
+                  departmentOptions={departmentOptions}
+                />
+              )}
+
+              {currentStep === 4 && selectedAssetType === 'agents' && selectedMode && selectedMode !== "packagedagent" && (
                 <Card>
                   <CardHeader>
                     <CardTitle>
-                      {selectedMode === 'packagedagent'
-                        ? tr("ppl.registerActivate.step4.title.packagedagent", { defaultValue: "Upload Agent Manifest" })
-                        : isDeployedAgentMode(selectedMode)
-                          ? tr("ppl.registerActivate.step4.title.deployed", { defaultValue: "Register Deployed Agent" })
-                          : tr("ppl.registerActivate.step4.title.sourcecode", { defaultValue: "Upload Source Code" })}
+                      {isDeployedAgentMode(selectedMode)
+                        ? tr("ppl.registerActivate.step4.title.deployed", { defaultValue: "Register Deployed Agent" })
+                        : tr("ppl.registerActivate.step4.title.sourcecode", { defaultValue: "Upload Source Code" })}
                     </CardTitle>
                     <CardDescription>
                       {tr("ppl.registerActivate.step4.subtitle", {
@@ -1515,7 +1546,11 @@
                         <TabsTrigger value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
                         <TabsTrigger value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
                         <TabsTrigger value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
-                        <TabsTrigger value="validation">{tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}</TabsTrigger>
+                        <TabsTrigger value="validation">
+                          {isDeployedAgentMode(selectedMode)
+                            ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
+                            : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
+                        </TabsTrigger>
                         {!isDeployedAgentMode(selectedMode) && (
                           <>
                             <TabsTrigger value="catalog-policy">{tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog Policy" })}</TabsTrigger>

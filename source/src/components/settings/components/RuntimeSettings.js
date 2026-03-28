@@ -134,12 +134,11 @@ export function RuntimeSettings() {
   const { data, loading, error, refetch } = useQuery(FETCH_RUNTIMES, {
     fetchPolicy: 'network-only',
   });
+  const runtimes = data?.fetchRuntimes?.data ?? [];
 
   const [addRuntime, { loading: addRuntimeLoading }] = useMutation(ADD_RUNTIME);
   const [updateRuntime, { loading: updateRuntimeLoading }] = useMutation(UPDATE_RUNTIME);
   const savingRuntime = addRuntimeLoading || updateRuntimeLoading;
-
-  const runtimes = data?.fetchRuntimes?.data ?? [];
 
   const resetForm = () => {
     setFormData(INITIAL_FORM_DATA);

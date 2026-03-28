@@ -9,6 +9,15 @@ query FetchAgents($lang: String) {
     }
 }`;
 
+export const fetchMCPsQuery = gql`
+query FetchMCPs($lang: String) {
+    fetchMCPs(lang: $lang) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
+
 export const recommendAgentsQuery = gql`
 query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lang: String) {
     recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
@@ -647,3 +656,43 @@ export const fetchDepartmentCatalogQuery = gql`
     }
   }
 `;
+
+export const PACKAGED_AGENT_CHECK_IMAGE_EXISTS = gql`
+    query CheckImageExists($projectPath: String!) {
+    checkImageExists(projectPath: $projectPath) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
+
+export const getSCMConfiguration = gql`
+query FetchSCMConfig {
+  fetchscmconfig {
+    statusCode
+    statusMessage
+    data {
+      tokenName
+    }
+  }
+}
+`;
+
+export const DEPLOYED_AGENT_VALIDATE_MCP_AGENT = gql`
+  query ValidateMCPAgent($input: ValidateMCPInput!) {
+    validateMCPAgent(input: $input) {
+      statusCode 
+      statusMessage 
+      data {
+        validMcp 
+        mcpEndpoint 
+        toolCount 
+        tools { 
+          name 
+          description 
+        } 
+        warnings 
+        errors 
+      } 
+    }
+}`;

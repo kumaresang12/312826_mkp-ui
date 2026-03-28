@@ -524,3 +524,53 @@ export const CreateGroup = gql`
   }
 `;
 
+
+
+export const PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION = gql`
+  mutation ($file: Upload!) {
+      uploadManifest(file: $file) {
+      statusCode
+      statusMessage
+      data
+    }
+}`;
+
+
+export const PACKAGED_AGENT_CREATE_REPO_MUTATION = gql`
+    mutation CreateRepoForImageSubmission ($createdBy: String!, $name: String!) {
+        CreateRepoForImageSubmission(createdBy: $createdBy, name: $name) {
+            statusCode
+            statusMessage
+            statusDetails
+            repoUrl
+            branch
+        }
+}`;
+
+export const PACKAGED_AGENT_GENERATE_MANIFEST = gql`
+    mutation GenerateManifest ($input:ManifestValidationInput!) {
+        generateManifest(input: $input){
+            isValid
+            validationErrors
+            warnings
+            analysis
+            recommendations
+            crdGenerated
+            kubernetesVersion
+            kubernetesManifests
+            generatedFiles
+            k8sValidation
+            generationMethod    
+        }
+}`;
+
+
+export const PACKAGED_AGENT_KUBERNETES_DEPLOYMENT = gql`
+    mutation KubernetesDeployment ($input: KubernetesDeploymentInput! ) {
+    kubernetesDeployment(input: $input) {
+        statusCode
+        statusMessage
+        data
+    }
+}
+`

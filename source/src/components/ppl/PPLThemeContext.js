@@ -14,6 +14,69 @@ const PPLThemeContext = createContext({
 
 export const usePPLTheme = () => useContext(PPLThemeContext);
 
+export const contributionThemeVars = (theme) => {
+  const dark = theme === "dark";
+
+  return {
+    "--background": dark ? "183 43% 8%" : "200 23% 97%",
+    "--foreground": dark ? "0 0% 96%" : "183 43% 13%",
+    "--card": dark ? "183 30% 12%" : "0 0% 100%",
+    "--card-foreground": dark ? "0 0% 96%" : "183 43% 13%",
+    "--popover": dark ? "183 30% 12%" : "0 0% 100%",
+    "--popover-foreground": dark ? "0 0% 96%" : "183 43% 13%",
+    "--primary": dark ? "174 33% 49%" : "187 100% 27%",
+    "--primary-foreground": "0 0% 100%",
+    "--secondary": dark ? "183 25% 14%" : "200 23% 94%",
+    "--secondary-foreground": dark ? "0 0% 96%" : "183 43% 13%",
+    "--muted": dark ? "183 25% 14%" : "200 23% 94%",
+    "--muted-foreground": dark ? "174 12% 55%" : "183 18% 38%",
+    "--accent": dark ? "174 33% 49%" : "174 33% 49%",
+    "--accent-foreground": dark ? "183 43% 8%" : "0 0% 100%",
+    "--destructive": dark ? "0 68% 56%" : "0 72% 51%",
+    "--destructive-foreground": "0 0% 100%",
+    "--border": dark ? "183 30% 20%" : "216 12% 84%",
+    "--input": dark ? "183 30% 20%" : "216 12% 84%",
+    "--ring": dark ? "174 33% 49%" : "187 100% 27%",
+    "--sidebar-background": dark ? "183 35% 10%" : "0 0% 100%",
+    "--sidebar-foreground": dark ? "174 15% 72%" : "183 30% 35%",
+    "--sidebar-primary": dark ? "174 33% 49%" : "187 100% 27%",
+    "--sidebar-primary-foreground": "0 0% 100%",
+    "--sidebar-accent": dark ? "183 25% 14%" : "200 23% 94%",
+    "--sidebar-accent-foreground": dark ? "0 0% 96%" : "183 43% 13%",
+    "--sidebar-border": dark ? "183 30% 18%" : "216 12% 88%",
+    "--sidebar-ring": dark ? "174 33% 49%" : "187 100% 27%",
+    "--surface-elevated": dark ? "183 30% 12%" : "0 0% 100%",
+    "--surface-glass": dark ? "183 35% 10% / 0.84" : "200 23% 97% / 0.82",
+    "--gradient-primary": dark
+      ? "linear-gradient(135deg, hsl(174 33% 49%), hsl(188 78% 36%))"
+      : "linear-gradient(135deg, hsl(187 100% 27%), hsl(174 33% 49%))",
+    "--gradient-subtle": dark
+      ? "linear-gradient(135deg, hsl(174 33% 49% / 0.16), hsl(188 78% 36% / 0.08))"
+      : "linear-gradient(135deg, hsl(187 100% 27% / 0.08), hsl(174 33% 49% / 0.05))",
+    "--gradient-border": dark
+      ? "linear-gradient(135deg, hsl(174 33% 49% / 0.4), hsl(188 78% 36% / 0.18))"
+      : "linear-gradient(135deg, hsl(187 100% 27% / 0.3), hsl(174 33% 49% / 0.15))",
+    "--shadow-sm": dark
+      ? "0 1px 3px hsl(183 43% 4% / 0.5), 0 1px 2px hsl(183 43% 4% / 0.3)"
+      : "0 1px 3px hsl(183 43% 13% / 0.05), 0 1px 2px hsl(183 43% 13% / 0.03)",
+    "--shadow-md": dark
+      ? "0 8px 24px hsl(183 43% 4% / 0.45), 0 2px 8px hsl(183 43% 4% / 0.28)"
+      : "0 4px 16px hsl(183 43% 13% / 0.08), 0 2px 4px hsl(183 43% 13% / 0.04)",
+    "--shadow-lg": dark
+      ? "0 16px 48px hsl(183 43% 3% / 0.55), 0 6px 18px hsl(183 43% 4% / 0.35)"
+      : "0 12px 40px hsl(183 43% 13% / 0.1), 0 4px 12px hsl(183 43% 13% / 0.05)",
+    "--shadow-glow": dark
+      ? "0 0 32px hsl(174 33% 49% / 0.18)"
+      : "0 0 30px hsl(187 100% 27% / 0.14)",
+    "--success": dark ? "152 52% 48%" : "152 69% 40%",
+    "--success-foreground": "0 0% 100%",
+    "--warning": dark ? "38 92% 58%" : "38 92% 50%",
+    "--warning-foreground": "0 0% 100%",
+    "--info": dark ? "188 78% 52%" : "187 100% 27%",
+    "--info-foreground": "0 0% 100%",
+  };
+};
+
 /**
  * @param {{
  *  children: import("react").ReactNode,

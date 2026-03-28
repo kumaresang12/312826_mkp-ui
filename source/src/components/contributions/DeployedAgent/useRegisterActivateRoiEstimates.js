@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import { roundToOneDecimal } from "./deployedAgentRegistrationUtils";
-import { computeDeployedAgentRoiEstimates, isDeployedAgentMode } from "./registerActivateDeployedAgentHelpers";
+import { computeDeployedAgentRoiEstimates, usesDeployedStyleRoiEstimates } from "./registerActivateDeployedAgentHelpers";
 
 /**
- * Keeps `roiEstimates` in sync with `roiValue` for deployed vs other contribution modes.
+ * Keeps `roiEstimates` in sync with `roiValue` for deployed/packaged (same ROI model) vs other contribution modes.
  */
 export function useRegisterActivateRoiEstimates(selectedMode, roiValue, setRoiEstimates) {
   useEffect(() => {
-    if (isDeployedAgentMode(selectedMode)) {
+    if (usesDeployedStyleRoiEstimates(selectedMode)) {
       setRoiEstimates(computeDeployedAgentRoiEstimates(roiValue));
       return;
     }

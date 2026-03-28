@@ -145,6 +145,15 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   //   !Assetsdata?.length ||
   //   !data;
 
+  const catalogNames = Array.isArray(agent?.catalog_data_names)
+  ? agent.catalog_data_names
+  : agent?.catalog_data_names
+  ? [agent.catalog_data_names]
+  : [];
+
+const visibleNames = catalogNames.slice(0, 2);
+const remainingCount = catalogNames.length - visibleNames.length;
+
   return (
     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
       {/* Back + Header */}
@@ -155,11 +164,26 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
         <div className="flex-1">
           <div className="flex items-center gap-3">
             <h1 className={`text-2xl font-bold ${t.textPrimary}`}>{agent?.name || tr("ppl.agentDetails.fallbackTitle", { defaultValue: "Agent Details" })}</h1>
-            {(agent?.catalog_data_name) && (
-              <span className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase ${a.softBg} ${a.softText}`}>
-                {agent?.catalog_data_name}
-              </span>
-            )}
+             <div className="flex items-center gap-1.5 min-w-0">
+  {visibleNames.map((name) => (
+    <span
+      key={name}
+      title={name}
+      className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase max-w-[120px] whitespace-nowrap overflow-hidden truncate ${a.softBg} ${a.softText}`}
+    >
+      {name}
+    </span>
+  ))}
+
+  {/* Remaining count */}
+  {remainingCount > 0 && (
+    <span
+      className={`flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-medium shrink-0 ${a.softBg} ${a.softText}`}
+    >
+      +{remainingCount}
+    </span>
+  )}
+</div>
           </div>
           <p className={`text-sm ${t.textSecondary} mt-1`}>{agent?.description ? (agent.description.includes('.') ? agent.description.slice(0, agent.description.indexOf('.') + 1) : agent.description) : tr("ppl.agentDetails.noDescription", { defaultValue: "No description available" })}</p>
 
