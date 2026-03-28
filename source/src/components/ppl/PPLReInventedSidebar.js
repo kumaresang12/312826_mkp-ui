@@ -128,7 +128,7 @@ function CollapsibleFilterSection({ label, collapsed, items, t: themeTokens, def
         return (
           <button
             key={item.catalogDataName}
-            onClick={() => isActive(item.catalogDataName) ? onFilter({ category: null, value: null }) : onFilter({ category, value: item.catalogDataName })}
+            onClick={() => isActive(item.catalogDataName) ? onFilter({ category: null, value: null,catalogDataId:null }) : onFilter({ category, value: item.catalogDataName , catalogDataId:item?.catalogDataId})}
             className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${
               isActive(item.catalogDataName)
                 ? `${a.softBg} ${a.softText} font-medium`
@@ -182,7 +182,7 @@ function CollapsibleNavLinkSection({ label, collapsed, t: themeTokens, items, ac
             key={item.catalogDataName}
             onClick={() => {
               if (onFilter) {
-                onFilter(isActive ? { category: null, value: null } : { category: 3, value: item.catalogDataName });
+                onFilter(isActive ? { category: null, value: null,catalogDataId:null } : { category: 3, value: item.catalogDataName,catalogDataId:item?.catalogDataId });
               }
             }}
             className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm ${
