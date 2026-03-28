@@ -69,7 +69,7 @@
     descKey: "ppl.registerActivate.modes.packagedagent.description",
     defaultDesc: "Upload packaged agent artifact for registration",
     icon: FileJson,
-    enabled: true,
+    enabled: false,
   },
   {
     id: "deployed",
@@ -1455,29 +1455,51 @@
                     </div>
                   </div>
                   <div className="grid gap-4 md:grid-cols-3">
-                    {agentContributionModes.map(m => {
-                      return (
-                        <div
-                          key={m.id}
-                          title={!m.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
-                          className={!m.enabled ? "cursor-help" : ""}
+                    {agentContributionModes.map((m) => {
+                      const isPackagedTile = m.id === "packagedagent";
+                      const comingSoonLabel = tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." });
+                      const card = (
+                        <Card
+                          className={cn(
+                            "transition-all",
+                            m.enabled
+                              ? "cursor-pointer hover:border-primary hover:shadow-md"
+                              : isPackagedTile
+                                ? "cursor-not-allowed"
+                                : "cursor-help opacity-50",
+                            selectedMode === m.id && m.enabled && "border-primary ring-2 ring-primary/20"
+                          )}
+                          onClick={() => handleModeSelect(m)}
                         >
-                          <Card
-                            className={cn(
-                              "transition-all",
-                              m.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-help opacity-50",
-                              selectedMode === m.id && "border-primary ring-2 ring-primary/20"
-                            )}
-                            onClick={() => handleModeSelect(m)}
-                          >
-                            <CardHeader><div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary"><m.icon className="h-6 w-6" /></div><CardTitle className="text-lg">{m.title}</CardTitle><CardDescription>{m.description}</CardDescription></CardHeader>
-                            <CardContent>
-                              <Button variant="ghost" disabled={!m.enabled} className="w-full gap-2">
-                                {tr("common.select", { defaultValue: "Select" })}
-                                <ChevronRight className="h-4 w-4" />
-                              </Button>
-                            </CardContent>
-                          </Card>
+                          <CardHeader>
+                            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                              <m.icon className="h-6 w-6" />
+                            </div>
+                            <CardTitle className="text-lg">{m.title}</CardTitle>
+                            <CardDescription>{m.description}</CardDescription>
+                          </CardHeader>
+                          <CardContent>
+                            <Button variant="ghost" disabled={!m.enabled} className="w-full gap-2">
+                              {tr("common.select", { defaultValue: "Select" })}
+                              <ChevronRight className="h-4 w-4" />
+                            </Button>
+                          </CardContent>
+                        </Card>
+                      );
+                      return (
+                        <div key={m.id}>
+                          {isPackagedTile ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="block w-full cursor-not-allowed rounded-lg outline-none">{card}</div>
+                              </TooltipTrigger>
+                              <TooltipContent side="top">
+                                <p>{comingSoonLabel}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          ) : (
+                            card
+                          )}
                         </div>
                       );
                     })}
