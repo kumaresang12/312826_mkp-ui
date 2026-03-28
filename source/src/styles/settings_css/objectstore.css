@@ -24,14 +24,13 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  font-family: "Inter", system-ui, -apple-system, sans-serif;
-  background: var(--bg);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;  
   color: var(--text);
 }
 
 .objectstorage-card {
-  background: var(--card);
-  border: 1px solid var(--border);
+  background: #ffffff;
+
   border-radius: 14px;
   padding: 16px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
@@ -43,13 +42,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  color: #000000;
   font-size: 15px;
   font-weight: 700;
 }
 
 .objectstorage-card-desc {
   margin-top: 4px;
-  color: var(--muted);
+  color: #000000;
   font-size: 13px;
 }
 
@@ -64,16 +64,16 @@
 }
 
 .objectstorage-field-label {
-  color: var(--text);
+  color: #000000;
   font-weight: 600;
 }
 
 .objectstorage-control {
   height: 40px;
-  border-radius: 8px;
-  border: 1px solid var(--input-border);
-  background: var(--input-bg);
-  color: var(--text);
+  background: #ffffff;
+  border-radius: 10px;
+  border: 0.2px solid hsl(187, 100%, 35%);
+  color: #000000;
   padding: 0 12px;
   font-size: 14px;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -112,13 +112,13 @@ select.objectstorage-control {
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  
   border-radius: 10px;
-  background: #0d1526;
+  background:  hsl(187, 100%, 27%, 0.15);
 }
 
-.objectstorage-validation-label { font-weight: 700; font-size: 13px;color: var(--text); }
-.objectstorage-validation-note { font-size: 12px; margin-top: 2px;color: var(--text); }
+.objectstorage-validation-label { font-weight: 700; font-size: 13px;color: #000000; }
+.objectstorage-validation-note { font-size: 12px; margin-top: 2px;color: #000000; }
 
 .objectstorage-pill {
   padding: 6px 12px;
@@ -210,8 +210,8 @@ html[data-theme='light'] .objectstorage-error {
 .settings-objectstore-configuration-saveBtn {
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(120, 96, 255, 0.18);
-  border: 1px solid rgba(120, 96, 255, 0.45);
+  border: 0.2px solid hsl(187, 100%, 35%);
+  background: hsl(var(--primary));
   color: #ffffff;
   font-size: 13px;
   font-weight: 700;
