@@ -5,13 +5,15 @@ import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from "react-i18next";
 import PPLAgentCard from "@/components/ppl/PPLAgentCard";
+import PPLMcpCard from "@/components/ppl/PPLMcpCard";
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { accPplActiveAgents } from "@/data/accenturePplAgents";
-import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries";
+import { fetchFavoriteAgentsQuery, fetchMCPsQuery } from "../helpers/GraphQL/Queries";
 import { useQuery } from "@apollo/client/react";
 import { setSelectedFavorite } from "../store/actions/common.action";
+import { normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -65,7 +67,10 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   const {enterpriseId} = useSelector((state) => state?.UserReducer);
 
   const { data: fetchFavoriteAgentsData, refetch:refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId }, skip: !enterpriseId });
-  
+  const { data: fetchMcpsData, loading: fetchMcpsLoading, error: fetchMcpsError } = useQuery(fetchMCPsQuery, {
+    skip: activeView !== "mcps" 
+  });
+
   const[filterdData,setFilteredData]=useState([])
 
   useEffect(() => {
@@ -89,16 +94,11 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   const isSearching = searchText && searchText.trim().length > 0;
 
   const agentsToShow = isSearching && searchTriggered? filterdData  : filtered; 
-  const mcpItems = [
-    {
-      id: "catalog-mcp",
-      name: tr("ppl.mcp.title", { defaultValue: "Catalog MCP Server" }),
-      description: tr("ppl.mcp.subtitle", { defaultValue: "Connect your IDE or AI assistant to the PPL Agent Catalog" }),
-      endpoint: "https://ppl-catalog-mcp.lovable.app/mcp",
-    },
-  ];
+
+  const mcpsToShow = normalizeMcpsData(fetchMcpsData?.fetchMCPs?.data);
+
   const isAgentView = activeView === "agents";
-  const selectedCount = isAgentView ? agentsToShow.length : mcpItems.length;
+  const selectedCount = isAgentView ? agentsToShow.length : mcpsToShow.length;
   const selectedCountLabel = tr(
     isAgentView
       ? selectedCount === 1
@@ -215,39 +215,33 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25 }}
-              className="grid grid-cols-1 xl:grid-cols-3 gap-5"
+              className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5"
             >
-              {mcpItems.map((mcp) => (
-                <div key={mcp.id} className={`xl:col-span-2 ${t.cardBg} rounded-2xl border ${t.border} p-6`}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full ${a.softBg} ${a.softText} text-xs font-semibold mb-4`}>
-                        <Server className="h-3.5 w-3.5" />
-                        MCP
-                      </div>
-                      <h3 className={`text-2xl font-semibold ${t.textPrimary}`}>{mcp.name}</h3>
-                      <p className={`mt-2 max-w-2xl text-sm ${t.textSecondary}`}>{mcp.description}</p>
-                    </div>
-                  </div>
-                  <div className={`mt-6 rounded-2xl ${t.inputBg} border ${t.borderSubtle} p-5`}>
-                    <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${t.textMuted}`}>
-                      {tr("ppl.mcp.serverEndpoint", { defaultValue: "Server Endpoint" })}
-                    </p>
-                    <p className={`mt-2 break-all text-sm font-medium ${t.textPrimary}`}>{mcp.endpoint}</p>
-                    <div className="mt-5 flex flex-wrap gap-2">
-                      {[
-                        tr("ppl.mcp.availableTools", { defaultValue: "Available Tools" }),
-                        tr("ppl.mcp.clientConfigurations", { defaultValue: "Client Configurations" }),
-                        tr("ppl.mcp.securityAccess", { defaultValue: "Security & Access" }),
-                      ].map((item) => (
-                        <span key={item} className={`px-3 py-1 rounded-full text-xs font-medium ${t.pillBg} border ${t.pillBorder} ${a.softText}`}>
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ))}
+              {fetchMcpsLoading && (
+                <p className={`text-sm ${t.textMuted}`}>{tr("common.loading", { defaultValue: "Loading..." })}</p>
+              )}
+              {!fetchMcpsLoading && fetchMcpsError && (
+                <p className={`text-sm ${t.textMuted}`}>
+                  {fetchMcpsError?.message || tr("common.error.generic", { defaultValue: "Failed to load data" })}
+                </p>
+              )}
+              {!fetchMcpsLoading && !fetchMcpsError && mcpsToShow.length > 0 && (
+                mcpsToShow.map((mcp, i) => {
+                  const assetId = mcp?.asset_id ?? mcp?.assetId ?? mcp?.id ?? mcp?.mcpId ?? `mcp_${i}`;
+                  const mcpWithId = mcp?.asset_id ? mcp : { ...mcp, asset_id: assetId };
+                  return (
+                    <PPLMcpCard
+                      key={String(assetId)}
+                      mcp={mcpWithId}
+                      index={i}
+                      onDetails={() => onOpenDetails(mcpWithId)}
+                    />
+                  );
+                })
+              )}
+              {!fetchMcpsLoading && !fetchMcpsError && mcpsToShow.length === 0 && (
+                <p className={`text-sm ${t.textMuted}`}>{tr("common.noDataFound", { defaultValue: "No data found" })}</p>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
