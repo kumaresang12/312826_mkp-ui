@@ -60,7 +60,7 @@ function isAccPPLAgent(agent) {
   return "category" in agent;
 }
 
-const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }) => {
+const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,filterLabel }) => {
   const { t: tr } = useTranslation();
   const dispatch = useDispatch();
   const { theme } = usePPLTheme();
@@ -141,6 +141,31 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
     }
   }
 
+  console.log("filterLabel",filterLabel)
+  
+ const names = Array.isArray(agent?.catalog_data_names)
+  ? agent.catalog_data_names
+  : agent?.catalog_data_names
+  ? [agent.catalog_data_names]
+  : [];
+
+
+const sortedNames = filterLabel
+  ? [
+      ...names.filter(
+        (n) => n?.toLowerCase().trim() === filterLabel.toLowerCase().trim()
+      ),
+      ...names.filter(
+        (n) => n?.toLowerCase().trim() !== filterLabel.toLowerCase().trim()
+      ),
+    ]
+  : names;
+
+
+const catalogLabel = sortedNames.join(", ");
+
+
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -156,13 +181,13 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite }
       <div className="relative flex items-start justify-between mb-3 gap-3">
         <div className="min-w-0 space-y-2">
           <span
-            title={agent?.catalog_data_name}
-            className={`inline-block max-w-full px-3.5 py-1.5 rounded-[18px] text-[11px] font-semibold tracking-[0.08em] uppercase truncate whitespace-nowrap overflow-hidden ${
-              light ? headerDepartmentColors.light : headerDepartmentColors.dark
-            }`}
-          >
-            {agent?.catalog_data_name}
-          </span>
+          title={catalogLabel}
+          className={`inline-block max-w-full px-3.5 py-1.5 rounded-[18px] text-[11px] font-semibold tracking-[0.08em] uppercase truncate whitespace-nowrap overflow-hidden ${
+            light ? headerDepartmentColors.light : headerDepartmentColors.dark
+          }`}
+        >
+          {catalogLabel}
+        </span>
           <div>
             {/*<span className={`inline-flex px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-[0.12em] ${headerStatus}`}>
               {enriched.status}

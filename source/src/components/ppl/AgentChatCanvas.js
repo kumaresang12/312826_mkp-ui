@@ -276,7 +276,6 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
             </div>
             <div>
               <h2 className={`text-sm font-semibold ${textPrimary}`}>{agent.name}</h2>
-              <p className={`text-xs ${textMuted}`}>{agent.department} · {enriched.provider} · {enriched.model}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
