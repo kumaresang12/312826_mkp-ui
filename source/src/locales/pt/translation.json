@@ -1308,7 +1308,7 @@
     },
     "validation": {
       "title": "Configuração de validação",
-      "subtitle": "Configure verificações de validação por departamento. Cada departamento pode ter seu próprio conjunto de regras de validação.",
+      "subtitle": "Configure verificações de validação por departamento para registro de agentes de código-fonte. Cada departamento pode ter seu próprio conjunto de regras de validação.",
       "selectDept": "Selecionar departamento",
       "loadingDepts": "Carregando departamentos...",
       "failedToLoadDepts": "Falha ao carregar departamentos",

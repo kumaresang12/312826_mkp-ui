@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Save,
   Plus,
+  X,
 } from "lucide-react";
 
 import {
@@ -42,6 +43,7 @@ import { FETCH_NAVIGATION_PANE } from "../../../helpers/GraphQL/Queries";
 import {
   ADD_NAVIGATION_PANE,
   SAVE_NAVIGATION_PANE_CONFIG,
+  DELETE_NAVIGATION_PANE,
 } from "../../../helpers/GraphQL/Mutations";
 
 import "../../../styles/settings_css/navigation.css";
@@ -63,7 +65,9 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
   const [loadError, setLoadError] = useState(null);
   const [saveError, setSaveError] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [deletingPaneId, setDeletingPaneId] = useState(null);
   const [newPane, setNewPane] = useState({
     navigationPaneName: "",
     navigationPaneDescription: "",
@@ -90,8 +94,12 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
     ADD_NAVIGATION_PANE
   );
 
+  const [deleteNavigationPane, { loading: deleteLoading }] = useMutation(
+    DELETE_NAVIGATION_PANE
+  );
+
   const isLoading = navigationPaneLoading || networkStatus === 4;
-  const isSaving = saveLoading || addLoading;
+  const isSaving = saveLoading || addLoading || deleteLoading;
 
   useEffect(() => {
     if (navigationPaneError) {
@@ -187,6 +195,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
             defaultValue: "Navigation pane configuration saved successfully",
           })
       );
+      setSuccessDialogOpen(true);
 
       await refetchNavigationPane();
     } catch (e) {
@@ -252,6 +261,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
             defaultValue: "Navigation pane added successfully",
           })
       );
+      setSuccessDialogOpen(true);
       setIsDialogOpen(false);
       setNewPane({
         navigationPaneName: "",
@@ -269,6 +279,49 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
       );
     }
   };
+
+  const handleDeletePane = async (navigationPaneId) => {
+  try {
+    setSaveError(null);
+    setSuccessMessage("");
+
+    const paneId = Number(navigationPaneId);
+
+    if (!Number.isFinite(paneId)) {
+      setSaveError("Invalid navigation pane id");
+      return;
+    }
+
+    setDeletingPaneId(paneId);
+
+    const res = await deleteNavigationPane({
+      variables: {
+        navigationPaneId: paneId,
+      },
+    });
+
+    const payload = res?.data?.deleteNavigationPane;
+
+    if (!payload) {
+      setSaveError("No response received from delete navigation pane");
+      return;
+    }
+
+    if (payload?.statusCode != null && Number(payload.statusCode) !== 200) {
+      setSaveError(payload?.statusMessage || "Failed to delete navigation pane");
+      return;
+    }
+
+    setSuccessMessage(payload?.statusMessage || "Navigation pane deleted successfully");
+    setSuccessDialogOpen(true);
+
+    await refetchNavigationPane();
+  } catch (e) {
+    setSaveError(e?.message || "Failed to delete navigation pane");
+  } finally {
+    setDeletingPaneId(null);
+  }
+};
 
   return (
     <div className="space-y-6">
@@ -456,6 +509,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
                   const IconComp = navIconMap[iconKey] || Briefcase;
                   const isAlwaysVisible =
                     String(item.navigationPaneName || "").toLowerCase() === "marketplace";
+                  const isDeleting = deletingPaneId === item.navigationPaneId;
 
                   return (
                     <div
@@ -491,12 +545,24 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
                             })}
                           </Badge>
                         ) : (
-                          <Switch
-                            checked={!!item.isActive}
-                            onCheckedChange={() =>
-                              toggleNavItem(item.navigationPaneId)
-                            }
-                          />
+                          <>
+                            <Switch
+                              checked={!!item.isActive}
+                              onCheckedChange={() =>
+                                toggleNavItem(item.navigationPaneId)
+                              }
+                              disabled={isDeleting}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePane(item.navigationPaneId)}
+                              className="text-destructive hover:text-destructive/80 transition-colors"
+                              title="Delete pane"
+                              disabled={isDeleting}
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
@@ -515,72 +581,88 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
               })}
             </Label>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex items-center justify-between p-3 rounded-lg border border-border">
-                <div>
-                  <p className="text-xs font-medium text-foreground">
-                    {tr("settings.navigation.behavior.defaultCollapsed.title", {
-                      defaultValue: "Default Collapsed",
-                    })}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {tr("settings.navigation.behavior.defaultCollapsed.help", {
-                      defaultValue: "Start with sidebar minimized",
-                    })}
-                  </p>
-                </div>
-                <Switch defaultChecked />
-              </div>
+  <div className="grid grid-cols-2 gap-3">
+    <div
+      className="flex items-center justify-between p-3 rounded-lg border border-border"
+      title="Coming soon"
+      style={{ opacity: 0.5, cursor: "not-allowed" }}
+    >
+      <div>
+        <p className="text-xs font-medium text-foreground">
+          {tr("settings.navigation.behavior.defaultCollapsed.title", {
+            defaultValue: "Default Collapsed",
+          })}
+        </p>
+        <p className="text-[10px] text-muted-foreground">
+          {tr("settings.navigation.behavior.defaultCollapsed.help", {
+            defaultValue: "Start with sidebar minimized",
+          })}
+        </p>
+      </div>
+      <Switch defaultChecked disabled />
+    </div>
 
-              <div className="flex items-center justify-between p-3 rounded-lg border border-border">
-                <div>
-                  <p className="text-xs font-medium text-foreground">
-                    {tr("settings.navigation.behavior.showDeptCounts.title", {
-                      defaultValue: "Show Department Counts",
-                    })}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {tr("settings.navigation.behavior.showDeptCounts.help", {
-                      defaultValue: "Display agent count per dept",
-                    })}
-                  </p>
-                </div>
-                <Switch defaultChecked />
-              </div>
+    <div
+      className="flex items-center justify-between p-3 rounded-lg border border-border"
+      title="Coming soon"
+      style={{ opacity: 0.5, cursor: "not-allowed" }}
+    >
+      <div>
+        <p className="text-xs font-medium text-foreground">
+          {tr("settings.navigation.behavior.showDeptCounts.title", {
+            defaultValue: "Show Department Counts",
+          })}
+        </p>
+        <p className="text-[10px] text-muted-foreground">
+          {tr("settings.navigation.behavior.showDeptCounts.help", {
+            defaultValue: "Display agent count per dept",
+          })}
+        </p>
+      </div>
+      <Switch defaultChecked disabled />
+    </div>
 
-              <div className="flex items-center justify-between p-3 rounded-lg border border-border">
-                <div>
-                  <p className="text-xs font-medium text-foreground">
-                    {tr("settings.navigation.behavior.collapsibleSections.title", {
-                      defaultValue: "Collapsible Sections",
-                    })}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {tr("settings.navigation.behavior.collapsibleSections.help", {
-                      defaultValue: "Allow section expand/collapse",
-                    })}
-                  </p>
-                </div>
-                <Switch defaultChecked />
-              </div>
+    <div
+      className="flex items-center justify-between p-3 rounded-lg border border-border"
+      title="Coming soon"
+      style={{ opacity: 0.5, cursor: "not-allowed" }}
+    >
+      <div>
+        <p className="text-xs font-medium text-foreground">
+          {tr("settings.navigation.behavior.collapsibleSections.title", {
+            defaultValue: "Collapsible Sections",
+          })}
+        </p>
+        <p className="text-[10px] text-muted-foreground">
+          {tr("settings.navigation.behavior.collapsibleSections.help", {
+            defaultValue: "Allow section expand/collapse",
+          })}
+        </p>
+      </div>
+      <Switch defaultChecked disabled />
+    </div>
 
-              <div className="flex items-center justify-between p-3 rounded-lg border border-border">
-                <div>
-                  <p className="text-xs font-medium text-foreground">
-                    {tr("settings.navigation.behavior.showBrand.title", {
-                      defaultValue: "Show Brand Label",
-                    })}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {tr("settings.navigation.behavior.showBrand.help", {
-                      defaultValue: "Display org name in sidebar",
-                    })}
-                  </p>
-                </div>
-                <Switch defaultChecked />
-              </div>
-            </div>
-          </div>
+    <div
+      className="flex items-center justify-between p-3 rounded-lg border border-border"
+      title="Coming soon"
+      style={{ opacity: 0.5, cursor: "not-allowed" }}
+    >
+      <div>
+        <p className="text-xs font-medium text-foreground">
+          {tr("settings.navigation.behavior.showBrand.title", {
+            defaultValue: "Show Brand Label",
+          })}
+        </p>
+        <p className="text-[10px] text-muted-foreground">
+          {tr("settings.navigation.behavior.showBrand.help", {
+            defaultValue: "Display org name in sidebar",
+          })}
+        </p>
+      </div>
+      <Switch defaultChecked disabled />
+    </div>
+  </div>
+</div>
         </CardContent>
       </Card>
 
@@ -598,6 +680,20 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
               })}
         </Button>
       </div>
+
+      <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Navigation Settings Saved</DialogTitle>
+            <DialogDescription>
+              {successMessage || "Navigation settings have been saved successfully."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setSuccessDialogOpen(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

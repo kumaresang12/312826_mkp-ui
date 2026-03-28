@@ -60,7 +60,7 @@
 .settings-scm-configuration-select {
   height: 44px;
   border-radius: 10px;
-  border: 2px solid hsl(187, 100%, 35%);
+  border: 0.2px solid hsl(187, 100%, 35%);
   background: #ffffff;
   color: #000000;
   padding: 0 14px;

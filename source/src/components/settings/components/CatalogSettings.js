@@ -25,10 +25,9 @@ import {
   Briefcase,
   Bot,
   Save,
-  X,
 } from 'lucide-react';
 import { useMutation, useQuery } from '@apollo/client/react';
-import { useTranslation } from "react-i18next";
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,6 +42,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { DEFAULT_CATALOG_POLICY, POLICY_CATEGORIES } from '@/data/catalogPolicy';
 import { FETCH_DISPLAY_CARD_ITEMS } from '../../../helpers/GraphQL/Queries';
 import {
@@ -532,6 +539,8 @@ export function CatalogSettings({
   const [itemLoadingSection, setItemLoadingSection] = useState('');
   const [pendingRefresh, setPendingRefresh] = useState(false);
   const [pendingDisplayCardRefresh, setPendingDisplayCardRefresh] = useState(false);
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const [addCatalogFunc, { loading: addCatalogLoading }] = useMutation(ADD_CATALOG_MUTATION);
@@ -547,7 +556,7 @@ export function CatalogSettings({
     error: fetchDisplayCardError,
     refetch: refetchDisplayCardItems,
   } = useQuery(FETCH_DISPLAY_CARD_ITEMS, {
-    variables: {lang: selectedLanguage},
+    variables: { lang: selectedLanguage },
     fetchPolicy: 'network-only',
   });
 
@@ -589,6 +598,8 @@ export function CatalogSettings({
     setApiMessageType('');
     setPendingRefresh(false);
     setPendingDisplayCardRefresh(false);
+    setSuccessDialogOpen(false);
+    setSuccessMessage('');
   };
 
   const handleCloseSuccessMessage = async () => {
@@ -653,13 +664,13 @@ export function CatalogSettings({
         await refreshCatalogData();
       }
 
-      setApiMessage(
-        result.statusMessage ||
-          tr("settings.catalog.messages.catalogAdded", {
+      const message = result.statusMessage ||tr("settings.catalog.messages.catalogAdded", {
             defaultValue: "Catalog added successfully",
-          })
-      );
+          });
+      setApiMessage(message);
       setApiMessageType('success');
+      setSuccessMessage(message);
+      setSuccessDialogOpen(true);
 
       setNewSectionName('');
       setNewSectionDesc('');
@@ -900,16 +911,19 @@ export function CatalogSettings({
         );
       }
 
-      setApiMessage(
+      const message =
         updateDisplayCardResult?.statusMessage ||
-          saveCatalogResult.statusMessage ||
-          tr("settings.catalog.messages.settingsSaved", {
+        saveCatalogResult.statusMessage ||
+        tr("settings.catalog.messages.settingsSaved", {
             defaultValue: "Catalog and display card settings saved successfully",
-          })
-      );
+          });
+
+      setApiMessage(message);
       setApiMessageType('success');
       setPendingRefresh(true);
       setPendingDisplayCardRefresh(true);
+      setSuccessMessage(message);
+      setSuccessDialogOpen(true);
     } catch (error) {
       let errorMessage = tr("settings.catalog.errors.saveGeneric", {
         defaultValue: "Something went wrong while saving catalog settings",
@@ -1308,35 +1322,9 @@ export function CatalogSettings({
         </CardContent>
       </Card>
 
-      {apiMessage && (
-        <div
-          className={`rounded-lg border px-4 py-3 text-sm font-medium ${
-            apiMessageType === 'success'
-              ? 'border-green-200 bg-green-50 text-green-700'
-              : 'border-red-200 bg-red-50 text-red-700'
-          }`}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="pr-2">
-              <p>{apiMessage}</p>
-              {apiMessageType === 'success' && (pendingRefresh || pendingDisplayCardRefresh) && (
-                <p className="mt-1 text-xs opacity-80">
-                  {tr("settings.catalog.refreshHint", {
-                    defaultValue: "Click close to refresh and load the updated data.",
-                  })}
-                </p>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleCloseSuccessMessage}
-              className="shrink-0 rounded-md p-1 hover:bg-black/5 transition-colors"
-              title={tr("common.close", { defaultValue: "Close" })}
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+      {!!apiMessage && apiMessageType === 'error' && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {apiMessage}
         </div>
       )}
 
@@ -1356,6 +1344,29 @@ export function CatalogSettings({
           </Button>
         </div>
       </div>
+
+      <Dialog
+        open={successDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            handleCloseSuccessMessage();
+          } else {
+            setSuccessDialogOpen(true);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Success</DialogTitle>
+            <DialogDescription>
+              {successMessage || 'Catalog data saved successfully.'}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={handleCloseSuccessMessage}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

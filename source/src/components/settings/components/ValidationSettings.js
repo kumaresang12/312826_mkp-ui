@@ -79,7 +79,7 @@ export function ValidationSettings() {
           </CardTitle>
           <CardDescription>
             {tr("settings.validation.subtitle", {
-              defaultValue: "Configure validation checks per department. Each department can have its own set of validation rules.",
+              defaultValue: "Configure validation checks per department for source code agent registration. Each department can have its own set of validation rules.",
             })}
           </CardDescription>
         </CardHeader>

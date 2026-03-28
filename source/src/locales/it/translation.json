@@ -1308,7 +1308,7 @@
     },
     "validation": {
       "title": "Configurazione validazione",
-      "subtitle": "Configura controlli di validazione per dipartimento. Ogni dipartimento può avere il proprio set di regole di validazione.",
+      "subtitle": "Configura controlli di validazione per dipartimento per la registrazione degli agenti di codice sorgente. Ogni dipartimento può avere il proprio set di regole di validazione.",
       "selectDept": "Seleziona dipartimento",
       "loadingDepts": "Caricamento dipartimenti...",
       "failedToLoadDepts": "Impossibile caricare i dipartimenti",

@@ -1308,7 +1308,7 @@
     },
     "validation": {
       "title": "Validierungskonfiguration",
-      "subtitle": "Validierungsprüfungen pro Abteilung konfigurieren. Jede Abteilung kann eigene Validierungsregeln haben.",
+      "subtitle": "Validierungsprüfungen pro Abteilung für die Quellcode-Agent-Registrierung konfigurieren. Jede Abteilung kann eigene Validierungsregeln haben.",
       "selectDept": "Abteilung auswählen",
       "loadingDepts": "Abteilungen werden geladen...",
       "failedToLoadDepts": "Abteilungen konnten nicht geladen werden",

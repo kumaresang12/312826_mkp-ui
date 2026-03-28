@@ -362,6 +362,9 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
       const depId = Number(formData.departmentId);
       const checkName = String(formData.name || "").trim();
+      const hasValidAssetType =
+        Array.isArray(formData.assetTypes) &&
+        (formData.assetTypes.includes("agent") || formData.assetTypes.includes("mcp"));
 
       if (!depId || !checkName) {
         setLoadError(
@@ -369,6 +372,11 @@ export function ComplianceConfigSettings({ department, departmentId }) {
             defaultValue: "Department and Check Name are required.",
           })
         );
+        return;
+      }
+
+      if (!hasValidAssetType) {
+        setLoadError("Please select either Agent or MCP for the asset type.");
         return;
       }
 
@@ -660,52 +668,52 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
           <div className="rounded-md border">
             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[40px]"></TableHead>
-                  <TableHead>
-                    {tr("settings.validationConfig.table.assetTypes", {
-                      defaultValue: "Asset Types",
-                    })}
-                  </TableHead>
-                  <TableHead>
-                    {tr("settings.validationConfig.table.checkName", {
-                      defaultValue: "Check Name",
-                    })}
-                  </TableHead>
-                  <TableHead>
-                    {tr("settings.validationConfig.table.audience", {
-                      defaultValue: "Audience",
-                    })}
-                  </TableHead>
-                  <TableHead>
-                    {tr("settings.validationConfig.table.severity", {
-                      defaultValue: "Severity",
-                    })}
-                  </TableHead>
-                  <TableHead>
-                    {tr("common.mandatory", { defaultValue: "Mandatory" })}
-                  </TableHead>
-                  <TableHead>
-                    {tr("common.enabled", { defaultValue: "Enabled" })}
-                  </TableHead>
-                  <TableHead className="w-[100px]">
-                    {tr("common.actions", { defaultValue: "Actions" })}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-
-              <TableBody>
-                {isLoading ? (
+                  <TableHeader>
                   <TableRow>
-                    <TableCell
-                      colSpan={8}
-                      className="py-6 text-sm text-muted-foreground"
-                    >
-                      {tr("common.loading", { defaultValue: "Loading..." })}
-                    </TableCell>
+                    <TableHead className="w-[40px]"></TableHead>
+                    <TableHead>
+                      {tr("settings.validationConfig.table.checkName", {
+                        defaultValue: "Check Name",
+                      })}
+                    </TableHead>
+                    <TableHead>
+                      {tr("settings.validationConfig.table.audience", {
+                        defaultValue: "Audience",
+                      })}
+                    </TableHead>
+                    <TableHead>
+                      {tr("settings.validationConfig.table.assetTypes", {
+                        defaultValue: "Asset Types",
+                      })}
+                    </TableHead>
+                    <TableHead>
+                      {tr("settings.validationConfig.table.severity", {
+                        defaultValue: "Severity",
+                      })}
+                    </TableHead>
+                    <TableHead>
+                      {tr("common.mandatory", { defaultValue: "Mandatory" })}
+                    </TableHead>
+                    <TableHead>
+                      {tr("common.enabled", { defaultValue: "Enabled" })}
+                    </TableHead>
+                    <TableHead className="w-[100px]">
+                      {tr("common.actions", { defaultValue: "Actions" })}
+                    </TableHead>
                   </TableRow>
-                ) : null}
+                </TableHeader>
+                    
+                  <TableBody>
+                    {isLoading ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={8}
+                          className="py-6 text-sm text-muted-foreground"
+                        >
+                          {tr("common.loading", { defaultValue: "Loading..." })}
+                        </TableCell>
+                      </TableRow>
+                    ) : null}
 
                 {!isLoading && !loadError
                   ? checks.map((check) => (
@@ -714,22 +722,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                           <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
                         </TableCell>
 
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {(check.assetTypes || []).slice(0, 2).map((type) => (
-                              <Badge key={type} variant="outline" className="text-xs">
-                                {tr(`settings.validationConfig.assetTypes.${type}`, {
-                                  defaultValue: assetTypeLabels[type] || type,
-                                })}
-                              </Badge>
-                            ))}
-                            {(check.assetTypes || []).length > 2 && (
-                              <Badge variant="outline" className="text-xs">
-                                +{check.assetTypes.length - 2}
-                              </Badge>
-                            )}
-                          </div>
-                        </TableCell>
+                        
 
                         <TableCell>
                           <div>
@@ -761,7 +754,22 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                             )}
                           </div>
                         </TableCell>
-
+                        
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1">
+                            {(check.assetTypes || []).slice(0, 2).map((type) => (
+                              <Badge key={type} variant="outline" className="text-xs">
+                                {assetTypeLabels[type] || type}
+                              </Badge>
+                            ))}
+                            {(check.assetTypes || []).length > 2 && (
+                              <Badge variant="outline" className="text-xs">
+                                +{check.assetTypes.length - 2}
+                              </Badge>
+                            )}
+                          </div>
+                        </TableCell>
+                          
                         <TableCell>
                           <Badge
                             variant="outline"
@@ -815,8 +823,12 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                                   appliesTo: Array.isArray(check.appliesTo)
                                     ? check.appliesTo
                                     : ["internal"],
-                                  assetTypes: Array.isArray(check.assetTypes)
-                                    ? check.assetTypes
+                                  assetTypes: Array.isArray(check.assetTypes) && check.assetTypes.length
+                                    ? check.assetTypes.includes("agent")
+                                      ? ["agent"]
+                                      : check.assetTypes.includes("mcp")
+                                      ? ["mcp"]
+                                      : ["agent"]
                                     : ["agent"],
                                   contributionType: Array.isArray(check.contributionType)
                                     ? check.contributionType
@@ -914,10 +926,16 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
 
   const disabledAssetTypes = ["skill", "product", "method"];
 
-  const isAgentSelected = useMemo(() => {
-    const list = Array.isArray(formData.assetTypes) ? formData.assetTypes : [];
-    return list.includes("agent");
-  }, [formData.assetTypes]);
+const selectedPrimaryAssetType = useMemo(() => {
+  const list = Array.isArray(formData.assetTypes) ? formData.assetTypes : [];
+  if (list.includes("mcp")) return "mcp";
+  if (list.includes("agent")) return "agent";
+  return "agent";
+}, [formData.assetTypes]);
+
+const isAgentSelected = selectedPrimaryAssetType === "agent";
+const isAssetTypeValid = Array.isArray(formData.assetTypes) &&
+  (formData.assetTypes.includes("agent") || formData.assetTypes.includes("mcp"));
 
   const {
     data: assetsData,
@@ -973,17 +991,19 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
   };
 
   const handleAssetTypeToggle = (type) => {
-    if (disabledAssetTypes.includes(type)) return;
+  if (disabledAssetTypes.includes(type)) return;
 
-    setFormData((prev) => ({
-      ...prev,
-      assetTypes: [type],
-      selectedAssetId: "",
-      name: "",
-      description: "",
-      appliesTo: ["internal"],
-    }));
-  };
+  if (type !== "agent" && type !== "mcp") return;
+
+  setFormData((prev) => ({
+    ...prev,
+    assetTypes: [type],
+    selectedAssetId: "",
+    name: "",
+    description: "",
+    appliesTo: ["internal"],
+  }));
+};
 
   const handleAssetSelect = (value) => {
     const selected = filteredAssetList.find(
@@ -1061,6 +1081,11 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
               );
             })}
           </div>
+          {!isAssetTypeValid ? (
+            <p className="text-xs text-destructive">
+              Please select either Agent or MCP for the asset type.
+            </p>
+          ) : null}
         </div>
 
         {isAgentSelected && (
@@ -1324,6 +1349,7 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
           disabled={
             !String(formData.name || "").trim() ||
             !formData.departmentId ||
+            !isAssetTypeValid ||
             (isAgentSelected && !String(formData.selectedAssetId || "").trim())
           }
         >

@@ -353,19 +353,6 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
         {/* Quick Options / Suggested Questions */}
         <div className="px-4 md:px-0">
           <div className="max-w-2xl mx-auto">
-            {/* Flow options */}
-            {currentOptions && !isTyping && (
-              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap gap-2 pb-3">
-                {currentOptions.map(opt => (
-                  <button key={opt} onClick={() => addMessage(opt, true)}
-                    className={`px-4 py-2 rounded-xl text-sm font-medium border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textPrimary} hover:border-[hsl(187_100%_27%/0.5)]`}
-                  >
-                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: "teal" }} />
-                    {opt}
-                  </button>
-                ))}
-              </motion.div>
-            )}
 
             {/* Suggested questions (shown when few messages) */}
             {!currentOptions && !isTyping && (nextPrompts.length > 0 || messages.length <= 1) && (
