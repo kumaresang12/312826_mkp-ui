@@ -141,7 +141,9 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
     }
   }
 
-  console.log("filterLabel",filterLabel)
+ const normalizedFilter = filterLabel?.includes(":")
+  ? filterLabel.split(":")[1].trim().toLowerCase()
+  : filterLabel?.trim().toLowerCase();
   
  const names = Array.isArray(agent?.catalog_data_names)
   ? agent.catalog_data_names
@@ -149,16 +151,15 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
   ? [agent.catalog_data_names]
   : [];
 
+const sortedNames = normalizedFilter
+  ? names.slice().sort((a, b) => {
+      const aMatch =
+        a?.toLowerCase().trim() === normalizedFilter.toLowerCase();
+      const bMatch =
+        b?.toLowerCase().trim() === normalizedFilter.toLowerCase();
 
-const sortedNames = filterLabel
-  ? [
-      ...names.filter(
-        (n) => n?.toLowerCase().trim() === filterLabel.toLowerCase().trim()
-      ),
-      ...names.filter(
-        (n) => n?.toLowerCase().trim() !== filterLabel.toLowerCase().trim()
-      ),
-    ]
+      return bMatch - aMatch;
+    })
   : names;
 
 
