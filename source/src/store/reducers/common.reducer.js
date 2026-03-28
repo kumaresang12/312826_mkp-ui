@@ -7,6 +7,11 @@ const initialState = {
   allAssetsDetails: [],
   selectedFavorite: [],
   validatorStatusMap: {},
+  imageGenerationStatusMap: {
+    byContribution: {},
+    byAgent: {},
+    latest: null,
+  },
 };
 
 const reducerCommon = (state = initialState, action) => {
@@ -30,6 +35,42 @@ const reducerCommon = (state = initialState, action) => {
               ["timestamp"]: timestamp
             }
           }
+        }
+      };
+    }
+    case type.IMAGE_GENERATION_STATUS_MAP: {
+      const {
+        contribution_id,
+        agent_id,
+        status,
+        image_name,
+        port,
+        timestamp,
+      } = action.imageGenerationStatusMap || {};
+      const normalizedEntry = {
+        status: String(status || "").trim().toLowerCase() || "running",
+        image_name: String(image_name || "").trim(),
+        port: port != null ? String(port).trim() : "",
+        timestamp: timestamp || Date.now(),
+        contribution_id: contribution_id != null ? String(contribution_id) : "",
+        agent_id: agent_id != null ? String(agent_id) : "",
+      };
+      return {
+        ...state,
+        imageGenerationStatusMap: {
+          byContribution: contribution_id != null
+            ? {
+              ...(state.imageGenerationStatusMap?.byContribution || {}),
+              [String(contribution_id)]: normalizedEntry,
+            }
+            : { ...(state.imageGenerationStatusMap?.byContribution || {}) },
+          byAgent: agent_id != null
+            ? {
+              ...(state.imageGenerationStatusMap?.byAgent || {}),
+              [String(agent_id)]: normalizedEntry,
+            }
+            : { ...(state.imageGenerationStatusMap?.byAgent || {}) },
+          latest: normalizedEntry,
         }
       };
     }

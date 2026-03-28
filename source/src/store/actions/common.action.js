@@ -34,3 +34,10 @@ export const setValidatorStatusMap = (validatorStatusMap) => {
         validatorStatusMap
     }
 };
+
+export const setImageGenerationStatusMap = (imageGenerationStatusMap) => {
+    return{
+        type: type.IMAGE_GENERATION_STATUS_MAP,
+        imageGenerationStatusMap
+    }
+};

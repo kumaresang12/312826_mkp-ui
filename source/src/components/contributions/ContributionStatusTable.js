@@ -15,6 +15,7 @@ const getStatusIcon = (s) => {
   const normalizedStatus = String(s || '').toLowerCase().replace(/[\s-]+/g, '_');
   if (normalizedStatus === 'approved') return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
   if (normalizedStatus === 'validated') return <CircleCheck className="h-4 w-4 text-blue-500" />;
+  if (normalizedStatus === 'packaged') return <FileJson className="h-4 w-4 text-violet-500" />;
   if (normalizedStatus === 'failed' || normalizedStatus === 'rejected') return <XCircle className="h-4 w-4 text-destructive" />;
   if (normalizedStatus === 'needs_changes') return <AlertTriangle className="h-4 w-4 text-blue-500" />;
   if (normalizedStatus === 'validating') return <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />;
@@ -75,8 +76,52 @@ const normalizeDeepJson = (value, depth = 0) => {
   }
   return value;
 };
+const normalizeReportPayload = (rawData) => {
+  const normalized = normalizeDeepJson(rawData);
+  if (normalized == null) return null;
+  if (typeof normalized === "string") {
+    const text = normalized.trim();
+    if (!text) return null;
+    return {
+      name: "Report",
+      summary: text,
+      checks: text,
+    };
+  }
+  if (Array.isArray(normalized)) {
+    if (normalized.length === 0) return null;
+    return {
+      name: "Report",
+      summary: "",
+      checks: normalized,
+    };
+  }
+  if (typeof normalized !== "object") return null;
+  const nestedCandidate = normalized.report ?? normalized.data ?? normalized.content ?? normalized.fileContent;
+  const nestedNormalized = nestedCandidate != null ? normalizeDeepJson(nestedCandidate) : null;
+  const base =
+    nestedNormalized && typeof nestedNormalized === "object" && !Array.isArray(nestedNormalized)
+      ? nestedNormalized
+      : normalized;
+  const fallbackSummary =
+    typeof nestedNormalized === "string"
+      ? nestedNormalized
+      : String(base?.summary ?? base?.description ?? base?.message ?? "").trim();
+  const fallbackChecks =
+    base?.checks ??
+    base?.findings ??
+    base?.details ??
+    (Array.isArray(nestedNormalized) ? nestedNormalized : null) ??
+    (typeof nestedNormalized === "string" ? nestedNormalized : null);
+  return {
+    ...base,
+    name: String(base?.name ?? base?.reportName ?? base?.title ?? "Report").trim() || "Report",
+    summary: fallbackSummary,
+    checks: fallbackChecks,
+  };
+};
 
-export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onRequestReview, requestReviewLoadingId = null }) {
+export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, requestReviewLoading = false }) {
   const { t: tr } = useTranslation();
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
   const userrole = roles;
@@ -132,7 +177,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
         },
       });
       const payload = response?.data?.fetchDataHubFileContent;
-      const isSuccess = payload?.statusCode === 200 && payload?.data;
+      const parsedReport = normalizeReportPayload(payload?.data);
+      const isSuccess = Number(payload?.statusCode) === 200 && parsedReport;
       if (!isSuccess) {
         setReportStateMap((prev) => ({
           ...prev,
@@ -149,7 +195,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
         [contributionId]: {
           loading: false,
           error: "",
-          data: payload.data,
+          data: parsedReport,
         },
       }));
     } catch {
@@ -219,7 +265,14 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                     .replace(/[\s-]+/g, '_');
                   const durationHours = getDurationHours(c.durationInStatus);
                   const ownerMatched = isOwnerMatch(c.owner);
-                  const canRequestReview = normalizedStatus === 'validated' && hasContributorRole && ownerMatched;
+                  const canPackage = normalizedStatus === 'validated' && hasContributorRole && ownerMatched;
+                  const canRequestReview = normalizedStatus === 'packaged'
+                    && hasContributorRole
+                    && ownerMatched
+                    && Number.isFinite(Number(c.agentId))
+                    && Number(c.agentId) > 0
+                    && String(c.branch || "").trim().length > 0
+                    && String(c.agentName || "").trim().length > 0;
                   const canFixActions = normalizedStatus === 'needs_changes' && hasContributorRole && ownerMatched;
                   return (
                     <TableRow className={cn("transition-colors", canExpandForReport(c) && "bg-destructive/5", expanded.has(c.id) && "border-b-0", !isRowEnabled && "opacity-60")}>
@@ -263,21 +316,33 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                             </Button>
                           </>
                         )}
+                        {canPackage && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 gap-1 text-xs"
+                            disabled={!isRowEnabled}
+                            onClick={() => onPackage?.(c)}
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            {tr("ppl.registerActivate.dashboard.actions.package", { defaultValue: "Package" })}
+                          </Button>
+                        )}
                         {canRequestReview && (
                           <Button
                             variant="ghost"
                             size="sm"
                             className="h-7 gap-1 text-xs"
-                            disabled={!isRowEnabled || requestReviewLoadingId === c.id}
+                            disabled={!isRowEnabled || requestReviewLoading}
                             onClick={() => onRequestReview?.(c)}
                           >
-                            {requestReviewLoadingId === c.id ? (
+                            {requestReviewLoading ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
                               <MessageSquare className="h-3.5 w-3.5" />
                             )}
-                            {requestReviewLoadingId === c.id
-                              ? tr("ppl.registerActivate.dashboard.actions.submitting", { defaultValue: "Submitting..." })
+                            {requestReviewLoading
+                              ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
                               : tr("ppl.registerActivate.dashboard.actions.requestReview", { defaultValue: "Request Review" })}
                           </Button>
                         )}

@@ -27,7 +27,7 @@ import "./styles/hub-theme.css"
 import "./styles/tower-theme.css"
 import { encryptWithKeyIvAES } from "./helpers/util-common";
 import AuthProvider from "./auth/AuthProvider";
-import { setEnterpriseId, setValidatorStatusMap } from "./store/actions/common.action";
+import { setEnterpriseId, setImageGenerationStatusMap, setValidatorStatusMap } from "./store/actions/common.action";
 
 /**
  * @param {{ children: import("react").ReactNode }} props
@@ -101,7 +101,7 @@ export default function App() {
         ws.onmessage = (event) => {
             const msg = JSON.parse(event.data);
 
-            if (msg.type === "validation_event") {
+            if (msg.type === "validation_event" || msg.type === "image_generation_event") {
                 bufferRef.current.push(msg);
             }
         };
@@ -116,22 +116,56 @@ export default function App() {
         const timer = setInterval(() => {
             if (bufferRef.current.length > 0) {
                 const inner = bufferRef.current.shift();
-                let contStatus = "in_progress"
-                if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "failed" && inner?.event?.data?.final === true) {
-                    contStatus = "failed"
-                }
-                if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "completed" && inner?.event?.data?.final === true) {
-                    contStatus = "passed"
-                }
-                dispatch(setValidatorStatusMap(
-                    {
-                        contribution_id: inner.contribution_id,
-                        validation_id: inner.validation_id,
-                        status: contStatus,
-                        message: inner?.event?.data?.message,
-                        timestamp: inner?.event?.data?.timestamp
+                if (inner?.type === "validation_event") {
+                    let contStatus = "in_progress"
+                    if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "failed" && inner?.event?.data?.final === true) {
+                        contStatus = "failed"
                     }
-                ))
+                    if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "completed" && inner?.event?.data?.final === true) {
+                        contStatus = "passed"
+                    }
+                    dispatch(setValidatorStatusMap(
+                        {
+                            contribution_id: inner.contribution_id,
+                            validation_id: inner.validation_id,
+                            status: contStatus,
+                            message: inner?.event?.data?.message,
+                            timestamp: inner?.event?.data?.timestamp
+                        }
+                    ))
+                }
+                if (inner?.type === "image_generation_event") {
+                    const rawStatus = String(
+                        inner?.status ||
+                        inner?.event?.data?.status ||
+                        inner?.event?.data?.state ||
+                        ""
+                    ).trim().toLowerCase();
+                    const normalizedStatus =
+                        rawStatus === "completed" ? "succeeded" :
+                        rawStatus === "in_progress" ? "running" :
+                        rawStatus || "running";
+                    dispatch(setImageGenerationStatusMap(
+                        {
+                            contribution_id: inner?.contribution_id ?? inner?.event?.data?.contribution_id ?? "",
+                            agent_id: inner?.agent_id ?? inner?.event?.data?.agent_id ?? "",
+                            status: normalizedStatus,
+                            image_name:
+                                inner?.image_name ??
+                                inner?.full_image_name ??
+                                inner?.event?.data?.image_name ??
+                                inner?.event?.data?.full_image_name ??
+                                "",
+                            port:
+                                inner?.port ??
+                                inner?.exposed_port ??
+                                inner?.event?.data?.port ??
+                                inner?.event?.data?.exposed_port ??
+                                "",
+                            timestamp: inner?.event?.data?.timestamp ?? Date.now(),
+                        }
+                    ))
+                }
             }
         }, 200);
 

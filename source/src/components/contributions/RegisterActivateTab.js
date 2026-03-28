@@ -24,6 +24,7 @@
   import { ComplianceCheckList } from './ComplianceCheckList';
   import { ContributionDashboard } from './ContributionDashboard';
   import { CatalogDestinationSelector } from './CatalogDestinationSelector';
+  import { McpDeployedFlow } from './McpDeployedFlow';
   import manifestTemplate from "@/helpers/asset/files/manifest-template.json";
   import hostedAgentManifestTemplate from "@/helpers/asset/files/hostedagentmanifesttemplate.json";
   import {
@@ -32,10 +33,11 @@
     fetchCatalogDataQuery,
     fetchDepartmentsQuery,
     fetchDomainsQuery,
+    fetchRuntimesQuery,
     fetchValidatorStatusQuery,
     VALIDATE_DEPLOYED_AGENT_QUERY,
   } from "@/helpers/GraphQL/Queries";
-  import { reviewContribution, saveContribution, validateContribution, ADD_AGENT_MUTATION, uploadDocumentationContribution } from "@/helpers/GraphQL/Mutations";
+  import { reviewContribution, saveContribution, validateContribution, ADD_AGENT_MUTATION, uploadDocumentationContribution, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution } from "@/helpers/GraphQL/Mutations";
   import { decryptWithKeyIvAES, encryptWithKeyIvAES } from "@/helpers/util-common";
   import {
     getDeployedManifestEndpoints,
@@ -72,8 +74,31 @@
       enabled: true,
     },
   ];
+  const mcpContributionModeMeta = [
+    {
+      id: "packagedmcp",
+      title: "Packaged MCP",
+      description: "Upload packaged MCP artifact for registration",
+      icon: FileJson,
+      enabled: false,
+    },
+    {
+      id: "deployedmcp",
+      title: "Deployed MCP",
+      description: "Register an existing deployed MCP with manifest and connection checks",
+      icon: Server,
+      enabled: true,
+    },
+    {
+      id: "sourcecodemcp",
+      title: "Source Code",
+      description: "Upload MCP source code for platform-managed build and deployment",
+      icon: Code,
+      enabled: false,
+    },
+  ];
 
-  const FORM_TABS = ['technical', 'basic', 'roi', 'validation', 'catalog-policy', 'source'];
+  const FORM_TABS = ['technical', 'basic', 'roi', 'validation', 'catalog-policy', 'source', 'runtime'];
   const FORM_TABS_DEPLOYED = ['technical', 'basic', 'roi', 'validation'];
   const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
   const INITIAL_BASIC_INFO = {
@@ -112,7 +137,6 @@
     return Math.round((numericValue + Number.EPSILON) * 10) / 10;
   };
   const formatOneDecimal = (value) => roundToOneDecimal(value).toFixed(1);
-
   const combineDeployedAgentEndpoint = (baseUrl, route) => {
     const base = String(baseUrl || "").replace(/\/+$/, "");
     const path = String(route || "").trim();
@@ -167,7 +191,7 @@
       return v.toString(16);
     });
   };
-  const DOCUMENTATION_UPLOAD_KEYS = new Set(["wiki", "how_to_use", "api_reference"]);
+  const DOCUMENTATION_UPLOAD_KEYS = new Set(["wiki"]);
 
   /** Remove trailing commas before } or ] (respects JSON double-quoted strings). */
   const removeTrailingCommasFromJsonLike = (str) => {
@@ -405,9 +429,10 @@
   };
 
   export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user = "" }) {
-    const { t: tr } = useTranslation();
+    const { t: tr, i18n } = useTranslation();
     const { groups = [], email: userEmail, username: userUsername } = useSelector((state) => state.UserReducer || {});
     const validatorStatusMap = useSelector((state) => state.commonReducer?.validatorStatusMap || {});
+    const imageGenerationStatusMap = useSelector((state) => state.commonReducer?.imageGenerationStatusMap || {});
     const usergroups = groups?.length
       ? groups
       : [
@@ -436,6 +461,29 @@
     const [documentationUploadMap, setDocumentationUploadMap] = useState({});
     const [documentationUploadLoadingMap, setDocumentationUploadLoadingMap] = useState({});
     const [isSourceContributionSaved, setIsSourceContributionSaved] = useState(false);
+    const [isRuntimePackageMode, setIsRuntimePackageMode] = useState(false);
+    const [runtimeEnvironment, setRuntimeEnvironment] = useState("");
+    const [buildImageLoading, setBuildImageLoading] = useState(false);
+    const [buildImageSuccess, setBuildImageSuccess] = useState(false);
+    const [buildImageInProgress, setBuildImageInProgress] = useState(false);
+    const [buildImageRequestStartedAt, setBuildImageRequestStartedAt] = useState(null);
+    const [buildImageError, setBuildImageError] = useState("");
+    const [buildImageResult, setBuildImageResult] = useState({ imageName: "" });
+    const [deployValues, setDeployValues] = useState({
+      configmapValues: "{}",
+      dns: "",
+      ingressPath: "",
+      namespace: "",
+      regcredName: "",
+      runtimeName: "",
+      invokePath: "",
+      hasUi: "false",
+      port: "",
+    });
+    const [testDeployLoading, setTestDeployLoading] = useState(false);
+    const [testDeploySuccess, setTestDeploySuccess] = useState(false);
+    const [testDeployRoute, setTestDeployRoute] = useState("");
+    const [runtimeSaveSuccess, setRuntimeSaveSuccess] = useState(false);
     const [contributionId, setContributionId] = useState(null);
     const [agentId, setAgentId] = useState(null);
     const [savedSource, setSavedSource] = useState({ repoUrl: "", branch: "" });
@@ -455,20 +503,32 @@
     const contributeBasePath = `${baseRoute}/register`;
     const normalizedPath = location.pathname.replace(/\/+$/, "");
     const validationRouteMatch = normalizedPath.match(/\/asset\/agent\/catalog\/sourcecode\/validation:(.+)$/);
+    const packageRouteMatch = normalizedPath.match(/\/asset\/agent\/catalog\/sourcecode\/package:(.+)$/);
     const encryptedContributionIdFromPath = validationRouteMatch?.[1] ? decodeURIComponent(validationRouteMatch[1]) : "";
+    const encryptedContributionIdFromPackagePath = packageRouteMatch?.[1] ? decodeURIComponent(packageRouteMatch[1]) : "";
     const currentStep = validationRouteMatch
       ? 5
-      : normalizedPath.endsWith("/asset/agent/catalog/sourcecode") || normalizedPath.endsWith("/asset/agent/catalog/packagedagent") || normalizedPath.endsWith("/asset/agent/catalog/deployed")
+      : packageRouteMatch
         ? 4
-        : normalizedPath.endsWith("/asset/agent/catalog")
+      : normalizedPath.endsWith("/asset/agent/catalog/sourcecode") || normalizedPath.endsWith("/asset/agent/catalog/packagedagent") || normalizedPath.endsWith("/asset/agent/catalog/deployed") || normalizedPath.endsWith("/asset/mcp/catalog/deployedmcp")
+        ? 4
+        : normalizedPath.endsWith("/asset/agent/catalog") || normalizedPath.endsWith("/asset/mcp/catalog")
           ? 3
-          : normalizedPath.endsWith("/asset/agent")
+          : normalizedPath.endsWith("/asset/agent") || normalizedPath.endsWith("/asset/mcp")
             ? 2
             : 1;
-    const selectedAssetType = currentStep > 1 ? "agents" : null;
+    const selectedAssetType = useMemo(() => {
+      if (normalizedPath.includes("/asset/mcp")) return "mcp";
+      if (normalizedPath.includes("/asset/agent")) return "agent";
+      return null;
+    }, [normalizedPath]);
     const formTabOrder = useMemo(
-      () => (selectedMode === "deployed" ? FORM_TABS_DEPLOYED : FORM_TABS),
-      [selectedMode]
+      () => {
+        if (selectedMode === "deployed") return FORM_TABS_DEPLOYED;
+        if (isRuntimePackageMode) return ["source", "runtime"];
+        return FORM_TABS;
+      },
+      [selectedMode, isRuntimePackageMode]
     );
     const [isValidating, setIsValidating] = useState(false);
     const [validationComplete, setValidationComplete] = useState(false);
@@ -510,8 +570,25 @@
         return raw;
       }
     };
+    const parsePackageRoutePayload = (value) => {
+      const decoded = decodeContributionIdFromUrl(value);
+      const payload = String(decoded || "").trim();
+      if (!payload) return { contributionId: "", agentId: null };
+      if (!payload.includes("::")) {
+        return { contributionId: payload, agentId: null };
+      }
+      const [contributionRaw, agentRaw] = payload.split("::");
+      const normalizedContributionId = String(contributionRaw || "").trim();
+      const parsedAgentId = Number.parseInt(String(agentRaw || "").trim(), 10);
+      return {
+        contributionId: normalizedContributionId,
+        agentId: Number.isFinite(parsedAgentId) ? parsedAgentId : null,
+      };
+    };
     const shouldFetchAssetTypes = normalizedPath === `${contributeBasePath}/asset`;
-    const shouldFetchCatalogData = normalizedPath.startsWith(`${contributeBasePath}/asset/agent`);
+    const shouldFetchCatalogData =
+      normalizedPath.startsWith(`${contributeBasePath}/asset/agent`) ||
+      normalizedPath.startsWith(`${contributeBasePath}/asset/mcp`);
     const { data: assetTypeData, loading: assetTypesLoading, error: assetTypesError } = useQuery(fetchAssetTypesQuery, {
       fetchPolicy: "no-cache",
       skip: !shouldFetchAssetTypes,
@@ -520,6 +597,7 @@
     const { data: catalogDataResponse, loading: catalogDataLoading, error: catalogDataError } = useQuery(fetchCatalogDataQuery, {
       fetchPolicy: "no-cache",
       skip: !shouldFetchCatalogData,
+      variables: { lang: i18n?.language || "en" },
     });
     const fetchedCatalogData = catalogDataResponse?.fetchCatalogData?.data || [];
     const { data: domainsResponse } = useQuery(fetchDomainsQuery, {
@@ -529,9 +607,74 @@
     const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
       fetchPolicy: "no-cache",
       skip: !(currentStep === 4),
+      variables: { lang: i18n?.language || "en" },
+    });
+    const { data: runtimesResponse } = useQuery(fetchRuntimesQuery, {
+      fetchPolicy: "no-cache",
+      skip: !(currentStep === 4 && activeFormTab === "runtime" && selectedMode !== "deployed"),
+      variables: { lang: i18n?.language || "en" },
     });
     const domainApiOptions = (domainsResponse?.fetchDomains?.data || []).filter((domain) => domain?.isActive !== false);
-    const departmentApiOptions = (departmentsResponse?.fetchDepartments?.data || []).filter((department) => department?.isActive !== false);
+    const departmentApiOptions = useMemo(
+      () =>
+        (departmentsResponse?.fetchDepartments?.data || [])
+          .map((department) => ({
+            ...department,
+            departmentId: department?.departmentId ?? department?.id ?? department?.deptId ?? department?.value,
+            departmentName: department?.departmentName ?? department?.name ?? department?.label ?? "",
+          }))
+          .filter(
+            (department) =>
+              department?.isActive !== false &&
+              String(department?.departmentId ?? "").trim() &&
+              String(department?.departmentName ?? "").trim()
+          ),
+      [departmentsResponse]
+    );
+    const runtimeApiOptions = useMemo(
+      () =>
+        (runtimesResponse?.fetchRuntimes?.data || []).filter(
+          (runtime) => runtime?.isActive !== false
+        ),
+      [runtimesResponse]
+    );
+    const selectedRuntimeOption = useMemo(
+      () =>
+        runtimeApiOptions.find(
+          (runtime) => String(runtime?.runtimeId ?? runtime?.runtimeName ?? "") === String(runtimeEnvironment)
+        ) || null,
+      [runtimeApiOptions, runtimeEnvironment]
+    );
+    const isCommonRuntimeSelected = useMemo(() => {
+      if (!selectedRuntimeOption) return false;
+      const commonType = selectedRuntimeOption?.commonRuntimeType;
+      if (commonType === true) return true;
+      const normalizedCommonType = String(commonType ?? "").trim().toLowerCase();
+      if (normalizedCommonType === "true" || normalizedCommonType === "yes" || normalizedCommonType === "common" || normalizedCommonType === "common runtime") {
+        return true;
+      }
+      const runtimeNameNormalized = String(selectedRuntimeOption?.runtimeName || "").trim().toLowerCase();
+      const runtimeTypeNormalized = String(selectedRuntimeOption?.runtimeType || "").trim().toLowerCase();
+      return runtimeNameNormalized === "common runtime" || runtimeTypeNormalized === "common runtime";
+    }, [selectedRuntimeOption]);
+    const liveImageGenerationEvent = useMemo(() => {
+      const contributionKey = String(contributionId || "").trim();
+      const agentKey = String(agentId || "").trim();
+      if (contributionKey && imageGenerationStatusMap?.byContribution?.[contributionKey]) {
+        return imageGenerationStatusMap.byContribution[contributionKey];
+      }
+      if (agentKey && imageGenerationStatusMap?.byAgent?.[agentKey]) {
+        return imageGenerationStatusMap.byAgent[agentKey];
+      }
+      return imageGenerationStatusMap?.latest || null;
+    }, [imageGenerationStatusMap, contributionId, agentId]);
+    const liveImageGenerationStatus = String(liveImageGenerationEvent?.status || "").trim().toLowerCase();
+    const effectiveBuildStatus = useMemo(() => {
+      if (buildImageInProgress) return "in-progress";
+      if (buildImageSuccess) return "succeeded";
+      if (buildImageError) return "failed";
+      return "";
+    }, [buildImageInProgress, buildImageSuccess, buildImageError]);
     const departmentOptions = useMemo(() => {
       const blockedGroups = new Set(["defaultproject", "cloveui-group"]);
       const fromGroups = (Array.isArray(usergroups) ? usergroups : [])
@@ -600,13 +743,16 @@
     const { data: validatorStatusResponse, loading: validatorStatusLoading } = useQuery(fetchValidatorStatusQuery, {
       variables: { contributionId },
       fetchPolicy: "no-cache",
-      skip: !(currentStep === 5 && contributionId),
+      skip: !contributionId,
     });
     const [runSaveContribution, { loading: saveLoading }] = useMutation(saveContribution);
     const [runValidateContribution, { loading: validateLoading }] = useMutation(validateContribution);
     const [runReviewContribution, { loading: reviewLoading }] = useMutation(reviewContribution);
     const [runAddAgent, { loading: addAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
     const [runUploadDocumentationContribution] = useMutation(uploadDocumentationContribution);
+    const [runImageGenContribution] = useMutation(imageGenContribution);
+    const [runDeploySourceCodeContribution] = useMutation(deploySourceCodeContribution);
+    const [runSaveCustomRuntimeContribution, { loading: saveCustomRuntimeLoading }] = useMutation(saveCustomRuntimeContribution);
     const [validateDeployedAgent, { loading: validateDeployedAgentLoading }] = useLazyQuery(VALIDATE_DEPLOYED_AGENT_QUERY, {
       fetchPolicy: "no-cache",
     });
@@ -629,6 +775,29 @@
       setDocumentationUploadMap({});
       setDocumentationUploadLoadingMap({});
       setIsSourceContributionSaved(false);
+      setIsRuntimePackageMode(false);
+      setRuntimeEnvironment("");
+      setBuildImageLoading(false);
+      setBuildImageSuccess(false);
+      setBuildImageInProgress(false);
+      setBuildImageRequestStartedAt(null);
+      setBuildImageError("");
+      setBuildImageResult({ imageName: "" });
+      setDeployValues({
+        configmapValues: "{}",
+        dns: "",
+        ingressPath: "",
+        namespace: "",
+        regcredName: "",
+        runtimeName: "",
+        invokePath: "",
+        hasUi: "false",
+        port: "",
+      });
+      setTestDeployLoading(false);
+      setTestDeploySuccess(false);
+      setTestDeployRoute("");
+      setRuntimeSaveSuccess(false);
       setContributionId(null);
       setAgentId(null);
       setSavedSource({ repoUrl: "", branch: "" });
@@ -669,9 +838,12 @@
     }, [contributeBasePath, normalizedPath]);
 
     useEffect(() => {
-      if (normalizedPath.endsWith("/sourcecode")) setSelectedMode("sourcecode");
+      if (normalizedPath.includes("/sourcecode/validation:") || normalizedPath.includes("/sourcecode/package:") || normalizedPath.endsWith("/sourcecode")) {
+        setSelectedMode("sourcecode");
+      }
       else if (normalizedPath.endsWith("/packagedagent")) setSelectedMode("packagedagent");
       else if (normalizedPath.endsWith("/deployed")) setSelectedMode("deployed");
+      else if (normalizedPath.endsWith("/deployedmcp")) setSelectedMode("deployedmcp");
     }, [normalizedPath]);
 
     useEffect(() => {
@@ -680,9 +852,75 @@
       if (decryptedContributionId) {
         setContributionId(decryptedContributionId);
         setValidationComplete(true);
+        setIsRuntimePackageMode(false);
         setSelectedMode("sourcecode");
       }
     }, [encryptedContributionIdFromPath, hasEncryptionConfig]);
+
+    useEffect(() => {
+      if (!encryptedContributionIdFromPackagePath) return;
+      const { contributionId: decodedContributionId, agentId: decodedAgentId } = parsePackageRoutePayload(encryptedContributionIdFromPackagePath);
+      if (!decodedContributionId) return;
+      setContributionId(decodedContributionId);
+      if (Number.isFinite(decodedAgentId)) {
+        setAgentId(decodedAgentId);
+      }
+      setValidationComplete(false);
+      setSelectedMode("sourcecode");
+      setIsSourceContributionSaved(true);
+      setIsRuntimePackageMode(true);
+      setActiveFormTab("runtime");
+    }, [encryptedContributionIdFromPackagePath, hasEncryptionConfig]);
+
+    useEffect(() => {
+      if (!buildImageRequestStartedAt) return;
+      if (!liveImageGenerationStatus) return;
+      const rawTimestamp = liveImageGenerationEvent?.timestamp;
+      const eventTimestamp =
+        typeof rawTimestamp === "string"
+          ? Date.parse(rawTimestamp)
+          : Number(rawTimestamp || 0);
+      if (Number.isFinite(eventTimestamp) && eventTimestamp > 0 && eventTimestamp < buildImageRequestStartedAt) {
+        return;
+      }
+      if (liveImageGenerationStatus === "failed") {
+        setBuildImageInProgress(false);
+        setBuildImageSuccess(false);
+        setBuildImageError(
+          tr("ppl.registerActivate.runtime.build.failedDesc", {
+            defaultValue: "Unable to build image.",
+          })
+        );
+        return;
+      }
+      if (liveImageGenerationStatus === "succeeded" || liveImageGenerationStatus === "success") {
+        const fullImageName = String(liveImageGenerationEvent?.image_name || "").trim();
+        const exposedPort = String(liveImageGenerationEvent?.port || "").trim();
+        setBuildImageInProgress(false);
+        setBuildImageSuccess(true);
+        setBuildImageError("");
+        setBuildImageResult({ imageName: fullImageName });
+        setTestDeploySuccess(false);
+        setTestDeployRoute("");
+        setRuntimeSaveSuccess(false);
+        if (exposedPort) {
+          setDeployValues((prev) => ({ ...prev, port: exposedPort }));
+        }
+      }
+    }, [liveImageGenerationEvent, liveImageGenerationStatus, buildImageRequestStartedAt, tr]);
+
+    useEffect(() => {
+      if (activeFormTab === "runtime") return;
+      setBuildImageInProgress(false);
+      setBuildImageRequestStartedAt(null);
+      setBuildImageSuccess(false);
+      setBuildImageError("");
+      setBuildImageResult({ imageName: "" });
+      setDeployValues((prev) => ({ ...prev, port: "" }));
+      setTestDeploySuccess(false);
+      setTestDeployRoute("");
+      setRuntimeSaveSuccess(false);
+    }, [activeFormTab]);
 
     useEffect(() => {
       if (selectedMode === "deployed") {
@@ -756,38 +994,59 @@
     };
 
     const handleAssetTypeSelect = (type) => {
-      if (type !== "agents") return;
-      navigate(`${contributeBasePath}/asset/agent`);
+      const normalizedType = type === "agents" ? "agent" : type;
+      if (normalizedType !== "agent" && normalizedType !== "mcp") return;
+      navigate(`${contributeBasePath}/asset/${normalizedType}`);
     };
     const handleToggleCatalogItem = (section, item) => {
       setSelectedCatalogMap((prev) => {
         const currentItems = prev[section] || [];
         const exists = currentItems.includes(item);
-        if (exists) return {};
-        return { [section]: [item] };
+        const nextItems = exists
+          ? currentItems.filter((value) => value !== item)
+          : [...currentItems, item];
+        const next = { ...prev, [section]: nextItems };
+        if (!nextItems.length) {
+          delete next[section];
+        }
+        return next;
       });
     };
     const handleToggleCatalogSection = (section, items) => {
-      const firstItemKey = items?.[0]?.key;
-      if (!firstItemKey) {
-        setSelectedCatalogMap({});
+      const itemKeys = Array.isArray(items) ? items.map((item) => String(item?.key || "")).filter(Boolean) : [];
+      if (!itemKeys.length) {
+        setSelectedCatalogMap((prev) => {
+          const next = { ...prev };
+          delete next[section];
+          return next;
+        });
         return;
       }
       setSelectedCatalogMap((prev) => {
         const currentItems = prev[section] || [];
-        const isSameSelected = currentItems.includes(firstItemKey);
-        return isSameSelected ? {} : { [section]: [firstItemKey] };
+        const hasAllSelected = itemKeys.every((key) => currentItems.includes(key));
+        const next = { ...prev };
+        if (hasAllSelected) {
+          delete next[section];
+        } else {
+          next[section] = itemKeys;
+        }
+        return next;
       });
     };
     const canContinueCatalog = useMemo(() => Object.values(selectedCatalogMap).some((items) => items.length > 0), [selectedCatalogMap]);
-    const handleCatalogNext = () => { if (canContinueCatalog) navigate(`${contributeBasePath}/asset/agent/catalog`); };
+    const handleCatalogNext = () => {
+      if (!canContinueCatalog || !selectedAssetType) return;
+      navigate(`${contributeBasePath}/asset/${selectedAssetType}/catalog`);
+    };
     const handleModeSelect = (mode) => {
       if (!mode?.enabled) return;
       setSelectedMode(mode.id);
       setActiveFormTab("technical");
       setValidationComplete(false);
       setIsSourceContributionSaved(false);
-      navigate(`${contributeBasePath}/asset/agent/catalog/${mode.id}`);
+      setIsRuntimePackageMode(false);
+      navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}/catalog/${mode.id}`);
     };
     const isSubsetOfTemplate = (templateObj, dataObj) => {
       if (Array.isArray(dataObj)) {
@@ -948,6 +1207,20 @@
             ...prev,
             expectedBusinessOutcome: businessOutcome,
             problemBeingSolved: problem,
+            // Keep source-mode ROI fields in sync with new manifest shape.
+            timeSavedPerExecution:
+              pricingNew.timeSavedPerRun != null
+                ? String(pricingNew.timeSavedPerRun)
+                : prev.timeSavedPerExecution,
+            costPerExecution:
+              pricingNew.pricePerRun != null
+                ? String(pricingNew.pricePerRun)
+                : prev.costPerExecution,
+            executionsPerMonth: estRuns || prev.executionsPerMonth,
+            monthlyManualEffort:
+              baselineNew.monthlyManualHours != null
+                ? String(baselineNew.monthlyManualHours)
+                : prev.monthlyManualEffort,
             pricePerRun: pricingNew.pricePerRun != null ? String(pricingNew.pricePerRun) : prev.pricePerRun,
             timeSavedPerRun: pricingNew.timeSavedPerRun != null ? String(pricingNew.timeSavedPerRun) : prev.timeSavedPerRun,
             estimatedRunsPerMonth: estRuns,
@@ -1132,6 +1405,15 @@
       return true;
     };
     const handleDocumentationUploadClick = (itemKey) => {
+      if (itemKey !== "wiki") {
+        toast({
+          title: tr("common.upload", { defaultValue: "Upload" }),
+          description: tr("ppl.registerActivate.catalogPolicy.docs.wikiOnlyUpload", {
+            defaultValue: "File upload is currently enabled only for Wiki / Documentation.",
+          }),
+        });
+        return;
+      }
       if (documentationUploadMap[itemKey]) {
         toast({
           title: tr("ppl.registerActivate.catalogPolicy.docs.uploadSuccess", { defaultValue: "Already uploaded" }),
@@ -1152,11 +1434,6 @@
         return;
       }
       documentationInputRefs.current?.[itemKey]?.click();
-    };
-    const getDocumentationFilePath = ({ itemKey, fileName }) => {
-      const normalized = String(fileName || "").trim();
-      if (normalized) return normalized;
-      return `${String(itemKey || "wiki").trim()}.json`;
     };
     const markDocumentationUploaded = (itemKey, value = true) => {
       setDocumentationUploadMap((prev) => ({ ...prev, [itemKey]: value }));
@@ -1194,32 +1471,18 @@
       }
       const fileName = String(selectedFile.name || "").trim();
       const lowerFileName = fileName.toLowerCase();
-      if (lowerFileName !== "wiki.json") {
+      if (lowerFileName !== "wiki.txt") {
         markDocumentationUploaded(itemKey, false);
         toast({
           title: tr("ppl.registerActivate.catalogPolicy.docs.errors.invalidWikiFile", { defaultValue: "Invalid Wiki file" }),
           description: tr("ppl.registerActivate.catalogPolicy.docs.errors.invalidWikiFileDesc", {
-            defaultValue: "Please upload a JSON file named exactly wiki.json.",
+            defaultValue: "Please upload a text file named exactly wiki.txt.",
           }),
           variant: "destructive",
         });
         return;
       }
-      let contentAsJson;
-      try {
-        const fileText = await selectedFile.text();
-        contentAsJson = JSON.parse(fileText);
-      } catch {
-        markDocumentationUploaded(itemKey, false);
-        toast({
-          title: tr("ppl.registerActivate.catalogPolicy.docs.errors.invalidJson", { defaultValue: "Invalid JSON file" }),
-          description: tr("ppl.registerActivate.catalogPolicy.docs.errors.invalidJsonDesc", {
-            defaultValue: "The selected wiki.json file must contain valid JSON.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
+      const fileText = await selectedFile.text();
       setDocumentationUploading(itemKey, true);
       markDocumentationUploaded(itemKey, false);
       try {
@@ -1227,8 +1490,7 @@
           variables: {
             contributionId: contributionIdString,
             fileName,
-            filePath: getDocumentationFilePath({ itemKey, fileName }),
-            content: JSON.stringify(contentAsJson),
+            content: fileText,
           },
         });
         const payload = response?.data?.uploadContributionDocumentation;
@@ -1239,7 +1501,7 @@
             description:
               payload?.statusMessage ||
               tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailedDesc", {
-                defaultValue: "Unable to upload wiki.json. Please try again.",
+                defaultValue: "Unable to upload wiki.txt. Please try again.",
               }),
             variant: "destructive",
           });
@@ -1251,7 +1513,7 @@
           description:
             payload?.uploadedFilePath ||
             tr("ppl.registerActivate.catalogPolicy.docs.uploadSuccessDesc", {
-              defaultValue: "wiki.json has been uploaded.",
+              defaultValue: "wiki.txt has been uploaded.",
             }),
         });
       } catch {
@@ -1259,7 +1521,7 @@
         toast({
           title: tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailed", { defaultValue: "Wiki upload failed" }),
           description: tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailedDesc", {
-            defaultValue: "Unable to upload wiki.json. Please try again.",
+            defaultValue: "Unable to upload wiki.txt. Please try again.",
           }),
           variant: "destructive",
         });
@@ -1370,14 +1632,8 @@
       if (!validationForm.audience.length) {
         errors.audience = tr("ppl.registerActivate.validation.errors.audienceRequired", { defaultValue: "Select at least one audience." });
       }
-      if (selectedMode !== "deployed") {
-        if (!validationForm.a2aCompliant) {
-          errors.a2aCompliant = tr("ppl.registerActivate.validation.errors.a2aRequired", { defaultValue: "A2A Protocol Compliance is required." });
-        }
-        if (!validationForm.mcpCompliant) {
-          errors.mcpCompliant = tr("ppl.registerActivate.validation.errors.mcpRequired", { defaultValue: "MCP Compliance is required." });
-        }
-      }
+      // A2A/MCP manual fields are intentionally disabled from Validation tab
+      // and should not block navigation.
       setValidationErrors(errors);
       if (Object.keys(errors).length > 0) {
         setTabErrorMessage(
@@ -1412,6 +1668,7 @@
           .map((check) => String(check?.name || "").trim())
           .filter(Boolean)
       )];
+      const resolvedCreatedBy = String(user || "").trim() || "unknown";
       setIsValidating(true);
       try {
         const response = await runValidateContribution({
@@ -1419,7 +1676,7 @@
             branch: savedSource.branch,
             contributionAsset: selectedMode === "sourcecode" ? "source_code" : "packaged",
             contributionId,
-            createdBy: userUsername || "unknown",
+            createdBy: resolvedCreatedBy,
             domains: selectedDomainNames,
             repoUrl: savedSource.repoUrl,
             validators,
@@ -1516,20 +1773,53 @@
         });
       }
     };
+    const handlePackageFromValidation = () => {
+      const contributionIdRaw = String(contributionId || "").trim();
+      const validationData = validatorStatusResponse?.fetchValidatorStatus?.data;
+      const resolvedAgentId = validationData?.agentId ?? agentId;
+      const agentIdRaw = String(resolvedAgentId || "").trim();
+      if (!contributionIdRaw) {
+        toast({
+          title: tr("ppl.registerActivate.package.failedTitle", { defaultValue: "Package failed" }),
+          description: tr("ppl.registerActivate.package.missingContributionDesc", {
+            defaultValue: "Unable to identify contribution for packaging.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      if (!agentIdRaw) {
+        toast({
+          title: tr("ppl.registerActivate.package.failedTitle", { defaultValue: "Package failed" }),
+          description: tr("ppl.registerActivate.package.missingAgentDesc", {
+            defaultValue: "Unable to identify agent for packaging.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const encodedContributionId = encodeContributionIdForUrl(`${contributionIdRaw}::${agentIdRaw}`);
+      navigate(`${contributeBasePath}/asset/agent/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
+    };
     const handleBack = () => {
       setTabErrorMessage("");
+      if (isRuntimePackageMode) return;
       if (currentStep === 2) navigate(`${contributeBasePath}/asset`);
-      else if (currentStep === 3) navigate(`${contributeBasePath}/asset/agent`);
+      else if (currentStep === 3) navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}`);
       else if (currentStep === 5) {
         setValidationComplete(false);
         navigate(`${contributeBasePath}/asset/agent/catalog/sourcecode`);
       }
       else if (currentStep === 4) {
         if (selectedMode !== "deployed" && isSourceContributionSaved) {
+          if (activeFormTab === "runtime") {
+            setActiveFormTab("source");
+            return;
+          }
           if (activeFormTab === "source") {
             setActiveFormTab("catalog-policy");
+            return;
           }
-          return;
         }
         if (validationComplete) {
           setValidationComplete(false);
@@ -1544,19 +1834,244 @@
           setActiveFormTab(formTabOrder[currentTabIndex - 1]);
           return;
         }
-        navigate(`${contributeBasePath}/asset/agent/catalog`);
+        navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}/catalog`);
+      }
+    };
+    const handleBuildImage = async () => {
+      if (!runtimeEnvironment) return;
+      if (!Number.isFinite(Number(agentId))) {
+        const message = tr("ppl.registerActivate.runtime.build.agentRequired", {
+          defaultValue: "Please save contribution first before building image.",
+        });
+        setBuildImageError(message);
+        setBuildImageSuccess(false);
+        setBuildImageInProgress(false);
+        toast({
+          title: tr("ppl.registerActivate.runtime.build.failedTitle", { defaultValue: "Build image failed" }),
+          description: message,
+          variant: "destructive",
+        });
+        return;
+      }
+      const runtimeName = String(selectedRuntimeOption?.runtimeName || "").trim();
+      const runtimeType = String(
+        selectedRuntimeOption?.runtimeType || selectedRuntimeOption?.commonRuntimeType || ""
+      ).trim();
+      if (!runtimeName || !runtimeType) {
+        const message = tr("ppl.registerActivate.runtime.build.runtimeRequired", {
+          defaultValue: "Runtime details are missing. Please select a valid runtime.",
+        });
+        setBuildImageError(message);
+        setBuildImageSuccess(false);
+        setBuildImageInProgress(false);
+        toast({
+          title: tr("ppl.registerActivate.runtime.build.failedTitle", { defaultValue: "Build image failed" }),
+          description: message,
+          variant: "destructive",
+        });
+        return;
+      }
+      setBuildImageError("");
+      setBuildImageSuccess(false);
+      setBuildImageInProgress(true);
+      setBuildImageRequestStartedAt(Date.now());
+      setTestDeploySuccess(false);
+      setTestDeployRoute("");
+      setRuntimeSaveSuccess(false);
+      setDeployValues((prev) => ({ ...prev, port: "", runtimeName: String(selectedRuntimeOption?.runtimeName || prev.runtimeName || "").trim() }));
+      setBuildImageLoading(true);
+      try {
+        const response = await runImageGenContribution({
+          variables: {
+            agentId: Number(agentId),
+            runtimeName,
+            runtimeType,
+          },
+        });
+        const payload = response?.data?.imageGenContribution;
+        const isSuccess = Number(payload?.statusCode) === 200;
+        if (!isSuccess) {
+          const errorMessage = String(payload?.statusMessage || "").trim()
+            || tr("ppl.registerActivate.runtime.build.failedDesc", { defaultValue: "Unable to build image." });
+          setBuildImageError(errorMessage);
+          setBuildImageSuccess(false);
+          setBuildImageInProgress(false);
+          setBuildImageRequestStartedAt(null);
+          toast({
+            title: tr("ppl.registerActivate.runtime.build.failedTitle", { defaultValue: "Build image failed" }),
+            description: errorMessage,
+            variant: "destructive",
+          });
+          return;
+        }
+        setBuildImageResult({ imageName: "" });
+        setBuildImageSuccess(false);
+        setBuildImageError("");
+        toast({
+          title: tr("ppl.registerActivate.runtime.build.startedTitle", { defaultValue: "Image build started" }),
+          description: payload?.statusMessage || tr("ppl.registerActivate.runtime.build.startedDesc", {
+            defaultValue: "Image build started.",
+          }),
+        });
+      } catch {
+        const errorMessage = tr("ppl.registerActivate.runtime.build.failedDesc", {
+          defaultValue: "Unable to build image.",
+        });
+        setBuildImageError(errorMessage);
+        setBuildImageSuccess(false);
+        setBuildImageInProgress(false);
+        setBuildImageRequestStartedAt(null);
+        toast({
+          title: tr("ppl.registerActivate.runtime.build.failedTitle", { defaultValue: "Build image failed" }),
+          description: errorMessage,
+          variant: "destructive",
+        });
+      } finally {
+        setBuildImageLoading(false);
+      }
+    };
+    const handleTestDeploy = async () => {
+      const contributionIdRaw = String(contributionId || "").trim();
+      const imageNameRaw = String(buildImageResult.imageName || "").trim();
+      const portRaw = String(deployValues.port || "").trim();
+      const parsedPort = Number.parseInt(portRaw, 10);
+      const runtimeNameRaw = String(deployValues.runtimeName || "").trim();
+      if (!contributionIdRaw || !imageNameRaw || !runtimeNameRaw || !Number.isFinite(parsedPort)) {
+        toast({
+          title: tr("ppl.registerActivate.runtime.deploy.failedTitle", { defaultValue: "Test deploy failed" }),
+          description: tr("ppl.registerActivate.runtime.deploy.requiredFields", {
+            defaultValue: "Please complete required deploy fields and ensure image/port are available.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const configmapText = String(deployValues.configmapValues || "").trim() || "{}";
+      try {
+        JSON.parse(configmapText);
+      } catch {
+        toast({
+          title: tr("ppl.registerActivate.runtime.deploy.invalidConfigmapTitle", { defaultValue: "Invalid configmap JSON" }),
+          description: tr("ppl.registerActivate.runtime.deploy.invalidConfigmapDesc", { defaultValue: "configmapValues must be valid JSON." }),
+          variant: "destructive",
+        });
+        return;
+      }
+      setTestDeployLoading(true);
+      try {
+        const response = await runDeploySourceCodeContribution({
+          variables: {
+            appName: String(basicInfo.name || "agent-source").trim(),
+            configmapValues: configmapText,
+            contributionId: contributionIdRaw,
+            dns: String(deployValues.dns || "").trim(),
+            image: imageNameRaw,
+            ingressPath: String(deployValues.ingressPath || "").trim(),
+            namespace: String(deployValues.namespace || "").trim(),
+            port: parsedPort,
+            regcredName: String(deployValues.regcredName || "").trim(),
+            runtimeName: runtimeNameRaw,
+            hasUi: String(deployValues.hasUi || "false").trim().toLowerCase() === "true",
+            invokePath: String(deployValues.invokePath || "").trim(),
+          },
+        });
+        const payload = response?.data?.deploySourceCodeContribution;
+        if (Number(payload?.statusCode) !== 200) {
+          setTestDeploySuccess(false);
+          setTestDeployRoute("");
+          setRuntimeSaveSuccess(false);
+          toast({
+            title: tr("ppl.registerActivate.runtime.deploy.failedTitle", { defaultValue: "Test deploy failed" }),
+            description: payload?.statusMessage || tr("ppl.registerActivate.runtime.deploy.failedDesc", { defaultValue: "Unable to run test deploy." }),
+            variant: "destructive",
+          });
+          return;
+        }
+        setTestDeploySuccess(true);
+        setTestDeployRoute(String(payload?.route || "").trim());
+        setRuntimeSaveSuccess(false);
+        toast({
+          title: tr("ppl.registerActivate.runtime.deploy.successTitle", { defaultValue: "Test deploy success" }),
+          description: payload?.statusMessage || tr("ppl.registerActivate.runtime.deploy.successDesc", {
+            defaultValue: "Deployment check passed. You can now submit review.",
+          }),
+        });
+      } catch {
+        setTestDeploySuccess(false);
+        setTestDeployRoute("");
+        setRuntimeSaveSuccess(false);
+        toast({
+          title: tr("ppl.registerActivate.runtime.deploy.failedTitle", { defaultValue: "Test deploy failed" }),
+          description: tr("ppl.registerActivate.runtime.deploy.failedDesc", { defaultValue: "Unable to run test deploy." }),
+          variant: "destructive",
+        });
+      } finally {
+        setTestDeployLoading(false);
+      }
+    };
+    const handleSaveCustomRuntime = async () => {
+      const contributionIdRaw = String(contributionId || "").trim();
+      if (!contributionIdRaw) {
+        toast({
+          title: tr("ppl.registerActivate.runtime.save.failedTitle", { defaultValue: "Save failed" }),
+          description: tr("ppl.registerActivate.runtime.save.missingContribution", {
+            defaultValue: "Unable to identify contribution.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      try {
+        const response = await runSaveCustomRuntimeContribution({
+          variables: { contributionId: contributionIdRaw },
+        });
+        const payload = response?.data?.saveCustomRuntimeContribution;
+        if (Number(payload?.statusCode) !== 200) {
+          setRuntimeSaveSuccess(false);
+          toast({
+            title: tr("ppl.registerActivate.runtime.save.failedTitle", { defaultValue: "Save failed" }),
+            description: payload?.statusMessage || tr("ppl.registerActivate.runtime.save.failedDesc", {
+              defaultValue: "Unable to save runtime configuration.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        setRuntimeSaveSuccess(true);
+        toast({
+          title: tr("ppl.registerActivate.runtime.save.successTitle", { defaultValue: "Saved" }),
+          description: payload?.statusMessage || tr("ppl.registerActivate.runtime.save.successDesc", {
+            defaultValue: "Runtime configuration saved successfully.",
+          }),
+        });
+      } catch {
+        setRuntimeSaveSuccess(false);
+        toast({
+          title: tr("ppl.registerActivate.runtime.save.failedTitle", { defaultValue: "Save failed" }),
+          description: tr("ppl.registerActivate.runtime.save.failedDesc", {
+            defaultValue: "Unable to save runtime configuration.",
+          }),
+          variant: "destructive",
+        });
       }
     };
     const handleFormTabChange = (nextTab) => {
+      if (isRuntimePackageMode) {
+        if (nextTab === "runtime") {
+          setTabErrorMessage("");
+          setActiveFormTab(nextTab);
+        }
+        return;
+      }
       if (selectedMode !== "deployed" && isSourceContributionSaved) {
-        if (nextTab === "catalog-policy" || nextTab === "source") {
+        if (nextTab === "catalog-policy" || nextTab === "source" || nextTab === "runtime") {
           setTabErrorMessage("");
           setActiveFormTab(nextTab);
         }
         return;
       }
       if (activeFormTab === "source") {
-        if (nextTab === "catalog-policy" || nextTab === "source") {
+        if (nextTab === "catalog-policy" || nextTab === "source" || nextTab === "runtime") {
           setTabErrorMessage("");
           setActiveFormTab(nextTab);
         }
@@ -1645,28 +2160,51 @@
     }, [normalizedChecks, validationForm.audience]);
     const selectedMandatoryChecks = selectedAudienceChecks.filter((check) => check.mandatory);
     const selectedOptionalChecks = selectedAudienceChecks.filter((check) => !check.mandatory);
+    const getCatalogItemsForSection = (section) => {
+      if (!section || typeof section !== "object") return [];
+      if (Array.isArray(section.catalogItems)) return section.catalogItems;
+      if (Array.isArray(section.catalogData)) return section.catalogData;
+      if (Array.isArray(section.items)) return section.items;
+      return [];
+    };
     const resolveCatalogFromSelectedMap = () => {
-      const selectedCatalogSectionId = Object.keys(selectedCatalogMap).find(
-        (sectionId) => Array.isArray(selectedCatalogMap[sectionId]) && selectedCatalogMap[sectionId].length > 0
-      );
-      const selectedCatalogValue = selectedCatalogSectionId
-        ? String(selectedCatalogMap[selectedCatalogSectionId][0] || "").trim()
-        : "";
-      const selectedCatalogDataId = Number.parseInt(selectedCatalogValue, 10);
-      const selectedCatalogSection = (fetchedCatalogData || []).find(
-        (catalog) => String(catalog?.catalogId) === String(selectedCatalogSectionId || "")
-      );
-      const selectedCatalogData = (selectedCatalogSection?.catalogItems || []).find(
-        (catalogData) => String(catalogData?.catalogDataId) === String(selectedCatalogValue || "")
-      );
-      const selectedCatalogCategory = String(selectedCatalogSection?.catalogName || "").trim();
-      const selectedCatalogValueLabel = String(selectedCatalogData?.catalogDataName || "").trim();
-      const selectedCatalogId = Number.parseInt(String(selectedCatalogSectionId || ""), 10);
+      const catalogIds = [];
+      const catalogDataIds = [];
+      const catalogCategories = [];
+      Object.entries(selectedCatalogMap || {}).forEach(([sectionId, selectedValues]) => {
+        if (!Array.isArray(selectedValues) || selectedValues.length === 0) return;
+        const section = (fetchedCatalogData || []).find(
+          (catalog) => String(catalog?.catalogId) === String(sectionId || "")
+        );
+        if (!section) return;
+        const sectionNumericId = Number.parseInt(String(sectionId), 10);
+        if (Number.isFinite(sectionNumericId)) {
+          catalogIds.push(sectionNumericId);
+        }
+        const sectionItems = getCatalogItemsForSection(section);
+        const selectedLabels = [];
+        selectedValues.forEach((valueKey) => {
+          const valueId = Number.parseInt(String(valueKey || ""), 10);
+          if (Number.isFinite(valueId)) {
+            catalogDataIds.push(valueId);
+          }
+          const selectedItem = sectionItems.find(
+            (catalogData) => String(catalogData?.catalogDataId ?? catalogData?.id ?? catalogData?.valueId ?? "") === String(valueKey || "")
+          );
+          const selectedLabel = String(selectedItem?.catalogDataName ?? selectedItem?.name ?? selectedItem?.label ?? "").trim();
+          if (selectedLabel) {
+            selectedLabels.push(selectedLabel);
+          }
+        });
+        catalogCategories.push({
+          name: String(section?.catalogName || "").trim(),
+          values: selectedLabels.filter(Boolean),
+        });
+      });
       return {
-        catalogId: Number.isFinite(selectedCatalogId) ? selectedCatalogId : null,
-        catalogDataId: Number.isFinite(selectedCatalogDataId) ? selectedCatalogDataId : null,
-        catalogCategory: selectedCatalogCategory,
-        catalogValueLabel: selectedCatalogValueLabel,
+        catalogIds: [...new Set(catalogIds)],
+        catalogDataIds: [...new Set(catalogDataIds)],
+        catalogCategories: catalogCategories.filter((entry) => entry?.name),
       };
     };
     const resolveCatalogFromManifestBasicInfo = () => {
@@ -1681,11 +2219,12 @@
         );
         if (section) {
           catalogId = Number.parseInt(String(section.catalogId), 10);
-          if (catVal && Array.isArray(section.catalogItems)) {
-            const item = section.catalogItems.find(
-              (ci) => String(ci?.catalogDataName || "").trim().toLowerCase() === catVal.toLowerCase()
+          const sectionItems = getCatalogItemsForSection(section);
+          if (catVal && sectionItems.length > 0) {
+            const item = sectionItems.find(
+              (ci) => String(ci?.catalogDataName ?? ci?.name ?? ci?.label ?? "").trim().toLowerCase() === catVal.toLowerCase()
             );
-            if (item) catalogDataId = Number.parseInt(String(item.catalogDataId), 10);
+            if (item) catalogDataId = Number.parseInt(String(item.catalogDataId ?? item?.id ?? item?.valueId), 10);
           }
         }
       }
@@ -1696,27 +2235,167 @@
         catalogValueLabel: catVal,
       };
     };
-    const executeSaveContribution = async ({ catalogId, catalogDataId, catalogCategory, catalogValueLabel }) => {
+    const executeSaveContribution = async ({ catalogIds, catalogDataIds, catalogCategories }) => {
       const validatorNames = [...new Set(
         (selectedAudienceChecks.length ? selectedAudienceChecks : normalizedChecks)
           .map((check) => String(check?.name || "").trim())
           .filter(Boolean)
       )];
       const baseManifest = manifestData && typeof manifestData === "object" ? manifestData : {};
+      const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
+      const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
+      const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
+      const oldRoi = baseManifest.roi_and_value || baseManifest["roi_&_value"] || {};
+      const oldBusiness = oldRoi.business_outcome || {};
+      const oldBaseline = oldRoi.current_baseline || {};
+      const oldValueMetrics = oldRoi.value_metrics || {};
+      const existingRoiAndValue =
+        baseManifest?.roiAndValue && typeof baseManifest.roiAndValue === "object" && !Array.isArray(baseManifest.roiAndValue)
+          ? baseManifest.roiAndValue
+          : {};
+      const existingValidations =
+        baseManifest?.validations && typeof baseManifest.validations === "object" && !Array.isArray(baseManifest.validations)
+          ? baseManifest.validations
+          : {};
       const existingCompliance =
         baseManifest?.compliance && typeof baseManifest.compliance === "object" && !Array.isArray(baseManifest.compliance)
           ? baseManifest.compliance
           : {};
+      const mappedDepartmentName = (() => {
+        const selectedById = departmentApiOptions.find(
+          (department) => String(department?.departmentId) === String(selectedDepartmentApiId ?? "")
+        );
+        const candidate = String(selectedById?.departmentName || basicInfo.departmentId || baseManifest.department || "").trim();
+        return candidate ? candidate.replace(/\//g, " ") : "";
+      })();
+      const mappedDomains = Array.isArray(selectedDomainNames) && selectedDomainNames.length > 0
+        ? selectedDomainNames
+        : Array.isArray(baseManifest?.domain) && baseManifest.domain.length > 0
+          ? baseManifest.domain
+          : Array.isArray(baseManifest?.basic_info?.domain)
+            ? baseManifest.basic_info.domain
+            : [];
+      const mappedAudience = Array.isArray(validationForm.audience) && validationForm.audience.length > 0
+        ? [...validationForm.audience]
+        : Array.isArray(existingValidations?.audience)
+          ? existingValidations.audience
+          : Array.isArray(baseManifest?.audience?.target_audience)
+            ? baseManifest.audience.target_audience
+            : [];
+      const checksForManifest = selectedAudienceChecks.length ? selectedAudienceChecks : normalizedChecks;
+      const mappedComplianceChecks = checksForManifest.map((check) => {
+        const name = String(
+          check?.name ||
+          check?.validationName ||
+          check?.complianceCheckName ||
+          ""
+        ).trim();
+        return {
+          name,
+          status: "",
+          version: "1.0.0",
+          last_audit: "",
+        };
+      });
       const manifestPayload = {
-        category: catalogCategory,
-        categoryValue: catalogValueLabel,
         ...baseManifest,
-        compliance: {
-          ...existingCompliance,
-          validators: validatorNames,
-        },
       };
+      if (selectedMode !== "deployed") {
+        manifestPayload.assetType = "Agent";
+        manifestPayload.contributionType = "SourceCode";
+        manifestPayload.stepName = String(basicInfo.name || baseManifest.stepName || "").trim();
+        manifestPayload.description = String(basicInfo.description || baseManifest.description || "").trim();
+        manifestPayload.version = String(basicInfo.version || baseManifest.version || "1.0.0").trim();
+        manifestPayload.publisher = String(
+          user ||
+          userEmail ||
+          userUsername ||
+          baseManifest.publisher ||
+          baseManifest?.basic_info?.publisher ||
+          ""
+        ).trim();
+        manifestPayload.domain = mappedDomains;
+        manifestPayload.department = mappedDepartmentName || String(baseManifest.department || "").trim();
+        manifestPayload.capabilities = Array.isArray(basicInfo.capabilities) && basicInfo.capabilities.length > 0
+          ? [...basicInfo.capabilities]
+          : (Array.isArray(baseManifest.capabilities) ? baseManifest.capabilities : []);
+        manifestPayload.category =
+          Array.isArray(catalogCategories) && catalogCategories.length > 0
+            ? catalogCategories
+            : (Array.isArray(baseManifest.category) ? baseManifest.category : []);
+        manifestPayload.roiAndValue = {
+          ...existingRoiAndValue,
+          businessOutcomes: {
+            ...(existingRoiAndValue.businessOutcomes || {}),
+            expectedBusinessOutcome:
+              String(
+                roiValue.expectedBusinessOutcome ||
+                oldBusiness.expected_business_outcome ||
+                existingRoiAndValue?.businessOutcomes?.expectedBusinessOutcome ||
+                ""
+              ).trim(),
+            problemBeingSolved:
+              String(
+                roiValue.problemBeingSolved ||
+                oldBusiness.problem_being_solved ||
+                existingRoiAndValue?.businessOutcomes?.problemBeingSolved ||
+                ""
+              ).trim(),
+          },
+          currentBaseline: {
+            ...(existingRoiAndValue.currentBaseline || {}),
+            monthlyManualCost: String(
+              roiValue.monthlyManualCost ||
+              oldBaseline.monthly_manual_cost ||
+              existingRoiAndValue?.currentBaseline?.monthlyManualCost ||
+              "0"
+            ),
+            monthlyManualHours: String(
+              roiValue.monthlyManualEffort ||
+              oldBaseline.monthly_manual_effort ||
+              existingRoiAndValue?.currentBaseline?.monthlyManualHours ||
+              "0"
+            ),
+          },
+          pricing: {
+            ...(existingRoiAndValue.pricing || {}),
+            pricePerRun: String(
+              roiValue.costPerExecution ||
+              oldValueMetrics.cost_per_execution ||
+              existingRoiAndValue?.pricing?.pricePerRun ||
+              "0"
+            ),
+            timeSavedPerRun: String(
+              roiValue.timeSavedPerExecution ||
+              oldValueMetrics.time_saved_per_execution ||
+              existingRoiAndValue?.pricing?.timeSavedPerRun ||
+              "0"
+            ),
+            estimatedRunsPerMonth: String(
+              roiValue.executionsPerMonth ||
+              oldValueMetrics.executions_per_month ||
+              existingRoiAndValue?.pricing?.estimatedRunsPerMonth ||
+              "0"
+            ),
+          },
+          roi: {
+            ...(existingRoiAndValue.roi || {}),
+            monthlyCostSaved: String(roundedEstimatedNetValue),
+            hoursSavedPerMonth: String(roundedEstimatedTimeSaved),
+            calculatedRoi: String(roundedEstimatedRoi),
+          },
+        };
+        manifestPayload.validations = {
+          ...existingValidations,
+          audience: mappedAudience,
+          complianceChecks: mappedComplianceChecks,
+        };
+      }
       if (selectedMode === "deployed") {
+        manifestPayload.category =
+          Array.isArray(catalogCategories) && catalogCategories.length > 0
+            ? catalogCategories
+            : manifestPayload.category;
         manifestPayload.deployment = {
           ...(baseManifest.deployment || {}),
           hasUI: {
@@ -1738,9 +2417,6 @@
         }
       }
       try {
-        const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
-        const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
-        const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
         const response = await runSaveContribution({
           variables: {
             agentType: "source_code",
@@ -1760,8 +2436,8 @@
             mcpCompliant: validationForm.mcpCompliant === "compliant",
             timeSavedPerExec: Number.parseFloat(roiValue.timeSavedPerExecution || 0),
             version: basicInfo.version || "1.0.0",
-            catalogId: Number.isFinite(catalogId) ? catalogId : null,
-            catalogDataId: Number.isFinite(catalogDataId) ? catalogDataId : null,
+            catalogId: Array.isArray(catalogIds) ? catalogIds : [],
+            catalogDataId: Array.isArray(catalogDataIds) ? catalogDataIds : [],
           },
         });
         const payload = response?.data?.saveContribution;
@@ -2198,6 +2874,10 @@
           return;
         }
         await executeSaveContribution(resolveCatalogFromSelectedMap());
+        return;
+      }
+      if (activeFormTab === "source") {
+        setActiveFormTab("runtime");
       }
     };
     const getValidationStatusIcon = (status) => {
@@ -2223,13 +2903,15 @@
         ? tr("ppl.registerActivate.steps.selectAssetType", { defaultValue: "Select asset type" })
         : currentStep === 2
           ? tr("ppl.registerActivate.steps.selectCatalogDestination", { defaultValue: "Select catalog destination" })
-          : selectedAssetType !== 'agents'
-            ? tr("ppl.registerActivate.steps.provideAssetDetails", { defaultValue: "Provide asset details" })
-            : currentStep === 3
+          : currentStep === 3 && (selectedAssetType === "agent" || selectedAssetType === "mcp")
               ? tr("ppl.registerActivate.steps.selectContributionMode", { defaultValue: "Select contribution mode" })
               : currentStep === 4
-                ? tr("ppl.registerActivate.steps.provideAgentDetails", { defaultValue: "Provide agent details & ROI metrics" })
-                : tr("ppl.registerActivate.steps.reviewValidationResults", { defaultValue: "Review validation results" });
+                ? (selectedAssetType === "mcp"
+                  ? tr("ppl.registerActivate.steps.provideMcpDetails", { defaultValue: "Provide MCP details" })
+                  : tr("ppl.registerActivate.steps.provideAgentDetails", { defaultValue: "Provide agent details & ROI metrics" }))
+                : selectedAssetType !== 'agent' && selectedAssetType !== "mcp"
+                  ? tr("ppl.registerActivate.steps.provideAssetDetails", { defaultValue: "Provide asset details" })
+                  : tr("ppl.registerActivate.steps.reviewValidationResults", { defaultValue: "Review validation results" });
 
     return (
       <div className="space-y-6">
@@ -2290,7 +2972,7 @@
                     assetTypes={fetchedAssetTypes}
                     isLoading={assetTypesLoading}
                     isError={Boolean(assetTypesError)}
-                    enabledTypeIds={["agents"]}
+                    enabledTypeIds={["agent", "mcp"]}
                   />
                   <Card className="border-dashed">
                     <CardHeader>
@@ -2340,7 +3022,7 @@
               )}
 
               {/* Step 3: Agent Mode Selection */}
-              {currentStep === 3 && selectedAssetType === 'agents' && (
+              {currentStep === 3 && selectedAssetType === 'agent' && (
                 <div className="space-y-4">
                   <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
                     <Bot className="h-6 w-6 text-primary" />
@@ -2387,8 +3069,55 @@
                 </div>
               )}
 
+              {currentStep === 3 && selectedAssetType === 'mcp' && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+                    <Server className="h-6 w-6 text-primary" />
+                    <div>
+                      <h3 className="font-semibold text-foreground">
+                        {tr("ppl.registerActivate.mcpModes.bannerTitle", { defaultValue: "Contribute MCP" })}
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        {tr("ppl.registerActivate.mcpModes.bannerSubtitle", {
+                          defaultValue: "Choose how you want to contribute your MCP",
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-3">
+                    {mcpContributionModeMeta.map((mode) => (
+                      <Card
+                        key={mode.id}
+                        className={cn(
+                          "transition-all",
+                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-help opacity-50",
+                          selectedMode === mode.id && "border-primary ring-2 ring-primary/20"
+                        )}
+                        title={!mode.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
+                        onClick={() => handleModeSelect(mode)}
+                      >
+                        <CardHeader>
+                          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <mode.icon className="h-6 w-6" />
+                          </div>
+                          <CardTitle className="text-lg">{mode.title}</CardTitle>
+                          <CardDescription>{mode.description}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <Button variant="ghost" className="w-full gap-2" disabled={!mode.enabled}>
+                            {tr("common.select", { defaultValue: "Select" })}
+                            <ChevronRight className="h-4 w-4" />
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                  <Button variant="outline" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
+                </div>
+              )}
+
               {/* Step 4: Agent Details */}
-              {currentStep === 4 && selectedAssetType === 'agents' && selectedMode && (
+              {currentStep === 4 && selectedAssetType === 'agent' && selectedMode && (
                 <Card>
                   <CardHeader>
                     <CardTitle>
@@ -2400,7 +3129,7 @@
                     </CardTitle>
                     <CardDescription>
                       {tr("ppl.registerActivate.step4.subtitle", {
-                        defaultValue: "Provide the required information to register your agent",
+                        defaultValue: "Provide the required information to register your MCP",
                       })}
                     </CardDescription>
                   </CardHeader>
@@ -2411,15 +3140,16 @@
                       </div>
                     )}
                     <Tabs value={activeFormTab} onValueChange={handleFormTabChange} className="w-full">
-                      <TabsList className={cn("grid w-full", formTabOrder.length === 4 ? "grid-cols-4" : "grid-cols-6")}>
-                        <TabsTrigger value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
-                        <TabsTrigger value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
-                        <TabsTrigger value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
-                        <TabsTrigger value="validation">{tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}</TabsTrigger>
+                      <TabsList className={cn("grid w-full", formTabOrder.length === 4 ? "grid-cols-4" : "grid-cols-7")}>
+                        <TabsTrigger disabled={isRuntimePackageMode} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
+                        <TabsTrigger disabled={isRuntimePackageMode} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
+                        <TabsTrigger disabled={isRuntimePackageMode} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
+                        <TabsTrigger disabled={isRuntimePackageMode} value="validation">{tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}</TabsTrigger>
                         {selectedMode !== "deployed" && (
                           <>
-                            <TabsTrigger value="catalog-policy">{tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog Policy" })}</TabsTrigger>
-                            <TabsTrigger value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
+                            <TabsTrigger disabled={isRuntimePackageMode} value="catalog-policy">{tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog Policy" })}</TabsTrigger>
+                            <TabsTrigger disabled={isRuntimePackageMode} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
+                            <TabsTrigger value="runtime">{tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}</TabsTrigger>
                           </>
                         )}
                       </TabsList>
@@ -2780,7 +3510,7 @@
                                             {DOCUMENTATION_UPLOAD_KEYS.has(item.key) && (
                                               <input
                                                 type="file"
-                                                accept=".json,application/json"
+                                                accept=".txt,text/plain"
                                                 className="hidden"
                                                 ref={(node) => {
                                                   documentationInputRefs.current[item.key] = node;
@@ -2796,7 +3526,7 @@
                                               className="h-7 text-xs gap-1"
                                               disabled={Boolean(documentationUploadMap[item.key] || documentationUploadLoadingMap[item.key])}
                                               onClick={() => {
-                                                if (DOCUMENTATION_UPLOAD_KEYS.has(item.key)) {
+                                                if (item.key.includes('wiki') || item.key.includes('api') || item.key.includes('how') || item.key.includes('faq') || item.key.includes('changelog')) {
                                                   handleDocumentationUploadClick(item.key);
                                                 }
                                               }}
@@ -3081,44 +3811,10 @@
                             <ComplianceCheckList audience={validationForm.audience} checks={normalizedChecks} />
                           </>
                         )}
-                        {selectedMode !== "deployed" && (
-                          <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-2">
-                              <Label>{tr("ppl.registerActivate.validation.a2aLabel", { defaultValue: "A2A Protocol Compliance" })}</Label>
-                              <Select
-                                value={validationForm.a2aCompliant}
-                                onValueChange={(value) => { setValidationForm((prev) => ({ ...prev, a2aCompliant: value })); setValidationErrors((prev) => ({ ...prev, a2aCompliant: "" })); }}
-                              >
-                                <SelectTrigger className="bg-background">
-                                  <SelectValue placeholder={tr("ppl.registerActivate.validation.selectStatus", { defaultValue: "Select status" })} />
-                                </SelectTrigger>
-                                <SelectContent className="bg-card">
-                                  <SelectItem value="compliant">{tr("ppl.registerActivate.validation.status.compliant", { defaultValue: "Compliant" })}</SelectItem>
-                                  <SelectItem value="non_compliant">{tr("ppl.registerActivate.validation.status.non_compliant", { defaultValue: "Non compliant" })}</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              {validationErrors.a2aCompliant && <p className="text-xs text-destructive">{validationErrors.a2aCompliant}</p>}
-                            </div>
-                            <div className="space-y-2">
-                              <Label>{tr("ppl.registerActivate.validation.mcpLabel", { defaultValue: "MCP Compliance" })}</Label>
-                              <Select
-                                value={validationForm.mcpCompliant}
-                                onValueChange={(value) => { setValidationForm((prev) => ({ ...prev, mcpCompliant: value })); setValidationErrors((prev) => ({ ...prev, mcpCompliant: "" })); }}
-                              >
-                                <SelectTrigger className="bg-background">
-                                  <SelectValue placeholder={tr("ppl.registerActivate.validation.selectStatus", { defaultValue: "Select status" })} />
-                                </SelectTrigger>
-                                <SelectContent className="bg-card">
-                                  <SelectItem value="compliant">{tr("ppl.registerActivate.validation.status.compliant", { defaultValue: "Compliant" })}</SelectItem>
-                                  <SelectItem value="non_compliant">{tr("ppl.registerActivate.validation.status.non_compliant", { defaultValue: "Non compliant" })}</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              {validationErrors.mcpCompliant && <p className="text-xs text-destructive">{validationErrors.mcpCompliant}</p>}
-                            </div>
-                          </div>
-                        )}
+                        {/* A2A Protocol Compliance and MCP Compliance controls intentionally hidden. */}
                       </TabsContent>
                       {selectedMode !== "deployed" && (
+                      <>
                       <TabsContent value="source" className="mt-6 space-y-4">
                         <div className="space-y-2">
                           <Label>{tr("ppl.registerActivate.source.repoUrl", { defaultValue: "Repository URL" })}</Label>
@@ -3146,11 +3842,186 @@
                           <Input value={savedSource.branch} readOnly />
                         </div>
                       </TabsContent>
+                      <TabsContent value="runtime" className="mt-6 space-y-6">
+                        <div className="space-y-4">
+                          <h4 className="text-sm font-semibold text-foreground">
+                            {tr("ppl.registerActivate.runtime.section.runtime", { defaultValue: "Runtime" })}
+                          </h4>
+                          <div className="grid gap-2 md:grid-cols-[220px_minmax(0,1fr)] md:items-center">
+                            <Label className="text-left">
+                              {tr("ppl.registerActivate.runtime.environment", { defaultValue: "Runtime environment" })}
+                            </Label>
+                            <Select
+                              value={runtimeEnvironment}
+                              onValueChange={(value) => {
+                                setRuntimeEnvironment(value);
+                                setBuildImageSuccess(false);
+                                setBuildImageInProgress(false);
+                                setBuildImageRequestStartedAt(null);
+                                setBuildImageError("");
+                                setBuildImageResult({ imageName: "" });
+                                const selectedRuntime = runtimeApiOptions.find(
+                                  (runtime) => String(runtime?.runtimeId ?? runtime?.runtimeName ?? "") === String(value)
+                                );
+                                setDeployValues({
+                                  configmapValues: "{}",
+                                  dns: "",
+                                  ingressPath: "",
+                                  namespace: "",
+                                  regcredName: "",
+                                  runtimeName: String(selectedRuntime?.runtimeName || "").trim(),
+                                  invokePath: "",
+                                  hasUi: "false",
+                                  port: "",
+                                });
+                                setTestDeploySuccess(false);
+                                setTestDeployRoute("");
+                                setRuntimeSaveSuccess(false);
+                              }}
+                            >
+                              <SelectTrigger className="bg-background w-full">
+                                <SelectValue placeholder={tr("ppl.registerActivate.runtime.environmentPlaceholder", { defaultValue: "Select runtime environment" })} />
+                              </SelectTrigger>
+                              <SelectContent className="bg-card">
+                                {runtimeApiOptions.map((runtime) => {
+                                  const runtimeValue = String(runtime?.runtimeId ?? runtime?.runtimeName ?? "");
+                                  const runtimeLabel = String(runtime?.runtimeName || runtimeValue || "").trim();
+                                  if (!runtimeValue || !runtimeLabel) return null;
+                                  return (
+                                    <SelectItem key={runtimeValue} value={runtimeValue}>
+                                      {runtimeLabel}
+                                    </SelectItem>
+                                  );
+                                })}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        {runtimeEnvironment && isCommonRuntimeSelected ? (
+                          <>
+                            <Separator />
+                            <div className="space-y-3">
+                              <h4 className="text-sm font-semibold text-foreground">
+                                {tr("ppl.registerActivate.runtime.section.build", { defaultValue: "Build" })}
+                              </h4>
+                              <Button onClick={handleBuildImage} disabled={buildImageLoading || buildImageInProgress}>
+                                {buildImageLoading || buildImageInProgress
+                                  ? tr("ppl.registerActivate.runtime.build.inProgress", { defaultValue: "Building Image" })
+                                  : tr("ppl.registerActivate.runtime.build.cta", { defaultValue: "Build Image" })}
+                              </Button>
+                              {buildImageError ? (
+                                <p className="text-sm text-destructive">{buildImageError}</p>
+                              ) : null}
+                              {buildImageInProgress ? (
+                                <p className="inline-flex items-center gap-2 text-sm text-primary">
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                  {tr("ppl.registerActivate.runtime.build.inProgressDesc", { defaultValue: "Image build in progress..." })}
+                                </p>
+                              ) : null}
+                              {(buildImageInProgress || buildImageSuccess || Boolean(buildImageError)) && effectiveBuildStatus ? (
+                                <p className="text-xs text-muted-foreground">
+                                  {tr("ppl.registerActivate.runtime.build.liveStatus", {
+                                    defaultValue: "Build status: {{status}}",
+                                    status: effectiveBuildStatus,
+                                  })}
+                                </p>
+                              ) : null}
+                              {buildImageSuccess && (
+                                <div className="space-y-2">
+                                  <Label>{tr("ppl.registerActivate.runtime.build.imageName", { defaultValue: "Image name" })}</Label>
+                                  <Input value={buildImageResult.imageName} readOnly />
+                                </div>
+                              )}
+                            </div>
+                          </>
+                        ) : runtimeEnvironment ? (
+                          <div className="rounded-md border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
+                            {tr("ppl.registerActivate.runtime.comingSoon", { defaultValue: "Coming soon..." })}
+                          </div>
+                        ) : null}
+                        {buildImageSuccess && isCommonRuntimeSelected ? (
+                          <>
+                            <Separator />
+                            <div className="space-y-3">
+                              <h4 className="text-sm font-semibold text-foreground">
+                                {tr("ppl.registerActivate.runtime.section.deploy", { defaultValue: "Deploy" })}
+                              </h4>
+                              <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="space-y-2">
+                                  <Label>configmapValues</Label>
+                                  <Textarea
+                                    rows={4}
+                                    value={deployValues.configmapValues}
+                                    onChange={(e) => setDeployValues((prev) => ({ ...prev, configmapValues: e.target.value }))}
+                                  />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label>dns</Label>
+                                  <Input value={deployValues.dns} onChange={(e) => setDeployValues((prev) => ({ ...prev, dns: e.target.value }))} />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label>ingressPath</Label>
+                                  <Input value={deployValues.ingressPath} onChange={(e) => setDeployValues((prev) => ({ ...prev, ingressPath: e.target.value }))} />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label>{tr("ppl.registerActivate.runtime.deploy.namespace", { defaultValue: "Namespace" })}</Label>
+                                  <Input value={deployValues.namespace} onChange={(e) => setDeployValues((prev) => ({ ...prev, namespace: e.target.value }))} />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label>regcredName</Label>
+                                  <Input value={deployValues.regcredName} onChange={(e) => setDeployValues((prev) => ({ ...prev, regcredName: e.target.value }))} />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label>runtimeName</Label>
+                                  <Input value={deployValues.runtimeName} onChange={(e) => setDeployValues((prev) => ({ ...prev, runtimeName: e.target.value }))} />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label>invokePath</Label>
+                                  <Input value={deployValues.invokePath} onChange={(e) => setDeployValues((prev) => ({ ...prev, invokePath: e.target.value }))} />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label>hasUi</Label>
+                                  <Select value={deployValues.hasUi} onValueChange={(value) => setDeployValues((prev) => ({ ...prev, hasUi: value }))}>
+                                    <SelectTrigger className="bg-background"><SelectValue placeholder="Select" /></SelectTrigger>
+                                    <SelectContent className="bg-card">
+                                      <SelectItem value="true">true</SelectItem>
+                                      <SelectItem value="false">false</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                <div className="space-y-2">
+                                  <Label>port</Label>
+                                  <Input value={deployValues.port} readOnly />
+                                </div>
+                              </div>
+                              <Button onClick={handleTestDeploy} disabled={testDeployLoading}>
+                                {testDeployLoading
+                                  ? tr("ppl.registerActivate.runtime.deploy.loading", { defaultValue: "Testing..." })
+                                  : tr("ppl.registerActivate.runtime.deploy.cta", { defaultValue: "Test Deploy" })}
+                              </Button>
+                              {testDeploySuccess && testDeployRoute ? (
+                                <div className="space-y-2">
+                                  <Label>route</Label>
+                                  <Input value={testDeployRoute} readOnly />
+                                </div>
+                              ) : null}
+                              {testDeploySuccess && testDeployRoute ? (
+                                <Button onClick={handleSaveCustomRuntime} disabled={saveCustomRuntimeLoading}>
+                                  {saveCustomRuntimeLoading
+                                    ? tr("common.saving", { defaultValue: "Saving..." })
+                                    : tr("common.save", { defaultValue: "Save" })}
+                                </Button>
+                              ) : null}
+                            </div>
+                          </>
+                        ) : null}
+                      </TabsContent>
+                      </>
                       )}
                     </Tabs>
 
                     <div className="flex justify-between pt-4">
-                      {!(selectedMode !== "deployed" && isSourceContributionSaved && activeFormTab === "catalog-policy")
+                      {!isRuntimePackageMode && !(selectedMode !== "deployed" && isSourceContributionSaved && activeFormTab === "catalog-policy")
                         ? <Button variant="outline" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
                         : <div />}
                       <div className="flex gap-2">
@@ -3164,7 +4035,7 @@
                             </Button>
                           </>
                         )}
-                        {activeFormTab !== "technical" && activeFormTab !== "source" && (
+                        {activeFormTab !== "technical" && activeFormTab !== "source" && activeFormTab !== "runtime" && (
                           selectedMode === "deployed" && activeFormTab === "validation" ? (
                             <Button
                               onClick={deployedAgentValidatePassed ? handleDeployedSubmitContribution : handleDeployedAgentValidate}
@@ -3191,10 +4062,23 @@
                           )
                         )}
                         {selectedMode !== "deployed" && activeFormTab === "source" && (
-                          <Button onClick={openValidationDialog} disabled={!savedSource.repoUrl || !savedSource.branch || validateLoading}>
-                            {validateLoading
-                              ? tr("ppl.registerActivate.buttons.validating", { defaultValue: "Validating..." })
-                              : tr("ppl.registerActivate.buttons.validateContinue", { defaultValue: "Validate & Continue" })}
+                          isRuntimePackageMode ? (
+                            <Button onClick={() => setActiveFormTab("runtime")}>
+                              {tr("common.next", { defaultValue: "Next" })}
+                            </Button>
+                          ) : (
+                            <Button onClick={openValidationDialog} disabled={!savedSource.repoUrl || !savedSource.branch || validateLoading}>
+                              {validateLoading
+                                ? tr("ppl.registerActivate.buttons.validating", { defaultValue: "Validating..." })
+                                : tr("ppl.registerActivate.buttons.validateContinue", { defaultValue: "Validate & Continue" })}
+                            </Button>
+                          )
+                        )}
+                        {selectedMode !== "deployed" && activeFormTab === "runtime" && isRuntimePackageMode && (
+                          <Button onClick={handleSubmitReview} disabled={!runtimeSaveSuccess || reviewLoading}>
+                            {reviewLoading
+                              ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
+                              : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })}
                           </Button>
                         )}
                       </div>
@@ -3210,6 +4094,32 @@
                         <Progress value={45} className="h-2" />
                       </div>
                     )}
+                  </CardContent>
+                </Card>
+              )}
+
+              {currentStep === 4 && selectedAssetType === "mcp" && selectedMode === "deployedmcp" && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      {tr("ppl.registerActivate.mcp.step4.title", { defaultValue: "Register Deployed MCP" })}
+                    </CardTitle>
+                    <CardDescription>
+                      {tr("ppl.registerActivate.step4.subtitle", {
+                        defaultValue: "Provide the required information to register your MCP",
+                      })}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <McpDeployedFlow
+                      domainApiOptions={domainApiOptions}
+                      departmentApiOptions={departmentApiOptions}
+                      selectedCatalogMap={selectedCatalogMap}
+                      catalogData={fetchedCatalogData}
+                      onExitStep={() => navigate(`${contributeBasePath}/asset/mcp/catalog`)}
+                      onSavedSuccess={() => navigate(`${contributeBasePath}/dashboard?assetType=mcp`)}
+                      user={String(userEmail || userUsername || user || "").trim()}
+                    />
                   </CardContent>
                 </Card>
               )}
@@ -3366,10 +4276,8 @@
 
                     <div className="flex justify-between pt-4">
                       <Button variant="outline" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
-                      <Button onClick={handleSubmitReview} disabled={!allChecksPassed || reviewLoading}>
-                        {reviewLoading
-                          ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
-                          : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })}
+                      <Button onClick={handlePackageFromValidation} disabled={!allChecksPassed}>
+                        {tr("ppl.registerActivate.dashboard.actions.package", { defaultValue: "Package" })}
                       </Button>
                     </div>
                   </CardContent>

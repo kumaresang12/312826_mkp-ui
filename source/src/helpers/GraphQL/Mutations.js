@@ -68,8 +68,8 @@ mutation SaveContribution(
         $mcpCompliant: Boolean
         $timeSavedPerExec: Float
         $version: String
-        $catalogId: Int
-        $catalogDataId: Int
+        $catalogId: [Int]
+        $catalogDataId: [Int]
     ) {
     saveContribution(
         agentType: $agentType
@@ -201,18 +201,71 @@ mutation NeedsChangesContribution($agentId: Int!) {
 }
 `;
 
+export const saveMcpContribution = gql`
+mutation SaveMcpContribution(
+        $department: Int!
+        $manifest: JSONString!
+        $mcpType: String!
+        $name: String!
+        $version: String!
+        $capabilities: [String]
+        $catalog: [Int]
+        $catalogData: [Int]
+        $description: String
+        $domain: [Int]
+        $integrations: [String]
+        $license: String
+        $publisher: String
+        $runtime: String
+        $updatedBy: String
+        $usage: GenericScalar
+    ) {
+    saveMcpContribution(
+        department: $department
+        manifest: $manifest
+        mcpType: $mcpType
+        name: $name
+        version: $version
+        capabilities: $capabilities
+        catalog: $catalog
+        catalogData: $catalogData
+        description: $description
+        domain: $domain
+        integrations: $integrations
+        license: $license
+        publisher: $publisher
+        runtime: $runtime
+        updatedBy: $updatedBy
+        usage: $usage
+    ) {
+        status
+        statusMessage
+        data {
+            mcpDetails {
+                id
+                assetId
+                name
+                mcpType
+                version
+                publisher
+                usage
+                createdAt
+            }
+        }
+    }
+}
+`;
+
 export const uploadDocumentationContribution = gql`
 mutation UploadContributionDocumentation(
-        $content: JSONString!
+        $content: String!
         $contributionId: String!
         $fileName: String!
-        $filePath: String!
     ) {
     uploadContributionDocumentation(
         content: $content
         contributionId: $contributionId
         fileName: $fileName
-        filePath: $filePath
     ) {
         statusCode
         statusMessage
@@ -220,7 +273,117 @@ mutation UploadContributionDocumentation(
         uploadedFilePath
     }
 }
+`;
 
+export const imageGenContribution = gql`
+mutation ImageGenContribution($agentId: Int!, $runtimeName: String!, $runtimeType: String!) {
+    imageGenContribution(agentId: $agentId, runtimeName: $runtimeName, runtimeType: $runtimeType) {
+        statusCode
+        statusMessage
+    }
+}
+`;
+
+export const deploySourceCodeContribution = gql`
+mutation DeploySourceCodeContribution(
+        $appName: String!
+        $configmapValues: JSONString!
+        $contributionId: String!
+        $dns: String!
+        $image: String!
+        $ingressPath: String!
+        $namespace: String!
+        $port: Int!
+        $regcredName: String!
+        $runtimeName: String!
+        $hasUi: Boolean
+        $invokePath: String
+    ) {
+    deploySourceCodeContribution(
+        appName: $appName
+        configmapValues: $configmapValues
+        contributionId: $contributionId
+        dns: $dns
+        image: $image
+        ingressPath: $ingressPath
+        namespace: $namespace
+        port: $port
+        regcredName: $regcredName
+        runtimeName: $runtimeName
+        hasUi: $hasUi
+        invokePath: $invokePath
+    ) {
+        statusCode
+        statusMessage
+        route
+    }
+}
+`;
+
+export const saveCustomRuntimeContribution = gql`
+mutation SaveCustomRuntimeContribution($contributionId: String!) {
+    saveCustomRuntimeContribution(contributionId: $contributionId) {
+        statusCode
+        statusMessage
+        runtimeName
+    }
+}
+`;
+
+export const updateMcpStatusContribution = gql`
+mutation UpdateMcpStatusContribution($id: Int!, $status: String!) {
+    updateMcpStatusContribution(id: $id, status: $status) {
+        status
+        statusMessage
+        data {
+            mcpDetails {
+                id
+                assetId
+                name
+                mcpType
+                version
+                publisher
+                status
+                published
+                deployed
+                updatedBy
+            }
+        }
+    }
+}
+`;
+
+export const activateMcpContribution = gql`
+mutation ActivateMcpContribution($id: Int!) {
+    activateMcpContribution(id: $id) {
+        status
+        statusMessage
+        data {
+            mcpDetails {
+                id
+                assetId
+                name
+                mcpType
+                version
+                publisher
+                status
+                published
+                deployed
+                updatedBy
+            }
+        }
+    }
+}
+`;
+
+export const activateAgentContribution = gql`
+mutation ActivateAgentContribution($agentId: Int!) {
+    activateAgentContribution(agentId: $agentId) {
+        statusCode
+        statusMessage
+        route
+    }
+}
 `;
 
 export const SaveSecretStoreConfiguration = gql`
@@ -493,3 +656,28 @@ mutation checkSessionId($agentName: String!, $assetId: String!, $username: Strin
       }
     }
 }`;
+
+export const fetchRuntimes = gql`
+query FetchRuntimes($lang: String) {
+    fetchRuntimes(lang: $lang) {
+        statusCode
+        statusMessage
+        data {
+            runtimeId
+            runtimeName
+            description
+            runtimeService
+            runtimeType
+            cloudProvider
+            commonRuntimeType
+            namespace
+            runtimeInputRegistrationDetails
+            runtimeOutputRegistrationDetails
+            status
+            isActive
+            createdAt
+            updatedAt
+        }
+    }
+}
+`;

@@ -28,7 +28,7 @@ const styleForType = (normalized) => {
 
 const toCanonicalId = (value = "") => {
   const normalized = value.toLowerCase().trim();
-  if (normalized === "agent" || normalized === "agents") return "agents";
+  if (normalized === "agent" || normalized === "agents") return "agent";
   if (normalized === "mcp") return "mcp";
   if (normalized === "product" || normalized === "products") return "products";
   if (normalized === "skill" || normalized === "skills") return "skills";
