@@ -563,3 +563,283 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   color: #4338ca !important;
   border: 1px solid rgba(99, 102, 241, 0.24) !important;
 }
+
+/* =========================================================
+   INTEGRATION PAGE - DARK THEME CARD SURFACE
+   Match the dark marketplace/settings card treatment
+   ========================================================= */
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-integration-section,
+[data-theme='dark'] .settings-integration-section,
+.dark .settings-integration-section {
+  background: hsl(var(--card)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  box-shadow: var(--shadow-md) !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-integration-section:hover,
+[data-theme='dark'] .settings-integration-section:hover,
+.dark .settings-integration-section:hover {
+  border-color: hsl(var(--border)) !important;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-integration-section-header:hover,
+[data-theme='dark'] .settings-integration-section-header:hover,
+.dark .settings-integration-section-header:hover {
+  background: hsl(var(--muted) / 0.28) !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-integration-section-header:focus,
+[data-theme='dark'] .settings-integration-section-header:focus,
+.dark .settings-integration-section-header:focus {
+  box-shadow: inset 0 0 0 2px hsl(var(--ring) / 0.35) !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-integration-section-title,
+[data-theme='dark'] .settings-integration-section-title,
+.dark .settings-integration-section-title {
+  color: hsl(var(--foreground)) !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-integration-section-subtitle,
+[data-theme='dark'] .settings-integration-section-subtitle,
+.dark .settings-integration-section-subtitle,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-integration-section-chevron,
+[data-theme='dark'] .settings-integration-section-chevron,
+.dark .settings-integration-section-chevron,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-integration-section-chevron.is-expanded,
+[data-theme='dark'] .settings-integration-section-chevron.is-expanded,
+.dark .settings-integration-section-chevron.is-expanded {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-integration-section-content,
+[data-theme='dark'] .settings-integration-section-content,
+.dark .settings-integration-section-content {
+  background: hsl(var(--card)) !important;
+  border-top: 1px solid hsl(var(--border)) !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-card,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-card,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-card,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-card,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-new-llm-configuration-card,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .objectstorage-card,
+[data-theme='dark'] .settings-scm-configuration-card,
+[data-theme='dark'] .settings-llm-configuration-card,
+[data-theme='dark'] .settings-db-configuration-card,
+[data-theme='dark'] .settings-vector-configuration-card,
+[data-theme='dark'] .settings-new-llm-configuration-card,
+[data-theme='dark'] .objectstorage-card,
+.dark .settings-scm-configuration-card,
+.dark .settings-llm-configuration-card,
+.dark .settings-db-configuration-card,
+.dark .settings-vector-configuration-card,
+.dark .settings-new-llm-configuration-card,
+.dark .objectstorage-card {
+  background: hsl(var(--card)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  box-shadow: none !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-title,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-title,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-title,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-title,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-new-llm-configuration-title,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .objectstorage-card-title,
+[data-theme='dark'] .settings-scm-configuration-title,
+[data-theme='dark'] .settings-llm-configuration-title,
+[data-theme='dark'] .settings-db-configuration-title,
+[data-theme='dark'] .settings-vector-configuration-title,
+[data-theme='dark'] .settings-new-llm-configuration-title,
+[data-theme='dark'] .objectstorage-card-title,
+.dark .settings-scm-configuration-title,
+.dark .settings-llm-configuration-title,
+.dark .settings-db-configuration-title,
+.dark .settings-vector-configuration-title,
+.dark .settings-new-llm-configuration-title,
+.dark .objectstorage-card-title {
+  color: hsl(var(--foreground)) !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-subtitle,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-subtitle,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-subtitle,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-subtitle,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-new-llm-configuration-subtitle,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-label,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-label,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-label,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-label,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-new-llm-configuration-label,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .objectstorage-card-desc,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .objectstorage-field-label,
+[data-theme='dark'] .settings-scm-configuration-subtitle,
+[data-theme='dark'] .settings-llm-configuration-subtitle,
+[data-theme='dark'] .settings-db-configuration-subtitle,
+[data-theme='dark'] .settings-vector-configuration-subtitle,
+[data-theme='dark'] .settings-new-llm-configuration-subtitle,
+[data-theme='dark'] .settings-scm-configuration-label,
+[data-theme='dark'] .settings-llm-configuration-label,
+[data-theme='dark'] .settings-db-configuration-label,
+[data-theme='dark'] .settings-vector-configuration-label,
+[data-theme='dark'] .settings-new-llm-configuration-label,
+[data-theme='dark'] .objectstorage-card-desc,
+[data-theme='dark'] .objectstorage-field-label,
+.dark .settings-scm-configuration-subtitle,
+.dark .settings-llm-configuration-subtitle,
+.dark .settings-db-configuration-subtitle,
+.dark .settings-vector-configuration-subtitle,
+.dark .settings-new-llm-configuration-subtitle,
+.dark .settings-scm-configuration-label,
+.dark .settings-llm-configuration-label,
+.dark .settings-db-configuration-label,
+.dark .settings-vector-configuration-label,
+.dark .settings-new-llm-configuration-label,
+.dark .objectstorage-card-desc,
+.dark .objectstorage-field-label {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-input,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-select,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-textarea,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-input,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-select,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-textarea,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-input,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-select,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-textarea,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-input,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-select,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-textarea,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-new-llm-configuration-control,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .objectstorage-control,
+[data-theme='dark'] .settings-scm-configuration-input,
+[data-theme='dark'] .settings-scm-configuration-select,
+[data-theme='dark'] .settings-scm-configuration-textarea,
+[data-theme='dark'] .settings-llm-configuration-input,
+[data-theme='dark'] .settings-llm-configuration-select,
+[data-theme='dark'] .settings-llm-configuration-textarea,
+[data-theme='dark'] .settings-db-configuration-input,
+[data-theme='dark'] .settings-db-configuration-select,
+[data-theme='dark'] .settings-db-configuration-textarea,
+[data-theme='dark'] .settings-vector-configuration-input,
+[data-theme='dark'] .settings-vector-configuration-select,
+[data-theme='dark'] .settings-vector-configuration-textarea,
+[data-theme='dark'] .settings-new-llm-configuration-control,
+[data-theme='dark'] .objectstorage-control,
+.dark .settings-scm-configuration-input,
+.dark .settings-scm-configuration-select,
+.dark .settings-scm-configuration-textarea,
+.dark .settings-llm-configuration-input,
+.dark .settings-llm-configuration-select,
+.dark .settings-llm-configuration-textarea,
+.dark .settings-db-configuration-input,
+.dark .settings-db-configuration-select,
+.dark .settings-db-configuration-textarea,
+.dark .settings-vector-configuration-input,
+.dark .settings-vector-configuration-select,
+.dark .settings-vector-configuration-textarea,
+.dark .settings-new-llm-configuration-control,
+.dark .objectstorage-control {
+  background: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  box-shadow: none !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-input::placeholder,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-textarea::placeholder,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-input::placeholder,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-textarea::placeholder,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-input::placeholder,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-textarea::placeholder,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-input::placeholder,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-textarea::placeholder,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .objectstorage-control::placeholder,
+[data-theme='dark'] .settings-scm-configuration-input::placeholder,
+[data-theme='dark'] .settings-scm-configuration-textarea::placeholder,
+[data-theme='dark'] .settings-llm-configuration-input::placeholder,
+[data-theme='dark'] .settings-llm-configuration-textarea::placeholder,
+[data-theme='dark'] .settings-db-configuration-input::placeholder,
+[data-theme='dark'] .settings-db-configuration-textarea::placeholder,
+[data-theme='dark'] .settings-vector-configuration-input::placeholder,
+[data-theme='dark'] .settings-vector-configuration-textarea::placeholder,
+[data-theme='dark'] .objectstorage-control::placeholder,
+.dark .settings-scm-configuration-input::placeholder,
+.dark .settings-scm-configuration-textarea::placeholder,
+.dark .settings-llm-configuration-input::placeholder,
+.dark .settings-llm-configuration-textarea::placeholder,
+.dark .settings-db-configuration-input::placeholder,
+.dark .settings-db-configuration-textarea::placeholder,
+.dark .settings-vector-configuration-input::placeholder,
+.dark .settings-vector-configuration-textarea::placeholder,
+.dark .objectstorage-control::placeholder {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-input:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-select:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-textarea:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-input:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-select:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-textarea:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-input:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-select:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-textarea:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-input:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-select:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-textarea:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-new-llm-configuration-control:focus,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .objectstorage-control:focus,
+[data-theme='dark'] .settings-scm-configuration-input:focus,
+[data-theme='dark'] .settings-scm-configuration-select:focus,
+[data-theme='dark'] .settings-scm-configuration-textarea:focus,
+[data-theme='dark'] .settings-llm-configuration-input:focus,
+[data-theme='dark'] .settings-llm-configuration-select:focus,
+[data-theme='dark'] .settings-llm-configuration-textarea:focus,
+[data-theme='dark'] .settings-db-configuration-input:focus,
+[data-theme='dark'] .settings-db-configuration-select:focus,
+[data-theme='dark'] .settings-db-configuration-textarea:focus,
+[data-theme='dark'] .settings-vector-configuration-input:focus,
+[data-theme='dark'] .settings-vector-configuration-select:focus,
+[data-theme='dark'] .settings-vector-configuration-textarea:focus,
+[data-theme='dark'] .settings-new-llm-configuration-control:focus,
+[data-theme='dark'] .objectstorage-control:focus,
+.dark .settings-scm-configuration-input:focus,
+.dark .settings-scm-configuration-select:focus,
+.dark .settings-scm-configuration-textarea:focus,
+.dark .settings-llm-configuration-input:focus,
+.dark .settings-llm-configuration-select:focus,
+.dark .settings-llm-configuration-textarea:focus,
+.dark .settings-db-configuration-input:focus,
+.dark .settings-db-configuration-select:focus,
+.dark .settings-db-configuration-textarea:focus,
+.dark .settings-vector-configuration-input:focus,
+.dark .settings-vector-configuration-select:focus,
+.dark .settings-vector-configuration-textarea:focus,
+.dark .settings-new-llm-configuration-control:focus,
+.dark .objectstorage-control:focus {
+  border-color: hsl(var(--ring)) !important;
+  box-shadow: 0 0 0 3px hsl(var(--ring) / 0.18) !important;
+}
+
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-scm-configuration-select option,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-llm-configuration-select option,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-db-configuration-select option,
+:where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-vector-configuration-select option,
+[data-theme='dark'] .settings-scm-configuration-select option,
+[data-theme='dark'] .settings-llm-configuration-select option,
+[data-theme='dark'] .settings-db-configuration-select option,
+[data-theme='dark'] .settings-vector-configuration-select option,
+.dark .settings-scm-configuration-select option,
+.dark .settings-llm-configuration-select option,
+.dark .settings-db-configuration-select option,
+.dark .settings-vector-configuration-select option {
+  background: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+}
