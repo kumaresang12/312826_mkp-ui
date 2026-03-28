@@ -49,7 +49,7 @@ export const UPDATE_DISPLAY_CARD_ITEMS_MUTATION = gql`
     }
   }
 `;
-export const ADD_RUNTIME = gql`
+export const  ADD_RUNTIME = gql`
   mutation AddRuntime($input: RuntimeCreateInput!) {
     addRuntime(input: $input) {
       statusCode
@@ -730,14 +730,7 @@ export const UpdateDepartmentCatalog = gql`
 
 export const CreateGroup = gql`
   mutation CreateGroup($groupName: String!) {
-    createGroup(groupName: $groupName) {
-      statusCode
-      statusMessage
-      data {
-        departmentId
-        departmentName
-      }
-    }
+    createGroup(groupName: $groupName)
   }
 `;
 

@@ -757,9 +757,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [runImageGenContribution] = useMutation(imageGenContribution);
   const [runDeploySourceCodeContribution] = useMutation(deploySourceCodeContribution);
   const [runSaveCustomRuntimeContribution, { loading: saveCustomRuntimeLoading }] = useMutation(saveCustomRuntimeContribution);
-  const [validateDeployedAgent, { loading: validateDeployedAgentLoading }] = useLazyQuery(VALIDATE_DEPLOYED_AGENT_QUERY, {
-    fetchPolicy: "no-cache",
-  });
 
   const validateBasicTabRef = useRef(() => false);
   const validateRoiTabRef = useRef(() => false);
