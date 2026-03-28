@@ -8,11 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import mcpAgentTemplate from "@/helpers/asset/files/mcp_agent_template.json";
-import {
-  DEPLOYED_AGENT_MCP_AUTH_TYPES,
-  buildDeployedAgentMcpConfigurationPayload,
-  isDeployedAgentInvalidNoUiNoMcp,
-} from "./registerActivateDeployedAgentHelpers";
+import { DEPLOYED_AGENT_MCP_AUTH_TYPES, isDeployedAgentInvalidNoUiNoMcp } from "./registerActivateDeployedAgentHelpers";
 import { joinAppUrlAndInvocationRoute } from "../PackagedAgent/packagedAgentEndpointUtils";
 
 const MCP_JSON_INPUT_ID = "deployed-mcp-agent-json-upload";
@@ -209,7 +205,7 @@ function DeployedAgentBasicFields({
           </SelectContent>
         </Select>
         {basicErrors.hasUI && <p className="text-xs text-destructive">{basicErrors.hasUI}</p>}
-        {basicInfo.hasUI === "no" && (
+        {basicInfo.hasUI === "no" && !packagedEndpointSplit && (
           <p className="text-xs text-amber-700 dark:text-amber-500" role="status">
             {tr("ppl.registerActivate.basic.hasUiNoCanvasWarning", {
               defaultValue: "If HasUI is set to No, the contribution will not be included in the Canvas.",
@@ -765,6 +761,83 @@ function DeployedAgentRoiFields({ tr, roiValue, setRoiValue, roiErrors, setRoiEr
   );
 }
 
+/** Read-only recap on the deployed agent Audience / validation step. */
+export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr }) {
+  if (!basicInfo) return null;
+  const name = String(basicInfo.name || "").trim();
+  const endpoint = String(basicInfo.deployedAgentEndpoint || "").trim();
+  const hasUiYes = basicInfo.hasUI === "yes";
+  const hasUiNo = basicInfo.hasUI === "no";
+  const mcpYes = basicInfo.isMcpAgent === "yes";
+  const mcpNo = basicInfo.isMcpAgent === "no";
+  const authType = String(basicInfo.mcpAuthenticationType || "").trim();
+
+  const yes = tr("ppl.registerActivate.basic.hasUI.yes", { defaultValue: "Yes" });
+  const no = tr("ppl.registerActivate.basic.hasUI.no", { defaultValue: "No" });
+
+  return (
+    <Alert className="mb-4 border-primary/25 bg-primary/5">
+      <AlertTitle className="text-sm font-semibold">
+        {tr("ppl.registerActivate.deployedValidationSummary.title", { defaultValue: "Review before submit" })}
+      </AlertTitle>
+      <AlertDescription className="mt-2 space-y-1.5 text-xs text-muted-foreground">
+        {name ? (
+          <p>
+            <span className="font-medium text-foreground">
+              {tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name *" })}
+            </span>
+            {": "}
+            {name}
+          </p>
+        ) : null}
+        <p>
+          <span className="font-medium text-foreground">
+            {tr("ppl.registerActivate.basic.hasUI", { defaultValue: "Has UI *" })}
+          </span>
+          {": "}
+          {hasUiYes ? yes : hasUiNo ? no : "—"}
+        </p>
+        {hasUiYes && endpoint ? (
+          <p>
+            <span className="font-medium text-foreground">
+              {tr("ppl.registerActivate.basic.deployedAgentEndpoint", { defaultValue: "Agent endpoint *" })}
+            </span>
+            {": "}
+            <span className="break-all">{endpoint}</span>
+          </p>
+        ) : null}
+        {hasUiNo ? (
+          <p>
+            <span className="font-medium text-foreground">
+              {tr("ppl.registerActivate.basic.isMcpAgent", { defaultValue: "Is the agent an MCP?" })}
+            </span>
+            {": "}
+            {mcpYes ? yes : mcpNo ? no : "—"}
+          </p>
+        ) : null}
+        {hasUiNo && mcpYes && authType ? (
+          <p>
+            <span className="font-medium text-foreground">
+              {tr("ppl.registerActivate.basic.mcpAuthType", { defaultValue: "MCP authentication" })}
+            </span>
+            {": "}
+            {authType.replace(/_/g, " ")}
+          </p>
+        ) : null}
+        {hasUiNo && mcpYes && basicInfo.mcpAgentJsonFileName ? (
+          <p>
+            <span className="font-medium text-foreground">
+              {tr("ppl.registerActivate.basic.mcpJsonFile", { defaultValue: "MCP JSON" })}
+            </span>
+            {": "}
+            <span className="break-all">{basicInfo.mcpAgentJsonFileName}</span>
+          </p>
+        ) : null}
+      </AlertDescription>
+    </Alert>
+  );
+}
+
 export function RegisterActivateDeployedAgentFields({ variant, tr, packagedEndpointSplit, ...rest }) {
   if (variant === "basic") {
     return <DeployedAgentBasicFields tr={tr} packagedEndpointSplit={packagedEndpointSplit} {...rest} />;
@@ -773,155 +846,4 @@ export function RegisterActivateDeployedAgentFields({ variant, tr, packagedEndpo
     return <DeployedAgentRoiFields tr={tr} {...rest} />;
   }
   return null;
-}
-
-function authTypeLabel(t, tr) {
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
-    return tr("ppl.registerActivate.basic.mcpAuth.oauth", { defaultValue: "OAuth" });
-  }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
-    return tr("ppl.registerActivate.basic.mcpAuth.bearerToken", { defaultValue: "Bearer Token" });
-  }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
-    return tr("ppl.registerActivate.basic.mcpAuth.jwt", { defaultValue: "JWT" });
-  }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
-    return tr("ppl.registerActivate.basic.mcpAuth.basic", { defaultValue: "Basic" });
-  }
-  return "—";
-}
-
-/** Read-only recap of deployed MCP + auth for the validation step (API-ready payload preview). */
-export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr }) {
-  const mcpPayload = buildDeployedAgentMcpConfigurationPayload(basicInfo);
-  const mask = (v) => (String(v || "").trim() ? "••••••••" : "—");
-
-  return (
-    <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
-      <h3 className="text-sm font-semibold text-foreground">
-        {tr("ppl.registerActivate.deployedValidationSummary.title", { defaultValue: "Deployed agent configuration" })}
-      </h3>
-      <dl className="grid gap-2 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-muted-foreground">
-            {tr("ppl.registerActivate.basic.hasUI", { defaultValue: "Has UI" })}
-          </dt>
-          <dd className="font-medium">
-            {basicInfo.hasUI === "yes"
-              ? tr("ppl.registerActivate.basic.hasUI.yes", { defaultValue: "Yes" })
-              : basicInfo.hasUI === "no"
-                ? tr("ppl.registerActivate.basic.hasUI.no", { defaultValue: "No" })
-                : "—"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">
-            {tr("ppl.registerActivate.basic.isMcpAgent", { defaultValue: "Is the agent an MCP?" })}
-          </dt>
-          <dd className="font-medium">
-            {basicInfo.isMcpAgent === "yes"
-              ? tr("ppl.registerActivate.basic.hasUI.yes", { defaultValue: "Yes" })
-              : basicInfo.isMcpAgent === "no"
-                ? tr("ppl.registerActivate.basic.hasUI.no", { defaultValue: "No" })
-                : "—"}
-          </dd>
-        </div>
-      </dl>
-      {isDeployedAgentInvalidNoUiNoMcp(basicInfo) && (
-        <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>
-            {tr("ppl.registerActivate.basic.deployedInvalidConfigTitle", { defaultValue: "Invalid configuration" })}
-          </AlertTitle>
-          <AlertDescription>
-            {tr("ppl.registerActivate.basic.errors.deployedNoUiNoMcpInvalid", {
-              defaultValue:
-                "Without a UI you must register as an MCP agent, or enable Has UI. Adjust Basic Info before validating.",
-            })}
-          </AlertDescription>
-        </Alert>
-      )}
-      {mcpPayload && (
-        <>
-          <Separator />
-          <p className="text-xs font-medium text-muted-foreground">
-            {tr("ppl.registerActivate.deployedValidationSummary.mcpApiPayload", {
-              defaultValue: "MCP registration payload (for API)",
-            })}
-          </p>
-          <dl className="grid gap-2 text-xs sm:grid-cols-2">
-            <div>
-              <dt className="text-muted-foreground">
-                {tr("ppl.registerActivate.basic.mcpAuthenticationType", { defaultValue: "Authentication Type" })}
-              </dt>
-              <dd className="space-y-0.5">
-                <span className="font-medium">{authTypeLabel(mcpPayload.authenticationType, tr)}</span>
-                <span className="block font-mono text-xs text-muted-foreground">{mcpPayload.authenticationType || "—"}</span>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">
-                {tr("ppl.registerActivate.deployedValidationSummary.mcpJson", { defaultValue: "MCP JSON" })}
-              </dt>
-              <dd>{mcpPayload.mcpAgentJson ? tr("common.loaded", { defaultValue: "Loaded" }) : "—"}</dd>
-            </div>
-            {mcpPayload.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY && (
-              <div className="sm:col-span-2">
-                <dt className="text-muted-foreground">
-                  {tr("ppl.registerActivate.basic.mcpBearerToken", { defaultValue: "Bearer Token" })}
-                </dt>
-                <dd>{mask(mcpPayload.credentials?.apiKey)}</dd>
-              </div>
-            )}
-            {mcpPayload.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT && (
-              <div className="sm:col-span-2">
-                <dt className="text-muted-foreground">
-                  {tr("ppl.registerActivate.basic.mcpJwtToken", { defaultValue: "JWT" })}
-                </dt>
-                <dd>{mask(mcpPayload.credentials?.jwtToken)}</dd>
-              </div>
-            )}
-            {mcpPayload.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH && (
-              <>
-                <div className="sm:col-span-2">
-                  <dt className="text-muted-foreground">
-                    {tr("ppl.registerActivate.basic.mcpOAuthClientId", { defaultValue: "Client ID" })}
-                  </dt>
-                  <dd className="break-all">{mcpPayload.credentials?.clientId || "—"}</dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-muted-foreground">
-                    {tr("ppl.registerActivate.basic.mcpOAuthClientSecret", { defaultValue: "Client Secret" })}
-                  </dt>
-                  <dd>{mask(mcpPayload.credentials?.clientSecret)}</dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-muted-foreground">
-                    {tr("ppl.registerActivate.basic.mcpOAuthTokenUrl", { defaultValue: "Token URL" })}
-                  </dt>
-                  <dd className="break-all">{mcpPayload.credentials?.tokenUrl || "—"}</dd>
-                </div>
-              </>
-            )}
-            {mcpPayload.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC && (
-              <>
-                <div>
-                  <dt className="text-muted-foreground">
-                    {tr("ppl.registerActivate.basic.mcpUsername", { defaultValue: "Username" })}
-                  </dt>
-                  <dd className="break-all">{mcpPayload.credentials?.username || "—"}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">
-                    {tr("ppl.registerActivate.basic.mcpPassword", { defaultValue: "Password" })}
-                  </dt>
-                  <dd>{mask(mcpPayload.credentials?.password)}</dd>
-                </div>
-              </>
-            )}
-          </dl>
-        </>
-      )}
-    </div>
-  );
 }

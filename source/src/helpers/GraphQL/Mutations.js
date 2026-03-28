@@ -552,5 +552,32 @@ export const PACKAGED_AGENT_CREATE_REPO_MUTATION = gql`
             repoUrl
             branch
         }
+}`;
+
+export const PACKAGED_AGENT_GENERATE_MANIFEST = gql`
+    mutation GenerateManifest ($input:ManifestValidationInput!) {
+        generateManifest(input: $input){
+            isValid
+            validationErrors
+            warnings
+            analysis
+            recommendations
+            crdGenerated
+            kubernetesVersion
+            kubernetesManifests
+            generatedFiles
+            k8sValidation
+            generationMethod    
+        }
+}`;
+
+
+export const PACKAGED_AGENT_KUBERNETES_DEPLOYMENT = gql`
+    mutation KubernetesDeployment ($input: KubernetesDeploymentInput! ) {
+    kubernetesDeployment(input: $input) {
+        statusCode
+        statusMessage
+        data
     }
+}
 `

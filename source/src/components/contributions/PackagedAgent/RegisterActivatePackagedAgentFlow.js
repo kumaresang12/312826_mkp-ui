@@ -13,7 +13,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AudienceSelector } from "../AudienceSelector";
 import { RegisterActivateDeployedAgentFields } from "../DeployedAgent/RegisterActivateDeployedAgentFields";
-import { roundToOneDecimal } from "../DeployedAgent/deployedAgentRegistrationUtils";
+import {
+  deployedMoneyToNumber,
+  deployedTimeSavedToMinutes,
+  newUuid,
+  roundToOneDecimal,
+} from "../DeployedAgent/deployedAgentRegistrationUtils";
 import {
   applyDeployedAgentBasicTabValidation,
   DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS,
@@ -28,7 +33,14 @@ import { fetchActiveValidationsQuery, getSCMConfiguration } from "@/helpers/Grap
 import { applyPackagedManifestToFormState } from "./packagedAgentManifestApply";
 import { formatAppUrlPrefixDisplay, joinAppUrlAndInvocationRoute } from "./packagedAgentEndpointUtils";
 import { isManifestStructurallyCompatible, parsePackagedManifestJsonString } from "./packagedAgentManifestValidation";
-import { PACKAGED_AGENT_CREATE_REPO_MUTATION, PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION } from "../../../helpers/GraphQL/Mutations";
+import {
+  ADD_AGENT_MUTATION,
+  PACKAGED_AGENT_CREATE_REPO_MUTATION,
+  PACKAGED_AGENT_GENERATE_MANIFEST,
+  PACKAGED_AGENT_KUBERNETES_DEPLOYMENT,
+  PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION,
+} from "../../../helpers/GraphQL/Mutations";
+import { FETCH_RUNTIMES, PACKAGED_AGENT_CHECK_IMAGE_EXISTS } from "../../../helpers/GraphQL/Queries";
 
 const PACKAGED_FORM_TABS = ["technical", "basic", "upload-image", "roi", "validation", "runtime"];
 
@@ -65,7 +77,10 @@ const INITIAL_VALIDATION = {
   audience: [],
   a2aCompliant: "",
   mcpCompliant: "",
+  /** Packaged Agent Runtime: `fetchRuntimes` row id (`runtimeId` as string). */
   selectedRuntime: "",
+  /** Same selection: `runtimeName` from API (for future Add Agent). */
+  packagedRuntimeName: "",
 };
 
 const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
@@ -186,6 +201,108 @@ export function RegisterActivatePackagedAgentFlow({
   const [uploadManifest, { loading: uploadManifestLoading }] = useMutation(PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION);
   const [CreateRepoForImageSubmission, { loading: CreateRepoForImageSubmissionLoading }] = useMutation(PACKAGED_AGENT_CREATE_REPO_MUTATION);
   const { data: scmConfigData, loading: scmConfigLoading, error: scmConfigError } = useQuery(getSCMConfiguration);
+  const [checkImageExists, { loading: checkImageExistsLoading }] = useLazyQuery(PACKAGED_AGENT_CHECK_IMAGE_EXISTS, {
+		fetchPolicy: 'no-cache',
+		notifyOnNetworkStatusChange: true,
+		errorPolicy: 'all',
+	});
+  const [generateManifest, { loading: generateManifestLoading }] = useMutation(PACKAGED_AGENT_GENERATE_MANIFEST);
+  const [createKubernetesDeployment, { loading: createKubernetesDeploymentLoading }] = useMutation(PACKAGED_AGENT_KUBERNETES_DEPLOYMENT);
+  const [runPackagedAddAgent, { loading: packagedAddAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
+
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
+
+  const {
+    data: fetchRuntimesQueryData,
+    loading: fetchRuntimesLoading,
+    error: fetchRuntimesError,
+  } = useQuery(FETCH_RUNTIMES, {
+    variables: { lang: selectedLanguage ?? "" },
+    fetchPolicy: "network-only",
+  });
+
+  /** Validated API runtimes: only when statusCode === 200 and `data` is a non-malformed array. */
+  const packagedRuntimesResolved = useMemo(() => {
+    if (fetchRuntimesLoading) {
+      return { options: [], fetchError: "", listEmpty: false };
+    }
+    if (fetchRuntimesError) {
+      return {
+        options: [],
+        fetchError:
+          fetchRuntimesError.message ||
+          tr("ppl.registerActivate.runtime.errors.runtimesNetwork", {
+            defaultValue: "Could not load runtimes.",
+          }),
+        listEmpty: false,
+      };
+    }
+    const { fetchRuntimes: fr } = fetchRuntimesQueryData ?? {};
+    if (fr == null || typeof fr !== "object") {
+      return {
+        options: [],
+        fetchError: tr("ppl.registerActivate.runtime.errors.runtimesMalformed", {
+          defaultValue: "Invalid or incomplete runtimes response.",
+        }),
+        listEmpty: false,
+      };
+    }
+    const { statusCode, statusMessage, data: frData } = fr;
+    const code = Number(statusCode);
+    if (code !== 200) {
+      return {
+        options: [],
+        fetchError:
+          String(statusMessage ?? "").trim() ||
+          tr("ppl.registerActivate.runtime.errors.runtimesFailed", {
+            defaultValue: "Unable to load runtimes.",
+          }),
+        listEmpty: false,
+      };
+    }
+    if (!Array.isArray(frData)) {
+      return {
+        options: [],
+        fetchError: tr("ppl.registerActivate.runtime.errors.runtimesMalformed", {
+          defaultValue: "Invalid or incomplete runtimes response.",
+        }),
+        listEmpty: false,
+      };
+    }
+    const seenIds = new Set();
+    const options = [];
+    for (const row of frData) {
+      if (row == null || typeof row !== "object") continue;
+      const runtimeName = String(row.runtimeName ?? "").trim();
+      if (!runtimeName) continue;
+      const idRaw = row.runtimeId;
+      const value = idRaw != null && String(idRaw).trim() !== "" ? String(idRaw) : runtimeName;
+      if (seenIds.has(value)) continue;
+      seenIds.add(value);
+      options.push({ value, label: runtimeName, runtimeName });
+    }
+    return {
+      options,
+      fetchError: "",
+      listEmpty: options.length === 0,
+    };
+  }, [fetchRuntimesQueryData, fetchRuntimesLoading, fetchRuntimesError, tr]);
+
+  useEffect(() => {
+    if (fetchRuntimesLoading || fetchRuntimesError) return;
+    const id = String(validationForm.selectedRuntime || "").trim();
+    if (!id) return;
+    if (packagedRuntimesResolved.options.length === 0) return;
+    const stillValid = packagedRuntimesResolved.options.some((o) => o.value === id);
+    if (!stillValid) {
+      setValidationForm((prev) => ({ ...prev, selectedRuntime: "", packagedRuntimeName: "" }));
+    }
+  }, [
+    fetchRuntimesLoading,
+    fetchRuntimesError,
+    packagedRuntimesResolved.options,
+    validationForm.selectedRuntime,
+  ]);
 
   const basicStepMutationsLoading = uploadManifestLoading || CreateRepoForImageSubmissionLoading;
 
@@ -195,9 +312,6 @@ export function RegisterActivatePackagedAgentFlow({
       return {
         valid: false,
         statusMessage: "",
-        scmName: "",
-        scmRepoUrl: "",
-        organization: "",
         tokenName: "",
       };
     }
@@ -205,16 +319,10 @@ export function RegisterActivatePackagedAgentFlow({
     const code = Number(statusCode);
     const row = scmConfigRowFromFetchData(data);
     const valid = code === 200 && row != null;
-    const scmName = row?.scmName != null ? String(row.scmName).trim() : "";
-    const scmRepoUrl = row?.repoUrl != null ? String(row.repoUrl).trim() : "";
-    const organization = row?.organization != null ? String(row.organization).trim() : "";
     const tokenName = row?.tokenName != null ? String(row.tokenName).replace(/\r?\n/g, "").trim() : "";
     return {
       valid,
       statusMessage: String(statusMessage ?? "").trim(),
-      scmName,
-      scmRepoUrl,
-      organization,
       tokenName,
     };
   }, [scmConfigData]);
@@ -285,13 +393,10 @@ export function RegisterActivatePackagedAgentFlow({
   const complianceChecks = checksResponse?.fetchActiveValidations?.data || [];
   const [packagedRuntimeComplianceLoaded, setPackagedRuntimeComplianceLoaded] = useState(false);
   const [packagedRuntimeLoadError, setPackagedRuntimeLoadError] = useState("");
+  /** After `createKubernetesDeployment` returns statusCode 200 for the current runtime selection. */
+  const [packagedRuntimeK8sValidated, setPackagedRuntimeK8sValidated] = useState(false);
 
-  useEffect(() => {
-    setPackagedRuntimeComplianceLoaded(false);
-    setPackagedRuntimeLoadError("");
-  }, [selectedDepartmentApiId, validationForm.selectedRuntime]);
-
-  const handlePackagedRuntimeLoadCompliance = async () => {
+  const handlePackagedRuntimeLoadCompliance = useCallback(async () => {
     if (complianceChecksLoading) return;
     setPackagedRuntimeLoadError("");
     if (!String(validationForm.selectedRuntime || "").trim()) {
@@ -357,7 +462,34 @@ export function RegisterActivatePackagedAgentFlow({
         variant: "destructive",
       });
     }
-  };
+  }, [
+    complianceChecksLoading,
+    fetchComplianceChecks,
+    selectedDepartmentApiId,
+    setValidationErrors,
+    toast,
+    tr,
+    validationForm.selectedRuntime,
+  ]);
+
+  useEffect(() => {
+    if (!String(validationForm.selectedRuntime || "").trim()) {
+      setPackagedRuntimeComplianceLoaded(false);
+      setPackagedRuntimeLoadError("");
+      return;
+    }
+    const departmentId = Number(selectedDepartmentApiId);
+    if (!Number.isFinite(departmentId) || departmentId <= 0) {
+      setPackagedRuntimeComplianceLoaded(false);
+      setPackagedRuntimeLoadError("");
+      return;
+    }
+    void handlePackagedRuntimeLoadCompliance();
+  }, [validationForm.selectedRuntime, selectedDepartmentApiId, handlePackagedRuntimeLoadCompliance]);
+
+  useEffect(() => {
+    setPackagedRuntimeK8sValidated(false);
+  }, [validationForm.selectedRuntime]);
 
   const normalizedChecks = useMemo(() => {
     return complianceChecks.map((check) => {
@@ -478,10 +610,6 @@ export function RegisterActivatePackagedAgentFlow({
     }
     if (!basicInfo.description.trim()) {
       errors.description = tr("ppl.registerActivate.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
-    } else if (basicInfo.description.trim().length < 300) {
-      errors.description = tr("ppl.registerActivate.basic.errors.descriptionMin", {
-        defaultValue: "Description must be at least 300 characters.",
-      });
     }
     if (!basicInfo.domains.length) {
       errors.domains = tr("ppl.registerActivate.basic.errors.domainRequired", { defaultValue: "Select at least one domain." });
@@ -779,7 +907,203 @@ export function RegisterActivatePackagedAgentFlow({
     }
     if (activeTab === "upload-image") {
       if (!imageUploadConfirmed) return;
-      setActiveTab("roi");
+      const registryUrl = String(imageSubmissionRepoUrl ?? "").trim();
+      const projectPath = registryUrl.split("/gitlab/")[1] || "";
+      if (!projectPath) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.imageCheckFailed", { defaultValue: "Image verification failed" }),
+          description: tr("ppl.registerActivate.packagedAgent.invalidRegistryUrl", {
+            defaultValue:
+              "Registry URL is missing or invalid. Ensure the previous step completed and the URL contains /gitlab/.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      try {
+        const { data, error: gqlError } = await checkImageExists({
+          variables: { projectPath },
+        });
+        if (gqlError) {
+          const gqlMsg =
+            gqlError.graphQLErrors?.map((e) => e.message).filter(Boolean).join(", ") ||
+            gqlError.message ||
+            tr("ppl.registerActivate.packagedAgent.imageCheckNetworkError", {
+              defaultValue: "Could not verify the image.",
+            });
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.imageCheckFailed", { defaultValue: "Image verification failed" }),
+            description: gqlMsg,
+            variant: "destructive",
+          });
+          return;
+        }
+        const payload = data?.checkImageExists;
+        if (payload == null || typeof payload !== "object") {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.imageCheckFailed", { defaultValue: "Image verification failed" }),
+            description: tr("ppl.registerActivate.packagedAgent.imageCheckNoResponse", {
+              defaultValue: "Unexpected or incomplete response from server.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const { statusCode, statusMessage, data: imageCheckData } = payload;
+        void imageCheckData;
+        const code = Number(statusCode);
+        if (code !== 200) {
+          const failMsg =
+            String(statusMessage ?? "").trim() ||
+            tr("ppl.registerActivate.packagedAgent.imageCheckRejected", {
+              defaultValue: "The image could not be verified in the registry.",
+            });
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.imageCheckFailed", { defaultValue: "Image verification failed" }),
+            description: failMsg,
+            variant: "destructive",
+          });
+          return;
+        }
+
+        if (manifestData == null || typeof manifestData !== "object") {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
+            description: tr("ppl.registerActivate.packagedAgent.manifestDataMissing", {
+              defaultValue: "Manifest data is missing. Go back to Technical and load your manifest again.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        let manifestJson;
+        try {
+          manifestJson = JSON.stringify(manifestData);
+        } catch {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
+            description: tr("ppl.registerActivate.packagedAgent.manifestSerializeFailed", {
+              defaultValue: "Could not serialize manifest data.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        if (!String(manifestJson).trim()) {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
+            description: tr("ppl.registerActivate.packagedAgent.manifestDataEmpty", {
+              defaultValue: "Manifest data is empty.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+
+        const branchName = String(imageSubmissionRepoBranch ?? "").trim() || "main";
+
+        try {
+          const { data: genData, errors: genMutationErrors } = await generateManifest({
+            variables: {
+              input: {
+                manifest: manifestJson,
+                format: "JSON",
+                k8sVersion: "1.30",
+                replacePlaceholders: false,
+                repourl: registryUrl,
+                branchName,
+              },
+            },
+          });
+          if (genMutationErrors?.length) {
+            toast({
+              title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
+              description: genMutationErrors.map((e) => e.message).filter(Boolean).join(", "),
+              variant: "destructive",
+            });
+            return;
+          }
+          const genPayload = genData?.generateManifest;
+          if (genPayload == null || typeof genPayload !== "object") {
+            toast({
+              title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
+              description: tr("ppl.registerActivate.packagedAgent.generateManifestNoResponse", {
+                defaultValue: "Unexpected or incomplete response from server.",
+              }),
+              variant: "destructive",
+            });
+            return;
+          }
+          const {
+            isValid,
+            validationErrors,
+            warnings,
+            analysis,
+            recommendations,
+            crdGenerated,
+            kubernetesVersion,
+            kubernetesManifests,
+            generatedFiles,
+            k8sValidation,
+            generationMethod,
+          } = genPayload;
+          void analysis;
+          void recommendations;
+          void crdGenerated;
+          void kubernetesVersion;
+          void kubernetesManifests;
+          void generatedFiles;
+          void k8sValidation;
+          void generationMethod;
+
+          if (isValid === true) {
+            setActiveTab("roi");
+            return;
+          }
+
+          const formatErrList = (v) => {
+            if (v == null) return "";
+            if (Array.isArray(v)) return v.map((x) => String(x)).filter(Boolean).join("; ");
+            if (typeof v === "object") {
+              try {
+                return JSON.stringify(v);
+              } catch {
+                return String(v);
+              }
+            }
+            return String(v).trim();
+          };
+          const errFromValidation = formatErrList(validationErrors);
+          const warnFrom = formatErrList(warnings);
+          const detail =
+            errFromValidation ||
+            warnFrom ||
+            tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
+              defaultValue: "Manifest validation did not pass. Review configuration and try again.",
+            });
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
+            description: detail,
+            variant: "destructive",
+          });
+          return;
+        } catch (genErr) {
+          const message = genErr?.networkError?.message || genErr?.message || String(genErr);
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
+            description: message,
+            variant: "destructive",
+          });
+          return;
+        }
+      } catch (err) {
+        const message = err?.networkError?.message || err?.message || String(err);
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.imageCheckFailed", { defaultValue: "Image verification failed" }),
+          description: message,
+          variant: "destructive",
+        });
+      }
       return;
     }
     if (activeTab === "roi") {
@@ -793,13 +1117,266 @@ export function RegisterActivatePackagedAgentFlow({
     }
   };
 
-  const handleDummyComplete = () => {
-    toast({
-      title: tr("ppl.registerActivate.packagedAgent.placeholderTitle", { defaultValue: "Placeholder action" }),
-      description: tr("ppl.registerActivate.packagedAgent.placeholderDesc", {
-        defaultValue: "Final submission is not wired yet. This button is reserved for a future API.",
-      }),
-    });
+  const handlePackagedRuntimeKubernetesValidate = async () => {
+    if (createKubernetesDeploymentLoading) return;
+    if (!validateRuntimeTab()) return;
+
+    const registryUrl = String(imageSubmissionRepoUrl ?? "").trim();
+    if (!registryUrl) {
+      toast({
+        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
+        description: tr("ppl.registerActivate.packagedAgent.k8sDeploy.missingRegistryUrl", {
+          defaultValue: "Registry URL is missing. Complete the Upload Image step first.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    const projectPath = registryUrl.split("/gitlab/")[1] || "";
+    if (!projectPath) {
+      toast({
+        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
+        description: tr("ppl.registerActivate.packagedAgent.k8sDeploy.invalidRegistryUrl", {
+          defaultValue:
+            "Registry URL is invalid. The value from the Upload Image step must include /gitlab/ in the path.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const agentName = String(basicInfo.name ?? "").trim();
+    if (!agentName) {
+      toast({
+        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
+        description: tr("ppl.registerActivate.packagedAgent.k8sDeploy.missingAgentName", {
+          defaultValue: "Agent name is required from Basic Info.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const branchName = String(imageSubmissionRepoBranch ?? "").trim() || "main";
+    const repoUrlForDeploy = registryUrl.endsWith(".git") ? registryUrl : `${registryUrl}.git`;
+    const deployInput = {
+      repoUrl: repoUrlForDeploy,
+      branch: branchName,
+      namespace: agentName,
+    };
+
+    try {
+      const deployRes = await createKubernetesDeployment({
+        variables: { input: deployInput },
+      });
+      const graphErrors = deployRes?.errors;
+      if (Array.isArray(graphErrors) && graphErrors.length > 0) {
+        const msg =
+          graphErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
+          tr("ppl.registerActivate.packagedAgent.k8sDeploy.genericError", {
+            defaultValue: "Unable to validate deployment.",
+          });
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
+          description: msg,
+          variant: "destructive",
+        });
+        return;
+      }
+      const payload = deployRes?.data?.kubernetesDeployment;
+      if (payload == null || typeof payload !== "object") {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
+          description: tr("ppl.registerActivate.packagedAgent.k8sDeploy.noResponse", {
+            defaultValue: "Unexpected or incomplete response from server.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const { statusCode, statusMessage, data: deployData } = payload;
+      void deployData;
+      const code = Number(statusCode);
+      if (code !== 200) {
+        const failMsg =
+          String(statusMessage ?? "").trim() ||
+          tr("ppl.registerActivate.packagedAgent.k8sDeploy.rejected", {
+            defaultValue: "Kubernetes deployment validation was not accepted.",
+          });
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
+          description: failMsg,
+          variant: "destructive",
+        });
+        return;
+      }
+      setPackagedRuntimeK8sValidated(true);
+    } catch (e) {
+      const message =
+        e?.networkError?.message ||
+        e?.message ||
+        tr("ppl.registerActivate.packagedAgent.k8sDeploy.genericError", {
+          defaultValue: "Unable to validate deployment.",
+        });
+      toast({
+        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
+        description: message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handlePackagedRuntimeSubmitAddAgent = async () => {
+    if (packagedAddAgentLoading) return;
+    if (!packagedRuntimeK8sValidated) return;
+    if (!validateRuntimeTab()) return;
+
+    const agentEndpoint = String(basicInfo.deployedAgentEndpoint || "").trim();
+    if (!agentEndpoint) {
+      toast({
+        title: tr("ppl.registerActivate.deployedAddAgent.noEndpointTitle", { defaultValue: "Agent endpoint missing" }),
+        description: tr("ppl.registerActivate.deployedAddAgent.noEndpointDesc", {
+          defaultValue: "Enter an agent endpoint or load a manifest with service base URL and invocation route.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    const departmentIdNum =
+      selectedDepartmentApiId != null && Number.isFinite(Number(selectedDepartmentApiId))
+        ? Number(selectedDepartmentApiId)
+        : null;
+    if (departmentIdNum == null) {
+      toast({
+        title: tr("ppl.registerActivate.deployedAddAgent.noDepartmentTitle", { defaultValue: "Department required" }),
+        description: tr("ppl.registerActivate.deployedAddAgent.noDepartmentDesc", {
+          defaultValue: "Select a department that matches an entry from the directory.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    const domainIds = basicInfo.domains
+      .map((domainId) => Number.parseInt(domainId, 10))
+      .filter((id) => Number.isFinite(id));
+    if (!domainIds.length) {
+      toast({
+        title: tr("ppl.registerActivate.deployedAddAgent.noDomainsTitle", { defaultValue: "Domain required" }),
+        description: tr("ppl.registerActivate.deployedAddAgent.noDomainsDesc", {
+          defaultValue: "Select at least one domain.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    const createdBy = String(reduxUsername ?? "").trim() || "unknown";
+    const capsFromManifestAdd = [
+      ...(Array.isArray(manifestData?.capabilities)
+        ? manifestData.capabilities.map((c) => String(c).trim()).filter(Boolean)
+        : []),
+      ...(Array.isArray(manifestData?.basic_info?.capabilities)
+        ? manifestData.basic_info.capabilities.map((c) => String(c).trim()).filter(Boolean)
+        : []),
+    ];
+    const capabilitiesForAdd =
+      basicInfo.capabilities.length > 0 ? [...basicInfo.capabilities] : capsFromManifestAdd;
+    if (!capabilitiesForAdd.length) {
+      toast({
+        title: tr("ppl.registerActivate.deployedAddAgent.noCapabilitiesTitle", { defaultValue: "Capabilities required" }),
+        description: tr("ppl.registerActivate.deployedAddAgent.noCapabilitiesDesc", {
+          defaultValue: "Add at least one capability in Basic Info or include capabilities in the manifest.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
+    const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
+    const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
+    const input = {
+      agentType: "packagedagent",
+      contributionId: newUuid(),
+      name: String(basicInfo.name || "").trim() || "Untitled",
+      description: String(basicInfo.description || "").trim(),
+      audience: [...validationForm.audience],
+      version: String(basicInfo.version || "1.0.0").trim(),
+      capabilities: capabilitiesForAdd,
+      domainIds,
+      departmentId: departmentIdNum,
+      repoUrl: String(imageSubmissionRepoUrl || "").trim(),
+      ecrUrl: "",
+      branch: String(imageSubmissionRepoBranch || "").trim() || "main",
+      agentEndpoint,
+      validationStatus: "approved",
+      isPublish: true,
+      isActive: true,
+      a2aCompliant: validationForm.a2aCompliant === "compliant",
+      mcpCompliant: validationForm.mcpCompliant === "compliant",
+      timeSavedPerExec: deployedTimeSavedToMinutes(roiValue.timeSavedPerRun),
+      costPerExec: deployedMoneyToNumber(roiValue.pricePerRun),
+      estRoi: roundedEstimatedRoi,
+      estTimePerMonth: roundedEstimatedTimeSaved,
+      estNetValPerMonth: roundedEstimatedNetValue,
+      createdBy,
+      assetId: newUuid(),
+    };
+    try {
+      const response = await runPackagedAddAgent({ variables: { input } });
+      const graphErrors = response?.errors;
+      if (Array.isArray(graphErrors) && graphErrors.length > 0) {
+        const msg =
+          graphErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
+          tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." });
+        toast({
+          title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
+          description: msg,
+          variant: "destructive",
+        });
+        return;
+      }
+      const addPayload = response?.data?.addAgent;
+      if (addPayload == null) {
+        toast({
+          title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
+          description: tr("ppl.registerActivate.deployedAddAgent.emptyResponse", {
+            defaultValue: "No response payload from server.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const ok = Number(addPayload?.statusCode) === 200;
+      if (ok) {
+        const toastRef = toast({
+          title: tr("ppl.registerActivate.deployedAddAgent.successTitle", { defaultValue: "Agent added" }),
+          description:
+            String(addPayload?.statusMessage || "").trim() ||
+            tr("ppl.registerActivate.deployedAddAgent.successDesc", {
+              defaultValue: "Agent was registered successfully.",
+            }),
+          duration: 2000,
+        });
+        setTimeout(() => {
+          toastRef.dismiss();
+          navigate(`${contributeBasePath}/dashboard`);
+        }, 2100);
+        return;
+      }
+      toast({
+        title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
+        description:
+          String(addPayload?.statusMessage || "").trim() ||
+          tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." }),
+        variant: "destructive",
+      });
+    } catch (e) {
+      toast({
+        title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
+        description:
+          e?.message || tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." }),
+        variant: "destructive",
+      });
+    }
   };
 
   const formatOneDecimal = (value) => roundToOneDecimal(value).toFixed(1);
@@ -1036,37 +1613,6 @@ export function RegisterActivatePackagedAgentFlow({
                   })}
               </p>
             ) : null}
-            {!scmConfigLoading && !scmConfigError && packagedScmFetch.valid ? (
-              <div className="space-y-4">
-                {packagedScmFetch.scmName ? (
-                  <CopyReadonlyField
-                    label={tr("ppl.registerActivate.packagedAgent.scmName", { defaultValue: "SCM" })}
-                    value={packagedScmFetch.scmName}
-                    tr={tr}
-                    toast={toast}
-                    testId="packaged-scm-name"
-                  />
-                ) : null}
-                {packagedScmFetch.organization ? (
-                  <CopyReadonlyField
-                    label={tr("ppl.registerActivate.packagedAgent.scmOrganization", { defaultValue: "Organization" })}
-                    value={packagedScmFetch.organization}
-                    tr={tr}
-                    toast={toast}
-                    testId="packaged-scm-organization"
-                  />
-                ) : null}
-                {packagedScmFetch.scmRepoUrl ? (
-                  <CopyReadonlyField
-                    label={tr("ppl.registerActivate.packagedAgent.scmRepoUrl", { defaultValue: "SCM repository URL" })}
-                    value={packagedScmFetch.scmRepoUrl}
-                    tr={tr}
-                    toast={toast}
-                    testId="packaged-scm-repo-url"
-                  />
-                ) : null}
-              </div>
-            ) : null}
             <div className="flex items-center space-x-2">
               <Checkbox
                 id="packaged-image-confirm"
@@ -1202,15 +1748,23 @@ export function RegisterActivatePackagedAgentFlow({
             <RegisterActivateDeployedAgentRuntimeStep
               tr={tr}
               selectedRuntime={validationForm.selectedRuntime}
-              onRuntimeChange={(value) => {
-                setValidationForm((prev) => ({ ...prev, selectedRuntime: value }));
+              onRuntimeChange={(runtimeId) => {
+                const found = packagedRuntimesResolved.options.find((o) => o.value === runtimeId);
+                setValidationForm((prev) => ({
+                  ...prev,
+                  selectedRuntime: runtimeId || "",
+                  packagedRuntimeName: found?.runtimeName ?? "",
+                }));
                 setValidationErrors((prev) => ({ ...prev, runtime: "" }));
               }}
               runtimeError={validationErrors.runtime}
-              onLoadCompliance={handlePackagedRuntimeLoadCompliance}
               loadLoading={complianceChecksLoading}
               loadErrorMessage={packagedRuntimeLoadError}
               complianceLoaded={packagedRuntimeComplianceLoaded}
+              apiRuntimeOptions={packagedRuntimesResolved.options}
+              apiRuntimeOptionsLoading={fetchRuntimesLoading}
+              apiRuntimeFetchError={packagedRuntimesResolved.fetchError}
+              apiRuntimeListEmpty={packagedRuntimesResolved.listEmpty}
             />
           </TabsContent>
         </Tabs>
@@ -1223,12 +1777,36 @@ export function RegisterActivatePackagedAgentFlow({
             {activeTab === "runtime" ? (
               <Button
                 type="button"
+                disabled={
+                  !String(validationForm.selectedRuntime || "").trim() ||
+                  !packagedRuntimeComplianceLoaded ||
+                  (packagedRuntimeK8sValidated ? packagedAddAgentLoading : createKubernetesDeploymentLoading)
+                }
                 onClick={() => {
-                  if (!validateRuntimeTab()) return;
-                  handleDummyComplete();
+                  if (packagedRuntimeK8sValidated) {
+                    void handlePackagedRuntimeSubmitAddAgent();
+                  } else {
+                    void handlePackagedRuntimeKubernetesValidate();
+                  }
                 }}
               >
-                {tr("ppl.registerActivate.packagedAgent.validatePlaceholder", { defaultValue: "Validate (placeholder)" })}
+                {packagedRuntimeK8sValidated ? (
+                  packagedAddAgentLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      {tr("ppl.registerActivate.packagedAgent.runtimeSubmit", { defaultValue: "Submit" })}
+                    </>
+                  ) : (
+                    tr("ppl.registerActivate.packagedAgent.runtimeSubmit", { defaultValue: "Submit" })
+                  )
+                ) : createKubernetesDeploymentLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    {tr("ppl.registerActivate.packagedAgent.runtimeValidate", { defaultValue: "Validate" })}
+                  </>
+                ) : (
+                  tr("ppl.registerActivate.packagedAgent.runtimeValidate", { defaultValue: "Validate" })
+                )}
               </Button>
             ) : activeTab === "validation" ? (
               <Button type="button" onClick={handleNext}>
@@ -1240,11 +1818,13 @@ export function RegisterActivatePackagedAgentFlow({
                 onClick={handleNext}
                 disabled={
                   (activeTab === "technical" && !manifestFileName) ||
-                  (activeTab === "upload-image" && !imageUploadConfirmed) ||
+                  (activeTab === "upload-image" &&
+                    (!imageUploadConfirmed || checkImageExistsLoading || generateManifestLoading)) ||
                   (activeTab === "basic" && basicStepMutationsLoading)
                 }
               >
-                {activeTab === "basic" && basicStepMutationsLoading ? (
+                {(activeTab === "basic" && basicStepMutationsLoading) ||
+                (activeTab === "upload-image" && (checkImageExistsLoading || generateManifestLoading)) ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     {tr("common.next", { defaultValue: "Next" })}

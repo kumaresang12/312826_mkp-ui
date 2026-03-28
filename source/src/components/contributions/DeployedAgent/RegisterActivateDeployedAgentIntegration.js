@@ -3,7 +3,7 @@ import { useLazyQuery, useMutation } from "@apollo/client/react";
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { VALIDATE_DEPLOYED_AGENT_QUERY } from "@/helpers/GraphQL/Queries";
+import { DEPLOYED_AGENT_VALIDATE_MCP_AGENT } from "@/helpers/GraphQL/Queries";
 import { ADD_AGENT_MUTATION } from "@/helpers/GraphQL/Mutations";
 import { getDeployedManifestEndpoints } from "../../../helpers/deployedManifestMap";
 import {
@@ -18,10 +18,12 @@ import {
   roundToOneDecimal,
 } from "./deployedAgentRegistrationUtils";
 import {
+  buildDeployedAgentMcpConfigurationPayload,
   isDeployedAgentInvalidNoUiNoMcp,
   isDeployedAgentMcpBasicConfigIncomplete,
   isDeployedAgentMode,
 } from "./registerActivateDeployedAgentHelpers";
+import { VALIDATE_DEPLOYED_AGENT_QUERY } from "../../../helpers/GraphQL/Queries";
 
 const DeployedAgentRegistrationContext = createContext(null);
 
@@ -43,73 +45,268 @@ export function useDeployedAgentRegistration({
   validateRoiTab,
   getContext,
 }) {
+  /** MCP validation passed when Has UI is no and agent is MCP. */
   const [deployedAgentValidatePassed, setDeployedAgentValidatePassed] = useState(false);
+  /** validateAgent (deployed manifest) passed when Has UI is yes. */
+  const [deployedUiValidatePassed, setDeployedUiValidatePassed] = useState(false);
   const [deployedValidateDialogOpen, setDeployedValidateDialogOpen] = useState(false);
   const [deployedValidateDialog, setDeployedValidateDialog] = useState(INITIAL_DIALOG);
 
-  const [runAddAgent, { loading: addAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
+
   const [validateDeployedAgent, { loading: validateDeployedAgentLoading }] = useLazyQuery(VALIDATE_DEPLOYED_AGENT_QUERY, {
+    fetchPolicy: "no-cache",
+  });
+  const [runAddAgent, { loading: addAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
+  const [runValidateMcpAgent, { loading: validateMcpAgentLoading }] = useLazyQuery(DEPLOYED_AGENT_VALIDATE_MCP_AGENT, {
     fetchPolicy: "no-cache",
   });
 
   const clearDeployedValidatePassed = useCallback(() => {
     setDeployedAgentValidatePassed(false);
+    setDeployedUiValidatePassed(false);
   }, []);
 
   const resetDeployedAgentGraphqlState = useCallback(() => {
     setDeployedAgentValidatePassed(false);
+    setDeployedUiValidatePassed(false);
     setDeployedValidateDialogOpen(false);
     setDeployedValidateDialog(INITIAL_DIALOG);
   }, []);
 
-  const showMcpAgentDemoValidated = useCallback(() => {
-    setDeployedAgentValidatePassed(true);
-    setDeployedValidateDialog({
-      variant: "success",
-      title: tr("ppl.registerActivate.deployedMcpDemo.successTitle", { defaultValue: "Agent validated successfully" }),
-      description: tr("ppl.registerActivate.deployedMcpDemo.successDesc", {
-        defaultValue:
-          "Your deployed MCP agent has been validated successfully.",
-      }),
-      bullets: [
-        tr("ppl.registerActivate.deployedMcpDemo.bulletMcp", {
-          defaultValue: "MCP agent flag: validated (demo mode).",
-        }),
-      ],
-      chatMarkdown: "",
-    });
-    setDeployedValidateDialogOpen(true);
-    toast({
-      title: tr("ppl.registerActivate.deployedMcpDemo.toastTitle", { defaultValue: "Validation complete" }),
-      description: tr("ppl.registerActivate.deployedMcpDemo.toastDesc", {
-        defaultValue: "The agent is marked as validated. Use Submit to continue.",
-      }),
-    });
-  }, [tr, toast]);
-
-  const handleDeployedAgentValidate = useCallback(async () => {
+  const handleDeployedMcpValidate = useCallback(async () => {
     const ctxPre = getContext();
     if (ctxPre.selectedMode !== "deployed") return;
-    if (!validateValidationTab()) return;
-    const { manifestData, basicInfo } = ctxPre;
-    if (!manifestData) {
+    const mcpPayload = buildDeployedAgentMcpConfigurationPayload(ctxPre.basicInfo);
+    if (!mcpPayload) {
       toast({
-        title: tr("ppl.registerActivate.deployedValidate.noManifestTitle", { defaultValue: "Manifest required" }),
-        description: tr("ppl.registerActivate.deployedValidate.noManifestDesc", {
-          defaultValue: "Load a deployed agent manifest from the Technical tab before validating.",
+        title: tr("ppl.registerActivate.deployedMcpValidate.incompleteTitle", { defaultValue: "Incomplete MCP configuration" }),
+        description: tr("ppl.registerActivate.deployedMcpValidate.incompleteDesc", {
+          defaultValue: "Complete Basic Info MCP settings before validating.",
         }),
         variant: "destructive",
       });
       return;
     }
-    const { manifest, missing } = buildDeployedValidateAgentManifest(manifestData, basicInfo);
-    if (!manifest || missing.length > 0) {
+    try {
+      const { data, error: gqlErr } = await runValidateMcpAgent({ variables: { input: mcpPayload } });
+      if (gqlErr) {
+        setDeployedAgentValidatePassed(false);
+        const gqlMessages = (gqlErr.graphQLErrors || []).map((e) => e?.message).filter(Boolean);
+        const msg =
+          gqlMessages[0] ||
+          gqlErr.message ||
+          tr("ppl.registerActivate.deployedMcpValidate.networkError", { defaultValue: "Request failed." });
+        setDeployedValidateDialog({
+          variant: "destructive",
+          title: tr("ppl.registerActivate.deployedMcpValidate.errorTitle", { defaultValue: "MCP validation failed" }),
+          description: msg,
+          bullets: gqlMessages,
+          chatMarkdown: "",
+        });
+        setDeployedValidateDialogOpen(true);
+        toast({
+          title: tr("ppl.registerActivate.deployedMcpValidate.errorTitle", { defaultValue: "MCP validation failed" }),
+          description: msg,
+          variant: "destructive",
+        });
+        return;
+      }
+      const result = data?.validateMCPAgent;
+      if (!result) {
+        setDeployedAgentValidatePassed(false);
+        setDeployedValidateDialog({
+          variant: "destructive",
+          title: tr("ppl.registerActivate.deployedMcpValidate.errorTitle", { defaultValue: "MCP validation failed" }),
+          description: tr("ppl.registerActivate.deployedMcpValidate.emptyResponse", {
+            defaultValue: "No response from MCP validation service.",
+          }),
+          bullets: [],
+          chatMarkdown: "",
+        });
+        setDeployedValidateDialogOpen(true);
+        toast({
+          title: tr("ppl.registerActivate.deployedMcpValidate.errorTitle", { defaultValue: "MCP validation failed" }),
+          description: tr("ppl.registerActivate.deployedMcpValidate.emptyResponse", {
+            defaultValue: "No response from MCP validation service.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const statusCode = result?.statusCode;
+      const statusMessage = String(result?.statusMessage || "").trim();
+      const inner = result?.data && typeof result.data === "object" ? result.data : {};
+      const validMcp = Boolean(inner.validMcp);
+      const errRaw = inner.errors;
+      const errList = Array.isArray(errRaw)
+        ? errRaw.map((e) => (typeof e === "string" ? e : String(e?.message || e || ""))).filter(Boolean)
+        : errRaw
+          ? [String(errRaw)]
+          : [];
+      const warnRaw = inner.warnings;
+      const warnList = Array.isArray(warnRaw)
+        ? warnRaw.map((w) => (typeof w === "string" ? w : String(w?.message || w || ""))).filter(Boolean)
+        : warnRaw
+          ? [String(warnRaw)]
+          : [];
+      const httpOk = Number(statusCode) === 200;
+      const success = httpOk && validMcp && errList.length === 0;
+      setDeployedAgentValidatePassed(success);
+      const detailLines = [];
+      if (inner.mcpEndpoint != null && String(inner.mcpEndpoint).trim()) {
+        detailLines.push(
+          tr("ppl.registerActivate.deployedMcpValidate.endpoint", {
+            defaultValue: "MCP endpoint: {{url}}",
+            url: String(inner.mcpEndpoint),
+          })
+        );
+      }
+      if (inner.toolCount != null) {
+        detailLines.push(
+          tr("ppl.registerActivate.deployedMcpValidate.toolCount", {
+            defaultValue: "Tools: {{n}}",
+            n: String(inner.toolCount),
+          })
+        );
+      }
+      if (success) {
+        const bullets = [...detailLines, ...warnList];
+        setDeployedValidateDialog({
+          variant: "success",
+          title: tr("ppl.registerActivate.deployedMcpValidate.successTitle", { defaultValue: "MCP validated successfully" }),
+          description:
+            statusMessage ||
+            tr("ppl.registerActivate.deployedMcpValidate.successDesc", {
+              defaultValue: "You can submit to register the deployed agent.",
+            }),
+          bullets,
+          chatMarkdown: "",
+        });
+        setDeployedValidateDialogOpen(true);
+        toast({
+          title: tr("ppl.registerActivate.deployedMcpValidate.successTitle", { defaultValue: "MCP validated successfully" }),
+          description:
+            statusMessage ||
+            tr("ppl.registerActivate.deployedMcpValidate.successToastDesc", { defaultValue: "Use Submit to register the agent." }),
+        });
+        return;
+      }
+      const bullets = [
+        ...errList,
+        ...warnList.map((w) =>
+          tr("ppl.registerActivate.deployedMcpValidate.warningLine", { defaultValue: "Warning: {{w}}", w })
+        ),
+        ...detailLines,
+      ];
+      setDeployedValidateDialog({
+        variant: "destructive",
+        title: tr("ppl.registerActivate.deployedMcpValidate.errorTitle", { defaultValue: "MCP validation failed" }),
+        description:
+          statusMessage ||
+          tr("ppl.registerActivate.deployedMcpValidate.errorDesc", {
+            defaultValue: "The MCP agent did not pass validation.",
+          }),
+        bullets: bullets.length
+          ? bullets
+          : [tr("ppl.registerActivate.deployedMcpValidate.noDetails", { defaultValue: "No additional details returned." })],
+        chatMarkdown: "",
+      });
+      setDeployedValidateDialogOpen(true);
       toast({
-        title: tr("ppl.registerActivate.deployedValidate.incompleteTitle", { defaultValue: "Incomplete agent configuration" }),
-        description: tr("ppl.registerActivate.deployedValidate.incompleteDesc", {
-          defaultValue: "Missing: {{fields}}. Update your manifest or Basic Info and try again.",
-          fields: missing.join(", "),
-        }),
+        title: tr("ppl.registerActivate.deployedMcpValidate.errorTitle", { defaultValue: "MCP validation failed" }),
+        description:
+          statusMessage ||
+          errList[0] ||
+          tr("ppl.registerActivate.deployedMcpValidate.errorToastDesc", { defaultValue: "See details in the dialog." }),
+        variant: "destructive",
+      });
+    } catch (e) {
+      setDeployedAgentValidatePassed(false);
+      const msg =
+        e?.message ||
+        tr("ppl.registerActivate.deployedMcpValidate.unexpectedError", { defaultValue: "Something went wrong." });
+      setDeployedValidateDialog({
+        variant: "destructive",
+        title: tr("ppl.registerActivate.deployedMcpValidate.errorTitle", { defaultValue: "MCP validation failed" }),
+        description: msg,
+        bullets: [],
+        chatMarkdown: "",
+      });
+      setDeployedValidateDialogOpen(true);
+      toast({
+        title: tr("ppl.registerActivate.deployedMcpValidate.errorTitle", { defaultValue: "MCP validation failed" }),
+        description: msg,
+        variant: "destructive",
+      });
+    }
+  }, [getContext, runValidateMcpAgent, tr, toast]);
+
+  const handleDeployedUiValidate = useCallback(async () => {
+    const ctxPre = getContext();
+    if (ctxPre.selectedMode !== "deployed") return;
+    if (ctxPre.basicInfo?.hasUI !== "yes") return;
+    if (!validateBasicTab()) return;
+    if (!validateValidationTab()) return;
+    const { manifestData, basicInfo } = ctxPre;
+    const { manifest, missing } = buildDeployedValidateAgentManifest(manifestData, basicInfo);
+    if (!manifest) {
+      setDeployedUiValidatePassed(false);
+      const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
+        defaultValue: "Manifest data is missing or invalid. Load a manifest from the Technical tab.",
+      });
+      setDeployedValidateDialog({
+        variant: "destructive",
+        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: desc,
+        bullets: missing?.length ? missing : [],
+        chatMarkdown: "",
+      });
+      setDeployedValidateDialogOpen(true);
+      toast({
+        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: desc,
+        variant: "destructive",
+      });
+      return;
+    }
+    if (missing?.length) {
+      setDeployedUiValidatePassed(false);
+      const desc = tr("ppl.registerActivate.deployedUiValidate.incompleteManifest", {
+        defaultValue: "Manifest is missing required fields for validation.",
+      });
+      setDeployedValidateDialog({
+        variant: "destructive",
+        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: desc,
+        bullets: missing,
+        chatMarkdown: "",
+      });
+      setDeployedValidateDialogOpen(true);
+      toast({
+        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: desc,
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      void JSON.stringify(manifest);
+    } catch {
+      setDeployedUiValidatePassed(false);
+      const desc = tr("ppl.registerActivate.deployedUiValidate.badPayload", {
+        defaultValue: "Could not serialize manifest for validation.",
+      });
+      setDeployedValidateDialog({
+        variant: "destructive",
+        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: desc,
+        bullets: [],
+        chatMarkdown: "",
+      });
+      setDeployedValidateDialogOpen(true);
+      toast({
+        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: desc,
         variant: "destructive",
       });
       return;
@@ -119,41 +316,45 @@ export function useDeployedAgentRegistration({
         variables: { input: { manifest } },
       });
       if (gqlErr) {
-        setDeployedAgentValidatePassed(false);
+        setDeployedUiValidatePassed(false);
         const gqlMessages = (gqlErr.graphQLErrors || []).map((e) => e?.message).filter(Boolean);
         const msg =
           gqlMessages[0] ||
           gqlErr.message ||
-          tr("ppl.registerActivate.deployedValidate.networkError", { defaultValue: "Request failed." });
+          tr("ppl.registerActivate.deployedUiValidate.networkError", { defaultValue: "Request failed." });
         setDeployedValidateDialog({
           variant: "destructive",
-          title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
+          title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
           description: msg,
           bullets: gqlMessages,
           chatMarkdown: "",
         });
         setDeployedValidateDialogOpen(true);
         toast({
-          title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
+          title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
           description: msg,
           variant: "destructive",
         });
         return;
       }
       const result = data?.validateAgent;
-      if (!result) {
-        setDeployedAgentValidatePassed(false);
+      if (!result || typeof result !== "object") {
+        setDeployedUiValidatePassed(false);
         setDeployedValidateDialog({
           variant: "destructive",
-          title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: tr("ppl.registerActivate.deployedValidate.emptyResponse", { defaultValue: "No response from validation service." }),
+          title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+          description: tr("ppl.registerActivate.deployedUiValidate.emptyResponse", {
+            defaultValue: "No response from validation service.",
+          }),
           bullets: [],
           chatMarkdown: "",
         });
         setDeployedValidateDialogOpen(true);
         toast({
-          title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: tr("ppl.registerActivate.deployedValidate.emptyResponse", { defaultValue: "No response from validation service." }),
+          title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+          description: tr("ppl.registerActivate.deployedUiValidate.emptyResponse", {
+            defaultValue: "No response from validation service.",
+          }),
           variant: "destructive",
         });
         return;
@@ -164,109 +365,125 @@ export function useDeployedAgentRegistration({
       const validManifest = Boolean(inner.validManifest);
       const errList = deployedValidateAsStringList(inner.errors);
       const warnList = deployedValidateAsStringList(inner.warnings);
-      const httpOk = Number(statusCode) === 200;
-      const noErrors = errList.length === 0;
-      const success = httpOk && validManifest && noErrors;
-      setDeployedAgentValidatePassed(success);
-      const detailLines = [];
-      if (inner.agentName != null && String(inner.agentName).trim()) {
-        detailLines.push(
-          tr("ppl.registerActivate.deployedValidate.agentName", { defaultValue: "Agent: {{name}}", name: inner.agentName })
-        );
-      }
-      if (inner.agentMode != null && String(inner.agentMode).trim()) {
-        detailLines.push(
-          tr("ppl.registerActivate.deployedValidate.agentMode", { defaultValue: "Mode: {{mode}}", mode: inner.agentMode })
-        );
-      }
-      if (inner.healthStatus != null && String(inner.healthStatus).trim() !== "") {
-        detailLines.push(
-          tr("ppl.registerActivate.deployedValidate.healthStatus", { defaultValue: "Health status: {{v}}", v: String(inner.healthStatus) })
-        );
-      }
-      if (inner.chatStatus != null && String(inner.chatStatus).trim() !== "") {
-        detailLines.push(
-          tr("ppl.registerActivate.deployedValidate.chatStatus", { defaultValue: "Chat status: {{v}}", v: String(inner.chatStatus) })
-        );
-      }
+      const agentName = inner.agentName != null ? String(inner.agentName).trim() : "";
+      const agentMode = inner.agentMode != null ? String(inner.agentMode).trim() : "";
+      const healthStatus = inner.healthStatus != null ? String(inner.healthStatus).trim() : "";
+      const chatStatus = inner.chatStatus != null ? String(inner.chatStatus).trim() : "";
       const chatSnippet = formatDeployedChatResponseSnippet(inner.chatResponse);
-      const chatMarkdown = chatSnippet
-        ? `### ${tr("ppl.registerActivate.deployedValidate.chatPreview", { defaultValue: "Chat preview" })}\n\n${chatSnippet}`
-        : "";
+      const httpOk = Number(statusCode) === 200;
+      const success = httpOk && validManifest && errList.length === 0;
+      setDeployedUiValidatePassed(success);
+      const detailLines = [];
+      if (agentName) {
+        detailLines.push(
+          tr("ppl.registerActivate.deployedUiValidate.agentNameLine", {
+            defaultValue: "Agent name: {{name}}",
+            name: agentName,
+          })
+        );
+      }
+      if (agentMode) {
+        detailLines.push(
+          tr("ppl.registerActivate.deployedUiValidate.agentModeLine", {
+            defaultValue: "Agent mode: {{mode}}",
+            mode: agentMode,
+          })
+        );
+      }
+      if (healthStatus) {
+        detailLines.push(
+          tr("ppl.registerActivate.deployedUiValidate.healthLine", {
+            defaultValue: "Health: {{s}}",
+            s: healthStatus,
+          })
+        );
+      }
+      if (chatStatus) {
+        detailLines.push(
+          tr("ppl.registerActivate.deployedUiValidate.chatStatusLine", {
+            defaultValue: "Chat status: {{s}}",
+            s: chatStatus,
+          })
+        );
+      }
       if (success) {
-        const bullets = [...detailLines, ...warnList.map((w) => `${w}`)];
+        const bullets = [...detailLines, ...warnList];
         setDeployedValidateDialog({
           variant: "success",
-          title: tr("ppl.registerActivate.deployedValidate.successTitle", { defaultValue: "Validated successfully" }),
+          title: tr("ppl.registerActivate.deployedUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
           description:
             statusMessage ||
-            tr("ppl.registerActivate.deployedValidate.successDesc", {
+            tr("ppl.registerActivate.deployedUiValidate.successDesc", {
               defaultValue: "You can submit to register the deployed agent.",
             }),
           bullets,
-          chatMarkdown,
+          chatMarkdown: chatSnippet,
         });
         setDeployedValidateDialogOpen(true);
         toast({
-          title: tr("ppl.registerActivate.deployedValidate.successTitle", { defaultValue: "Validated successfully" }),
+          title: tr("ppl.registerActivate.deployedUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
           description:
             statusMessage ||
-            tr("ppl.registerActivate.deployedValidate.successToastDesc", { defaultValue: "Use Submit to register the agent." }),
+            tr("ppl.registerActivate.deployedUiValidate.successToastDesc", { defaultValue: "Use Submit to register the agent." }),
         });
         return;
       }
       const bullets = [
         ...errList,
-        ...warnList.map((w) => tr("ppl.registerActivate.deployedValidate.warningLine", { defaultValue: "Warning: {{w}}", w })),
+        ...warnList.map((w) =>
+          tr("ppl.registerActivate.deployedUiValidate.warningLine", { defaultValue: "Warning: {{w}}", w })
+        ),
         ...detailLines,
       ];
       setDeployedValidateDialog({
         variant: "destructive",
-        title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
+        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
         description:
           statusMessage ||
-          tr("ppl.registerActivate.deployedValidate.errorDesc", {
-            defaultValue: "The agent did not pass validation. Review the details below.",
+          tr("ppl.registerActivate.deployedUiValidate.errorDesc", {
+            defaultValue: "The agent manifest did not pass validation.",
           }),
         bullets: bullets.length
           ? bullets
-          : [tr("ppl.registerActivate.deployedValidate.noDetails", { defaultValue: "No additional details returned." })],
-        chatMarkdown,
+          : [tr("ppl.registerActivate.deployedUiValidate.noDetails", { defaultValue: "No additional details returned." })],
+        chatMarkdown: chatSnippet,
       });
       setDeployedValidateDialogOpen(true);
       toast({
-        title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
+        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
         description:
           statusMessage ||
           errList[0] ||
-          tr("ppl.registerActivate.deployedValidate.errorToastDesc", { defaultValue: "See details in the dialog." }),
+          tr("ppl.registerActivate.deployedUiValidate.errorToastDesc", { defaultValue: "See details in the dialog." }),
         variant: "destructive",
       });
     } catch (e) {
-      setDeployedAgentValidatePassed(false);
+      setDeployedUiValidatePassed(false);
       const msg =
         e?.message ||
-        tr("ppl.registerActivate.deployedValidate.unexpectedError", { defaultValue: "Something went wrong." });
+        tr("ppl.registerActivate.deployedUiValidate.unexpectedError", { defaultValue: "Something went wrong." });
       setDeployedValidateDialog({
         variant: "destructive",
-        title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
+        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
         description: msg,
         bullets: [],
         chatMarkdown: "",
       });
       setDeployedValidateDialogOpen(true);
       toast({
-        title: tr("ppl.registerActivate.deployedValidate.errorTitle", { defaultValue: "Validation failed" }),
+        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
         description: msg,
         variant: "destructive",
       });
     }
-  }, [getContext, tr, toast, validateDeployedAgent, validateValidationTab]);
+  }, [getContext, validateBasicTab, validateValidationTab, validateDeployedAgent, tr, toast]);
 
   const handleDeployedSubmitContribution = useCallback(async () => {
-      if (!deployedAgentValidatePassed) return;
       const ctx0 = getContext();
       if (ctx0.selectedMode !== "deployed") return;
+      const hasUi = ctx0.basicInfo?.hasUI === "yes";
+      if (hasUi && !deployedUiValidatePassed) return;
+      if (!hasUi && ctx0.basicInfo?.isMcpAgent === "yes" && !deployedAgentValidatePassed) return;
       if (!validateBasicTab()) return;
       if (!validateRoiTab()) return;
       if (!validateValidationTab()) return;
@@ -421,6 +638,7 @@ export function useDeployedAgentRegistration({
         const ok = Number(payload?.statusCode) === 200;
         if (ok) {
           setDeployedAgentValidatePassed(false);
+          setDeployedUiValidatePassed(false);
           const toastRef = toast({
             title: tr("ppl.registerActivate.deployedAddAgent.successTitle", { defaultValue: "Agent added" }),
             description:
@@ -454,7 +672,19 @@ export function useDeployedAgentRegistration({
         });
       }
   },
-  [deployedAgentValidatePassed, getContext, runAddAgent, tr, toast, navigate, contributeBasePath, validateBasicTab, validateRoiTab, validateValidationTab]
+  [
+    deployedAgentValidatePassed,
+    deployedUiValidatePassed,
+    getContext,
+    runAddAgent,
+    tr,
+    toast,
+    navigate,
+    contributeBasePath,
+    validateBasicTab,
+    validateRoiTab,
+    validateValidationTab,
+  ]
 );
 
   const handleDeployedValidateButtonClick = useCallback(() => {
@@ -462,21 +692,24 @@ export function useDeployedAgentRegistration({
     if (ctx.selectedMode !== "deployed") return;
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
-    if (ctx.basicInfo?.hasUI === "no" && ctx.basicInfo?.isMcpAgent === "yes") {
-      showMcpAgentDemoValidated();
+    if (ctx.basicInfo?.hasUI === "yes") {
+      void handleDeployedUiValidate();
       return;
     }
-    handleDeployedAgentValidate();
-  }, [getContext, handleDeployedAgentValidate, validateBasicTab, validateValidationTab, showMcpAgentDemoValidated]);
+    if (ctx.basicInfo?.isMcpAgent === "yes") {
+      void handleDeployedMcpValidate();
+    }
+  }, [getContext, handleDeployedMcpValidate, handleDeployedUiValidate, validateBasicTab, validateValidationTab]);
 
   return {
     deployedAgentValidatePassed,
+    deployedUiValidatePassed,
+    validateMcpAgentLoading,
     validateDeployedAgentLoading,
     addAgentLoading,
     deployedValidateDialogOpen,
     setDeployedValidateDialogOpen,
     deployedValidateDialog,
-    handleDeployedAgentValidate,
     handleDeployedValidateButtonClick,
     handleDeployedSubmitContribution,
     clearDeployedValidatePassed,
@@ -521,6 +754,8 @@ export function RegisterActivateDeployedAgentProvider({
   const contextValue = useMemo(
     () => ({
       deployedAgentValidatePassed: gql.deployedAgentValidatePassed,
+      deployedUiValidatePassed: gql.deployedUiValidatePassed,
+      validateMcpAgentLoading: gql.validateMcpAgentLoading,
       validateDeployedAgentLoading: gql.validateDeployedAgentLoading,
       addAgentLoading: gql.addAgentLoading,
       handleDeployedValidateButtonClick: gql.handleDeployedValidateButtonClick,
@@ -528,6 +763,8 @@ export function RegisterActivateDeployedAgentProvider({
     }),
     [
       gql.deployedAgentValidatePassed,
+      gql.deployedUiValidatePassed,
+      gql.validateMcpAgentLoading,
       gql.validateDeployedAgentLoading,
       gql.addAgentLoading,
       gql.handleDeployedValidateButtonClick,
@@ -553,28 +790,35 @@ export function RegisterActivateDeployedAgentValidationFooterButton({ tr, active
   const validationTabBlocked =
     Boolean(basicInfo) &&
     (isDeployedAgentInvalidNoUiNoMcp(basicInfo) || isDeployedAgentMcpBasicConfigIncomplete(basicInfo));
+  const hasUi = basicInfo?.hasUI === "yes";
+  const isMcpAgent = basicInfo?.isMcpAgent === "yes";
   if (!isDeployedAgentMode(selectedMode) || activeFormTab !== "validation" || !ctx) {
     return fallback;
   }
+  const needsUiValidateFirst = hasUi && !ctx.deployedUiValidatePassed;
+  const needsMcpValidateFirst = !hasUi && isMcpAgent && !ctx.deployedAgentValidatePassed;
+  const showValidateFirst = needsUiValidateFirst || needsMcpValidateFirst;
+  const validating =
+    (needsUiValidateFirst && ctx.validateDeployedAgentLoading) ||
+    (needsMcpValidateFirst && ctx.validateMcpAgentLoading);
   return (
     <Button
       type="button"
-      onClick={
-        ctx.deployedAgentValidatePassed ? ctx.handleDeployedSubmitContribution : ctx.handleDeployedValidateButtonClick
-      }
+      onClick={showValidateFirst ? ctx.handleDeployedValidateButtonClick : ctx.handleDeployedSubmitContribution}
       disabled={
+        validationTabBlocked ||
+        ctx.validateMcpAgentLoading ||
         ctx.validateDeployedAgentLoading ||
-        (ctx.deployedAgentValidatePassed && ctx.addAgentLoading) ||
-        validationTabBlocked
+        ctx.addAgentLoading
       }
     >
-      {ctx.deployedAgentValidatePassed
-        ? ctx.addAgentLoading
-          ? tr("ppl.registerActivate.deployedAddAgent.submitting", { defaultValue: "Submitting..." })
-          : tr("ppl.registerActivate.buttons.submit", { defaultValue: "Submit" })
-        : ctx.validateDeployedAgentLoading
+      {showValidateFirst
+        ? validating
           ? tr("ppl.registerActivate.deployedValidate.validating", { defaultValue: "Validating..." })
-          : tr("ppl.registerActivate.buttons.validate", { defaultValue: "Validate" })}
+          : tr("ppl.registerActivate.buttons.validate", { defaultValue: "Validate" })
+        : ctx.addAgentLoading
+          ? tr("ppl.registerActivate.deployedAddAgent.submitting", { defaultValue: "Submitting..." })
+          : tr("ppl.registerActivate.buttons.submit", { defaultValue: "Submit" })}
     </Button>
   );
 }

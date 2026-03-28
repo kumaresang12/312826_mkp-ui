@@ -46,7 +46,6 @@
     RegisterActivateDeployedAgentProvider,
     RegisterActivateDeployedAgentValidationFooterButton,
   } from "./DeployedAgent/RegisterActivateDeployedAgentIntegration";
-  import { RegisterActivateDeployedAgentRuntimeStep } from "./DeployedAgent/RegisterActivateDeployedAgentRuntimeStep";
   import { RegisterActivatePackagedAgentFlow } from "./PackagedAgent/RegisterActivatePackagedAgentFlow";
   import { useRegisterActivateRoiEstimates } from "./DeployedAgent/useRegisterActivateRoiEstimates";
   import manifestTemplate from "@/helpers/asset/files/manifest-template.json";
@@ -123,7 +122,6 @@
     audience: [],
     a2aCompliant: "",
     mcpCompliant: "",
-    selectedRuntime: "",
   };
   const formatOneDecimal = (value) => roundToOneDecimal(value).toFixed(1);
 
@@ -171,9 +169,6 @@
     const [basicErrors, setBasicErrors] = useState({});
     const [roiErrors, setRoiErrors] = useState({});
     const [validationErrors, setValidationErrors] = useState({});
-    /** Deployed Agent: fetchActiveValidations succeeded after clicking Load on Runtime tab. */
-    const [deployedRuntimeComplianceLoaded, setDeployedRuntimeComplianceLoaded] = useState(false);
-    const [deployedRuntimeLoadError, setDeployedRuntimeLoadError] = useState("");
     const contributeBasePath = `${baseRoute}/register`;
     const normalizedPath = location.pathname.replace(/\/+$/, "");
     const validationRouteMatch = normalizedPath.match(/\/asset\/agent\/catalog\/sourcecode\/validation:(.+)$/);
@@ -197,7 +192,6 @@
     const activeTab = normalizedPath === `${contributeBasePath}/dashboard` ? 'dashboard' : 'contribute';
     const { toast } = useToast();
     const hasEncryptionConfig = Boolean(window?._env_?.MYWD_IV && window?._env_?.MYWD_KEY);
-    const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
     const encodeContributionIdForUrl = (value) => {
       const raw = String(value || "");
       if (!raw) return "";
@@ -241,7 +235,6 @@
       skip: !(currentStep === 4),
     });
     const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
-      variables: {lang: selectedLanguage},
       fetchPolicy: "no-cache",
       skip: !(currentStep === 4),
     });
@@ -308,12 +301,9 @@
       });
     }, [departmentApiOptions, basicInfo.departmentId]);
 
-    const [fetchComplianceChecks, { data: checksResponse, loading: complianceChecksLoading }] = useLazyQuery(
-      fetchActiveValidationsQuery,
-      {
-        fetchPolicy: "no-cache",
-      }
-    );
+    const [fetchComplianceChecks, { data: checksResponse }] = useLazyQuery(fetchActiveValidationsQuery, {
+      fetchPolicy: "no-cache",
+    });
     const complianceChecks = checksResponse?.fetchActiveValidations?.data || [];
     const { data: validatorStatusResponse, loading: validatorStatusLoading } = useQuery(fetchValidatorStatusQuery, {
       variables: { contributionId },
@@ -389,8 +379,6 @@
       setIsValidating(false);
       setValidationComplete(false);
       setIsFinalManifestOpen(false);
-      setDeployedRuntimeComplianceLoaded(false);
-      setDeployedRuntimeLoadError("");
       deployedAgentApiRef.current?.resetDeployedAgentGraphqlState?.();
     };
     const agentContributionModes = useMemo(
@@ -433,16 +421,9 @@
 
     useRegisterActivateRoiEstimates(selectedMode, roiValue, setRoiEstimates);
 
-    // Source Code flow only: auto-load compliance checks on Audience. Packaged Agent loads from its Runtime step; Deployed loads via Audience (manual).
     useEffect(() => {
       const departmentId = Number(selectedDepartmentApiId);
-      if (
-        currentStep === 4 &&
-        activeFormTab === "validation" &&
-        selectedMode === "sourcecode" &&
-        Number.isFinite(departmentId) &&
-        departmentId > 0
-      ) {
+      if (currentStep === 4 && activeFormTab === "validation" && Number.isFinite(departmentId) && departmentId > 0) {
         fetchComplianceChecks({
           variables: {
             departmentId,
@@ -451,80 +432,7 @@
           },
         });
       }
-    }, [activeFormTab, currentStep, fetchComplianceChecks, selectedDepartmentApiId, selectedMode]);
-
-    useEffect(() => {
-      setDeployedRuntimeComplianceLoaded(false);
-      setDeployedRuntimeLoadError("");
-    }, [selectedDepartmentApiId, selectedMode, validationForm.selectedRuntime]);
-
-    const handleDeployedRuntimeLoadCompliance = useCallback(async () => {
-      if (complianceChecksLoading) return;
-      setDeployedRuntimeLoadError("");
-      if (!String(validationForm.selectedRuntime || "").trim()) {
-        setValidationErrors((prev) => ({
-          ...prev,
-          runtime: tr("ppl.registerActivate.runtime.errors.required", { defaultValue: "Select a runtime." }),
-        }));
-        toast({
-          title: tr("ppl.registerActivate.runtime.errors.toastTitle", { defaultValue: "Runtime required" }),
-          description: tr("ppl.registerActivate.runtime.errors.required", { defaultValue: "Select a runtime." }),
-          variant: "destructive",
-        });
-        return;
-      }
-      const departmentId = Number(selectedDepartmentApiId);
-      if (!Number.isFinite(departmentId) || departmentId <= 0) {
-        toast({
-          title: tr("ppl.registerActivate.runtime.errors.noDepartment", { defaultValue: "Department required" }),
-          description: tr("ppl.registerActivate.runtime.errors.noDepartmentDesc", {
-            defaultValue: "Select a department on Basic Info before loading compliance checks.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
-      try {
-        const result = await fetchComplianceChecks({
-          variables: {
-            departmentId,
-            assetType: "Agent",
-            contributionType: "source_code",
-          },
-        });
-        const gqlErr = result?.error;
-        if (gqlErr) {
-          setDeployedRuntimeComplianceLoaded(false);
-          const msg =
-            gqlErr.message ||
-            tr("ppl.registerActivate.runtime.errors.loadFailed", { defaultValue: "Could not load compliance checks." });
-          setDeployedRuntimeLoadError(msg);
-          toast({
-            title: tr("ppl.registerActivate.runtime.errors.loadFailedTitle", { defaultValue: "Load failed" }),
-            description: msg,
-            variant: "destructive",
-          });
-          return;
-        }
-        setDeployedRuntimeComplianceLoaded(true);
-        setValidationErrors((prev) => ({ ...prev, runtime: "" }));
-        toast({
-          title: tr("ppl.registerActivate.runtime.loadSuccessTitle", { defaultValue: "Compliance checks loaded" }),
-          description: tr("ppl.registerActivate.runtime.loadSuccessDesc", {
-            defaultValue: "You can validate or submit from this step.",
-          }),
-        });
-      } catch (e) {
-        setDeployedRuntimeComplianceLoaded(false);
-        const msg = e?.message || tr("ppl.registerActivate.runtime.errors.loadFailed", { defaultValue: "Could not load compliance checks." });
-        setDeployedRuntimeLoadError(msg);
-        toast({
-          title: tr("ppl.registerActivate.runtime.errors.loadFailedTitle", { defaultValue: "Load failed" }),
-          description: msg,
-          variant: "destructive",
-        });
-      }
-    }, [complianceChecksLoading, fetchComplianceChecks, selectedDepartmentApiId, toast, tr, validationForm.selectedRuntime]);
+    }, [activeFormTab, currentStep, fetchComplianceChecks, selectedDepartmentApiId]);
 
     const handleTopTabSwitch = (value) => {
       if (value === "dashboard") {
@@ -840,8 +748,6 @@
       }
       if (!basicInfo.description.trim()) {
         errors.description = tr("ppl.registerActivate.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
-      } else if (basicInfo.description.trim().length < 300) {
-        errors.description = tr("ppl.registerActivate.basic.errors.descriptionMin", { defaultValue: "Description must be at least 300 characters." });
       }
       if (!basicInfo.domains.length) {
         errors.domains = tr("ppl.registerActivate.basic.errors.domainRequired", { defaultValue: "Select at least one domain." });
@@ -954,34 +860,20 @@
           errors.mcpCompliant = tr("ppl.registerActivate.validation.errors.mcpRequired", { defaultValue: "MCP Compliance is required." });
         }
       }
-      if (isDeployedAgentMode(selectedMode)) {
-        if (!String(validationForm.selectedRuntime || "").trim()) {
-          errors.runtime = tr("ppl.registerActivate.runtime.errors.required", { defaultValue: "Select a runtime." });
-        } else if (!deployedRuntimeComplianceLoaded) {
-          errors.runtime = tr("ppl.registerActivate.runtime.errors.loadRequired", {
-            defaultValue: "Load compliance checks using the button below.",
-          });
-        }
-      }
       setValidationErrors(errors);
       if (Object.keys(errors).length > 0) {
-        const isDeployedRuntimeIssue = Boolean(errors.runtime);
         setTabErrorMessage(
-          isDeployedRuntimeIssue
-            ? tr("ppl.registerActivate.runtime.errors.tabErrorAudience", {
-                defaultValue: "Please select a runtime and load compliance checks on the Audience tab.",
+          isDeployedAgentMode(selectedMode)
+            ? tr("ppl.registerActivate.validation.errors.audienceTabError", {
+                defaultValue: "Please fix the highlighted errors in Audience.",
               })
             : tr("ppl.registerActivate.validation.errors.tabError", { defaultValue: "Please fix the highlighted errors in Validation." })
         );
         toast({
-          title: isDeployedRuntimeIssue
-            ? tr("ppl.registerActivate.runtime.errors.toastTitle", { defaultValue: "Runtime step incomplete" })
+          title: isDeployedAgentMode(selectedMode)
+            ? tr("ppl.registerActivate.validation.errors.audienceToastTitle", { defaultValue: "Audience has validation errors" })
             : tr("ppl.registerActivate.validation.errors.toastTitle", { defaultValue: "Validation tab has validation errors" }),
-          description: isDeployedRuntimeIssue
-            ? tr("ppl.registerActivate.runtime.errors.toastDesc", {
-                defaultValue: "Select a runtime and load compliance checks before continuing.",
-              })
-            : tr("ppl.registerActivate.common.validationToastDesc", { defaultValue: "Please review field-level messages and try again." }),
+          description: tr("ppl.registerActivate.common.validationToastDesc", { defaultValue: "Please review field-level messages and try again." }),
           variant: "destructive",
         });
         return false;
@@ -1385,7 +1277,6 @@
         if (!validateValidationTab()) return;
         setTabErrorMessage("");
         if (isDeployedAgentMode(selectedMode)) {
-          deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
           return;
         }
         setActiveFormTab("catalog-policy");
@@ -1412,11 +1303,7 @@
       return "failed";
     };
 
-    const isDeployedBasicNoUiMcpComingSoon =
-      isDeployedAgentMode(selectedMode) &&
-      activeFormTab === "basic" &&
-      basicInfo.hasUI === "no" &&
-      basicInfo.isMcpAgent === "yes";
+    const isDeployedBasicNoUiMcpComingSoon = false;
 
     const stepCount = 5;
     const stepLabel =
@@ -1633,18 +1520,15 @@
                       </div>
                     )}
                     <Tabs value={activeFormTab} onValueChange={handleFormTabChange} className="w-full">
-                      <TabsList
-                        className={cn(
-                          "grid w-full",
-                          formTabOrder.length === 5 && "grid-cols-5",
-                          formTabOrder.length === 6 && "grid-cols-6",
-                          formTabOrder.length === 4 && "grid-cols-4"
-                        )}
-                      >
+                      <TabsList className={cn("grid w-full", formTabOrder.length === 4 ? "grid-cols-4" : "grid-cols-6")}>
                         <TabsTrigger value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
                         <TabsTrigger value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
                         <TabsTrigger value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
-                        <TabsTrigger value="validation">{tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Audience" })}</TabsTrigger>
+                        <TabsTrigger value="validation">
+                          {isDeployedAgentMode(selectedMode)
+                            ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
+                            : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
+                        </TabsTrigger>
                         {!isDeployedAgentMode(selectedMode) && (
                           <>
                             <TabsTrigger value="catalog-policy">{tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog Policy" })}</TabsTrigger>
@@ -2112,24 +1996,6 @@
                           }}
                         />
                         {validationErrors.audience && <p className="text-xs text-destructive">{validationErrors.audience}</p>}
-                        {isDeployedAgentMode(selectedMode) && (
-                          <>
-                            <Separator />
-                            <RegisterActivateDeployedAgentRuntimeStep
-                              tr={tr}
-                              selectedRuntime={validationForm.selectedRuntime}
-                              onRuntimeChange={(value) => {
-                                setValidationForm((prev) => ({ ...prev, selectedRuntime: value }));
-                                setValidationErrors((prev) => ({ ...prev, runtime: "" }));
-                              }}
-                              runtimeError={validationErrors.runtime}
-                              onLoadCompliance={handleDeployedRuntimeLoadCompliance}
-                              loadLoading={complianceChecksLoading}
-                              loadErrorMessage={deployedRuntimeLoadError}
-                              complianceLoaded={deployedRuntimeComplianceLoaded}
-                            />
-                          </>
-                        )}
                         {!isDeployedAgentMode(selectedMode) && validationForm.audience.length > 0 && (
                           <>
                             <Separator />
