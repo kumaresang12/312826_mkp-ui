@@ -41,9 +41,17 @@ export function IAMRBACSettings() {
                   />
                 </SelectTrigger>
                 <SelectContent className="bg-card">
-                  <SelectItem value="azure">Azure AD</SelectItem>
-                  <SelectItem value="okta">Okta</SelectItem>
-                  <SelectItem value="google">Google Workspace</SelectItem>
+                  <SelectItem value="azure">
+                    {tr("settings.iam.providers.azureAd", { defaultValue: "Azure AD" })}
+                  </SelectItem>
+                  <SelectItem value="okta">
+                    {tr("settings.iam.providers.okta", { defaultValue: "Okta" })}
+                  </SelectItem>
+                  <SelectItem value="google">
+                    {tr("settings.iam.providers.googleWorkspace", {
+                      defaultValue: "Google Workspace",
+                    })}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -109,7 +117,7 @@ export function IAMRBACSettings() {
           title="Coming soon"
         >
           <Save className="h-4 w-4" />
-          Save IAM Settings
+          {tr("settings.iam.save", { defaultValue: "Save IAM Settings" })}
         </Button>
       </div>
     </>

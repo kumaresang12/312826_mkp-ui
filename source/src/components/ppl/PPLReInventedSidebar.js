@@ -21,9 +21,13 @@ import {
   HeartPulse,
   Layers,
   LayoutDashboard,
+  Lightbulb,
   Monitor,
+  Palette,
   Phone,
   Plug,
+  RefreshCw,
+  Rocket,
   Server,
   Settings2,
   Shield,
@@ -67,6 +71,10 @@ const LUCIDE_ICON_BY_NAME = {
   Settings2,
   Globe,
   Layers,
+  Lightbulb,
+  Palette,
+  Rocket,
+  RefreshCw
 };
 
 const LUCIDE_ICON_BY_NAME_LOWER = Object.fromEntries(
