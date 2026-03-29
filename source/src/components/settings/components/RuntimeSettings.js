@@ -570,12 +570,17 @@ export function RuntimeSettings() {
 
           <td className="p-3 text-xs text-muted-foreground">{formatDate(rt.createdAt)}</td>
 
-          <td className="p-3">
-            <div className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5 opacity-60 cursor-not-allowed">
-              <Edit2 className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground">Coming Soon</span>
+         <td className="p-3">
+          <div className="group relative inline-flex">
+            <div className="inline-flex items-center justify-center rounded-md border border-border bg-muted/40 p-2 opacity-60 cursor-not-allowed">
+              <Edit2 className="h-4 w-4 text-muted-foreground" />
             </div>
-          </td>
+                    
+            <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity whitespace-nowrap group-hover:opacity-100">
+              {tr('common.comingSoon', { defaultValue: 'Coming Soon' })}
+            </div>
+          </div>
+        </td>
         </tr>
       );
     });

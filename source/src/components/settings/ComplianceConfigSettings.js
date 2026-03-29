@@ -898,11 +898,11 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                             </Button> */}
 
                             <div className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5 opacity-60 cursor-not-allowed">
-                            <Edit2 className="h-3.5 w-3.5 text-muted-foreground" />
-                            <span className="text-xs text-muted-foreground">
-                              {tr("common.comingSoon", { defaultValue: "Coming Soon" })}
-                            </span>
-                          </div>
+                          <Edit2 className="h-3.5 w-3.5 text-muted-foreground" />
+                          <span className="text-xs text-muted-foreground">
+                            {tr("common.comingSoon", { defaultValue: "Coming Soon" })}
+                          </span>
+                        </div>
 
                             {check.isCustom && (
                               <Button
