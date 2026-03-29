@@ -74,9 +74,9 @@ export default function App() {
   const fetchAndSetCookies = async () => {
     try {
       const resp = await axios.get(`${apiBaseUrl}/getcookies`);
-      
+
       if (cancelled) return;
-      const signedCookie = resp.signed_cookies;
+      const signedCookie = resp.data.signed_cookies;
       setCookie(`${cookiesAndSessionCommonKey}CloudFront-Key-Pair-Id`, signedCookie["CloudFront-Key-Pair-Id"], { path: "/" });
       setCookie(`${cookiesAndSessionCommonKey}CloudFront-Policy`, signedCookie["CloudFront-Policy"], { path: "/" });
       setCookie(`${cookiesAndSessionCommonKey}CloudFront-Signature`, signedCookie["CloudFront-Signature"], { path: "/" });
