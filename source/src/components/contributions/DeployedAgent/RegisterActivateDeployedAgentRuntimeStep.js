@@ -20,11 +20,14 @@ export function RegisterActivateDeployedAgentRuntimeStep({
   apiRuntimeOptionsLoading = false,
   apiRuntimeFetchError = "",
   apiRuntimeListEmpty = false,
+  /** When true, only the External runtime is selectable; other API options are shown disabled. */
+  lockExternalSelection = false,
 }) {
   const useApiList = apiRuntimeOptions !== undefined;
   const items = useApiList ? apiRuntimeOptions : RUNTIME_OPTIONS;
-  const selectDisabled =
-    apiRuntimeOptionsLoading || (useApiList && items.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
+  const selectDisabled = lockExternalSelection
+    ? apiRuntimeOptionsLoading && !String(selectedRuntime || "").trim()
+    : apiRuntimeOptionsLoading || (useApiList && items.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
   const placeholder = apiRuntimeOptionsLoading
     ? tr("ppl.registerActivate.runtime.loadingRuntimes", { defaultValue: "Loading runtimes…" })
     : useApiList && items.length === 0
@@ -37,11 +40,11 @@ export function RegisterActivateDeployedAgentRuntimeStep({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
+      {/* <div className="rounded-lg border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
         {tr("ppl.registerActivate.runtime.deployedInfo", {
           defaultValue: "Select a runtime to load compliance checks for your department before validating.",
         })}
-      </div>
+      </div> */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <Label htmlFor="deployed-runtime-select" className="min-w-0">
@@ -59,26 +62,39 @@ export function RegisterActivateDeployedAgentRuntimeStep({
               {tr("ppl.registerActivate.runtime.loadingCompliance", { defaultValue: "Loading…" })}
             </span>
           )}
-          {complianceLoaded && !loadLoading && (
+          {/* {complianceLoaded && !loadLoading && (
             <span className="text-xs text-muted-foreground">
               {tr("ppl.registerActivate.runtime.complianceReady", { defaultValue: "Compliance checks loaded." })}
             </span>
-          )}
+          )} */}
         </div>
         <Select
           value={selectedRuntime ? selectedRuntime : undefined}
-          onValueChange={onRuntimeChange}
+          onValueChange={(value) => {
+            if (lockExternalSelection) {
+              const ext = items.find((o) => String(o.runtimeName ?? o.label ?? "").trim().toLowerCase() === "external");
+              if (ext && value !== ext.value) return;
+            }
+            onRuntimeChange(value);
+          }}
           disabled={selectDisabled}
         >
           <SelectTrigger id="deployed-runtime-select" className="bg-background h-10 w-full min-w-0">
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent className="bg-card">
-            {items.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
+            {items.map((opt) => {
+              const isExternal = String(opt.runtimeName ?? opt.label ?? "").trim().toLowerCase() === "external";
+              return (
+                <SelectItem
+                  key={opt.value}
+                  value={opt.value}
+                  disabled={Boolean(lockExternalSelection && !isExternal)}
+                >
+                  {opt.label}
+                </SelectItem>
+              );
+            })}
           </SelectContent>
         </Select>
         {useApiList && apiRuntimeFetchError && !apiRuntimeOptionsLoading && (

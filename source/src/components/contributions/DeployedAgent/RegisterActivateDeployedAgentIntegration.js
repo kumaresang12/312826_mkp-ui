@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { useLazyQuery, useMutation } from "@apollo/client/react";
+import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
+import { encryptWithKeyIvAES } from "@/helpers/util-common";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ADD_AGENT_MUTATION } from "@/helpers/GraphQL/Mutations";
@@ -17,13 +18,16 @@ import {
 import {
   addAgentBooleanFromBasicInfo,
   buildDeployedValidationMcpConfig,
+  DEPLOYED_AGENT_MCP_AUTH_TYPES,
   isDeployedAgentInvalidNoUiNoMcp,
   isDeployedAgentMcpBasicConfigIncomplete,
   isDeployedAgentMode,
 } from "./registerActivateDeployedAgentHelpers";
-import { VALIDATE_DEPLOYED_AGENT_QUERY } from "../../../helpers/GraphQL/Queries";
+import { FETCH_RUNTIMES, VALIDATE_DEPLOYED_AGENT_QUERY } from "../../../helpers/GraphQL/Queries";
+import { useSelector } from "react-redux";
+import { PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION } from "../../../helpers/GraphQL/Mutations";
 
-const DeployedAgentRegistrationContext = createContext(null);
+export const DeployedAgentRegistrationContext = createContext(null);
 
 const INITIAL_DIALOG = {
   variant: "default",
@@ -100,6 +104,205 @@ function deployedValidationMcpPrecheckDialog(reason, tr) {
   }
 }
 
+function deployedAuthTypeSuccessLabel(mcpType) {
+  switch (mcpType) {
+    case DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT:
+      return "JWT";
+    case DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY:
+      return "API Key";
+    case DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER:
+      return "Bearer Token";
+    case DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC:
+      return "Basic";
+    case DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH:
+      return "OAuth";
+    default:
+      return "Authentication";
+  }
+}
+
+/**
+ * @returns {{ mode: "skip" } | { mode: "call" } | { mode: "error", description: string }}
+ */
+function deployedCreateAgentAuthenticationPrecheck(basicInfo, tr) {
+  const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
+  if (!t) return { mode: "skip" };
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
+    if (!String(basicInfo.mcpJwtToken ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpJwtTokenRequired", { defaultValue: "JWT is required." }),
+      };
+    }
+    return { mode: "call" };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY || t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+    if (!String(basicInfo.mcpBearerToken ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpBearerTokenRequired", {
+          defaultValue: "Bearer token is required.",
+        }),
+      };
+    }
+    return { mode: "call" };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+    if (!String(basicInfo.mcpOAuthClientId ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpOAuthClientIdRequired", { defaultValue: "Client ID is required." }),
+      };
+    }
+    if (!String(basicInfo.mcpOAuthClientSecret ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", {
+          defaultValue: "Client secret is required.",
+        }),
+      };
+    }
+    if (!String(basicInfo.mcpOAuthTokenUrl ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", { defaultValue: "Token URL is required." }),
+      };
+    }
+    return { mode: "call" };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
+    if (!String(basicInfo.mcpUsername ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpUsernameRequired", { defaultValue: "Username is required." }),
+      };
+    }
+    if (!String(basicInfo.mcpPassword ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpPasswordRequired", { defaultValue: "Password is required." }),
+      };
+    }
+    return { mode: "call" };
+  }
+  return {
+    mode: "error",
+    description: tr("ppl.registerActivate.packagedAgent.authUnknownType", {
+      defaultValue: "Unsupported authentication type.",
+    }),
+  };
+}
+
+function encryptDeployedAuthSecret(plain, tr) {
+  try {
+    const raw = String(plain ?? "");
+    if (!raw.trim()) {
+      return {
+        ok: false,
+        message: tr("ppl.registerActivate.packagedAgent.authEncryptEmpty", {
+          defaultValue: "Credential value is empty and cannot be encrypted.",
+        }),
+      };
+    }
+    return { ok: true, value: encryptWithKeyIvAES(raw) };
+  } catch {
+    return {
+      ok: false,
+      message: tr("ppl.registerActivate.packagedAgent.authEncryptFailed", {
+        defaultValue: "Could not encrypt credential. Check encryption configuration and try again.",
+      }),
+    };
+  }
+}
+
+/**
+ * @returns {{ ok: true, input: object } | { ok: false, message: string }}
+ */
+function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr) {
+  const agentName = String(basicInfo.name ?? "").trim();
+  const idNum = agentId != null && Number.isFinite(Number(agentId)) ? Number(agentId) : null;
+  const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
+  const empty = {
+    agentType: "deployedagent",
+    agentId: idNum,
+    agentName: agentName || "",
+    authType: t,
+    token: "",
+    username: "",
+    password: "",
+    clientId: "",
+    clientSecret: "",
+    tokenEndpoint: "",
+  };
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
+    const enc = encryptDeployedAuthSecret(basicInfo.mcpJwtToken, tr);
+    if (!enc.ok) return { ok: false, message: enc.message };
+    return {
+      ok: true,
+      input: {
+        ...empty,
+        authType: "jwt",
+        token: enc.value,
+      },
+    };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
+    const enc = encryptDeployedAuthSecret(basicInfo.mcpBearerToken, tr);
+    if (!enc.ok) return { ok: false, message: enc.message };
+    return {
+      ok: true,
+      input: {
+        ...empty,
+        authType: "api_key",
+        token: enc.value,
+      },
+    };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+    const enc = encryptDeployedAuthSecret(basicInfo.mcpBearerToken, tr);
+    if (!enc.ok) return { ok: false, message: enc.message };
+    return {
+      ok: true,
+      input: {
+        ...empty,
+        authType: "bearer",
+        token: enc.value,
+      },
+    };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
+    const enc = encryptDeployedAuthSecret(basicInfo.mcpPassword, tr);
+    if (!enc.ok) return { ok: false, message: enc.message };
+    return {
+      ok: true,
+      input: {
+        ...empty,
+        authType: "basic",
+        username: String(basicInfo.mcpUsername ?? "").trim(),
+        password: enc.value,
+      },
+    };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+    return {
+      ok: true,
+      input: {
+        ...empty,
+        authType: "oauth",
+        clientId: String(basicInfo.mcpOAuthClientId ?? "").trim(),
+        clientSecret: String(basicInfo.mcpOAuthClientSecret ?? "").trim(),
+        tokenEndpoint: String(basicInfo.mcpOAuthTokenUrl ?? "").trim(),
+      },
+    };
+  }
+  return {
+    ok: false,
+    message: tr("ppl.registerActivate.packagedAgent.authUnknownType", {
+      defaultValue: "Unsupported authentication type.",
+    }),
+  };
+}
+
 export function useDeployedAgentRegistration({
   tr,
   toast,
@@ -117,11 +320,89 @@ export function useDeployedAgentRegistration({
   const [deployedValidateDialogOpen, setDeployedValidateDialogOpen] = useState(false);
   const [deployedValidateDialog, setDeployedValidateDialog] = useState(INITIAL_DIALOG);
 
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
+  const [createAgentAuthentication, { loading: createAgentAuthenticationLoading }] = useMutation(
+    PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION
+  );
   const [validateDeployedAgent, { loading: validateDeployedAgentLoading }] = useLazyQuery(VALIDATE_DEPLOYED_AGENT_QUERY, {
     fetchPolicy: "no-cache",
   });
   const [runAddAgent, { loading: addAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
+  const {
+    data: fetchRuntimesQueryData,
+    loading: fetchRuntimesLoading,
+    error: fetchRuntimesError,
+  } = useQuery(FETCH_RUNTIMES, {
+    variables: { lang: selectedLanguage ?? "" },
+    fetchPolicy: "network-only",
+  });
+
+  const deployedRuntimesResolved = useMemo(() => {
+    if (fetchRuntimesLoading) {
+      return { options: [], fetchError: "", listEmpty: false };
+    }
+    if (fetchRuntimesError) {
+      return {
+        options: [],
+        fetchError:
+          fetchRuntimesError.message ||
+          tr("ppl.registerActivate.runtime.errors.runtimesNetwork", {
+            defaultValue: "Could not load runtimes.",
+          }),
+        listEmpty: false,
+      };
+    }
+    const { fetchRuntimes: fr } = fetchRuntimesQueryData ?? {};
+    if (fr == null || typeof fr !== "object") {
+      return {
+        options: [],
+        fetchError: tr("ppl.registerActivate.runtime.errors.runtimesMalformed", {
+          defaultValue: "Invalid or incomplete runtimes response.",
+        }),
+        listEmpty: false,
+      };
+    }
+    const { statusCode, statusMessage, data: frData } = fr;
+    const code = Number(statusCode);
+    if (code !== 200) {
+      return {
+        options: [],
+        fetchError:
+          String(statusMessage ?? "").trim() ||
+          tr("ppl.registerActivate.runtime.errors.runtimesFailed", {
+            defaultValue: "Unable to load runtimes.",
+          }),
+        listEmpty: false,
+      };
+    }
+    if (!Array.isArray(frData)) {
+      return {
+        options: [],
+        fetchError: tr("ppl.registerActivate.runtime.errors.runtimesMalformed", {
+          defaultValue: "Invalid or incomplete runtimes response.",
+        }),
+        listEmpty: false,
+      };
+    }
+    const seenIds = new Set();
+    const options = [];
+    for (const row of frData) {
+      if (row == null || typeof row !== "object") continue;
+      const runtimeName = String(row.runtimeName ?? "").trim();
+      if (!runtimeName) continue;
+      const idRaw = row.runtimeId;
+      const value = idRaw != null && String(idRaw).trim() !== "" ? String(idRaw) : runtimeName;
+      if (seenIds.has(value)) continue;
+      seenIds.add(value);
+      options.push({ value, label: runtimeName, runtimeName });
+    }
+    return {
+      options,
+      fetchError: "",
+      listEmpty: options.length === 0,
+    };
+  }, [fetchRuntimesQueryData, fetchRuntimesLoading, fetchRuntimesError, tr]);
 
   const clearDeployedValidatePassed = useCallback(() => {
     setDeployedAgentValidatePassed(false);
@@ -134,6 +415,110 @@ export function useDeployedAgentRegistration({
     setDeployedValidateDialogOpen(false);
     setDeployedValidateDialog(INITIAL_DIALOG);
   }, []);
+
+  const runDeployedBasicNextStep = useCallback(async () => {
+    const ctx = getContext();
+    if (ctx.selectedMode !== "deployed") return;
+    if (!validateBasicTab()) return;
+    const { basicInfo, setActiveFormTab, agentId } = ctx;
+    const needsAuthSave = basicInfo?.hasUI === "no" && basicInfo?.isMcpAgent === "yes";
+    if (!needsAuthSave) {
+      setActiveFormTab("roi");
+      return;
+    }
+    const pre = deployedCreateAgentAuthenticationPrecheck(basicInfo, tr);
+    if (pre.mode === "error") {
+      toast({
+        title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+          defaultValue: "Authentication could not be saved",
+        }),
+        description: pre.description,
+        variant: "destructive",
+      });
+      return;
+    }
+    if (pre.mode === "skip") {
+      toast({
+        title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+          defaultValue: "Authentication could not be saved",
+        }),
+        description: tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeRequired", {
+          defaultValue: "Authentication type is required.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    const built = buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr);
+    if (!built.ok) {
+      toast({
+        title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+          defaultValue: "Authentication could not be saved",
+        }),
+        description: built.message,
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      const { data: authData, errors: authErrors } = await createAgentAuthentication({
+        variables: { input: built.input },
+      });
+      if (authErrors?.length) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+            defaultValue: "Authentication could not be saved",
+          }),
+          description: authErrors.map((e) => e.message).filter(Boolean).join(", "),
+          variant: "destructive",
+        });
+        return;
+      }
+      const authPayload = authData?.createAgentAuthentication;
+      if (authPayload == null || typeof authPayload !== "object") {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+            defaultValue: "Authentication could not be saved",
+          }),
+          description: tr("ppl.registerActivate.packagedAgent.createAgentAuthNoResponse", {
+            defaultValue: "No response from server.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const authCode = Number(authPayload.statusCode);
+      if (authCode !== 200) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+            defaultValue: "Authentication could not be saved",
+          }),
+          description:
+            String(authPayload.statusMessage ?? "").trim() ||
+            tr("ppl.registerActivate.packagedAgent.createAgentAuthRejected", {
+              defaultValue: "Authentication was not accepted.",
+            }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const typeLabel = deployedAuthTypeSuccessLabel(basicInfo.mcpAuthenticationType);
+      toast({
+        title: `${typeLabel} Saved successfully`,
+        description: String(authPayload.statusMessage ?? "").trim() || undefined,
+      });
+      setActiveFormTab("roi");
+    } catch (authErr) {
+      const message = authErr?.networkError?.message || authErr?.message || String(authErr);
+      toast({
+        title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+          defaultValue: "Authentication could not be saved",
+        }),
+        description: message,
+        variant: "destructive",
+      });
+    }
+  }, [createAgentAuthentication, getContext, tr, toast, validateBasicTab]);
 
   const handleDeployedMcpValidate = useCallback(async () => {
     const ctxPre = getContext();
@@ -642,7 +1027,7 @@ export function useDeployedAgentRegistration({
         estNetValPerMonth: roundedEstimatedNetValue,
         createdBy,
         assetId: assetIdForInput,
-        runtime: "HostedMCP",
+        runtime: "External",
         deployed: false,
         hasUi: addAgentBooleanFromBasicInfo(basicInfo?.hasUI),
         agentasmcp: addAgentBooleanFromBasicInfo(basicInfo?.isMcpAgent),
@@ -743,13 +1128,17 @@ export function useDeployedAgentRegistration({
     deployedUiValidatePassed,
     validateDeployedAgentLoading,
     addAgentLoading,
+    createAgentAuthenticationLoading,
     deployedValidateDialogOpen,
     setDeployedValidateDialogOpen,
     deployedValidateDialog,
     handleDeployedValidateButtonClick,
     handleDeployedSubmitContribution,
+    runDeployedBasicNextStep,
     clearDeployedValidatePassed,
     resetDeployedAgentGraphqlState,
+    deployedRuntimesResolved,
+    fetchRuntimesLoading,
   };
 }
 
@@ -793,16 +1182,24 @@ export function RegisterActivateDeployedAgentProvider({
       deployedUiValidatePassed: gql.deployedUiValidatePassed,
       validateDeployedAgentLoading: gql.validateDeployedAgentLoading,
       addAgentLoading: gql.addAgentLoading,
+      createAgentAuthenticationLoading: gql.createAgentAuthenticationLoading,
       handleDeployedValidateButtonClick: gql.handleDeployedValidateButtonClick,
       handleDeployedSubmitContribution: gql.handleDeployedSubmitContribution,
+      runDeployedBasicNextStep: gql.runDeployedBasicNextStep,
+      deployedRuntimesResolved: gql.deployedRuntimesResolved,
+      fetchRuntimesLoading: gql.fetchRuntimesLoading,
     }),
     [
       gql.deployedAgentValidatePassed,
       gql.deployedUiValidatePassed,
       gql.validateDeployedAgentLoading,
       gql.addAgentLoading,
+      gql.createAgentAuthenticationLoading,
       gql.handleDeployedValidateButtonClick,
       gql.handleDeployedSubmitContribution,
+      gql.runDeployedBasicNextStep,
+      gql.deployedRuntimesResolved,
+      gql.fetchRuntimesLoading,
     ]
   );
 
@@ -826,7 +1223,17 @@ export function RegisterActivateDeployedAgentValidationFooterButton({ tr, active
     (isDeployedAgentInvalidNoUiNoMcp(basicInfo) || isDeployedAgentMcpBasicConfigIncomplete(basicInfo));
   const hasUi = basicInfo?.hasUI === "yes";
   const isMcpAgent = basicInfo?.isMcpAgent === "yes";
-  if (!isDeployedAgentMode(selectedMode) || activeFormTab !== "validation" || !ctx) {
+  if (isDeployedAgentMode(selectedMode) && activeFormTab === "basic" && ctx?.runDeployedBasicNextStep) {
+    if (React.isValidElement(fallback) && typeof fallback.props.onClick === "function") {
+      return React.cloneElement(fallback, {
+        onClick: () => {
+          void ctx.runDeployedBasicNextStep();
+        },
+        disabled: Boolean(fallback.props.disabled) || Boolean(ctx.createAgentAuthenticationLoading),
+      });
+    }
+  }
+  if (!isDeployedAgentMode(selectedMode) || activeFormTab !== "runtime" || !ctx) {
     return fallback;
   }
   const needsUiValidateFirst = hasUi && !ctx.deployedUiValidatePassed;

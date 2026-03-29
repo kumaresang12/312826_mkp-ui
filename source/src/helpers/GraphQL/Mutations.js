@@ -603,3 +603,13 @@ export const PACKAGED_AGENT_DEPLOYMENT = gql`
         data
     }
 }`;
+
+
+export const PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION = gql`
+  mutation CreateAgentAuthentication($input: AgentAuthenticationCreateInput!) {
+    createAgentAuthentication(input: $input) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;

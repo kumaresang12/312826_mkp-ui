@@ -23,6 +23,7 @@ import {
   addAgentBooleanFromBasicInfo,
   applyDeployedAgentBasicTabValidation,
   DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS,
+  DEPLOYED_AGENT_MCP_AUTH_TYPES,
   getDeployedAgentRoiFieldErrors,
   PACKAGED_AGENT_MODE_ID,
 } from "../DeployedAgent/registerActivateDeployedAgentHelpers";
@@ -36,12 +37,14 @@ import { formatAppUrlPrefixDisplay, joinAppUrlAndInvocationRoute } from "./packa
 import { isManifestStructurallyCompatible, parsePackagedManifestJsonString } from "./packagedAgentManifestValidation";
 import {
   ADD_AGENT_MUTATION,
+  PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION,
   PACKAGED_AGENT_CREATE_REPO_MUTATION,
   PACKAGED_AGENT_GENERATE_MANIFEST,
   PACKAGED_AGENT_TEST_DEPLOYMENT,
   PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION,
 } from "../../../helpers/GraphQL/Mutations";
 import { FETCH_RUNTIMES, PACKAGED_AGENT_CHECK_IMAGE_EXISTS } from "../../../helpers/GraphQL/Queries";
+import { encryptWithKeyIvAES } from "@/helpers/util-common";
 
 const PACKAGED_FORM_TABS = ["technical", "basic", "upload-image", "roi", "validation", "runtime"];
 
@@ -98,6 +101,414 @@ function normalizeAudienceValue(value) {
 function formatPackagedRepoErrorDescription(statusMessage, statusDetails) {
   const parts = [statusMessage, statusDetails].map((s) => String(s ?? "").trim()).filter(Boolean);
   return parts.join(" — ");
+}
+
+/**
+ * Deep-clones manifest JSON for upload. Returns null if cloning fails (e.g. non-serializable values).
+ */
+function deepCloneManifestForUpload(manifestData) {
+  try {
+    return JSON.parse(JSON.stringify(manifestData));
+  } catch {
+    return null;
+  }
+}
+
+function ensureNestedObject(root, pathSegments) {
+  let cur = root;
+  for (const key of pathSegments) {
+    if (cur[key] == null || typeof cur[key] !== "object" || Array.isArray(cur[key])) {
+      cur[key] = {};
+    }
+    cur = cur[key];
+  }
+  return cur;
+}
+
+function applyPackagedHasUiBlockFromBasicInfo(hasUIBlock, basicInfo) {
+  if (!hasUIBlock || typeof hasUIBlock !== "object") return;
+  const hi = basicInfo.hasUI;
+  if (hi === "yes") {
+    hasUIBlock.enabled = true;
+    const auth = ensureNestedObject(hasUIBlock, ["config", "authentication"]);
+    if (String(basicInfo.mcpAuthenticationType ?? "").trim()) {
+      auth.type = String(basicInfo.mcpAuthenticationType).trim();
+      auth.required = true;
+    }
+  } else if (hi === "no") {
+    hasUIBlock.enabled = false;
+    const auth = hasUIBlock.config?.authentication;
+    if (auth && typeof auth === "object" && !Array.isArray(auth)) {
+      auth.type = "NA";
+      auth.required = "NA";
+    }
+  }
+}
+
+function applyComplianceChecksFromValidationForm(complianceChecks, validationForm) {
+  const a2a = String(validationForm.a2aCompliant ?? "").trim();
+  const mcp = String(validationForm.mcpCompliant ?? "").trim();
+  if (!Array.isArray(complianceChecks) || (!a2a && !mcp)) return;
+  complianceChecks.forEach((c) => {
+    if (!c || typeof c !== "object") return;
+    const n = String(c.name || "").toLowerCase();
+    if (a2a && n.includes("a2a")) c.status = a2a;
+    if (mcp && n.includes("mcp")) c.status = mcp;
+  });
+}
+
+/**
+ * Merges current Packaged Agent UI state into the loaded manifest so upload/generate use the same structure
+ * the user edited (basic_info / hosted top-level, deployment, ROI, validations, legacy compliance).
+ * @returns {{ ok: true, manifest: object } | { ok: false, reason: string }}
+ */
+function mergePackagedManifestWithUiState(manifestData, basicInfo, roiValue, validationForm, domainApiOptions, departmentApiOptions, departmentOptions) {
+  if (manifestData == null || typeof manifestData !== "object") {
+    return { ok: false, reason: "missing_manifest" };
+  }
+  const out = deepCloneManifestForUpload(manifestData);
+  if (!out) {
+    return { ok: false, reason: "clone_failed" };
+  }
+
+  const name = String(basicInfo.name ?? "").trim();
+  const version = String(basicInfo.version ?? "").trim();
+  const description = String(basicInfo.description ?? "").trim();
+  const caps = Array.isArray(basicInfo.capabilities)
+    ? basicInfo.capabilities.map((c) => String(c).trim()).filter(Boolean)
+    : [];
+
+  const domainNames = (Array.isArray(basicInfo.domains) ? basicInfo.domains : [])
+    .map((id) => {
+      const opt = domainApiOptions.find((o) => String(o?.domainId) === String(id));
+      return opt ? String(opt.domainName ?? "").trim() : String(id).trim();
+    })
+    .filter(Boolean);
+
+  let deptName = "";
+  const deptId = String(basicInfo.departmentId ?? "").trim();
+  if (deptId) {
+    const matchedApi = departmentApiOptions.find((o) => String(o?.departmentId) === deptId);
+    if (matchedApi) {
+      deptName = String(matchedApi.departmentName ?? "").trim();
+    } else {
+      const fromOptions = departmentOptions.find((d) => String(d) === deptId);
+      if (fromOptions != null) deptName = String(fromOptions).trim();
+      else deptName = deptId;
+    }
+  }
+
+  if (out.basic_info && typeof out.basic_info === "object") {
+    if (name) out.basic_info.name = name;
+    if (version) out.basic_info.version = version;
+    if (description) out.basic_info.description = description;
+    if (domainNames.length) out.basic_info.domain = domainNames;
+    if (deptName) out.basic_info.department = deptName;
+    out.basic_info.capabilities = caps;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(out, "stepName") && name) out.stepName = name;
+  if (Object.prototype.hasOwnProperty.call(out, "version") && version) out.version = version;
+  if (Object.prototype.hasOwnProperty.call(out, "description") && description) out.description = description;
+  if (Array.isArray(out.domain) && domainNames.length) {
+    out.domain = domainNames;
+  } else if (domainNames.length && !out.basic_info) {
+    out.domain = domainNames;
+  }
+  if (Object.prototype.hasOwnProperty.call(out, "department") && deptName) out.department = deptName;
+  if (Array.isArray(out.capabilities)) {
+    out.capabilities = caps;
+  }
+
+  const route = String(basicInfo.packagedInvocationRoute ?? "").trim();
+  const needsDeployment =
+    route !== "" ||
+    basicInfo.hasUI === "yes" ||
+    basicInfo.hasUI === "no" ||
+    (out.deployment && typeof out.deployment === "object");
+  if (needsDeployment) {
+    if (!out.deployment || typeof out.deployment !== "object") {
+      out.deployment = {};
+    }
+    const dep = out.deployment;
+    if (route || (dep.invocation_endpoint && typeof dep.invocation_endpoint === "object")) {
+      if (!dep.invocation_endpoint || typeof dep.invocation_endpoint !== "object") {
+        dep.invocation_endpoint = {};
+      }
+      if (route) dep.invocation_endpoint.route = route;
+    }
+
+    if (dep.hasUI && typeof dep.hasUI === "object") {
+      applyPackagedHasUiBlockFromBasicInfo(dep.hasUI, basicInfo);
+    } else if (basicInfo.hasUI === "yes" || basicInfo.hasUI === "no") {
+      dep.hasUI = { enabled: basicInfo.hasUI === "yes", config: { authentication: { type: "NA", required: "NA" } } };
+      applyPackagedHasUiBlockFromBasicInfo(dep.hasUI, basicInfo);
+    }
+  }
+
+  if (out.hasUI && typeof out.hasUI === "object") {
+    applyPackagedHasUiBlockFromBasicInfo(out.hasUI, basicInfo);
+  }
+
+  const roiNew = out.roiAndValue && typeof out.roiAndValue === "object" ? out.roiAndValue : null;
+  const useNewRoi = Boolean(roiNew);
+  if (useNewRoi) {
+    if (!roiNew.businessOutcomes || typeof roiNew.businessOutcomes !== "object") roiNew.businessOutcomes = {};
+    if (!roiNew.currentBaseline || typeof roiNew.currentBaseline !== "object") roiNew.currentBaseline = {};
+    if (!roiNew.pricing || typeof roiNew.pricing !== "object") roiNew.pricing = {};
+    if (!roiNew.roi || typeof roiNew.roi !== "object") roiNew.roi = {};
+    roiNew.businessOutcomes.expectedBusinessOutcome = String(roiValue.expectedBusinessOutcome ?? "").trim();
+    roiNew.businessOutcomes.problemBeingSolved = String(roiValue.problemBeingSolved ?? "").trim();
+    roiNew.pricing.pricePerRun = String(roiValue.pricePerRun ?? "").trim();
+    roiNew.pricing.timeSavedPerRun = String(roiValue.timeSavedPerRun ?? "").trim();
+    roiNew.pricing.estimatedRunsPerMonth = String(roiValue.estimatedRunsPerMonth ?? "").trim();
+    roiNew.pricing.estimatedMonthlyPrice = String(roiValue.estimatedMonthlyPrice ?? "").trim();
+    roiNew.currentBaseline.monthlyManualCost = String(roiValue.monthlyManualCost ?? "").trim();
+    roiNew.currentBaseline.monthlyManualHours = String(roiValue.monthlyManualHours ?? "").trim();
+    roiNew.roi.monthlyCostSaved = String(roiValue.monthlySavings ?? "").trim();
+    if (!out.usage || typeof out.usage !== "object") out.usage = {};
+    const runs = String(roiValue.estimatedRunsPerMonth ?? "").trim();
+    if (runs) {
+      if (Object.prototype.hasOwnProperty.call(out.usage, "total_runs")) out.usage.total_runs = runs;
+      if (Object.prototype.hasOwnProperty.call(out.usage, "totalRuns")) out.usage.totalRuns = runs;
+    }
+  } else {
+    const legacyKey = out["roi_&_value"] != null ? "roi_&_value" : out.roi_and_value != null ? "roi_and_value" : null;
+    if (legacyKey && out[legacyKey] && typeof out[legacyKey] === "object") {
+      const leg = out[legacyKey];
+      if (!leg.business_outcome || typeof leg.business_outcome !== "object") leg.business_outcome = {};
+      if (!leg.value_metrics || typeof leg.value_metrics !== "object") leg.value_metrics = {};
+      if (!leg.current_baseline || typeof leg.current_baseline !== "object") leg.current_baseline = {};
+      leg.business_outcome.expected_business_outcome = String(roiValue.expectedBusinessOutcome ?? "").trim();
+      leg.business_outcome.problem_being_solved = String(roiValue.problemBeingSolved ?? "").trim();
+      leg.value_metrics.time_saved_per_execution = String(roiValue.timeSavedPerExecution ?? "").trim();
+      leg.value_metrics.cost_per_execution = String(roiValue.costPerExecution ?? "").trim();
+      leg.value_metrics.executions_per_month = String(roiValue.executionsPerMonth ?? "").trim();
+      leg.value_metrics.monthly_savings = String(roiValue.monthlySavings ?? "").trim();
+      leg.current_baseline.monthly_manual_effort = String(roiValue.monthlyManualEffort ?? "").trim();
+      leg.current_baseline.monthly_manual_cost = String(roiValue.monthlyManualCost ?? "").trim();
+    }
+  }
+
+  const aud = Array.isArray(validationForm.audience) ? validationForm.audience.map((a) => String(a).trim()).filter(Boolean) : [];
+  if (aud.length) {
+    if (out.validations && typeof out.validations === "object") {
+      out.validations.audience = aud;
+      applyComplianceChecksFromValidationForm(out.validations.complianceChecks, validationForm);
+    }
+    if (out.audience && typeof out.audience === "object") {
+      out.audience.target_audience = aud;
+    }
+  } else if (out.validations && typeof out.validations === "object") {
+    applyComplianceChecksFromValidationForm(out.validations.complianceChecks, validationForm);
+  }
+
+  if (out.compliance && typeof out.compliance === "object") {
+    const a2a = String(validationForm.a2aCompliant ?? "").trim();
+    const mcp = String(validationForm.mcpCompliant ?? "").trim();
+    if (a2a) out.compliance.a2a_protocol_compliance = a2a;
+    if (mcp) out.compliance.mcp_compliance = mcp;
+  }
+
+  return { ok: true, manifest: out };
+}
+
+function packagedAuthTypeSuccessLabel(mcpType) {
+  switch (mcpType) {
+    case DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT:
+      return "JWT";
+    case DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY:
+      return "API Key";
+    case DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER:
+      return "Bearer Token";
+    case DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC:
+      return "Basic";
+    case DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH:
+      return "OAuth";
+    default:
+      return "Authentication";
+  }
+}
+
+/**
+ * @returns {{ mode: "skip" } | { mode: "call" } | { mode: "error", description: string }}
+ */
+function packagedCreateAgentAuthenticationPrecheck(basicInfo, tr) {
+  const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
+  if (!t) return { mode: "skip" };
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
+    if (!String(basicInfo.mcpJwtToken ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpJwtTokenRequired", { defaultValue: "JWT is required." }),
+      };
+    }
+    return { mode: "call" };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY || t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+    if (!String(basicInfo.mcpBearerToken ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpBearerTokenRequired", {
+          defaultValue: "Bearer token is required.",
+        }),
+      };
+    }
+    return { mode: "call" };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+    if (!String(basicInfo.mcpOAuthClientId ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpOAuthClientIdRequired", { defaultValue: "Client ID is required." }),
+      };
+    }
+    if (!String(basicInfo.mcpOAuthClientSecret ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", {
+          defaultValue: "Client secret is required.",
+        }),
+      };
+    }
+    if (!String(basicInfo.mcpOAuthTokenUrl ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", { defaultValue: "Token URL is required." }),
+      };
+    }
+    return { mode: "call" };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
+    if (!String(basicInfo.mcpUsername ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpUsernameRequired", { defaultValue: "Username is required." }),
+      };
+    }
+    if (!String(basicInfo.mcpPassword ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpPasswordRequired", { defaultValue: "Password is required." }),
+      };
+    }
+    return { mode: "call" };
+  }
+  return {
+    mode: "error",
+    description: tr("ppl.registerActivate.packagedAgent.authUnknownType", {
+      defaultValue: "Unsupported authentication type.",
+    }),
+  };
+}
+
+function encryptPackagedAuthSecret(plain, tr) {
+  try {
+    const raw = String(plain ?? "");
+    if (!raw.trim()) {
+      return {
+        ok: false,
+        message: tr("ppl.registerActivate.packagedAgent.authEncryptEmpty", {
+          defaultValue: "Credential value is empty and cannot be encrypted.",
+        }),
+      };
+    }
+    return { ok: true, value: encryptWithKeyIvAES(raw) };
+  } catch {
+    return {
+      ok: false,
+      message: tr("ppl.registerActivate.packagedAgent.authEncryptFailed", {
+        defaultValue: "Could not encrypt credential. Check encryption configuration and try again.",
+      }),
+    };
+  }
+}
+
+/**
+ * @returns {{ ok: true, input: object } | { ok: false, message: string }}
+ */
+function buildPackagedCreateAgentAuthenticationInput(basicInfo, tr) {
+  const agentName = String(basicInfo.name ?? "").trim();
+  const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
+  const empty = {
+    agentType: "packagedagent",
+    agentId: null,
+    agentName: agentName || "",
+    authType: t,
+    token: "",
+    username: "",
+    password: "",
+    clientId: "",
+    clientSecret: "",
+    tokenEndpoint: "",
+  };
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
+    const enc = encryptPackagedAuthSecret(basicInfo.mcpJwtToken, tr);
+    if (!enc.ok) return { ok: false, message: enc.message };
+    return {
+      ok: true,
+      input: {
+        ...empty,
+        authType: "jwt",
+        token: enc.value,
+      },
+    };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
+    const enc = encryptPackagedAuthSecret(basicInfo.mcpBearerToken, tr);
+    if (!enc.ok) return { ok: false, message: enc.message };
+    return {
+      ok: true,
+      input: {
+        ...empty,
+        authType: "api_key",
+        token: enc.value,
+      },
+    };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+    const enc = encryptPackagedAuthSecret(basicInfo.mcpBearerToken, tr);
+    if (!enc.ok) return { ok: false, message: enc.message };
+    return {
+      ok: true,
+      input: {
+        ...empty,
+        authType: "bearer",
+        token: enc.value,
+      },
+    };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
+    const enc = encryptPackagedAuthSecret(basicInfo.mcpPassword, tr);
+    if (!enc.ok) return { ok: false, message: enc.message };
+    return {
+      ok: true,
+      input: {
+        ...empty,
+        authType: "basic",
+        username: String(basicInfo.mcpUsername ?? "").trim(),
+        password: enc.value,
+      },
+    };
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+    return {
+      ok: true,
+      input: {
+        ...empty,
+        authType: "oauth",
+        clientId: String(basicInfo.mcpOAuthClientId ?? "").trim(),
+        clientSecret: String(basicInfo.mcpOAuthClientSecret ?? "").trim(),
+        tokenEndpoint: String(basicInfo.mcpOAuthTokenUrl ?? "").trim(),
+      },
+    };
+  }
+  return {
+    ok: false,
+    message: tr("ppl.registerActivate.packagedAgent.authUnknownType", {
+      defaultValue: "Unsupported authentication type.",
+    }),
+  };
 }
 
 /** GraphQL may return `data` as one object or an array of SCM rows; normalize to a single row. */
@@ -167,7 +578,7 @@ export function RegisterActivatePackagedAgentFlow({
 
   const [manifestFileName, setManifestFileName] = useState("");
   const [manifestFileContent, setManifestFileContent] = useState("");
-  /** Original file from the file input; used for uploadManifest (Upload scalar). */
+  /** Set when user picks a file on Technical; cleared after merge so upload uses UI-updated JSON only. */
   const [manifestFile, setManifestFile] = useState(null);
   const [manifestData, setManifestData] = useState(null);
   const [manifestErrors, setManifestErrors] = useState([]);
@@ -198,6 +609,10 @@ export function RegisterActivatePackagedAgentFlow({
   const { username: reduxUsername } = useSelector((state) => state.UserReducer || {});
 
   useRegisterActivateRoiEstimates(PACKAGED_AGENT_MODE_ID, roiValue, setRoiEstimates);
+
+  const [createAgentAuthentication, { loading: createAgentAuthenticationLoading }] = useMutation(
+    PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION
+  );
 
   const [uploadManifest, { loading: uploadManifestLoading }] = useMutation(PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION);
   const [CreateRepoForImageSubmission, { loading: CreateRepoForImageSubmissionLoading }] = useMutation(PACKAGED_AGENT_CREATE_REPO_MUTATION);
@@ -305,7 +720,8 @@ export function RegisterActivatePackagedAgentFlow({
     validationForm.selectedRuntime,
   ]);
 
-  const basicStepMutationsLoading = uploadManifestLoading || CreateRepoForImageSubmissionLoading;
+  const basicStepMutationsLoading =
+    createAgentAuthenticationLoading || uploadManifestLoading || CreateRepoForImageSubmissionLoading;
 
   const packagedScmFetch = useMemo(() => {
     const root = scmConfigData?.fetchscmconfig;
@@ -756,14 +1172,6 @@ export function RegisterActivatePackagedAgentFlow({
     }
   };
 
-  const getManifestFileForUpload = () => {
-    if (manifestFile) return manifestFile;
-    if (manifestFileContent) {
-      return new File([manifestFileContent], manifestFileName || "manifest.json", { type: "application/json" });
-    }
-    return null;
-  };
-
   const handleNext = async () => {
     setTabErrorMessage("");
     if (activeTab === "technical") {
@@ -773,8 +1181,8 @@ export function RegisterActivatePackagedAgentFlow({
     }
     if (activeTab === "basic") {
       if (!validateBasicTab()) return;
-      const fileToUpload = getManifestFileForUpload();
-      if (!fileToUpload) {
+      const hadManifestSource = Boolean(manifestFile) || Boolean(String(manifestFileContent ?? "").trim());
+      if (!hadManifestSource) {
         toast({
           title: tr("ppl.registerActivate.packagedAgent.uploadManifestMissing", { defaultValue: "Manifest file required" }),
           description: tr("ppl.registerActivate.packagedAgent.uploadManifestMissingDesc", {
@@ -784,6 +1192,152 @@ export function RegisterActivatePackagedAgentFlow({
         });
         return;
       }
+      if (manifestData == null || typeof manifestData !== "object") {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+          description: tr("ppl.registerActivate.packagedAgent.uploadManifestStaleOrMissing", {
+            defaultValue: "Manifest data is missing. Return to Technical and load your manifest again.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const mergeResult = mergePackagedManifestWithUiState(
+        manifestData,
+        basicInfo,
+        roiValue,
+        validationForm,
+        domainApiOptions,
+        departmentApiOptions,
+        departmentOptions
+      );
+      if (!mergeResult.ok) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+          description:
+            mergeResult.reason === "clone_failed"
+              ? tr("ppl.registerActivate.packagedAgent.uploadManifestCloneFailed", {
+                  defaultValue: "Could not prepare manifest for upload. The manifest may contain values that cannot be serialized.",
+                })
+              : tr("ppl.registerActivate.packagedAgent.uploadManifestStaleOrMissing", {
+                  defaultValue: "Manifest data is missing. Return to Technical and load your manifest again.",
+                }),
+          variant: "destructive",
+        });
+        return;
+      }
+      let jsonString;
+      try {
+        jsonString = JSON.stringify(mergeResult.manifest);
+      } catch {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+          description: tr("ppl.registerActivate.packagedAgent.manifestSerializeFailed", {
+            defaultValue: "Could not serialize manifest data.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      if (!String(jsonString ?? "").trim()) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+          description: tr("ppl.registerActivate.packagedAgent.manifestDataEmpty", {
+            defaultValue: "Manifest data is empty.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const uploadFileName = (manifestFileName && String(manifestFileName).trim()) || "manifest.json";
+      const fileToUpload = new File([jsonString], uploadFileName, { type: "application/json" });
+
+      const authPrecheck = packagedCreateAgentAuthenticationPrecheck(basicInfo, tr);
+      if (authPrecheck.mode === "error") {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+            defaultValue: "Authentication could not be saved",
+          }),
+          description: authPrecheck.description,
+          variant: "destructive",
+        });
+        return;
+      }
+      if (authPrecheck.mode === "call") {
+        const built = buildPackagedCreateAgentAuthenticationInput(basicInfo, tr);
+        if (!built.ok) {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+              defaultValue: "Authentication could not be saved",
+            }),
+            description: built.message,
+            variant: "destructive",
+          });
+          return;
+        }
+        try {
+          const { data: authData, errors: authErrors } = await createAgentAuthentication({
+            variables: { input: built.input },
+          });
+          if (authErrors?.length) {
+            toast({
+              title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+                defaultValue: "Authentication could not be saved",
+              }),
+              description: authErrors.map((e) => e.message).filter(Boolean).join(", "),
+              variant: "destructive",
+            });
+            return;
+          }
+          const authPayload = authData?.createAgentAuthentication;
+          if (authPayload == null || typeof authPayload !== "object") {
+            toast({
+              title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+                defaultValue: "Authentication could not be saved",
+              }),
+              description: tr("ppl.registerActivate.packagedAgent.createAgentAuthNoResponse", {
+                defaultValue: "No response from server.",
+              }),
+              variant: "destructive",
+            });
+            return;
+          }
+          const authCode = Number(authPayload.statusCode);
+          if (authCode !== 200) {
+            toast({
+              title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+                defaultValue: "Authentication could not be saved",
+              }),
+              description:
+                String(authPayload.statusMessage ?? "").trim() ||
+                tr("ppl.registerActivate.packagedAgent.createAgentAuthRejected", {
+                  defaultValue: "Authentication was not accepted.",
+                }),
+              variant: "destructive",
+            });
+            return;
+          }
+          const typeLabel = packagedAuthTypeSuccessLabel(basicInfo.mcpAuthenticationType);
+          toast({
+            title: `${typeLabel} Saved successfully`,
+            description: String(authPayload.statusMessage ?? "").trim() || undefined,
+          });
+        } catch (authErr) {
+          const message = authErr?.networkError?.message || authErr?.message || String(authErr);
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+              defaultValue: "Authentication could not be saved",
+            }),
+            description: message,
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+
+      setManifestData(mergeResult.manifest);
+      setManifestFileContent(jsonString);
+      setManifestFile(null);
       try {
         const { data, errors } = await uploadManifest({
           variables: { file: fileToUpload },
@@ -1332,7 +1886,7 @@ export function RegisterActivatePackagedAgentFlow({
       branch: String(imageSubmissionRepoBranch || "").trim() || "main",
       agentEndpoint,
       validationStatus: packagedK8sTestDeploymentSucceeded ? "in_review" : "failed",
-      isPublish: true,
+      isPublish: false,
       isActive: true,
       a2aCompliant: validationForm.a2aCompliant === "compliant",
       mcpCompliant: validationForm.mcpCompliant === "compliant",

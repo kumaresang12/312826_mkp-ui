@@ -170,6 +170,11 @@ function DeployedAgentBasicFields({
     }
   };
 
+  /** Packaged Agent: show Authentication Type (and credentials) when Has UI is Yes or No + MCP path; Deployed: unchanged (No + MCP only). */
+  const showMcpAuthenticationSection =
+    (packagedEndpointSplit && basicInfo.hasUI === "yes") ||
+    (basicInfo.hasUI === "no" && (packagedEndpointSplit || basicInfo.isMcpAgent === "yes"));
+
   return (
     <>
       <div className="space-y-2">
@@ -201,7 +206,7 @@ function DeployedAgentBasicFields({
                   isMcpAgent: "",
                   mcpAgentJsonFileName: "",
                   mcpAgentJsonData: null,
-                  ...clearMcpAuthenticationFields(),
+                  ...(value === "yes" ? {} : clearMcpAuthenticationFields()),
                 };
               }
               const restoredEndpoint =
@@ -392,261 +397,261 @@ function DeployedAgentBasicFields({
               )}
             </>
           )}
-          {(packagedEndpointSplit || basicInfo.isMcpAgent === "yes") && (
+          {basicInfo.hasUI === "no" && !packagedEndpointSplit && basicInfo.isMcpAgent === "yes" && (
             <div className="space-y-2">
-              {!packagedEndpointSplit && (
-                <>
-                  <div className="flex items-center justify-between">
-                    <Label>{tr("ppl.registerActivate.basic.mcpJsonUpload", { defaultValue: "MCP agent JSON" })}</Label>
-                    <Button type="button" variant="outline" size="sm" onClick={handleDownloadMcpTemplate} className="gap-1">
-                      <Download className="h-3.5 w-3.5" />
-                      {tr("ppl.registerActivate.basic.mcpTemplateDownload", { defaultValue: "Download template" })}
-                    </Button>
-                  </div>
-                  <div className="flex items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8">
-                    <div className="text-center">
-                      <FileUp className="mx-auto h-10 w-10 text-muted-foreground" />
-                      <p className="mt-2 text-sm font-medium text-foreground">
-                        {tr("ppl.registerActivate.technical.dropHere", { defaultValue: "Drop your manifest.json here" })}
-                      </p>
-                      <div className="mt-4 flex items-center justify-center gap-2">
-                        <input
-                          id={MCP_JSON_INPUT_ID}
-                          ref={mcpJsonInputRef}
-                          type="file"
-                          accept=".json,application/json"
-                          onChange={handleMcpJsonBrowse}
-                          className="hidden"
-                        />
-                        {basicInfo.mcpAgentJsonData == null ? (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => document.getElementById(MCP_JSON_INPUT_ID)?.click()}
-                          >
-                            {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
-                          </Button>
-                        ) : null}
-                        {basicInfo.mcpAgentJsonFileName && (
-                          <Button type="button" variant="outline" size="sm" onClick={clearMcpJsonFile}>
-                            {tr("ppl.registerActivate.technical.removeFile", { defaultValue: "Remove File" })}
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  {basicInfo.mcpAgentJsonFileName && (
-                    <p className="text-xs text-muted-foreground">
-                      {tr("ppl.registerActivate.technical.loadedFile", {
-                        defaultValue: "Loaded file: {{file}}",
-                        file: basicInfo.mcpAgentJsonFileName,
-                      })}
-                    </p>
-                  )}
-                  {basicErrors.mcpAgentJson && <p className="text-xs text-destructive">{basicErrors.mcpAgentJson}</p>}
-                </>
-              )}
-              <div className="space-y-2">
-                <Label>
-                  {tr("ppl.registerActivate.basic.mcpAuthenticationType", { defaultValue: "Authentication Type" })}
-                </Label>
-                <Select
-                  value={basicInfo.mcpAuthenticationType || undefined}
-                  onValueChange={(v) => {
-                    setBasicInfo((prev) => ({
-                      ...prev,
-                      mcpAuthenticationType: v,
-                      mcpBearerToken: "",
-                      mcpJwtToken: "",
-                      mcpUsername: "",
-                      mcpPassword: "",
-                      mcpOAuthClientId: "",
-                      mcpOAuthClientSecret: "",
-                      mcpOAuthTokenUrl: "",
-                    }));
-                    setBasicErrors((prev) => ({
-                      ...prev,
-                      mcpAuthenticationType: "",
-                      mcpBearerToken: "",
-                      mcpJwtToken: "",
-                      mcpUsername: "",
-                      mcpPassword: "",
-                      mcpOAuthClientId: "",
-                      mcpOAuthClientSecret: "",
-                      mcpOAuthTokenUrl: "",
-                    }));
-                  }}
-                >
-                  <SelectTrigger className="bg-background w-full">
-                    <SelectValue
-                      placeholder={tr("ppl.registerActivate.basic.mcpAuthenticationTypePlaceholder", {
-                        defaultValue: "Select authentication type",
-                      })}
-                    />
-                  </SelectTrigger>
-                  <SelectContent className="bg-card">
-                    <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT}>
-                      {tr("ppl.registerActivate.basic.mcpAuth.jwt", { defaultValue: "JWT" })}
-                    </SelectItem>
-                    <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY}>
-                      {tr("ppl.registerActivate.basic.mcpAuth.apiKey", { defaultValue: "API Key" })}
-                    </SelectItem>
-                    <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER}>
-                      {tr("ppl.registerActivate.basic.mcpAuth.bearerToken", { defaultValue: "Bearer Token" })}
-                    </SelectItem>
-                    <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH}>
-                      {tr("ppl.registerActivate.basic.mcpAuth.oauth", { defaultValue: "OAuth" })}
-                    </SelectItem>
-                    <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC}>
-                      {tr("ppl.registerActivate.basic.mcpAuth.basic", { defaultValue: "Basic" })}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                {basicErrors.mcpAuthenticationType && (
-                  <p className="text-xs text-destructive">{basicErrors.mcpAuthenticationType}</p>
-                )}
+              <div className="flex items-center justify-between">
+                <Label>{tr("ppl.registerActivate.basic.mcpJsonUpload", { defaultValue: "MCP agent JSON" })}</Label>
+                <Button type="button" variant="outline" size="sm" onClick={handleDownloadMcpTemplate} className="gap-1">
+                  <Download className="h-3.5 w-3.5" />
+                  {tr("ppl.registerActivate.basic.mcpTemplateDownload", { defaultValue: "Download template" })}
+                </Button>
               </div>
-              {(basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY ||
-                basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) && (
-                <div className="space-y-2">
-                  <Label>
-                    {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY
-                      ? tr("ppl.registerActivate.basic.mcpApiKey", { defaultValue: "API Key *" })
-                      : tr("ppl.registerActivate.basic.mcpBearerToken", { defaultValue: "Bearer Token *" })}
-                  </Label>
-                  <Input
-                    type="password"
-                    autoComplete="off"
-                    className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
-                    value={basicInfo.mcpBearerToken}
-                    onChange={(e) => {
-                      setBasicInfo((prev) => ({ ...prev, mcpBearerToken: e.target.value }));
-                      setBasicErrors((prev) => ({ ...prev, mcpBearerToken: "" }));
-                    }}
-                    placeholder={
-                      basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY
-                        ? tr("ppl.registerActivate.basic.mcpApiKeyPh", { defaultValue: "Enter API key" })
-                        : tr("ppl.registerActivate.basic.mcpBearerTokenPh", { defaultValue: "Enter bearer token" })
-                    }
-                  />
-                  {basicErrors.mcpBearerToken && (
-                    <p className="text-xs text-destructive">{basicErrors.mcpBearerToken}</p>
-                  )}
-                </div>
-              )}
-              {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT && (
-                <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.basic.mcpJwtToken", { defaultValue: "JWT *" })}</Label>
-                  <Input
-                    type="password"
-                    autoComplete="off"
-                    className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
-                    value={basicInfo.mcpJwtToken}
-                    onChange={(e) => {
-                      setBasicInfo((prev) => ({ ...prev, mcpJwtToken: e.target.value }));
-                      setBasicErrors((prev) => ({ ...prev, mcpJwtToken: "" }));
-                    }}
-                    placeholder={tr("ppl.registerActivate.basic.mcpJwtTokenPh", { defaultValue: "Enter JWT" })}
-                  />
-                  {basicErrors.mcpJwtToken && (
-                    <p className="text-xs text-destructive">{basicErrors.mcpJwtToken}</p>
-                  )}
-                </div>
-              )}
-              {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientId", { defaultValue: "Client ID *" })}</Label>
-                    <Input
-                      autoComplete="off"
-                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
-                      value={basicInfo.mcpOAuthClientId}
-                      onChange={(e) => {
-                        setBasicInfo((prev) => ({ ...prev, mcpOAuthClientId: e.target.value }));
-                        setBasicErrors((prev) => ({ ...prev, mcpOAuthClientId: "" }));
-                      }}
-                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientIdPh", { defaultValue: "Client ID" })}
+              <div className="flex items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8">
+                <div className="text-center">
+                  <FileUp className="mx-auto h-10 w-10 text-muted-foreground" />
+                  <p className="mt-2 text-sm font-medium text-foreground">
+                    {tr("ppl.registerActivate.technical.dropHere", { defaultValue: "Drop your manifest.json here" })}
+                  </p>
+                  <div className="mt-4 flex items-center justify-center gap-2">
+                    <input
+                      id={MCP_JSON_INPUT_ID}
+                      ref={mcpJsonInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      onChange={handleMcpJsonBrowse}
+                      className="hidden"
                     />
-                    {basicErrors.mcpOAuthClientId && (
-                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientId}</p>
-                    )}
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientSecret", { defaultValue: "Client Secret *" })}</Label>
-                    <Input
-                      type="password"
-                      autoComplete="off"
-                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
-                      value={basicInfo.mcpOAuthClientSecret}
-                      onChange={(e) => {
-                        setBasicInfo((prev) => ({ ...prev, mcpOAuthClientSecret: e.target.value }));
-                        setBasicErrors((prev) => ({ ...prev, mcpOAuthClientSecret: "" }));
-                      }}
-                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientSecretPh", { defaultValue: "Client secret" })}
-                    />
-                    {basicErrors.mcpOAuthClientSecret && (
-                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientSecret}</p>
-                    )}
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthTokenUrl", { defaultValue: "Token URL *" })}</Label>
-                    <Input
-                      autoComplete="off"
-                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
-                      value={basicInfo.mcpOAuthTokenUrl}
-                      onChange={(e) => {
-                        setBasicInfo((prev) => ({ ...prev, mcpOAuthTokenUrl: e.target.value }));
-                        setBasicErrors((prev) => ({ ...prev, mcpOAuthTokenUrl: "" }));
-                      }}
-                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthTokenUrlPh", { defaultValue: "https://…" })}
-                    />
-                    {basicErrors.mcpOAuthTokenUrl && (
-                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthTokenUrl}</p>
+                    {basicInfo.mcpAgentJsonData == null ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => document.getElementById(MCP_JSON_INPUT_ID)?.click()}
+                      >
+                        {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
+                      </Button>
+                    ) : null}
+                    {basicInfo.mcpAgentJsonFileName && (
+                      <Button type="button" variant="outline" size="sm" onClick={clearMcpJsonFile}>
+                        {tr("ppl.registerActivate.technical.removeFile", { defaultValue: "Remove File" })}
+                      </Button>
                     )}
                   </div>
                 </div>
+              </div>
+              {basicInfo.mcpAgentJsonFileName && (
+                <p className="text-xs text-muted-foreground">
+                  {tr("ppl.registerActivate.technical.loadedFile", {
+                    defaultValue: "Loaded file: {{file}}",
+                    file: basicInfo.mcpAgentJsonFileName,
+                  })}
+                </p>
               )}
-              {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label>{tr("ppl.registerActivate.basic.mcpUsername", { defaultValue: "Username *" })}</Label>
-                    <Input
-                      autoComplete="off"
-                      className="h-10 w-full min-w-0"
-                      value={basicInfo.mcpUsername}
-                      onChange={(e) => {
-                        setBasicInfo((prev) => ({ ...prev, mcpUsername: e.target.value }));
-                        setBasicErrors((prev) => ({ ...prev, mcpUsername: "" }));
-                      }}
-                      placeholder={tr("ppl.registerActivate.basic.mcpUsernamePh", { defaultValue: "Username" })}
-                    />
-                    {basicErrors.mcpUsername && (
-                      <p className="text-xs text-destructive">{basicErrors.mcpUsername}</p>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{tr("ppl.registerActivate.basic.mcpPassword", { defaultValue: "Password *" })}</Label>
-                    <Input
-                      type="password"
-                      autoComplete="new-password"
-                      className="h-10 w-full min-w-0"
-                      value={basicInfo.mcpPassword}
-                      onChange={(e) => {
-                        setBasicInfo((prev) => ({ ...prev, mcpPassword: e.target.value }));
-                        setBasicErrors((prev) => ({ ...prev, mcpPassword: "" }));
-                      }}
-                      placeholder={tr("ppl.registerActivate.basic.mcpPasswordPh", { defaultValue: "Password" })}
-                    />
-                    {basicErrors.mcpPassword && (
-                      <p className="text-xs text-destructive">{basicErrors.mcpPassword}</p>
-                    )}
-                  </div>
-                </div>
-              )}
+              {basicErrors.mcpAgentJson && <p className="text-xs text-destructive">{basicErrors.mcpAgentJson}</p>}
             </div>
           )}
         </>
+      )}
+      {showMcpAuthenticationSection && (
+        <div className="space-y-2">
+          <div className="space-y-2">
+            <Label>
+              {tr("ppl.registerActivate.basic.mcpAuthenticationType", { defaultValue: "Authentication Type" })}
+            </Label>
+            <Select
+              value={basicInfo.mcpAuthenticationType || undefined}
+              onValueChange={(v) => {
+                setBasicInfo((prev) => ({
+                  ...prev,
+                  mcpAuthenticationType: v,
+                  mcpBearerToken: "",
+                  mcpJwtToken: "",
+                  mcpUsername: "",
+                  mcpPassword: "",
+                  mcpOAuthClientId: "",
+                  mcpOAuthClientSecret: "",
+                  mcpOAuthTokenUrl: "",
+                }));
+                setBasicErrors((prev) => ({
+                  ...prev,
+                  mcpAuthenticationType: "",
+                  mcpBearerToken: "",
+                  mcpJwtToken: "",
+                  mcpUsername: "",
+                  mcpPassword: "",
+                  mcpOAuthClientId: "",
+                  mcpOAuthClientSecret: "",
+                  mcpOAuthTokenUrl: "",
+                }));
+              }}
+            >
+              <SelectTrigger className="bg-background w-full">
+                <SelectValue
+                  placeholder={tr("ppl.registerActivate.basic.mcpAuthenticationTypePlaceholder", {
+                    defaultValue: "Select authentication type",
+                  })}
+                />
+              </SelectTrigger>
+              <SelectContent className="bg-card">
+                <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT}>
+                  {tr("ppl.registerActivate.basic.mcpAuth.jwt", { defaultValue: "JWT" })}
+                </SelectItem>
+                <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY}>
+                  {tr("ppl.registerActivate.basic.mcpAuth.apiKey", { defaultValue: "API Key" })}
+                </SelectItem>
+                <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER}>
+                  {tr("ppl.registerActivate.basic.mcpAuth.bearerToken", { defaultValue: "Bearer Token" })}
+                </SelectItem>
+                <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH}>
+                  {tr("ppl.registerActivate.basic.mcpAuth.oauth", { defaultValue: "OAuth" })}
+                </SelectItem>
+                <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC}>
+                  {tr("ppl.registerActivate.basic.mcpAuth.basic", { defaultValue: "Basic" })}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            {basicErrors.mcpAuthenticationType && (
+              <p className="text-xs text-destructive">{basicErrors.mcpAuthenticationType}</p>
+            )}
+          </div>
+          {(basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY ||
+            basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) && (
+            <div className="space-y-2">
+              <Label>
+                {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY
+                  ? tr("ppl.registerActivate.basic.mcpApiKey", { defaultValue: "API Key *" })
+                  : tr("ppl.registerActivate.basic.mcpBearerToken", { defaultValue: "Bearer Token *" })}
+              </Label>
+              <Input
+                type="password"
+                autoComplete="off"
+                className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                value={basicInfo.mcpBearerToken}
+                onChange={(e) => {
+                  setBasicInfo((prev) => ({ ...prev, mcpBearerToken: e.target.value }));
+                  setBasicErrors((prev) => ({ ...prev, mcpBearerToken: "" }));
+                }}
+                placeholder={
+                  basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY
+                    ? tr("ppl.registerActivate.basic.mcpApiKeyPh", { defaultValue: "Enter API key" })
+                    : tr("ppl.registerActivate.basic.mcpBearerTokenPh", { defaultValue: "Enter bearer token" })
+                }
+              />
+              {basicErrors.mcpBearerToken && (
+                <p className="text-xs text-destructive">{basicErrors.mcpBearerToken}</p>
+              )}
+            </div>
+          )}
+          {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT && (
+            <div className="space-y-2">
+              <Label>{tr("ppl.registerActivate.basic.mcpJwtToken", { defaultValue: "JWT *" })}</Label>
+              <Input
+                type="password"
+                autoComplete="off"
+                className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                value={basicInfo.mcpJwtToken}
+                onChange={(e) => {
+                  setBasicInfo((prev) => ({ ...prev, mcpJwtToken: e.target.value }));
+                  setBasicErrors((prev) => ({ ...prev, mcpJwtToken: "" }));
+                }}
+                placeholder={tr("ppl.registerActivate.basic.mcpJwtTokenPh", { defaultValue: "Enter JWT" })}
+              />
+              {basicErrors.mcpJwtToken && (
+                <p className="text-xs text-destructive">{basicErrors.mcpJwtToken}</p>
+              )}
+            </div>
+          )}
+          {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2 sm:col-span-2">
+                <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientId", { defaultValue: "Client ID *" })}</Label>
+                <Input
+                  autoComplete="off"
+                  className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                  value={basicInfo.mcpOAuthClientId}
+                  onChange={(e) => {
+                    setBasicInfo((prev) => ({ ...prev, mcpOAuthClientId: e.target.value }));
+                    setBasicErrors((prev) => ({ ...prev, mcpOAuthClientId: "" }));
+                  }}
+                  placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientIdPh", { defaultValue: "Client ID" })}
+                />
+                {basicErrors.mcpOAuthClientId && (
+                  <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientId}</p>
+                )}
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientSecret", { defaultValue: "Client Secret *" })}</Label>
+                <Input
+                  type="password"
+                  autoComplete="off"
+                  className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                  value={basicInfo.mcpOAuthClientSecret}
+                  onChange={(e) => {
+                    setBasicInfo((prev) => ({ ...prev, mcpOAuthClientSecret: e.target.value }));
+                    setBasicErrors((prev) => ({ ...prev, mcpOAuthClientSecret: "" }));
+                  }}
+                  placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientSecretPh", { defaultValue: "Client secret" })}
+                />
+                {basicErrors.mcpOAuthClientSecret && (
+                  <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientSecret}</p>
+                )}
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label>{tr("ppl.registerActivate.basic.mcpOAuthTokenUrl", { defaultValue: "Token URL *" })}</Label>
+                <Input
+                  autoComplete="off"
+                  className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                  value={basicInfo.mcpOAuthTokenUrl}
+                  onChange={(e) => {
+                    setBasicInfo((prev) => ({ ...prev, mcpOAuthTokenUrl: e.target.value }));
+                    setBasicErrors((prev) => ({ ...prev, mcpOAuthTokenUrl: "" }));
+                  }}
+                  placeholder={tr("ppl.registerActivate.basic.mcpOAuthTokenUrlPh", { defaultValue: "https://…" })}
+                />
+                {basicErrors.mcpOAuthTokenUrl && (
+                  <p className="text-xs text-destructive">{basicErrors.mcpOAuthTokenUrl}</p>
+                )}
+              </div>
+            </div>
+          )}
+          {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>{tr("ppl.registerActivate.basic.mcpUsername", { defaultValue: "Username *" })}</Label>
+                <Input
+                  autoComplete="off"
+                  className="h-10 w-full min-w-0"
+                  value={basicInfo.mcpUsername}
+                  onChange={(e) => {
+                    setBasicInfo((prev) => ({ ...prev, mcpUsername: e.target.value }));
+                    setBasicErrors((prev) => ({ ...prev, mcpUsername: "" }));
+                  }}
+                  placeholder={tr("ppl.registerActivate.basic.mcpUsernamePh", { defaultValue: "Username" })}
+                />
+                {basicErrors.mcpUsername && (
+                  <p className="text-xs text-destructive">{basicErrors.mcpUsername}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label>{tr("ppl.registerActivate.basic.mcpPassword", { defaultValue: "Password *" })}</Label>
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  className="h-10 w-full min-w-0"
+                  value={basicInfo.mcpPassword}
+                  onChange={(e) => {
+                    setBasicInfo((prev) => ({ ...prev, mcpPassword: e.target.value }));
+                    setBasicErrors((prev) => ({ ...prev, mcpPassword: "" }));
+                  }}
+                  placeholder={tr("ppl.registerActivate.basic.mcpPasswordPh", { defaultValue: "Password" })}
+                />
+                {basicErrors.mcpPassword && (
+                  <p className="text-xs text-destructive">{basicErrors.mcpPassword}</p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       )}
       <div className="space-y-2">
         <Label>
