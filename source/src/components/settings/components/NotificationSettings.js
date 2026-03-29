@@ -36,9 +36,9 @@ export function NotificationSettings({ settings, setSettings }) {
             </div>
             <div title={comingSoonTitle} style={{ opacity: 0.5, cursor: "not-allowed" }}>
               <Switch
-                checked={settings.emailNotifications}
-                onCheckedChange={(checked) => setSettings({ ...settings, emailNotifications: checked })}
+                checked={false}
                 disabled
+                className="opacity-50 cursor-not-allowed"
               />
             </div>
           </div>
@@ -57,9 +57,9 @@ export function NotificationSettings({ settings, setSettings }) {
             </div>
             <div title={comingSoonTitle} style={{ opacity: 0.5, cursor: "not-allowed" }}>
               <Switch
-                checked={settings.teamsNotifications}
-                onCheckedChange={(checked) => setSettings({ ...settings, teamsNotifications: checked })}
+                checked={false}
                 disabled
+                className="opacity-50 cursor-not-allowed"
               />
             </div>
           </div>
@@ -76,10 +76,10 @@ export function NotificationSettings({ settings, setSettings }) {
             </div>
             <div title={comingSoonTitle} style={{ opacity: 0.5, cursor: "not-allowed" }}>
               <Switch
-                checked={settings.slackNotifications}
-                onCheckedChange={(checked) => setSettings({ ...settings, slackNotifications: checked })}
-                disabled
-              />
+                  checked={false}
+                  disabled
+                  className="opacity-50 cursor-not-allowed"
+                />
             </div>
           </div>
         </CardContent>

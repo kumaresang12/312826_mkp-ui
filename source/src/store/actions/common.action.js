@@ -41,3 +41,31 @@ export const setCurrentLanguage = (currentLang) => {
         currentLang
     }
 };
+
+export const setCatalogConfig = (catalogConfig) => {
+  return {
+    type: type.SET_CATALOG_CONFIG,
+    catalogConfig
+  };
+};
+
+export const setCatalogSections = (catalogSections) => {
+  return {
+    type: type.SET_CATALOG_SECTIONS,
+    catalogSections
+  };
+};
+
+export const setSectionPolicies = (sectionPolicies) => {
+  return {
+    type: type.SET_SECTION_POLICIES,
+    sectionPolicies
+  };
+};
+
+export const setDisplayCardFields = (displayCardFields) => {
+  return {
+    type: type.SET_DISPLAY_CARD_FIELDS,
+    displayCardFields
+  };
+};
