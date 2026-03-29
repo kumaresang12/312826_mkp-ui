@@ -96,57 +96,68 @@ export function buildDeployedValidationMcpConfig(basicInfo) {
   if (basicInfo?.hasUI !== "no" || basicInfo?.isMcpAgent !== "yes") {
     return { ok: false, reason: "skip" };
   }
+
   const raw = basicInfo.mcpAgentJsonData;
   if (raw == null || typeof raw !== "object" || Array.isArray(raw)) {
     return { ok: false, reason: "missing_mcp_json" };
   }
+
   let mcpConfig;
   try {
     mcpConfig = JSON.parse(JSON.stringify(raw));
   } catch {
     return { ok: false, reason: "invalid_mcp_json" };
   }
+
   const dep = mcpConfig.deployment;
   if (!dep || typeof dep !== "object" || Array.isArray(dep)) {
     return { ok: false, reason: "invalid_mcp_structure" };
   }
+
   const agentAsMCP = dep.agentAsMCP;
   if (!agentAsMCP || typeof agentAsMCP !== "object" || Array.isArray(agentAsMCP)) {
     return { ok: false, reason: "invalid_mcp_structure" };
   }
+
   const server = agentAsMCP.server;
   if (!server || typeof server !== "object" || Array.isArray(server)) {
     return { ok: false, reason: "invalid_mcp_structure" };
   }
+
   const authentication = server.authentication;
   if (!authentication || typeof authentication !== "object" || Array.isArray(authentication)) {
     return { ok: false, reason: "invalid_mcp_structure" };
   }
+
   const timeout = server.timeout;
   if (!timeout || typeof timeout !== "object" || Array.isArray(timeout)) {
     return { ok: false, reason: "invalid_mcp_structure" };
   }
+
   const authType = String(basicInfo.mcpAuthenticationType || "").trim();
+
   if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
     const token = String(basicInfo.mcpJwtToken ?? "").trim();
     if (!token) {
       return { ok: false, reason: "missing_jwt" };
     }
-    if (!authentication.headers || typeof authentication.headers !== "object" || Array.isArray(authentication.headers)) {
-      authentication.headers = {};
-    }
-    authentication.headers.Authorization = `Bearer ${token}`;
+
+    authentication.type = "jwt";
+    authentication.auth_ref_id = 6;
+    delete authentication.headers;
   }
+
   if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
     const token = String(basicInfo.mcpBearerToken ?? "").trim();
     if (!token) {
       return { ok: false, reason: "missing_bearer" };
     }
-    if (!authentication.headers || typeof authentication.headers !== "object" || Array.isArray(authentication.headers)) {
-      authentication.headers = {};
-    }
-    authentication.headers.Authorization = `Bearer ${token}`;
+
+    authentication.type = "bearer";
+    authentication.auth_ref_id = 6;
+    delete authentication.headers;
   }
+
   return { ok: true, mcpConfig };
 }
 
