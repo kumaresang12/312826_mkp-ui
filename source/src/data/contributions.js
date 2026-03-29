@@ -25,6 +25,7 @@ export const getStatusLabel = (status) => {
     validating: 'Validating',
     in_review: 'In Review',
     validated: 'Validated',
+    packaged: 'Packaged',
     approved: 'Approved',
     failed: 'Failed',
     rejected: 'Rejected',

@@ -112,8 +112,8 @@ query FetchAssetTypes {
 }`;
 
 export const fetchCatalogDataQuery = gql`
-query FetchCatalogData {
-    fetchCatalogData {
+query FetchCatalogData($lang: String) {
+    fetchCatalogData(lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -125,6 +125,7 @@ query FetchCatalogData {
                 catalogDataId
                 catalogDataName
                 isActive
+                icon
             }
         }
     }
@@ -158,6 +159,31 @@ query FetchDomains {
         }
     }
 }`;
+
+export const fetchRuntimesQuery = gql`
+query FetchRuntimes($lang: String) {
+    fetchRuntimes(lang: $lang) {
+        statusCode
+        statusMessage
+        data {
+            runtimeId
+            runtimeName
+            description
+            runtimeService
+            runtimeType
+            cloudProvider
+            commonRuntimeType
+            namespace
+            runtimeInputRegistrationDetails
+            runtimeOutputRegistrationDetails
+            status
+            isActive
+            createdAt
+            updatedAt
+        }
+    }
+}
+`;
 
 export const fetchValidatorStatusQuery = gql`
 query FetchValidatorStatus($contributionId: UUID!) {
@@ -206,6 +232,8 @@ query FetchContributions(
             duration
             createdBy
             departmentName
+            deployed
+            runtime
             enabledForUser
             data {
                 id
@@ -254,15 +282,60 @@ query FetchDataHubFileContent($filePath: String!, $fileName: String!) {
     fetchDataHubFileContent(filePath: $filePath, fileName: $fileName) {
         statusCode
         statusMessage
+        data
+    }
+}
+`;
+
+export const mcpConnectContribution = gql`
+query McpConnectContribution(
+        $mcpName: String!
+        $url: String!
+        $transport: String!
+        $authenticationType: String!
+        $authDetails: GenericScalar
+    ) {
+    mcpConnectContribution(
+        mcpName: $mcpName
+        url: $url
+        transport: $transport
+        authenticationType: $authenticationType
+        authDetails: $authDetails
+    ) {
+        status
+        statusMessage
         data {
-            name
-            status
-            summary
-            checks {
+            toolDetails {
                 name
-                status
-                details
+                description
+                inputSchema
+                outputSchema
             }
+        }
+    }
+}
+`;
+
+export const fetchMcpContributions = gql`
+query FetchMcpContributions($mcpName: String, $departments: [String], $statuses: [String]) {
+    fetchMcpContributions(mcpName: $mcpName, departments: $departments, statuses: $statuses) {
+        statusCode
+        statusMessage
+        data {
+            id
+            assetId
+            name
+            mcpType
+            version
+            contributionStatus
+            mergeRef
+            duration
+            publisher
+            departmentName
+            published
+            deployed
+            usage
+            enabledForUser
         }
     }
 }
