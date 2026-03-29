@@ -16,7 +16,8 @@ import { useLocation } from "react-router-dom";
 import { fetchContributionCount, fetchContributions, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
 import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
-import { DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
+import { AGENT_ADD_MANIFEST_TO_VECTOR_STORE, DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
+import { FETCH_AGENT_AUTHENTICATIONS } from "../../helpers/GraphQL/Queries";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -537,6 +538,38 @@ export function ValidationTab() {
   const [approvePackagedAgentContribution, { loading: approvePackagedAgentContributionLoading }] = useMutation(PACKAGED_AGENT_UPDATE_APPROVE_STATUS);
   const [deployPackagedAgent, {loading:deployPackagedAgentLoading}] = useMutation(PACKAGED_AGENT_DEPLOYMENT);
   const [publishPackagedAgentContribution, {loading:publishPackagedAgentContributionLoading}] = useMutation(PACKAGED_AGENT_UPDATE_PUBLISH_STATUS);
+  const [addAgentToVectorStore, {loading: addAgentToVectorStoreLoading}] = useMutation(AGENT_ADD_MANIFEST_TO_VECTOR_STORE);
+  const {data: agentAuthenticationData, loading:  agentAuthenticationLoading, error: agentAuthenticationError} = useQuery(FETCH_AGENT_AUTHENTICATIONS, {
+    fetchPolicy: "no-cache",
+  });
+
+  const [agentAuthData, setAgentAuthData] = useState([]);
+
+  useEffect(() => {
+  if (agentAuthenticationLoading) return;
+
+  const response = agentAuthenticationData?.data?.agentAuthentications;
+
+  if (agentAuthenticationError) {
+    toast({
+      title: tr("Failed to fetch the agent authentications data."),
+      description: tr("Failed to fetch the agent authentications data."),
+      variant: "destructive",
+    });
+    return;
+  }
+
+  if (Number(response?.statusCode) === 200) {
+    setAgentAuthData(response?.data || []);
+  } else if (response) {
+    toast({
+      title: tr("Unable to load data"),
+      description: tr("Failed to fetch the agent authentications data."),
+      variant: "destructive",
+    });
+  }
+}, [agentAuthenticationData, agentAuthenticationError]);
+
   const mappedReviewItems = useMemo(() => {
     return rawContributionRows.map((row, index) => {
       const backendStatus = normalizeBackendStatus(row?.contributionStatus);
@@ -1060,9 +1093,76 @@ export function ValidationTab() {
     if (item.agentType === "deployed") {
       setActionLoading(true);
       try {
+        const deployedVectorAgentId = Number(item?.agent_id ?? item?.agentId);
+        if (!Number.isFinite(deployedVectorAgentId) || deployedVectorAgentId <= 0) {
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: tr("ppl.validation.toasts.activationFailedDesc", {
+              defaultValue: "Unable to activate contribution.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        let vectorStoreResponse;
+        try {
+          vectorStoreResponse = await addAgentToVectorStore({
+            variables: { agentId: deployedVectorAgentId },
+          });
+        } catch (vectorErr) {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description:
+              vectorErr?.message ||
+              tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", {
+                defaultValue: "Unable to approve contribution.",
+              }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const vectorGqlErrors = vectorStoreResponse?.errors;
+        if (Array.isArray(vectorGqlErrors) && vectorGqlErrors.length > 0) {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description:
+              vectorGqlErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
+              tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", {
+                defaultValue: "Unable to approve contribution.",
+              }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const vectorPayload = vectorStoreResponse?.data?.approveDeployedAgent;
+        if (vectorPayload == null || typeof vectorPayload !== "object") {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", {
+              defaultValue: "Unable to approve contribution.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        if (Number(vectorPayload?.statusCode) !== 200) {
+          const vectorErrDesc = [vectorPayload?.statusMessage, vectorPayload?.statusDetails]
+            .filter((s) => String(s || "").trim())
+            .join(" — ");
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description:
+              vectorErrDesc ||
+              tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", {
+                defaultValue: "Unable to approve contribution.",
+              }),
+            variant: "destructive",
+          });
+          return;
+        }
         const response = await approveDeployedAgentContribution({
           variables: {
-            agentId: Number(item.agentId),
+            agentId: deployedVectorAgentId,
             branch: "",
           },
         });
@@ -1111,6 +1211,10 @@ export function ValidationTab() {
       const repoUrl = String(item?.repo_url ?? "").trim();
       const branch = String(item?.branch ?? "").trim();
       const namespace = String(item?.name ?? "").trim();
+      const agentName = String(item?.name ?? "").trim();
+      const authType = agentAuthData.find(
+        (data) => data?.agentId === item?.agent_id
+      );
       if (!repoUrl || !branch || !namespace) {
         toast({
           title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
@@ -1128,7 +1232,13 @@ export function ValidationTab() {
       );
       try {
         const response = await deployPackagedAgent({
-          variables: { input: { repoUrl, branch, namespace } },
+          variables: { input: { 
+            repoUrl, 
+            branch, 
+            namespace,
+            agentName,
+            authType  } 
+          },
         });
         const gqlErrors = response?.errors;
         if (Array.isArray(gqlErrors) && gqlErrors.length > 0) {
@@ -1137,10 +1247,8 @@ export function ValidationTab() {
         const payload = response?.data?.packageDeployment;
         if (payload == null || typeof payload !== "object") {
           toast({
-            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
-            description: tr("ppl.validation.toasts.activationFailedDesc", {
-              defaultValue: "Unable to activate contribution.",
-            }),
+            title: tr("Activation failed"),
+            description: tr("Unable to activate contribution."),
             variant: "destructive",
           });
           setReviewItems((prev) =>
@@ -1162,7 +1270,7 @@ export function ValidationTab() {
           );
           return;
         }
-        const agentIdForPublish = Number(item?.agentId);
+        const agentIdForPublish = Number(item?.agent_id ?? item?.agentId);
         if (!Number.isFinite(agentIdForPublish) || agentIdForPublish <= 0) {
           toast({
             title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
@@ -1174,6 +1282,68 @@ export function ValidationTab() {
           setReviewItems((prev) =>
             prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
           );
+          return;
+        }
+        let packagedVectorResponse;
+        try {
+          packagedVectorResponse = await addAgentToVectorStore({
+            variables: { agentId: agentIdForPublish },
+          });
+        } catch (packagedVectorErr) {
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              packagedVectorErr?.message ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const packagedVectorGqlErrors = packagedVectorResponse?.errors;
+        if (Array.isArray(packagedVectorGqlErrors) && packagedVectorGqlErrors.length > 0) {
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              packagedVectorGqlErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const packagedVectorPayload = packagedVectorResponse?.data?.approveDeployedAgent;
+        if (packagedVectorPayload == null || typeof packagedVectorPayload !== "object") {
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: tr("ppl.validation.toasts.activationFailedDesc", {
+              defaultValue: "Unable to activate contribution.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        if (Number(packagedVectorPayload?.statusCode) !== 200) {
+          const packagedVectorErrDesc = [packagedVectorPayload?.statusMessage, packagedVectorPayload?.statusDetails]
+            .filter((s) => String(s || "").trim())
+            .join(" — ");
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              packagedVectorErrDesc ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            variant: "destructive",
+          });
           return;
         }
         let publishResponse;
@@ -1459,7 +1629,8 @@ export function ValidationTab() {
                                 approveDeployedAgentContributionLoading ||
                                 approvePackagedAgentContributionLoading ||
                                 deployPackagedAgentLoading ||
-                                publishPackagedAgentContributionLoading
+                                publishPackagedAgentContributionLoading ||
+                                addAgentToVectorStoreLoading
                               }
                             >
                               {isActivating ? (

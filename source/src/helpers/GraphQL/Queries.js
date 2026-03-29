@@ -753,3 +753,21 @@ query FetchSCMConfig {
   }
 }
 `;
+
+
+export const FETCH_AGENT_AUTHENTICATIONS = gql`
+  query AgentAuthentications {
+    agentAuthentications {
+        statusCode
+        statusMessage
+        data {
+            agentAuthenticationId
+            agentType
+            agentId
+            agentName
+            authType
+        }
+    }
+}
+
+`
