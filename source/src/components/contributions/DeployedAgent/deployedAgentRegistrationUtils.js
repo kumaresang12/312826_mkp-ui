@@ -178,6 +178,8 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
       delete mcpClient.oauth_token_url;
       if (authType === "api_key") {
         mcpClient.api_key = String(basicInfo.mcpBearerToken ?? "").trim();
+      } else if (authType === "bearer") {
+        mcpClient.bearer_token = String(basicInfo.mcpBearerToken ?? "").trim();
       } else if (authType === "jwt") {
         mcpClient.jwt_token = String(basicInfo.mcpJwtToken ?? "").trim();
       } else if (authType === "oauth") {

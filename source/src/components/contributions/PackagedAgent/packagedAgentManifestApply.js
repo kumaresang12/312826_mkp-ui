@@ -55,7 +55,8 @@ function mapManifestAuthTypeToMcpDropdown(typeRaw) {
   const s = String(typeRaw).trim().toLowerCase();
   if (["na", "n/a", "-", "none"].includes(s)) return "";
   if (s === "oauth" || s === "oauth2") return DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH;
-  if (["api_key", "apikey", "bearer", "bearer_token", "api key"].includes(s)) return DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY;
+  if (["bearer", "bearer_token"].includes(s)) return DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER;
+  if (["api_key", "apikey", "api key"].includes(s)) return DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY;
   if (s === "jwt") return DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT;
   if (s === "basic") return DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC;
   return "";

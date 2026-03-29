@@ -70,6 +70,12 @@ const deploymentStatusConfig = {
 };
 
 const normalizeBackendStatus = (value) => String(value || "").toLowerCase().replace(/[\s-]+/g, "_");
+/** `contributionStatus` normalized as `backendStatus` acts as validationStatus; packaged may be `packagedagent` from API. */
+const isDeployedOrPackagedInReview = (item) => {
+  if (item?.backendStatus !== "in_review") return false;
+  const t = String(item?.agentType ?? "").toLowerCase();
+  return t === "deployed" || t === "packaged" || t === "packagedagent";
+};
 const mapBackendStatusToReviewStatus = (backendStatus) => {
   if (backendStatus === "in_review") return "pending";
   if (backendStatus === "approved") return "approved";
@@ -277,7 +283,7 @@ const ReviewDetailPanel = ({
           <Button variant="ghost" size="sm" onClick={onClose}>
             {tr("common.close", { defaultValue: "Close" })}
           </Button>
-          {hasAdminRole && item.backendStatus === "in_review" && (
+          {hasAdminRole && item.backendStatus === "in_review" && !isDeployedOrPackagedInReview(item) && (
             <>
               <Button
                 variant="outline"
@@ -310,6 +316,12 @@ const ReviewDetailPanel = ({
                 {tr("ppl.validation.reviewStatus.needs_changes", { defaultValue: "Needs Changes" })}
               </Button>
             </>
+          )}
+          {hasAdminRole && isDeployedOrPackagedInReview(item) && (
+            <Button size="sm" onClick={() => onActivate(item)} disabled={actionLoading}>
+              <Rocket className="h-3.5 w-3.5 mr-1" />
+              {tr("common.activate", { defaultValue: "Activate" })}
+            </Button>
           )}
           {hasAdminRole && item.status === "approved" && (
             item.deploymentStatus === "completed" ? (
@@ -664,7 +676,7 @@ export function ValidationTab() {
       }
       return;
     }
-    if (item.agentType === "packaged") {
+    if (item.agentType === "packaged" || item.agentType === "packagedagent") {
       const agentIdNum = Number(item.agentId);
       if (!Number.isFinite(agentIdNum) || agentIdNum <= 0) {
         toast({
@@ -827,7 +839,7 @@ export function ValidationTab() {
                       <TableCell className="text-right" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => openReviewDetail(item)}><Eye className="h-4 w-4" /></Button>
-                          {hasAdminRole && item.backendStatus === "in_review" && (
+                          {hasAdminRole && item.backendStatus === "in_review" && !isDeployedOrPackagedInReview(item) && (
                             <>
                               <Button
                                 variant="outline"
@@ -878,6 +890,21 @@ export function ValidationTab() {
                                 {tr("ppl.validation.reviewStatus.needs_changes", { defaultValue: "Needs Changes" })}
                               </Button>
                             </>
+                          )}
+                          {hasAdminRole && isDeployedOrPackagedInReview(item) && (
+                            <Button
+                              size="sm"
+                              className="h-8 text-xs gap-1"
+                              onClick={() => handleApproveActivate(item)}
+                              disabled={
+                                actionLoading ||
+                                approveDeployedAgentContributionLoading ||
+                                approvePackagedAgentContributionLoading
+                              }
+                            >
+                              <Rocket className="h-3.5 w-3.5" />
+                              {tr("common.activate", { defaultValue: "Activate" })}
+                            </Button>
                           )}
                           {hasAdminRole && item.status === "approved" && (
                             item.deploymentStatus === "completed" ? (

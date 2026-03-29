@@ -37,7 +37,6 @@ import { isManifestStructurallyCompatible, parsePackagedManifestJsonString } fro
 import {
   ADD_AGENT_MUTATION,
   PACKAGED_AGENT_CREATE_REPO_MUTATION,
-  PACKAGED_AGENT_DEPLOYMENT,
   PACKAGED_AGENT_GENERATE_MANIFEST,
   PACKAGED_AGENT_TEST_DEPLOYMENT,
   PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION,
@@ -210,7 +209,6 @@ export function RegisterActivatePackagedAgentFlow({
 	});
   const [generateManifest, { loading: generateManifestLoading }] = useMutation(PACKAGED_AGENT_GENERATE_MANIFEST);
   const [createKubernetesDeployment, { loading: createKubernetesDeploymentLoading }] = useMutation(PACKAGED_AGENT_TEST_DEPLOYMENT);
-  const [packagedAgentDeployment, { loading: packagedAgentDeploymentLoading }] = useMutation(PACKAGED_AGENT_DEPLOYMENT);
   const [runPackagedAddAgent, { loading: packagedAddAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
 
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
@@ -1242,7 +1240,7 @@ export function RegisterActivatePackagedAgentFlow({
   };
 
   const handlePackagedRuntimeSubmitAddAgent = async () => {
-    if (packagedAddAgentLoading || packagedAgentDeploymentLoading) return;
+    if (packagedAddAgentLoading) return;
     if (!packagedRuntimeK8sValidated) return;
     if (!validateRuntimeTab()) return;
 
@@ -1306,102 +1304,6 @@ export function RegisterActivatePackagedAgentFlow({
       return;
     }
 
-    const registryUrl = String(imageSubmissionRepoUrl ?? "").trim();
-    const repoUrlForDeploy = registryUrl.endsWith(".git") ? registryUrl : `${registryUrl}.git`;
-    const branchName = String(imageSubmissionRepoBranch ?? "").trim() || "main";
-    const agentName = String(basicInfo.name ?? "").trim();
-    const selectedAuthType = String(basicInfo.mcpAuthenticationType ?? "").trim().toLowerCase();
-    const authType = selectedAuthType === "api_key" ? "bearer" : selectedAuthType || "bearer";
-
-    if (!registryUrl) {
-      toast({
-        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
-        description: tr("ppl.registerActivate.packagedAgent.k8sDeploy.missingRegistryUrl", {
-          defaultValue: "Registry URL is missing. Complete the Upload Image step first.",
-        }),
-        variant: "destructive",
-      });
-      return;
-    }
-    if (!agentName) {
-      toast({
-        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
-        description: tr("ppl.registerActivate.packagedAgent.k8sDeploy.missingAgentName", {
-          defaultValue: "Agent name is required from Basic Info.",
-        }),
-        variant: "destructive",
-      });
-      return;
-    }
-
-    try {
-      const deployResponse = await packagedAgentDeployment({
-        variables: {
-          input: {
-            repoUrl: repoUrlForDeploy,
-            branch: branchName,
-            namespace: agentName,
-            agentName,
-            authType,
-          },
-        },
-      });
-      const deployGraphErrors = deployResponse?.errors;
-      if (Array.isArray(deployGraphErrors) && deployGraphErrors.length > 0) {
-        const msg =
-          deployGraphErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
-          tr("ppl.registerActivate.packagedAgent.k8sDeploy.genericError", {
-            defaultValue: "Unable to validate deployment.",
-          });
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
-          description: msg,
-          variant: "destructive",
-        });
-        return;
-      }
-      const packageDeployPayload = deployResponse?.data?.packageDeployment;
-      if (packageDeployPayload == null || typeof packageDeployPayload !== "object") {
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
-          description: tr("ppl.registerActivate.packagedAgent.k8sDeploy.noResponse", {
-            defaultValue: "Unexpected or incomplete response from server.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
-      const { statusCode: packageDeployStatusCode, statusMessage: packageDeployStatusMessage, data: packageDeployData } =
-        packageDeployPayload;
-      void packageDeployData;
-      if (Number(packageDeployStatusCode) !== 200) {
-        const failMsg =
-          String(packageDeployStatusMessage ?? "").trim() ||
-          tr("ppl.registerActivate.packagedAgent.k8sDeploy.rejected", {
-            defaultValue: "Kubernetes deployment validation was not accepted.",
-          });
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
-          description: failMsg,
-          variant: "destructive",
-        });
-        return;
-      }
-    } catch (deployErr) {
-      const message =
-        deployErr?.networkError?.message ||
-        deployErr?.message ||
-        tr("ppl.registerActivate.packagedAgent.k8sDeploy.genericError", {
-          defaultValue: "Unable to validate deployment.",
-        });
-      toast({
-        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
-        description: message,
-        variant: "destructive",
-      });
-      return;
-    }
-
     const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
     const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
     const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
@@ -1429,7 +1331,7 @@ export function RegisterActivatePackagedAgentFlow({
       ecrUrl: "",
       branch: String(imageSubmissionRepoBranch || "").trim() || "main",
       agentEndpoint,
-      validationStatus: packagedK8sTestDeploymentSucceeded ? "approved" : "failed",
+      validationStatus: packagedK8sTestDeploymentSucceeded ? "in_review" : "failed",
       isPublish: true,
       isActive: true,
       a2aCompliant: validationForm.a2aCompliant === "compliant",
@@ -1909,7 +1811,7 @@ export function RegisterActivatePackagedAgentFlow({
                   !String(validationForm.selectedRuntime || "").trim() ||
                   !packagedRuntimeComplianceLoaded ||
                   (packagedRuntimeK8sValidated
-                    ? packagedAddAgentLoading || packagedAgentDeploymentLoading
+                    ? packagedAddAgentLoading
                     : createKubernetesDeploymentLoading)
                 }
                 onClick={() => {
@@ -1921,7 +1823,7 @@ export function RegisterActivatePackagedAgentFlow({
                 }}
               >
                 {packagedRuntimeK8sValidated ? (
-                  packagedAddAgentLoading || packagedAgentDeploymentLoading ? (
+                  packagedAddAgentLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       {tr("ppl.registerActivate.packagedAgent.runtimeSubmit", { defaultValue: "Submit" })}

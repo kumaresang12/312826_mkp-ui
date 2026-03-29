@@ -26,6 +26,8 @@ export const DEPLOYED_AGENT_FORM_TAB_ORDER = ["technical", "basic", "roi", "vali
 export const DEPLOYED_AGENT_MCP_AUTH_TYPES = {
   OAUTH: "oauth",
   API_KEY: "api_key",
+  /** HTTP Bearer scheme; distinct from API_KEY for APIs expecting `authenticationType: "bearer"`. */
+  BEARER: "bearer",
   JWT: "jwt",
   BASIC: "basic",
 };
@@ -68,6 +70,7 @@ export function isDeployedAgentMcpBasicConfigIncomplete(basicInfo) {
   const t = basicInfo.mcpAuthenticationType;
   if (!t) return true;
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) return !String(basicInfo.mcpBearerToken ?? "").trim();
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) return !String(basicInfo.mcpBearerToken ?? "").trim();
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) return !String(basicInfo.mcpJwtToken ?? "").trim();
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
     return (
@@ -134,6 +137,16 @@ export function buildDeployedValidationMcpConfig(basicInfo) {
     }
     authentication.headers.Authorization = `Bearer ${token}`;
   }
+  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+    const token = String(basicInfo.mcpBearerToken ?? "").trim();
+    if (!token) {
+      return { ok: false, reason: "missing_bearer" };
+    }
+    if (!authentication.headers || typeof authentication.headers !== "object" || Array.isArray(authentication.headers)) {
+      authentication.headers = {};
+    }
+    authentication.headers.Authorization = `Bearer ${token}`;
+  }
   return { ok: true, mcpConfig };
 }
 
@@ -151,6 +164,8 @@ export function buildDeployedAgentMcpConfigurationPayload(basicInfo) {
   };
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
     payload.credentials = { apiKey: String(basicInfo.mcpBearerToken ?? "").trim() };
+  } else if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+    payload.credentials = { bearerToken: String(basicInfo.mcpBearerToken ?? "").trim() };
   } else if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
     payload.credentials = { jwtToken: String(basicInfo.mcpJwtToken ?? "").trim() };
   } else if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
@@ -285,6 +300,12 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
             defaultValue: "Bearer token is required.",
           });
         }
+      } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+        if (!String(basicInfo.mcpBearerToken ?? "").trim()) {
+          errors.mcpBearerToken = tr("ppl.registerActivate.basic.errors.mcpBearerTokenRequired", {
+            defaultValue: "Bearer token is required.",
+          });
+        }
       } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
         if (!String(basicInfo.mcpJwtToken ?? "").trim()) {
           errors.mcpJwtToken = tr("ppl.registerActivate.basic.errors.mcpJwtTokenRequired", {
@@ -387,6 +408,9 @@ export function applyDeployedAgentSaveManifestPatch(manifestPayload, { baseManif
             authentication_type: mcpConfig.authenticationType,
             ...(mcpConfig.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY
               ? { api_key: mcpConfig.credentials.apiKey }
+              : {}),
+            ...(mcpConfig.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER
+              ? { bearer_token: mcpConfig.credentials.bearerToken }
               : {}),
             ...(mcpConfig.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT
               ? { jwt_token: mcpConfig.credentials.jwtToken }
