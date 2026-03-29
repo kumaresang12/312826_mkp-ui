@@ -1,12 +1,17 @@
 {
-  "mcpAgent": true,
-  "name": "",
-  "version": "1.0.0",
-  "description": "",
-  "server": {
-    "transport": "stdio",
-    "command": "",
-    "args": []
-  },
-  "tools": []
+  "deployment": {
+    "agentAsMCP": {
+      "enabled": "",
+      "server": {
+        "authentication": {
+          "enabled": "",
+          "type": ""
+        },
+        "timeout": {
+          "connect_seconds": 0,
+          "read_seconds": 0
+        }
+      }
+    }
+  }
 }

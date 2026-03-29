@@ -155,7 +155,7 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
   if (basicInfo?.hasUI === "yes") {
     hasUI.enabled = "True";
   } else if (basicInfo?.hasUI === "no") {
-    hasUI.enabled = "False";
+    hasUI.enabled = false;
   }
 
   if (basicInfo?.hasUI === "no" && basicInfo?.isMcpAgent === "yes") {

@@ -100,6 +100,44 @@ function DeployedAgentBasicFields({
         }));
         return;
       }
+      if (!packagedEndpointSplit) {
+        const dep = parsed.deployment;
+        const agentAsMCP = dep?.agentAsMCP;
+        const server = agentAsMCP?.server;
+        const auth = server?.authentication;
+        const timeout = server?.timeout;
+        const shapeOk =
+          dep &&
+          typeof dep === "object" &&
+          !Array.isArray(dep) &&
+          agentAsMCP &&
+          typeof agentAsMCP === "object" &&
+          !Array.isArray(agentAsMCP) &&
+          server &&
+          typeof server === "object" &&
+          !Array.isArray(server) &&
+          auth &&
+          typeof auth === "object" &&
+          !Array.isArray(auth) &&
+          timeout &&
+          typeof timeout === "object" &&
+          !Array.isArray(timeout);
+        if (!shapeOk) {
+          setBasicInfo((prev) => ({
+            ...prev,
+            mcpAgentJsonFileName: file.name,
+            mcpAgentJsonData: null,
+          }));
+          setBasicErrors((prev) => ({
+            ...prev,
+            mcpAgentJson: tr("ppl.registerActivate.basic.errors.mcpJsonWrongShape", {
+              defaultValue:
+                "MCP JSON must match the template: deployment.agentAsMCP.server.authentication and .timeout.",
+            }),
+          }));
+          return;
+        }
+      }
       setBasicInfo((prev) => ({
         ...prev,
         mcpAgentJsonFileName: file.name,
@@ -380,14 +418,16 @@ function DeployedAgentBasicFields({
                           onChange={handleMcpJsonBrowse}
                           className="hidden"
                         />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => document.getElementById(MCP_JSON_INPUT_ID)?.click()}
-                        >
-                          {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
-                        </Button>
+                        {basicInfo.mcpAgentJsonData == null ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => document.getElementById(MCP_JSON_INPUT_ID)?.click()}
+                          >
+                            {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
+                          </Button>
+                        ) : null}
                         {basicInfo.mcpAgentJsonFileName && (
                           <Button type="button" variant="outline" size="sm" onClick={clearMcpJsonFile}>
                             {tr("ppl.registerActivate.technical.removeFile", { defaultValue: "Remove File" })}

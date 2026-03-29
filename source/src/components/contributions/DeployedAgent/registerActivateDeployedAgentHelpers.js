@@ -30,6 +30,18 @@ export const DEPLOYED_AGENT_MCP_AUTH_TYPES = {
   BASIC: "basic",
 };
 
+/**
+ * Maps Basic Info yes/no (or loose boolean/string) to a boolean for addAgent payloads.
+ * Missing or unknown values default to false.
+ */
+export function addAgentBooleanFromBasicInfo(value) {
+  if (value === true) return true;
+  if (value === false) return false;
+  if (value == null) return false;
+  const s = String(value).trim().toLowerCase();
+  return s === "yes" || s === "true" || s === "1";
+}
+
 export const DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS = {
   deployedAgentEndpoint: "",
   isMcpAgent: "",
@@ -73,6 +85,58 @@ export function isDeployedAgentMcpBasicConfigIncomplete(basicInfo) {
 /**
  * Structured payload for validate/submit APIs (MCP + auth). Secrets included only for selected type.
  */
+/**
+ * Builds `mcpConfig` for validateAgent (Deployed, Has UI = No, MCP).
+ * Clones uploaded MCP JSON and merges JWT into authentication.headers.Authorization when auth type is JWT.
+ */
+export function buildDeployedValidationMcpConfig(basicInfo) {
+  if (basicInfo?.hasUI !== "no" || basicInfo?.isMcpAgent !== "yes") {
+    return { ok: false, reason: "skip" };
+  }
+  const raw = basicInfo.mcpAgentJsonData;
+  if (raw == null || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, reason: "missing_mcp_json" };
+  }
+  let mcpConfig;
+  try {
+    mcpConfig = JSON.parse(JSON.stringify(raw));
+  } catch {
+    return { ok: false, reason: "invalid_mcp_json" };
+  }
+  const dep = mcpConfig.deployment;
+  if (!dep || typeof dep !== "object" || Array.isArray(dep)) {
+    return { ok: false, reason: "invalid_mcp_structure" };
+  }
+  const agentAsMCP = dep.agentAsMCP;
+  if (!agentAsMCP || typeof agentAsMCP !== "object" || Array.isArray(agentAsMCP)) {
+    return { ok: false, reason: "invalid_mcp_structure" };
+  }
+  const server = agentAsMCP.server;
+  if (!server || typeof server !== "object" || Array.isArray(server)) {
+    return { ok: false, reason: "invalid_mcp_structure" };
+  }
+  const authentication = server.authentication;
+  if (!authentication || typeof authentication !== "object" || Array.isArray(authentication)) {
+    return { ok: false, reason: "invalid_mcp_structure" };
+  }
+  const timeout = server.timeout;
+  if (!timeout || typeof timeout !== "object" || Array.isArray(timeout)) {
+    return { ok: false, reason: "invalid_mcp_structure" };
+  }
+  const authType = String(basicInfo.mcpAuthenticationType || "").trim();
+  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
+    const token = String(basicInfo.mcpJwtToken ?? "").trim();
+    if (!token) {
+      return { ok: false, reason: "missing_jwt" };
+    }
+    if (!authentication.headers || typeof authentication.headers !== "object" || Array.isArray(authentication.headers)) {
+      authentication.headers = {};
+    }
+    authentication.headers.Authorization = `Bearer ${token}`;
+  }
+  return { ok: true, mcpConfig };
+}
+
 export function buildDeployedAgentMcpConfigurationPayload(basicInfo) {
   if (basicInfo?.hasUI !== "no" || basicInfo?.isMcpAgent !== "yes") {
     return null;

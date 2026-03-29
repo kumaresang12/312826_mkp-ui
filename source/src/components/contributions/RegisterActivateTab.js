@@ -25,10 +25,7 @@
   import { ComplianceCheckList } from './ComplianceCheckList';
   import { ContributionDashboard } from './ContributionDashboard';
   import { CatalogDestinationSelector } from './CatalogDestinationSelector';
-  import {
-    RegisterActivateDeployedAgentFields,
-    RegisterActivateDeployedAgentValidationSummary,
-  } from "./DeployedAgent/RegisterActivateDeployedAgentFields";
+  import { RegisterActivateDeployedAgentFields } from "./DeployedAgent/RegisterActivateDeployedAgentFields";
   import { deployedMoneyToNumber, roundToOneDecimal } from "./DeployedAgent/deployedAgentRegistrationUtils";
   import {
     DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS,
@@ -69,7 +66,7 @@
     descKey: "ppl.registerActivate.modes.packagedagent.description",
     defaultDesc: "Upload packaged agent artifact for registration",
     icon: FileJson,
-    enabled: false,
+    enabled: true,
   },
   {
     id: "deployed",
@@ -1455,54 +1452,33 @@
                     </div>
                   </div>
                   <div className="grid gap-4 md:grid-cols-3">
-                    {agentContributionModes.map((m) => {
-                      const isPackagedTile = m.id === "packagedagent";
-                      const comingSoonLabel = tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." });
-                      const card = (
-                        <Card
-                          className={cn(
-                            "transition-all",
-                            m.enabled
-                              ? "cursor-pointer hover:border-primary hover:shadow-md"
-                              : isPackagedTile
-                                ? "cursor-not-allowed"
-                                : "cursor-help opacity-50",
-                            selectedMode === m.id && m.enabled && "border-primary ring-2 ring-primary/20"
-                          )}
-                          onClick={() => handleModeSelect(m)}
-                        >
-                          <CardHeader>
-                            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                              <m.icon className="h-6 w-6" />
-                            </div>
-                            <CardTitle className="text-lg">{m.title}</CardTitle>
-                            <CardDescription>{m.description}</CardDescription>
-                          </CardHeader>
-                          <CardContent>
-                            <Button variant="ghost" disabled={!m.enabled} className="w-full gap-2">
-                              {tr("common.select", { defaultValue: "Select" })}
-                              <ChevronRight className="h-4 w-4" />
-                            </Button>
-                          </CardContent>
-                        </Card>
-                      );
-                      return (
-                        <div key={m.id}>
-                          {isPackagedTile ? (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <div className="block w-full cursor-not-allowed rounded-lg outline-none">{card}</div>
-                              </TooltipTrigger>
-                              <TooltipContent side="top">
-                                <p>{comingSoonLabel}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          ) : (
-                            card
-                          )}
-                        </div>
-                      );
-                    })}
+                    {agentContributionModes.map((m) => (
+                      <Card
+                        key={m.id}
+                        className={cn(
+                          "transition-all",
+                          m.enabled
+                            ? "cursor-pointer hover:border-primary hover:shadow-md"
+                            : "cursor-help opacity-50",
+                          selectedMode === m.id && m.enabled && "border-primary ring-2 ring-primary/20"
+                        )}
+                        onClick={() => handleModeSelect(m)}
+                      >
+                        <CardHeader>
+                          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <m.icon className="h-6 w-6" />
+                          </div>
+                          <CardTitle className="text-lg">{m.title}</CardTitle>
+                          <CardDescription>{m.description}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <Button variant="ghost" disabled={!m.enabled} className="w-full gap-2">
+                            {tr("common.select", { defaultValue: "Select" })}
+                            <ChevronRight className="h-4 w-4" />
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))}
                   </div>
                   <Button variant="outline" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
                 </div>
@@ -1592,9 +1568,11 @@
                               </p>
                               <div className="mt-4 flex items-center justify-center gap-2">
                                 <input id="manifest-upload" ref={manifestInputRef} type="file" accept=".json,application/json" onChange={handleManifestBrowse} className="hidden" />
-                                <Button variant="outline" size="sm" onClick={() => document.getElementById("manifest-upload")?.click()}>
-                                  {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
-                                </Button>
+                                {(!isDeployedAgentMode(selectedMode) || !manifestFileName) && (
+                                  <Button variant="outline" size="sm" onClick={() => document.getElementById("manifest-upload")?.click()}>
+                                    {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
+                                  </Button>
+                                )}
                                 {manifestFileName && (
                                   <Button variant="outline" size="sm" onClick={clearManifestFile}>
                                     {isDeployedAgentMode(selectedMode)
@@ -2006,12 +1984,10 @@
                       </TabsContent>
 
                       <TabsContent value="validation" className="mt-6 space-y-4">
-                        {isDeployedAgentMode(selectedMode) && (
-                          <RegisterActivateDeployedAgentValidationSummary basicInfo={basicInfo} tr={tr} />
-                        )}
                         <AudienceSelector
                           audience={validationForm.audience}
                           mandatoryCounts={mandatoryCountsByAudience}
+                          selectionOnly={isDeployedAgentMode(selectedMode)}
                           onAudienceChange={(nextAudience) => {
                             setValidationForm((prev) => ({ ...prev, audience: nextAudience }));
                             setValidationErrors((prev) => ({ ...prev, audience: "" }));

@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { fetchContributionCount, fetchContributions, fetchValidatorStatusQuery } from "@/helpers/GraphQL/Queries";
 import { approveContribution, rejectContribution, needsChangesContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
+import { DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_APPROVE_STATUS } from "../../helpers/GraphQL/Mutations";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -402,6 +403,8 @@ export function ValidationTab() {
   const [approveContributionMutation] = useMutation(approveContribution);
   const [rejectContributionMutation] = useMutation(rejectContribution);
   const [needsChangesContributionMutation] = useMutation(needsChangesContribution);
+  const [approveDeployedAgentContribution, { loading: approveDeployedAgentContributionLoading }] = useMutation(DEPLOYED_AGENT_UPDATE_APPROVE_STATUS);
+  const [approvePackagedAgentContribution, { loading: approvePackagedAgentContributionLoading }] = useMutation(PACKAGED_AGENT_UPDATE_APPROVE_STATUS);
   const mappedReviewItems = useMemo(() => {
     const rows = contributionsResponse?.fetchContributions?.data || [];
     return rows.map((row, index) => {
@@ -421,6 +424,8 @@ export function ValidationTab() {
         id: String(row?.contributionId || row?.agentId || index),
         contributionId: String(row?.contributionId || ""),
         agentId: row?.agentId,
+        agentType: row?.agentType,
+        branch: row?.branch,
         backendStatus,
         agentName: row?.name || "Unknown",
         contributor: row?.createdBy || "—",
@@ -618,8 +623,103 @@ export function ValidationTab() {
     });
   };
 
-  const handleApproveActivate = (item) => {
+  const handleApproveActivate = async (item) => {
     setReviewDetailItem(null);
+    if (item.agentType === "deployed") {
+      setActionLoading(true);
+      try {
+        const response = await approveDeployedAgentContribution({
+          variables: {
+            agentId: Number(item.agentId),
+            branch: "",
+          },
+        });
+        const payload = response?.data?.updateApproveStatus;
+        const isSuccess = payload?.statusCode === 200;
+        if (isSuccess) {
+          toast({
+            title: tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName }),
+          });
+          await Promise.all([refetchContributions(), refetchCount()]);
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
+          );
+        } else {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description:
+              payload?.statusMessage ||
+              tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+            variant: "destructive",
+          });
+        }
+      } catch (error) {
+        toast({
+          title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+          description: error?.message || tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+          variant: "destructive",
+        });
+      } finally {
+        setActionLoading(false);
+      }
+      return;
+    }
+    if (item.agentType === "packaged") {
+      const agentIdNum = Number(item.agentId);
+      if (!Number.isFinite(agentIdNum) || agentIdNum <= 0) {
+        toast({
+          title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+          description: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+          variant: "destructive",
+        });
+        return;
+      }
+      setActionLoading(true);
+      try {
+        const response = await approvePackagedAgentContribution({
+          variables: {
+            agentId: agentIdNum,
+            branch: item?.branch || "",
+          },
+        });
+        const payload = response?.data?.packageUpdateApproveStatus;
+        if (payload == null || typeof payload !== "object") {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const isSuccess = payload?.statusCode === 200;
+        if (isSuccess) {
+          toast({
+            title: tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName }),
+          });
+          await Promise.all([refetchContributions(), refetchCount()]);
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
+          );
+        } else {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description:
+              payload?.statusMessage ||
+              tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+            variant: "destructive",
+          });
+        }
+      } catch (error) {
+        toast({
+          title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+          description: error?.message || tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+          variant: "destructive",
+        });
+      } finally {
+        setActionLoading(false);
+      }
+      return;
+    }
     setActivateItem(item);
   };
 
@@ -795,7 +895,11 @@ export function ValidationTab() {
                                 size="sm"
                                 className="h-8 text-xs gap-1"
                                 onClick={() => handleApproveActivate(item)}
-                                disabled={actionLoading}
+                                disabled={
+                                  actionLoading ||
+                                  approveDeployedAgentContributionLoading ||
+                                  approvePackagedAgentContributionLoading
+                                }
                               >
                                 <Rocket className="h-3.5 w-3.5" />
                                 {tr("common.activate", { defaultValue: "Activate" })}
