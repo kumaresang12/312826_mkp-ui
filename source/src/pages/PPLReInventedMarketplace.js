@@ -96,9 +96,6 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
 
   const isSearching = searchText && searchText.trim().length > 0;
   const isAgentView = activeView === "agents";
-  const showInitialAgentLoader = isAgentView && !isSearching && fetchAgentLoading;
-  const showInitialMcpLoader = !isAgentView && fetchMcpsLoading;
-  const showSectionLoader = showInitialAgentLoader || showInitialMcpLoader;
   const agentsToShow = isSearching && searchTriggered ? filterdData : filtered;
   const mcpsToShow = normalizeMcpsData(fetchMcpsData?.fetchMCPs?.data);
   const selectedCount = isAgentView ? agentsToShow.length : mcpsToShow.length;
@@ -123,11 +120,11 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   const viewOptions = [
     {
       id: "agents",
-      label: `${tr("common.agents", { defaultValue: "Agents" })} (${totalAgentCount})`,
+      label: tr("common.agents", { defaultValue: "Agents" }),
     },
     {
       id: "mcps",
-      label: `${tr("common.mcps", { defaultValue: "MCP Servers" })} (${mcpsToShow.length})`,
+      label: tr("common.mcps", { defaultValue: "MCP Servers" }),
     },
   ];
 
@@ -146,9 +143,6 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                     ? tr("ppl.marketplace.title.allAgents", { defaultValue: "All Agents" })
                     : tr("common.mcps", { defaultValue: "MCPs" })}
             </h2>
-            {showSectionLoader && (
-              <p className={`text-sm ${t.textMuted}`}>{tr("common.loading", { defaultValue: "Loading..." })}</p>
-            )}
             {isAgentView && SearcgAgentLoading && (
               <p className={`text-sm ${t.textMuted}`}>{tr("common.searching", { defaultValue: "Searching..." })}</p>
         )}
@@ -165,16 +159,12 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
           </div>
           <div className="flex flex-col items-start gap-5 md:items-end md:self-stretch md:justify-end">
             <Select value={activeView} onValueChange={setActiveView}>
-              <SelectTrigger className="h-14 w-[260px] rounded-[1.75rem] border border-[hsl(231_43%_34%)] bg-[hsl(182_28%_14%)] px-5 text-[1rem] font-semibold text-white shadow-[0_0_0_1px_rgba(79,94,190,0.18)] transition-colors focus:ring-[hsl(217_66%_50%)] focus:ring-offset-0 data-[state=open]:rounded-b-none data-[state=open]:border-b-transparent [&>span]:text-left">
+              <SelectTrigger className={`h-10 w-[160px] rounded-full border px-3.5 text-sm font-medium shadow-sm ${t.cardBg} ${t.border} ${t.textPrimary}`}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="overflow-hidden rounded-b-[1.25rem] rounded-t-none border border-[hsl(231_43%_34%)] border-t-0 bg-[hsl(182_28%_14%)] text-white shadow-[0_18px_44px_rgba(3,9,15,0.4)] [&_[data-radix-select-viewport]]:p-0">
+              <SelectContent className={`${t.cardBg} ${t.border}`}>
                 {viewOptions.map((viewOption) => (
-                  <SelectItem
-                    key={viewOption.id}
-                    value={viewOption.id}
-                    className="h-10 rounded-none pl-10 pr-4 text-[0.95rem] font-medium text-white focus:bg-[hsl(216_63%_49%)] focus:text-white data-[state=checked]:bg-[hsl(216_63%_49%)] data-[state=checked]:text-white"
-                  >
+                  <SelectItem key={viewOption.id} value={viewOption.id} className="text-sm">
                     {viewOption.label}
                   </SelectItem>
                 ))}
@@ -195,7 +185,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
               transition={{ duration: 0.25 }}
               className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5"
             >
-              {!showInitialAgentLoader && !SearcgAgentLoading && agentsToShow.length > 0 && (
+              {!SearcgAgentLoading && agentsToShow.length > 0 && (
                 agentsToShow.map((agent, i) => (
                   <PPLAgentCard
                     key={agent.asset_id}
@@ -209,13 +199,13 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                   />
                 ))
               )}
-              {!showInitialAgentLoader && !SearcgAgentLoading && isSearching && agentsToShow.length === 0 && (
+              {!fetchAgentLoading && !SearcgAgentLoading && isSearching && agentsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>
                   {tr("ppl.marketplace.noAgentsFound", { defaultValue: 'No agents found for "{{query}}"', query: searchText })}
                 </p>
               )}
 
-              {!showInitialAgentLoader && !isSearching && !SearcgAgentLoading && agentsToShow.length === 0 && (
+              {!fetchAgentLoading && !isSearching && !SearcgAgentLoading && agentsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>{tr("common.noDataFound", { defaultValue: "No data found" })}</p>
               )}
             </motion.div>
@@ -228,12 +218,12 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
               transition={{ duration: 0.25 }}
               className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5"
             >
-              {!showInitialMcpLoader && fetchMcpsError && (
+              {!fetchMcpsLoading && fetchMcpsError && (
                 <p className={`text-sm ${t.textMuted}`}>
                   {fetchMcpsError?.message || tr("common.error.generic", { defaultValue: "Failed to load data" })}
                 </p>
               )}
-              {!showInitialMcpLoader && !fetchMcpsError && mcpsToShow.length > 0 && (
+              {!fetchMcpsError && mcpsToShow.length > 0 && (
                 mcpsToShow.map((mcp, i) => {
                   const assetId = mcp?.asset_id ?? mcp?.assetId ?? mcp?.id ?? mcp?.mcpId ?? `mcp_${i}`;
                   const mcpWithId = mcp?.asset_id ? mcp : { ...mcp, asset_id: assetId };
@@ -247,7 +237,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                   );
                 })
               )}
-              {!showInitialMcpLoader && !fetchMcpsError && mcpsToShow.length === 0 && (
+              {!fetchMcpsLoading && !fetchMcpsError && mcpsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>{tr("common.noDataFound", { defaultValue: "No data found" })}</p>
               )}
             </motion.div>
@@ -285,7 +275,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                     <td className="px-5 py-4">
                       <span
                         className={`px-2 py-0.5 rounded-full text-xs font-medium ${activeAgent.status === "Running"
-                          ? "bg-[hsl(0_72%_55%/0.18)] text-white"
+                          ? `${a.softBg} ${a.softText}`
                           : activeAgent.status === "Completed"
                             ? "bg-[hsl(103_30%_58%/0.14)] text-[hsl(103_40%_38%)]"
                             : "bg-[hsl(42_70%_57%/0.14)] text-[hsl(42_70%_45%)]"
