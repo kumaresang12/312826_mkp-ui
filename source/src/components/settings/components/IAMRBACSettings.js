@@ -79,7 +79,7 @@ export function IAMRBACSettings() {
             </div>
 
             <div className="space-y-2">
-              {['engineering', 'business', 'reviewer', 'admin'].map((role) => (
+              {['engineering', 'Employee', 'consumer', 'Org admin'].map((role) => (
                 <div
                   key={role}
                   className="flex items-center justify-between rounded-lg border border-border bg-muted/30 p-3"
@@ -89,19 +89,25 @@ export function IAMRBACSettings() {
                       {role}
                     </Badge>
                     <span className="text-sm text-muted-foreground">
-                      {role === 'admin'
-                        ? tr("settings.iam.roleDesc.admin", { defaultValue: "Full org access" })
-                        : role === 'reviewer'
-                        ? tr("settings.iam.roleDesc.reviewer", { defaultValue: "Review & approve assets" })
+                      {role === 'Org admin'
+                        ? tr("settings.iam.roleDesc.Org admin", { defaultValue: "Full org access" })
+                        : role === 'consumer'
+                        ? tr("settings.iam.roleDesc.consumer", { defaultValue: "consume all assets" })
                         : role === 'engineering'
                         ? tr("settings.iam.roleDesc.engineering", { defaultValue: "Contribute & consume assets" })
-                        : tr("settings.iam.roleDesc.business", { defaultValue: "Consume assets only" })}
+                        : tr("settings.iam.roleDesc.employee", { defaultValue: "Consume all assets" })}
                     </span>
                   </div>
 
-                  <Button variant="ghost" size="sm">
-                    {tr("common.edit", { defaultValue: "Edit" })}
-                  </Button>
+                  <div title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      disabled
+                    >
+                      {tr("common.edit", { defaultValue: "Edit" })}
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
