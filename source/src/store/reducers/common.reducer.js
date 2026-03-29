@@ -2,7 +2,6 @@
 // change accordingly
 import * as type from '../action-types';
 
-// solutionDetails is just for reference. remove it if you are integrating actual code
 const initialState = {
   allAssetsDetails: [],
   allMcpDetails: [],
@@ -14,6 +13,10 @@ const initialState = {
     latest: null,
   },
   currentLang: "",
+  catalogConfig: [],
+  catalogSections: [],
+  sectionPolicies: {},
+  displayCardFields: {},
 };
 
 const reducerCommon = (state = initialState, action) => {
@@ -24,6 +27,7 @@ const reducerCommon = (state = initialState, action) => {
       return { ...state, allMcpDetails: action.allMcpDetails };
     case type.SELECTED_FAVORITE:
       return { ...state, selectedFavorite: action.selectedFavorite };
+
     case type.VALIDATOR_STATUS_MAP: {
       const { contribution_id, validation_id, status, timestamp, message } = action.validatorStatusMap;
 
@@ -34,9 +38,9 @@ const reducerCommon = (state = initialState, action) => {
           [contribution_id]: {
             ...(state.validatorStatusMap[contribution_id] || {}),
             [validation_id]: {
-              ["status"]: status,
-              ["message"]: message,
-              ["timestamp"]: timestamp
+              status: status,
+              message: message,
+              timestamp: timestamp
             }
           }
         }
@@ -78,10 +82,25 @@ const reducerCommon = (state = initialState, action) => {
         }
       };
     }
+
     case type.CURRENT_LANG:
       return { ...state, currentLang: action.currentLang };
+
+    case type.SET_CATALOG_CONFIG:
+      return { ...state, catalogConfig: action.catalogConfig };
+
+    case type.SET_CATALOG_SECTIONS:
+      return { ...state, catalogSections: action.catalogSections };
+
+    case type.SET_SECTION_POLICIES:
+      return { ...state, sectionPolicies: action.sectionPolicies };
+
+    case type.SET_DISPLAY_CARD_FIELDS:
+      return { ...state, displayCardFields: action.displayCardFields };
+
     default:
       return state;
   }
 };
+
 export default reducerCommon;

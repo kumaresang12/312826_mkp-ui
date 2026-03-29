@@ -128,7 +128,7 @@ function CollapsibleFilterSection({ label, collapsed, items, t: themeTokens, def
         return (
           <button
             key={item.catalogDataName}
-            onClick={() => isActive(item.catalogDataName) ? onFilter({ category: null, value: null,catalogDataId:null }) : onFilter({ category, value: item.catalogDataName , catalogDataId:item?.catalogDataId})}
+            onClick={() => isActive(item.catalogDataName) ? onFilter({ category: null, value: null, catalogDataId: null }) : onFilter({ category, value: item.catalogDataName, catalogDataId: item?.catalogDataId })}
             className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${
               isActive(item.catalogDataName)
                 ? `${a.softBg} ${a.softText} font-medium`
@@ -145,7 +145,7 @@ function CollapsibleFilterSection({ label, collapsed, items, t: themeTokens, def
   );
 }
 
-/* ── Collapsible Nav Link Section (for Accenture Tools – filter or coming soon) ── */
+/* ── Collapsible Nav Link Section ── */
 /**
  * @param {object} props
  * @param {string} props.label
@@ -182,7 +182,7 @@ function CollapsibleNavLinkSection({ label, collapsed, t: themeTokens, items, ac
             key={item.catalogDataName}
             onClick={() => {
               if (onFilter) {
-                onFilter(isActive ? { category: null, value: null,catalogDataId:null } : { category: 3, value: item.catalogDataName,catalogDataId:item?.catalogDataId });
+                onFilter(isActive ? { category: null, value: null, catalogDataId: null } : { category: 3, value: item.catalogDataName, catalogDataId: item?.catalogDataId });
               }
             }}
             className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm ${
@@ -221,10 +221,34 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
   const isDetailsRoute = location.pathname.includes("/details/");
   const { t: tr } = useTranslation();
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
+  const reduxCatalogConfig = useSelector((state) => state?.commonReducer?.catalogConfig);
 
-  const { data: fetchSectionsData } = useQuery(FETCH_LEFT_NAV_CATALOG_DATA_QUERY, {variables: {lang: selectedLanguage}});
+  const { data: fetchSectionsData } = useQuery(FETCH_LEFT_NAV_CATALOG_DATA_QUERY, {
+    variables: { lang: selectedLanguage },
+    skip: Array.isArray(reduxCatalogConfig) && reduxCatalogConfig.length > 0,
+    fetchPolicy: "network-only",
+  });
 
   const sectionsData = useMemo(() => {
+    if (Array.isArray(reduxCatalogConfig) && reduxCatalogConfig.length > 0) {
+      return reduxCatalogConfig
+        .filter((section) => section?.catalogIsActive !== false)
+        .map((section) => ({
+          catalogId: section?.catalogId || section?.key,
+          catalogName: section?.catalogName || section?.title,
+          catalogDescription: section?.catalogDescription || section?.description,
+          catalogData: Array.isArray(section?.items)
+            ? section.items
+                .filter((item) => item?.itemIsActive !== false)
+                .map((item) => ({
+                  catalogDataId: item?.catalogDataId || item?.key,
+                  catalogDataName: item?.catalogDataName || item?.label || item?.title,
+                  icon: item?.icon,
+                }))
+            : [],
+        }));
+    }
+
     if (fetchSectionsData?.fetchLeftNavCatalogData?.statusCode === 200) {
       return (fetchSectionsData?.fetchLeftNavCatalogData?.data || []).map((section) => ({
         catalogId: section?.catalogId,
@@ -236,14 +260,14 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
               .map((item) => ({
                 catalogDataId: item?.catalogDataId,
                 catalogDataName: item?.catalogDataName,
-                icon: item?.icon
+                icon: item?.icon,
               }))
           : [],
       }));
-    } else {
-      return [];
     }
-  }, [fetchSectionsData]);
+
+    return [];
+  }, [reduxCatalogConfig, fetchSectionsData]);
 
   const { data: fetchActiveNavPaneData } = useQuery(FETCH_ACTIVE_NAVIGATION_PANE_QUERY);
 
@@ -273,9 +297,9 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
         </div>
         {!collapsed && (
           <div className="flex flex-col min-w-0">
-           <span className={`text-sm font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
+            <span className={`text-sm font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
               {isOrgAdmin ? "Org Admin" : isEngineering ? "Engineering" : "Navigation"}
-            </span>                          
+            </span>
           </div>
         )}
       </div>
@@ -405,4 +429,3 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
     </aside>
   );
 }
-
