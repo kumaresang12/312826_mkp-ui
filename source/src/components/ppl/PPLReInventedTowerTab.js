@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
@@ -6,8 +6,13 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  DollarSign,
+  Download,
+  FileDown,
   Plug,
+  ShieldCheck,
   Activity,
+  Users,
   Wrench,
   XCircle,
 } from "lucide-react";
@@ -36,6 +41,13 @@ import {
   memoryDenials,
   memoryDenyTrend,
   getRunTimeline,
+  ctTenants,
+  tenantPostures,
+  evidenceExports,
+  exportBundleTypes,
+  governanceCoverage,
+  versionsInstalled,
+  costUsage,
 } from "@/data/controlTowerMockData";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
@@ -57,6 +69,174 @@ const towerStatusStyle = (light) => ({
 });
 
 const sevColorMap = { critical: "#ef4444", high: "#f59e0b", warning: "#f59e0b", info: "#3b82f6" };
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const minutesAgoIso = (minutesAgo) => new Date(Date.now() - minutesAgo * 60000).toISOString();
+
+function shiftSparkline(sparkline, nextValue) {
+  return [...sparkline.slice(1), nextValue];
+}
+
+function evolveTowerProductHealth(previousProducts, tick) {
+  return previousProducts.map((product, index) => {
+    let status = product.status;
+    let detail = product.detail;
+
+    if (product.product === "Connectors") {
+      status = tick % 6 === 0 ? "incident" : tick % 2 === 0 ? "degraded" : "healthy";
+      detail = status === "incident" ? "Connector incidents detected in multiple regions" : status === "degraded" ? "Salesforce throttling detected" : "Connector posture nominal";
+    } else if (product.product === "Integration Hub") {
+      status = tick % 5 === 0 ? "degraded" : "healthy";
+      detail = status === "degraded" ? "Run queue pressure rising" : "All runs nominal";
+    } else if (product.product === "Enterprise Memory") {
+      status = tick % 7 === 0 ? "degraded" : "healthy";
+      detail = status === "degraded" ? "Latency elevated in eu-west-1" : "P99 < 200ms";
+    }
+
+    return {
+      ...product,
+      status,
+      detail,
+      last_updated: new Date(Date.now() - index * 15000).toISOString(),
+    };
+  });
+}
+
+function evolveTowerSlos(previousSlos, tick) {
+  return previousSlos.map((slo, index) => {
+    const delta = ((tick + index) % 2 === 0 ? 0.18 : -0.12) * (index === 1 ? 0.5 : 1);
+    const current = Number((index === 3
+      ? clamp(slo.current + delta * 10, 150, 340)
+      : clamp(slo.current + delta, 0, 100)).toFixed(index === 3 ? 0 : 1));
+
+    let status = "ok";
+    if (slo.name === "Run Success Rate") {
+      status = current >= 99 ? "ok" : current >= 97 ? "warn" : "error";
+    } else if (slo.name === "Connector Availability") {
+      status = current >= 99.5 ? "ok" : current >= 99 ? "warn" : "error";
+    } else if (slo.name === "Tool Error Rate") {
+      status = current < 2 ? "ok" : current < 3 ? "warn" : "error";
+    } else {
+      status = current < 250 ? "ok" : current < 300 ? "warn" : "error";
+    }
+
+    return {
+      ...slo,
+      current,
+      status,
+    };
+  });
+}
+
+function evolveTowerKeyMetrics(previousMetrics, tick) {
+  return {
+    ...previousMetrics,
+    total_runs: previousMetrics.total_runs + 5 + (tick % 4),
+    total_connector_calls: previousMetrics.total_connector_calls + 24 + (tick % 7),
+    total_tool_invocations: previousMetrics.total_tool_invocations + 18 + (tick % 5),
+    policy_denials: clamp(previousMetrics.policy_denials + (tick % 3 === 0 ? 1 : 0), 0, 999),
+    residency_denials: clamp(previousMetrics.residency_denials + (tick % 8 === 0 ? 1 : 0), 0, 99),
+  };
+}
+
+function evolveTowerAnomalies(previousAnomalies, tick) {
+  return previousAnomalies
+    .map((anomaly, index) => index < 5 ? { ...anomaly, detected_at: minutesAgoIso((index + 1) * ((tick % 3) + 1)) } : anomaly)
+    .sort((left, right) => new Date(right.detected_at).getTime() - new Date(left.detected_at).getTime());
+}
+
+function evolveTowerConnectorEvents(previousEvents, tick) {
+  return previousEvents.map((event, index) => {
+    const invocations = event.invocations + 18 + index * 2;
+    const failures = clamp(event.failures + ((tick + index) % 4 === 0 ? 2 : 0) - ((tick + index) % 7 === 0 ? 1 : 0), 0, invocations);
+    const failureRate = Number(((failures / Math.max(invocations, 1)) * 100).toFixed(2));
+    const health = failureRate > 2.4 ? "degraded" : "healthy";
+    const sparklineLast = clamp(event.sparkline[event.sparkline.length - 1] + ((tick + index) % 2 === 0 ? 1 : -2), 84, 100);
+
+    return {
+      ...event,
+      invocations,
+      failures,
+      failure_rate: failureRate,
+      health,
+      sparkline: shiftSparkline(event.sparkline, sparklineLast),
+      throttle_429: clamp(event.throttle_429 + ((tick + index) % 5 === 0 ? 1 : 0), 0, 500),
+    };
+  });
+}
+
+function evolveTowerToolEvents(previousEvents, tick) {
+  return previousEvents.map((event, index) => {
+    const invocations = event.invocations + 16 + index * 3;
+    const errors = clamp(event.errors + ((tick + index) % 4 === 0 ? 3 : 1) - ((tick + index) % 6 === 0 ? 1 : 0), 0, invocations);
+    return {
+      ...event,
+      invocations,
+      errors,
+      error_rate: Number(((errors / Math.max(invocations, 1)) * 100).toFixed(2)),
+    };
+  });
+}
+
+function evolveTowerMemoryLatency(previousLatency, tick) {
+  return previousLatency.map((entry, index) => {
+    const p50 = clamp(entry.p50 + ((tick + index) % 2 === 0 ? 3 : -2), 35, 90);
+    const p95 = clamp(entry.p95 + ((tick + index) % 3 === 0 ? 8 : -5), 100, 240);
+    const p99 = clamp(entry.p99 + ((tick + index) % 4 === 0 ? 12 : -8), 160, 340);
+    return {
+      ...entry,
+      p50,
+      p95,
+      p99,
+      sparkline: shiftSparkline(entry.sparkline, p50),
+    };
+  });
+}
+
+function evolveTowerTrend(previousTrend, tick, valueKey, minValue, maxValue) {
+  return previousTrend.map((entry, index) => ({
+    ...entry,
+    [valueKey]: clamp(entry[valueKey] + ((tick + index) % 3 === 0 ? 1 : -1), minValue, maxValue),
+  }));
+}
+
+function evolveTowerCostUsage(previousCostUsage, tick) {
+  return previousCostUsage.map((usage, index) => ({
+    ...usage,
+    run_count: usage.run_count + 3 + index,
+    connector_calls: usage.connector_calls + 18 + index * 2,
+    tool_calls: usage.tool_calls + 12 + index * 2,
+    budget_used: clamp(usage.budget_used + 24 + index * 5, 0, usage.budget_limit),
+  }));
+}
+
+function evolveTowerTenantPostures(previousPostures, tick) {
+  return previousPostures.map((posture, index) => ({
+    ...posture,
+    hub_settings: {
+      ...posture.hub_settings,
+      concurrency_used: clamp(posture.hub_settings.concurrency_used + ((tick + index) % 2 === 0 ? 1 : -1), 1, posture.hub_settings.concurrency_limit),
+      budget_used: clamp(posture.hub_settings.budget_used + 12 + index * 4, 0, posture.hub_settings.budget_limit),
+    },
+  }));
+}
+
+function evolveTowerRuns(previousRuns, tick) {
+  return previousRuns.map((run, index) => {
+    if (index >= 24) return run;
+
+    const phase = (tick + index) % 10;
+    const status = phase <= 1 ? "running" : phase === 2 ? "cancelled" : phase <= 4 ? "failed" : "succeeded";
+
+    return {
+      ...run,
+      status,
+      started_at: minutesAgoIso(index * 3 + 3),
+      failed_at: status === "failed" ? minutesAgoIso((index % 5) + 1) : null,
+      duration_ms: status === "running" ? null : (index % 6 + 2) * 1000,
+    };
+  });
+}
 
 /* ── Sparkline helper ── */
 /**
@@ -95,9 +275,58 @@ export default function TowerTab({ light }) {
   const tooltipBg = light ? "#fff" : "hsl(220,20%,10%)";
   const tooltipBorder = light ? "hsl(200,14%,88%)" : "hsl(218,18%,17%)";
   const tooltipColor = light ? "hsl(210,30%,12%)" : "hsl(210,25%,92%)";
-  const failedRuns = ctRuns.filter(r => r.status === "failed");
-  const topFailing = [...toolEvents].sort((a, b) => b.error_rate - a.error_rate).slice(0, 5);
   const [drilldown, setDrilldown] = useState(null);
+  const [liveProductHealth, setLiveProductHealth] = useState(() => productHealth.map((item) => ({ ...item })));
+  const [liveCtSlos, setLiveCtSlos] = useState(() => ctSLOs.map((item) => ({ ...item })));
+  const [liveKeyMetrics, setLiveKeyMetrics] = useState(() => ({ ...keyMetrics }));
+  const [liveAnomalies, setLiveAnomalies] = useState(() => anomalies.map((item) => ({ ...item })));
+  const [liveConnectorEvents, setLiveConnectorEvents] = useState(() => connectorEvents.map((item) => ({ ...item, sparkline: [...item.sparkline] })));
+  const [liveToolEvents, setLiveToolEvents] = useState(() => toolEvents.map((item) => ({ ...item })));
+  const [liveMemoryLatency, setLiveMemoryLatency] = useState(() => memoryLatency.map((item) => ({ ...item, sparkline: [...item.sparkline] })));
+  const [liveExportDeniedTrend, setLiveExportDeniedTrend] = useState(() => exportDeniedTrend.map((item) => ({ ...item })));
+  const [liveMemoryDenyTrend, setLiveMemoryDenyTrend] = useState(() => memoryDenyTrend.map((item) => ({ ...item })));
+  const [liveCostUsage, setLiveCostUsage] = useState(() => costUsage.map((item) => ({ ...item })));
+  const [liveTenantPostures, setLiveTenantPostures] = useState(() => tenantPostures.map((item) => ({ ...item, enabled_connectors: [...item.enabled_connectors], installed_assets: [...item.installed_assets], active_tools: [...item.active_tools], hub_settings: { ...item.hub_settings }, memory_settings: { ...item.memory_settings } })));
+  const [liveCtRuns, setLiveCtRuns] = useState(() => ctRuns.map((item) => ({ ...item })));
+  const [lastUpdated, setLastUpdated] = useState(() => new Date());
+  const [selectedTenant, setSelectedTenant] = useState(ctTenants[0]);
+  const [selectedExportFormats, setSelectedExportFormats] = useState({});
+  const [lastRequestedExport, setLastRequestedExport] = useState(null);
+  const tickRef = useRef(0);
+  const failedRuns = liveCtRuns.filter((run) => run.status === "failed");
+  const topFailing = [...liveToolEvents].sort((a, b) => b.error_rate - a.error_rate).slice(0, 5);
+  const selectedPosture = liveTenantPostures.find((tenant) => tenant.tenant_id === selectedTenant) || liveTenantPostures[0];
+  const driftCount = 0;
+
+  const requestExport = (type) => {
+    setLastRequestedExport({
+      type,
+      format: selectedExportFormats[type] || "JSON",
+      requestedAt: new Date().toLocaleTimeString(),
+    });
+  };
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      tickRef.current += 1;
+      const tick = tickRef.current;
+      setLiveProductHealth((previous) => evolveTowerProductHealth(previous, tick));
+      setLiveCtSlos((previous) => evolveTowerSlos(previous, tick));
+      setLiveKeyMetrics((previous) => evolveTowerKeyMetrics(previous, tick));
+      setLiveAnomalies((previous) => evolveTowerAnomalies(previous, tick));
+      setLiveConnectorEvents((previous) => evolveTowerConnectorEvents(previous, tick));
+      setLiveToolEvents((previous) => evolveTowerToolEvents(previous, tick));
+      setLiveMemoryLatency((previous) => evolveTowerMemoryLatency(previous, tick));
+      setLiveExportDeniedTrend((previous) => evolveTowerTrend(previous, tick, "count", 1, 10));
+      setLiveMemoryDenyTrend((previous) => evolveTowerTrend(previous, tick, "denials", 1, 8));
+      setLiveCostUsage((previous) => evolveTowerCostUsage(previous, tick));
+      setLiveTenantPostures((previous) => evolveTowerTenantPostures(previous, tick));
+      setLiveCtRuns((previous) => evolveTowerRuns(previous, tick));
+      setLastUpdated(new Date());
+    }, 5000);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   if (drilldown) {
     return (
@@ -108,20 +337,30 @@ export default function TowerTab({ light }) {
         {drilldown.type === "connector" && <TowerConnectorDetail connectorId={drilldown.id} />}
         {drilldown.type === "tool" && <TowerToolDetail toolId={drilldown.id} />}
         {drilldown.type === "anomaly" && <TowerAnomalyDetail anomalyId={drilldown.id} />}
-        {drilldown.type === "run" && <TowerRunDetail runId={drilldown.id} />}
+        {drilldown.type === "run" && <TowerRunDetail runId={drilldown.id} runsData={liveCtRuns} />}
       </motion.div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-semibold" style={{ color: v("--tw-text") }}>
-        {tr("ppl.tower.overviewTitle", { defaultValue: "Control Tower — Platform Overview" })}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold" style={{ color: v("--tw-text") }}>
+          {tr("ppl.tower.overviewTitle", { defaultValue: "Control Tower — Platform Overview" })}
+        </h2>
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-1.5 text-[10px] font-medium px-2.5 py-1 rounded-full" style={{ backgroundColor: "hsl(152 50% 40% / 0.12)", color: v("--tw-success") }}>
+            <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" /> {tr("common.liveUpdates", { defaultValue: "Live updates" })}
+          </span>
+          <span className="text-[11px]" style={{ color: v("--tw-text-muted") }}>
+            {tr("common.lastUpdated", { defaultValue: "Last updated" })}: {lastUpdated.toLocaleTimeString()}
+          </span>
+        </div>
+      </div>
 
       {/* Product health */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-        {productHealth.map(p => {
+        {liveProductHealth.map(p => {
           const st = ss[p.status];
           const statusLabel = tr(`ppl.tower.health.${p.status}`, { defaultValue: p.status }).toUpperCase();
           return (
@@ -142,7 +381,7 @@ export default function TowerTab({ light }) {
 
       {/* SLOs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {ctSLOs.map(s => {
+        {liveCtSlos.map(s => {
           const cv = s.status === "ok" ? "--tw-success" : s.status === "warn" ? "--tw-warning" : "--tw-error";
           return (
             <div key={s.name} className="rounded-lg p-4" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid hsl(var(${cv}-muted))` }}>
@@ -160,11 +399,11 @@ export default function TowerTab({ light }) {
       {/* Key metrics */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {[
-          { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: keyMetrics.total_runs.toLocaleString(), cv: "--tw-text" },
-          { label: tr("ppl.tower.connectorCalls", { defaultValue: "Connector Calls" }), value: keyMetrics.total_connector_calls.toLocaleString(), cv: "--tw-text" },
-          { label: tr("ppl.tower.toolInvocations", { defaultValue: "Tool Invocations" }), value: keyMetrics.total_tool_invocations.toLocaleString(), cv: "--tw-text" },
-          { label: tr("ppl.tower.policyDenials", { defaultValue: "Policy Denials" }), value: keyMetrics.policy_denials, cv: "--tw-warning" },
-          { label: tr("ppl.tower.residencyDenials", { defaultValue: "Residency Denials" }), value: keyMetrics.residency_denials, cv: keyMetrics.residency_denials > 0 ? "--tw-error" : "--tw-success" },
+          { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: liveKeyMetrics.total_runs.toLocaleString(), cv: "--tw-text" },
+          { label: tr("ppl.tower.connectorCalls", { defaultValue: "Connector Calls" }), value: liveKeyMetrics.total_connector_calls.toLocaleString(), cv: "--tw-text" },
+          { label: tr("ppl.tower.toolInvocations", { defaultValue: "Tool Invocations" }), value: liveKeyMetrics.total_tool_invocations.toLocaleString(), cv: "--tw-text" },
+          { label: tr("ppl.tower.policyDenials", { defaultValue: "Policy Denials" }), value: liveKeyMetrics.policy_denials, cv: "--tw-warning" },
+          { label: tr("ppl.tower.residencyDenials", { defaultValue: "Residency Denials" }), value: liveKeyMetrics.residency_denials, cv: liveKeyMetrics.residency_denials > 0 ? "--tw-error" : "--tw-success" },
         ].map(m => (
           <div key={m.label} className="rounded-lg p-4" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
             <div className="text-[10px] mb-1" style={{ color: v("--tw-text-muted") }}>{m.label}</div>
@@ -181,7 +420,7 @@ export default function TowerTab({ light }) {
           </h3>
         </div>
         <div>
-          {anomalies.slice(0, 10).map(a => (
+          {liveAnomalies.slice(0, 10).map(a => (
             <div key={a.id} onClick={() => setDrilldown({ type: "anomaly", id: a.id })}
               className="px-5 py-3 flex items-start gap-3 cursor-pointer transition-colors"
               style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}
@@ -208,7 +447,7 @@ export default function TowerTab({ light }) {
         {tr("ppl.tower.connectorPosture", { defaultValue: "Connector Posture" })}
       </h3>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {connectorEvents.slice(0, 4).map(c => {
+        {liveConnectorEvents.slice(0, 4).map(c => {
           const hc = c.health === "healthy" ? "--tw-success" : c.health === "degraded" ? "--tw-warning" : "--tw-error";
           const healthLabel = tr(`ppl.tower.health.${c.health}`, { defaultValue: c.health }).toUpperCase();
           return (
@@ -251,7 +490,7 @@ export default function TowerTab({ light }) {
               </tr>
             </thead>
             <tbody>
-              {connectorEvents.map(c => (
+              {liveConnectorEvents.map(c => (
                 <tr key={c.connector_id} className="cursor-pointer transition-colors"
                   onClick={() => setDrilldown({ type: "connector", id: c.connector_id })}
                   style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}
@@ -360,7 +599,7 @@ export default function TowerTab({ light }) {
             {tr("ppl.tower.exportDeniedTrend7d", { defaultValue: "Export-Denied Trend (7d)" })}
           </h3>
           <ResponsiveContainer width="100%" height={200}>
-            <LineChart data={exportDeniedTrend}>
+            <LineChart data={liveExportDeniedTrend}>
               <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
               <XAxis dataKey="day" tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
@@ -395,7 +634,7 @@ export default function TowerTab({ light }) {
         {tr("ppl.tower.memoryPosture", { defaultValue: "Memory Posture" })}
       </h3>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {memoryLatency.map(m => (
+        {liveMemoryLatency.map(m => (
           <div key={m.region} className="rounded-lg p-4" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
             <div className="text-xs font-medium mb-2" style={{ color: v("--tw-text") }}>{m.region}</div>
             <Spark data={m.sparkline} color={m.p99 > 250 ? "hsl(0,72%,51%)" : "hsl(198,100%,44%)"} />
@@ -414,7 +653,7 @@ export default function TowerTab({ light }) {
             {tr("ppl.tower.memoryDenyRate7d", { defaultValue: "Memory Deny Rate (7d)" })}
           </h3>
           <ResponsiveContainer width="100%" height={200}>
-            <LineChart data={memoryDenyTrend}>
+            <LineChart data={liveMemoryDenyTrend}>
               <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
               <XAxis dataKey="day" tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
@@ -449,6 +688,317 @@ export default function TowerTab({ light }) {
                   <td className="px-4 py-2.5" style={{ color: v("--tw-text-secondary") }}>{d.operation}</td>
                   <td className="px-4 py-2.5" style={{ color: v("--tw-warning") }}>
                     {tr(`ppl.tower.denialReason.${d.reason}`, { defaultValue: d.reason.replaceAll("_", " ") })}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ── Tenant Posture ── */}
+      <div className="flex items-center justify-between pt-2">
+        <h3 className="text-base font-semibold" style={{ color: v("--tw-text") }}>
+          {tr("ppl.tower.tenantPosture", { defaultValue: "Tenant Posture" })}
+        </h3>
+        <div className="flex flex-wrap gap-1">
+          {ctTenants.map((tenant) => (
+            <button
+              key={tenant}
+              type="button"
+              onClick={() => setSelectedTenant(tenant)}
+              className="px-2.5 py-1 text-[11px] rounded font-medium transition-colors"
+              style={{
+                backgroundColor: selectedTenant === tenant ? v("--tw-accent-muted") : "transparent",
+                color: selectedTenant === tenant ? v("--tw-accent-text") : v("--tw-text-muted"),
+              }}
+            >
+              {tenant}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-5">
+        <div className="rounded-lg p-5" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
+          <div className="flex items-center gap-2 mb-4">
+            <Users className="h-4 w-4" style={{ color: v("--tw-accent-text") }} />
+            <h3 className="text-sm font-medium" style={{ color: v("--tw-text-secondary") }}>
+              {tr("ppl.tower.hubSettings", { defaultValue: "Hub Settings" })}
+            </h3>
+          </div>
+          <div className="space-y-4">
+            <div>
+              <div className="flex justify-between text-[10px] mb-1" style={{ color: v("--tw-text-muted") }}>
+                <span>{tr("common.concurrency", { defaultValue: "Concurrency" })}</span>
+                <span className="font-mono">{selectedPosture.hub_settings.concurrency_used}/{selectedPosture.hub_settings.concurrency_limit}</span>
+              </div>
+              <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: v("--tw-bg-elevated") }}>
+                <div className="h-full rounded-full" style={{ width: `${(selectedPosture.hub_settings.concurrency_used / selectedPosture.hub_settings.concurrency_limit) * 100}%`, backgroundColor: v("--tw-accent") }} />
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-[10px] mb-1" style={{ color: v("--tw-text-muted") }}>
+                <span>{tr("common.budget", { defaultValue: "Budget" })}</span>
+                <span className="font-mono">${selectedPosture.hub_settings.budget_used}/${selectedPosture.hub_settings.budget_limit}</span>
+              </div>
+              <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: v("--tw-bg-elevated") }}>
+                <div className="h-full rounded-full" style={{ width: `${(selectedPosture.hub_settings.budget_used / selectedPosture.hub_settings.budget_limit) * 100}%`, backgroundColor: v("--tw-warning") }} />
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-xs pt-1">
+              <span style={{ color: v("--tw-text-muted") }}>{tr("ppl.tower.scheduledWorkflows", { defaultValue: "Scheduled workflows" })}</span>
+              <span className="font-mono" style={{ color: selectedPosture.scheduled_workflows_paused ? v("--tw-warning") : v("--tw-success") }}>
+                {selectedPosture.scheduled_workflows_paused ? tr("common.paused", { defaultValue: "PAUSED" }) : tr("common.active", { defaultValue: "ACTIVE" })}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-lg p-5" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
+          <h3 className="text-sm font-medium mb-4" style={{ color: v("--tw-text-secondary") }}>
+            {tr("ppl.tower.memoryAndModel", { defaultValue: "Memory & Model" })}
+          </h3>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between"><span style={{ color: v("--tw-text-muted") }}>{tr("ppl.tower.embeddingModel", { defaultValue: "Embedding Model" })}</span><span className="font-mono" style={{ color: v("--tw-text") }}>{selectedPosture.memory_settings.model}</span></div>
+            <div className="flex justify-between"><span style={{ color: v("--tw-text-muted") }}>{tr("ppl.tower.indexVersion", { defaultValue: "Index Version" })}</span><span className="font-mono" style={{ color: v("--tw-text") }}>{selectedPosture.memory_settings.index_version}</span></div>
+            <div className="flex justify-between"><span style={{ color: v("--tw-text-muted") }}>{tr("common.region", { defaultValue: "Region" })}</span><span style={{ color: v("--tw-text") }}>{selectedPosture.region}</span></div>
+          </div>
+          <div className="mt-4">
+            <div className="text-xs mb-2" style={{ color: v("--tw-text-muted") }}>{tr("ppl.tower.enabledConnectors", { defaultValue: "Enabled Connectors" })}</div>
+            <div className="flex flex-wrap gap-2">
+              {selectedPosture.enabled_connectors.map((connector) => (
+                <span key={connector} className="px-3 py-1.5 rounded-md text-xs font-mono" style={{ backgroundColor: v("--tw-bg-elevated"), color: v("--tw-text") }}>
+                  {connector}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-lg overflow-hidden" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
+        <div className="px-5 py-3" style={{ borderBottom: `1px solid ${v("--tw-border")}` }}>
+          <h3 className="text-sm font-medium" style={{ color: v("--tw-text-secondary") }}>
+            {tr("ppl.tower.installedAssets", { defaultValue: "What is Installed & Active" })}
+          </h3>
+        </div>
+        <table className="w-full text-xs">
+          <thead>
+            <tr style={{ borderBottom: `1px solid ${v("--tw-border")}`, color: v("--tw-text-muted") }}>
+              {[tr("common.asset", { defaultValue: "Asset" }), tr("common.version", { defaultValue: "Version" }), tr("common.status", { defaultValue: "Status" })].map((header) => <th key={header} className="text-left px-4 py-2.5 font-medium">{header}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {selectedPosture.installed_assets.map((asset, index) => (
+              <tr key={`asset-${index}`} style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}>
+                <td className="px-4 py-2.5" style={{ color: v("--tw-text") }}>{asset.name}</td>
+                <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text-secondary") }}>{asset.version}</td>
+                <td className="px-4 py-2.5">
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-medium" style={{
+                    color: asset.status === "active" ? v("--tw-success") : asset.status === "deprecated" ? v("--tw-error") : v("--tw-neutral"),
+                    backgroundColor: asset.status === "active" ? v("--tw-success-muted") : asset.status === "deprecated" ? v("--tw-error-muted") : v("--tw-neutral-muted"),
+                  }}>{asset.status}</span>
+                </td>
+              </tr>
+            ))}
+            {selectedPosture.active_tools.map((tool, index) => (
+              <tr key={`tool-${index}`} style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}>
+                <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text") }}>{tool.tool_id}</td>
+                <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text-secondary") }}>{tool.version}</td>
+                <td className="px-4 py-2.5"><span className="px-1.5 py-0.5 rounded text-[10px] font-medium" style={{ color: v("--tw-success"), backgroundColor: v("--tw-success-muted") }}>active</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* ── Evidence Exports ── */}
+      <h3 className="text-base font-semibold pt-2" style={{ color: v("--tw-text") }}>
+        {tr("ppl.tower.evidenceExports", { defaultValue: "Evidence Exports" })}
+      </h3>
+      <div className="grid md:grid-cols-2 gap-4">
+        {exportBundleTypes.map((bundle) => (
+          <div key={bundle.type} className="rounded-lg p-5" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
+            <div className="flex items-start gap-3">
+              <FileDown className="h-5 w-5 mt-0.5 shrink-0" style={{ color: v("--tw-accent-text") }} />
+              <div className="flex-1">
+                <div className="text-sm font-medium mb-1" style={{ color: v("--tw-text") }}>{bundle.type}</div>
+                <div className="text-[11px] mb-3" style={{ color: v("--tw-text-muted") }}>{bundle.description}</div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex gap-1">
+                    {["JSON", "CSV", "PDF"].map((format) => (
+                      <button
+                        key={format}
+                        type="button"
+                        disabled={format === "PDF"}
+                        onClick={() => format !== "PDF" && setSelectedExportFormats((previous) => ({ ...previous, [bundle.type]: format }))}
+                        className="px-2 py-1 text-[10px] rounded font-medium transition-colors disabled:opacity-30"
+                        style={{
+                          backgroundColor: (selectedExportFormats[bundle.type] || "JSON") === format ? v("--tw-accent-muted") : undefined,
+                          color: (selectedExportFormats[bundle.type] || "JSON") === format ? v("--tw-accent-text") : v("--tw-text-muted"),
+                        }}
+                      >
+                        {format}{format === "PDF" ? " (GA)" : ""}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => requestExport(bundle.type)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-[11px] font-medium ml-auto"
+                    style={{ backgroundColor: v("--tw-accent"), color: "white" }}
+                  >
+                    <Download className="h-3 w-3" /> {tr("common.export", { defaultValue: "Export" })}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {lastRequestedExport && (
+        <div className="rounded-lg p-4 text-xs" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-accent-muted")}`, color: v("--tw-text") }}>
+          {tr("ppl.tower.exportRequested", { defaultValue: "Export requested" })}: {lastRequestedExport.type} ({lastRequestedExport.format}) · {lastRequestedExport.requestedAt}
+        </div>
+      )}
+
+      <div className="rounded-lg overflow-hidden" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
+        <div className="px-5 py-3" style={{ borderBottom: `1px solid ${v("--tw-border")}` }}>
+          <h3 className="text-sm font-medium" style={{ color: v("--tw-text-secondary") }}>
+            {tr("ppl.tower.recentExports", { defaultValue: "Recent Exports" })}
+          </h3>
+        </div>
+        <table className="w-full text-xs">
+          <thead>
+            <tr style={{ borderBottom: `1px solid ${v("--tw-border")}`, color: v("--tw-text-muted") }}>
+              {[tr("common.exportId", { defaultValue: "Export ID" }), tr("common.type", { defaultValue: "Type" }), tr("common.format", { defaultValue: "Format" }), tr("common.requested", { defaultValue: "Requested" }), tr("common.status", { defaultValue: "Status" }), tr("common.download", { defaultValue: "Download" })].map((header) => <th key={header} className="text-left px-4 py-2.5 font-medium">{header}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {evidenceExports.map((exportItem) => (
+              <tr key={exportItem.export_id} style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}>
+                <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text") }}>{exportItem.export_id}</td>
+                <td className="px-4 py-2.5" style={{ color: v("--tw-text-secondary") }}>{exportItem.type}</td>
+                <td className="px-4 py-2.5" style={{ color: v("--tw-text-muted") }}>{exportItem.format}</td>
+                <td className="px-4 py-2.5" style={{ color: v("--tw-text-secondary") }}>{new Date(exportItem.requested_at).toLocaleString()}</td>
+                <td className="px-4 py-2.5">
+                  <span className="inline-flex items-center gap-1" style={{ color: exportItem.status === "completed" ? v("--tw-success") : v("--tw-error") }}>
+                    {exportItem.status === "completed" ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} {exportItem.status}
+                  </span>
+                </td>
+                <td className="px-4 py-2.5">{exportItem.download_url ? <a href={exportItem.download_url} style={{ color: v("--tw-accent-text") }}>{tr("common.download", { defaultValue: "Download" })} →</a> : <span style={{ color: v("--tw-text-muted") }}>–</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* ── Governance ── */}
+      <h3 className="text-base font-semibold pt-2" style={{ color: v("--tw-text") }}>
+        {tr("ppl.tower.governance", { defaultValue: "Governance" })}
+      </h3>
+      <div className="rounded-lg p-5" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
+        <div className="flex items-center gap-2 mb-4">
+          <ShieldCheck className="h-4 w-4" style={{ color: v("--tw-accent-text") }} />
+          <h3 className="text-sm font-medium" style={{ color: v("--tw-text-secondary") }}>
+            {tr("ppl.tower.controlsCoverage", { defaultValue: "Controls Coverage by Tenant" })}
+          </h3>
+        </div>
+        <div className="space-y-3">
+          {governanceCoverage.map((control) => {
+            const pct = Math.round((control.tenants_compliant / control.tenants_total) * 100);
+            return (
+              <div key={control.control} className="flex items-center gap-4">
+                <span className="text-xs flex-1" style={{ color: v("--tw-text") }}>{control.control}</span>
+                <div className="w-32 h-2 rounded-full overflow-hidden" style={{ backgroundColor: v("--tw-bg-elevated") }}>
+                  <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: pct === 100 ? v("--tw-success") : v("--tw-warning") }} />
+                </div>
+                <span className="text-xs font-mono w-20 text-right" style={{ color: pct === 100 ? v("--tw-success") : v("--tw-warning") }}>{control.tenants_compliant}/{control.tenants_total} ({pct}%)</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="rounded-lg p-5 flex items-center gap-4" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${driftCount > 0 ? v("--tw-error-muted") : v("--tw-success-muted")}` }}>
+        {driftCount > 0 ? <AlertOctagon className="h-5 w-5" style={{ color: v("--tw-error") }} /> : <CheckCircle2 className="h-5 w-5" style={{ color: v("--tw-success") }} />}
+        <div>
+          <div className="text-sm font-medium" style={{ color: v("--tw-text") }}>{tr("ppl.tower.policyDriftIndicator", { defaultValue: "Policy Drift Indicator" })}</div>
+          <div className="text-xs mt-0.5" style={{ color: driftCount > 0 ? v("--tw-error") : v("--tw-success") }}>
+            {driftCount > 0 ? `${driftCount} ${tr("ppl.tower.tenantsWithDrift", { defaultValue: "tenants with policy drift" })}` : tr("ppl.tower.noDrift", { defaultValue: "No drift detected" })}
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-lg overflow-hidden" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
+        <div className="px-5 py-3" style={{ borderBottom: `1px solid ${v("--tw-border")}` }}>
+          <h3 className="text-sm font-medium" style={{ color: v("--tw-text-secondary") }}>
+            {tr("ppl.tower.versionsInstalledVsSupported", { defaultValue: "Versions Installed vs Supported" })}
+          </h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr style={{ borderBottom: `1px solid ${v("--tw-border")}`, color: v("--tw-text-muted") }}>
+                {[tr("common.assetComponent", { defaultValue: "Asset / Component" }), tr("common.type", { defaultValue: "Type" }), tr("common.version", { defaultValue: "Version" }), tr("ppl.tower.tenantsUsing", { defaultValue: "Tenants Using" }), tr("common.supported", { defaultValue: "Supported" }), tr("common.deprecation", { defaultValue: "Deprecation" })].map((header) => <th key={header} className="text-left px-4 py-2.5 font-medium">{header}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {versionsInstalled.map((item, index) => (
+                <tr key={index} style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}>
+                  <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text") }}>{item.asset}</td>
+                  <td className="px-4 py-2.5"><span className="px-1.5 py-0.5 rounded text-[10px] font-medium" style={{ color: v("--tw-info"), backgroundColor: v("--tw-info-muted") }}>{item.type}</span></td>
+                  <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text-secondary") }}>{item.version}</td>
+                  <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text") }}>{item.tenants_using}</td>
+                  <td className="px-4 py-2.5" style={{ color: item.supported ? v("--tw-success") : v("--tw-error") }}>{item.supported ? tr("common.yes", { defaultValue: "Yes" }) : tr("common.no", { defaultValue: "No" })}</td>
+                  <td className="px-4 py-2.5" style={{ color: item.deprecation_date ? v("--tw-error") : v("--tw-text-muted") }}>{item.deprecation_date || "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ── Cost / Usage ── */}
+      <div className="flex items-center justify-between pt-2">
+        <h3 className="text-base font-semibold" style={{ color: v("--tw-text") }}>
+          {tr("ppl.tower.costUsage", { defaultValue: "Cost / Usage" })}
+        </h3>
+        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px]" style={{ border: `1px solid ${v("--tw-border")}`, color: v("--tw-text-muted") }}>
+          <DollarSign className="h-3.5 w-3.5" /> {tr("ppl.tower.costReportSoon", { defaultValue: "Cost Report Coming Soon" })}
+        </div>
+      </div>
+
+      <div className="rounded-lg overflow-hidden" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
+        <div className="px-5 py-3" style={{ borderBottom: `1px solid ${v("--tw-border")}` }}>
+          <h3 className="text-sm font-medium" style={{ color: v("--tw-text-secondary") }}>
+            {tr("ppl.tower.perTenantUsageSummary", { defaultValue: "Per-Tenant Usage Summary" })}
+          </h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr style={{ borderBottom: `1px solid ${v("--tw-border")}`, color: v("--tw-text-muted") }}>
+                {[tr("common.tenant", { defaultValue: "Tenant" }), tr("common.region", { defaultValue: "Region" }), tr("common.runs", { defaultValue: "Runs" }), tr("ppl.tower.connectorCalls", { defaultValue: "Connector Calls" }), tr("ppl.tower.toolCalls", { defaultValue: "Tool Calls" }), tr("common.budget", { defaultValue: "Budget" })].map((header) => <th key={header} className="text-left px-4 py-2.5 font-medium">{header}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {liveCostUsage.map((usage) => (
+                <tr key={usage.tenant_id} style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}>
+                  <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text") }}>{usage.tenant_id}</td>
+                  <td className="px-4 py-2.5" style={{ color: v("--tw-text-secondary") }}>{usage.region}</td>
+                  <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text") }}>{usage.run_count.toLocaleString()}</td>
+                  <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text") }}>{usage.connector_calls.toLocaleString()}</td>
+                  <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text") }}>{usage.tool_calls.toLocaleString()}</td>
+                  <td className="px-4 py-2.5 w-44">
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 rounded-full overflow-hidden flex-1" style={{ backgroundColor: v("--tw-bg-elevated") }}>
+                        <div className="h-full rounded-full" style={{ width: `${(usage.budget_used / usage.budget_limit) * 100}%`, backgroundColor: v("--tw-accent") }} />
+                      </div>
+                      <span className="text-[10px] font-mono" style={{ color: v("--tw-text-secondary") }}>${usage.budget_used.toLocaleString()}/${usage.budget_limit.toLocaleString()}</span>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -807,12 +1357,13 @@ function TowerAnomalyDetail({ anomalyId }) {
 /**
  * @param {object} props
  * @param {string} props.runId
+ * @param {Array<any>} props.runsData
  * @param {boolean} props.light
  */
-function TowerRunDetail({ runId }) {
+function TowerRunDetail({ runId, runsData }) {
   const v = (n) => `hsl(var(${n}))`;
   const { t: tr } = useTranslation();
-  const run = ctRuns.find(r => r.run_id === runId);
+  const run = runsData.find(r => r.run_id === runId);
   const timeline = getRunTimeline(runId);
 
   if (!run) return <div style={{ color: v("--tw-text-muted") }}>{tr("ppl.tower.runNotFound", { defaultValue: "Run not found" })}</div>;

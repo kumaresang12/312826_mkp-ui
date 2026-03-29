@@ -18,7 +18,7 @@ const NotFound = () => {
         <p className="mb-4 text-xl text-muted-foreground">
           {tr("common.pageNotFound", { defaultValue: "Oops! Page not found" })}
         </p>
-        <a href="/neump/#/" className="text-primary underline hover:text-primary/90">
+        <a href="/riai/marketplace-ui/#/" className="text-primary underline hover:text-primary/90">
           {tr("common.returnToHome", { defaultValue: "Return to Home" })}
         </a>
       </div>

@@ -9,6 +9,7 @@ const AuthProvider = ({ children }) => {
     useSelector((state) => state.UserReducer);
 
   const apiUrl = process.env?.API_URL;
+  const auth_basePath = process.env?.AUTH_BASE_PATH;
   const redirectRef = useRef(false);
 
   // Fetch user data once
@@ -23,9 +24,9 @@ const AuthProvider = ({ children }) => {
 
     if (isAuthenticated === false && !redirectRef.current) {
         redirectRef.current = true;
-        window.location.href = `${apiUrl}/auth/login`;
+        window.location.href = `${apiUrl}/${auth_basePath}/login`;
     }
-  }, [userLoaded, isAuthenticated, apiUrl]);
+  }, [userLoaded, isAuthenticated, apiUrl, auth_basePath]);
 
   // Loader while auth check is running
   if (!userLoaded) return <LoaderComponent />;

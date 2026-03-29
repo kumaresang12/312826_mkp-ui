@@ -20,6 +20,26 @@ export function normalizeAgentsData(raw) {
   return [];
 }
 
+/**
+ * Normalize `fetchMCPs.data` to an array (array | JSON-string-array | { data: ... }).
+ *
+ * @param {unknown} raw
+ * @returns {any[]}
+ */
+export function normalizeMcpsData(raw) {
+  const v = raw && typeof raw === "object" && "data" in raw ? raw.data : raw;
+  if (Array.isArray(v)) return v;
+  if (typeof v === "string") {
+    try {
+      const parsed = JSON.parse(v);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 // PPL theme tokens (light/dark)
 export const tk = (light) => ({
   pageBg: light ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_30%_6%)]",

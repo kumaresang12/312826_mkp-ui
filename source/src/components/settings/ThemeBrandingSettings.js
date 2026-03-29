@@ -38,11 +38,45 @@ const colorPresets = [
   { name: 'Slate', hsl: '215 24% 26%' },
 ];
 
-const departments = ['Engineering', 'Operations', 'Marketing', 'Finance', 'Sales', 'Support'];
+const departments = [
+  {
+    value: "engineering",
+    labelKey: "settings.branding.theme.departments.engineering",
+    defaultLabel: "Engineering",
+  },
+  {
+    value: "operations",
+    labelKey: "settings.branding.theme.departments.operations",
+    defaultLabel: "Operations",
+  },
+  {
+    value: "marketing",
+    labelKey: "settings.branding.theme.departments.marketing",
+    defaultLabel: "Marketing",
+  },
+  {
+    value: "finance",
+    labelKey: "settings.branding.theme.departments.finance",
+    defaultLabel: "Finance",
+  },
+  {
+    value: "sales",
+    labelKey: "settings.branding.theme.departments.sales",
+    defaultLabel: "Sales",
+  },
+  {
+    value: "support",
+    labelKey: "settings.branding.theme.departments.support",
+    defaultLabel: "Support",
+  },
+];
 
 export function ThemeBrandingSettings() {
   const { toast } = useToast();
   const { t: tr } = useTranslation();
+  const comingSoonTitle = String(
+    tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." })
+  ).replace(/\s*(?:\.\.\.|…)\s*$/, "");
   const fileInputRef = useRef(null);
   const [uploadTarget, setUploadTarget] = useState(null);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
@@ -133,8 +167,11 @@ export function ThemeBrandingSettings() {
                   <Label key={value} htmlFor={value}
                     className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 p-4 transition-all hover:bg-muted/50 ${
                       config.themeMode === value ? 'border-primary bg-primary/5' : 'border-border'
-                    }`}>
-                    <RadioGroupItem value={value} id={value} className="sr-only" />
+                    }`}
+                    style={{ opacity: 0.5, cursor: "not-allowed" }}
+                    title={comingSoonTitle}
+                  >
+                    <RadioGroupItem value={value} id={value} className="sr-only" disabled />
                     <Icon className={`h-6 w-6 ${config.themeMode === value ? 'text-primary' : 'text-muted-foreground'}`} />
                     <span className="text-sm font-medium">{label}</span>
                   </Label>
@@ -157,8 +194,10 @@ export function ThemeBrandingSettings() {
                       className={`group relative h-8 w-8 rounded-full transition-all hover:scale-110 ${
                         config.colors.primary === color.hsl ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''
                       }`}
-                      style={{ backgroundColor: `hsl(${color.hsl})` }}
-                      title={color.name}>
+                      style={{ backgroundColor: `hsl(${color.hsl})`, opacity: 0.5, cursor: "not-allowed" }}
+                      title={comingSoonTitle}
+                      disabled
+                    >
                       {config.colors.primary === color.hsl && (
                         <Check className="absolute inset-0 m-auto h-4 w-4 text-white" />
                       )}
@@ -169,7 +208,11 @@ export function ThemeBrandingSettings() {
                   <Label htmlFor="customPrimary" className="text-xs text-muted-foreground">{tr("settings.branding.theme.customHsl", { defaultValue: "Custom HSL:" })}</Label>
                   <Input id="customPrimary" value={config.colors.primary}
                     onChange={(e) => { setConfig(prev => ({ ...prev, colors: { ...prev.colors, primary: e.target.value } })); markChanged(); }}
-                    placeholder="200 98% 39%" className="h-8 w-40 bg-background font-mono text-xs" />
+                    placeholder="200 98% 39%" className="h-8 w-40 bg-background font-mono text-xs"
+                    disabled
+                    style={{ opacity: 0.5, cursor: "not-allowed" }}
+                    title={comingSoonTitle}
+                  />
                 </div>
               </div>
 
@@ -182,8 +225,10 @@ export function ThemeBrandingSettings() {
                       className={`group relative h-8 w-8 rounded-full transition-all hover:scale-110 ${
                         config.colors.secondary === color.hsl ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''
                       }`}
-                      style={{ backgroundColor: `hsl(${color.hsl})` }}
-                      title={color.name}>
+                      style={{ backgroundColor: `hsl(${color.hsl})`, opacity: 0.5, cursor: "not-allowed" }}
+                      title={comingSoonTitle}
+                      disabled
+                    >
                       {config.colors.secondary === color.hsl && (
                         <Check className="absolute inset-0 m-auto h-4 w-4 text-white" />
                       )}
@@ -194,7 +239,11 @@ export function ThemeBrandingSettings() {
                   <Label htmlFor="customSecondary" className="text-xs text-muted-foreground">{tr("settings.branding.theme.customHsl", { defaultValue: "Custom HSL:" })}</Label>
                   <Input id="customSecondary" value={config.colors.secondary}
                     onChange={(e) => { setConfig(prev => ({ ...prev, colors: { ...prev.colors, secondary: e.target.value } })); markChanged(); }}
-                    placeholder="215 24% 26%" className="h-8 w-40 bg-background font-mono text-xs" />
+                    placeholder="215 24% 26%" className="h-8 w-40 bg-background font-mono text-xs"
+                    disabled
+                    style={{ opacity: 0.5, cursor: "not-allowed" }}
+                    title={comingSoonTitle}
+                  />
                 </div>
               </div>
             </div>
@@ -210,8 +259,11 @@ export function ThemeBrandingSettings() {
               <Label htmlFor="global"
                 className={`flex cursor-pointer items-center gap-3 rounded-lg border-2 p-4 transition-all hover:bg-muted/50 ${
                   config.scope === 'global' ? 'border-primary bg-primary/5' : 'border-border'
-                }`}>
-                <RadioGroupItem value="global" id="global" />
+                }`}
+                style={{ opacity: 0.5, cursor: "not-allowed" }}
+                title={comingSoonTitle}
+              >
+                <RadioGroupItem value="global" id="global" disabled />
                 <Globe className="h-5 w-5 text-muted-foreground" />
                 <div>
                   <span className="font-medium">{tr("settings.branding.theme.scope.global", { defaultValue: "Globally" })}</span>
@@ -221,8 +273,11 @@ export function ThemeBrandingSettings() {
               <Label htmlFor="department"
                 className={`flex cursor-pointer items-center gap-3 rounded-lg border-2 p-4 transition-all hover:bg-muted/50 ${
                   config.scope === 'department' ? 'border-primary bg-primary/5' : 'border-border'
-                }`}>
-                <RadioGroupItem value="department" id="department" />
+                }`}
+                style={{ opacity: 0.5, cursor: "not-allowed" }}
+                title={comingSoonTitle}
+              >
+                <RadioGroupItem value="department" id="department" disabled />
                 <Building2 className="h-5 w-5 text-muted-foreground" />
                 <div className="flex-1">
                   <span className="font-medium">{tr("settings.branding.theme.scope.department", { defaultValue: "Per Department" })}</span>
@@ -235,13 +290,17 @@ export function ThemeBrandingSettings() {
               <div className="ml-10 space-y-2">
                 <Label>{tr("settings.branding.theme.selectDepartment", { defaultValue: "Select Department" })}</Label>
                 <Select value={config.scopeDepartment}
-                  onValueChange={(value) => { setConfig(prev => ({ ...prev, scopeDepartment: value })); markChanged(); }}>
-                  <SelectTrigger className="w-60 bg-background">
+                  onValueChange={(value) => { setConfig(prev => ({ ...prev, scopeDepartment: value })); markChanged(); }}
+                  disabled
+                >
+                  <SelectTrigger className="w-60 bg-background" style={{ opacity: 0.5, cursor: "not-allowed" }} title={comingSoonTitle}>
                     <SelectValue placeholder={tr("settings.branding.theme.chooseDepartment", { defaultValue: "Choose department" })} />
                   </SelectTrigger>
                   <SelectContent className="bg-card">
                     {departments.map((dept) => (
-                      <SelectItem key={dept} value={dept.toLowerCase()}>{dept}</SelectItem>
+                      <SelectItem key={dept.value} value={dept.value}>
+                        {tr(dept.labelKey, { defaultValue: dept.defaultLabel })}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -267,18 +326,30 @@ export function ThemeBrandingSettings() {
             <div className="flex items-center gap-4">
               <div className="flex h-16 w-48 items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30">
                 {config.branding.headerLogo ? (
-                  <img src={config.branding.headerLogo} alt="Header logo" className="max-h-12 max-w-40 object-contain" />
+                  <img
+                    src={config.branding.headerLogo}
+                    alt={tr("settings.branding.assets.headerLogo", { defaultValue: "Portal Header Logo" })}
+                    className="max-h-12 max-w-40 object-contain"
+                  />
                 ) : (
                   <span className="text-xs text-muted-foreground">{tr("settings.branding.assets.noLogo", { defaultValue: "No logo uploaded" })}</span>
                 )}
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" className="gap-2" onClick={() => triggerUpload('header')}>
+                <Button variant="outline" size="sm" className="gap-2" onClick={() => triggerUpload('header')}
+                  disabled
+                  style={{ opacity: 0.5, cursor: "not-allowed" }}
+                  title={comingSoonTitle}
+                >
                   <Upload className="h-4 w-4" />{tr("common.upload", { defaultValue: "Upload" })}
                 </Button>
                 {config.branding.headerLogo && (
                   <Button variant="ghost" size="sm" className="gap-2 text-destructive hover:text-destructive"
-                    onClick={() => { setConfig(prev => ({ ...prev, branding: { ...prev.branding, headerLogo: null } })); markChanged(); }}>
+                    onClick={() => { setConfig(prev => ({ ...prev, branding: { ...prev.branding, headerLogo: null } })); markChanged(); }}
+                    disabled
+                    style={{ opacity: 0.5, cursor: "not-allowed" }}
+                    title={comingSoonTitle}
+                  >
                     <Trash2 className="h-4 w-4" />{tr("common.remove", { defaultValue: "Remove" })}
                   </Button>
                 )}
@@ -294,18 +365,30 @@ export function ThemeBrandingSettings() {
             <div className="flex items-center gap-4">
               <div className="flex h-16 w-16 items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30">
                 {config.branding.favicon ? (
-                  <img src={config.branding.favicon} alt="Favicon" className="max-h-10 max-w-10 object-contain" />
+                  <img
+                    src={config.branding.favicon}
+                    alt={tr("settings.branding.assets.favicon", { defaultValue: "Favicon" })}
+                    className="max-h-10 max-w-10 object-contain"
+                  />
                 ) : (
                   <span className="text-[10px] text-muted-foreground text-center">{tr("settings.branding.assets.noFavicon", { defaultValue: "No favicon" })}</span>
                 )}
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" className="gap-2" onClick={() => triggerUpload('favicon')}>
+                <Button variant="outline" size="sm" className="gap-2" onClick={() => triggerUpload('favicon')}
+                  disabled
+                  style={{ opacity: 0.5, cursor: "not-allowed" }}
+                  title={comingSoonTitle}
+                >
                   <Upload className="h-4 w-4" />{tr("common.upload", { defaultValue: "Upload" })}
                 </Button>
                 {config.branding.favicon && (
                   <Button variant="ghost" size="sm" className="gap-2 text-destructive hover:text-destructive"
-                    onClick={() => { setConfig(prev => ({ ...prev, branding: { ...prev.branding, favicon: null } })); markChanged(); }}>
+                    onClick={() => { setConfig(prev => ({ ...prev, branding: { ...prev.branding, favicon: null } })); markChanged(); }}
+                    disabled
+                    style={{ opacity: 0.5, cursor: "not-allowed" }}
+                    title={comingSoonTitle}
+                  >
                     <Trash2 className="h-4 w-4" />{tr("common.remove", { defaultValue: "Remove" })}
                   </Button>
                 )}
@@ -321,18 +404,30 @@ export function ThemeBrandingSettings() {
             <div className="flex items-center gap-4">
               <div className="flex h-16 w-48 items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30">
                 {config.branding.footerLogo ? (
-                  <img src={config.branding.footerLogo} alt="Footer logo" className="max-h-12 max-w-40 object-contain" />
+                  <img
+                    src={config.branding.footerLogo}
+                    alt={tr("settings.branding.assets.footerLogo", { defaultValue: "Footer Logo" })}
+                    className="max-h-12 max-w-40 object-contain"
+                  />
                 ) : (
                   <span className="text-xs text-muted-foreground">{tr("settings.branding.assets.noLogo", { defaultValue: "No logo uploaded" })}</span>
                 )}
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" className="gap-2" onClick={() => triggerUpload('footer')}>
+                <Button variant="outline" size="sm" className="gap-2" onClick={() => triggerUpload('footer')}
+                  disabled
+                  style={{ opacity: 0.5, cursor: "not-allowed" }}
+                  title={comingSoonTitle}
+                >
                   <Upload className="h-4 w-4" />{tr("common.upload", { defaultValue: "Upload" })}
                 </Button>
                 {config.branding.footerLogo && (
                   <Button variant="ghost" size="sm" className="gap-2 text-destructive hover:text-destructive"
-                    onClick={() => { setConfig(prev => ({ ...prev, branding: { ...prev.branding, footerLogo: null } })); markChanged(); }}>
+                    onClick={() => { setConfig(prev => ({ ...prev, branding: { ...prev.branding, footerLogo: null } })); markChanged(); }}
+                    disabled
+                    style={{ opacity: 0.5, cursor: "not-allowed" }}
+                    title={comingSoonTitle}
+                  >
                     <Trash2 className="h-4 w-4" />{tr("common.remove", { defaultValue: "Remove" })}
                   </Button>
                 )}
@@ -346,7 +441,11 @@ export function ThemeBrandingSettings() {
       <div className="flex items-center justify-between">
         <div className="flex gap-2">
           <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
-            <Button variant="outline" className="gap-2" onClick={() => setResetDialogOpen(true)}>
+            <Button variant="outline" className="gap-2" onClick={() => setResetDialogOpen(true)}
+              disabled
+              style={{ opacity: 0.5, cursor: "not-allowed" }}
+              title={comingSoonTitle}
+            >
               <RotateCcw className="h-4 w-4" />
               {tr("settings.branding.actions.resetToDefault", { defaultValue: "Reset to Default" })}
             </Button>
@@ -358,7 +457,11 @@ export function ThemeBrandingSettings() {
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setResetDialogOpen(false)}>{tr("common.cancel", { defaultValue: "Cancel" })}</Button>
+                <Button variant="outline" onClick={() => setResetDialogOpen(false)}
+                  disabled
+                  style={{ opacity: 0.5, cursor: "not-allowed" }}
+                  title={comingSoonTitle}
+                >{tr("common.cancel", { defaultValue: "Cancel" })}</Button>
                 <Button variant="destructive" onClick={() => {
                   setConfig({
                     themeMode: 'system', scope: 'global', scopeDepartment: '',
@@ -368,12 +471,20 @@ export function ThemeBrandingSettings() {
                   setHasUnsavedChanges(false);
                   setResetDialogOpen(false);
                   toast({ title: tr("settings.branding.toasts.resetComplete.title", { defaultValue: "Reset complete" }), description: tr("settings.branding.toasts.resetComplete.desc", { defaultValue: "All settings have been reset to defaults." }) });
-                }}>{tr("common.reset", { defaultValue: "Reset" })}</Button>
+                }}
+                  disabled
+                  style={{ opacity: 0.5, cursor: "not-allowed" }}
+                  title={comingSoonTitle}
+                >{tr("common.reset", { defaultValue: "Reset" })}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
           {hasUnsavedChanges && (
-            <Button variant="ghost" className="gap-2" onClick={() => setHasUnsavedChanges(false)}>
+            <Button variant="ghost" className="gap-2" onClick={() => setHasUnsavedChanges(false)}
+              disabled
+              style={{ opacity: 0.5, cursor: "not-allowed" }}
+              title={comingSoonTitle}
+            >
               {tr("settings.branding.actions.discardChanges", { defaultValue: "Discard Changes" })}
             </Button>
           )}
@@ -382,14 +493,22 @@ export function ThemeBrandingSettings() {
           <Button variant="outline" className="gap-2" onClick={() => {
             setHasUnsavedChanges(false);
             toast({ title: tr("settings.branding.toasts.draftSaved.title", { defaultValue: "Draft saved" }), description: tr("settings.branding.toasts.draftSaved.desc", { defaultValue: "Your changes have been saved as a draft." }) });
-          }}>
+          }}
+            disabled
+            style={{ opacity: 0.5, cursor: "not-allowed" }}
+            title={comingSoonTitle}
+          >
             <Save className="h-4 w-4" />
             {tr("settings.branding.actions.saveDraft", { defaultValue: "Save Draft" })}
           </Button>
           <Button className="gap-2" onClick={() => {
             setHasUnsavedChanges(false);
             toast({ title: tr("settings.branding.toasts.published.title", { defaultValue: "Changes published" }), description: tr("settings.branding.toasts.published.desc", { defaultValue: "Theme and branding changes are now live." }) });
-          }}>
+          }}
+            disabled
+            style={{ opacity: 0.5, cursor: "not-allowed" }}
+            title={comingSoonTitle}
+          >
             <Send className="h-4 w-4" />
             {tr("common.publish", { defaultValue: "Publish" })}
           </Button>
@@ -398,10 +517,14 @@ export function ThemeBrandingSettings() {
       <div className="flex justify-end">
               <Button
                 className="gap-2"
+                disabled
                 style={{ opacity: 0.5, cursor: "not-allowed" }}
+                title={comingSoonTitle}
               >
                 <Save className="h-4 w-4" />
-                Save Branding Settings
+                {tr("settings.branding.actions.saveBrandingSettings", {
+                  defaultValue: "Save Branding Settings",
+                })}
               </Button>
             </div>
     </div>

@@ -1,8 +1,17 @@
 import { gql } from "@apollo/client";
 
 export const fetchAgentQuery = gql`
-query FetchAgents {
-    fetchAgents {
+query FetchAgents($lang: String) {
+    fetchAgents(lang: $lang) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
+
+export const fetchMCPsQuery = gql`
+query FetchMCPs($lang: String) {
+    fetchMCPs(lang: $lang) {
         statusCode
         statusMessage
         data
@@ -10,8 +19,8 @@ query FetchAgents {
 }`;
 
 export const recommendAgentsQuery = gql`
-query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int]) {
-    recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds) {
+query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lang: String) {
+    recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -400,8 +409,8 @@ export const FETCH_ACTIVE_VALIDATIONS = gql`
 `;
 
 export const FETCH_VALIDATIONS_BY_DEPARTMENT = gql`
-  query FetchValidationsByDepartment($departmentId: Int!) {
-    fetchValidationsByDepartment(departmentId: $departmentId) {
+  query FetchValidationsByDepartment($departmentId: Int!, $lang: String) {
+    fetchValidationsByDepartment(departmentId: $departmentId, lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -465,8 +474,23 @@ export const FETCH_OBJECT_STORE_CONFIGS = gql`
     }
 }`;
 export const FETCH_NAVIGATION_PANE = gql`
-  query FetchNavigationPane {
-    fetchNavigationPane {
+  query FetchNavigationPane($lang: String) {
+    fetchNavigationPane(lang: $lang) {
+      statusCode
+      statusMessage
+      data {
+        navigationPaneId
+        navigationPaneName
+        navigationPaneDescription
+        isActive
+      }
+    }
+  }
+`;
+
+export const FETCH_ACTIVE_NAVIGATION_PANE_QUERY = gql`
+  query FetchActiveNavigationPane {
+    fetchActiveNavigationPane {
       statusCode
       statusMessage
       data {
@@ -497,8 +521,8 @@ export const ValidateSCMConf = gql`
 `;
 
 export const FETCH_CATALOG_DATA_QUERY = gql`
-  query FetchCatalogData {
-    fetchCatalogData {
+  query FetchCatalogData($lang: String) {
+    fetchCatalogData(lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -530,41 +554,24 @@ export const ListDBConfigurations = gql`
     }
   }
 `;
-export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
-  query FetchLeftNavCatalogData {
-    fetchLeftNavCatalogData {
-        statusCode
-        statusMessage
-        data {
-            catalogId
-            catalogName
-            catalogDescription
-            catalogItems {
-                catalogDataId
-                catalogDataName
-                isActive
-            }
-        }
-    }
-}`;
 
-export const getSCMConfiguration = gql`
-query FetchSCMConfig {
-  fetchscmconfig {
-    statusCode
-    statusMessage
-    data {
-      scmName
-      repoUrl
-      organization
-      tokenName
+export const Fetchscmconfig = gql`
+  query Fetchscmconfig {
+    fetchscmconfig {
+      statusCode
+      statusMessage
+      data {
+        scmName
+        repoUrl
+        organization
+        tokenName
+      }
     }
   }
-}
 `;
 export const ListVectorConfigurations = gql`
-  query ListVectorConfig {
-    listVectorConfig {
+  query ListVectorConfig($lang: String) {
+    listVectorConfig(lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -579,8 +586,8 @@ export const ListVectorConfigurations = gql`
 `;
 
 export const ListLLMConfigurations = gql`
-  query LlmConfigs {
-    llmConfigs {
+  query LlmConfigs($lang: String) {
+    llmConfigs(lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -646,3 +653,119 @@ export const InvokeAgentRuntime = gql`
     }
   }
 `;
+
+export const FETCH_DISPLAY_CARD_ITEMS = gql`
+  query FetchDisplayCardItems($lang: String) {
+    fetchDisplayCardItems(lang: $lang) {
+      statusCode
+      statusMessage
+      data {
+        cardItemsId
+        cardName
+        description
+        logo
+        isActive
+      }
+    }
+  }
+`;
+
+export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
+  query FetchLeftNavCatalogData($lang: String) {
+    fetchLeftNavCatalogData(lang: $lang) {
+        statusCode
+        statusMessage
+        data {
+            catalogId
+            catalogName
+            catalogDescription
+            catalogItems {
+                catalogDataId
+                catalogDataName
+                isActive
+                icon
+            }
+        }
+    }
+}`;
+
+
+export const FETCH_RUNTIMES = gql`
+  query FetchRuntimes($lang: String) {
+    fetchRuntimes(lang: $lang) {
+      statusCode
+      statusMessage
+      data {
+        runtimeId
+        runtimeName
+        description
+        runtimeService
+        runtimeType
+        cloudProvider
+        status
+        isActive
+        createdAt
+        updatedAt
+      }
+    }
+  }
+`;
+
+export const fetchDepartmentCatalogQuery = gql`
+  query FetchDepartmentCatalog($departmentId: Int!) {
+    fetchDepartmentCatalog(departmentId: $departmentId) {
+      statusCode
+      statusMessage
+      data {
+        departmentId
+        departmentName
+        catalogs {
+          catalogId
+          catalogName
+          catalogDescription
+          isActive
+        }
+      }
+    }
+  }
+`;
+
+export const PACKAGED_AGENT_CHECK_IMAGE_EXISTS = gql`
+    query CheckImageExists($projectPath: String!) {
+    checkImageExists(projectPath: $projectPath) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
+
+export const getSCMConfiguration = gql`
+query FetchSCMConfig {
+  fetchscmconfig {
+    statusCode
+    statusMessage
+    data {
+      tokenName
+    }
+  }
+}
+`;
+
+export const DEPLOYED_AGENT_VALIDATE_MCP_AGENT = gql`
+  query ValidateMCPAgent($input: ValidateMCPInput!) {
+    validateMCPAgent(input: $input) {
+      statusCode 
+      statusMessage 
+      data {
+        validMcp 
+        mcpEndpoint 
+        toolCount 
+        tools { 
+          name 
+          description 
+        } 
+        warnings 
+        errors 
+      } 
+    }
+}`;

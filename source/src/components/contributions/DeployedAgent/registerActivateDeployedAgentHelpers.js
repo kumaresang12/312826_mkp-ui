@@ -1,0 +1,381 @@
+import { getDeployedManifestEndpoints } from "../../../helpers/deployedManifestMap";
+import {
+  combineDeployedAgentEndpoint,
+  deployedMoneyToNumber,
+  deployedTimeSavedToMinutes,
+  roundToOneDecimal,
+} from "./deployedAgentRegistrationUtils";
+import { parseDeployedManifestFileContent } from "./deployedAgentManifestParse";
+
+export const DEPLOYED_AGENT_MODE_ID = "deployed";
+
+export const PACKAGED_AGENT_MODE_ID = "packagedagent";
+
+export function isPackagedAgentMode(selectedMode) {
+  return selectedMode === PACKAGED_AGENT_MODE_ID;
+}
+
+/** Deployed and Packaged agent flows share the same ROI field model and preview math. */
+export function usesDeployedStyleRoiEstimates(selectedMode) {
+  return isDeployedAgentMode(selectedMode) || isPackagedAgentMode(selectedMode);
+}
+
+export const DEPLOYED_AGENT_FORM_TAB_ORDER = ["technical", "basic", "roi", "validation"];
+
+/** DB `authentication_type` values for MCP when Has UI = No */
+export const DEPLOYED_AGENT_MCP_AUTH_TYPES = {
+  OAUTH: "oauth",
+  API_KEY: "api_key",
+  JWT: "jwt",
+  BASIC: "basic",
+};
+
+export const DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS = {
+  deployedAgentEndpoint: "",
+  isMcpAgent: "",
+  mcpAgentJsonFileName: "",
+  mcpAgentJsonData: null,
+  mcpAuthenticationType: "",
+  mcpBearerToken: "",
+  mcpJwtToken: "",
+  mcpUsername: "",
+  mcpPassword: "",
+  mcpOAuthClientId: "",
+  mcpOAuthClientSecret: "",
+  mcpOAuthTokenUrl: "",
+};
+
+export function isDeployedAgentInvalidNoUiNoMcp(basicInfo) {
+  return basicInfo?.hasUI === "no" && basicInfo?.isMcpAgent === "no";
+}
+
+/** True when deployed Basic Info (MCP branch) is incomplete for validate/submit. */
+export function isDeployedAgentMcpBasicConfigIncomplete(basicInfo) {
+  if (basicInfo?.hasUI !== "no" || basicInfo?.isMcpAgent !== "yes") return false;
+  if (basicInfo.mcpAgentJsonData == null) return true;
+  const t = basicInfo.mcpAuthenticationType;
+  if (!t) return true;
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) return !String(basicInfo.mcpBearerToken ?? "").trim();
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) return !String(basicInfo.mcpJwtToken ?? "").trim();
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+    return (
+      !String(basicInfo.mcpOAuthClientId ?? "").trim() ||
+      !String(basicInfo.mcpOAuthClientSecret ?? "").trim() ||
+      !String(basicInfo.mcpOAuthTokenUrl ?? "").trim()
+    );
+  }
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
+    return !String(basicInfo.mcpUsername ?? "").trim() || !String(basicInfo.mcpPassword ?? "").trim();
+  }
+  return true;
+}
+
+/**
+ * Structured payload for validate/submit APIs (MCP + auth). Secrets included only for selected type.
+ */
+export function buildDeployedAgentMcpConfigurationPayload(basicInfo) {
+  if (basicInfo?.hasUI !== "no" || basicInfo?.isMcpAgent !== "yes") {
+    return null;
+  }
+  const t = basicInfo.mcpAuthenticationType;
+  const payload = {
+    hasUi: false,
+    isAgentMcp: true,
+    authenticationType: t || null,
+    mcpAgentJson: basicInfo.mcpAgentJsonData,
+    credentials: {},
+  };
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
+    payload.credentials = { apiKey: String(basicInfo.mcpBearerToken ?? "").trim() };
+  } else if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
+    payload.credentials = { jwtToken: String(basicInfo.mcpJwtToken ?? "").trim() };
+  } else if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+    payload.credentials = {
+      clientId: String(basicInfo.mcpOAuthClientId ?? "").trim(),
+      clientSecret: String(basicInfo.mcpOAuthClientSecret ?? "").trim(),
+      tokenUrl: String(basicInfo.mcpOAuthTokenUrl ?? "").trim(),
+    };
+  } else if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
+    payload.credentials = {
+      username: String(basicInfo.mcpUsername ?? "").trim(),
+      password: String(basicInfo.mcpPassword ?? "").trim(),
+    };
+  }
+  return payload;
+}
+
+export function isDeployedAgentMode(selectedMode) {
+  return selectedMode === DEPLOYED_AGENT_MODE_ID;
+}
+
+export function getDeployedAgentEndpointFromManifest(parsedManifest) {
+  const { baseUrl, route } = getDeployedManifestEndpoints(parsedManifest);
+  return combineDeployedAgentEndpoint(baseUrl, route);
+}
+
+export function getDeployedAgentEndpointFieldForManifestForm(parsedManifest, prevEndpoint) {
+  const combined = getDeployedAgentEndpointFromManifest(parsedManifest);
+  return combined || prevEndpoint;
+}
+
+export function parseManifestJsonForAgentMode(manifestFileContent, selectedMode, tr) {
+  if (!manifestFileContent) {
+    return {
+      ok: false,
+      errors: [
+        tr("ppl.registerActivate.manifest.errors.noFileSelected", {
+          defaultValue: "Please browse a manifest file before loading.",
+        }),
+      ],
+    };
+  }
+  let parsedManifest = null;
+  if (isDeployedAgentMode(selectedMode)) {
+    try {
+      parsedManifest = JSON.parse(manifestFileContent);
+    } catch {
+      try {
+        parsedManifest = parseDeployedManifestFileContent(manifestFileContent);
+      } catch {
+        return {
+          ok: false,
+          errors: [
+            tr("ppl.registerActivate.manifest.errors.parseFailed", {
+              defaultValue: "Unable to parse JSON manifest file.",
+            }),
+          ],
+        };
+      }
+    }
+  } else {
+    try {
+      parsedManifest = JSON.parse(manifestFileContent);
+    } catch {
+      return {
+        ok: false,
+        errors: [
+          tr("ppl.registerActivate.manifest.errors.parseFailed", {
+            defaultValue: "Unable to parse JSON manifest file.",
+          }),
+        ],
+      };
+    }
+  }
+  if (isDeployedAgentMode(selectedMode)) {
+    if (!parsedManifest || typeof parsedManifest !== "object") {
+      return {
+        ok: false,
+        errors: [
+          tr("ppl.registerActivate.manifest.errors.invalidDeployed", {
+            defaultValue: "Invalid manifest file.",
+          }),
+        ],
+      };
+    }
+  }
+  return { ok: true, parsed: parsedManifest };
+}
+
+export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, basicInfo, tr }) {
+  if (!isDeployedAgentMode(selectedMode) && !isPackagedAgentMode(selectedMode)) return;
+  if (!basicInfo.hasUI) {
+    errors.hasUI = tr("ppl.registerActivate.basic.errors.hasUIRequired", { defaultValue: "Has UI is required." });
+  }
+  if (basicInfo.hasUI === "yes" && !basicInfo.deployedAgentEndpoint.trim()) {
+    errors.deployedAgentEndpoint = tr("ppl.registerActivate.basic.errors.deployedEndpointRequired", {
+      defaultValue: "Agent endpoint is required.",
+    });
+  }
+  if (basicInfo.hasUI === "no") {
+    const isPackaged = isPackagedAgentMode(selectedMode);
+    if (!isPackaged) {
+      if (isDeployedAgentInvalidNoUiNoMcp(basicInfo)) {
+        errors.deployedAgentNoUiNoMcp = tr("ppl.registerActivate.basic.errors.deployedNoUiNoMcpInvalid", {
+          defaultValue:
+            "This configuration is not valid: without a UI you must register as an MCP agent, or enable Has UI. Choose “Yes” for “Is the agent an MCP?” or change Has UI.",
+        });
+        errors.isMcpAgent = tr("ppl.registerActivate.basic.errors.deployedNoUiNoMcpInvalidShort", {
+          defaultValue: "Select “Yes” for MCP or enable Has UI.",
+        });
+      } else if (!basicInfo.isMcpAgent) {
+        errors.isMcpAgent = tr("ppl.registerActivate.basic.errors.isMcpRequired", {
+          defaultValue: "Please indicate whether the agent is an MCP.",
+        });
+      }
+    }
+    const requireMcpAgentJson = !isPackaged && basicInfo.isMcpAgent === "yes";
+    const requireNoUiAuth = isPackaged || basicInfo.isMcpAgent === "yes";
+    if (requireNoUiAuth) {
+      if (requireMcpAgentJson && basicInfo.mcpAgentJsonData == null) {
+        errors.mcpAgentJson = tr("ppl.registerActivate.basic.errors.mcpJsonRequired", {
+          defaultValue: "Upload a valid MCP agent JSON file.",
+        });
+      }
+      if (!basicInfo.mcpAuthenticationType) {
+        errors.mcpAuthenticationType = tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeRequired", {
+          defaultValue: "Authentication type is required.",
+        });
+      } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
+        if (!String(basicInfo.mcpBearerToken ?? "").trim()) {
+          errors.mcpBearerToken = tr("ppl.registerActivate.basic.errors.mcpBearerTokenRequired", {
+            defaultValue: "Bearer token is required.",
+          });
+        }
+      } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
+        if (!String(basicInfo.mcpJwtToken ?? "").trim()) {
+          errors.mcpJwtToken = tr("ppl.registerActivate.basic.errors.mcpJwtTokenRequired", {
+            defaultValue: "JWT is required.",
+          });
+        }
+      } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+        if (!String(basicInfo.mcpOAuthClientId ?? "").trim()) {
+          errors.mcpOAuthClientId = tr("ppl.registerActivate.basic.errors.mcpOAuthClientIdRequired", {
+            defaultValue: "Client ID is required.",
+          });
+        }
+        if (!String(basicInfo.mcpOAuthClientSecret ?? "").trim()) {
+          errors.mcpOAuthClientSecret = tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", {
+            defaultValue: "Client secret is required.",
+          });
+        }
+        if (!String(basicInfo.mcpOAuthTokenUrl ?? "").trim()) {
+          errors.mcpOAuthTokenUrl = tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", {
+            defaultValue: "Token URL is required.",
+          });
+        }
+      } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
+        if (!String(basicInfo.mcpUsername ?? "").trim()) {
+          errors.mcpUsername = tr("ppl.registerActivate.basic.errors.mcpUsernameRequired", {
+            defaultValue: "Username is required.",
+          });
+        }
+        if (!String(basicInfo.mcpPassword ?? "").trim()) {
+          errors.mcpPassword = tr("ppl.registerActivate.basic.errors.mcpPasswordRequired", {
+            defaultValue: "Password is required.",
+          });
+        }
+      }
+    }
+  }
+}
+
+export function getDeployedAgentRoiFieldErrors(roiValue, tr) {
+  const errors = {};
+  if (!String(roiValue.pricePerRun ?? "").trim()) {
+    errors.pricePerRun = tr("ppl.registerActivate.roi.errors.deployed.pricePerRun", { defaultValue: "Price per run is required." });
+  }
+  if (!String(roiValue.timeSavedPerRun ?? "").trim()) {
+    errors.timeSavedPerRun = tr("ppl.registerActivate.roi.errors.deployed.timeSavedPerRun", {
+      defaultValue: "Time saved per run is required.",
+    });
+  }
+  if (!String(roiValue.estimatedRunsPerMonth ?? "").trim()) {
+    errors.estimatedRunsPerMonth = tr("ppl.registerActivate.roi.errors.deployed.estimatedRunsPerMonth", {
+      defaultValue: "Estimated runs per month is required.",
+    });
+  }
+  if (!String(roiValue.estimatedMonthlyPrice ?? "").trim()) {
+    errors.estimatedMonthlyPrice = tr("ppl.registerActivate.roi.errors.deployed.estimatedMonthlyPrice", {
+      defaultValue: "Estimated monthly price is required.",
+    });
+  }
+  if (!String(roiValue.monthlyManualCost ?? "").trim()) {
+    errors.monthlyManualCost = tr("ppl.registerActivate.roi.errors.deployed.monthlyManualCost", {
+      defaultValue: "Monthly manual cost is required.",
+    });
+  }
+  if (!String(roiValue.monthlyManualHours ?? "").trim()) {
+    errors.monthlyManualHours = tr("ppl.registerActivate.roi.errors.deployed.monthlyManualHours", {
+      defaultValue: "Monthly manual hours is required.",
+    });
+  }
+  return errors;
+}
+
+export function computeDeployedAgentRoiEstimates(roiValue) {
+  const perRunMin = deployedTimeSavedToMinutes(roiValue.timeSavedPerRun);
+  const runs = deployedMoneyToNumber(roiValue.estimatedRunsPerMonth);
+  const manual = deployedMoneyToNumber(roiValue.monthlyManualCost);
+  const price = deployedMoneyToNumber(roiValue.estimatedMonthlyPrice);
+  const costPerRunTotal = deployedMoneyToNumber(roiValue.pricePerRun) * runs;
+  const hoursSavedPerMo = (perRunMin * runs) / 60;
+  const estimatedNetValue = manual - price;
+  const estimatedRoi = costPerRunTotal > 0 ? (estimatedNetValue / costPerRunTotal) * 100 : 0;
+  return {
+    estimatedTimeSaved: roundToOneDecimal(hoursSavedPerMo),
+    estimatedNetValue: roundToOneDecimal(estimatedNetValue),
+    estimatedRoi: roundToOneDecimal(estimatedRoi),
+  };
+}
+
+export function applyDeployedAgentSaveManifestPatch(manifestPayload, { baseManifest, basicInfo, roiValue }) {
+  const mcpConfig = buildDeployedAgentMcpConfigurationPayload(basicInfo);
+  manifestPayload.deployment = {
+    ...(baseManifest.deployment || {}),
+    hasUI: {
+      ...(baseManifest.deployment?.hasUI || {}),
+      enabled: basicInfo.hasUI === "yes",
+    },
+    ...(mcpConfig
+      ? {
+          mcp_registration: {
+            is_mcp_agent: true,
+            authentication_type: mcpConfig.authenticationType,
+            ...(mcpConfig.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY
+              ? { api_key: mcpConfig.credentials.apiKey }
+              : {}),
+            ...(mcpConfig.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT
+              ? { jwt_token: mcpConfig.credentials.jwtToken }
+              : {}),
+            ...(mcpConfig.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH
+              ? {
+                  oauth_client_id: mcpConfig.credentials.clientId,
+                  oauth_client_secret: mcpConfig.credentials.clientSecret,
+                  oauth_token_url: mcpConfig.credentials.tokenUrl,
+                }
+              : {}),
+            ...(mcpConfig.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC
+              ? {
+                  username: mcpConfig.credentials.username,
+                  password: mcpConfig.credentials.password,
+                }
+              : {}),
+          },
+        }
+      : basicInfo.hasUI === "no" && basicInfo.isMcpAgent === "no"
+        ? { mcp_registration: { is_mcp_agent: false } }
+        : {}),
+  };
+  const roiKey =
+    baseManifest["roi_&_value"] != null && baseManifest.roi_and_value == null ? "roi_&_value" : "roi_and_value";
+  const prevRoi = baseManifest.roi_and_value || baseManifest["roi_&_value"] || {};
+  const savingsTrimmed = String(roiValue.monthlySavings || "").trim();
+  if (savingsTrimmed || Object.keys(prevRoi).length > 0) {
+    manifestPayload[roiKey] = {
+      ...prevRoi,
+      value_metrics: {
+        ...(prevRoi.value_metrics || {}),
+        ...(savingsTrimmed ? { monthly_savings: roiValue.monthlySavings } : {}),
+      },
+    };
+  }
+}
+
+export function runDeployedAgentSaveSuccessHandlers({
+  toast,
+  tr,
+  payload,
+  setActiveFormTab,
+  clearDeployedValidatePassed,
+}) {
+  clearDeployedValidatePassed();
+  toast({
+    title: tr("ppl.registerActivate.save.deployedSuccessTitle", { defaultValue: "Contribution saved" }),
+    description:
+      payload?.statusMessage ||
+      tr("ppl.registerActivate.save.deployedSuccessDesc", {
+        defaultValue: "Deployed agent contribution has been saved.",
+      }),
+  });
+  setActiveFormTab("technical");
+}

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
+import { accent, usePPLTheme } from "./PPLThemeContext";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -50,6 +51,8 @@ const generateTechDocs = (agent, tr) => [
 
 export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const { t: tr } = useTranslation();
+  const { theme } = usePPLTheme();
+  const a = accent(theme);
   const [activeSection, setActiveSection] = useState("about");
   const [expandedWiki, setExpandedWiki] = useState(0);
   const [contributionId, setContributionId] = useState(agent?.contribution_id);
@@ -58,10 +61,9 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   
   const { assetsId } = useParams();
   const assetType = (assetsId ?? '').split('_')[0].toLowerCase();
-  
+  console.log("Asset Type:", assetType);
   // const contributionId = agent.contribution_id;
   const [data, setData] = useState({});
-  const [staticdata, setStaticData] = useState({});
 
   // Update contributionId when agent prop changes
   useEffect(() => {
@@ -91,8 +93,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
           const json = await res.json();
           if (!cancelled) {
-            setData(json);
-            setStaticData(json?.static_manifest?.[0] || {}); // Set static data if available
+            setData(json || {});
           }
         } catch (e) {
           console.error("fetch error:", e);
@@ -105,6 +106,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
     }
   }, [contributionId, assetType]);
 
+  const hiddenForMcp = assetType === "mcp" ? ["offers", "pricing", "roi", "compliance"] : [];
+
   const sections = useMemo(() => ([
     { id: "about", label: tr("ppl.agentDetails.sections.about", { defaultValue: "About" }), icon: Bot },
     { id: "preview", label: tr("ppl.agentDetails.sections.preview", { defaultValue: "Execution Preview" }), icon: Play },
@@ -115,7 +118,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
     { id: "techdocs", label: tr("ppl.agentDetails.sections.techdocs", { defaultValue: "Tech Docs" }), icon: FileText },
     { id: "versions", label: tr("ppl.agentDetails.sections.versions", { defaultValue: "Versions" }), icon: GitBranch },
     { id: "compliance", label: tr("ppl.agentDetails.sections.compliance", { defaultValue: "Compliance" }), icon: ShieldCheck },
-  ]), [tr]);
+  ].filter(s => !hiddenForMcp.includes(s.id))), [tr, hiddenForMcp]);
 
   const statusColor = (s) => {
     if (s === "passed") return light ? "text-[hsl(152_60%_30%)] bg-[hsl(152_60%_40%/0.08)]" : "text-[hsl(152_60%_55%)] bg-[hsl(152_60%_40%/0.12)]";
@@ -125,7 +128,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   };
 
   const versionStatusColor = (s) => {
-    if (s === "current") return "bg-[hsl(187_100%_27%)] text-white";
+    if (s === "current") return `${a.solidBg} text-white`;
     if (s === "stable") return light ? "bg-[hsl(152_60%_40%/0.1)] text-[hsl(152_60%_30%)]" : "bg-[hsl(152_60%_40%/0.12)] text-[hsl(152_60%_55%)]";
     if (s === "deprecated") return light ? "bg-[hsl(38_80%_50%/0.1)] text-[hsl(38_80%_40%)]" : "bg-[hsl(38_80%_50%/0.12)] text-[hsl(38_80%_55%)]";
     return light ? "bg-[hsl(200_10%_90%)] text-[hsl(200_10%_50%)]" : "bg-[hsl(200_25%_15%)] text-[hsl(200_10%_50%)]";
@@ -133,7 +136,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
   const stepStatusIcon = (s) => {
     if (s === "completed") return <CheckCircle2 className="h-4 w-4 text-[hsl(152_60%_45%)]" />;
-    if (s === "running") return <Activity className="h-4 w-4 text-[hsl(187_100%_35%)] animate-pulse" />;
+    if (s === "running") return <Activity className={`h-4 w-4 ${a.softText} animate-pulse`} />;
     return <Clock className="h-4 w-4 text-[hsl(200_10%_50%)]" />;
   };
   // const isLoading =
@@ -141,6 +144,15 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   //   fetchMCPsQueryLoading ||
   //   !Assetsdata?.length ||
   //   !data;
+
+  const catalogNames = Array.isArray(agent?.catalog_data_names)
+  ? agent.catalog_data_names
+  : agent?.catalog_data_names
+  ? [agent.catalog_data_names]
+  : [];
+
+const visibleNames = catalogNames.slice(0, 2);
+const remainingCount = catalogNames.length - visibleNames.length;
 
   return (
     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
@@ -152,33 +164,51 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
         <div className="flex-1">
           <div className="flex items-center gap-3">
             <h1 className={`text-2xl font-bold ${t.textPrimary}`}>{agent?.name || tr("ppl.agentDetails.fallbackTitle", { defaultValue: "Agent Details" })}</h1>
-            {(agent?.catalog_data_name) && (
-              <span className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase ${light ? "bg-[hsl(187_100%_27%/0.08)] text-[hsl(187_100%_30%)]" : "bg-[hsl(187_100%_27%/0.15)] text-[hsl(187_100%_40%)]"}`}>
-                {agent?.catalog_data_name}
-              </span>
-            )}
+             <div className="flex items-center gap-1.5 min-w-0">
+  {visibleNames.map((name) => (
+    <span
+      key={name}
+      title={name}
+      className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase max-w-[120px] whitespace-nowrap overflow-hidden truncate ${a.softBg} ${a.softText}`}
+    >
+      {name}
+    </span>
+  ))}
+
+  {/* Remaining count */}
+  {remainingCount > 0 && (
+    <span
+      className={`flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-medium shrink-0 ${a.softBg} ${a.softText}`}
+    >
+      +{remainingCount}
+    </span>
+  )}
+</div>
           </div>
-          <p className={`text-sm ${t.textSecondary} mt-1`}>{agent?.description || tr("ppl.agentDetails.noDescription", { defaultValue: "No description available" })}</p>
+          <p className={`text-sm ${t.textSecondary} mt-1`}>{agent?.description ? (agent.description.includes('.') ? agent.description.slice(0, agent.description.indexOf('.') + 1) : agent.description) : tr("ppl.agentDetails.noDescription", { defaultValue: "No description available" })}</p>
+
         </div>
         <div className="flex items-center gap-3">
-          {staticdata.rating && (
+          {data.usage?.rating && (
             <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(25_95%_53%/0.08)]" : "bg-[hsl(25_95%_53%/0.12)]"}`}>
               <Star className="h-4 w-4 text-[hsl(25_95%_53%)] fill-[hsl(25_95%_53%)]" />
-              <span className={`text-sm font-bold ${t.textPrimary}`}>{staticdata.rating}</span>
+              <span className={`text-sm font-bold ${t.textPrimary}`}>{data.usage.rating}</span>
             </div>
           )}
-          {staticdata.totalRuns != null && (
+          {data.usage?.total_runs != null && (
             <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]"}`}>
-              <Users className="h-4 w-4 text-[hsl(187_100%_35%)]" />
-              <span className={`text-sm font-medium ${t.textPrimary}`}>{staticdata.totalRuns.toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
+               <Users className={`h-4 w-4 ${a.softText}`} />
+              <span className={`text-sm font-medium ${t.textPrimary}`}>{Number(data.usage.total_runs).toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
             </div>
           )}
-          {onRun && (
-            <button onClick={() => onRun(agent)}
-              className="h-10 px-5 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all shadow-[0_2px_12px_hsl(187_100%_27%/0.3)]">
+          {/* {onRun && (
+            <button
+              onClick={() => onRun(agent)}
+              className={`h-11 px-7 rounded-full ${a.runAgentBg} text-white text-[15px] font-semibold flex items-center gap-2 ${a.runAgentHover} active:scale-[0.98] transition-all ${a.runAgentShadow}`}
+            >
               <Play className="h-4 w-4" /> {tr("common.runAgent", { defaultValue: "Run Agent" })}
             </button>
-          )}
+          )} */}
         </div>
       </div>
 
@@ -188,8 +218,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
           <button key={s.id} onClick={() => setActiveSection(s.id)}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
               activeSection === s.id
-                ? "bg-[hsl(187_100%_27%)] text-white shadow-md"
-                : `${t.textSecondary} hover:${t.textPrimary} hover:bg-[hsl(187_100%_27%/0.06)]`
+                ? `${a.solidBg} text-white shadow-md`
+                : `${t.textSecondary} hover:${t.textPrimary} ${a.softHover}`
             }`}>
             <s.icon className="h-3.5 w-3.5" />
             {s.label}
@@ -204,17 +234,16 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
           {/* About */}
           {activeSection === "about" && (
-            (staticdata.description || staticdata.about || agent?.description) ? (
+            (data.description || agent?.description) ? (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className={`lg:col-span-2 ${t.cardBg} rounded-2xl border ${t.border} p-6`}>
                   <h2 className={`text-lg font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.aboutThisAgent", { defaultValue: "About This Agent" })}</h2>
-                  <p className={`text-sm ${t.textSecondary} leading-relaxed mb-4`}>{staticdata.description || agent?.description}</p>
-                  {staticdata.about && <p className={`text-sm ${t.textSecondary} leading-relaxed mb-4`}>{staticdata.about}</p>}
+                  <p className={`text-sm ${t.textSecondary} leading-relaxed mb-4`}>{data.description || agent?.description}</p>
                   <div className="flex flex-wrap gap-2 mt-6">
-                    {(staticdata.capabilities || agent?.capabilities || []).map(badge => {
+                    {(data.capabilities || agent?.capabilities || []).map(badge => {
                       const Icon = badgeIcons[badge] || ShieldCheck;
                       return (
-                        <span key={badge} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${light ? "bg-[hsl(152_50%_40%/0.06)] text-[hsl(152_60%_30%)]" : "bg-[hsl(152_50%_40%/0.1)] text-[hsl(152_60%_55%)]"}`}>
+                        <span key={badge} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[16px] text-xs font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}>
                           <Icon className="h-3.5 w-3.5" />{badge}
                         </span>
                       );
@@ -225,14 +254,14 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                   <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
                     <h3 className={`text-sm font-semibold ${t.textPrimary} mb-3`}>{tr("ppl.agentDetails.quickFacts", { defaultValue: "Quick Facts" })}</h3>
                     {[
-                      { label: tr("common.category", { defaultValue: "Category" }), value: staticdata.category },
-                      { label: tr("common.department", { defaultValue: "Department" }), value: staticdata.department },
-                      { label: tr("common.rating", { defaultValue: "Rating" }), value: staticdata.rating },
-                      { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: staticdata.totalRuns },
-                      { label: tr("common.integrations", { defaultValue: "Integrations" }), value: String((staticdata.integrations || []).length) },
-                      { label: tr("common.currentVersion", { defaultValue: "Current Version" }), value: staticdata.currentVersion },
-                      { label: tr("common.lastUpdated", { defaultValue: "Last Updated" }), value: staticdata.lastUpdated ? new Date(staticdata.lastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : tr("common.na", { defaultValue: "N/A" }) },
-                      { label: tr("common.owner", { defaultValue: "Owner" }), value: staticdata.owner },
+                      { label: tr("common.category", { defaultValue: "Category" }), value: data.category?.[0]?.values?.[0] || data.department },
+                      { label: tr("common.department", { defaultValue: "Department" }), value: data.department },
+                      { label: tr("common.rating", { defaultValue: "Rating" }), value: data.usage?.rating },
+                      { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: data.usage?.total_runs },
+                      { label: tr("common.integrations", { defaultValue: "Integrations" }), value: String((data.integration || []).length) },
+                      { label: tr("common.currentVersion", { defaultValue: "Current Version" }), value: data.version },
+                      { label: tr("common.lastUpdated", { defaultValue: "Last Updated" }), value: data.lastUpdated ? new Date(data.lastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : tr("common.na", { defaultValue: "N/A" }) },
+                      { label: tr("common.publisher", { defaultValue: "Publisher" }), value: data.publisher },
                     ].map(f => (
                       <div key={f.label} className={`flex justify-between py-2 border-b last:border-0 ${t.border}`}>
                         <span className={`text-xs ${t.textMuted}`}>{f.label}</span>
@@ -243,7 +272,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                   <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
                     <h3 className={`text-sm font-semibold ${t.textPrimary} mb-3`}>{tr("common.integrations", { defaultValue: "Integrations" })}</h3>
                     <div className="flex flex-wrap gap-2">
-                      {(staticdata.integrations || []).length > 0 ? staticdata.integrations.map(i => (
+                      {(data.integration || []).length > 0 ? data.integration.map(i => (
                         <span key={i} className={`px-3 py-1.5 rounded-lg text-xs font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"}`}>
                           {i}
                         </span>
@@ -265,15 +294,15 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
           {activeSection === "preview" && (
             <div className={`${t.cardBg} rounded-2xl border ${t.border} p-6`}>
               <h2 className={`text-lg font-semibold ${t.textPrimary} mb-2`}>{tr("ppl.agentDetails.executionPreview", { defaultValue: "Execution Preview" })}</h2>
-              <p className={`text-sm ${t.textMuted} mb-6`}>{tr("ppl.agentDetails.simulatedRunPipelineFor", { defaultValue: "Simulated run pipeline for {{name}}", name: staticdata.stepName || "" })}</p>
+              <p className={`text-sm ${t.textMuted} mb-6`}>{tr("ppl.agentDetails.simulatedRunPipelineFor", { defaultValue: "Simulated run pipeline for {{name}}", name: data.stepName || agent?.name || " " })}</p>
               <div className="space-y-3">
                 {executionSteps.map((step, i) => (
                   <motion.div key={step.step} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.1 }}
                     className={`flex items-center gap-4 p-4 rounded-xl border ${
-                      step.status === "running" ? (light ? "border-[hsl(187_100%_27%/0.3)] bg-[hsl(187_100%_27%/0.04)]" : "border-[hsl(187_100%_35%/0.3)] bg-[hsl(187_100%_35%/0.06)]") : t.border + " " + (light ? "bg-[hsl(200_15%_98%)]" : "bg-[hsl(200_25%_9%)]")
+                      step.status === "running" ? `${a.border} ${a.softBg}` : t.border + " " + (light ? "bg-[hsl(200_15%_98%)]" : "bg-[hsl(200_25%_9%)]")
                     }`}>
                     <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
-                      step.status === "completed" ? "bg-[hsl(152_60%_40%/0.1)]" : step.status === "running" ? "bg-[hsl(187_100%_27%/0.1)]" : (light ? "bg-[hsl(200_15%_94%)]" : "bg-[hsl(200_25%_14%)]")
+                      step.status === "completed" ? "bg-[hsl(152_60%_40%/0.1)]" : step.status === "running" ? a.softBg : (light ? "bg-[hsl(200_15%_94%)]" : "bg-[hsl(200_25%_14%)]")
                     }`}>
                       {stepStatusIcon(step.status)}
                     </div>
@@ -281,7 +310,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                       <div className="flex items-center gap-2">
                         <span className={`text-sm font-semibold ${t.textPrimary}`}>{tr("common.step", { defaultValue: "Step" })} {step.step}: {step.label}</span>
                         {step.status === "running" && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[hsl(187_100%_27%/0.12)] text-[hsl(187_100%_35%)] font-medium animate-pulse">
+                          <span className={`text-[10px] px-2 py-0.5 rounded-full ${a.softBg} ${a.softText} font-medium animate-pulse`}>
                             {tr("ppl.hub.status.running", { defaultValue: "Running" })}
                           </span>
                         )}
@@ -307,13 +336,13 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
           {/* What It Offers */}
           {activeSection === "offers" && (
-            staticdata.useCases?.length > 0 ? (
+            data.usecases?.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {staticdata.useCases.map((offer, i) => (
+                {data.usecases.map((offer, i) => (
                   <motion.div key={offer.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
                     className={`${t.cardBg} rounded-2xl border ${t.border} p-6`}>
-                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center mb-4 ${light ? "bg-[hsl(187_100%_27%/0.08)]" : "bg-[hsl(187_100%_27%/0.12)]"}`}>
-                      <Zap className="h-5 w-5 text-[hsl(187_100%_35%)]" />
+                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center mb-4 ${a.softBg}`}>
+                      <Zap className={`h-5 w-5 ${a.softText}`} />
                     </div>
                     <h3 className={`text-sm font-semibold ${t.textPrimary} mb-2`}>{offer.title}</h3>
                     <p className={`text-xs ${t.textSecondary} leading-relaxed`}>{offer.description}</p>
@@ -331,16 +360,16 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
           {/* Pricing */}
           {activeSection === "pricing" && (
-            (staticdata.pricingModel || staticdata.basePrice || staticdata.enterpriseTier?.length > 0) ? (
+            (data.roiAndValue?.pricing?.pricingModel || data.roiAndValue?.pricing?.basePrice || data.roiAndValue?.pricing?.benefits?.value?.length > 0) ? (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className={`lg:col-span-2 ${t.cardBg} rounded-2xl border ${t.border} p-6`}>
                   <h2 className={`text-lg font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.pricingModelTitle", { defaultValue: "Pricing Model" })}</h2>
                   <div className="grid grid-cols-2 gap-4 mb-6">
                     {[
-                      { label: tr("ppl.agentDetails.pricingModel", { defaultValue: "Pricing Model" }), value: staticdata.pricingModel },
-                      { label: tr("ppl.agentDetails.basePrice", { defaultValue: "Base Price" }), value: staticdata.basePrice },
-                      { label: tr("ppl.agentDetails.perRun", { defaultValue: "Per Run" }), value: staticdata.perRun },
-                      { label: tr("ppl.agentDetails.estimatedMonthlyCost", { defaultValue: "Est. Monthly Cost" }), value: staticdata.estimatedMonthlyCost },
+                      { label: tr("ppl.agentDetails.pricingModel", { defaultValue: "Pricing Model" }), value: data.roiAndValue?.pricing?.pricingModel },
+                      { label: tr("ppl.agentDetails.basePrice", { defaultValue: "Base Price" }), value: data.roiAndValue?.pricing?.basePrice },
+                      { label: tr("ppl.agentDetails.perRun", { defaultValue: "Per Run" }), value: data.roiAndValue?.pricing?.pricePerRun },
+                      { label: tr("ppl.agentDetails.estimatedMonthlyCost", { defaultValue: "Est. Monthly Cost" }), value: data.roiAndValue?.pricing?.estimatedMonthlyPrice },
                     ].map(p => (
                       <div key={p.label} className={`p-4 rounded-xl ${light ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_25%_9%)]"} border ${t.border}`}>
                         <span className={`text-xs ${t.textMuted} block mb-1`}>{p.label}</span>
@@ -348,14 +377,14 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                       </div>
                     ))}
                   </div>
-                  {(staticdata.enterpriseTier || []).length > 0 && (
-                    <div className={`p-4 rounded-xl border-2 border-[hsl(187_100%_27%/0.2)] ${light ? "bg-[hsl(187_100%_27%/0.03)]" : "bg-[hsl(187_100%_27%/0.05)]"}`}>
+                  {(data.roiAndValue?.pricing?.benefits?.value || []).length > 0 && (
+                    <div className={`p-4 rounded-xl border-2 ${a.border} ${a.softBg}`}>
                       <div className="flex items-center gap-2 mb-3">
-                        <Tag className="h-4 w-4 text-[hsl(187_100%_35%)]" />
-                        <span className={`text-sm font-semibold ${t.textPrimary}`}>{tr("ppl.agentDetails.enterpriseTier", { defaultValue: "Enterprise Tier" })}</span>
+                        <Tag className={`h-4 w-4 ${a.softText}`} />
+                        <span className={`text-sm font-semibold ${t.textPrimary}`}>{data.roiAndValue?.pricing?.benefits?.label || tr("ppl.agentDetails.enterpriseTier", { defaultValue: "Enterprise Tier" })}</span>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        {staticdata.enterpriseTier.map(inc => (
+                        {data.roiAndValue.pricing.benefits.value.map(inc => (
                           <div key={inc} className="flex items-center gap-2">
                             <CheckCircle2 className="h-3.5 w-3.5 text-[hsl(152_60%_45%)]" />
                             <span className={`text-xs ${t.textSecondary}`}>{inc}</span>
@@ -368,14 +397,14 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
                   <h3 className={`text-sm font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.costBreakdown", { defaultValue: "Cost Breakdown" })}</h3>
                   <div className="space-y-3">
-                    {Object.entries(staticdata.costBreakdown || {}).length > 0 ? Object.entries(staticdata.costBreakdown).map(([key, value]) => (
+                    {Object.entries(data.roiAndValue?.pricing?.costBreakdown || {}).length > 0 ? Object.entries(data.roiAndValue.pricing.costBreakdown).map(([key, value]) => (
                       <div key={key}>
                         <div className="flex justify-between mb-1">
                           <span className={`text-xs ${t.textMuted}`}>{key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1')}</span>
                           <span className={`text-xs font-medium ${t.textPrimary}`}>{value}</span>
                         </div>
                         <div className={`h-1.5 rounded-full ${light ? "bg-[hsl(200_15%_92%)]" : "bg-[hsl(200_25%_15%)]"}`}>
-                          <div className="h-full rounded-full bg-[hsl(187_100%_27%)]" style={{ width: value }} />
+                          <div className={`h-full rounded-full ${a.solidBg}`} style={{ width: value }} />
                         </div>
                       </div>
                     )) : <span className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.noCostBreakdownAvailable", { defaultValue: "No cost breakdown available" })}</span>}
@@ -393,16 +422,16 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
           {/* ROI */}
           {activeSection === "roi" && (
-            staticdata["roi_&_value"] ? (
+            data.roiAndValue?.roi ? (
               <div className="space-y-6">
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
                   {[
-                    { label: tr("ppl.agentDetails.roi.monthlySavings", { defaultValue: "Monthly Savings" }), value: staticdata["roi_&_value"].monthlySavings, icon: DollarSign, color: "text-[hsl(152_60%_45%)]" },
-                    { label: tr("ppl.agentDetails.roi.hoursSavedPerMonth", { defaultValue: "Hours Saved/Month" }), value: staticdata["roi_&_value"].hoursSavedPerMonth?.toLocaleString(), icon: Clock, color: "text-[hsl(187_100%_35%)]" },
-                    { label: tr("ppl.agentDetails.roi.errorReduction", { defaultValue: "Error Reduction" }), value: staticdata["roi_&_value"].errorReduction, icon: TrendingUp, color: "text-[hsl(25_95%_53%)]" },
-                    { label: tr("ppl.agentDetails.roi.paybackPeriod", { defaultValue: "Payback Period" }), value: staticdata["roi_&_value"].paybackPeriod, icon: Activity, color: "text-[hsl(260_60%_60%)]" },
-                    { label: tr("ppl.agentDetails.roi.adoptionRate", { defaultValue: "Adoption Rate" }), value: staticdata["roi_&_value"].adoptionRate, icon: Users, color: "text-[hsl(187_100%_35%)]" },
-                    { label: tr("ppl.agentDetails.roi.satisfaction", { defaultValue: "Satisfaction" }), value: staticdata["roi_&_value"].satisfaction, icon: Star, color: "text-[hsl(25_95%_53%)]" },
+                    { label: tr("ppl.agentDetails.roi.monthlySavings", { defaultValue: "Monthly Savings" }), value: data.roiAndValue.roi.monthlyCostSaved, icon: DollarSign, color: "text-[hsl(152_60%_45%)]" },
+                    { label: tr("ppl.agentDetails.roi.hoursSavedPerMonth", { defaultValue: "Hours Saved/Month" }), value: data.roiAndValue.roi.hoursSavedPerMonth, icon: Clock, color: a.softText },
+                    { label: tr("ppl.agentDetails.roi.errorReduction", { defaultValue: "Error Reduction" }), value: data.roiAndValue.roi.errorReduction, icon: TrendingUp, color: "text-[hsl(25_95%_53%)]" },
+                    { label: tr("ppl.agentDetails.roi.paybackPeriod", { defaultValue: "Payback Period" }), value: data.roiAndValue.roi.paybackPeriod, icon: Activity, color: "text-[hsl(260_60%_60%)]" },
+                    { label: tr("ppl.agentDetails.roi.adoptionRate", { defaultValue: "Adoption Rate" }), value: data.roiAndValue.roi.adoptionRate, icon: Users, color: a.softText },
+                    { label: tr("ppl.agentDetails.roi.satisfaction", { defaultValue: "Satisfaction" }), value: data.roiAndValue.roi.satisfaction, icon: Star, color: "text-[hsl(25_95%_53%)]" },
                   ].map((m, i) => (
                     <motion.div key={m.label} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.06 }}
                       className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
@@ -414,7 +443,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                 </div>
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} p-6`}>
                   <h3 className={`text-sm font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.roi.impactSummary", { defaultValue: "ROI Impact Summary" })}</h3>
-                  <p className={`text-sm ${t.textSecondary} leading-relaxed`}>{staticdata["roi_&_value"].roiImpactSummary || tr("ppl.agentDetails.roi.noSummaryAvailable", { defaultValue: "No summary available." })}</p>
+                  <p className={`text-sm ${t.textSecondary} leading-relaxed`}>{data.roiAndValue?.roi?.roiImpactSummary || tr("ppl.agentDetails.roi.noSummaryAvailable", { defaultValue: "No summary available." })}</p>
                 </div>
               </div>
             ) : (
@@ -431,13 +460,13 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
             <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
               <div className="p-6 pb-3">
                 <div className="flex items-center gap-2 mb-1">
-                  <BookOpen className="h-5 w-5 text-[hsl(187_100%_35%)]" />
+                  <BookOpen className={`h-5 w-5 ${a.softText}`} />
                   <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("ppl.agentDetails.agentWiki", { defaultValue: "Agent Wiki" })}</h2>
                 </div>
-                <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: staticdata.stepName || "" })}</p>
+                <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: data.stepName || "" })}</p>
               </div>
               <WikiDocBody
-                src={`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/wiki/wiki.txt`}
+                src={`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`}
                 t={t}
                 light={light}
                 expandedWiki={expandedWiki}
@@ -451,7 +480,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {techDocs.map((doc, i) => (
                 <motion.div key={doc.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
-                  className={`${t.cardBg} rounded-2xl border ${t.border} p-5 hover:border-[hsl(187_100%_27%/0.3)] transition-colors cursor-pointer group`}>
+                  className={`${t.cardBg} rounded-2xl border ${t.border} p-5 ${a.borderHover} transition-colors cursor-pointer group`}>
                   <div className="flex items-start justify-between mb-3">
                     <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_14%)]"}`}>
                       <doc.icon className={`h-5 w-5 ${t.textSecondary}`} />
@@ -461,10 +490,10 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                   <h3 className={`text-sm font-semibold ${t.textPrimary} mb-1`}>{doc.title}</h3>
                   <p className={`text-xs ${t.textMuted}`}>{doc.description}</p>
                   <div className="flex gap-2 mt-4">
-                    <button className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"} hover:bg-[hsl(187_100%_27%/0.1)] transition-colors`}>
+                    <button className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"} ${a.softHover} transition-colors`}>
                       <Eye className="h-3 w-3" /> {tr("common.view", { defaultValue: "View" })}
                     </button>
-                    <button className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"} hover:bg-[hsl(187_100%_27%/0.1)] transition-colors`}>
+                    <button className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"} ${a.softHover} transition-colors`}>
                       <Download className="h-3 w-3" /> {tr("common.download", { defaultValue: "Download" })}
                     </button>
                   </div>
@@ -475,11 +504,11 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
           {/* Versions */}
           {activeSection === "versions" && (
-            staticdata.currentVersion ? (
+            data.version ? (
               <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
                 <div className="p-6 pb-3">
                   <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("ppl.agentDetails.versionHistory", { defaultValue: "Version History" })}</h2>
-                  <p className={`text-xs ${t.textMuted} mt-1`}>{tr("ppl.agentDetails.allReleasesFor", { defaultValue: "All releases for {{name}}", name: staticdata.stepName || "" })}</p>
+                  <p className={`text-xs ${t.textMuted} mt-1`}>{tr("ppl.agentDetails.allReleasesFor", { defaultValue: "All releases for {{name}}", name: data.stepName || "" })}</p>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
@@ -498,7 +527,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                     </thead>
                     <tbody>
                       {[
-                          { version: staticdata.currentVersion, date: staticdata.lastUpdated, status: "current", changes: "Improved fault detection accuracy by 12%", author: staticdata.owner },
+                          { version: data.version, date: data.lastUpdated, status: "current", changes: "Improved fault detection accuracy by 12%", author: data.publisher },
                         ].map((v, i) => (
                         <motion.tr key={v.version} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.08 }}
                           className={`border-b last:border-0 ${t.border}`}>
@@ -526,13 +555,13 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
           {/* Compliance */}
           {activeSection === "compliance" && (
-            Object.keys(staticdata.compliance || {}).length > 0 ? (
+            (data.validations?.complianceChecks || []).length > 0 ? (
               <div className="space-y-6">
                 <div className="grid grid-cols-3 gap-4">
                   {[
-                    { label: tr("common.passed", { defaultValue: "Passed" }), count: Object.values(staticdata.compliance || {}).filter(c => c.status === "passed").length, color: "text-[hsl(152_60%_45%)]", bg: light ? "bg-[hsl(152_60%_40%/0.06)]" : "bg-[hsl(152_60%_40%/0.1)]" },
-                    { label: tr("common.warnings", { defaultValue: "Warnings" }), count: Object.values(staticdata.compliance || {}).filter(c => c.status === "warning").length, color: "text-[hsl(38_80%_50%)]", bg: light ? "bg-[hsl(38_80%_50%/0.06)]" : "bg-[hsl(38_80%_50%/0.1)]" },
-                    { label: tr("common.na", { defaultValue: "N/A" }), count: Object.values(staticdata.compliance || {}).filter(c => c.status === "not_applicable").length, color: t.textMuted, bg: light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]" },
+                    { label: tr("common.passed", { defaultValue: "Passed" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "passed").length, color: "text-[hsl(152_60%_45%)]", bg: light ? "bg-[hsl(152_60%_40%/0.06)]" : "bg-[hsl(152_60%_40%/0.1)]" },
+                    { label: tr("common.warnings", { defaultValue: "Warnings" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "warning").length, color: "text-[hsl(38_80%_50%)]", bg: light ? "bg-[hsl(38_80%_50%/0.06)]" : "bg-[hsl(38_80%_50%/0.1)]" },
+                    { label: tr("common.na", { defaultValue: "N/A" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "not_applicable").length, color: t.textMuted, bg: light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]" },
                   ].map(s => (
                     <div key={s.label} className={`${t.cardBg} rounded-2xl border ${t.border} p-5 text-center`}>
                       <p className={`text-3xl font-bold ${s.color}`}>{s.count}</p>
@@ -555,10 +584,10 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {Object.entries(staticdata.compliance || {}).map(([key, check], i) => (
-                        <motion.tr key={key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.05 }}
+                      {(data.validations?.complianceChecks || []).map((check, i) => (
+                        <motion.tr key={check.name || i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.05 }}
                           className={`border-b last:border-0 ${t.border}`}>
-                          <td className={`px-6 py-3.5 font-medium ${t.textPrimary}`}>{key.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}</td>
+                          <td className={`px-6 py-3.5 font-medium ${t.textPrimary}`}>{check.name}</td>
                           <td className="px-6 py-3.5">
                             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${statusColor(check.status)}`}>
                               {check.status === "passed" ? <CheckCircle2 className="h-3 w-3" /> : check.status === "warning" ? <AlertTriangle className="h-3 w-3" /> : <Clock className="h-3 w-3" />}

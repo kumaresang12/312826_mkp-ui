@@ -1,0 +1,142 @@
+import React, { useCallback, useMemo } from "react";
+import { motion } from "framer-motion";
+import { Activity, Star, ShieldCheck, FileCheck, Eye, Server } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { usePPLTheme, p, accent } from "./PPLThemeContext";
+
+// eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
+const _motion = motion;
+
+const badgeIcons = {
+  "IT Verified": ShieldCheck,
+  "Audit Enabled": Eye,
+  "SOC 2": ShieldCheck,
+  "MCP Certified": FileCheck,
+  "ITIL Aligned": FileCheck,
+};
+
+const PPLMcpCard = ({ mcp, index = 0, onDetails }) => {
+  const { t: tr } = useTranslation();
+  const { theme } = usePPLTheme();
+  const tk = p(theme);
+  const a = accent(theme);
+
+  const title = useMemo(
+    () => mcp?.name || mcp?.title || mcp?.serverName || mcp?.mcpName || tr("common.unnamed", { defaultValue: "Unnamed" }),
+    [mcp, tr]
+  );
+  const description = useMemo(() => mcp?.description || mcp?.subtitle || mcp?.summary || "", [mcp]);
+  const department = useMemo(
+    () =>
+      mcp?.catalog_data_name ||
+      mcp?.catalogDataName ||
+      mcp?.departmentName ||
+      mcp?.department ||
+      tr("common.mcps", { defaultValue: "MCP Servers" }),
+    [mcp, tr]
+  );
+  const ratingRaw = mcp?.usage?.rating ?? mcp?.rating;
+  const ratingValue = Number(ratingRaw);
+  const rating = Number.isFinite(ratingValue) ? ratingValue : 4.9;
+  const usageRaw =
+    mcp?.usage?.total_runs ??
+    mcp?.usageCount ??
+    mcp?.usage_count ??
+    mcp?.total_runs ??
+    mcp?.totalRuns;
+  const usageCountValue = Number(usageRaw);
+  const usageCount = Number.isFinite(usageCountValue) ? usageCountValue : null;
+
+  const integrationsRaw =
+    mcp?.integrations ??
+    mcp?.clients ??
+    mcp?.supportedClients ??
+    mcp?.supported_clients ??
+    mcp?.clientConfigurations;
+  const integrations = useMemo(() => {
+    if (Array.isArray(integrationsRaw)) return integrationsRaw.filter(Boolean);
+    if (typeof integrationsRaw === "string") {
+      return integrationsRaw.split(",").map((s) => String(s).trim()).filter(Boolean);
+    }
+    return [];
+  }, [integrationsRaw]);
+  const integrationsLabel = integrations.length ? integrations.join(" · ") : tr("common.na", { defaultValue: "N/A" });
+
+  const badges = useMemo(() => {
+    const raw = mcp?.capabilities ?? mcp?.badges ?? mcp?.tags ?? mcp?.certifications;
+    return Array.isArray(raw) ? raw.filter(Boolean) : [];
+  }, [mcp]);
+
+  const handleDetails = useCallback(() => onDetails?.(mcp), [mcp, onDetails]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, delay: index * 0.05, ease: [0.25, 0.46, 0.45, 0.94] }}
+      whileHover={{ y: -4, transition: { duration: 0.25, ease: "easeOut" } }}
+      className={`group relative ${tk.cardBg} rounded-2xl border ${tk.border} p-6 ${tk.cardHoverBorder} transition-all duration-300 overflow-hidden flex flex-col`}
+    >
+      <div className={`absolute top-0 left-6 right-6 h-[1px] bg-gradient-to-r from-transparent ${tk.glowLine} to-transparent ${tk.glowLineHover} transition-all duration-500`} />
+      <div className={`absolute -top-20 -right-20 w-40 h-40 rounded-full ${tk.glowOrb} ${tk.glowOrbHover} blur-3xl transition-all duration-700 pointer-events-none`} />
+
+      <div className="relative flex items-start justify-between mb-3 gap-3">
+        <div className="min-w-0 space-y-2">
+          <span className={`inline-flex max-w-full px-3.5 py-1.5 rounded-[18px] text-[11px] font-semibold tracking-[0.08em] uppercase ${a.softBg} ${a.softText}`}>
+            {String(department)}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full ${theme === "light" ? "bg-[hsl(35_100%_96%)]" : "bg-[hsl(42_40%_18%)]"}`}>
+            <Star className="h-3 w-3 text-[hsl(42_70%_57%)] fill-[hsl(42_70%_57%)]" />
+            <span className={`text-sm font-semibold ${theme === "light" ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{rating.toFixed(1)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="relative mb-3 flex-1">
+        <h3 className={`text-[15px] font-bold ${tk.textPrimary} mb-1.5 leading-snug tracking-tight transition-colors duration-300 group-hover:opacity-90`}>
+          {title}
+        </h3>
+        {description ? (
+          <p className={`text-[13px] ${tk.textSecondary} leading-relaxed line-clamp-2`}>{description}</p>
+        ) : (
+          <p className={`text-[13px] ${tk.textMuted} leading-relaxed`}>
+            {tr("common.noDescription", { defaultValue: "No description available." })}
+          </p>
+        )}
+      </div>
+
+      <div className={`relative flex items-center gap-1.5 text-xs ${tk.textMuted} mb-3`}>
+        <Activity className="h-3.5 w-3.5" />
+        <span className="font-medium">{usageCount == null ? "—" : Number(usageCount).toLocaleString()}</span>
+        <span className={theme === "light" ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>•</span>
+        <span className="truncate">{integrationsLabel}</span>
+      </div>
+
+      <div className="relative flex flex-wrap gap-1.5 mb-4">
+        {badges.map((badge) => {
+          const Icon = badgeIcons[badge] || Server;
+          return (
+            <span key={badge} className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}>
+              <Icon className="h-3 w-3" />{badge}
+            </span>
+          );
+        })}
+      </div>
+
+      <div className={`relative flex flex-nowrap items-center justify-start gap-3 pt-4 border-t ${tk.border}`}>
+        <button
+          type="button"
+          onClick={handleDetails}
+          className={`flex-1 h-9 px-4 rounded-xl text-sm font-medium ${tk.detailBtnText} ${tk.detailBtnHover} transition-all duration-200`}
+        >
+          {tr("common.details", { defaultValue: "Details" })}
+        </button>
+      </div>
+    </motion.div>
+  );
+};
+
+export default PPLMcpCard;
+

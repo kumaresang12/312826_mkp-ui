@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
+import { useSelector } from 'react-redux';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -14,19 +15,25 @@ export function ValidationSettings() {
   const [selectedDept, setSelectedDept] = useState(null);      
   const [loadError, setLoadError] = useState(null);
   const { t: tr } = useTranslation();
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const {
     data: departmentsData,
     error: departmentsError,
     loading: departmentsLoading,
     refetch: refetchDepartments,
-  } = useQuery(fetchDepartmentsQuery, { notifyOnNetworkStatusChange: true });
+  } = useQuery(fetchDepartmentsQuery, { variables: {lang: selectedLanguage}, notifyOnNetworkStatusChange: true });
 
   useEffect(() => {
     // error from apollo
     if (departmentsError) {
       console.log("the error is", departmentsError);
-      setLoadError(departmentsError?.message || 'Failed to load departments');
+      setLoadError(
+        departmentsError?.message ||
+          tr("settings.validation.failedToLoadDepts", {
+            defaultValue: "Failed to load departments",
+          })
+      );
       setDepartments([]);
       return;
     }
@@ -36,7 +43,12 @@ export function ValidationSettings() {
 
     // backend statusCode/statusMessage check (same as reference)
     if (payload?.statusCode != null && Number(payload.statusCode) !== 200) {
-      setLoadError(payload?.statusMessage || 'Failed to load departments');
+      setLoadError(
+        payload?.statusMessage ||
+          tr("settings.validation.failedToLoadDepts", {
+            defaultValue: "Failed to load departments",
+          })
+      );
       setDepartments([]);
       return;
     }
@@ -55,7 +67,7 @@ export function ValidationSettings() {
 
     // select first one once
     setSelectedDept(prev => prev || list[0] || null);
-  }, [departmentsData, departmentsError]);
+  }, [departmentsData, departmentsError, tr]);
 
   return (
     <div className="space-y-6">
@@ -67,7 +79,7 @@ export function ValidationSettings() {
           </CardTitle>
           <CardDescription>
             {tr("settings.validation.subtitle", {
-              defaultValue: "Configure validation checks per department. Each department can have its own set of validation rules.",
+              defaultValue: "Configure validation checks per department for source code agent registration. Each department can have its own set of validation rules.",
             })}
           </CardDescription>
         </CardHeader>

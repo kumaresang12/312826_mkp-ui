@@ -1,0 +1,12 @@
+{
+  "mcpAgent": true,
+  "name": "",
+  "version": "1.0.0",
+  "description": "",
+  "server": {
+    "transport": "stdio",
+    "command": "",
+    "args": []
+  },
+  "tools": []
+}
