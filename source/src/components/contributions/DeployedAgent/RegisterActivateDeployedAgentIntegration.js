@@ -1027,7 +1027,7 @@ export function useDeployedAgentRegistration({
         estNetValPerMonth: roundedEstimatedNetValue,
         createdBy,
         assetId: assetIdForInput,
-        runtime: "External",
+        runtime: "External Agent",
         deployed: false,
         hasUi: addAgentBooleanFromBasicInfo(basicInfo?.hasUI),
         agentasmcp: addAgentBooleanFromBasicInfo(basicInfo?.isMcpAgent),
@@ -1216,7 +1216,14 @@ export function RegisterActivateDeployedAgentProvider({
   );
 }
 
-export function RegisterActivateDeployedAgentValidationFooterButton({ tr, activeFormTab, selectedMode, basicInfo, fallback }) {
+export function RegisterActivateDeployedAgentValidationFooterButton({
+  tr,
+  activeFormTab,
+  selectedMode,
+  basicInfo,
+  fallback,
+  runtimeComplianceReady = true,
+}) {
   const ctx = useContext(DeployedAgentRegistrationContext);
   const validationTabBlocked =
     Boolean(basicInfo) &&
@@ -1249,7 +1256,8 @@ export function RegisterActivateDeployedAgentValidationFooterButton({ tr, active
       disabled={
         validationTabBlocked ||
         ctx.validateDeployedAgentLoading ||
-        ctx.addAgentLoading
+        ctx.addAgentLoading ||
+        (!showValidateFirst && !runtimeComplianceReady)
       }
     >
       {showValidateFirst

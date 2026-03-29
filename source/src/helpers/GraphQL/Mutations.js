@@ -817,3 +817,13 @@ export const PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION = gql`
         data
     }
 }`;
+
+export const PACKAGED_AGENT_UPDATE_PUBLISH_STATUS = gql`
+  mutation PackageUpdateApproveStatus($agentId: Int!, $branch: String!) {
+    packageUpdateApproveStatus(agentId: $agentId, branch: $branch) {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+    }
+}`;
