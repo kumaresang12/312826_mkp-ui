@@ -155,7 +155,7 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
   if (basicInfo?.hasUI === "yes") {
     hasUI.enabled = "True";
   } else if (basicInfo?.hasUI === "no") {
-    hasUI.enabled = "False";
+    hasUI.enabled = false;
   }
 
   if (basicInfo?.hasUI === "no" && basicInfo?.isMcpAgent === "yes") {
@@ -178,6 +178,8 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
       delete mcpClient.oauth_token_url;
       if (authType === "api_key") {
         mcpClient.api_key = String(basicInfo.mcpBearerToken ?? "").trim();
+      } else if (authType === "bearer") {
+        mcpClient.bearer_token = String(basicInfo.mcpBearerToken ?? "").trim();
       } else if (authType === "jwt") {
         mcpClient.jwt_token = String(basicInfo.mcpJwtToken ?? "").trim();
       } else if (authType === "oauth") {

@@ -16,6 +16,7 @@ import { useLocation } from "react-router-dom";
 import { fetchContributionCount, fetchContributions, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
 import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
+import { DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_APPROVE_STATUS } from "../../helpers/GraphQL/Mutations";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -63,6 +64,12 @@ const deploymentStatusConfig = {
 };
 
 const normalizeBackendStatus = (value) => String(value || "").toLowerCase().replace(/[\s-]+/g, "_");
+/** `contributionStatus` normalized as `backendStatus` acts as validationStatus; packaged may be `packagedagent` from API. */
+const isDeployedOrPackagedInReview = (item) => {
+  if (item?.backendStatus !== "in_review") return false;
+  const t = String(item?.agentType ?? "").toLowerCase();
+  return t === "deployed" || t === "packaged" || t === "packagedagent";
+};
 const mapBackendStatusToReviewStatus = (backendStatus) => {
   if (backendStatus === "in_review") return "pending";
   if (backendStatus === "approved") return "approved";
@@ -152,7 +159,7 @@ const ActivateModal = ({ item, runtimeOptions, runtimesLoading, deploying, onClo
       className="fixed inset-0 z-[70] flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-        className="relative bg-card rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-border" onClick={e => e.stopPropagation()}>
+        className="relative bg-card rounded-2xl shadow-2xl w-full max-w-lg max-h-[80vh] overflow-hidden border border-border flex flex-col" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
             <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -168,7 +175,7 @@ const ActivateModal = ({ item, runtimeOptions, runtimesLoading, deploying, onClo
           </div>
           <button onClick={onClose} className="h-8 w-8 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground"><X className="h-4 w-4" /></button>
         </div>
-        <div className="px-6 py-5 space-y-4">
+        <div className="px-6 py-5 space-y-4 overflow-y-auto">
           <p className="text-xs font-medium text-muted-foreground">
             {tr("ppl.validation.activateModal.availableRuntimes", {
               defaultValue: "Available Runtime Registrations (Integration Hubs)",
@@ -343,7 +350,7 @@ const ReviewDetailPanel = ({
           <Button variant="ghost" size="sm" onClick={onClose}>
             {tr("common.close", { defaultValue: "Close" })}
           </Button>
-          {hasAdminRole && item.backendStatus === "in_review" && (
+          {hasAdminRole && item.backendStatus === "in_review" && !isDeployedOrPackagedInReview(item) && (
             <>
               <Button
                 variant="outline"
@@ -376,6 +383,12 @@ const ReviewDetailPanel = ({
                 {tr("ppl.validation.reviewStatus.needs_changes", { defaultValue: "Needs Changes" })}
               </Button>
             </>
+          )}
+          {hasAdminRole && isDeployedOrPackagedInReview(item) && (
+            <Button size="sm" onClick={() => onActivate(item)} disabled={actionLoading}>
+              <Rocket className="h-3.5 w-3.5 mr-1" />
+              {tr("common.activate", { defaultValue: "Activate" })}
+            </Button>
           )}
           {hasAdminRole && item.status === "approved" && (
             selectedAssetType === "agent" && item.deploymentStatus === "completed" ? (
@@ -508,6 +521,8 @@ export function ValidationTab() {
   const rawContributionRows = selectedAssetType === "mcp"
     ? (mcpContributionsResponse?.fetchMcpContributions?.data || [])
     : (contributionsResponse?.fetchContributions?.data || []);
+  const [approveDeployedAgentContribution, { loading: approveDeployedAgentContributionLoading }] = useMutation(DEPLOYED_AGENT_UPDATE_APPROVE_STATUS);
+  const [approvePackagedAgentContribution, { loading: approvePackagedAgentContributionLoading }] = useMutation(PACKAGED_AGENT_UPDATE_APPROVE_STATUS);
   const mappedReviewItems = useMemo(() => {
     return rawContributionRows.map((row, index) => {
       const backendStatus = normalizeBackendStatus(row?.contributionStatus);
@@ -538,6 +553,8 @@ export function ValidationTab() {
         ),
         contributionId: String(selectedAssetType === "mcp" ? (row?.id || "") : (row?.contributionId || "")),
         agentId: selectedAssetType === "mcp" ? row?.assetId : row?.agentId,
+        agentType: row?.agentType,
+        branch: row?.branch,
         backendStatus,
         agentName: row?.name || "Unknown",
         contributor: selectedAssetType === "mcp" ? (row?.publisher || "—") : (row?.createdBy || "—"),
@@ -905,7 +922,7 @@ export function ValidationTab() {
     });
   };
 
-  const handleApproveActivate = (item) => {
+  const handleApproveActivate = async(item) => {
     if (selectedAssetType === "mcp") {
       const mcpId = Number(item?.contributionId || item?.id);
       if (!Number.isFinite(mcpId) || mcpId <= 0) {
@@ -962,6 +979,101 @@ export function ValidationTab() {
       return;
     }
     setReviewDetailItem(null);
+    if (item.agentType === "deployed") {
+      setActionLoading(true);
+      try {
+        const response = await approveDeployedAgentContribution({
+          variables: {
+            agentId: Number(item.agentId),
+            branch: "",
+          },
+        });
+        const payload = response?.data?.updateApproveStatus;
+        const isSuccess = payload?.statusCode === 200;
+        if (isSuccess) {
+          toast({
+            title: tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName }),
+          });
+          await Promise.all([refetchContributions(), refetchCount()]);
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
+          );
+        } else {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description:
+              payload?.statusMessage ||
+              tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+            variant: "destructive",
+          });
+        }
+      } catch (error) {
+        toast({
+          title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+          description: error?.message || tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+          variant: "destructive",
+        });
+      } finally {
+        setActionLoading(false);
+      }
+      return;
+    }
+    if (item.agentType === "packaged" || item.agentType === "packagedagent") {
+      const agentIdNum = Number(item.agentId);
+      if (!Number.isFinite(agentIdNum) || agentIdNum <= 0) {
+        toast({
+          title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+          description: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+          variant: "destructive",
+        });
+        return;
+      }
+      setActionLoading(true);
+      try {
+        const response = await approvePackagedAgentContribution({
+          variables: {
+            agentId: agentIdNum,
+            branch: item?.branch || "",
+          },
+        });
+        const payload = response?.data?.packageUpdateApproveStatus;
+        if (payload == null || typeof payload !== "object") {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const isSuccess = payload?.statusCode === 200;
+        if (isSuccess) {
+          toast({
+            title: tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName }),
+          });
+          await Promise.all([refetchContributions(), refetchCount()]);
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
+          );
+        } else {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description:
+              payload?.statusMessage ||
+              tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+            variant: "destructive",
+          });
+        }
+      } catch (error) {
+        toast({
+          title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+          description: error?.message || tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+          variant: "destructive",
+        });
+      } finally {
+        setActionLoading(false);
+      }
+      return;
+    }
     setActivateItem(item);
   };
 
@@ -1080,7 +1192,7 @@ export function ValidationTab() {
                       <TableCell className="text-right" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => openReviewDetail(item)}><Eye className="h-4 w-4" /></Button>
-                          {hasAdminRole && item.backendStatus === "in_review" && (
+                          {hasAdminRole && item.backendStatus === "in_review" && !isDeployedOrPackagedInReview(item) && (
                             <>
                               <Button
                                 variant="outline"
@@ -1141,6 +1253,21 @@ export function ValidationTab() {
                               </Button>
                             </>
                           )}
+                          {hasAdminRole && isDeployedOrPackagedInReview(item) && (
+                            <Button
+                              size="sm"
+                              className="h-8 text-xs gap-1"
+                              onClick={() => handleApproveActivate(item)}
+                              disabled={
+                                actionLoading ||
+                                approveDeployedAgentContributionLoading ||
+                                approvePackagedAgentContributionLoading
+                              }
+                            >
+                              <Rocket className="h-3.5 w-3.5" />
+                              {tr("common.activate", { defaultValue: "Activate" })}
+                            </Button>
+                          )}
                           {hasAdminRole && item.status === "approved" && (
                             selectedAssetType === "agent" ? (
                               item.deploymentStatus === "completed" ? (
@@ -1170,7 +1297,8 @@ export function ValidationTab() {
                                   size="sm"
                                   className="h-8 text-xs gap-1"
                                   onClick={() => handleApproveActivate(item)}
-                                  disabled={actionLoading || isActivating}
+                                  disabled={actionLoading || isActivating || approveDeployedAgentContributionLoading ||
+                                  approvePackagedAgentContributionLoading}
                                 >
                                   {isActivating ? (
                                     <>

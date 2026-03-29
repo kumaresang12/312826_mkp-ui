@@ -100,6 +100,44 @@ function DeployedAgentBasicFields({
         }));
         return;
       }
+      if (!packagedEndpointSplit) {
+        const dep = parsed.deployment;
+        const agentAsMCP = dep?.agentAsMCP;
+        const server = agentAsMCP?.server;
+        const auth = server?.authentication;
+        const timeout = server?.timeout;
+        const shapeOk =
+          dep &&
+          typeof dep === "object" &&
+          !Array.isArray(dep) &&
+          agentAsMCP &&
+          typeof agentAsMCP === "object" &&
+          !Array.isArray(agentAsMCP) &&
+          server &&
+          typeof server === "object" &&
+          !Array.isArray(server) &&
+          auth &&
+          typeof auth === "object" &&
+          !Array.isArray(auth) &&
+          timeout &&
+          typeof timeout === "object" &&
+          !Array.isArray(timeout);
+        if (!shapeOk) {
+          setBasicInfo((prev) => ({
+            ...prev,
+            mcpAgentJsonFileName: file.name,
+            mcpAgentJsonData: null,
+          }));
+          setBasicErrors((prev) => ({
+            ...prev,
+            mcpAgentJson: tr("ppl.registerActivate.basic.errors.mcpJsonWrongShape", {
+              defaultValue:
+                "MCP JSON must match the template: deployment.agentAsMCP.server.authentication and .timeout.",
+            }),
+          }));
+          return;
+        }
+      }
       setBasicInfo((prev) => ({
         ...prev,
         mcpAgentJsonFileName: file.name,
@@ -380,14 +418,16 @@ function DeployedAgentBasicFields({
                           onChange={handleMcpJsonBrowse}
                           className="hidden"
                         />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => document.getElementById(MCP_JSON_INPUT_ID)?.click()}
-                        >
-                          {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
-                        </Button>
+                        {basicInfo.mcpAgentJsonData == null ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => document.getElementById(MCP_JSON_INPUT_ID)?.click()}
+                          >
+                            {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
+                          </Button>
+                        ) : null}
                         {basicInfo.mcpAgentJsonFileName && (
                           <Button type="button" variant="outline" size="sm" onClick={clearMcpJsonFile}>
                             {tr("ppl.registerActivate.technical.removeFile", { defaultValue: "Remove File" })}
@@ -446,14 +486,17 @@ function DeployedAgentBasicFields({
                     />
                   </SelectTrigger>
                   <SelectContent className="bg-card">
-                    <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH}>
-                      {tr("ppl.registerActivate.basic.mcpAuth.oauth", { defaultValue: "OAuth" })}
-                    </SelectItem>
-                    <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY}>
-                      {tr("ppl.registerActivate.basic.mcpAuth.bearerToken", { defaultValue: "Bearer Token" })}
-                    </SelectItem>
                     <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT}>
                       {tr("ppl.registerActivate.basic.mcpAuth.jwt", { defaultValue: "JWT" })}
+                    </SelectItem>
+                    <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY}>
+                      {tr("ppl.registerActivate.basic.mcpAuth.apiKey", { defaultValue: "API Key" })}
+                    </SelectItem>
+                    <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER}>
+                      {tr("ppl.registerActivate.basic.mcpAuth.bearerToken", { defaultValue: "Bearer Token" })}
+                    </SelectItem>
+                    <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH}>
+                      {tr("ppl.registerActivate.basic.mcpAuth.oauth", { defaultValue: "OAuth" })}
                     </SelectItem>
                     <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC}>
                       {tr("ppl.registerActivate.basic.mcpAuth.basic", { defaultValue: "Basic" })}
@@ -464,9 +507,14 @@ function DeployedAgentBasicFields({
                   <p className="text-xs text-destructive">{basicErrors.mcpAuthenticationType}</p>
                 )}
               </div>
-              {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY && (
+              {(basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY ||
+                basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) && (
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.basic.mcpBearerToken", { defaultValue: "Bearer Token *" })}</Label>
+                  <Label>
+                    {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY
+                      ? tr("ppl.registerActivate.basic.mcpApiKey", { defaultValue: "API Key *" })
+                      : tr("ppl.registerActivate.basic.mcpBearerToken", { defaultValue: "Bearer Token *" })}
+                  </Label>
                   <Input
                     type="password"
                     autoComplete="off"
@@ -476,7 +524,11 @@ function DeployedAgentBasicFields({
                       setBasicInfo((prev) => ({ ...prev, mcpBearerToken: e.target.value }));
                       setBasicErrors((prev) => ({ ...prev, mcpBearerToken: "" }));
                     }}
-                    placeholder={tr("ppl.registerActivate.basic.mcpBearerTokenPh", { defaultValue: "Enter bearer token" })}
+                    placeholder={
+                      basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY
+                        ? tr("ppl.registerActivate.basic.mcpApiKeyPh", { defaultValue: "Enter API key" })
+                        : tr("ppl.registerActivate.basic.mcpBearerTokenPh", { defaultValue: "Enter bearer token" })
+                    }
                   />
                   {basicErrors.mcpBearerToken && (
                     <p className="text-xs text-destructive">{basicErrors.mcpBearerToken}</p>
