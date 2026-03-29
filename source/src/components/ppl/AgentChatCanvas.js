@@ -151,11 +151,11 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
       }));
 
       setMessages(allMessages);
-      setNextPrompts(session.nextPrompt || []);
+      setNextPrompts(session.nextPrompt.length ? session.nextPrompt : suggestedQuestions);
       setFlowMode(false);
       setFlowIndex(-1);
     }
-  }, [chatHistoryData]);
+  }, [chatHistoryData, suggestedQuestions]);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -360,7 +360,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                   Suggested questions</p>
 
                 <div className="flex flex-wrap gap-2">
-                  {suggestedQuestions.map(q => (
+                  {nextPrompts.map(q => (
                     <button key={q} onClick={() => addMessage(q)}
                       className={`px-3.5 py-2 rounded-xl text-xs border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textSecondary} hover:border-[hsl(187_100%_27%/0.5)]`}
                     >
@@ -401,24 +401,94 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
 }
 
 /* ── Simple inline markdown renderer ── */
+function renderLinkifiedText(text, keyPrefix) {
+  const s = String(text ?? "");
+  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  const parts = s.split(urlRegex);
+
+  return parts.map((part, idx) => {
+    // Odd indices are URL matches because split keeps capture groups
+    if (idx % 2 === 1) {
+      let url = part;
+      let trailing = "";
+
+      // Strip common trailing punctuation but keep it in output
+      while (url && /[),.;:!?]+$/.test(url)) {
+        trailing = url.slice(-1) + trailing;
+        url = url.slice(0, -1);
+      }
+
+      if (!url) return part;
+
+      return (
+        <React.Fragment key={`${keyPrefix}-url-${idx}`}>
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="underline hover:opacity-80 break-all"
+          >
+            {url}
+          </a>
+          {trailing}
+        </React.Fragment>
+      );
+    }
+
+    return part;
+  });
+}
+
 function RenderMarkdown({ text }) {
-  const lines = text.split("\n");
+  const normalizedText = String(text ?? "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\\n/g, "\n");
+  const lines = normalizedText.split("\n");
   return (
     <div className="space-y-1">
       {lines.map((line, i) => {
         if (!line.trim()) return <div key={i} className="h-2" />;
+
+        // Markdown image: ![alt](url)
+        const imageMatch = line
+          .trim()
+          .match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+        if (imageMatch) {
+          const alt = imageMatch[1] || "image";
+          const src = imageMatch[2];
+          return (
+            <div key={i} className="my-2">
+              <img src={src} alt={alt} className="max-w-full h-auto rounded-lg" />
+            </div>
+          );
+        }
+
         // Bold
         const parts = line.split(/(\*\*[^*]+\*\*)/g).map((part, j) => {
           if (part.startsWith("**") && part.endsWith("**")) {
-            return <strong key={j}>{part.slice(2, -2)}</strong>;
+            return (
+              <strong key={j}>
+                {renderLinkifiedText(part.slice(2, -2), `${i}-${j}-b`)}
+              </strong>
+            );
           }
           // Italic
-          const italicParts = part.split(/(\*[^*]+\*)/g).map((ip, k) => {
-            if (ip.startsWith("*") && ip.endsWith("*") && !ip.startsWith("**")) {
-              return <em key={k}>{ip.slice(1, -1)}</em>;
-            }
-            return ip;
-          });
+          const italicParts = part
+            .split(/(\*[^*]+\*)/g)
+            .flatMap((ip, k) => {
+              if (
+                ip.startsWith("*") &&
+                ip.endsWith("*") &&
+                !ip.startsWith("**")
+              ) {
+                return (
+                  <em key={k}>
+                    {renderLinkifiedText(ip.slice(1, -1), `${i}-${j}-${k}-i`)}
+                  </em>
+                );
+              }
+              return renderLinkifiedText(ip, `${i}-${j}-${k}-t`);
+            });
           return <span key={j}>{italicParts}</span>;
         });
 
