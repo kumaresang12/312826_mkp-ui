@@ -41,6 +41,7 @@ export const setImageGenerationStatusMap = (imageGenerationStatusMap) => {
         imageGenerationStatusMap
     }
 };
+
 export const setCurrentLanguage = (currentLang) => {
     return{
         type: type.CURRENT_LANG,
