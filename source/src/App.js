@@ -30,6 +30,8 @@ import "./styles/tower-theme.css"
 import { encryptWithKeyIvAES } from "./helpers/util-common";
 import AuthProvider from "./auth/AuthProvider";
 import { setEnterpriseId, setImageGenerationStatusMap, setValidatorStatusMap } from "./store/actions/common.action";
+import {setCookie} from "../src/helpers/Local/Cookies"
+import { cookiesSection } from '../src/helpers/dynamicValues.config';
 
 /**
  * @param {{ children: import("react").ReactNode }} props
@@ -46,7 +48,8 @@ export default function App() {
   const enterpriseId = encryptWithKeyIvAES(user);
   const dispatch = useDispatch();
   const bufferRef = useRef([]);
-  
+  const { cookiesAndSessionCommonKey = "" } = cookiesSection || {};
+
   useEffect(() => {
     if (enterpriseId && dispatch) {
       dispatch(setEnterpriseId(enterpriseId));
@@ -65,24 +68,33 @@ export default function App() {
   const apiBaseUrl = process.env.API_URL.replace(/\/+$/, "");
   const wsBaseUrl = process.env.WEBSOCKET_URL.replace(/\/+$/, "");
 
-  useEffect(() => {
-  const fetchCookies = async () => {
-      try {
-      await axios.get(`${apiBaseUrl}/getcookies`);
-      } catch (error) {
+  
+ useEffect(() => {
+  let cancelled = false;
+  const fetchAndSetCookies = async () => {
+    try {
+      const resp = await axios.get(`${apiBaseUrl}/getcookies`);
+      
+      if (cancelled) return;
+      const signedCookie = resp.signed_cookies;
+      setCookie(`${cookiesAndSessionCommonKey}CloudFront-Key-Pair-Id`, signedCookie["CloudFront-Key-Pair-Id"], { path: "/" });
+      setCookie(`${cookiesAndSessionCommonKey}CloudFront-Policy`, signedCookie["CloudFront-Policy"], { path: "/" });
+      setCookie(`${cookiesAndSessionCommonKey}CloudFront-Signature`, signedCookie["CloudFront-Signature"], { path: "/" });
+
+    } catch (error) {
+
       if (axios.isAxiosError(error)) {
-        console.error(
-          "API Error:",
-          error.response?.status,
-          error.response?.data
-        );
+        console.error("API Error:", error.response?.status, error.response?.data);
       } else {
         console.error("Unexpected Error:", error);
       }
-      }
+    }
   };
-  fetchCookies();
-  }, [apiBaseUrl]);
+  fetchAndSetCookies();
+  return () => {
+    cancelled = true;
+  };
+}, [apiBaseUrl]);
   
   const client = new ApolloClient({
       link: ApolloLink.from([errorLink, httpLink]),
