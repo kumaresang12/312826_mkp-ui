@@ -565,12 +565,41 @@ export const PACKAGED_AGENT_GENERATE_MANIFEST = gql`
 }`;
 
 
-export const PACKAGED_AGENT_KUBERNETES_DEPLOYMENT = gql`
+export const PACKAGED_AGENT_TEST_DEPLOYMENT = gql`
     mutation KubernetesDeployment ($input: KubernetesDeploymentInput! ) {
     kubernetesDeployment(input: $input) {
         statusCode
         statusMessage
         data
     }
-}
-`
+}`;
+
+
+export const DEPLOYED_AGENT_UPDATE_APPROVE_STATUS = gql`
+  mutation UpdateApproveStatus($agentId: Int!, $branch: String!) {
+    updateApproveStatus(agentId: $agentId, branch: $branch) {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+    }
+}`;
+
+export const PACKAGED_AGENT_UPDATE_APPROVE_STATUS = gql`
+  mutation packageUpdateApproveStatus($agentId: Int!, $branch: String!) {
+    packageUpdateApproveStatus(agentId: $agentId, branch: $branch) {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+    }
+}`;
+
+export const PACKAGED_AGENT_DEPLOYMENT = gql`
+  mutation PackageDeployment($input: PackageDeploymentInput!) {
+    packageDeployment(input: $input) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;

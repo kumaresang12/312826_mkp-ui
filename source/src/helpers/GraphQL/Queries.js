@@ -544,6 +544,8 @@ export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
         healthStatus
         chatStatus
         chatResponse
+        runtimeContext
+        mcpDetails
       }
     }
   }
@@ -677,22 +679,3 @@ query FetchSCMConfig {
   }
 }
 `;
-
-export const DEPLOYED_AGENT_VALIDATE_MCP_AGENT = gql`
-  query ValidateMCPAgent($input: ValidateMCPInput!) {
-    validateMCPAgent(input: $input) {
-      statusCode 
-      statusMessage 
-      data {
-        validMcp 
-        mcpEndpoint 
-        toolCount 
-        tools { 
-          name 
-          description 
-        } 
-        warnings 
-        errors 
-      } 
-    }
-}`;
