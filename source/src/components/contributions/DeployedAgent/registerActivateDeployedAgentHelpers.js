@@ -20,7 +20,7 @@ export function usesDeployedStyleRoiEstimates(selectedMode) {
   return isDeployedAgentMode(selectedMode) || isPackagedAgentMode(selectedMode);
 }
 
-export const DEPLOYED_AGENT_FORM_TAB_ORDER = ["technical", "basic", "roi", "validation"];
+export const DEPLOYED_AGENT_FORM_TAB_ORDER = ["technical", "basic", "roi", "validation", "runtime"];
 
 /** DB `authentication_type` values for MCP when Has UI = No */
 export const DEPLOYED_AGENT_MCP_AUTH_TYPES = {
