@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
   X, Send, Bot, User, ChevronRight, Loader2, Zap,
-  CheckCircle2, ArrowLeft, Sparkles,
+  CheckCircle2, ArrowLeft, Sparkles, Eye, EyeOff,
 } from "lucide-react";
 import { enrichAgent } from "@/data/accenturePplAgents";
 import { FetchChatHistory, InvokeAgentRuntime } from "../../helpers/GraphQL/Queries"
@@ -197,6 +197,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   const [expectedFormatValues, setExpectedFormatValues] = useState({});
   const [requiredFields, setRequiredFields] = useState(null);
   const [requiredFieldsValues, setRequiredFieldsValues] = useState({});
+  const [visibleFields, setVisibleFields] = useState({});
 
   const { data: chatHistoryData, loading, error } = useQuery(FetchChatHistory, {
     variables: {
@@ -224,11 +225,11 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
       }));
 
       setMessages(allMessages);
-      setNextPrompts(session.nextPrompt || []);
+      setNextPrompts(session.nextPrompt.length ? session.nextPrompt : suggestedQuestions);
       setFlowMode(false);
       setFlowIndex(-1);
     }
-  }, [chatHistoryData]);
+  }, [chatHistoryData, suggestedQuestions]);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -481,13 +482,24 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                       <label className={`block text-xs font-medium ${textSecondary}`}>
                         {key}
                       </label>
-                      <input
-                        value={expectedFormatValues[key] || ""}
-                        onChange={(e) => handleExpectedFormatChange(key, e.target.value)}
-                        placeholder={placeholder}
-                        className={`w-full h-10 px-3 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
-                        disabled={isTyping}
-                      />
+                      <div className="relative">
+                        <input
+                          type={visibleFields[`ef-${key}`] ? "text" : "password"}
+                          value={expectedFormatValues[key] || ""}
+                          onChange={(e) => handleExpectedFormatChange(key, e.target.value)}
+                          placeholder={placeholder}
+                          className={`w-full h-10 px-3 pr-10 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
+                          disabled={isTyping}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setVisibleFields(prev => ({ ...prev, [`ef-${key}`]: !prev[`ef-${key}`] }))}
+                          className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded ${textMuted} hover:opacity-70`}
+                          aria-label={visibleFields[`ef-${key}`] ? "Hide value" : "Show value"}
+                        >
+                          {visibleFields[`ef-${key}`] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
                     </div>
                   ))}
                   {requiredFields && Object.entries(requiredFields).map(([key, placeholder]) => (
@@ -495,13 +507,24 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                       <label className={`block text-xs font-medium ${textSecondary}`}>
                         {key}
                       </label>
-                      <input
-                        value={requiredFieldsValues[key] || ""}
-                        onChange={(e) => handleRequiredFieldsChange(key, e.target.value)}
-                        placeholder={placeholder}
-                        className={`w-full h-10 px-3 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
-                        disabled={isTyping}
-                      />
+                      <div className="relative">
+                        <input
+                          type={visibleFields[`rf-${key}`] ? "text" : "password"}
+                          value={requiredFieldsValues[key] || ""}
+                          onChange={(e) => handleRequiredFieldsChange(key, e.target.value)}
+                          placeholder={placeholder}
+                          className={`w-full h-10 px-3 pr-10 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
+                          disabled={isTyping}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setVisibleFields(prev => ({ ...prev, [`rf-${key}`]: !prev[`rf-${key}`] }))}
+                          className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded ${textMuted} hover:opacity-70`}
+                          aria-label={visibleFields[`rf-${key}`] ? "Hide value" : "Show value"}
+                        >
+                          {visibleFields[`rf-${key}`] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
                     </div>
                   ))}
                   <div className="flex justify-end">
@@ -533,7 +556,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                   Suggested questions</p>
 
                 <div className="flex flex-wrap gap-2">
-                  {suggestedQuestions.map(q => (
+                  {nextPrompts.map(q => (
                     <button key={q} onClick={() => addMessage(q)}
                       className={`px-3.5 py-2 rounded-xl text-xs border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textSecondary} hover:border-[hsl(187_100%_27%/0.5)]`}
                     >
@@ -664,6 +687,44 @@ function JsonResponseRenderer({ data, depth = 0, isUserMessage = false }) {
 }
 
 /* ── Simple inline markdown renderer ── */
+function renderLinkifiedText(text, keyPrefix) {
+  const s = String(text ?? "");
+  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  const parts = s.split(urlRegex);
+
+  return parts.map((part, idx) => {
+    // Odd indices are URL matches because split keeps capture groups
+    if (idx % 2 === 1) {
+      let url = part;
+      let trailing = "";
+
+      // Strip common trailing punctuation but keep it in output
+      while (url && /[),.;:!?]+$/.test(url)) {
+        trailing = url.slice(-1) + trailing;
+        url = url.slice(0, -1);
+      }
+
+      if (!url) return part;
+
+      return (
+        <React.Fragment key={`${keyPrefix}-url-${idx}`}>
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="underline hover:opacity-80 break-all"
+          >
+            {url}
+          </a>
+          {trailing}
+        </React.Fragment>
+      );
+    }
+
+    return part;
+  });
+}
+
 function RenderMarkdown({ text, isUserMessage = false }) {
   // Check if the content is JSON and render it with structured formatting
   const jsonData = tryParseJson(text);
@@ -671,23 +732,55 @@ function RenderMarkdown({ text, isUserMessage = false }) {
     return <JsonResponseRenderer data={jsonData} isUserMessage={isUserMessage} />;
   }
 
-  const lines = text.split("\n");
+  const normalizedText = String(text ?? "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\\n/g, "\n");
+  const lines = normalizedText.split("\n");
   return (
     <div className="space-y-1">
       {lines.map((line, i) => {
         if (!line.trim()) return <div key={i} className="h-2" />;
+
+        // Markdown image: ![alt](url)
+        const imageMatch = line
+          .trim()
+          .match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+        if (imageMatch) {
+          const alt = imageMatch[1] || "image";
+          const src = imageMatch[2];
+          return (
+            <div key={i} className="my-2">
+              <img src={src} alt={alt} className="max-w-full h-auto rounded-lg" />
+            </div>
+          );
+        }
+
         // Bold
         const parts = line.split(/(\*\*[^*]+\*\*)/g).map((part, j) => {
           if (part.startsWith("**") && part.endsWith("**")) {
-            return <strong key={j}>{part.slice(2, -2)}</strong>;
+            return (
+              <strong key={j}>
+                {renderLinkifiedText(part.slice(2, -2), `${i}-${j}-b`)}
+              </strong>
+            );
           }
           // Italic
-          const italicParts = part.split(/(\*[^*]+\*)/g).map((ip, k) => {
-            if (ip.startsWith("*") && ip.endsWith("*") && !ip.startsWith("**")) {
-              return <em key={k}>{ip.slice(1, -1)}</em>;
-            }
-            return ip;
-          });
+          const italicParts = part
+            .split(/(\*[^*]+\*)/g)
+            .flatMap((ip, k) => {
+              if (
+                ip.startsWith("*") &&
+                ip.endsWith("*") &&
+                !ip.startsWith("**")
+              ) {
+                return (
+                  <em key={k}>
+                    {renderLinkifiedText(ip.slice(1, -1), `${i}-${j}-${k}-i`)}
+                  </em>
+                );
+              }
+              return renderLinkifiedText(ip, `${i}-${j}-${k}-t`);
+            });
           return <span key={j}>{italicParts}</span>;
         });
 

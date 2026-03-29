@@ -14,6 +14,13 @@ export const setSelectedFavorite = (selectedFavorite) => {
     }
 };
 
+export const setAllMcpDetails = (allMcpDetails) => {
+    return{
+        type: type.ALL_MCP_DETAILS,
+        allMcpDetails
+    }
+};
+
 export const setEnterpriseId = (enterpriseId) => {
     return{
         type: type.ENTERPRISE_ID,
@@ -47,4 +54,32 @@ export const setCurrentLanguage = (currentLang) => {
         type: type.CURRENT_LANG,
         currentLang
     }
+};
+
+export const setCatalogConfig = (catalogConfig) => {
+  return {
+    type: type.SET_CATALOG_CONFIG,
+    catalogConfig
+  };
+};
+
+export const setCatalogSections = (catalogSections) => {
+  return {
+    type: type.SET_CATALOG_SECTIONS,
+    catalogSections
+  };
+};
+
+export const setSectionPolicies = (sectionPolicies) => {
+  return {
+    type: type.SET_SECTION_POLICIES,
+    sectionPolicies
+  };
+};
+
+export const setDisplayCardFields = (displayCardFields) => {
+  return {
+    type: type.SET_DISPLAY_CARD_FIELDS,
+    displayCardFields
+  };
 };

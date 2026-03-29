@@ -20,11 +20,19 @@ export function RegisterActivateDeployedAgentRuntimeStep({
   apiRuntimeOptionsLoading = false,
   apiRuntimeFetchError = "",
   apiRuntimeListEmpty = false,
+  /** When true, only the External runtime is selectable; other API options are shown disabled. */
+  lockExternalSelection = false,
+  /** When true, only the Internal runtime is selectable; other API options are shown disabled (Packaged Agent only). */
+  lockInternalSelection = false,
+  /** Deployed Agent: show only the Select Runtime label + dropdown (no spinners or extra messages). */
+  dropdownOnly = false,
 }) {
   const useApiList = apiRuntimeOptions !== undefined;
   const items = useApiList ? apiRuntimeOptions : RUNTIME_OPTIONS;
   const selectDisabled =
-    apiRuntimeOptionsLoading || (useApiList && items.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
+    lockExternalSelection || lockInternalSelection
+      ? apiRuntimeOptionsLoading && !String(selectedRuntime || "").trim()
+      : apiRuntimeOptionsLoading || (useApiList && items.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
   const placeholder = apiRuntimeOptionsLoading
     ? tr("ppl.registerActivate.runtime.loadingRuntimes", { defaultValue: "Loading runtimes…" })
     : useApiList && items.length === 0
@@ -36,66 +44,87 @@ export function RegisterActivateDeployedAgentRuntimeStep({
       : tr("ppl.registerActivate.runtime.placeholder", { defaultValue: "Choose a runtime" });
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-lg border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
+    <div className={dropdownOnly ? undefined : "space-y-4"}>
+      {/* <div className="rounded-lg border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
         {tr("ppl.registerActivate.runtime.deployedInfo", {
           defaultValue: "Select a runtime to load compliance checks for your department before validating.",
         })}
-      </div>
+      </div> */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <Label htmlFor="deployed-runtime-select" className="min-w-0">
             {tr("ppl.registerActivate.runtime.selectLabel", { defaultValue: "Select Runtime" })}
           </Label>
-          {apiRuntimeOptionsLoading && (
+          {!dropdownOnly && apiRuntimeOptionsLoading && (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               {tr("ppl.registerActivate.runtime.loadingRuntimesShort", { defaultValue: "Loading runtimes…" })}
             </span>
           )}
-          {loadLoading && (
+          {!dropdownOnly && loadLoading && (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               {tr("ppl.registerActivate.runtime.loadingCompliance", { defaultValue: "Loading…" })}
             </span>
           )}
-          {complianceLoaded && !loadLoading && (
+          {/* {complianceLoaded && !loadLoading && (
             <span className="text-xs text-muted-foreground">
               {tr("ppl.registerActivate.runtime.complianceReady", { defaultValue: "Compliance checks loaded." })}
             </span>
-          )}
+          )} */}
         </div>
         <Select
           value={selectedRuntime ? selectedRuntime : undefined}
-          onValueChange={onRuntimeChange}
+          onValueChange={(value) => {
+            if (lockInternalSelection) {
+              const int = items.find((o) => String(o.runtimeName ?? o.label ?? "").trim().toLowerCase() === "internal");
+              if (int && value !== int.value) return;
+            }
+            if (lockExternalSelection) {
+              const ext = items.find((o) => String(o.runtimeName ?? o.label ?? "").trim().toLowerCase() === "external");
+              if (ext && value !== ext.value) return;
+            }
+            onRuntimeChange(value);
+          }}
           disabled={selectDisabled}
         >
           <SelectTrigger id="deployed-runtime-select" className="bg-background h-10 w-full min-w-0">
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent className="bg-card">
-            {items.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
+            {items.map((opt) => {
+              const nameLc = String(opt.runtimeName ?? opt.label ?? "").trim().toLowerCase();
+              const isExternal = nameLc === "external";
+              const isInternal = nameLc === "internal";
+              return (
+                <SelectItem
+                  key={opt.value}
+                  value={opt.value}
+                  disabled={Boolean(
+                    (lockInternalSelection && !isInternal) || (lockExternalSelection && !isExternal)
+                  )}
+                >
+                  {opt.label}
+                </SelectItem>
+              );
+            })}
           </SelectContent>
         </Select>
-        {useApiList && apiRuntimeFetchError && !apiRuntimeOptionsLoading && (
+        {!dropdownOnly && useApiList && apiRuntimeFetchError && !apiRuntimeOptionsLoading && (
           <p className="text-xs text-destructive" role="alert">
             {apiRuntimeFetchError}
           </p>
         )}
-        {useApiList && apiRuntimeListEmpty && !apiRuntimeFetchError && !apiRuntimeOptionsLoading && (
+        {!dropdownOnly && useApiList && apiRuntimeListEmpty && !apiRuntimeFetchError && !apiRuntimeOptionsLoading && (
           <p className="text-xs text-muted-foreground" role="status">
             {tr("ppl.registerActivate.runtime.emptyRuntimeList", {
               defaultValue: "No runtimes were returned. Try again later or contact support.",
             })}
           </p>
         )}
-        {runtimeError && <p className="text-xs text-destructive">{runtimeError}</p>}
+        {!dropdownOnly && runtimeError && <p className="text-xs text-destructive">{runtimeError}</p>}
       </div>
-      {loadErrorMessage && <p className="text-xs text-destructive">{loadErrorMessage}</p>}
+      {!dropdownOnly && loadErrorMessage && <p className="text-xs text-destructive">{loadErrorMessage}</p>}
     </div>
   );
 }
