@@ -43,8 +43,8 @@ export default function PPLReInventedMyAgents() {
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const { data: FetchAgentData, loading: FetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, { variables: {lang: selectedLanguage} });
-  const { data: fetchFavoriteAgentsData, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId }, skip: !enterpriseId });
-  const { data: recommendedData } = useQuery(recommendAgentsQuery, {
+  const { data: fetchFavoriteAgentsData, loading: favoriteAgentsLoading, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId }, skip: !enterpriseId });
+  const { data: recommendedData, loading: recommendedLoading } = useQuery(recommendAgentsQuery, {
     variables: {
       name: enterpriseId,
       departmentId: 1,
@@ -55,7 +55,6 @@ export default function PPLReInventedMyAgents() {
   });
   const favoriteAssetsData = fetchFavoriteAgentsData?.fetchFavoriteAgents?.data ?? [];
   const pplAgentsData = useSelector((state) => state?.commonReducer?.allAssetsDetails);
-  const myAgentFavoriteIds = selectedFavorite?.length ? selectedFavorite : (favoriteAssetsData?.favoriteAssets ?? []);
   const myAgentRecentIds = ["agent_1", "agent_12", "agent_3"];
 
   const navigate = useNavigate();
@@ -89,15 +88,33 @@ export default function PPLReInventedMyAgents() {
   //   }
   // },[])
 
-const favorites = pplAgentsData
-  ? pplAgentsData.filter(
-      a =>
-        myAgentFavoriteIds.includes(a.asset_id) &&
-        Array.isArray(a.audience) &&
-        a.audience.some(val => audience.includes(val))
-    )
-  : [];  
-  const recent = pplAgentsData ? pplAgentsData.filter(a => myAgentRecentIds.includes(a.asset_id)) : [];
+  const allAgents = useMemo(() => {
+    const fetchedAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
+    if (fetchedAgents.length > 0) return fetchedAgents;
+    return Array.isArray(pplAgentsData) ? pplAgentsData : [];
+  }, [FetchAgentData, pplAgentsData]);
+
+  const visibleAgents = useMemo(() => {
+    return allAgents.filter((agent) => (
+      Array.isArray(agent.audience) &&
+      agent.audience.some((value) => audience.includes(value))
+    ));
+  }, [allAgents, audience]);
+
+  const myAgentFavoriteIds = useMemo(() => {
+    return selectedFavorite?.length ? selectedFavorite : (favoriteAssetsData?.favoriteAssets ?? []);
+  }, [favoriteAssetsData?.favoriteAssets, selectedFavorite]);
+
+  const favorites = useMemo(() => {
+    return visibleAgents.filter((agent) => myAgentFavoriteIds.includes(agent.asset_id));
+  }, [visibleAgents, myAgentFavoriteIds]);
+
+  const recent = useMemo(() => {
+    return visibleAgents.filter((agent) => myAgentRecentIds.includes(agent.asset_id));
+  }, [visibleAgents]);
+
+  const showFavoritesLoader = (FetchAgentLoading || favoriteAgentsLoading) && visibleAgents.length === 0;
+  const showRecentLoader = FetchAgentLoading && visibleAgents.length === 0;
 
   const recommended = useMemo(() => {
     if (recommendedData?.recommendAgents?.data?.length > 0) {
@@ -116,8 +133,15 @@ const favorites = pplAgentsData
         agentEndpoint: ag.agentEndpoint,
       }));
     }
-    return pplAgentsData ? pplAgentsData.filter(a => ["agent_2", "agent_12"].includes(a.asset_id)) : [];
-  }, [recommendedData, pplAgentsData, tr]);
+    return visibleAgents.filter((agent) => ["agent_2", "agent_12"].includes(agent.asset_id));
+  }, [recommendedData, visibleAgents, tr]);
+  const showRecommendedLoader = (recommendedLoading || FetchAgentLoading) && recommended.length === 0;
+
+  const sectionLoadingText = (
+    <div className={`min-h-[64px] ${t.textMuted} flex items-start text-sm`}>
+      {tr("common.loading", { defaultValue: "Loading..." })}
+    </div>
+  );
 
 
   return (
@@ -150,11 +174,15 @@ const favorites = pplAgentsData
           <Heart className="h-5 w-5 fill-[hsl(0_72%_55%)] text-[hsl(0_72%_55%)]" />
           <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.favorites", { defaultValue: "Favorites" })}</h2>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
-          {favorites && favorites.length > 0 ? favorites.map((agent, i) => (
-            <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
-          )) : tr("common.noDataFound", { defaultValue: "No data found" })}
-        </div>
+        {showFavoritesLoader ? (
+          sectionLoadingText
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
+            {favorites && favorites.length > 0 ? favorites.map((agent, i) => (
+              <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
+            )) : tr("common.noDataFound", { defaultValue: "No data found" })}
+          </div>
+        )}
       </section>
 
       {/* Recently Used */}
@@ -163,11 +191,15 @@ const favorites = pplAgentsData
           <Clock className={`h-5 w-5 ${a.softText}`} />
           <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.recentlyUsed", { defaultValue: "Recently Used" })}</h2>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
-          {recent && recent.length > 0 ? recent.map((agent, i) => (
-            <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
-          )) : tr("common.noDataFound", { defaultValue: "No data found" })}
-        </div>
+        {showRecentLoader ? (
+          sectionLoadingText
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
+            {recent && recent.length > 0 ? recent.map((agent, i) => (
+              <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
+            )) : tr("common.noDataFound", { defaultValue: "No data found" })}
+          </div>
+        )}
       </section>
 
       {/* Active Runs */}
@@ -202,7 +234,7 @@ const favorites = pplAgentsData
                     <td className="px-5 py-4">
                       <span
                         className={`px-2 py-0.5 rounded-full text-xs font-medium ${a.status === "Running"
-                          ? `${a.softBg} ${a.softText}`
+                          ? "bg-[hsl(0_72%_55%/0.18)] text-white"
                           : a.status === "Completed"
                             ? "bg-[hsl(152_50%_40%/0.12)] text-[hsl(152_60%_45%)]"
                             : "bg-[hsl(25_95%_53%/0.12)] text-[hsl(25_95%_50%)]"
@@ -237,11 +269,15 @@ const favorites = pplAgentsData
           <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.recommendedForYou", { defaultValue: "Recommended for You" })}</h2>
           <span className={`text-xs ${t.textMuted} ml-2`}>{tr("ppl.myAgents.recommendedSubtitle", { defaultValue: "Based on your role & usage patterns" })}</span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
-          {recommended && recommended.length > 0 ? recommended.map((agent, i) => (
-            <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
-          )) : tr("common.noDataFound", { defaultValue: "No data found" })}
-        </div>
+        {showRecommendedLoader ? (
+          sectionLoadingText
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
+            {recommended && recommended.length > 0 ? recommended.map((agent, i) => (
+              <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
+            )) : tr("common.noDataFound", { defaultValue: "No data found" })}
+          </div>
+        )}
       </section>
     </div>
   );
