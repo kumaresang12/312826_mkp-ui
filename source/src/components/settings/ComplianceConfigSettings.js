@@ -161,12 +161,6 @@ const mapValidationsToChecks = (apiList) => {
   }));
 };
 
-const titleCaseCategory = (val) => {
-  const s = String(val || "").trim();
-  if (!s) return "Security";
-  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-};
-
 const mapAudienceToApi = (appliesTo = []) => {
   const list = Array.isArray(appliesTo) ? appliesTo : [];
   const result = [];
@@ -339,7 +333,10 @@ export function ComplianceConfigSettings({ department, departmentId }) {
     clearMainMessage();
 
     if (shouldRefresh) {
-      await refetchValidations({ departmentId: Number(departmentId) });
+      await refetchValidations({
+        departmentId: Number(departmentId),
+        lang: selectedLanguage,
+      });
     }
   };
 
@@ -462,7 +459,11 @@ export function ComplianceConfigSettings({ department, departmentId }) {
       setEditingCheck(null);
       setIsDialogOpen(false);
       setPendingRefresh(true);
-      await refetchValidations({ departmentId: Number(departmentId) });
+
+      await refetchValidations({
+        departmentId: Number(departmentId),
+        lang: selectedLanguage,
+      });
     } catch (e) {
       setLoadError(getGqlErrorMessage(e));
       setPendingRefresh(false);
@@ -518,7 +519,10 @@ export function ComplianceConfigSettings({ department, departmentId }) {
       );
       setPendingRefresh(true);
 
-      await refetchValidations({ departmentId: Number(departmentId) });
+      await refetchValidations({
+        departmentId: Number(departmentId),
+        lang: selectedLanguage,
+      });
     } catch (e) {
       setLoadError(getGqlErrorMessage(e));
       setPendingRefresh(false);
@@ -574,6 +578,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                       defaultValue: "Validation Check Configuration",
                     })}
               </CardTitle>
+
               <CardDescription>
                 {department
                   ? tr("settings.validationConfig.descriptionWithDept", {
@@ -602,7 +607,10 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                     type="button"
                     className="underline"
                     onClick={() =>
-                      refetchValidations({ departmentId: Number(departmentId) })
+                      refetchValidations({
+                        departmentId: Number(departmentId),
+                        lang: selectedLanguage,
+                      })
                     }
                   >
                     {tr("common.tryAgain", { defaultValue: "Try again" })}
@@ -611,38 +619,30 @@ export function ComplianceConfigSettings({ department, departmentId }) {
               ) : null}
             </div>
 
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <Dialog
+              open={isDialogOpen}
+              onOpenChange={(open) => {
+                setIsDialogOpen(open);
+                if (!open) setEditingCheck(null);
+              }}
+            >
               <DialogTrigger asChild>
-                <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
-                  <Button
-                    className="gap-2"
-                    disabled
-                    onClick={() =>
-                      setEditingCheck({
-                        id: "",
-                        departmentId: Number(departmentId),
-                        name: "",
-                        description: "",
-                        fixSuggestion: "",
-                        docsUrl: "",
-                        mandatory: false,
-                        enabled: true,
-                        appliesTo: ["internal"],
-                        assetTypes: ["agent"],
-                        contributionType: ["source_code"],
-                        validationType: "security",
-                        severity: "warning",
-                        category: "Security",
-                        isCustom: true,
-                        selectedAssetId: "",
-                      })
-                    }
-                  >
-                    <Plus className="h-4 w-4" />
-                    {tr("settings.validationConfig.actions.addCheck", {
-                      defaultValue: "Add Check",
-                    })}
-                  </Button>
+                <div className="group relative inline-flex">
+                  <div className="pointer-events-none">
+                    <Button
+                      className="gap-2 opacity-50 cursor-not-allowed"
+                      disabled
+                    >
+                      <Plus className="h-4 w-4" />
+                      {tr("settings.validationConfig.actions.addCheck", {
+                        defaultValue: "Add Check",
+                      })}
+                    </Button>
+                  </div>
+
+                  <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity whitespace-nowrap group-hover:opacity-100">
+                    {tr("common.comingSoon", { defaultValue: "Coming Soon" })}
+                  </div>
                 </div>
               </DialogTrigger>
 
@@ -863,46 +863,20 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
                         <TableCell>
                           <div className="flex items-center gap-1">
-                            {/* <Button
+                            <Button
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8"
                               onClick={() => {
                                 setEditingCheck({
                                   ...check,
-                                  departmentId:
-                                    check.departmentId ?? Number(departmentId),
-                                  category: titleCaseCategory(check.category),
-                                  appliesTo: Array.isArray(check.appliesTo)
-                                    ? check.appliesTo
-                                    : ["internal"],
-                                  assetTypes:
-                                    Array.isArray(check.assetTypes) && check.assetTypes.length
-                                      ? check.assetTypes.includes("agent")
-                                        ? ["agent"]
-                                        : check.assetTypes.includes("mcp")
-                                        ? ["mcp"]
-                                        : ["agent"]
-                                      : ["agent"],
-                                  contributionType: Array.isArray(check.contributionType)
-                                    ? check.contributionType
-                                    : ["source_code"],
-                                  validationType: check.validationType || "security",
-                                  severity: check.severity || "warning",
                                   selectedAssetId: check.selectedAssetId || "",
                                 });
                                 setIsDialogOpen(true);
                               }}
                             >
                               <Edit2 className="h-4 w-4" />
-                            </Button> */}
-
-                            <div className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5 opacity-60 cursor-not-allowed">
-                          <Edit2 className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span className="text-xs text-muted-foreground">
-                            {tr("common.comingSoon", { defaultValue: "Coming Soon" })}
-                          </span>
-                        </div>
+                            </Button>
 
                             {check.isCustom && (
                               <Button
@@ -1086,7 +1060,6 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
 
   const handleAssetTypeToggle = (type) => {
     if (disabledAssetTypes.includes(type)) return;
-
     if (type !== "agent" && type !== "mcp") return;
 
     setFormData((prev) => ({
@@ -1133,6 +1106,7 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
                 defaultValue: "Add Custom Validation Check",
               })}${departmentName ? ` — ${departmentName}` : ""}`}
         </DialogTitle>
+
         <DialogDescription>
           {tr("settings.validationConfig.dialog.subtitle", {
             defaultValue:
@@ -1175,6 +1149,7 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
               );
             })}
           </div>
+
           {!isAssetTypeValid ? (
             <p className="text-xs text-destructive">
               Please select either Agent or MCP for the asset type.
@@ -1217,6 +1192,7 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
                     })}
                   />
                 </SelectTrigger>
+
                 <SelectContent className="bg-card max-h-72 custom-scrollbar">
                   {filteredAssetList.length > 0 ? (
                     filteredAssetList.map((asset) => (
@@ -1397,6 +1373,7 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
               defaultValue: "Audience",
             })}
           </Label>
+
           <div className="flex gap-3">
             {["internal", "consumer"].map((aud) => (
               <label key={aud} className="flex items-center gap-2">
@@ -1407,7 +1384,7 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
                 <span className="text-sm">
                   {aud === "consumer"
                     ? tr("settings.validationConfig.audience.consumer", {
-                        defaultValue: "Employee",
+                        defaultValue: "Consumer",
                       })
                     : tr("settings.validationConfig.audience.internal", {
                         defaultValue: "Internal",
