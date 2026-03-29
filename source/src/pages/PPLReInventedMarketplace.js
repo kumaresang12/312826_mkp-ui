@@ -96,6 +96,9 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
 
   const isSearching = searchText && searchText.trim().length > 0;
   const isAgentView = activeView === "agents";
+  const showInitialAgentLoader = isAgentView && !isSearching && fetchAgentLoading;
+  const showInitialMcpLoader = !isAgentView && fetchMcpsLoading;
+  const showSectionLoader = showInitialAgentLoader || showInitialMcpLoader;
   const agentsToShow = isSearching && searchTriggered ? filterdData : filtered;
   const mcpsToShow = normalizeMcpsData(fetchMcpsData?.fetchMCPs?.data);
   const selectedCount = isAgentView ? agentsToShow.length : mcpsToShow.length;
@@ -143,6 +146,9 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                     ? tr("ppl.marketplace.title.allAgents", { defaultValue: "All Agents" })
                     : tr("common.mcps", { defaultValue: "MCPs" })}
             </h2>
+            {showSectionLoader && (
+              <p className={`text-sm ${t.textMuted}`}>{tr("common.loading", { defaultValue: "Loading..." })}</p>
+            )}
             {isAgentView && SearcgAgentLoading && (
               <p className={`text-sm ${t.textMuted}`}>{tr("common.searching", { defaultValue: "Searching..." })}</p>
         )}

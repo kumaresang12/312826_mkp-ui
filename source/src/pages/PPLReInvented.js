@@ -131,7 +131,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const outletKey = persona;
   useEffect(() => {
-    setSidebarFilter({ category: null, value: null, catalogDataId: null });
+    setSidebarFilter({ category: null, value: null });
     setRunningAgent(null);
     setSearchText("");
     setSearchData([]);
@@ -149,22 +149,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       dispatch(setAllAssetsDetails(allAgents));
       const assetsData = audienceFilteredAgents.filter(agent => {
         if (!sidebarFilter.category || !sidebarFilter.value) return true;
-        const catalogIds = Array.isArray(agent?.catalog_id) ? agent.catalog_id : [];
-        const catalogDataIds = Array.isArray(agent?.catalog_data_id)
-          ? agent.catalog_data_id
-          : [];
-        const integration = Array.isArray(agent?.integration) ? agent.integration : [];
-
-        if (sidebarFilter.category === 1) return catalogIds.includes(1) && catalogDataIds.includes(sidebarFilter.catalogDataId);
-        if (sidebarFilter.category === 2) return catalogIds.includes(2) && catalogDataIds.includes(sidebarFilter.catalogDataId);
-        if (sidebarFilter.category === 4) return integration.some(i => i === sidebarFilter.value);
-        if (sidebarFilter.category === 5) return catalogIds.includes(5) && catalogDataIds.includes(sidebarFilter.catalogDataId);
-        if (sidebarFilter.category === 3) return catalogIds.includes(3) && catalogDataIds.includes(sidebarFilter.catalogDataId);
+        if (sidebarFilter.category === 1) return agent.catalog_id.includes(1) && agent.catalog_data_id.includes(sidebarFilter.catalogDataId);
+        if (sidebarFilter.category === 2) return agent.catalog_id.includes(2) && agent.catalog_data_id.includes(sidebarFilter.catalogDataId);
+        if (sidebarFilter.category === 4) return ["SCADA", "OMS", "Weather API"].some(i => i === sidebarFilter.value);   // agent.integrations : ["SCADA", "OMS", "Weather API"]
+        if (sidebarFilter.category === 5) return agent.catalog_id.includes(5) && agent.catalog_data_id.includes(sidebarFilter.catalogDataId);
+        if (sidebarFilter.category === 3) return agent.catalog_id.includes(3) && agent.catalog_data_id.includes(sidebarFilter.catalogDataId);
         return true;
       });
       setFiltered(assetsData);
     }
-  }, [FetchAgentData, dispatch, sidebarFilter, audience]);
+  }, [FetchAgentData, dispatch, sidebarFilter]);
 
   useEffect(() => {
     if (SearchAgentData?.catalogSearch?.statusCode === 0) {
@@ -199,7 +193,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               : tr("ppl.filters.category.area", { defaultValue: "Area" });
 
   const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
-  const onClearFilter = () => setSidebarFilter({ category: null, value: null, catalogDataId: null });
+  const onClearFilter = () => setSidebarFilter({ category: null, value: null,setSidebarFilter:null,catalogDataId:null});
   const isDetailsRoute = location.pathname.includes("/details/");
   const isSettingsRoute = location.pathname.includes("/settings");
   const showHero = !isSettingsRoute;
