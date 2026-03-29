@@ -123,11 +123,11 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   const viewOptions = [
     {
       id: "agents",
-      label: `${tr("common.agents", { defaultValue: "Agents" })} (${totalAgentCount})`,
+      label: tr("common.agents", { defaultValue: "Agents" }),
     },
     {
       id: "mcps",
-      label: `${tr("common.mcps", { defaultValue: "MCP Servers" })} (${mcpsToShow.length})`,
+      label: tr("common.mcps", { defaultValue: "MCP Servers" }),
     },
   ];
 
@@ -165,16 +165,12 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
           </div>
           <div className="flex flex-col items-start gap-5 md:items-end md:self-stretch md:justify-end">
             <Select value={activeView} onValueChange={setActiveView}>
-              <SelectTrigger className="h-14 w-[260px] rounded-[1.75rem] border border-[hsl(231_43%_34%)] bg-[hsl(182_28%_14%)] px-5 text-[1rem] font-semibold text-white shadow-[0_0_0_1px_rgba(79,94,190,0.18)] transition-colors focus:ring-[hsl(217_66%_50%)] focus:ring-offset-0 data-[state=open]:rounded-b-none data-[state=open]:border-b-transparent [&>span]:text-left">
+              <SelectTrigger className={`h-10 w-[160px] rounded-full border px-3.5 text-sm font-medium shadow-sm ${t.cardBg} ${t.border} ${t.textPrimary}`}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="overflow-hidden rounded-b-[1.25rem] rounded-t-none border border-[hsl(231_43%_34%)] border-t-0 bg-[hsl(182_28%_14%)] text-white shadow-[0_18px_44px_rgba(3,9,15,0.4)] [&_[data-radix-select-viewport]]:p-0">
+              <SelectContent className={`${t.cardBg} ${t.border}`}>
                 {viewOptions.map((viewOption) => (
-                  <SelectItem
-                    key={viewOption.id}
-                    value={viewOption.id}
-                    className="h-10 rounded-none pl-10 pr-4 text-[0.95rem] font-medium text-white focus:bg-[hsl(216_63%_49%)] focus:text-white data-[state=checked]:bg-[hsl(216_63%_49%)] data-[state=checked]:text-white"
-                  >
+                  <SelectItem key={viewOption.id} value={viewOption.id} className="text-sm">
                     {viewOption.label}
                   </SelectItem>
                 ))}
@@ -285,7 +281,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                     <td className="px-5 py-4">
                       <span
                         className={`px-2 py-0.5 rounded-full text-xs font-medium ${activeAgent.status === "Running"
-                          ? "bg-[hsl(0_72%_55%/0.18)] text-white"
+                          ? `${a.softBg} ${a.softText}`
                           : activeAgent.status === "Completed"
                             ? "bg-[hsl(103_30%_58%/0.14)] text-[hsl(103_40%_38%)]"
                             : "bg-[hsl(42_70%_57%/0.14)] text-[hsl(42_70%_45%)]"

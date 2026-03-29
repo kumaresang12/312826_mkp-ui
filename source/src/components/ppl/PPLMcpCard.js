@@ -28,24 +28,16 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails }) => {
   const description = useMemo(() => mcp?.description || mcp?.subtitle || mcp?.summary || "", [mcp]);
   const department = useMemo(
     () =>
-      mcp?.catalog_data_name ||
-      mcp?.catalogDataName ||
-      mcp?.departmentName ||
-      mcp?.department ||
+      mcp?.catalog_data_names ||
       tr("common.mcps", { defaultValue: "MCP Servers" }),
     [mcp, tr]
   );
-  const ratingRaw = mcp?.usage?.rating ?? mcp?.rating;
+  const catalogLabel = department.join(", ");
+  const usageData = mcp?.usage ? JSON.parse(mcp?.usage) : null;
+  const ratingRaw = usageData?.rating;
   const ratingValue = Number(ratingRaw);
   const rating = Number.isFinite(ratingValue) ? ratingValue : 4.9;
-  const usageRaw =
-    mcp?.usage?.total_runs ??
-    mcp?.usageCount ??
-    mcp?.usage_count ??
-    mcp?.total_runs ??
-    mcp?.totalRuns;
-  const usageCountValue = Number(usageRaw);
-  const usageCount = Number.isFinite(usageCountValue) ? usageCountValue : null;
+  const usageCount = usageData?.total_runs;
 
   const integrationsRaw =
     mcp?.integrations ??
@@ -82,8 +74,8 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails }) => {
 
       <div className="relative flex items-start justify-between mb-3 gap-3">
         <div className="min-w-0 space-y-2">
-          <span className={`inline-flex max-w-full px-3.5 py-1.5 rounded-[18px] text-[11px] font-semibold tracking-[0.08em] uppercase ${a.softBg} ${a.softText}`}>
-            {String(department)}
+          <span title={catalogLabel} className={`inline-block max-w-full px-3.5 py-1.5 rounded-[18px] text-[11px] font-semibold tracking-[0.08em] uppercase truncate ${a.softBg} ${a.softText}`}>
+            {catalogLabel}
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
