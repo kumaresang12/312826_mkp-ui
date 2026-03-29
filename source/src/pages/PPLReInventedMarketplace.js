@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { accPplActiveAgents } from "@/data/accenturePplAgents";
 import { fetchFavoriteAgentsQuery, fetchMCPsQuery } from "../helpers/GraphQL/Queries";
 import { useQuery } from "@apollo/client/react";
-import { setSelectedFavorite } from "../store/actions/common.action";
+import { setSelectedFavorite, setAllMcpDetails } from "../store/actions/common.action";
 import { normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
@@ -101,6 +101,12 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   const showSectionLoader = showInitialAgentLoader || showInitialMcpLoader;
   const agentsToShow = isSearching && searchTriggered ? filterdData : filtered;
   const mcpsToShow = normalizeMcpsData(fetchMcpsData?.fetchMCPs?.data);
+
+  useEffect(() => {
+    if (mcpsToShow.length > 0) {
+      dispatch(setAllMcpDetails(mcpsToShow));
+    }
+  }, [fetchMcpsData, dispatch]);
   const selectedCount = isAgentView ? agentsToShow.length : mcpsToShow.length;
   const selectedCountLabel = tr(
     isAgentView

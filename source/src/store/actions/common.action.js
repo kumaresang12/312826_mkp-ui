@@ -14,6 +14,13 @@ export const setSelectedFavorite = (selectedFavorite) => {
     }
 };
 
+export const setAllMcpDetails = (allMcpDetails) => {
+    return{
+        type: type.ALL_MCP_DETAILS,
+        allMcpDetails
+    }
+};
+
 export const setEnterpriseId = (enterpriseId) => {
     return{
         type: type.ENTERPRISE_ID,
