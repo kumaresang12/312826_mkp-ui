@@ -20,6 +20,7 @@ import {
   roundToOneDecimal,
 } from "../DeployedAgent/deployedAgentRegistrationUtils";
 import {
+  addAgentBooleanFromBasicInfo,
   applyDeployedAgentBasicTabValidation,
   DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS,
   getDeployedAgentRoiFieldErrors,
@@ -37,7 +38,7 @@ import {
   ADD_AGENT_MUTATION,
   PACKAGED_AGENT_CREATE_REPO_MUTATION,
   PACKAGED_AGENT_GENERATE_MANIFEST,
-  PACKAGED_AGENT_KUBERNETES_DEPLOYMENT,
+  PACKAGED_AGENT_TEST_DEPLOYMENT,
   PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION,
 } from "../../../helpers/GraphQL/Mutations";
 import { FETCH_RUNTIMES, PACKAGED_AGENT_CHECK_IMAGE_EXISTS } from "../../../helpers/GraphQL/Queries";
@@ -207,7 +208,7 @@ export function RegisterActivatePackagedAgentFlow({
 		errorPolicy: 'all',
 	});
   const [generateManifest, { loading: generateManifestLoading }] = useMutation(PACKAGED_AGENT_GENERATE_MANIFEST);
-  const [createKubernetesDeployment, { loading: createKubernetesDeploymentLoading }] = useMutation(PACKAGED_AGENT_KUBERNETES_DEPLOYMENT);
+  const [createKubernetesDeployment, { loading: createKubernetesDeploymentLoading }] = useMutation(PACKAGED_AGENT_TEST_DEPLOYMENT);
   const [runPackagedAddAgent, { loading: packagedAddAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
 
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
@@ -393,8 +394,10 @@ export function RegisterActivatePackagedAgentFlow({
   const complianceChecks = checksResponse?.fetchActiveValidations?.data || [];
   const [packagedRuntimeComplianceLoaded, setPackagedRuntimeComplianceLoaded] = useState(false);
   const [packagedRuntimeLoadError, setPackagedRuntimeLoadError] = useState("");
-  /** After `createKubernetesDeployment` returns statusCode 200 for the current runtime selection. */
+  /** After user completes a test deployment attempt for the current runtime (Submit enabled either way). */
   const [packagedRuntimeK8sValidated, setPackagedRuntimeK8sValidated] = useState(false);
+  /** True only when `PACKAGED_AGENT_TEST_DEPLOYMENT` returned statusCode 200. Drives ADD_AGENT_MUTATION validationStatus. */
+  const [packagedK8sTestDeploymentSucceeded, setPackagedK8sTestDeploymentSucceeded] = useState(false);
 
   const handlePackagedRuntimeLoadCompliance = useCallback(async () => {
     if (complianceChecksLoading) return;
@@ -489,6 +492,7 @@ export function RegisterActivatePackagedAgentFlow({
 
   useEffect(() => {
     setPackagedRuntimeK8sValidated(false);
+    setPackagedK8sTestDeploymentSucceeded(false);
   }, [validationForm.selectedRuntime]);
 
   const normalizedChecks = useMemo(() => {
@@ -781,40 +785,40 @@ export function RegisterActivatePackagedAgentFlow({
         return;
       }
       try {
-        // const { data, errors } = await uploadManifest({
-        //   variables: { file: fileToUpload },
-        // });
-        // if (errors?.length) {
-        //   toast({
-        //     title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
-        //     description: errors.map((e) => e.message).filter(Boolean).join(", "),
-        //     variant: "destructive",
-        //   });
-        //   return;
-        // }
-        // const payload = data?.uploadManifest;
-        // if (!payload) {
-        //   toast({
-        //     title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
-        //     description: tr("ppl.registerActivate.packagedAgent.uploadManifestNoResponse", {
-        //       defaultValue: "No response from server.",
-        //     }),
-        //     variant: "destructive",
-        //   });
-        //   return;
-        // }
-        // const { statusCode, statusMessage } = payload;
-        // const code = Number(statusCode);
-        // if (code !== 200) {
-        //   toast({
-        //     title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
-        //     description: String(statusMessage ?? "").trim() || tr("ppl.registerActivate.packagedAgent.uploadManifestRejected", {
-        //       defaultValue: "Upload was not accepted.",
-        //     }),
-        //     variant: "destructive",
-        //   });
-        //   return;
-        // }
+        const { data, errors } = await uploadManifest({
+          variables: { file: fileToUpload },
+        });
+        if (errors?.length) {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+            description: errors.map((e) => e.message).filter(Boolean).join(", "),
+            variant: "destructive",
+          });
+          return;
+        }
+        const payload = data?.uploadManifest;
+        if (!payload) {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+            description: tr("ppl.registerActivate.packagedAgent.uploadManifestNoResponse", {
+              defaultValue: "No response from server.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const { statusCode, statusMessage } = payload;
+        const code = Number(statusCode);
+        if (code !== 200) {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+            description: String(statusMessage ?? "").trim() || tr("ppl.registerActivate.packagedAgent.uploadManifestRejected", {
+              defaultValue: "Upload was not accepted.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
 
         const agentName = String(basicInfo.name ?? "").trim();
         if (!agentName) {
@@ -1181,6 +1185,8 @@ export function RegisterActivatePackagedAgentFlow({
           description: msg,
           variant: "destructive",
         });
+        setPackagedRuntimeK8sValidated(true);
+        setPackagedK8sTestDeploymentSucceeded(false);
         return;
       }
       const payload = deployRes?.data?.kubernetesDeployment;
@@ -1192,6 +1198,8 @@ export function RegisterActivatePackagedAgentFlow({
           }),
           variant: "destructive",
         });
+        setPackagedRuntimeK8sValidated(true);
+        setPackagedK8sTestDeploymentSucceeded(false);
         return;
       }
       const { statusCode, statusMessage, data: deployData } = payload;
@@ -1208,9 +1216,12 @@ export function RegisterActivatePackagedAgentFlow({
           description: failMsg,
           variant: "destructive",
         });
+        setPackagedRuntimeK8sValidated(true);
+        setPackagedK8sTestDeploymentSucceeded(false);
         return;
       }
       setPackagedRuntimeK8sValidated(true);
+      setPackagedK8sTestDeploymentSucceeded(true);
     } catch (e) {
       const message =
         e?.networkError?.message ||
@@ -1223,6 +1234,8 @@ export function RegisterActivatePackagedAgentFlow({
         description: message,
         variant: "destructive",
       });
+      setPackagedRuntimeK8sValidated(true);
+      setPackagedK8sTestDeploymentSucceeded(false);
     }
   };
 
@@ -1290,9 +1303,20 @@ export function RegisterActivatePackagedAgentFlow({
       });
       return;
     }
+
     const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
     const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
     const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
+    const selectedRuntimeId = String(validationForm.selectedRuntime || "").trim();
+    const runtimeNameFromState = String(validationForm.packagedRuntimeName || "").trim();
+    const runtimeNameFromOptions =
+      selectedRuntimeId && Array.isArray(packagedRuntimesResolved.options)
+        ? String(
+            packagedRuntimesResolved.options.find((o) => o && o.value === selectedRuntimeId)?.runtimeName ?? ""
+          ).trim()
+        : "";
+    const packagedAddAgentRuntime =
+      runtimeNameFromState || runtimeNameFromOptions || selectedRuntimeId || "";
     const input = {
       agentType: "packagedagent",
       contributionId: newUuid(),
@@ -1307,7 +1331,7 @@ export function RegisterActivatePackagedAgentFlow({
       ecrUrl: "",
       branch: String(imageSubmissionRepoBranch || "").trim() || "main",
       agentEndpoint,
-      validationStatus: "approved",
+      validationStatus: packagedK8sTestDeploymentSucceeded ? "in_review" : "failed",
       isPublish: true,
       isActive: true,
       a2aCompliant: validationForm.a2aCompliant === "compliant",
@@ -1319,6 +1343,10 @@ export function RegisterActivatePackagedAgentFlow({
       estNetValPerMonth: roundedEstimatedNetValue,
       createdBy,
       assetId: newUuid(),
+      runtime: packagedAddAgentRuntime,
+      deployed: false,
+      hasUi: addAgentBooleanFromBasicInfo(basicInfo?.hasUI),
+      agentasmcp: false,
     };
     try {
       const response = await runPackagedAddAgent({ variables: { input } });
@@ -1445,14 +1473,16 @@ export function RegisterActivatePackagedAgentFlow({
                       onChange={handleManifestBrowse}
                       className="hidden"
                     />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      type="button"
-                      onClick={() => document.getElementById("packaged-manifest-upload")?.click()}
-                    >
-                      {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
-                    </Button>
+                    {!manifestFileName && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        type="button"
+                        onClick={() => document.getElementById("packaged-manifest-upload")?.click()}
+                      >
+                        {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
+                      </Button>
+                    )}
                     {manifestFileName && (
                       <Button variant="outline" size="sm" type="button" onClick={clearManifestFile}>
                         {tr("ppl.registerActivate.technical.removeFile", { defaultValue: "Remove File" })}
@@ -1780,7 +1810,9 @@ export function RegisterActivatePackagedAgentFlow({
                 disabled={
                   !String(validationForm.selectedRuntime || "").trim() ||
                   !packagedRuntimeComplianceLoaded ||
-                  (packagedRuntimeK8sValidated ? packagedAddAgentLoading : createKubernetesDeploymentLoading)
+                  (packagedRuntimeK8sValidated
+                    ? packagedAddAgentLoading
+                    : createKubernetesDeploymentLoading)
                 }
                 onClick={() => {
                   if (packagedRuntimeK8sValidated) {

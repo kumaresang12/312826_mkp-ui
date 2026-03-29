@@ -44,11 +44,16 @@ const normalizeCatalogSections = (catalogData = []) =>
       key: String(catalog?.catalogId),
       title: catalog?.catalogName || "Catalog",
       description: catalog?.catalogDescription || "",
-      items: (catalog?.catalogItems || [])
+      items: (
+        catalog?.catalogItems ||
+        catalog?.catalogData ||
+        catalog?.items ||
+        []
+      )
         .filter((item) => item?.isActive !== false)
         .map((item) => ({
-          key: String(item?.catalogDataId),
-          label: item?.catalogDataName || "Catalog Item",
+          key: String(item?.catalogDataId ?? item?.id ?? item?.valueId ?? ""),
+          label: item?.catalogDataName || item?.name || item?.label || "Catalog Item",
         })),
     }))
     .filter((section) => section.key && section.items.length > 0);
@@ -112,7 +117,10 @@ export function CatalogDestinationSelector({
           const selectedCount = selectedItems.length;
           const hasSelection = selectedCount > 0;
           const selectedItemLabel = hasSelection
-            ? (section.items.find((item) => item.key === selectedItems[0])?.label || tr("common.selected", { defaultValue: "selected" }))
+            ? tr("ppl.registerActivate.catalogDestination.selectedCount", {
+              defaultValue: "{{count}} selected",
+              count: selectedCount,
+            })
             : "";
           const sectionFullySelected = selectedCount > 0 && selectedCount === sectionItemKeys.length;
 
@@ -129,6 +137,31 @@ export function CatalogDestinationSelector({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onToggleSection?.(section.key, section.items);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        onToggleSection?.(section.key, section.items);
+                      }
+                    }}
+                    className={cn(
+                      "rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
+                      sectionFullySelected
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-primary/5"
+                    )}
+                  >
+                    {sectionFullySelected
+                      ? tr("ppl.registerActivate.catalogDestination.clearSection", { defaultValue: "Clear section" })
+                      : tr("ppl.registerActivate.catalogDestination.selectSection", { defaultValue: "Select section" })}
+                  </span>
                   {hasSelection && <Badge variant="default" className="text-xs bg-primary">{selectedItemLabel}</Badge>}
                   <Badge variant="secondary" className="text-xs">{section.items.length}</Badge>
                   <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", isExpanded ? "" : "-rotate-90")} />

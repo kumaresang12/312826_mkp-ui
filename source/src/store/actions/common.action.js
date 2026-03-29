@@ -35,6 +35,13 @@ export const setValidatorStatusMap = (validatorStatusMap) => {
     }
 };
 
+export const setImageGenerationStatusMap = (imageGenerationStatusMap) => {
+    return{
+        type: type.IMAGE_GENERATION_STATUS_MAP,
+        imageGenerationStatusMap
+    }
+};
+
 export const setCurrentLanguage = (currentLang) => {
     return{
         type: type.CURRENT_LANG,

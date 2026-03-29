@@ -13,6 +13,7 @@ import {
 import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
 import { accent, usePPLTheme } from "./PPLThemeContext";
+import {getSignedUrl} from "../../helpers/Local/CloudfrontSigner.js"
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -73,38 +74,43 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   }, [agent?.contribution_id]);
 
   useEffect(() => {
-    if (contributionId && process.env.CDN_URL) {
-      let cancelled = false;
-      (async () => {
-        try {
-          const url = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`;
-          const res = await fetch(
-            url,
-            {
-              method: "GET",
-              credentials: "include",
-              headers: { Accept: "application/json" },
-            }
-          );
-          if (!res.ok) {
-            const text = await res.text().catch(() => "");
-            throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
-          }
+  if (!contributionId || !process.env.CDN_URL) return;
 
-          const json = await res.json();
-          if (!cancelled) {
-            setData(json || {});
-          }
-        } catch (e) {
-          console.error("fetch error:", e);
-        }
-      })();
+  let cancelled = false;
 
-      return () => {
-        cancelled = true;
-      };
+  (async () => {
+    try {
+      console.log("inside")
+      const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`;
+
+      const signedUrl = await getSignedUrl(rawUrl);
+      console.log(signedUrl)
+      if (cancelled) return;
+
+      const res = await fetch(signedUrl, {
+        method: "GET",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+      }
+
+      const json = await res.json();
+      if (!cancelled) {
+        setData(json || {});
+      }
+    } catch (e) {
+      console.error("fetch error:", e);
     }
-  }, [contributionId, assetType]);
+  })();
+
+  return () => {
+    cancelled = true;
+  };
+}, [contributionId, assetType]);
 
   const hiddenForMcp = assetType === "mcp" ? ["offers", "pricing", "roi", "compliance"] : [];
 

@@ -26,9 +26,23 @@ export const DEPLOYED_AGENT_FORM_TAB_ORDER = ["technical", "basic", "roi", "vali
 export const DEPLOYED_AGENT_MCP_AUTH_TYPES = {
   OAUTH: "oauth",
   API_KEY: "api_key",
+  /** HTTP Bearer scheme; distinct from API_KEY for APIs expecting `authenticationType: "bearer"`. */
+  BEARER: "bearer",
   JWT: "jwt",
   BASIC: "basic",
 };
+
+/**
+ * Maps Basic Info yes/no (or loose boolean/string) to a boolean for addAgent payloads.
+ * Missing or unknown values default to false.
+ */
+export function addAgentBooleanFromBasicInfo(value) {
+  if (value === true) return true;
+  if (value === false) return false;
+  if (value == null) return false;
+  const s = String(value).trim().toLowerCase();
+  return s === "yes" || s === "true" || s === "1";
+}
 
 export const DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS = {
   deployedAgentEndpoint: "",
@@ -56,6 +70,7 @@ export function isDeployedAgentMcpBasicConfigIncomplete(basicInfo) {
   const t = basicInfo.mcpAuthenticationType;
   if (!t) return true;
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) return !String(basicInfo.mcpBearerToken ?? "").trim();
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) return !String(basicInfo.mcpBearerToken ?? "").trim();
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) return !String(basicInfo.mcpJwtToken ?? "").trim();
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
     return (
@@ -73,6 +88,79 @@ export function isDeployedAgentMcpBasicConfigIncomplete(basicInfo) {
 /**
  * Structured payload for validate/submit APIs (MCP + auth). Secrets included only for selected type.
  */
+/**
+ * Builds `mcpConfig` for validateAgent (Deployed, Has UI = No, MCP).
+ * Clones uploaded MCP JSON and merges JWT into authentication.headers.Authorization when auth type is JWT.
+ */
+export function buildDeployedValidationMcpConfig(basicInfo) {
+  if (basicInfo?.hasUI !== "no" || basicInfo?.isMcpAgent !== "yes") {
+    return { ok: false, reason: "skip" };
+  }
+
+  const raw = basicInfo.mcpAgentJsonData;
+  if (raw == null || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, reason: "missing_mcp_json" };
+  }
+
+  let mcpConfig;
+  try {
+    mcpConfig = JSON.parse(JSON.stringify(raw));
+  } catch {
+    return { ok: false, reason: "invalid_mcp_json" };
+  }
+
+  const dep = mcpConfig.deployment;
+  if (!dep || typeof dep !== "object" || Array.isArray(dep)) {
+    return { ok: false, reason: "invalid_mcp_structure" };
+  }
+
+  const agentAsMCP = dep.agentAsMCP;
+  if (!agentAsMCP || typeof agentAsMCP !== "object" || Array.isArray(agentAsMCP)) {
+    return { ok: false, reason: "invalid_mcp_structure" };
+  }
+
+  const server = agentAsMCP.server;
+  if (!server || typeof server !== "object" || Array.isArray(server)) {
+    return { ok: false, reason: "invalid_mcp_structure" };
+  }
+
+  const authentication = server.authentication;
+  if (!authentication || typeof authentication !== "object" || Array.isArray(authentication)) {
+    return { ok: false, reason: "invalid_mcp_structure" };
+  }
+
+  const timeout = server.timeout;
+  if (!timeout || typeof timeout !== "object" || Array.isArray(timeout)) {
+    return { ok: false, reason: "invalid_mcp_structure" };
+  }
+
+  const authType = String(basicInfo.mcpAuthenticationType || "").trim();
+
+  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
+    const token = String(basicInfo.mcpJwtToken ?? "").trim();
+    if (!token) {
+      return { ok: false, reason: "missing_jwt" };
+    }
+
+    authentication.type = "jwt";
+    authentication.auth_ref_id = 6;
+    delete authentication.headers;
+  }
+
+  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+    const token = String(basicInfo.mcpBearerToken ?? "").trim();
+    if (!token) {
+      return { ok: false, reason: "missing_bearer" };
+    }
+
+    authentication.type = "bearer";
+    authentication.auth_ref_id = 6;
+    delete authentication.headers;
+  }
+
+  return { ok: true, mcpConfig };
+}
+
 export function buildDeployedAgentMcpConfigurationPayload(basicInfo) {
   if (basicInfo?.hasUI !== "no" || basicInfo?.isMcpAgent !== "yes") {
     return null;
@@ -87,6 +175,8 @@ export function buildDeployedAgentMcpConfigurationPayload(basicInfo) {
   };
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
     payload.credentials = { apiKey: String(basicInfo.mcpBearerToken ?? "").trim() };
+  } else if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+    payload.credentials = { bearerToken: String(basicInfo.mcpBearerToken ?? "").trim() };
   } else if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
     payload.credentials = { jwtToken: String(basicInfo.mcpJwtToken ?? "").trim() };
   } else if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
@@ -221,6 +311,12 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
             defaultValue: "Bearer token is required.",
           });
         }
+      } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+        if (!String(basicInfo.mcpBearerToken ?? "").trim()) {
+          errors.mcpBearerToken = tr("ppl.registerActivate.basic.errors.mcpBearerTokenRequired", {
+            defaultValue: "Bearer token is required.",
+          });
+        }
       } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
         if (!String(basicInfo.mcpJwtToken ?? "").trim()) {
           errors.mcpJwtToken = tr("ppl.registerActivate.basic.errors.mcpJwtTokenRequired", {
@@ -323,6 +419,9 @@ export function applyDeployedAgentSaveManifestPatch(manifestPayload, { baseManif
             authentication_type: mcpConfig.authenticationType,
             ...(mcpConfig.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY
               ? { api_key: mcpConfig.credentials.apiKey }
+              : {}),
+            ...(mcpConfig.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER
+              ? { bearer_token: mcpConfig.credentials.bearerToken }
               : {}),
             ...(mcpConfig.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT
               ? { jwt_token: mcpConfig.credentials.jwtToken }

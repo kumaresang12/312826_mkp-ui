@@ -29,7 +29,9 @@ import "./styles/hub-theme.css"
 import "./styles/tower-theme.css"
 import { encryptWithKeyIvAES } from "./helpers/util-common";
 import AuthProvider from "./auth/AuthProvider";
-import { setEnterpriseId, setValidatorStatusMap } from "./store/actions/common.action";
+import { setEnterpriseId, setImageGenerationStatusMap, setValidatorStatusMap } from "./store/actions/common.action";
+import {setCookie} from "../src/helpers/Local/Cookies"
+import { cookiesSection } from '../src/helpers/dynamicValues.config';
 
 /**
  * @param {{ children: import("react").ReactNode }} props
@@ -46,7 +48,8 @@ export default function App() {
   const enterpriseId = encryptWithKeyIvAES(user);
   const dispatch = useDispatch();
   const bufferRef = useRef([]);
-  
+  const { cookiesAndSessionCommonKey = "" } = cookiesSection || {};
+
   useEffect(() => {
     if (enterpriseId && dispatch) {
       dispatch(setEnterpriseId(enterpriseId));
@@ -65,24 +68,33 @@ export default function App() {
   const apiBaseUrl = process.env.API_URL.replace(/\/+$/, "");
   const wsBaseUrl = process.env.WEBSOCKET_URL.replace(/\/+$/, "");
 
-  useEffect(() => {
-  const fetchCookies = async () => {
-      try {
-      await axios.get(`${apiBaseUrl}/getcookies`);
-      } catch (error) {
+  
+ useEffect(() => {
+  let cancelled = false;
+  const fetchAndSetCookies = async () => {
+    try {
+      const resp = await axios.get(`${apiBaseUrl}/getcookies`);
+
+      if (cancelled) return;
+      const signedCookie = resp.data.signed_cookies;
+      setCookie(`${cookiesAndSessionCommonKey}CloudFront-Key-Pair-Id`, signedCookie["CloudFront-Key-Pair-Id"], { path: "/" });
+      setCookie(`${cookiesAndSessionCommonKey}CloudFront-Policy`, signedCookie["CloudFront-Policy"], { path: "/" });
+      setCookie(`${cookiesAndSessionCommonKey}CloudFront-Signature`, signedCookie["CloudFront-Signature"], { path: "/" });
+
+    } catch (error) {
+
       if (axios.isAxiosError(error)) {
-        console.error(
-          "API Error:",
-          error.response?.status,
-          error.response?.data
-        );
+        console.error("API Error:", error.response?.status, error.response?.data);
       } else {
         console.error("Unexpected Error:", error);
       }
-      }
+    }
   };
-  fetchCookies();
-  }, [apiBaseUrl]);
+  fetchAndSetCookies();
+  return () => {
+    cancelled = true;
+  };
+}, [apiBaseUrl]);
   
   const client = new ApolloClient({
       link: ApolloLink.from([errorLink, httpLink]),
@@ -103,7 +115,7 @@ export default function App() {
         ws.onmessage = (event) => {
             const msg = JSON.parse(event.data);
 
-            if (msg.type === "validation_event") {
+            if (msg.type === "validation_event" || msg.type === "image_generation_event") {
                 bufferRef.current.push(msg);
             }
         };
@@ -118,22 +130,56 @@ export default function App() {
         const timer = setInterval(() => {
             if (bufferRef.current.length > 0) {
                 const inner = bufferRef.current.shift();
-                let contStatus = "in_progress"
-                if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "failed" && inner?.event?.data?.final === true) {
-                    contStatus = "failed"
-                }
-                if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "completed" && inner?.event?.data?.final === true) {
-                    contStatus = "passed"
-                }
-                dispatch(setValidatorStatusMap(
-                    {
-                        contribution_id: inner.contribution_id,
-                        validation_id: inner.validation_id,
-                        status: contStatus,
-                        message: inner?.event?.data?.message,
-                        timestamp: inner?.event?.data?.timestamp
+                if (inner?.type === "validation_event") {
+                    let contStatus = "in_progress"
+                    if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "failed" && inner?.event?.data?.final === true) {
+                        contStatus = "failed"
                     }
-                ))
+                    if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "completed" && inner?.event?.data?.final === true) {
+                        contStatus = "passed"
+                    }
+                    dispatch(setValidatorStatusMap(
+                        {
+                            contribution_id: inner.contribution_id,
+                            validation_id: inner.validation_id,
+                            status: contStatus,
+                            message: inner?.event?.data?.message,
+                            timestamp: inner?.event?.data?.timestamp
+                        }
+                    ))
+                }
+                if (inner?.type === "image_generation_event") {
+                    const rawStatus = String(
+                        inner?.status ||
+                        inner?.event?.data?.status ||
+                        inner?.event?.data?.state ||
+                        ""
+                    ).trim().toLowerCase();
+                    const normalizedStatus =
+                        rawStatus === "completed" ? "succeeded" :
+                        rawStatus === "in_progress" ? "running" :
+                        rawStatus || "running";
+                    dispatch(setImageGenerationStatusMap(
+                        {
+                            contribution_id: inner?.contribution_id ?? inner?.event?.data?.contribution_id ?? "",
+                            agent_id: inner?.agent_id ?? inner?.event?.data?.agent_id ?? "",
+                            status: normalizedStatus,
+                            image_name:
+                                inner?.image_name ??
+                                inner?.full_image_name ??
+                                inner?.event?.data?.image_name ??
+                                inner?.event?.data?.full_image_name ??
+                                "",
+                            port:
+                                inner?.port ??
+                                inner?.exposed_port ??
+                                inner?.event?.data?.port ??
+                                inner?.event?.data?.exposed_port ??
+                                "",
+                            timestamp: inner?.event?.data?.timestamp ?? Date.now(),
+                        }
+                    ))
+                }
             }
         }, 200);
 

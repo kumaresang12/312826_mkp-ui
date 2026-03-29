@@ -1,0 +1,1092 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useLazyQuery, useMutation } from "@apollo/client/react";
+import { Download, FileUp, Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import deployedMcpTemplate from "@/helpers/asset/files/deployedmcp-manifest-template.json";
+import { saveMcpContribution } from "@/helpers/GraphQL/Mutations";
+import { mcpConnectContribution as mcpConnectContributionQuery } from "@/helpers/GraphQL/Queries";
+import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+const MCP_TABS = ["technical", "basic", "connection-details", "validate-connection"];
+
+const INITIAL_BASIC = {
+  name: "",
+  version: "",
+  description: "",
+  domains: [],
+  departmentId: "",
+  capabilities: [],
+};
+
+const INITIAL_CONNECTION_DETAILS = {
+  endpoint: "",
+  transport: "",
+  authType: "none",
+  bearerEnvKey: "",
+  apiKeyEnv: "",
+  basicUsernameEnv: "",
+  basicPasswordEnv: "",
+  oauth2TokenEndpoint: "",
+  oauth2ClientIdEnv: "",
+  oauth2ClientSecretEnv: "",
+  oauth2Scopes: [],
+  oauth2ScopeInput: "",
+  customHeaders: [{ key: "", value: "" }],
+  environment: [{ key: "", value: "" }],
+  settings: {
+    connectionTimeout: "",
+    requestTimeout: "",
+    retryAttempts: "",
+    retryDelay: "",
+    cacheEnabled: "false",
+    maxConnections: "",
+  },
+};
+
+const isSubsetOfTemplate = (templateObj, dataObj) => {
+  if (Array.isArray(dataObj)) return Array.isArray(templateObj);
+  if (dataObj && typeof dataObj === "object") {
+    if (!templateObj || typeof templateObj !== "object" || Array.isArray(templateObj)) return false;
+    return Object.keys(dataObj).every((key) => isSubsetOfTemplate(templateObj[key], dataObj[key]));
+  }
+  return templateObj !== undefined;
+};
+const normalizeToolDetails = (toolDetailsRaw) => {
+  if (!Array.isArray(toolDetailsRaw)) return [];
+  return toolDetailsRaw.map((tool) => ({
+    name: String(tool?.name || "").trim(),
+    description: String(tool?.description || "").trim(),
+    inputSchema:
+      tool?.inputSchema ??
+      tool?.input_schema ??
+      tool?.input ??
+      {},
+    outputSchema:
+      tool?.outputSchema ??
+      tool?.output_schema ??
+      tool?.output ??
+      {},
+  }));
+};
+
+export function McpDeployedFlow({
+  domainApiOptions = [],
+  departmentApiOptions = [],
+  selectedCatalogMap = {},
+  catalogData = [],
+  onExitStep,
+  onSavedSuccess,
+  user = "",
+}) {
+  const { t: tr } = useTranslation();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [runMcpConnectContribution, { loading: validateConnectionLoading }] = useLazyQuery(mcpConnectContributionQuery, {
+    fetchPolicy: "no-cache",
+  });
+  const [runSaveMcpContribution] = useMutation(saveMcpContribution);
+  const [activeTab, setActiveTab] = useState("technical");
+  const [manifestFileName, setManifestFileName] = useState("");
+  const [manifestFileContent, setManifestFileContent] = useState("");
+  const [manifestData, setManifestData] = useState(() => JSON.parse(JSON.stringify(deployedMcpTemplate)));
+  const [manifestErrors, setManifestErrors] = useState([]);
+  const [basicInfo, setBasicInfo] = useState(INITIAL_BASIC);
+  const [basicErrors, setBasicErrors] = useState({});
+  const [capabilityInput, setCapabilityInput] = useState("");
+  const [isCapabilityInputOpen, setIsCapabilityInputOpen] = useState(false);
+  const [connectionDetails, setConnectionDetails] = useState(INITIAL_CONNECTION_DETAILS);
+  const [connectionErrors, setConnectionErrors] = useState({});
+  const [connectionValidationResult, setConnectionValidationResult] = useState({
+    status: "",
+    statusMessage: "",
+    tools: [],
+  });
+  const [submitEnabled, setSubmitEnabled] = useState(false);
+  const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const inputRef = useRef(null);
+  const handleTabChange = () => {
+    // Intentionally blocked: tab navigation is controlled via Next/Back only.
+  };
+
+  const handleBrowse = async (event) => {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+    setManifestFileName(file.name);
+    setManifestErrors([]);
+    try {
+      const text = await file.text();
+      setManifestFileContent(text);
+      setManifestData(null);
+    } catch {
+      setManifestFileContent("");
+      setManifestData(null);
+      setManifestErrors([tr("ppl.registerActivate.manifest.errors.parseFailed", { defaultValue: "Unable to parse JSON manifest file." })]);
+    }
+  };
+
+  const clearManifest = () => {
+    setManifestFileName("");
+    setManifestFileContent("");
+    setManifestData(JSON.parse(JSON.stringify(deployedMcpTemplate)));
+    setManifestErrors([]);
+    if (inputRef.current) inputRef.current.value = "";
+  };
+
+  const applyManifestToBasic = (manifest) => {
+    const domainsFromManifest = Array.isArray(manifest?.domain) ? manifest.domain : [];
+    const matchedDomains = domainsFromManifest
+      .map((d) => {
+        const normalized = String(d || "").trim().toLowerCase();
+        const matched = domainApiOptions.find((opt) => String(opt?.domainName || "").trim().toLowerCase() === normalized);
+        return matched ? String(matched.domainId) : "";
+      })
+      .filter(Boolean);
+    const depName = String(manifest?.department || "").trim().toLowerCase();
+    const matchedDept = departmentApiOptions.find((opt) => String(opt?.departmentName || "").replace(/\//g, " ").trim().toLowerCase() === depName);
+
+    setBasicInfo((prev) => ({
+      ...prev,
+      name: String(manifest?.stepName || prev.name || "").trim(),
+      version: String(manifest?.version || prev.version || "").trim(),
+      description: String(manifest?.description || prev.description || "").trim(),
+      domains: matchedDomains.length ? matchedDomains : prev.domains,
+      departmentId: matchedDept ? String(matchedDept.departmentId) : prev.departmentId,
+      capabilities: Array.isArray(manifest?.capabilities) ? manifest.capabilities.map((c) => String(c || "").trim()).filter(Boolean) : prev.capabilities,
+    }));
+  };
+
+  const applyManifestToConnectionDetails = (manifest) => {
+    const connection = manifest?.mcp_connection || {};
+    const auth = connection?.authentication || {};
+    const authType = String(auth?.type || "none").trim().toLowerCase() || "none";
+    const bearer = auth?.options?.bearer || {};
+    const apiKey = auth?.options?.api_key || {};
+    const basic = auth?.options?.basic || {};
+    const oauth2 = auth?.options?.oauth2 || {};
+    const customHeaders = Array.isArray(connection?.custom_headers) && connection.custom_headers.length
+      ? connection.custom_headers.map((item) => ({ key: String(item?.key || ""), value: String(item?.value || "") }))
+      : [{ key: "", value: "" }];
+    const environment = Array.isArray(connection?.configuration?.environment) && connection.configuration.environment.length
+      ? connection.configuration.environment.map((item) => ({ key: String(item?.key || ""), value: String(item?.value || "") }))
+      : [{ key: "", value: "" }];
+    const settings = connection?.configuration?.settings || {};
+    setConnectionDetails((prev) => ({
+      ...prev,
+      endpoint: String(connection?.endpoint || prev.endpoint || ""),
+      transport: String(connection?.transport || prev.transport || ""),
+      authType,
+      bearerEnvKey: String(bearer?.env_key || bearer?.token_env || ""),
+      apiKeyEnv: String(apiKey?.key_env || ""),
+      basicUsernameEnv: String(basic?.username_env || ""),
+      basicPasswordEnv: String(basic?.password_env || ""),
+      oauth2TokenEndpoint: String(oauth2?.token_endpoint || ""),
+      oauth2ClientIdEnv: String(oauth2?.client_id_env || ""),
+      oauth2ClientSecretEnv: String(oauth2?.client_secret_env || ""),
+      oauth2Scopes: Array.isArray(oauth2?.scopes) ? oauth2.scopes.map((scope) => String(scope || "").trim()).filter(Boolean) : [],
+      oauth2ScopeInput: "",
+      customHeaders,
+      environment,
+      settings: {
+        connectionTimeout: settings?.connection_timeout != null ? String(settings.connection_timeout) : "",
+        requestTimeout: settings?.request_timeout != null ? String(settings.request_timeout) : "",
+        retryAttempts: settings?.retry_attempts != null ? String(settings.retry_attempts) : "",
+        retryDelay: settings?.retry_delay != null ? String(settings.retry_delay) : "",
+        cacheEnabled: settings?.cache_enabled ? "true" : "false",
+        maxConnections: settings?.max_connections != null ? String(settings.max_connections) : "",
+      },
+    }));
+  };
+
+  const handleLoadManifest = () => {
+    if (!manifestFileContent) {
+      setManifestErrors([tr("ppl.registerActivate.manifest.errors.noFileSelected", { defaultValue: "Please browse a manifest file before loading." })]);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(manifestFileContent);
+      if (!isSubsetOfTemplate(deployedMcpTemplate, parsed)) {
+        setManifestErrors([tr("ppl.registerActivate.manifest.errors.invalidSubset", { defaultValue: "Uploaded manifest is not a valid subset of template manifest." })]);
+        return;
+      }
+      setManifestData(parsed);
+      setManifestErrors([]);
+      applyManifestToBasic(parsed);
+      applyManifestToConnectionDetails(parsed);
+      setActiveTab("basic");
+    } catch {
+      setManifestErrors([tr("ppl.registerActivate.manifest.errors.parseFailed", { defaultValue: "Unable to parse JSON manifest file." })]);
+    }
+  };
+
+  const validateBasic = () => {
+    const errors = {};
+    if (!basicInfo.name.trim()) errors.name = tr("ppl.registerActivate.mcp.basic.errors.nameRequired", { defaultValue: "MCP Name is required." });
+    if (!basicInfo.version.trim()) errors.version = tr("ppl.registerActivate.mcp.basic.errors.versionRequired", { defaultValue: "Version is required." });
+    else if (!/^\d+\.\d+\.\d+$/.test(basicInfo.version.trim())) errors.version = tr("ppl.registerActivate.mcp.basic.errors.versionFormat", { defaultValue: "Version must be in format 1.0.0." });
+    if (!basicInfo.description.trim()) errors.description = tr("ppl.registerActivate.mcp.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
+    else if (basicInfo.description.trim().length < 300) errors.description = tr("ppl.registerActivate.mcp.basic.errors.descriptionMin", { defaultValue: "Description must be at least 300 characters." });
+    if (!basicInfo.domains.length) errors.domains = tr("ppl.registerActivate.mcp.basic.errors.domainRequired", { defaultValue: "Select at least one domain." });
+    if (!basicInfo.departmentId) errors.departmentId = tr("ppl.registerActivate.mcp.basic.errors.departmentRequired", { defaultValue: "Department is required." });
+    if (!basicInfo.capabilities.length) errors.capabilities = tr("ppl.registerActivate.mcp.basic.errors.capabilitiesRequired", { defaultValue: "Add at least one capability." });
+    setBasicErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleBack = () => {
+    const index = MCP_TABS.indexOf(activeTab);
+    if (index <= 0) {
+      onExitStep?.();
+      return;
+    }
+    setActiveTab(MCP_TABS[index - 1]);
+  };
+
+  const handleNext = () => {
+    if (activeTab === "technical") {
+      setActiveTab("basic");
+      return;
+    }
+    if (activeTab === "basic") {
+      if (!validateBasic()) return;
+      setActiveTab("connection-details");
+      return;
+    }
+    if (activeTab === "connection-details") {
+      if (!validateConnectionDetails()) return;
+      setActiveTab("validate-connection");
+    }
+  };
+
+  const validateConnectionDetails = () => {
+    const errors = {};
+    const required = (value) => String(value || "").trim().length > 0;
+    const nonNegativeNumber = (value) => {
+      if (!required(value)) return false;
+      const parsed = Number(value);
+      return Number.isFinite(parsed) && parsed >= 0;
+    };
+    if (!required(connectionDetails.endpoint)) errors.endpoint = "Endpoint is required.";
+    if (!required(connectionDetails.transport)) errors.transport = "Transport is required.";
+    if (!required(connectionDetails.authType)) errors.authType = "Authentication type is required.";
+
+    if (connectionDetails.authType === "bearer") {
+      if (!required(connectionDetails.bearerEnvKey)) errors.bearerEnvKey = "Env Key is required.";
+    }
+    if (connectionDetails.authType === "api_key") {
+      if (!required(connectionDetails.apiKeyEnv)) errors.apiKeyEnv = "Key Env is required.";
+    }
+    if (connectionDetails.authType === "basic") {
+      if (!required(connectionDetails.basicUsernameEnv)) errors.basicUsernameEnv = "Username Env is required.";
+      if (!required(connectionDetails.basicPasswordEnv)) errors.basicPasswordEnv = "Password Env is required.";
+    }
+    if (connectionDetails.authType === "oauth2") {
+      if (!required(connectionDetails.oauth2TokenEndpoint)) errors.oauth2TokenEndpoint = "Token Endpoint is required.";
+      if (!required(connectionDetails.oauth2ClientIdEnv)) errors.oauth2ClientIdEnv = "Client Id is required.";
+      if (!required(connectionDetails.oauth2ClientSecretEnv)) errors.oauth2ClientSecretEnv = "Client Secret is required.";
+      if (!Array.isArray(connectionDetails.oauth2Scopes) || connectionDetails.oauth2Scopes.length === 0) {
+        errors.oauth2Scopes = "Add at least one scope.";
+      }
+    }
+
+    setConnectionErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const updatePair = (listKey, index, field, value) => {
+    setConnectionDetails((prev) => {
+      const nextList = [...prev[listKey]];
+      nextList[index] = { ...nextList[index], [field]: value };
+      return { ...prev, [listKey]: nextList };
+    });
+  };
+  const addPair = (listKey) => {
+    setConnectionDetails((prev) => ({ ...prev, [listKey]: [...prev[listKey], { key: "", value: "" }] }));
+  };
+  const removePair = (listKey, index) => {
+    setConnectionDetails((prev) => {
+      const nextList = prev[listKey].filter((_, i) => i !== index);
+      return { ...prev, [listKey]: nextList.length ? nextList : [{ key: "", value: "" }] };
+    });
+  };
+  const addScope = () => {
+    const value = String(connectionDetails.oauth2ScopeInput || "").trim();
+    if (!value) return;
+    setConnectionDetails((prev) => ({
+      ...prev,
+      oauth2Scopes: prev.oauth2Scopes.includes(value) ? prev.oauth2Scopes : [...prev.oauth2Scopes, value],
+      oauth2ScopeInput: "",
+    }));
+  };
+  const removeScope = (scope) => {
+    setConnectionDetails((prev) => ({
+      ...prev,
+      oauth2Scopes: prev.oauth2Scopes.filter((item) => item !== scope),
+    }));
+  };
+  const buildAuthDetailsPayload = () => {
+    if (connectionDetails.authType === "bearer") {
+      return {
+        header: "Authorization",
+        prefix: "Bearer",
+        token_env: connectionDetails.bearerEnvKey,
+      };
+    }
+    if (connectionDetails.authType === "api_key") {
+      return {
+        header: "X-API-Key",
+        key_env: connectionDetails.apiKeyEnv,
+      };
+    }
+    if (connectionDetails.authType === "basic") {
+      return {
+        username_env: connectionDetails.basicUsernameEnv,
+        password_env: connectionDetails.basicPasswordEnv,
+      };
+    }
+    if (connectionDetails.authType === "oauth2") {
+      return {
+        token_endpoint: connectionDetails.oauth2TokenEndpoint,
+        client_id_env: connectionDetails.oauth2ClientIdEnv,
+        client_secret_env: connectionDetails.oauth2ClientSecretEnv,
+        scopes: [...connectionDetails.oauth2Scopes],
+      };
+    }
+    return {};
+  };
+  const handleValidateConnection = async () => {
+    if (!validateConnectionDetails()) return;
+    setSubmitEnabled(false);
+    setConnectionValidationResult({ status: "", statusMessage: "", tools: [] });
+    try {
+      const response = await runMcpConnectContribution({
+        variables: {
+          authenticationType: connectionDetails.authType,
+          mcpName: String(basicInfo.name || "deployed-mcp").trim(),
+          transport: String(connectionDetails.transport || "").trim(),
+          url: String(connectionDetails.endpoint || "").trim(),
+          authDetails: buildAuthDetailsPayload(),
+        },
+      });
+      const payload = response?.data?.mcpConnectContribution;
+      const status = String(payload?.status || "").trim().toLowerCase();
+      const statusMessage = String(payload?.statusMessage || "").trim();
+      const toolDetailsRaw = payload?.data?.toolDetails;
+      const toolDetails = normalizeToolDetails(toolDetailsRaw);
+      const isSuccess = ["success", "passed", "ok", "true", "200"].includes(status);
+      if (isSuccess) {
+        setManifestData((prev) => ({
+          ...(prev || {}),
+          tools: toolDetails,
+        }));
+        setSubmitEnabled(true);
+        setConnectionValidationResult({
+          status,
+          statusMessage,
+          tools: toolDetails,
+        });
+        toast({
+          title: tr("ppl.registerActivate.mcp.validateConnection.successTitle", { defaultValue: "Connection validated" }),
+          description: statusMessage || tr("ppl.registerActivate.mcp.validateConnection.successDesc", { defaultValue: "MCP connection validation succeeded." }),
+        });
+        return;
+      }
+      setConnectionValidationResult({
+        status,
+        statusMessage: statusMessage || tr("ppl.registerActivate.mcp.validateConnection.failedDesc", { defaultValue: "Connection validation failed." }),
+        tools: [],
+      });
+      setSubmitEnabled(false);
+      toast({
+        title: tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" }),
+        description: statusMessage || tr("ppl.registerActivate.mcp.validateConnection.failedDesc", { defaultValue: "Connection validation failed." }),
+        variant: "destructive",
+      });
+    } catch {
+      const fallbackMessage = tr("ppl.registerActivate.mcp.validateConnection.failedDesc", { defaultValue: "Connection validation failed." });
+      setConnectionValidationResult({
+        status: "failed",
+        statusMessage: fallbackMessage,
+        tools: [],
+      });
+      setSubmitEnabled(false);
+      toast({
+        title: tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" }),
+        description: fallbackMessage,
+        variant: "destructive",
+      });
+    }
+  };
+
+  useEffect(() => {
+    setManifestData((prev) => {
+      if (!prev || typeof prev !== "object") return prev;
+      return {
+      ...prev,
+      mcp_connection: {
+        ...(prev.mcp_connection || {}),
+        endpoint: connectionDetails.endpoint,
+        transport: connectionDetails.transport,
+        authentication: {
+          ...(prev.mcp_connection?.authentication || {}),
+          type: connectionDetails.authType,
+          options: {
+            ...(prev.mcp_connection?.authentication?.options || {}),
+            bearer: {
+              header: "Authorization",
+              prefix: "Bearer",
+              token_env: connectionDetails.bearerEnvKey,
+            },
+            api_key: {
+              header: "X-API-Key",
+              key_env: connectionDetails.apiKeyEnv,
+            },
+            basic: {
+              username_env: connectionDetails.basicUsernameEnv,
+              password_env: connectionDetails.basicPasswordEnv,
+            },
+            oauth2: {
+              token_endpoint: connectionDetails.oauth2TokenEndpoint,
+              client_id_env: connectionDetails.oauth2ClientIdEnv,
+              client_secret_env: connectionDetails.oauth2ClientSecretEnv,
+              scopes: [...connectionDetails.oauth2Scopes],
+            },
+            none: {},
+          },
+        },
+        custom_headers: connectionDetails.customHeaders.map((item) => ({
+          key: String(item?.key || ""),
+          value: String(item?.value || ""),
+        })),
+        configuration: {
+          ...(prev.mcp_connection?.configuration || {}),
+          environment: connectionDetails.environment.map((item) => ({
+            key: String(item?.key || ""),
+            value: String(item?.value || ""),
+          })),
+          settings: {
+            connection_timeout: Number.parseInt(connectionDetails.settings.connectionTimeout || "0", 10) || 0,
+            request_timeout: Number.parseInt(connectionDetails.settings.requestTimeout || "0", 10) || 0,
+            retry_attempts: Number.parseInt(connectionDetails.settings.retryAttempts || "0", 10) || 0,
+            retry_delay: Number.parseInt(connectionDetails.settings.retryDelay || "0", 10) || 0,
+            cache_enabled: connectionDetails.settings.cacheEnabled === "true",
+            max_connections: Number.parseInt(connectionDetails.settings.maxConnections || "0", 10) || 0,
+          },
+        },
+      },
+    };
+    });
+  }, [connectionDetails]);
+
+  useEffect(() => {
+    const selectedDomainNames = basicInfo.domains
+      .map((domainId) => domainApiOptions.find((option) => String(option.domainId) === String(domainId))?.domainName)
+      .filter(Boolean);
+    const selectedDepartmentName = departmentApiOptions.find((option) => String(option.departmentId) === String(basicInfo.departmentId))?.departmentName || "";
+    setManifestData((prev) => {
+      if (!prev || typeof prev !== "object") return prev;
+      return {
+        ...prev,
+        stepName: String(basicInfo.name || "").trim(),
+        description: String(basicInfo.description || "").trim(),
+        version: String(basicInfo.version || "").trim(),
+        domain: selectedDomainNames,
+        department: String(selectedDepartmentName || "").replace(/\//g, " ").trim(),
+        capabilities: [...basicInfo.capabilities],
+      };
+    });
+  }, [basicInfo, domainApiOptions, departmentApiOptions]);
+
+  const resolvedCatalogPayload = useMemo(() => {
+    const getCatalogItemsForSection = (section) => {
+      if (!section || typeof section !== "object") return [];
+      if (Array.isArray(section.catalogItems)) return section.catalogItems;
+      if (Array.isArray(section.catalogData)) return section.catalogData;
+      if (Array.isArray(section.items)) return section.items;
+      return [];
+    };
+    const catalogIds = [];
+    const catalogDataIds = [];
+    const catalogCategories = [];
+    Object.entries(selectedCatalogMap || {}).forEach(([sectionId, selectedValues]) => {
+      if (!Array.isArray(selectedValues) || selectedValues.length === 0) return;
+      const section = (catalogData || []).find(
+        (catalog) => String(catalog?.catalogId) === String(sectionId || "")
+      );
+      if (!section) return;
+      const sectionNumericId = Number.parseInt(String(sectionId), 10);
+      if (Number.isFinite(sectionNumericId)) {
+        catalogIds.push(sectionNumericId);
+      }
+      const sectionItems = getCatalogItemsForSection(section);
+      const selectedLabels = [];
+      selectedValues.forEach((valueKey) => {
+        const valueId = Number.parseInt(String(valueKey || ""), 10);
+        if (Number.isFinite(valueId)) {
+          catalogDataIds.push(valueId);
+        }
+        const selectedItem = sectionItems.find(
+          (catalogItem) => String(catalogItem?.catalogDataId ?? catalogItem?.id ?? catalogItem?.valueId ?? "") === String(valueKey || "")
+        );
+        const selectedLabel = String(selectedItem?.catalogDataName ?? selectedItem?.name ?? selectedItem?.label ?? "").trim();
+        if (selectedLabel) {
+          selectedLabels.push(selectedLabel);
+        }
+      });
+      catalogCategories.push({
+        name: String(section?.catalogName || "").trim(),
+        values: selectedLabels.filter(Boolean),
+      });
+    });
+    return {
+      catalogIds: [...new Set(catalogIds)],
+      catalogDataIds: [...new Set(catalogDataIds)],
+      catalogCategories: catalogCategories.filter((entry) => entry?.name),
+    };
+  }, [selectedCatalogMap, catalogData]);
+  const finalManifestPayload = useMemo(() => {
+    const base = manifestData && typeof manifestData === "object" ? manifestData : {};
+    const resolvedCategories =
+      Array.isArray(resolvedCatalogPayload.catalogCategories) && resolvedCatalogPayload.catalogCategories.length > 0
+        ? resolvedCatalogPayload.catalogCategories
+        : Array.isArray(base.category)
+          ? base.category
+          : [];
+    return {
+      ...base,
+      category: resolvedCategories,
+      tools: Array.isArray(connectionValidationResult.tools) ? connectionValidationResult.tools : [],
+    };
+  }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories]);
+  const finalManifestText = useMemo(() => JSON.stringify(finalManifestPayload, null, 2), [finalManifestPayload]);
+
+  useEffect(() => {
+    if (!Array.isArray(resolvedCatalogPayload.catalogCategories) || resolvedCatalogPayload.catalogCategories.length === 0) return;
+    setManifestData((prev) => {
+      if (!prev || typeof prev !== "object") return prev;
+      return {
+        ...prev,
+        category: resolvedCatalogPayload.catalogCategories,
+      };
+    });
+  }, [resolvedCatalogPayload.catalogCategories]);
+
+  const handleProceedSave = async () => {
+    setSubmitDialogOpen(false);
+    setIsSubmitting(true);
+    try {
+      const usageFromManifest =
+        finalManifestPayload?.usage && typeof finalManifestPayload.usage === "object" && !Array.isArray(finalManifestPayload.usage)
+          ? finalManifestPayload.usage
+          : {};
+      const usageRatingRaw = String(usageFromManifest?.rating ?? "").trim();
+      const usageRating = usageRatingRaw.includes("/") ? usageRatingRaw.split("/")[0].trim() : usageRatingRaw;
+      const usageTotalRuns = String(usageFromManifest?.total_runs ?? "").trim();
+      const response = await runSaveMcpContribution({
+        variables: {
+          department: Number.parseInt(String(basicInfo.departmentId || ""), 10),
+          manifest: JSON.stringify(finalManifestPayload),
+          mcpType: "deployed",
+          name: String(basicInfo.name || "").trim(),
+          version: String(basicInfo.version || "").trim() || "1.0.0",
+          capabilities: [...basicInfo.capabilities],
+          catalog: resolvedCatalogPayload.catalogIds,
+          catalogData: resolvedCatalogPayload.catalogDataIds,
+          description: String(basicInfo.description || "").trim(),
+          domain: basicInfo.domains.map((id) => Number.parseInt(String(id), 10)).filter(Number.isFinite),
+          integrations: Array.isArray(finalManifestPayload?.integration) ? finalManifestPayload.integration : [],
+          license: String(finalManifestPayload?.license || ""),
+          publisher: String(finalManifestPayload?.publisher || user || "").trim(),
+          runtime: String(connectionDetails.transport || ""),
+          updatedBy: String(user || "").trim(),
+          usage: {
+            rating: usageRating,
+            total_runs: usageTotalRuns,
+          },
+        },
+      });
+      const payload = response?.data?.saveMcpContribution;
+      const ok = String(payload?.status || "").toLowerCase() === "success";
+      if (!ok) {
+        toast({
+          title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
+          description: payload?.statusMessage || tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: tr("ppl.registerActivate.save.successTitle", { defaultValue: "Contribution saved" }),
+        description: payload?.statusMessage || tr("ppl.registerActivate.save.successDesc", { defaultValue: "Contribution saved successfully." }),
+      });
+      if (typeof onSavedSuccess === "function") {
+        onSavedSuccess();
+      } else {
+        navigate("/ppl-reinv-engineering/register/dashboard");
+      }
+    } catch {
+      toast({
+        title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
+        description: tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
+          <TabsTrigger value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
+          <TabsTrigger value="connection-details">{tr("ppl.registerActivate.formTabs.connectionDetails", { defaultValue: "Connection Details" })}</TabsTrigger>
+          <TabsTrigger value="validate-connection">{tr("ppl.registerActivate.formTabs.validateConnection", { defaultValue: "Validate Connection" })}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="technical" className="mt-6 space-y-4">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label>{tr("ppl.registerActivate.technical.uploadManifest", { defaultValue: "Upload Manifest File" })}</Label>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const blob = new Blob([JSON.stringify(deployedMcpTemplate, null, 2)], { type: "application/json" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "deployedmcp-manifest-template.json";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                {tr("ppl.registerActivate.technical.downloadTemplate", { defaultValue: "Download Manifest Template" })}
+              </Button>
+            </div>
+            <div className="flex items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8">
+              <div className="text-center">
+                <FileUp className="mx-auto h-10 w-10 text-muted-foreground" />
+                <p className="mt-2 text-sm font-medium text-foreground">
+                  {tr("ppl.registerActivate.technical.dropHere", { defaultValue: "Drop your manifest.json here" })}
+                </p>
+                <div className="mt-4 flex items-center justify-center gap-2">
+                  <input ref={inputRef} type="file" accept=".json,application/json" className="hidden" onChange={handleBrowse} id="mcp-manifest-upload" />
+                  <Button variant="outline" size="sm" onClick={() => document.getElementById("mcp-manifest-upload")?.click()}>
+                    {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
+                  </Button>
+                  {manifestFileName && (
+                    <Button variant="outline" size="sm" onClick={clearManifest}>
+                      {tr("ppl.registerActivate.technical.removeFile", { defaultValue: "Remove File" })}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+            {manifestFileName ? <p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.technical.loadedFile", { defaultValue: "Loaded file: {{file}}", file: manifestFileName })}</p> : null}
+            {manifestErrors.map((error) => <p key={error} className="text-xs text-destructive">{error}</p>)}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="basic" className="mt-6 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>{tr("ppl.registerActivate.mcp.basic.mcpName", { defaultValue: "MCP Name *" })}</Label>
+              <Input value={basicInfo.name} onChange={(e) => { setBasicInfo((prev) => ({ ...prev, name: e.target.value })); setBasicErrors((prev) => ({ ...prev, name: "" })); }} />
+              {basicErrors.name && <p className="text-xs text-destructive">{basicErrors.name}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label>{tr("ppl.registerActivate.mcp.basic.version", { defaultValue: "Version *" })}</Label>
+              <Input value={basicInfo.version} onChange={(e) => { setBasicInfo((prev) => ({ ...prev, version: e.target.value })); setBasicErrors((prev) => ({ ...prev, version: "" })); }} />
+              {basicErrors.version && <p className="text-xs text-destructive">{basicErrors.version}</p>}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>{tr("common.description", { defaultValue: "Description" })} *</Label>
+            <Textarea rows={3} value={basicInfo.description} onChange={(e) => { setBasicInfo((prev) => ({ ...prev, description: e.target.value })); setBasicErrors((prev) => ({ ...prev, description: "" })); }} />
+            {basicErrors.description && <p className="text-xs text-destructive">{basicErrors.description}</p>}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>{tr("ppl.registerActivate.mcp.basic.domain", { defaultValue: "Domain *" })}</Label>
+              <Select value={basicInfo.domains[0] || ""} onValueChange={(value) => { setBasicInfo((prev) => ({ ...prev, domains: [value] })); setBasicErrors((prev) => ({ ...prev, domains: "" })); }}>
+                <SelectTrigger className="bg-background w-full"><SelectValue placeholder={tr("ppl.registerActivate.mcp.basic.domainPlaceholder", { defaultValue: "Select domain" })} /></SelectTrigger>
+                <SelectContent className="bg-card">
+                  {domainApiOptions.map((domain) => <SelectItem key={String(domain.domainId)} value={String(domain.domainId)}>{domain.domainName}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {basicErrors.domains && <p className="text-xs text-destructive">{basicErrors.domains}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label>{tr("common.department", { defaultValue: "Department" })} *</Label>
+              <Select value={basicInfo.departmentId} onValueChange={(value) => { setBasicInfo((prev) => ({ ...prev, departmentId: value })); setBasicErrors((prev) => ({ ...prev, departmentId: "" })); }}>
+                <SelectTrigger className="bg-background"><SelectValue placeholder={tr("ppl.registerActivate.mcp.basic.departmentPlaceholder", { defaultValue: "Select department" })} /></SelectTrigger>
+                <SelectContent className="bg-card">
+                  {departmentApiOptions.map((department) => <SelectItem key={String(department.departmentId)} value={String(department.departmentId)}>{String(department.departmentName || "").replace(/\//g, " ")}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {basicErrors.departmentId && <p className="text-xs text-destructive">{basicErrors.departmentId}</p>}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>{tr("ppl.registerActivate.mcp.basic.capabilities", { defaultValue: "Capabilities" })}</Label>
+            <div className="flex flex-wrap gap-2">
+              {basicInfo.capabilities.map((capability) => (
+                <Badge key={capability} variant="secondary" className="gap-1">
+                  {capability}
+                  <button type="button" className="ml-1 hover:text-destructive" onClick={() => setBasicInfo((prev) => ({ ...prev, capabilities: prev.capabilities.filter((item) => item !== capability) }))}>
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </Badge>
+              ))}
+              {!isCapabilityInputOpen ? (
+                <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => setIsCapabilityInputOpen(true)}>
+                  {tr("common.add", { defaultValue: "Add" })} +
+                </Button>
+              ) : (
+                <Input
+                  autoFocus
+                  value={capabilityInput}
+                  onChange={(e) => setCapabilityInput(e.target.value)}
+                  onBlur={() => { if (!capabilityInput.trim()) setIsCapabilityInputOpen(false); }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      const value = capabilityInput.trim();
+                      if (!value) {
+                        setIsCapabilityInputOpen(false);
+                        return;
+                      }
+                      setBasicInfo((prev) => ({ ...prev, capabilities: [...prev.capabilities, value] }));
+                      setBasicErrors((prev) => ({ ...prev, capabilities: "" }));
+                      setCapabilityInput("");
+                      setIsCapabilityInputOpen(false);
+                    }
+                  }}
+                  className="h-8 w-44"
+                />
+              )}
+            </div>
+            {basicErrors.capabilities && <p className="text-xs text-destructive">{basicErrors.capabilities}</p>}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="connection-details" className="mt-6 space-y-6">
+          <div className="space-y-4">
+            <h4 className="text-sm font-semibold text-foreground">
+              {tr("ppl.registerActivate.mcp.connectionDetails.title", { defaultValue: "Connection Details" })}
+            </h4>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>{tr("ppl.registerActivate.mcp.connectionDetails.endpoint", { defaultValue: "Endpoint" })}</Label>
+                <Input value={connectionDetails.endpoint} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, endpoint: e.target.value }))} />
+                {connectionErrors.endpoint && <p className="text-xs text-destructive">{connectionErrors.endpoint}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>{tr("ppl.registerActivate.mcp.connectionDetails.transport", { defaultValue: "Transport" })}</Label>
+                <Input value={connectionDetails.transport} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, transport: e.target.value }))} />
+                {connectionErrors.transport && <p className="text-xs text-destructive">{connectionErrors.transport}</p>}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <h4 className="text-sm font-semibold text-foreground">
+              {tr("ppl.registerActivate.mcp.connectionDetails.authentication", { defaultValue: "Authentication" })}
+            </h4>
+            <div className="space-y-2">
+              <Label>{tr("ppl.registerActivate.mcp.connectionDetails.type", { defaultValue: "Type" })}</Label>
+              <Select value={connectionDetails.authType} onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, authType: value }))}>
+                <SelectTrigger className="bg-background w-full">
+                  <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
+                </SelectTrigger>
+                <SelectContent className="bg-card">
+                  <SelectItem value="bearer">Bearer</SelectItem>
+                  <SelectItem value="api_key">ApiKey</SelectItem>
+                  <SelectItem value="oauth2">OAuth2</SelectItem>
+                  <SelectItem value="basic">Basic</SelectItem>
+                  <SelectItem value="none">None</SelectItem>
+                </SelectContent>
+              </Select>
+              {connectionErrors.authType && <p className="text-xs text-destructive">{connectionErrors.authType}</p>}
+            </div>
+
+            {connectionDetails.authType === "bearer" && (
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-2"><Label>Header</Label><Input value="Authorization" readOnly /></div>
+                <div className="space-y-2"><Label>Prefix</Label><Input value="Bearer" readOnly /></div>
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.mcp.connectionDetails.bearerEnvKey", { defaultValue: "Env Key" })}</Label>
+                  <Input value={connectionDetails.bearerEnvKey} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, bearerEnvKey: e.target.value }))} />
+                  {connectionErrors.bearerEnvKey && <p className="text-xs text-destructive">{connectionErrors.bearerEnvKey}</p>}
+                </div>
+              </div>
+            )}
+            {connectionDetails.authType === "api_key" && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2"><Label>Header</Label><Input value="X-API-Key" readOnly /></div>
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.mcp.connectionDetails.keyEnv", { defaultValue: "Key Env" })}</Label>
+                  <Input value={connectionDetails.apiKeyEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, apiKeyEnv: e.target.value }))} />
+                  {connectionErrors.apiKeyEnv && <p className="text-xs text-destructive">{connectionErrors.apiKeyEnv}</p>}
+                </div>
+              </div>
+            )}
+            {connectionDetails.authType === "basic" && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.mcp.connectionDetails.usernameEnv", { defaultValue: "Username Env" })}</Label>
+                  <Input value={connectionDetails.basicUsernameEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, basicUsernameEnv: e.target.value }))} />
+                  {connectionErrors.basicUsernameEnv && <p className="text-xs text-destructive">{connectionErrors.basicUsernameEnv}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.mcp.connectionDetails.passwordEnv", { defaultValue: "Password Env" })}</Label>
+                  <Input value={connectionDetails.basicPasswordEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, basicPasswordEnv: e.target.value }))} />
+                  {connectionErrors.basicPasswordEnv && <p className="text-xs text-destructive">{connectionErrors.basicPasswordEnv}</p>}
+                </div>
+              </div>
+            )}
+            {connectionDetails.authType === "oauth2" && (
+              <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>{tr("ppl.registerActivate.mcp.connectionDetails.tokenEndpoint", { defaultValue: "Token Endpoint" })}</Label>
+                    <Input value={connectionDetails.oauth2TokenEndpoint} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, oauth2TokenEndpoint: e.target.value }))} />
+                    {connectionErrors.oauth2TokenEndpoint && <p className="text-xs text-destructive">{connectionErrors.oauth2TokenEndpoint}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{tr("ppl.registerActivate.mcp.connectionDetails.clientId", { defaultValue: "Client Id" })}</Label>
+                    <Input value={connectionDetails.oauth2ClientIdEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, oauth2ClientIdEnv: e.target.value }))} />
+                    {connectionErrors.oauth2ClientIdEnv && <p className="text-xs text-destructive">{connectionErrors.oauth2ClientIdEnv}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{tr("ppl.registerActivate.mcp.connectionDetails.clientSecret", { defaultValue: "Client Secret" })}</Label>
+                    <Input value={connectionDetails.oauth2ClientSecretEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, oauth2ClientSecretEnv: e.target.value }))} />
+                    {connectionErrors.oauth2ClientSecretEnv && <p className="text-xs text-destructive">{connectionErrors.oauth2ClientSecretEnv}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{tr("ppl.registerActivate.mcp.connectionDetails.scopes", { defaultValue: "Scopes" })}</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {connectionDetails.oauth2Scopes.map((scope) => (
+                        <Badge key={scope} variant="secondary" className="gap-1">
+                          {scope}
+                          <button type="button" className="ml-1 hover:text-destructive" onClick={() => removeScope(scope)}>
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </Badge>
+                      ))}
+                      <Input
+                        className="h-8 w-44"
+                        value={connectionDetails.oauth2ScopeInput}
+                        onChange={(e) => setConnectionDetails((prev) => ({ ...prev, oauth2ScopeInput: e.target.value }))}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            addScope();
+                          }
+                        }}
+                      />
+                      <Button type="button" variant="outline" size="sm" className="h-8" onClick={addScope}>
+                        {tr("common.add", { defaultValue: "Add" })}
+                      </Button>
+                    </div>
+                    {connectionErrors.oauth2Scopes && <p className="text-xs text-destructive">{connectionErrors.oauth2Scopes}</p>}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            <h4 className="text-sm font-semibold text-foreground">
+              {tr("ppl.registerActivate.mcp.connectionDetails.customHeaders", { defaultValue: "Custom Headers" })}
+            </h4>
+            {connectionDetails.customHeaders.map((pair, index) => (
+              <div key={`header-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                <div className="space-y-1">
+                  <Input placeholder="Key" value={pair.key} onChange={(e) => updatePair("customHeaders", index, "key", e.target.value)} />
+                  {connectionErrors[`customHeaders.${index}.key`] && <p className="text-xs text-destructive">{connectionErrors[`customHeaders.${index}.key`]}</p>}
+                </div>
+                <div className="space-y-1">
+                  <Input placeholder="Value" value={pair.value} onChange={(e) => updatePair("customHeaders", index, "value", e.target.value)} />
+                  {connectionErrors[`customHeaders.${index}.value`] && <p className="text-xs text-destructive">{connectionErrors[`customHeaders.${index}.value`]}</p>}
+                </div>
+                <Button type="button" variant="outline" onClick={() => removePair("customHeaders", index)}>Remove</Button>
+              </div>
+            ))}
+            {connectionErrors.customHeaders && <p className="text-xs text-destructive">{connectionErrors.customHeaders}</p>}
+            <Button type="button" variant="outline" onClick={() => addPair("customHeaders")}>
+              {tr("common.add", { defaultValue: "Add" })}
+            </Button>
+          </div>
+
+          <div className="space-y-4">
+            <h4 className="text-sm font-semibold text-foreground">
+              {tr("ppl.registerActivate.mcp.connectionDetails.configuration", { defaultValue: "Configuration" })}
+            </h4>
+            <div className="space-y-3">
+              <Label>{tr("ppl.registerActivate.mcp.connectionDetails.environment", { defaultValue: "Environment" })}</Label>
+              {connectionDetails.environment.map((pair, index) => (
+                <div key={`env-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                  <div className="space-y-1">
+                    <Input placeholder="Key" value={pair.key} onChange={(e) => updatePair("environment", index, "key", e.target.value)} />
+                    {connectionErrors[`environment.${index}.key`] && <p className="text-xs text-destructive">{connectionErrors[`environment.${index}.key`]}</p>}
+                  </div>
+                  <div className="space-y-1">
+                    <Input placeholder="Value" value={pair.value} onChange={(e) => updatePair("environment", index, "value", e.target.value)} />
+                    {connectionErrors[`environment.${index}.value`] && <p className="text-xs text-destructive">{connectionErrors[`environment.${index}.value`]}</p>}
+                  </div>
+                  <Button type="button" variant="outline" onClick={() => removePair("environment", index)}>Remove</Button>
+                </div>
+              ))}
+              {connectionErrors.environment && <p className="text-xs text-destructive">{connectionErrors.environment}</p>}
+              <Button type="button" variant="outline" onClick={() => addPair("environment")}>
+                {tr("common.add", { defaultValue: "Add" })}
+              </Button>
+            </div>
+            <div className="space-y-3">
+              <Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings", { defaultValue: "Settings" })}</Label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2"><Label>Connection Timeout</Label><Input type="number" value={connectionDetails.settings.connectionTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, connectionTimeout: e.target.value } }))} />{connectionErrors.connectionTimeout && <p className="text-xs text-destructive">{connectionErrors.connectionTimeout}</p>}</div>
+                <div className="space-y-2"><Label>Request Timeout</Label><Input type="number" value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
+                <div className="space-y-2"><Label>Retry Attempts</Label><Input type="number" value={connectionDetails.settings.retryAttempts} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryAttempts: e.target.value } }))} />{connectionErrors.retryAttempts && <p className="text-xs text-destructive">{connectionErrors.retryAttempts}</p>}</div>
+                <div className="space-y-2"><Label>Retry Delay</Label><Input type="number" value={connectionDetails.settings.retryDelay} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryDelay: e.target.value } }))} />{connectionErrors.retryDelay && <p className="text-xs text-destructive">{connectionErrors.retryDelay}</p>}</div>
+                <div className="space-y-2">
+                  <Label>Cache Enabled</Label>
+                  <Select value={connectionDetails.settings.cacheEnabled} onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, cacheEnabled: value } }))}>
+                    <SelectTrigger className="bg-background"><SelectValue placeholder="Select" /></SelectTrigger>
+                    <SelectContent className="bg-card">
+                      <SelectItem value="true">true</SelectItem>
+                      <SelectItem value="false">false</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {connectionErrors.cacheEnabled && <p className="text-xs text-destructive">{connectionErrors.cacheEnabled}</p>}
+                </div>
+                <div className="space-y-2"><Label>Max Connections</Label><Input type="number" value={connectionDetails.settings.maxConnections} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, maxConnections: e.target.value } }))} />{connectionErrors.maxConnections && <p className="text-xs text-destructive">{connectionErrors.maxConnections}</p>}</div>
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="validate-connection" className="mt-6">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between rounded-lg border border-border p-3">
+              <p className="text-sm text-muted-foreground">
+                {tr("ppl.registerActivate.mcp.validateConnection.oneLiner", { defaultValue: "Validate MCP connectivity and discover available tools." })}
+              </p>
+              <Button onClick={handleValidateConnection} disabled={validateConnectionLoading}>
+                {validateConnectionLoading
+                  ? tr("ppl.registerActivate.mcp.validateConnection.validating", { defaultValue: "Validating..." })
+                  : tr("ppl.registerActivate.mcp.validateConnection.cta", { defaultValue: "Validate" })}
+              </Button>
+            </div>
+            {connectionValidationResult.tools.length > 0 && (
+              <div className="max-h-80 overflow-auto rounded-lg border border-border">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/40">
+                    <tr>
+                      <th className="px-3 py-2 text-left font-medium">Name</th>
+                      <th className="px-3 py-2 text-left font-medium">Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {connectionValidationResult.tools.map((tool, index) => (
+                      <tr key={`${tool?.name || "tool"}-${index}`} className="border-t border-border">
+                        <td className="px-3 py-2">{String(tool?.name || "")}</td>
+                        <td className="px-3 py-2">{String(tool?.description || "")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {connectionValidationResult.statusMessage && connectionValidationResult.tools.length === 0 && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-destructive">
+                  {tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" })}
+                </p>
+                {connectionValidationResult.statusMessage
+                  .split(/\r?\n|;\s+/)
+                  .map((line) => String(line || "").trim())
+                  .filter(Boolean)
+                  .map((line, idx) => (
+                    <p key={`${line}-${idx}`} className="mt-1 text-sm text-foreground">{line}</p>
+                  ))}
+              </div>
+            )}
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={submitDialogOpen} onOpenChange={setSubmitDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <div className="flex items-center justify-between pr-8">
+              <DialogTitle>{tr("ppl.registerActivate.finalManifest.title", { defaultValue: "Final Manifest" })}</DialogTitle>
+              <button
+                type="button"
+                className="rounded p-1 text-muted-foreground hover:text-foreground"
+                onClick={() => {
+                  const blob = new Blob([finalManifestText], { type: "application/json" });
+                  const url = URL.createObjectURL(blob);
+                  const anchor = document.createElement("a");
+                  anchor.href = url;
+                  anchor.download = "final-manifest.json";
+                  anchor.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                <Download className="h-4 w-4" />
+              </button>
+            </div>
+            <DialogDescription>
+              {tr("ppl.registerActivate.finalManifest.subtitle", { defaultValue: "Review final manifest before proceeding." })}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-96 overflow-auto rounded-md border bg-muted/20 p-3">
+            <pre className="whitespace-pre-wrap text-xs">{finalManifestText}</pre>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSubmitDialogOpen(false)}>{tr("common.cancel", { defaultValue: "Cancel" })}</Button>
+            <Button onClick={handleProceedSave}>
+              {tr("ppl.registerActivate.finalManifest.proceed", { defaultValue: "Proceed" })}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <div className="flex justify-between pt-2">
+        <Button variant="outline" onClick={handleBack}>
+          {tr("common.back", { defaultValue: "Back" })}
+        </Button>
+        <div className="flex gap-2">
+          {activeTab === "technical" ? (
+            <>
+              <Button variant="outline" onClick={handleNext}>{tr("common.skip", { defaultValue: "Skip" })}</Button>
+              <Button onClick={handleLoadManifest} disabled={!manifestFileName}>{tr("common.load", { defaultValue: "Load" })}</Button>
+            </>
+          ) : activeTab !== "validate-connection" ? (
+            <Button onClick={handleNext}>{tr("common.next", { defaultValue: "Next" })}</Button>
+          ) : (
+            <Button onClick={() => setSubmitDialogOpen(true)} disabled={!submitEnabled || isSubmitting}>
+              {isSubmitting
+                ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
+                : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit" })}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
