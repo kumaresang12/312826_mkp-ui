@@ -103,6 +103,7 @@ const getStatusesForFetchMcpContributions = (statusFilter) => {
   if (statusFilter === "needs_changes") return ["needs_changes"];
   return ["in_review", "approved", "rejected", "needs_changes"];
 };
+const REVIEW_ALL_STATUSES = ["in_review", "approved", "rejected", "needs_changes"];
 const getComplianceScoreFromReviewStatus = (reviewStatus) => {
   if (reviewStatus === "approved") return 100;
   if (reviewStatus === "pending") return 50;
@@ -465,6 +466,9 @@ export function ValidationTab() {
   const contributionStatuses = useMemo(() => getStatusesForFetchContributions(statusFilter), [statusFilter]);
   const mcpContributionStatuses = useMemo(() => getStatusesForFetchMcpContributions(statusFilter), [statusFilter]);
   const { data: countResponse, refetch: refetchCount } = useQuery(fetchContributionCount, {
+    variables: {
+      statuses: REVIEW_ALL_STATUSES,
+    },
     fetchPolicy: "no-cache",
   });
   const { data: contributionsResponse, loading: agentContributionsLoading, refetch: refetchAgentContributions } = useQuery(fetchContributions, {
@@ -603,20 +607,6 @@ export function ValidationTab() {
   });
 
   const stats = useMemo(() => {
-    if (selectedAssetType === "mcp") {
-      const summaryRows = summaryMcpContributionsResponse?.fetchMcpContributions?.data || [];
-      const summaryByStatus = summaryRows.reduce((acc, row) => {
-        const key = normalizeBackendStatus(row?.contributionStatus);
-        acc[key] = (acc[key] || 0) + 1;
-        return acc;
-      }, {});
-      return {
-        total: Number(summaryRows.length || 0),
-        approved: Number(summaryByStatus.approved || 0),
-        rejected: Number(summaryByStatus.rejected || 0),
-        needsChanges: Number(summaryByStatus.needs_changes || 0),
-      };
-    }
     const summaryRows = summaryContributionsResponse?.fetchContributions?.data || [];
     const summaryByStatus = summaryRows.reduce((acc, row) => {
       const key = normalizeBackendStatus(row?.contributionStatus);
@@ -631,7 +621,7 @@ export function ValidationTab() {
       rejected: Number(byStatus.rejected ?? summaryByStatus.rejected ?? 0),
       needsChanges: Number(byStatus.needs_changes ?? summaryByStatus.needs_changes ?? 0),
     };
-  }, [countResponse, summaryContributionsResponse, summaryMcpContributionsResponse, selectedAssetType]);
+  }, [countResponse, summaryContributionsResponse]);
 
   const getRiskBadge = (risk) => {
     switch (risk) {
@@ -651,8 +641,9 @@ export function ValidationTab() {
 
   const handleDeploy = async (item, runtime) => {
     const runtimeName = String(runtime?.runtimeName || runtime?.runtimeId || "").trim();
+    const namespace = String(runtime?.namespace || "").trim();
     const agentId = Number(item?.agentId);
-    if (!runtimeName || !Number.isFinite(agentId) || agentId <= 0) {
+    if (!runtimeName || !namespace || !Number.isFinite(agentId) || agentId <= 0) {
       toast({
         title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
         description: tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
@@ -679,6 +670,7 @@ export function ValidationTab() {
       const response = await activateAgentContributionMutation({
         variables: {
           agentId,
+          namespace,
         },
       });
       const payload = response?.data?.activateAgentContribution;
@@ -1086,7 +1078,7 @@ export function ValidationTab() {
 
       <div className="grid gap-4 md:grid-cols-4">
         {[
-          { key: 'total', label: tr("ppl.validation.summary.total", { defaultValue: "Total Contributions" }), val: stats.total, icon: FileCheck, color: 'text-primary', bg: 'bg-primary/10' },
+          { key: 'total', label: tr("ppl.validation.summary.total", { defaultValue: "Total Reviews" }), val: stats.total, icon: FileCheck, color: 'text-primary', bg: 'bg-primary/10' },
           { key: 'approved', label: tr("ppl.validation.summary.approved", { defaultValue: "Approved" }), val: stats.approved, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
           { key: 'rejected', label: tr("ppl.validation.summary.rejected", { defaultValue: "Rejected" }), val: stats.rejected, icon: XCircle, color: 'text-destructive', bg: 'bg-destructive/10' },
           { key: 'needsChanges', label: tr("ppl.validation.summary.needsChanges", { defaultValue: "Needs Changes" }), val: stats.needsChanges, icon: AlertTriangle, color: 'text-blue-500', bg: 'bg-blue-500/10' },

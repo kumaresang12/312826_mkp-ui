@@ -93,6 +93,8 @@ mutation SaveContribution(
         $estTimePerMonth: Float
         $mcpCompliant: Boolean
         $timeSavedPerExec: Float
+        $integration: [String]
+        $usage: JSONString
         $version: String
         $catalogId: [Int]
         $catalogDataId: [Int]
@@ -114,6 +116,8 @@ mutation SaveContribution(
         estTimePerMonth: $estTimePerMonth
         mcpCompliant: $mcpCompliant
         timeSavedPerExec: $timeSavedPerExec
+        integration: $integration
+        usage: $usage
         version: $version
         catalogId: $catalogId
         catalogDataId: $catalogDataId
@@ -397,8 +401,8 @@ mutation ActivateMcpContribution($id: Int!) {
 `;
 
 export const activateAgentContribution = gql`
-mutation ActivateAgentContribution($agentId: Int!) {
-    activateAgentContribution(agentId: $agentId) {
+mutation ActivateAgentContribution($agentId: Int!, $namespace: String!) {
+    activateAgentContribution(agentId: $agentId, namespace: $namespace) {
         statusCode
         statusMessage
         route
@@ -690,7 +694,6 @@ query FetchRuntimes($lang: String) {
             runtimeService
             runtimeType
             cloudProvider
-            commonRuntimeType
             namespace
             runtimeInputRegistrationDetails
             runtimeOutputRegistrationDetails

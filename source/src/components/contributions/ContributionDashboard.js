@@ -16,10 +16,12 @@ import { ContributionStatusTable } from './ContributionStatusTable';
 
 const statusOptions = [
   { value: '_all', labelKey: 'ppl.registerActivate.dashboard.filters.status.all', defaultLabel: 'All Statuses' },
+  { value: 'not_started', labelKey: 'ppl.registerActivate.dashboard.status.not_started', defaultLabel: 'Not Started' },
   { value: 'validating', labelKey: 'ppl.registerActivate.dashboard.status.validating', defaultLabel: 'Validating' },
   { value: 'in_review', labelKey: 'ppl.registerActivate.dashboard.status.in_review', defaultLabel: 'In Review' },
   { value: 'validated', labelKey: 'ppl.registerActivate.dashboard.status.validated', defaultLabel: 'Validated' },
   { value: 'packaged', labelKey: 'ppl.registerActivate.dashboard.status.packaged', defaultLabel: 'Packaged' },
+  { value: 'draft', labelKey: 'ppl.registerActivate.dashboard.status.draft', defaultLabel: 'Draft' },
   { value: 'needs_changes', labelKey: 'ppl.registerActivate.dashboard.status.needs_changes', defaultLabel: 'Needs Changes' },
   { value: 'approved', labelKey: 'ppl.registerActivate.dashboard.status.approved', defaultLabel: 'Approved' },
   { value: 'failed', labelKey: 'ppl.registerActivate.dashboard.status.failed', defaultLabel: 'Failed' },
@@ -95,6 +97,18 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       setSelectedFailure("_all");
     }
   }, [location.search]);
+  const statusOptionsForAssetType = useMemo(() => {
+    if (selectedAssetType === "mcp") {
+      return statusOptions.filter((option) => option.value !== "not_started");
+    }
+    return statusOptions.filter((option) => option.value !== "draft");
+  }, [selectedAssetType]);
+  useEffect(() => {
+    const allowedValues = new Set(statusOptionsForAssetType.map((option) => option.value));
+    if (!allowedValues.has(selectedStatus)) {
+      setSelectedStatus("_all");
+    }
+  }, [selectedStatus, statusOptionsForAssetType]);
 
   const stats = useMemo(() => {
     const countData = countResponse?.fetchContributionCount?.data || [];
@@ -326,7 +340,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
                 <SelectValue placeholder={tr("common.status", { defaultValue: "Status" })} />
               </SelectTrigger>
               <SelectContent className="bg-card">
-                {statusOptions.map(o => <SelectItem key={o.value} value={o.value}>{tr(o.labelKey, { defaultValue: o.defaultLabel })}</SelectItem>)}
+                {statusOptionsForAssetType.map(o => <SelectItem key={o.value} value={o.value}>{tr(o.labelKey, { defaultValue: o.defaultLabel })}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={selectedFailure} onValueChange={(v) => setSelectedFailure(v)}>
