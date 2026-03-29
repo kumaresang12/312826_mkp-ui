@@ -64,6 +64,72 @@ function getSuggestedQuestions(agent) {
   ].slice(0, 5);
 }
 
+function buildHostedFormValues(expectedFormat, existingValues = {}) {
+  if (!expectedFormat || typeof expectedFormat !== "object") return {};
+
+  return Object.keys(expectedFormat).reduce((acc, key) => {
+    acc[key] = existingValues[key] || "";
+    return acc;
+  }, {});
+}
+
+function parseRuntimeResponse(agentResponse) {
+  if (!agentResponse) {
+    return {
+      content: "No response received",
+      expectedFormat: null,
+    };
+  }
+
+  let parsedResponse = agentResponse;
+
+  if (typeof agentResponse === "string") {
+    try {
+      parsedResponse = JSON.parse(agentResponse);
+    } catch (_error) {
+      // Try to extract embedded JSON from error strings like
+      // "Failed to invoke agent runtime. Error: Hosted agent returned 400: {...}"
+      const jsonMatch = agentResponse.match(/\{[\s\S]*\}$/);
+      if (jsonMatch) {
+        try {
+          parsedResponse = JSON.parse(jsonMatch[0]);
+        } catch (_innerError) {
+          return { content: agentResponse, expectedFormat: null, requiredFields: null };
+        }
+      } else {
+        return { content: agentResponse, expectedFormat: null, requiredFields: null };
+      }
+    }
+  }
+
+  if (!parsedResponse || typeof parsedResponse !== "object" || Array.isArray(parsedResponse)) {
+    return {
+      content: String(agentResponse),
+      expectedFormat: null,
+      requiredFields: null,
+    };
+  }
+
+  const detailText = Array.isArray(parsedResponse.details)
+    ? parsedResponse.details.map((detail) => `• ${detail}`).join("\n")
+    : "";
+
+  const messageParts = [
+    parsedResponse.error ? `**${parsedResponse.error}**` : "",
+    detailText,
+  ].filter(Boolean);
+
+  return {
+    content: messageParts.join("\n\n") || JSON.stringify(parsedResponse, null, 2),
+    expectedFormat: parsedResponse.expected_format && typeof parsedResponse.expected_format === "object"
+      ? parsedResponse.expected_format
+      : null,
+    requiredFields: parsedResponse.required_fields && typeof parsedResponse.required_fields === "object"
+      ? parsedResponse.required_fields
+      : null,
+  };
+}
+
 /** Simulate agent responses */
 function generateResponse(agent, userMsg) {
   const enriched = enrichAgent(agent, 0);
@@ -106,6 +172,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   const flowSteps = useMemo(() => buildFlowSteps(agent), [agent]);
   const suggestedQuestions = useMemo(() => getSuggestedQuestions(agent), [agent]);
   const isSequence = flowSteps.length > 1;
+  const isHostedWithoutUI = (agent?.agentasmcp === false) && (agent?.runtime === "hosted") && (agent?.has_ui === false || agent?.has_ui === "false");
 
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -119,6 +186,12 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   const { sessionId } = useSelector((state) => state?.UserReducer);
   const [assistantMessages, setAssistantMessages] = useState([]);
   const [nextPrompts, setNextPrompts] = useState([]);
+  // no ui and runtime hosted
+  const [noUIhostedruntime, setNoUIhostedruntime] = useState(false);
+  const [expectedFormat, setExpectedFormat] = useState(null);
+  const [expectedFormatValues, setExpectedFormatValues] = useState({});
+  const [requiredFields, setRequiredFields] = useState(null);
+  const [requiredFieldsValues, setRequiredFieldsValues] = useState({});
 
   const { data: chatHistoryData, loading, error } = useQuery(FetchChatHistory, {
     variables: {
@@ -171,6 +244,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     setFlowIndex(isSequence ? 0 : -1);
     setInput("");
     setIsTyping(false);
+    setIsTyping(false);
   }, [agent, enriched.about, flowSteps, isSequence]);
 
   const addMessage = useCallback(async (content) => {
@@ -196,18 +270,28 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
           username: enterpriseId,
           userPrompt: content,
           sessionId: sessionId,
+          ...(Object.keys(expectedFormatValues).length || Object.keys(requiredFieldsValues).length
+            ? { extraVariables: { ...expectedFormatValues, ...requiredFieldsValues } }
+            : {}),  
         },
       });
 
       // adjust this path based on your API response shape
-      const responseText =
-        data?.invokeAgentRuntime?.data?.agentResponse ||
-        "No response received";
+      const agentResponse = data?.invokeAgentRuntime?.data?.agentResponse || "No response received";
+      const { content: responseText, expectedFormat: nextExpectedFormat, requiredFields: nextRequiredFields } = parseRuntimeResponse(agentResponse);
 
       const newNextPrompts =
         data?.invokeAgentRuntime?.data?.nextPrompt || []; // if available
 
       setNextPrompts(newNextPrompts);
+      if (nextExpectedFormat) {
+        setExpectedFormat(nextExpectedFormat);
+        setExpectedFormatValues((prev) => buildHostedFormValues(nextExpectedFormat, prev));
+      }
+      if (nextRequiredFields) {
+        setRequiredFields(nextRequiredFields);
+        setRequiredFieldsValues((prev) => buildHostedFormValues(nextRequiredFields, prev));
+      }
       const assistantMsg = {
         id: uid(),
         role: "assistant",
@@ -230,7 +314,40 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     } finally {
       setIsTyping(false);
     }
-  }, [agent, enterpriseId, sessionId, invokeAgentRuntime]);
+  }, [agent, enterpriseId, sessionId, invokeAgentRuntime, expectedFormatValues, requiredFieldsValues]);
+
+  const handleExpectedFormatChange = useCallback((key, value) => {
+    setExpectedFormatValues((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
+  }, []);
+
+  const handleRequiredFieldsChange = useCallback((key, value) => {
+    setRequiredFieldsValues((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
+  }, []);
+
+  const handleExpectedFormatSubmit = useCallback((e) => {
+    e.preventDefault();
+
+    if (!expectedFormat && !requiredFields) return;
+
+    const combinedValues = { ...expectedFormatValues, ...requiredFieldsValues };
+    setExpectedFormat(null);
+    setRequiredFields(null);
+    addMessage(JSON.stringify(combinedValues, null, 2));
+  }, [addMessage, expectedFormat, requiredFields, expectedFormatValues, requiredFieldsValues]);
+
+  // Incase of no ui and runtime is hosted
+  useEffect(() => {
+    if (isHostedWithoutUI && !noUIhostedruntime && sessionId && enterpriseId) {
+      setNoUIhostedruntime(true);
+      addMessage("Hi");
+    }
+  }, [addMessage, enterpriseId, isHostedWithoutUI, noUIhostedruntime, sessionId]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -309,7 +426,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                     }`}
                     style={msg.role === "user" ? { background: teal } : undefined}
                   >
-                    <RenderMarkdown text={msg.content} />
+                    <RenderMarkdown text={msg.content} isUserMessage={msg.role === "user"} />
                   </div>
                   {msg.role === "user" && (
                     <div className={`h-8 w-8 rounded-lg flex-shrink-0 flex items-center justify-center mt-1 ${light ? "bg-[hsl(200_15%_90%)]" : "bg-[hsl(200_25%_18%)]"}`}>
@@ -340,6 +457,58 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
               </motion.div>
             )}
 
+            {(expectedFormat || requiredFields) && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className={`ml-11 rounded-2xl rounded-bl-md px-4 py-4 ${cardBg} border ${border}`}
+              >
+                <p className={`text-sm font-medium ${textPrimary} mb-3`}>
+                  Enter the required details
+                </p>
+                <form onSubmit={handleExpectedFormatSubmit} className="space-y-3">
+                  {expectedFormat && Object.entries(expectedFormat).map(([key, placeholder]) => (
+                    <div key={`ef-${key}`} className="space-y-1.5">
+                      <label className={`block text-xs font-medium ${textSecondary}`}>
+                        {key}
+                      </label>
+                      <input
+                        value={expectedFormatValues[key] || ""}
+                        onChange={(e) => handleExpectedFormatChange(key, e.target.value)}
+                        placeholder={placeholder}
+                        className={`w-full h-10 px-3 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
+                        disabled={isTyping}
+                      />
+                    </div>
+                  ))}
+                  {requiredFields && Object.entries(requiredFields).map(([key, placeholder]) => (
+                    <div key={`rf-${key}`} className="space-y-1.5">
+                      <label className={`block text-xs font-medium ${textSecondary}`}>
+                        {key}
+                      </label>
+                      <input
+                        value={requiredFieldsValues[key] || ""}
+                        onChange={(e) => handleRequiredFieldsChange(key, e.target.value)}
+                        placeholder={placeholder}
+                        className={`w-full h-10 px-3 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
+                        disabled={isTyping}
+                      />
+                    </div>
+                  ))}
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={isTyping}
+                      className="h-10 px-4 rounded-xl text-sm text-white transition-all hover:opacity-90 disabled:opacity-40"
+                      style={{ background: teal }}
+                    >
+                      Send details
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
+            )}
+
             <div ref={messagesEndRef} />
           </div>
         </div>
@@ -350,7 +519,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
             {/* Flow options */}
 
             {/* Suggested questions (shown when few messages) */}
-            {!currentOptions && !isTyping && (nextPrompts.length > 0 || messages.length <= 1) && (
+            {!expectedFormat && !requiredFields && !currentOptions && !isTyping && (nextPrompts.length > 0 || messages.length <= 1) && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="pb-3">
                 <p className={`text-xs font-medium ${textMuted} mb-2`}>
                   Suggested questions</p>
@@ -399,8 +568,104 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   );
 }
 
+// Generated by GitHub Copilot
+/** Try to parse a string as JSON; returns the parsed object or null. */
+function tryParseJson(text) {
+  if (typeof text !== "string") return null;
+  const trimmed = text.trim();
+  if ((!trimmed.startsWith("{") || !trimmed.endsWith("}")) &&
+      (!trimmed.startsWith("[") || !trimmed.endsWith("]"))) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(trimmed);
+    return typeof parsed === "object" && parsed !== null ? parsed : null;
+  } catch (_e) {
+    return null;
+  }
+}
+
+// Generated by GitHub Copilot
+/**
+ * Renders a JSON object/array as a formatted key-value display.
+ * Keys are displayed in bold black text with values underneath.
+ */
+function JsonResponseRenderer({ data, depth = 0, isUserMessage = false }) {
+  const labelColor = isUserMessage ? "text-white" : "text-black";
+  const valueColor = isUserMessage ? "text-white/80" : "text-gray-600";
+  const mutedColor = isUserMessage ? "text-white/50" : "text-gray-400";
+  const bulletColor = isUserMessage ? "text-white/60" : "text-gray-400";
+  const borderColor = isUserMessage ? "border-white/30" : "border-gray-200";
+
+  if (data === null || data === undefined) {
+    return <span className={`${mutedColor} italic`}>N/A</span>;
+  }
+
+  if (typeof data !== "object") {
+    return <span className={`${valueColor} break-words`}>{String(data)}</span>;
+  }
+
+  if (Array.isArray(data)) {
+    return (
+      <div className={`overflow-hidden ${depth > 0 ? `pl-3 border-l-2 ${borderColor} ml-1` : ""}`}>
+        {data.map((item, i) => (
+          <div key={i} className="mb-2 min-w-0">
+            {typeof item === "object" && item !== null ? (
+              <JsonResponseRenderer data={item} depth={depth + 1} isUserMessage={isUserMessage} />
+            ) : (
+              <div className="flex gap-1.5 items-start min-w-0">
+                <span className={`${bulletColor} mt-0.5 flex-shrink-0`}>•</span>
+                <span className={`${valueColor} text-sm break-words min-w-0`}>{String(item)}</span>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  const entries = Object.entries(data);
+  return (
+    <div className={`overflow-hidden ${depth > 0 ? `pl-3 border-l-2 ${borderColor} ml-1` : "space-y-2"}`}>
+      {entries.map(([key, value]) => {
+        const label = key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+        const isSimple = typeof value !== "object" || value === null;
+
+        return (
+          <div key={key} className={`min-w-0 ${depth === 0 ? "mb-2.5" : "mb-1.5"}`}>
+            <div
+              className={`text-sm font-semibold ${labelColor} break-words`}
+            >
+              {label}
+            </div>
+            {isSimple ? (
+              <div className={`text-sm ${valueColor} mt-0.5 pl-0.5 break-words`} style={{ overflowWrap: "anywhere" }}>
+                {value === null || value === undefined
+                  ? <span className={`italic ${mutedColor}`}>N/A</span>
+                  : typeof value === "boolean"
+                    ? <span className={value ? (isUserMessage ? "text-green-200" : "text-green-600") : (isUserMessage ? "text-red-200" : "text-red-500")}>{String(value)}</span>
+                    : String(value)}
+              </div>
+            ) : (
+              <div className="mt-1 min-w-0">
+                <JsonResponseRenderer data={value} depth={depth + 1} isUserMessage={isUserMessage} />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ── Simple inline markdown renderer ── */
-function RenderMarkdown({ text }) {
+function RenderMarkdown({ text, isUserMessage = false }) {
+  // Check if the content is JSON and render it with structured formatting
+  const jsonData = tryParseJson(text);
+  if (jsonData) {
+    return <JsonResponseRenderer data={jsonData} isUserMessage={isUserMessage} />;
+  }
+
   const lines = text.split("\n");
   return (
     <div className="space-y-1">

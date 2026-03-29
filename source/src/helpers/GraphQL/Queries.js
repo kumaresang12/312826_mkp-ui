@@ -560,8 +560,8 @@ query fetchChatHistory($sessionId: String!,  $assetId: String!, $username: Strin
 }`;
 
 export const InvokeAgentRuntime = gql`
-  query invokeAgentRuntime($assetId: String!, $agentRuntimeType: String!, $username: String!, $userPrompt: String!, $sessionId: String!) {
-    invokeAgentRuntime(assetId: $assetId, agentRuntimeType: $agentRuntimeType, username: $username, userPrompt: $userPrompt, sessionId: $sessionId) {
+  query invokeAgentRuntime($assetId: String!, $agentRuntimeType: String!, $username: String!, $userPrompt: String!, $sessionId: String!, $extraVariables: GenericScalar) {
+    invokeAgentRuntime(assetId: $assetId, agentRuntimeType: $agentRuntimeType, username: $username, userPrompt: $userPrompt, sessionId: $sessionId, extraVariables: $extraVariables) {
       statusCode
       statusMessage
       data {
