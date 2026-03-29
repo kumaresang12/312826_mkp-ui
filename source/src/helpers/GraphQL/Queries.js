@@ -235,6 +235,7 @@ query FetchContributions(
             deployed
             runtime
             enabledForUser
+            repoUrl
             data {
                 id
                 validatorId
