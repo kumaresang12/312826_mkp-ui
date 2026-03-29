@@ -863,7 +863,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
                         <TableCell>
                           <div className="flex items-center gap-1">
-                            <Button
+                            {/* <Button
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8"
@@ -895,7 +895,14 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                               }}
                             >
                               <Edit2 className="h-4 w-4" />
-                            </Button>
+                            </Button> */}
+
+                            <div className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5 opacity-60 cursor-not-allowed">
+                            <Edit2 className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span className="text-xs text-muted-foreground">
+                              {tr("common.comingSoon", { defaultValue: "Coming Soon" })}
+                            </span>
+                          </div>
 
                             {check.isCustom && (
                               <Button

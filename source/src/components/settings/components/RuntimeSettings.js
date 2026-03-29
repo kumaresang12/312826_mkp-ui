@@ -38,7 +38,7 @@ const AWS_RUNTIME_OPTIONS = [
 const AZURE_RUNTIME_OPTIONS = [
   {
     value: 'microsoftfoundry',
-    label: 'MicrosoftFoundry',
+    label: 'Microsoft_Foundry',
     description: 'Microsoft Foundry runtime',
   },
 ];
@@ -571,15 +571,10 @@ export function RuntimeSettings() {
           <td className="p-3 text-xs text-muted-foreground">{formatDate(rt.createdAt)}</td>
 
           <td className="p-3">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-8 px-2"
-              onClick={() => handleEditRuntime(rt)}
-            >
-              <Edit2 className="h-3.5 w-3.5 mr-1" />
-            </Button>
+            <div className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5 opacity-60 cursor-not-allowed">
+              <Edit2 className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-xs text-muted-foreground">Coming Soon</span>
+            </div>
           </td>
         </tr>
       );
