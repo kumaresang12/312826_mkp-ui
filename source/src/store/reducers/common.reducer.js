@@ -4,6 +4,7 @@ import * as type from '../action-types';
 
 const initialState = {
   allAssetsDetails: [],
+  allMcpDetails: [],
   selectedFavorite: [],
   validatorStatusMap: {},
   imageGenerationStatusMap: {
@@ -22,7 +23,8 @@ const reducerCommon = (state = initialState, action) => {
   switch (action.type) {
     case type.ALL_ASSETS_DETAILS:
       return { ...state, allAssetsDetails: action.allAssetsDetails };
-
+    case type.ALL_MCP_DETAILS:
+      return { ...state, allMcpDetails: action.allMcpDetails };
     case type.SELECTED_FAVORITE:
       return { ...state, selectedFavorite: action.selectedFavorite };
 
