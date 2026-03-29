@@ -57,6 +57,7 @@ import {
   fetchActiveValidationsQuery,
   fetchAssetTypesQuery,
   fetchCatalogDataQuery,
+  fetchDataHubFileContent,
   fetchDepartmentsQuery,
   fetchDomainsQuery,
   fetchRuntimesQuery,
@@ -205,6 +206,106 @@ const newUuid = () => {
   });
 };
 const DOCUMENTATION_UPLOAD_KEYS = new Set(["wiki"]);
+const REGISTER_ACTIVATE_CATALOG_SELECTION_KEY = "registerActivate.catalogSelection";
+const REGISTER_ACTIVATE_CATALOG_SELECTION_BY_ASSET_KEY = "__byAssetType";
+const REGISTER_ACTIVATE_RUNTIME_DEPLOY_STATE_KEY = "registerActivate.runtimeDeployStateByContribution";
+const RUNNING_IMAGE_BUILD_STATUSES = new Set(["running", "in_progress", "queued", "pending", "started"]);
+const SUCCESS_IMAGE_BUILD_STATUSES = new Set(["succeeded", "success", "completed"]);
+const FAILED_IMAGE_BUILD_STATUSES = new Set(["failed", "error"]);
+const normalizeDeepJson = (value, depth = 0) => {
+  if (depth > 25) return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return value;
+    try {
+      const parsed = JSON.parse(trimmed);
+      return normalizeDeepJson(parsed, depth + 1);
+    } catch {
+      return value;
+    }
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeDeepJson(item, depth + 1));
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, normalizeDeepJson(item, depth + 1)])
+    );
+  }
+  return value;
+};
+const deriveServiceEndpointFields = (baseUrlValue) => {
+  const raw = String(baseUrlValue || "").trim();
+  if (!raw) {
+    return { dns: "", ingressPath: "", invokePath: "" };
+  }
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(raw);
+  } catch {
+    try {
+      parsedUrl = new URL(`https://${raw}`);
+    } catch {
+      return { dns: "", ingressPath: "", invokePath: "" };
+    }
+  }
+  const pathSegments = String(parsedUrl.pathname || "")
+    .split("/")
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+  const [ingressPath = "", ...invokeSegments] = pathSegments;
+  return {
+    dns: String(parsedUrl.host || "").trim(),
+    ingressPath,
+    invokePath: invokeSegments.join("/"),
+  };
+};
+const readRuntimeDeployStateByContribution = () => {
+  try {
+    const raw = window?.sessionStorage?.getItem(REGISTER_ACTIVATE_RUNTIME_DEPLOY_STATE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+const writeRuntimeDeployStateByContribution = (nextState) => {
+  try {
+    window?.sessionStorage?.setItem(
+      REGISTER_ACTIVATE_RUNTIME_DEPLOY_STATE_KEY,
+      JSON.stringify(nextState && typeof nextState === "object" ? nextState : {})
+    );
+  } catch {
+    // no-op
+  }
+};
+const parseRuntimeInputRegistrationDetails = (rawValue, depth = 0) => {
+  if (depth > 20) return null;
+  if (rawValue == null) return null;
+  if (typeof rawValue === "string") {
+    const trimmed = rawValue.trim();
+    if (!trimmed) return null;
+    try {
+      return parseRuntimeInputRegistrationDetails(JSON.parse(trimmed), depth + 1);
+    } catch {
+      return null;
+    }
+  }
+  if (typeof rawValue === "object" && !Array.isArray(rawValue)) {
+    return rawValue;
+  }
+  return null;
+};
+const extractRuntimeImageSecret = (runtimeOption) => {
+  const parsed = parseRuntimeInputRegistrationDetails(runtimeOption?.runtimeInputRegistrationDetails);
+  return String(
+    parsed?.imagesecret ??
+    parsed?.imageSecret ??
+    parsed?.image_secret ??
+    ""
+  ).trim();
+};
 
 /** Remove trailing commas before } or ] (respects JSON double-quoted strings). */
 const removeTrailingCommasFromJsonLike = (str) => {
@@ -519,7 +620,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     ];
   const navigate = useNavigate();
   const location = useLocation();
-  const [selectedCatalogMap, setSelectedCatalogMap] = useState({});
+  const [selectedCatalogMap, setSelectedCatalogMap] = useState(() => {
+    try {
+      const raw = window?.sessionStorage?.getItem(REGISTER_ACTIVATE_CATALOG_SELECTION_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  });
   const [selectedMode, setSelectedMode] = useState(null);
   const [activeFormTab, setActiveFormTab] = useState("technical");
   const [isCapabilityInputOpen, setIsCapabilityInputOpen] = useState(false);
@@ -555,6 +665,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [testDeploySuccess, setTestDeploySuccess] = useState(false);
   const [testDeployRoute, setTestDeployRoute] = useState("");
   const [runtimeSaveSuccess, setRuntimeSaveSuccess] = useState(false);
+  const [runtimeManifestPrefill, setRuntimeManifestPrefill] = useState({ runtimeName: "", runtimeType: "" });
   const [contributionId, setContributionId] = useState(null);
   const [agentId, setAgentId] = useState(null);
   const [savedSource, setSavedSource] = useState({ repoUrl: "", branch: "" });
@@ -709,15 +820,19 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   );
   const isCommonRuntimeSelected = useMemo(() => {
     if (!selectedRuntimeOption) return false;
-    const commonType = selectedRuntimeOption?.commonRuntimeType;
-    if (commonType === true) return true;
-    const normalizedCommonType = String(commonType ?? "").trim().toLowerCase();
-    if (normalizedCommonType === "true" || normalizedCommonType === "yes" || normalizedCommonType === "common" || normalizedCommonType === "common runtime") {
-      return true;
-    }
-    const runtimeNameNormalized = String(selectedRuntimeOption?.runtimeName || "").trim().toLowerCase();
     const runtimeTypeNormalized = String(selectedRuntimeOption?.runtimeType || "").trim().toLowerCase();
-    return runtimeNameNormalized === "common runtime" || runtimeTypeNormalized === "common runtime";
+    return runtimeTypeNormalized === "common";
+  }, [selectedRuntimeOption]);
+  useEffect(() => {
+    if (!selectedRuntimeOption) return;
+    const selectedNamespace = String(selectedRuntimeOption?.namespace || "").trim();
+    const selectedRegcredName = extractRuntimeImageSecret(selectedRuntimeOption);
+    if (!selectedNamespace && !selectedRegcredName) return;
+    setDeployValues((prev) => ({
+      ...prev,
+      namespace: selectedNamespace || prev.namespace,
+      regcredName: selectedRegcredName || prev.regcredName,
+    }));
   }, [selectedRuntimeOption]);
   const liveImageGenerationEvent = useMemo(() => {
     const contributionKey = String(contributionId || "").trim();
@@ -801,6 +916,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [fetchComplianceChecks, { data: checksResponse }] = useLazyQuery(fetchActiveValidationsQuery, {
     fetchPolicy: "no-cache",
   });
+  const [fetchRuntimeManifestContent] = useLazyQuery(fetchDataHubFileContent, {
+    fetchPolicy: "no-cache",
+  });
   const complianceChecks = checksResponse?.fetchActiveValidations?.data || [];
   const deployedRuntimeSelectedForCompliance = isDeployedAgentMode(selectedMode) ? validationForm.selectedRuntime : "";
   const { deployedRuntimeComplianceLoaded, deployedRuntimeLoadError } = useDeployedAgentRuntimeCompliance({
@@ -830,6 +948,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const validateRoiTabRef = useRef(() => false);
   const validateValidationTabRef = useRef(() => false);
   const deployedAgentApiRef = useRef(null);
+  const hydratedRuntimeManifestContributionIdsRef = useRef(new Set());
+  const hydratingRuntimeManifestContributionIdsRef = useRef(new Set());
+  const hydratedRuntimeDeployStateContributionIdsRef = useRef(new Set());
 
   const getDeployedAgentContext = useCallback(
     () => ({
@@ -865,6 +986,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
 
   const canAccessDashboard = true; // Engineering persona
   const resetContributionFlowState = () => {
+    try {
+      window?.sessionStorage?.removeItem(REGISTER_ACTIVATE_CATALOG_SELECTION_KEY);
+    } catch {
+      // no-op
+    }
     setSelectedCatalogMap({});
     setSelectedMode(null);
     setActiveFormTab("technical");
@@ -904,6 +1030,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setRuntimeSaveSuccess(false);
     setContributionId(null);
     setAgentId(null);
+    hydratedRuntimeManifestContributionIdsRef.current.clear();
+    hydratingRuntimeManifestContributionIdsRef.current.clear();
+    hydratedRuntimeDeployStateContributionIdsRef.current.clear();
+    writeRuntimeDeployStateByContribution({});
     setSavedSource({ repoUrl: "", branch: "" });
     setFinalManifest("");
     setBasicInfo(INITIAL_BASIC_INFO);
@@ -918,6 +1048,49 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setIsFinalManifestOpen(false);
     deployedAgentApiRef.current?.resetDeployedAgentGraphqlState?.();
   };
+  useEffect(() => {
+    if (selectedAssetType !== "agent" && selectedAssetType !== "mcp") return;
+    try {
+      const raw = window?.sessionStorage?.getItem(REGISTER_ACTIVATE_CATALOG_SELECTION_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      const byAsset = parsed?.[REGISTER_ACTIVATE_CATALOG_SELECTION_BY_ASSET_KEY];
+      if (!byAsset || typeof byAsset !== "object") return;
+      const nextMap = byAsset?.[selectedAssetType];
+      if (!nextMap || typeof nextMap !== "object" || Array.isArray(nextMap)) {
+        setSelectedCatalogMap({});
+        return;
+      }
+      setSelectedCatalogMap(nextMap);
+    } catch {
+      // no-op
+    }
+  }, [selectedAssetType]);
+  useEffect(() => {
+    try {
+      const raw = window?.sessionStorage?.getItem(REGISTER_ACTIVATE_CATALOG_SELECTION_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      const byAsset = parsed?.[REGISTER_ACTIVATE_CATALOG_SELECTION_BY_ASSET_KEY];
+      const safeByAsset = byAsset && typeof byAsset === "object" && !Array.isArray(byAsset) ? byAsset : {};
+      if (selectedAssetType === "agent" || selectedAssetType === "mcp") {
+        safeByAsset[selectedAssetType] = selectedCatalogMap || {};
+        window?.sessionStorage?.setItem(
+          REGISTER_ACTIVATE_CATALOG_SELECTION_KEY,
+          JSON.stringify({
+            ...parsed,
+            [REGISTER_ACTIVATE_CATALOG_SELECTION_BY_ASSET_KEY]: safeByAsset,
+          })
+        );
+      } else {
+        window?.sessionStorage?.setItem(
+          REGISTER_ACTIVATE_CATALOG_SELECTION_KEY,
+          JSON.stringify(selectedCatalogMap || {})
+        );
+      }
+    } catch {
+      // no-op
+    }
+  }, [selectedCatalogMap, selectedAssetType]);
   const agentContributionModes = useMemo(
     () => agentContributionModeMeta.map((mode) => ({
       ...mode,
@@ -980,17 +1153,31 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   }, [currentStep, normalizedContributionId, refetchValidatorStatus]);
 
   useEffect(() => {
-    if (!buildImageRequestStartedAt) return;
+    if (currentStep !== 4 || activeFormTab !== "runtime" || selectedMode === "deployed") return;
     if (!liveImageGenerationStatus) return;
     const rawTimestamp = liveImageGenerationEvent?.timestamp;
     const eventTimestamp =
       typeof rawTimestamp === "string"
         ? Date.parse(rawTimestamp)
         : Number(rawTimestamp || 0);
-    if (Number.isFinite(eventTimestamp) && eventTimestamp > 0 && eventTimestamp < buildImageRequestStartedAt) {
+    if (
+      buildImageRequestStartedAt &&
+      Number.isFinite(eventTimestamp) &&
+      eventTimestamp > 0 &&
+      eventTimestamp < buildImageRequestStartedAt
+    ) {
       return;
     }
-    if (liveImageGenerationStatus === "failed") {
+    if (RUNNING_IMAGE_BUILD_STATUSES.has(liveImageGenerationStatus)) {
+      setBuildImageInProgress(true);
+      setBuildImageSuccess(false);
+      setBuildImageError("");
+      if (!buildImageRequestStartedAt && Number.isFinite(eventTimestamp) && eventTimestamp > 0) {
+        setBuildImageRequestStartedAt(eventTimestamp);
+      }
+      return;
+    }
+    if (FAILED_IMAGE_BUILD_STATUSES.has(liveImageGenerationStatus)) {
       setBuildImageInProgress(false);
       setBuildImageSuccess(false);
       setBuildImageError(
@@ -1000,7 +1187,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       );
       return;
     }
-    if (liveImageGenerationStatus === "succeeded" || liveImageGenerationStatus === "success") {
+    if (SUCCESS_IMAGE_BUILD_STATUSES.has(liveImageGenerationStatus)) {
       const fullImageName = String(liveImageGenerationEvent?.image_name || "").trim();
       const exposedPort = String(liveImageGenerationEvent?.port || "").trim();
       setBuildImageInProgress(false);
@@ -1014,7 +1201,255 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         setDeployValues((prev) => ({ ...prev, port: exposedPort }));
       }
     }
-  }, [liveImageGenerationEvent, liveImageGenerationStatus, buildImageRequestStartedAt, tr]);
+  }, [activeFormTab, buildImageRequestStartedAt, currentStep, liveImageGenerationEvent, liveImageGenerationStatus, selectedMode, tr]);
+  useEffect(() => {
+    if (currentStep !== 4 || activeFormTab !== "runtime") return;
+    const contributionIdRaw = String(contributionId || "").trim();
+    if (!contributionIdRaw) return;
+    if (hydratedRuntimeManifestContributionIdsRef.current.has(contributionIdRaw)) return;
+    if (hydratingRuntimeManifestContributionIdsRef.current.has(contributionIdRaw)) return;
+    let isMounted = true;
+    hydratingRuntimeManifestContributionIdsRef.current.add(contributionIdRaw);
+    const filePath = `contribution/agent/${contributionIdRaw}/manifest/manifest.json`;
+    fetchRuntimeManifestContent({
+      variables: {
+        filePath,
+        fileName: "manifest.json",
+      },
+    })
+      .then((response) => {
+        if (!isMounted) return;
+        const payload = response?.data?.fetchDataHubFileContent;
+        if (Number(payload?.statusCode) !== 200) return;
+        const parsed = normalizeDeepJson(payload?.data);
+        const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+        if (!manifest) return;
+        const runtimeRoot = manifest?.runtime && typeof manifest.runtime === "object" ? manifest.runtime : {};
+        const runtimeImage = runtimeRoot?.image && typeof runtimeRoot.image === "object" ? runtimeRoot.image : {};
+        const runtimePlatforms = runtimeRoot?.runtime_platforms && typeof runtimeRoot.runtime_platforms === "object" ? runtimeRoot.runtime_platforms : {};
+        const environmentRoot = manifest?.environment && typeof manifest.environment === "object" ? manifest.environment : {};
+        const deploymentRoot = manifest?.deployment && typeof manifest.deployment === "object" ? manifest.deployment : {};
+        const serviceEndpoint = deploymentRoot?.service_endpoint && typeof deploymentRoot.service_endpoint === "object"
+          ? deploymentRoot.service_endpoint
+          : {};
+        const hasUiBlock = deploymentRoot?.hasUI && typeof deploymentRoot.hasUI === "object" ? deploymentRoot.hasUI : {};
+        const persistedStateByContribution = readRuntimeDeployStateByContribution();
+        const persistedState = persistedStateByContribution?.[contributionIdRaw];
+        const persistedDeployValues =
+          persistedState?.deployValues && typeof persistedState.deployValues === "object" && !Array.isArray(persistedState.deployValues)
+            ? persistedState.deployValues
+            : {};
+        const derived = deriveServiceEndpointFields(serviceEndpoint?.base_url);
+        const routeFromManifest = String(serviceEndpoint?.base_url || "").trim();
+        const imageRef = String(runtimeImage?.ref || "").trim();
+        const runtimeName = String(runtimeRoot?.runtime_name || "").trim();
+        const runtimeType = String(runtimePlatforms?.selected || "").trim();
+        const resolvedPortRaw =
+          runtimeRoot?.port ??
+          deploymentRoot?.port ??
+          deploymentRoot?.service_port ??
+          persistedDeployValues?.port;
+        const resolvedPort = resolvedPortRaw == null ? "" : String(resolvedPortRaw).trim();
+        const configmapValuesRaw = environmentRoot?.configmap_values;
+        const configmapValues = typeof configmapValuesRaw === "string"
+          ? (configmapValuesRaw.trim() || "{}")
+          : configmapValuesRaw != null
+            ? JSON.stringify(configmapValuesRaw)
+            : "{}";
+        const hasUiRawValue =
+          hasUiBlock?.enabled ??
+          deploymentRoot?.hasUi ??
+          deploymentRoot?.has_ui ??
+          persistedDeployValues?.hasUi;
+        const hasUiValue = String(hasUiRawValue ?? "").trim().toLowerCase();
+        const hasUiNormalized = hasUiValue === "true" || hasUiValue === "yes" || hasUiValue === "1" ? "true" : "false";
+        const namespaceFromManifest = String(
+          deploymentRoot?.namespace ??
+          deploymentRoot?.ns ??
+          persistedDeployValues?.namespace ??
+          ""
+        ).trim();
+        const regcredNameFromManifest = String(
+          deploymentRoot?.regcredName ??
+          deploymentRoot?.regcred_name ??
+          deploymentRoot?.regcred ??
+          persistedDeployValues?.regcredName ??
+          ""
+        ).trim();
+        const dnsFromManifest = String(
+          deploymentRoot?.dns ??
+          deploymentRoot?.host ??
+          derived.dns ??
+          persistedDeployValues?.dns ??
+          ""
+        ).trim();
+        const invokePathFromManifest = String(
+          deploymentRoot?.invokePath ??
+          deploymentRoot?.invoke_path ??
+          derived.invokePath ??
+          persistedDeployValues?.invokePath ??
+          ""
+        ).trim();
+        const configmapValuesResolved =
+          configmapValues !== "{}"
+            ? configmapValues
+            : String(persistedDeployValues?.configmapValues || "{}").trim() || "{}";
+        const isLiveBuildRunning = RUNNING_IMAGE_BUILD_STATUSES.has(liveImageGenerationStatus);
+        const liveEventTimestampRaw = liveImageGenerationEvent?.timestamp;
+        const liveEventTimestamp =
+          typeof liveEventTimestampRaw === "string"
+            ? Date.parse(liveEventTimestampRaw)
+            : Number(liveEventTimestampRaw || 0);
+
+        setRuntimeManifestPrefill({ runtimeName, runtimeType });
+        setBuildImageResult({ imageName: imageRef });
+        setBuildImageSuccess(isLiveBuildRunning ? false : Boolean(imageRef));
+        setBuildImageInProgress(isLiveBuildRunning);
+        setBuildImageError("");
+        setBuildImageRequestStartedAt((prev) => {
+          if (!isLiveBuildRunning) return null;
+          if (prev) return prev;
+          if (Number.isFinite(liveEventTimestamp) && liveEventTimestamp > 0) return liveEventTimestamp;
+          return Date.now();
+        });
+        setTestDeployLoading((prev) => (routeFromManifest ? false : prev));
+        setTestDeploySuccess((prev) => prev || Boolean(routeFromManifest));
+        setTestDeployRoute((prev) => String(prev || routeFromManifest || "").trim());
+        setRuntimeSaveSuccess(false);
+        setDeployValues((prev) => ({
+          ...prev,
+          configmapValues: configmapValuesResolved,
+          dns: dnsFromManifest || prev.dns,
+          namespace: namespaceFromManifest || prev.namespace,
+          regcredName: regcredNameFromManifest || prev.regcredName,
+          invokePath: invokePathFromManifest || prev.invokePath,
+          hasUi: hasUiNormalized,
+          port: resolvedPort || prev.port,
+        }));
+        hydratedRuntimeManifestContributionIdsRef.current.add(contributionIdRaw);
+      })
+      .catch(() => {
+        // no-op for hydration failures
+      })
+      .finally(() => {
+        hydratingRuntimeManifestContributionIdsRef.current.delete(contributionIdRaw);
+      });
+    return () => {
+      isMounted = false;
+      hydratingRuntimeManifestContributionIdsRef.current.delete(contributionIdRaw);
+    };
+  }, [activeFormTab, contributionId, currentStep, fetchRuntimeManifestContent, liveImageGenerationEvent, liveImageGenerationStatus]);
+  useEffect(() => {
+    if (currentStep === 4 && activeFormTab === "runtime") return;
+    // Allow fresh manifest fetch every time user re-enters Runtime from dashboard/other screens.
+    hydratedRuntimeManifestContributionIdsRef.current.clear();
+    hydratingRuntimeManifestContributionIdsRef.current.clear();
+  }, [activeFormTab, currentStep]);
+  useEffect(() => {
+    if (currentStep !== 4 || activeFormTab !== "runtime") return;
+    const contributionIdRaw = String(contributionId || "").trim();
+    if (!contributionIdRaw) return;
+    if (hydratedRuntimeDeployStateContributionIdsRef.current.has(contributionIdRaw)) return;
+    const stateByContribution = readRuntimeDeployStateByContribution();
+    const persistedState = stateByContribution?.[contributionIdRaw];
+    if (!persistedState || typeof persistedState !== "object") {
+      hydratedRuntimeDeployStateContributionIdsRef.current.add(contributionIdRaw);
+      return;
+    }
+    if (String(persistedState.runtimeEnvironment || "").trim()) {
+      setRuntimeEnvironment(String(persistedState.runtimeEnvironment).trim());
+    }
+    if (persistedState.buildImageResultImageName != null) {
+      setBuildImageResult({ imageName: String(persistedState.buildImageResultImageName || "").trim() });
+    }
+    if (typeof persistedState.buildImageSuccess === "boolean") {
+      setBuildImageSuccess(persistedState.buildImageSuccess);
+    }
+    if (typeof persistedState.buildImageInProgress === "boolean") {
+      setBuildImageInProgress(persistedState.buildImageInProgress);
+    }
+    if (typeof persistedState.buildImageError === "string") {
+      setBuildImageError(persistedState.buildImageError);
+    }
+    if (persistedState.buildImageRequestStartedAt != null) {
+      const ts = Number(persistedState.buildImageRequestStartedAt);
+      setBuildImageRequestStartedAt(Number.isFinite(ts) && ts > 0 ? ts : null);
+    }
+    if (
+      persistedState.deployValues &&
+      typeof persistedState.deployValues === "object" &&
+      !Array.isArray(persistedState.deployValues)
+    ) {
+      setDeployValues((prev) => ({
+        ...prev,
+        ...persistedState.deployValues,
+      }));
+    }
+    setTestDeployLoading(Boolean(persistedState.testDeployLoading));
+    setTestDeploySuccess(Boolean(persistedState.testDeploySuccess));
+    setTestDeployRoute(String(persistedState.testDeployRoute || "").trim());
+    setRuntimeSaveSuccess(Boolean(persistedState.runtimeSaveSuccess));
+    hydratedRuntimeDeployStateContributionIdsRef.current.add(contributionIdRaw);
+  }, [activeFormTab, contributionId, currentStep]);
+  useEffect(() => {
+    const contributionIdRaw = String(contributionId || "").trim();
+    if (!contributionIdRaw) return;
+    const stateByContribution = readRuntimeDeployStateByContribution();
+    stateByContribution[contributionIdRaw] = {
+      runtimeEnvironment: String(runtimeEnvironment || "").trim(),
+      deployValues: {
+        configmapValues: String(deployValues?.configmapValues || "{}"),
+        dns: String(deployValues?.dns || ""),
+        namespace: String(deployValues?.namespace || ""),
+        regcredName: String(deployValues?.regcredName || ""),
+        invokePath: String(deployValues?.invokePath || ""),
+        hasUi: String(deployValues?.hasUi || "false"),
+        port: String(deployValues?.port || ""),
+      },
+      buildImageResultImageName: String(buildImageResult?.imageName || "").trim(),
+      buildImageSuccess: Boolean(buildImageSuccess),
+      buildImageInProgress: Boolean(buildImageInProgress),
+      buildImageError: String(buildImageError || ""),
+      buildImageRequestStartedAt: buildImageRequestStartedAt ?? null,
+      testDeployLoading: Boolean(testDeployLoading),
+      testDeploySuccess: Boolean(testDeploySuccess),
+      testDeployRoute: String(testDeployRoute || "").trim(),
+      runtimeSaveSuccess: Boolean(runtimeSaveSuccess),
+      updatedAt: Date.now(),
+    };
+    writeRuntimeDeployStateByContribution(stateByContribution);
+  }, [
+    contributionId,
+    runtimeEnvironment,
+    deployValues,
+    buildImageResult,
+    buildImageSuccess,
+    buildImageInProgress,
+    buildImageError,
+    buildImageRequestStartedAt,
+    runtimeSaveSuccess,
+    testDeployLoading,
+    testDeployRoute,
+    testDeploySuccess
+  ]);
+  useEffect(() => {
+    if (activeFormTab !== "runtime") return;
+    if (!runtimeManifestPrefill.runtimeName && !runtimeManifestPrefill.runtimeType) return;
+    if (!runtimeApiOptions.length) return;
+    const normalizedRuntimeName = String(runtimeManifestPrefill.runtimeName || "").trim().toLowerCase();
+    const normalizedRuntimeType = String(runtimeManifestPrefill.runtimeType || "").trim().toLowerCase();
+    const matchedRuntime = runtimeApiOptions.find((runtime) => {
+      const optionName = String(runtime?.runtimeName || "").trim().toLowerCase();
+      const optionType = String(runtime?.runtimeType || "").trim().toLowerCase();
+      if (normalizedRuntimeName && optionName === normalizedRuntimeName) return true;
+      if (normalizedRuntimeType && optionType === normalizedRuntimeType) return true;
+      return false;
+    });
+    if (!matchedRuntime) return;
+    const matchedValue = String(matchedRuntime?.runtimeId ?? matchedRuntime?.runtimeName ?? "").trim();
+    if (!matchedValue) return;
+    setRuntimeEnvironment((prev) => (String(prev || "").trim() ? prev : matchedValue));
+  }, [activeFormTab, runtimeApiOptions, runtimeManifestPrefill]);
 
   useEffect(() => {
     if (activeFormTab === "runtime") return;
@@ -1024,9 +1459,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setBuildImageError("");
     setBuildImageResult({ imageName: "" });
     setDeployValues((prev) => ({ ...prev, port: "" }));
-    setTestDeploySuccess(false);
-    setTestDeployRoute("");
-    setRuntimeSaveSuccess(false);
   }, [activeFormTab]);
 
   // useEffect(() => {
@@ -1916,9 +2348,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       return;
     }
     const runtimeName = String(selectedRuntimeOption?.runtimeName || "").trim();
-    const runtimeType = String(
-      selectedRuntimeOption?.runtimeType || selectedRuntimeOption?.commonRuntimeType || ""
-    ).trim();
+    const runtimeType = String(selectedRuntimeOption?.runtimeType || "").trim();
     if (!runtimeName || !runtimeType) {
       const message = tr("ppl.registerActivate.runtime.build.runtimeRequired", {
         defaultValue: "Runtime details are missing. Please select a valid runtime.",
@@ -2069,6 +2499,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   };
   const handleSaveCustomRuntime = async () => {
     const contributionIdRaw = String(contributionId || "").trim();
+    const namespaceRaw = String(deployValues.namespace || "").trim();
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.runtime.save.failedTitle", { defaultValue: "Save failed" }),
@@ -2079,9 +2510,22 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       });
       return;
     }
+    if (!namespaceRaw) {
+      toast({
+        title: tr("ppl.registerActivate.runtime.save.failedTitle", { defaultValue: "Save failed" }),
+        description: tr("ppl.registerActivate.runtime.save.failedDesc", {
+          defaultValue: "Unable to save runtime configuration.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
     try {
       const response = await runSaveCustomRuntimeContribution({
-        variables: { contributionId: contributionIdRaw },
+        variables: {
+          contributionId: contributionIdRaw,
+          namespace: namespaceRaw,
+        },
       });
       const payload = response?.data?.saveCustomRuntimeContribution;
       if (Number(payload?.statusCode) !== 200) {
@@ -2452,6 +2896,41 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (isDeployedAgentMode(selectedMode)) {
       applyDeployedAgentSaveManifestPatch(manifestPayload, { baseManifest, basicInfo, roiValue });
     }
+    const integrationFromManifest = Array.isArray(manifestPayload?.integration)
+      ? manifestPayload.integration
+      : Array.isArray(baseManifest?.integration)
+        ? baseManifest.integration
+        : [];
+    const integrationPayload = integrationFromManifest
+      .map((entry) => String(entry ?? "").trim())
+      .filter(Boolean);
+    const usageFromManifest =
+      manifestPayload?.usage != null
+        ? manifestPayload.usage
+        : baseManifest?.usage != null
+          ? baseManifest.usage
+          : null;
+    const usagePayload = (() => {
+      if (usageFromManifest == null) return null;
+      let usageText = "";
+      if (typeof usageFromManifest === "string") {
+        usageText = usageFromManifest.trim();
+      } else {
+        try {
+          usageText = JSON.stringify(usageFromManifest);
+        } catch {
+          usageText = String(usageFromManifest);
+        }
+      }
+      if (!usageText) return null;
+      try {
+        // `usage` is typed as JSONString in gql, but backend persists it as text.
+        // We pass a JSON-encoded string literal so resolver receives a string, not an object.
+        return JSON.stringify(usageText);
+      } catch {
+        return usageText;
+      }
+    })();
     try {
       const response = await runSaveContribution({
         variables: {
@@ -2471,6 +2950,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           estTimePerMonth: roundedEstimatedTimeSaved,
           mcpCompliant: validationForm.mcpCompliant === "compliant",
           timeSavedPerExec: Number.parseFloat(roiValue.timeSavedPerExecution || 0),
+          integration: integrationPayload,
+          usage: usagePayload,
           version: basicInfo.version || "1.0.0",
           catalogId: Array.isArray(catalogIds) ? catalogIds : [],
           catalogDataId: Array.isArray(catalogDataIds) ? catalogDataIds : [],
@@ -3489,11 +3970,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                     const selectedRuntime = runtimeApiOptions.find(
                                       (runtime) => String(runtime?.runtimeId ?? runtime?.runtimeName ?? "") === String(value)
                                     );
+                                    const selectedNamespace = String(selectedRuntime?.namespace || "").trim();
+                                    const selectedRegcredName = extractRuntimeImageSecret(selectedRuntime);
                                     setDeployValues({
                                       configmapValues: "{}",
                                       dns: "",
-                                      namespace: "",
-                                      regcredName: "",
+                                      namespace: selectedNamespace,
+                                      regcredName: selectedRegcredName,
                                       invokePath: "",
                                       hasUi: "false",
                                       port: "",
@@ -3528,7 +4011,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                   <h4 className="text-sm font-semibold text-foreground">
                                     {tr("ppl.registerActivate.runtime.section.build", { defaultValue: "Build" })}
                                   </h4>
-                                  <Button onClick={handleBuildImage} disabled={buildImageLoading || buildImageInProgress}>
+                                  <Button onClick={handleBuildImage} disabled={buildImageLoading || buildImageInProgress || buildImageSuccess}>
                                     {buildImageLoading || buildImageInProgress
                                       ? tr("ppl.registerActivate.runtime.build.inProgress", { defaultValue: "Building Image" })
                                       : tr("ppl.registerActivate.runtime.build.cta", { defaultValue: "Build Image" })}
@@ -3563,7 +4046,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                 {tr("ppl.registerActivate.runtime.comingSoon", { defaultValue: "Coming soon..." })}
                               </div>
                             ) : null}
-                            {buildImageSuccess && isCommonRuntimeSelected ? (
+                            {(buildImageSuccess || Boolean(String(testDeployRoute || "").trim())) && isCommonRuntimeSelected ? (
                               <>
                                 <Separator />
                                 <div className="space-y-3">
@@ -3585,11 +4068,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                     </div>
                                     <div className="space-y-2">
                                       <Label>{tr("ppl.registerActivate.runtime.deploy.namespace", { defaultValue: "Namespace" })}</Label>
-                                      <Input value={deployValues.namespace} onChange={(e) => setDeployValues((prev) => ({ ...prev, namespace: e.target.value }))} />
+                                      <Input value={deployValues.namespace} readOnly disabled />
                                     </div>
                                     <div className="space-y-2">
                                       <Label>regcredName</Label>
-                                      <Input value={deployValues.regcredName} onChange={(e) => setDeployValues((prev) => ({ ...prev, regcredName: e.target.value }))} />
+                                      <Input value={deployValues.regcredName} readOnly disabled />
                                     </div>
                                     <div className="space-y-2">
                                       <Label>invokePath</Label>
@@ -3610,19 +4093,29 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       <Input value={deployValues.port} onChange={(e) => setDeployValues((prev) => ({ ...prev, port: e.target.value }))} />
                                     </div>
                                   </div>
-                                  <Button onClick={handleTestDeploy} disabled={testDeployLoading}>
+                                  <Button
+                                    onClick={handleTestDeploy}
+                                    disabled={testDeployLoading || testDeploySuccess || Boolean(String(testDeployRoute || "").trim())}
+                                  >
                                     {testDeployLoading
                                       ? tr("ppl.registerActivate.runtime.deploy.loading", { defaultValue: "Testing..." })
                                       : tr("ppl.registerActivate.runtime.deploy.cta", { defaultValue: "Test Deploy" })}
                                   </Button>
-                                  {testDeploySuccess && testDeployRoute ? (
+                                  {String(testDeployRoute || "").trim() ? (
                                     <div className="space-y-2">
                                       <Label>route</Label>
                                       <Input value={testDeployRoute} readOnly />
                                     </div>
                                   ) : null}
-                                  {testDeploySuccess && testDeployRoute ? (
-                                    <Button onClick={handleSaveCustomRuntime} disabled={saveCustomRuntimeLoading}>
+                                  {String(testDeployRoute || "").trim() ? (
+                                    <Button
+                                      onClick={handleSaveCustomRuntime}
+                                      disabled={
+                                        saveCustomRuntimeLoading ||
+                                        runtimeSaveSuccess ||
+                                        (isRuntimePackageMode && runtimeSaveSuccess && !reviewLoading)
+                                      }
+                                    >
                                       {saveCustomRuntimeLoading
                                         ? tr("common.saving", { defaultValue: "Saving..." })
                                         : tr("common.save", { defaultValue: "Save" })}
