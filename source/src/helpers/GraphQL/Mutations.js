@@ -93,6 +93,8 @@ mutation SaveContribution(
         $estTimePerMonth: Float
         $mcpCompliant: Boolean
         $timeSavedPerExec: Float
+        $integration: [String]
+        $usage: JSONString
         $version: String
         $catalogId: [Int]
         $catalogDataId: [Int]
@@ -114,6 +116,8 @@ mutation SaveContribution(
         estTimePerMonth: $estTimePerMonth
         mcpCompliant: $mcpCompliant
         timeSavedPerExec: $timeSavedPerExec
+        integration: $integration
+        usage: $usage
         version: $version
         catalogId: $catalogId
         catalogDataId: $catalogDataId
@@ -341,11 +345,11 @@ mutation DeploySourceCodeContribution(
 `;
 
 export const saveCustomRuntimeContribution = gql`
-mutation SaveCustomRuntimeContribution($contributionId: String!) {
-    saveCustomRuntimeContribution(contributionId: $contributionId) {
+mutation SaveCustomRuntimeContribution($contributionId: String!, $namespace: String!) {
+    saveCustomRuntimeContribution(contributionId: $contributionId, namespace: $namespace) {
         statusCode
         statusMessage
-        runtimeName
+        saveRuntimeStatus
     }
 }
 `;
@@ -397,8 +401,8 @@ mutation ActivateMcpContribution($id: Int!) {
 `;
 
 export const activateAgentContribution = gql`
-mutation ActivateAgentContribution($agentId: Int!) {
-    activateAgentContribution(agentId: $agentId) {
+mutation ActivateAgentContribution($agentId: Int!, $namespace: String!, $regcredName: String!) {
+    activateAgentContribution(agentId: $agentId, namespace: $namespace, regcredName: $regcredName) {
         statusCode
         statusMessage
         route
@@ -690,7 +694,6 @@ query FetchRuntimes($lang: String) {
             runtimeService
             runtimeType
             cloudProvider
-            commonRuntimeType
             namespace
             runtimeInputRegistrationDetails
             runtimeOutputRegistrationDetails
