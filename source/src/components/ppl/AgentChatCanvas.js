@@ -177,7 +177,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   const flowSteps = useMemo(() => buildFlowSteps(agent), [agent]);
   const suggestedQuestions = useMemo(() => getSuggestedQuestions(agent), [agent]);
   const isSequence = flowSteps.length > 1;
-  const isHostedWithoutUI = (agent?.agentasmcp === false) && (agent?.runtime === "hosted") && (agent?.has_ui === false || agent?.has_ui === "false");
+  const isHostedWithoutUI = (agent?.agentasmcp === false) && (agent?.runtime === "External Agent") && (agent?.has_ui === false || agent?.has_ui === "false");
 
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -252,17 +252,18 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     setIsTyping(false);
   }, [agent, enriched.about, flowSteps, isSequence]);
 
-  const addMessage = useCallback(async (content) => {
+  const addMessage = useCallback(async (content, { hidden = false } = {}) => {
     if (!content.trim()) return;
 
-    const userMsg = {
-      id: uid(),
-      role: "user",
-      content,
-      timestamp: new Date(),
-    };
-
-    setMessages(prev => [...prev, userMsg]);
+    if (!hidden) {
+      const userMsg = {
+        id: uid(),
+        role: "user",
+        content,
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, userMsg]);
+    }
     setInput("");
     setIsTyping(true);
 
@@ -297,14 +298,17 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
         setRequiredFields(nextRequiredFields);
         setRequiredFieldsValues((prev) => buildHostedFormValues(nextRequiredFields, prev));
       }
-      const assistantMsg = {
-        id: uid(),
-        role: "assistant",
-        content: responseText,
-        timestamp: new Date(),
-      };
 
-      setMessages(prev => [...prev, assistantMsg]);
+      // When form fields are returned, don't show the raw JSON as a message
+      if (!nextExpectedFormat && !nextRequiredFields) {
+        const assistantMsg = {
+          id: uid(),
+          role: "assistant",
+          content: responseText,
+          timestamp: new Date(),
+        };
+        setMessages(prev => [...prev, assistantMsg]);
+      }
 
     } catch (err) {
       setMessages(prev => [
@@ -350,7 +354,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   useEffect(() => {
     if (isHostedWithoutUI && !noUIhostedruntime && sessionId && enterpriseId) {
       setNoUIhostedruntime(true);
-      addMessage("Hi");
+      addMessage("Hi", { hidden: true });
     }
   }, [addMessage, enterpriseId, isHostedWithoutUI, noUIhostedruntime, sessionId]);
 
