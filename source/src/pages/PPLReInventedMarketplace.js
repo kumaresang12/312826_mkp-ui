@@ -25,8 +25,8 @@ export default function PPLReInventedMarketplace() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const onOpenDetails = (agent) => {
-    navigate(`../details/${agent.asset_id}`, { state: { from: location.pathname } });
+  const onOpenDetails = (agent, view = "agents") => {
+    navigate(`../details/${agent.asset_id}`, { state: { from: location.pathname, view } });
   };
 
   return (
@@ -60,7 +60,8 @@ export default function PPLReInventedMarketplace() {
  * @param {Persona} [props.persona]
  */
 function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onOpenDetails, filterLabel, searchData, searchText, searchTriggered, SearcgAgentLoading, fetchAgentLoading, onClearFilter, persona = "employee" }) {
-  const [activeView, setActiveView] = useState("agents");
+  const marketplaceLocation = useLocation();
+  const [activeView, setActiveView] = useState(marketplaceLocation.state?.view || "agents");
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const { t: tr } = useTranslation();
@@ -204,7 +205,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                     agent={agent}
                     index={i}
                     onRun={() => setRunningAgent(agent)}
-                    onDetails={() => onOpenDetails(agent)}
+                    onDetails={() => onOpenDetails(agent, "agents")}
                     hideRun={agent.category === "skill"}
                     fetchFavorite={() => refetchFavoriteAgents()}
                     filterLabel={filterLabel}
@@ -244,7 +245,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                       key={String(assetId)}
                       mcp={mcpWithId}
                       index={i}
-                      onDetails={() => onOpenDetails(mcpWithId)}
+                      onDetails={() => onOpenDetails(mcpWithId, "mcps")}
                     />
                   );
                 })

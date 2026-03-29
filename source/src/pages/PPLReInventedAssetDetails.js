@@ -18,13 +18,14 @@ export default function PPLReInventedAssetDetails() {
   if (!agent) return <Navigate to="../marketplace" replace />;
 
   const hasFrom = Boolean(location.state?.from);
+  const view = location.state?.view || "agents";
 
   return (
     <AgentDetailPanel
       agent={agent}
       light={light}
       t={t}
-      onBack={() => (hasFrom ? navigate(-1) : navigate("../marketplace", { replace: true }))}
+      onBack={() => navigate("../marketplace", { replace: true, state: { view } })}
       onRun={(a) => handleAgentRunNavigation(a, null, setRunningAgent)}
     />
   );
