@@ -140,6 +140,33 @@ const normalizeBoolean = (value) => {
   const normalized = normalizeValue(value);
   return normalized === "true" || normalized === "1" || normalized === "yes";
 };
+const parseRuntimeInputRegistrationDetails = (rawValue, depth = 0) => {
+  if (depth > 20) return null;
+  if (rawValue == null) return null;
+  if (typeof rawValue === "string") {
+    const trimmed = rawValue.trim();
+    if (!trimmed) return null;
+    try {
+      return parseRuntimeInputRegistrationDetails(JSON.parse(trimmed), depth + 1);
+    } catch {
+      return null;
+    }
+  }
+  if (typeof rawValue === "object" && !Array.isArray(rawValue)) {
+    return rawValue;
+  }
+  return null;
+};
+const getRuntimeImageSecret = (runtime) => {
+  const parsed = parseRuntimeInputRegistrationDetails(runtime?.runtimeInputRegistrationDetails);
+  const regcredName = String(
+    parsed?.imagesecret ??
+    parsed?.imageSecret ??
+    parsed?.image_secret ??
+    ""
+  ).trim();
+  return regcredName;
+};
 
 const ActivateModal = ({ item, runtimeOptions, runtimesLoading, deploying, onClose, onDeploy }) => {
   const [selectedRuntime, setSelectedRuntime] = useState(null);
@@ -642,8 +669,9 @@ export function ValidationTab() {
   const handleDeploy = async (item, runtime) => {
     const runtimeName = String(runtime?.runtimeName || runtime?.runtimeId || "").trim();
     const namespace = String(runtime?.namespace || "").trim();
+    const regcredName = getRuntimeImageSecret(runtime);
     const agentId = Number(item?.agentId);
-    if (!runtimeName || !namespace || !Number.isFinite(agentId) || agentId <= 0) {
+    if (!runtimeName || !namespace || !regcredName || !Number.isFinite(agentId) || agentId <= 0) {
       toast({
         title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
         description: tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
@@ -671,6 +699,7 @@ export function ValidationTab() {
         variables: {
           agentId,
           namespace,
+          regcredName,
         },
       });
       const payload = response?.data?.activateAgentContribution;

@@ -274,6 +274,32 @@ const writeRuntimeDeployStateByContribution = (nextState) => {
     // no-op
   }
 };
+const parseRuntimeInputRegistrationDetails = (rawValue, depth = 0) => {
+  if (depth > 20) return null;
+  if (rawValue == null) return null;
+  if (typeof rawValue === "string") {
+    const trimmed = rawValue.trim();
+    if (!trimmed) return null;
+    try {
+      return parseRuntimeInputRegistrationDetails(JSON.parse(trimmed), depth + 1);
+    } catch {
+      return null;
+    }
+  }
+  if (typeof rawValue === "object" && !Array.isArray(rawValue)) {
+    return rawValue;
+  }
+  return null;
+};
+const extractRuntimeImageSecret = (runtimeOption) => {
+  const parsed = parseRuntimeInputRegistrationDetails(runtimeOption?.runtimeInputRegistrationDetails);
+  return String(
+    parsed?.imagesecret ??
+    parsed?.imageSecret ??
+    parsed?.image_secret ??
+    ""
+  ).trim();
+};
 
 /** Remove trailing commas before } or ] (respects JSON double-quoted strings). */
 const removeTrailingCommasFromJsonLike = (str) => {
@@ -734,10 +760,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   useEffect(() => {
     if (!selectedRuntimeOption) return;
     const selectedNamespace = String(selectedRuntimeOption?.namespace || "").trim();
-    if (!selectedNamespace) return;
+    const selectedRegcredName = extractRuntimeImageSecret(selectedRuntimeOption);
+    if (!selectedNamespace && !selectedRegcredName) return;
     setDeployValues((prev) => ({
       ...prev,
-      namespace: selectedNamespace,
+      namespace: selectedNamespace || prev.namespace,
+      regcredName: selectedRegcredName || prev.regcredName,
     }));
   }, [selectedRuntimeOption]);
   const liveImageGenerationEvent = useMemo(() => {
@@ -1236,6 +1264,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       hydratingRuntimeManifestContributionIdsRef.current.delete(contributionIdRaw);
     };
   }, [activeFormTab, contributionId, currentStep, fetchRuntimeManifestContent, liveImageGenerationEvent, liveImageGenerationStatus]);
+  useEffect(() => {
+    if (currentStep === 4 && activeFormTab === "runtime") return;
+    // Allow fresh manifest fetch every time user re-enters Runtime from dashboard/other screens.
+    hydratedRuntimeManifestContributionIdsRef.current.clear();
+    hydratingRuntimeManifestContributionIdsRef.current.clear();
+  }, [activeFormTab, currentStep]);
   useEffect(() => {
     if (currentStep !== 4 || activeFormTab !== "runtime") return;
     const contributionIdRaw = String(contributionId || "").trim();
@@ -2389,6 +2423,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   };
   const handleSaveCustomRuntime = async () => {
     const contributionIdRaw = String(contributionId || "").trim();
+    const namespaceRaw = String(deployValues.namespace || "").trim();
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.runtime.save.failedTitle", { defaultValue: "Save failed" }),
@@ -2399,9 +2434,22 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       });
       return;
     }
+    if (!namespaceRaw) {
+      toast({
+        title: tr("ppl.registerActivate.runtime.save.failedTitle", { defaultValue: "Save failed" }),
+        description: tr("ppl.registerActivate.runtime.save.failedDesc", {
+          defaultValue: "Unable to save runtime configuration.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
     try {
       const response = await runSaveCustomRuntimeContribution({
-        variables: { contributionId: contributionIdRaw },
+        variables: {
+          contributionId: contributionIdRaw,
+          namespace: namespaceRaw,
+        },
       });
       const payload = response?.data?.saveCustomRuntimeContribution;
       if (Number(payload?.statusCode) !== 200) {
@@ -3821,11 +3869,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       (runtime) => String(runtime?.runtimeId ?? runtime?.runtimeName ?? "") === String(value)
                                     );
                                     const selectedNamespace = String(selectedRuntime?.namespace || "").trim();
+                                    const selectedRegcredName = extractRuntimeImageSecret(selectedRuntime);
                                     setDeployValues({
                                       configmapValues: "{}",
                                       dns: "",
                                       namespace: selectedNamespace,
-                                      regcredName: "",
+                                      regcredName: selectedRegcredName,
                                       invokePath: "",
                                       hasUi: "false",
                                       port: "",
@@ -3895,7 +3944,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                 {tr("ppl.registerActivate.runtime.comingSoon", { defaultValue: "Coming soon..." })}
                               </div>
                             ) : null}
-                            {buildImageSuccess && isCommonRuntimeSelected ? (
+                            {(buildImageSuccess || Boolean(String(testDeployRoute || "").trim())) && isCommonRuntimeSelected ? (
                               <>
                                 <Separator />
                                 <div className="space-y-3">
@@ -3921,7 +3970,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                     </div>
                                     <div className="space-y-2">
                                       <Label>regcredName</Label>
-                                      <Input value={deployValues.regcredName} onChange={(e) => setDeployValues((prev) => ({ ...prev, regcredName: e.target.value }))} />
+                                      <Input value={deployValues.regcredName} readOnly disabled />
                                     </div>
                                     <div className="space-y-2">
                                       <Label>invokePath</Label>

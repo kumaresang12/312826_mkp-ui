@@ -345,11 +345,11 @@ mutation DeploySourceCodeContribution(
 `;
 
 export const saveCustomRuntimeContribution = gql`
-mutation SaveCustomRuntimeContribution($contributionId: String!) {
-    saveCustomRuntimeContribution(contributionId: $contributionId) {
+mutation SaveCustomRuntimeContribution($contributionId: String!, $namespace: String!) {
+    saveCustomRuntimeContribution(contributionId: $contributionId, namespace: $namespace) {
         statusCode
         statusMessage
-        runtimeName
+        saveRuntimeStatus
     }
 }
 `;
@@ -401,8 +401,8 @@ mutation ActivateMcpContribution($id: Int!) {
 `;
 
 export const activateAgentContribution = gql`
-mutation ActivateAgentContribution($agentId: Int!, $namespace: String!) {
-    activateAgentContribution(agentId: $agentId, namespace: $namespace) {
+mutation ActivateAgentContribution($agentId: Int!, $namespace: String!, $regcredName: String!) {
+    activateAgentContribution(agentId: $agentId, namespace: $namespace, regcredName: $regcredName) {
         statusCode
         statusMessage
         route
