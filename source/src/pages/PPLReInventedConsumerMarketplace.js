@@ -8,15 +8,15 @@ export default function PPLReInventedConsumerMarketplace() {
   const { t: tr } = useTranslation();
 
   return (
-    <section className="flex min-h-[52vh] items-center justify-center px-6 py-12 md:py-20">
+    <section className="flex min-h-[56vh] items-start justify-center px-6 pb-12 pt-24 md:px-10 md:pt-28 lg:pt-32">
       <div className="mx-auto max-w-2xl text-center">
-        <div className="mx-auto mb-8 flex h-24 w-24 items-center justify-center rounded-full border border-[hsl(220_18%_90%)] bg-[hsl(210_20%_98%)]">
-          <Bot className={`h-12 w-12 ${t.textMuted}`} strokeWidth={1.75} />
+        <div className="mb-6 flex justify-center">
+          <Bot className="h-16 w-16 text-[hsl(182_14%_29%)]" strokeWidth={1.75} />
         </div>
-        <h2 className={`text-3xl font-semibold ${t.textPrimary}`}>
+        <h2 className={`text-3xl font-semibold ${t.textPrimary} md:text-4xl`}>
           {tr("ppl.consumerMarketplace.title", { defaultValue: "Consumer Catalog" })}
         </h2>
-        <p className={`mx-auto mt-6 max-w-xl text-lg leading-8 ${t.textSecondary}`}>
+        <p className={`mx-auto mt-5 max-w-xl text-base leading-8 ${t.textSecondary} md:text-lg`}>
           {tr("ppl.consumerMarketplace.emptyState", {
             defaultValue: "No agent catalogs available for consumer access yet. Check back soon.",
           })}
