@@ -56,7 +56,7 @@
 .settings-llm-configuration-select {
   height: 44px;
   border-radius: 10px;
-  border: 2px solid hsl(187, 100%, 35%);
+  border: 0.2px solid hsl(187, 100%, 35%);
   background: #ffffff;
   color: #000000;
   padding: 0 14px;
@@ -94,9 +94,9 @@
   width: 100%;
   min-height: 120px;
   border-radius: 10px;
-  border: 1px solid var(--input-border, #1f2937);
-  background: hsl(187, 100%, 27%, 0.15);
-  color: hsl(187, 100%, 35%);
+  border: 0.2px solid hsl(187, 100%, 35%);
+  background:  #ffffff;
+  color:#000000;
   padding: 12px 14px;
   font-size: 14px;
   resize: vertical;
@@ -130,7 +130,7 @@
 .settings-llm-configuration-saveBtn,
 .settings-llm-configuration-closeBtn,
 .settings-llm-configuration-validateBtn {
-  border: 2px solid hsl(187, 100%, 35%);
+  border: 0.2px solid hsl(187, 100%, 35%);
   background: hsl(var(--primary));
   color: #ffffff;
 }

@@ -10,9 +10,9 @@
   --hub-border:        215 20% 18%;
   --hub-border-subtle: 215 20% 14%;
 
-  --hub-text:          210 25% 90%;
-  --hub-text-secondary:210 15% 60%;
-  --hub-text-muted:    215 12% 42%;
+  --hub-text:          210 20% 96%;
+  --hub-text-secondary:210 12% 72%;
+  --hub-text-muted:    215 10% 55%;
 
   /* PPL brand — deep blue #001489 → hsl(231 100% 27%) */
   /* PPL accent — sky #009CDE → hsl(198 100% 44%) */
@@ -63,4 +63,35 @@
   --hub-info-muted:    217 91% 60% / 0.10;
   --hub-neutral:       215 14% 55%;
   --hub-neutral-muted: 215 14% 50% / 0.10;
+}
+
+/* ── Accenture (light base + purple accents) ── */
+.hub-root.hub-accenture {
+  --hub-bg:            240 10% 97%;
+  --hub-bg-sidebar:    0 0% 100%;
+  --hub-bg-surface:    0 0% 100%;
+  --hub-bg-elevated:   240 8% 95%;
+  --hub-border:        264 15% 88%;
+  --hub-border-subtle: 264 15% 92%;
+
+  --hub-text:          264 30% 12%;
+  --hub-text-secondary:264 12% 40%;
+  --hub-text-muted:    264 10% 55%;
+
+  --hub-accent:        276 100% 50%;
+  --hub-accent-muted:  276 100% 50% / 0.10;
+  --hub-accent-text:   276 100% 40%;
+  --hub-brand:         276 100% 50%;
+  --hub-brand-glow:    276 80% 60%;
+
+  --hub-success:       152 69% 32%;
+  --hub-success-muted: 152 69% 40% / 0.10;
+  --hub-error:         0 72% 48%;
+  --hub-error-muted:   0 72% 51% / 0.10;
+  --hub-warning:       38 80% 42%;
+  --hub-warning-muted: 38 92% 50% / 0.10;
+  --hub-info:          276 80% 55%;
+  --hub-info-muted:    276 80% 55% / 0.10;
+  --hub-neutral:       264 14% 55%;
+  --hub-neutral-muted: 264 14% 50% / 0.10;
 }

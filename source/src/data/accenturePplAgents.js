@@ -1,3 +1,5 @@
+import i18n from "@/i18n";
+
 const providers = ["Google", "Accenture", "Microsoft", "AWS", "OpenAI", "Anthropic"];
 const models = ["Gemini", "GPT-4o", "Claude 3.5", "Bedrock", "Llama 3", "Mistral"];
 const statuses = ["installed", "available", "beta", "certified"];
@@ -20,14 +22,20 @@ const deptCapabilities = {
 
 /** Enrich agents with computed extended fields */
 export function enrichAgent(ag, index) {
+  const perMonth = i18n.t("common.perMonth", { defaultValue: "per month" });
+
+  const catalogName = Array.isArray(ag.catalog_data_names)
+    ? ag.catalog_data_names.join(", ")
+    : ag.catalog_data_names;
+
   return {
     ...ag,
-    about: ag.about || `${ag.name} is an enterprise-grade AI agent designed for ${ag?.catalog_data_name} operations. It leverages advanced analytics, automation, and domain-specific intelligence to streamline workflows, reduce manual effort, and deliver measurable outcomes.`,
+    about: ag.about || `${ag.name} is an enterprise-grade AI agent designed for ${catalogName} operations. It leverages advanced analytics, automation, and domain-specific intelligence to streamline workflows, reduce manual effort, and deliver measurable outcomes.`,
     capabilities: ag.capabilities || (deptCapabilities[ag.department] || ["Process Automation", "Compliance Tracking"]).concat(["NERC Compliant", "IT Verified", "Audit Enabled"].slice(0, 2)),   // ag.badges : ["NERC Compliant", "IT Verified", "Audit Enabled"]
     useCases: ag.useCases || [
-      `Automated ${ag?.catalog_data_name?.toLowerCase()} workflow optimization`,
+      `Automated ${catalogName?.toLowerCase()} workflow optimization`,
       `Real-time ${"SCADA" || "system"} data analysis and alerting`,
-      `Cross-functional reporting for ${ag.catalog_data_name} leadership`,
+      `Cross-functional reporting for ${catalogName} leadership`,
     ],
     performanceStats: ag.performanceStats || [
       { label: "Accuracy", value: `${Math.min(99, 90 + Math.round(4.9 * 2))}%` },   // ag.rating : 4.9
@@ -38,13 +46,15 @@ export function enrichAgent(ag, index) {
     model: ag.model || models[index % models.length],
     tag: ag.tag || ["SCADA", "OMS", "Weather API"].slice(0, 2).map(t => t.toLowerCase()),  // ag.integrations : ["SCADA", "OMS", "Weather API"]
     status: ag.status || statuses[index % statuses.length],
-    cost: `${ag.est_net_val_per_month} per month` || `$${Math.round(28400 / 1000) + 10} per month`,     // ag.usageCount : 28400
+    cost: (ag.est_net_val_per_month || ag.est_net_val_per_month === 0)
+      ? `${ag.est_net_val_per_month} ${perMonth}`
+      : `$${Math.round(28400 / 1000) + 10} ${perMonth}`,     // ag.usageCount : 28400
     inputs: ag.inputs || [
-      { title: "Department", description: "Target department or business unit", options: [ag.catalog_data_name, "Enterprise-wide"] },
+      { title: "Department", description: "Target department or business unit", options: [catalogName, "Enterprise-wide"] },
       { title: "Data Source", description: "Primary data integration", options: "SCADA" },  // options: ag.integrations
     ],
     outputs: ag.outputs || [
-      { title: "Analytics Report", description: "Generated insights and recommendations", options: [`${ag.catalog_data_name} performance improved by ${Math.round(4.9 * 5)}%`] },   // ag.rating : 4.9
+      { title: "Analytics Report", description: "Generated insights and recommendations", options: [`${catalogName} performance improved by ${Math.round(4.9 * 5)}%`] },   // ag.rating : 4.9
       { title: "Action Items", description: "Automated next steps", options: [`${28400} actions processed this quarter`] },   // ag.usageCount.toLocaleString() : 28400
     ],
   };

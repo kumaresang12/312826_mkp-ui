@@ -49,7 +49,7 @@ export const UPDATE_DISPLAY_CARD_ITEMS_MUTATION = gql`
     }
   }
 `;
-export const ADD_RUNTIME = gql`
+export const  ADD_RUNTIME = gql`
   mutation AddRuntime($input: RuntimeCreateInput!) {
     addRuntime(input: $input) {
       statusCode
@@ -94,8 +94,8 @@ mutation SaveContribution(
         $mcpCompliant: Boolean
         $timeSavedPerExec: Float
         $version: String
-        $catalogId: Int
-        $catalogDataId: Int
+        $catalogId: [Int]
+        $catalogDataId: [Int]
     ) {
     saveContribution(
         agentType: $agentType
@@ -223,6 +223,185 @@ mutation NeedsChangesContribution($agentId: Int!) {
         statusCode
         statusMessage
         statusDetails
+    }
+}
+`;
+
+export const saveMcpContribution = gql`
+mutation SaveMcpContribution(
+        $department: Int!
+        $manifest: JSONString!
+        $mcpType: String!
+        $name: String!
+        $version: String!
+        $capabilities: [String]
+        $catalog: [Int]
+        $catalogData: [Int]
+        $description: String
+        $domain: [Int]
+        $integrations: [String]
+        $license: String
+        $publisher: String
+        $runtime: String
+        $updatedBy: String
+        $usage: GenericScalar
+    ) {
+    saveMcpContribution(
+        department: $department
+        manifest: $manifest
+        mcpType: $mcpType
+        name: $name
+        version: $version
+        capabilities: $capabilities
+        catalog: $catalog
+        catalogData: $catalogData
+        description: $description
+        domain: $domain
+        integrations: $integrations
+        license: $license
+        publisher: $publisher
+        runtime: $runtime
+        updatedBy: $updatedBy
+        usage: $usage
+    ) {
+        status
+        statusMessage
+        data {
+            mcpDetails {
+                id
+                assetId
+                name
+                mcpType
+                version
+                publisher
+                usage
+                createdAt
+            }
+        }
+    }
+}
+`;
+
+export const uploadDocumentationContribution = gql`
+mutation UploadContributionDocumentation(
+        $content: String!
+        $contributionId: String!
+        $fileName: String!
+    ) {
+    uploadContributionDocumentation(
+        content: $content
+        contributionId: $contributionId
+        fileName: $fileName
+    ) {
+        statusCode
+        statusMessage
+        statusDetails
+        uploadedFilePath
+    }
+}
+`;
+
+export const imageGenContribution = gql`
+mutation ImageGenContribution($agentId: Int!, $runtimeName: String!, $runtimeType: String!) {
+    imageGenContribution(agentId: $agentId, runtimeName: $runtimeName, runtimeType: $runtimeType) {
+        statusCode
+        statusMessage
+    }
+}
+`;
+
+export const deploySourceCodeContribution = gql`
+mutation DeploySourceCodeContribution(
+        $agentId: Int!
+        $configmapValues: JSONString!
+        $dns: String!
+        $image: String!
+        $namespace: String!
+        $port: Int!
+        $regcredName: String!
+        $hasUi: Boolean
+        $invokePath: String
+    ) {
+    deploySourceCodeContribution(
+        agentId: $agentId
+        configmapValues: $configmapValues
+        dns: $dns
+        image: $image
+        namespace: $namespace
+        port: $port
+        regcredName: $regcredName
+        hasUi: $hasUi
+        invokePath: $invokePath
+    ) {
+        statusCode
+        statusMessage
+        route
+    }
+}
+`;
+
+export const saveCustomRuntimeContribution = gql`
+mutation SaveCustomRuntimeContribution($contributionId: String!) {
+    saveCustomRuntimeContribution(contributionId: $contributionId) {
+        statusCode
+        statusMessage
+        runtimeName
+    }
+}
+`;
+
+export const updateMcpStatusContribution = gql`
+mutation UpdateMcpStatusContribution($id: Int!, $status: String!) {
+    updateMcpStatusContribution(id: $id, status: $status) {
+        status
+        statusMessage
+        data {
+            mcpDetails {
+                id
+                assetId
+                name
+                mcpType
+                version
+                publisher
+                status
+                published
+                deployed
+                updatedBy
+            }
+        }
+    }
+}
+`;
+
+export const activateMcpContribution = gql`
+mutation ActivateMcpContribution($id: Int!) {
+    activateMcpContribution(id: $id) {
+        status
+        statusMessage
+        data {
+            mcpDetails {
+                id
+                assetId
+                name
+                mcpType
+                version
+                publisher
+                status
+                published
+                deployed
+                updatedBy
+            }
+        }
+    }
+}
+`;
+
+export const activateAgentContribution = gql`
+mutation ActivateAgentContribution($agentId: Int!) {
+    activateAgentContribution(agentId: $agentId) {
+        statusCode
+        statusMessage
+        route
     }
 }
 `;
@@ -432,6 +611,16 @@ export const InsertDBConfiguration = gql`
   }
 `;
 
+export const UpdateAppConfig = gql`
+  mutation UpdateAppConfig($configId: Int!, $input: AppConfigUpdateInput!) {
+    updateAppConfig(configId: $configId, input: $input) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
+
 export const ADD_CATALOG_MUTATION = gql`
   mutation AddCatalog ($input: AddCatalogInput!) {
     addCatalog(input: $input) {
@@ -468,15 +657,6 @@ export const SAVE_CATALOG_DATA_MUTATION = gql`
     }
 }`;
 
-export const UpdateAppConfig = gql`
-  mutation UpdateAppConfig($configId: Int!, $input: AppConfigInput!) {
-    updateAppConfig(configId: $configId, input: $input) {
-      statusCode
-      statusMessage
-      data
-    }
-  }
-`;
 export const ADD_AGENT_MUTATION = gql`
     mutation AddAgent ($input: AgentCreateInput!) {
         addAgent(input: $input ) {
@@ -495,5 +675,135 @@ mutation checkSessionId($agentName: String!, $assetId: String!, $username: Strin
           sessionId
           isNew
       }
+    }
+}`;
+
+export const fetchRuntimes = gql`
+query FetchRuntimes($lang: String) {
+    fetchRuntimes(lang: $lang) {
+        statusCode
+        statusMessage
+        data {
+            runtimeId
+            runtimeName
+            description
+            runtimeService
+            runtimeType
+            cloudProvider
+            commonRuntimeType
+            namespace
+            runtimeInputRegistrationDetails
+            runtimeOutputRegistrationDetails
+            status
+            isActive
+            createdAt
+            updatedAt
+        }
+    }
+}
+`;
+
+export const DELETE_NAVIGATION_PANE = gql`
+  mutation DeleteNavigationPane($navigationPaneId: Int!) {
+    deleteNavigationPane(navigationPaneId: $navigationPaneId) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
+
+export const UpdateDepartmentCatalog = gql`
+  mutation UpdateDepartmentCatalog($input: UpdateDepartmentCatalogInput!) {
+    updateDepartmentCatalog(input: $input) {
+      statusMessage
+      statusCode
+    }
+  }
+`;
+
+export const CreateGroup = gql`
+  mutation CreateGroup($groupName: String!) {
+    createGroup(groupName: $groupName)
+  }
+`;
+
+
+
+export const PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION = gql`
+  mutation ($file: Upload!) {
+      uploadManifest(file: $file) {
+      statusCode
+      statusMessage
+      data
+    }
+}`;
+
+
+export const PACKAGED_AGENT_CREATE_REPO_MUTATION = gql`
+    mutation CreateRepoForImageSubmission ($createdBy: String!, $name: String!) {
+        CreateRepoForImageSubmission(createdBy: $createdBy, name: $name) {
+            statusCode
+            statusMessage
+            statusDetails
+            repoUrl
+            branch
+        }
+}`;
+
+export const PACKAGED_AGENT_GENERATE_MANIFEST = gql`
+    mutation GenerateManifest ($input:ManifestValidationInput!) {
+        generateManifest(input: $input){
+            isValid
+            validationErrors
+            warnings
+            analysis
+            recommendations
+            crdGenerated
+            kubernetesVersion
+            kubernetesManifests
+            generatedFiles
+            k8sValidation
+            generationMethod    
+        }
+}`;
+
+
+export const PACKAGED_AGENT_TEST_DEPLOYMENT = gql`
+    mutation KubernetesDeployment ($input: KubernetesDeploymentInput! ) {
+    kubernetesDeployment(input: $input) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
+
+
+export const DEPLOYED_AGENT_UPDATE_APPROVE_STATUS = gql`
+  mutation UpdateApproveStatus($agentId: Int!, $branch: String!) {
+    updateApproveStatus(agentId: $agentId, branch: $branch) {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+    }
+}`;
+
+export const PACKAGED_AGENT_UPDATE_APPROVE_STATUS = gql`
+  mutation packageUpdateApproveStatus($agentId: Int!, $branch: String!) {
+    packageUpdateApproveStatus(agentId: $agentId, branch: $branch) {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+    }
+}`;
+
+export const PACKAGED_AGENT_DEPLOYMENT = gql`
+  mutation PackageDeployment($input: PackageDeploymentInput!) {
+    packageDeployment(input: $input) {
+        statusCode
+        statusMessage
+        data
     }
 }`;

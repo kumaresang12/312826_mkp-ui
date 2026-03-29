@@ -1,8 +1,17 @@
 import { gql } from "@apollo/client";
 
 export const fetchAgentQuery = gql`
-query FetchAgents {
-    fetchAgents {
+query FetchAgents($lang: String) {
+    fetchAgents(lang: $lang) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
+
+export const fetchMCPsQuery = gql`
+query FetchMCPs($lang: String) {
+    fetchMCPs(lang: $lang) {
         statusCode
         statusMessage
         data
@@ -10,8 +19,8 @@ query FetchAgents {
 }`;
 
 export const recommendAgentsQuery = gql`
-query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int]) {
-    recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds) {
+query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lang: String) {
+    recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -103,8 +112,8 @@ query FetchAssetTypes {
 }`;
 
 export const fetchCatalogDataQuery = gql`
-query FetchCatalogData {
-    fetchCatalogData {
+query FetchCatalogData($lang: String) {
+    fetchCatalogData(lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -116,6 +125,7 @@ query FetchCatalogData {
                 catalogDataId
                 catalogDataName
                 isActive
+                icon
             }
         }
     }
@@ -123,8 +133,8 @@ query FetchCatalogData {
 `;
 
 export const fetchDepartmentsQuery = gql`
-query FetchDepartments {
-    fetchDepartments {
+query FetchDepartments($lang: String) {
+    fetchDepartments(lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -149,6 +159,31 @@ query FetchDomains {
         }
     }
 }`;
+
+export const fetchRuntimesQuery = gql`
+query FetchRuntimes($lang: String) {
+    fetchRuntimes(lang: $lang) {
+        statusCode
+        statusMessage
+        data {
+            runtimeId
+            runtimeName
+            description
+            runtimeService
+            runtimeType
+            cloudProvider
+            commonRuntimeType
+            namespace
+            runtimeInputRegistrationDetails
+            runtimeOutputRegistrationDetails
+            status
+            isActive
+            createdAt
+            updatedAt
+        }
+    }
+}
+`;
 
 export const fetchValidatorStatusQuery = gql`
 query FetchValidatorStatus($contributionId: UUID!) {
@@ -197,6 +232,8 @@ query FetchContributions(
             duration
             createdBy
             departmentName
+            deployed
+            runtime
             enabledForUser
             data {
                 id
@@ -245,15 +282,60 @@ query FetchDataHubFileContent($filePath: String!, $fileName: String!) {
     fetchDataHubFileContent(filePath: $filePath, fileName: $fileName) {
         statusCode
         statusMessage
+        data
+    }
+}
+`;
+
+export const mcpConnectContribution = gql`
+query McpConnectContribution(
+        $mcpName: String!
+        $url: String!
+        $transport: String!
+        $authenticationType: String!
+        $authDetails: GenericScalar
+    ) {
+    mcpConnectContribution(
+        mcpName: $mcpName
+        url: $url
+        transport: $transport
+        authenticationType: $authenticationType
+        authDetails: $authDetails
+    ) {
+        status
+        statusMessage
         data {
-            name
-            status
-            summary
-            checks {
+            toolDetails {
                 name
-                status
-                details
+                description
+                inputSchema
+                outputSchema
             }
+        }
+    }
+}
+`;
+
+export const fetchMcpContributions = gql`
+query FetchMcpContributions($mcpName: String, $departments: [String], $statuses: [String]) {
+    fetchMcpContributions(mcpName: $mcpName, departments: $departments, statuses: $statuses) {
+        statusCode
+        statusMessage
+        data {
+            id
+            assetId
+            name
+            mcpType
+            version
+            contributionStatus
+            mergeRef
+            duration
+            publisher
+            departmentName
+            published
+            deployed
+            usage
+            enabledForUser
         }
     }
 }
@@ -327,8 +409,8 @@ export const FETCH_ACTIVE_VALIDATIONS = gql`
 `;
 
 export const FETCH_VALIDATIONS_BY_DEPARTMENT = gql`
-  query FetchValidationsByDepartment($departmentId: Int!) {
-    fetchValidationsByDepartment(departmentId: $departmentId) {
+  query FetchValidationsByDepartment($departmentId: Int!, $lang: String) {
+    fetchValidationsByDepartment(departmentId: $departmentId, lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -392,8 +474,8 @@ export const FETCH_OBJECT_STORE_CONFIGS = gql`
     }
 }`;
 export const FETCH_NAVIGATION_PANE = gql`
-  query FetchNavigationPane {
-    fetchNavigationPane {
+  query FetchNavigationPane($lang: String) {
+    fetchNavigationPane(lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -439,8 +521,8 @@ export const ValidateSCMConf = gql`
 `;
 
 export const FETCH_CATALOG_DATA_QUERY = gql`
-  query FetchCatalogData {
-    fetchCatalogData {
+  query FetchCatalogData($lang: String) {
+    fetchCatalogData(lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -473,23 +555,23 @@ export const ListDBConfigurations = gql`
   }
 `;
 
-export const getSCMConfiguration = gql`
-query FetchSCMConfig {
-  fetchscmconfig {
-    statusCode
-    statusMessage
-    data {
-      scmName
-      repoUrl
-      organization
-      tokenName
+export const Fetchscmconfig = gql`
+  query Fetchscmconfig {
+    fetchscmconfig {
+      statusCode
+      statusMessage
+      data {
+        scmName
+        repoUrl
+        organization
+        tokenName
+      }
     }
   }
-}
 `;
 export const ListVectorConfigurations = gql`
-  query ListVectorConfig {
-    listVectorConfig {
+  query ListVectorConfig($lang: String) {
+    listVectorConfig(lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -504,8 +586,8 @@ export const ListVectorConfigurations = gql`
 `;
 
 export const ListLLMConfigurations = gql`
-  query LlmConfigs {
-    llmConfigs {
+  query LlmConfigs($lang: String) {
+    llmConfigs(lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -535,6 +617,8 @@ export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
         healthStatus
         chatStatus
         chatResponse
+        runtimeContext
+        mcpDetails
       }
     }
   }
@@ -573,8 +657,8 @@ export const InvokeAgentRuntime = gql`
 `;
 
 export const FETCH_DISPLAY_CARD_ITEMS = gql`
-  query FetchDisplayCardItems {
-    fetchDisplayCardItems {
+  query FetchDisplayCardItems($lang: String) {
+    fetchDisplayCardItems(lang: $lang) {
       statusCode
       statusMessage
       data {
@@ -588,20 +672,9 @@ export const FETCH_DISPLAY_CARD_ITEMS = gql`
   }
 `;
 
-
-export const FETCH_AGENTS = gql`
-  query FetchAgents {
-    fetchAgents {
-      statusCode
-      statusMessage
-      data
-    }
-  }
-`;
-
 export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
-  query FetchLeftNavCatalogData {
-    fetchLeftNavCatalogData {
+  query FetchLeftNavCatalogData($lang: String) {
+    fetchLeftNavCatalogData(lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -612,6 +685,7 @@ export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
                 catalogDataId
                 catalogDataName
                 isActive
+                icon
             }
         }
     }
@@ -619,18 +693,17 @@ export const FETCH_LEFT_NAV_CATALOG_DATA_QUERY = gql`
 
 
 export const FETCH_RUNTIMES = gql`
-  query FetchRuntimes {
-    fetchRuntimes {
+  query FetchRuntimes($lang: String) {
+    fetchRuntimes(lang: $lang) {
       statusCode
       statusMessage
       data {
         runtimeId
         runtimeName
-        endpoint
         description
-        runtimeFrameworkName
+        runtimeService
+        runtimeType
         cloudProvider
-        region
         status
         isActive
         createdAt
@@ -638,4 +711,44 @@ export const FETCH_RUNTIMES = gql`
       }
     }
   }
+`;
+
+export const fetchDepartmentCatalogQuery = gql`
+  query FetchDepartmentCatalog($departmentId: Int!) {
+    fetchDepartmentCatalog(departmentId: $departmentId) {
+      statusCode
+      statusMessage
+      data {
+        departmentId
+        departmentName
+        catalogs {
+          catalogId
+          catalogName
+          catalogDescription
+          isActive
+        }
+      }
+    }
+  }
+`;
+
+export const PACKAGED_AGENT_CHECK_IMAGE_EXISTS = gql`
+    query CheckImageExists($projectPath: String!) {
+    checkImageExists(projectPath: $projectPath) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
+
+export const getSCMConfiguration = gql`
+query FetchSCMConfig {
+  fetchscmconfig {
+    statusCode
+    statusMessage
+    data {
+      tokenName
+    }
+  }
+}
 `;

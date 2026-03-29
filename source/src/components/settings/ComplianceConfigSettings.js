@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
+import { useSelector } from "react-redux";
 import {
   ShieldCheck,
   Plus,
@@ -11,6 +12,7 @@ import {
   AlertTriangle,
   Info,
   GripVertical,
+  X,
 } from "lucide-react";
 
 import {
@@ -54,6 +56,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 
 import {
   ADD_VALIDATION,
@@ -62,7 +65,7 @@ import {
 } from "../../helpers/GraphQL/Mutations";
 import {
   FETCH_VALIDATIONS_BY_DEPARTMENT,
-  FETCH_AGENTS,
+  fetchAgentQuery,
 } from "../../helpers/GraphQL/Queries";
 
 /** ---------------- Helpers ---------------- */
@@ -73,7 +76,9 @@ const normalizeArray = (val) => {
 };
 
 function getGqlErrorMessage(err) {
-  if (!err) return "Unknown error";
+  if (!err) {
+    return i18n.t("common.unknownError", { defaultValue: "Unknown error" });
+  }
 
   const gql = err?.graphQLErrors
     ?.map((e) => e?.message)
@@ -89,7 +94,7 @@ function getGqlErrorMessage(err) {
   try {
     return JSON.stringify(err);
   } catch {
-    return "Unknown error";
+    return i18n.t("common.unknownError", { defaultValue: "Unknown error" });
   }
 }
 
@@ -267,6 +272,9 @@ export function ComplianceConfigSettings({ department, departmentId }) {
   const [editingCheck, setEditingCheck] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const [successMessage, setSuccessMessage] = useState("");
+  const [pendingRefresh, setPendingRefresh] = useState(false);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const {
     data: validationsData,
@@ -275,7 +283,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
     networkStatus,
     refetch: refetchValidations,
   } = useQuery(FETCH_VALIDATIONS_BY_DEPARTMENT, {
-    variables: { departmentId: Number(departmentId) },
+    variables: { departmentId: Number(departmentId), lang: selectedLanguage },
     notifyOnNetworkStatusChange: true,
     skip: !departmentId,
   });
@@ -284,7 +292,12 @@ export function ComplianceConfigSettings({ department, departmentId }) {
     if (!departmentId) return;
 
     if (validationsError) {
-      setLoadError(validationsError?.message || "Failed to load validations");
+      setLoadError(
+        validationsError?.message ||
+          tr("settings.validationConfig.errors.failedToLoadValidations", {
+            defaultValue: "Failed to load validations",
+          })
+      );
       setChecks([]);
       return;
     }
@@ -293,14 +306,19 @@ export function ComplianceConfigSettings({ department, departmentId }) {
     if (!payload) return;
 
     if (payload?.statusCode != null && Number(payload.statusCode) !== 200) {
-      setLoadError(payload?.statusMessage || "Failed to load validations");
+      setLoadError(
+        payload?.statusMessage ||
+          tr("settings.validationConfig.errors.failedToLoadValidations", {
+            defaultValue: "Failed to load validations",
+          })
+      );
       setChecks([]);
       return;
     }
 
     setChecks(mapValidationsToChecks(payload?.data));
     setLoadError(null);
-  }, [validationsData, validationsError, departmentId]);
+  }, [validationsData, validationsError, departmentId, tr]);
 
   const [saveValidation, { loading: saveLoading }] = useMutation(SAVE_VALIDATION);
   const [addValidation, { loading: addLoading }] = useMutation(ADD_VALIDATION);
@@ -310,12 +328,30 @@ export function ComplianceConfigSettings({ department, departmentId }) {
   const isLoading = validationsLoading || networkStatus === 4;
   const isSaving = saveLoading || addLoading || updateLoading;
 
+  const clearMainMessage = () => {
+    setLoadError(null);
+    setSuccessMessage("");
+    setPendingRefresh(false);
+  };
+
+  const handleCloseSuccessMessage = async () => {
+    const shouldRefresh = pendingRefresh;
+    clearMainMessage();
+
+    if (shouldRefresh) {
+      await refetchValidations({ departmentId: Number(departmentId) });
+    }
+  };
+
   const handleToggleCheck = (id, field) => {
     setChecks((prev) =>
       prev.map((check) =>
         check.id === id ? { ...check, [field]: !check[field] } : check
       )
     );
+    setLoadError(null);
+    setSuccessMessage("");
+    setPendingRefresh(false);
   };
 
   const buildValidationUpdateInput = (formData) => ({
@@ -344,12 +380,26 @@ export function ComplianceConfigSettings({ department, departmentId }) {
   const handleSaveCheck = async (formData) => {
     try {
       setLoadError(null);
+      setSuccessMessage("");
+      setPendingRefresh(false);
 
       const depId = Number(formData.departmentId);
       const checkName = String(formData.name || "").trim();
+      const hasValidAssetType =
+        Array.isArray(formData.assetTypes) &&
+        (formData.assetTypes.includes("agent") || formData.assetTypes.includes("mcp"));
 
       if (!depId || !checkName) {
-        setLoadError("Department and Check Name are required.");
+        setLoadError(
+          tr("settings.validationConfig.errors.departmentAndCheckNameRequired", {
+            defaultValue: "Department and Check Name are required.",
+          })
+        );
+        return;
+      }
+
+      if (!hasValidAssetType) {
+        setLoadError("Please select either Agent or MCP for the asset type.");
         return;
       }
 
@@ -368,9 +418,21 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
         const payload = res?.data?.updateValidation;
         if (payload?.statusCode != null && Number(payload.statusCode) !== 200) {
-          setLoadError(payload?.statusMessage || "Failed to update validation");
+          setLoadError(
+            payload?.statusMessage ||
+              tr("settings.validationConfig.errors.failedToUpdateValidation", {
+                defaultValue: "Failed to update validation",
+              })
+          );
           return;
         }
+
+        setSuccessMessage(
+          payload?.statusMessage ||
+            tr("settings.validationConfig.messages.validationUpdated", {
+              defaultValue: "Validation updated successfully",
+            })
+        );
       } else {
         const input = buildValidationCreateInput(formData);
 
@@ -380,26 +442,45 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
         const payload = res?.data?.addValidation;
         if (payload?.statusCode != null && Number(payload.statusCode) !== 200) {
-          setLoadError(payload?.statusMessage || "Failed to add validation");
+          setLoadError(
+            payload?.statusMessage ||
+              tr("settings.validationConfig.errors.failedToAddValidation", {
+                defaultValue: "Failed to add validation",
+              })
+          );
           return;
         }
+
+        setSuccessMessage(
+          payload?.statusMessage ||
+            tr("settings.validationConfig.messages.validationAdded", {
+              defaultValue: "Validation added successfully",
+            })
+        );
       }
 
       setEditingCheck(null);
       setIsDialogOpen(false);
+      setPendingRefresh(true);
       await refetchValidations({ departmentId: Number(departmentId) });
     } catch (e) {
       setLoadError(getGqlErrorMessage(e));
+      setPendingRefresh(false);
     }
   };
 
   const handleDeleteCheck = (id) => {
     setChecks((prev) => prev.filter((c) => c.id !== id));
+    setLoadError(null);
+    setSuccessMessage("");
+    setPendingRefresh(false);
   };
 
   const handleSaveValidationSettings = async () => {
     try {
       setLoadError(null);
+      setSuccessMessage("");
+      setPendingRefresh(false);
 
       const payloadChecks = checks
         .filter((c) => /^\d+$/.test(String(c.id)))
@@ -420,13 +501,27 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
       const payload = res?.data?.saveValidation;
       if (payload?.statusCode != null && Number(payload.statusCode) !== 200) {
-        setLoadError(payload?.statusMessage || "Failed to save validation settings");
+        setLoadError(
+          payload?.statusMessage ||
+            tr("settings.validationConfig.errors.failedToSaveValidationSettings", {
+              defaultValue: "Failed to save validation settings",
+            })
+        );
         return;
       }
+
+      setSuccessMessage(
+        payload?.statusMessage ||
+          tr("settings.validationConfig.messages.validationSettingsSaved", {
+            defaultValue: "Validation settings saved successfully",
+          })
+      );
+      setPendingRefresh(true);
 
       await refetchValidations({ departmentId: Number(departmentId) });
     } catch (e) {
       setLoadError(getGqlErrorMessage(e));
+      setPendingRefresh(false);
     }
   };
 
@@ -471,18 +566,32 @@ export function ComplianceConfigSettings({ department, departmentId }) {
               <CardTitle className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5" />
                 {department
-                  ? `${department} — Validation Checks`
-                  : "Validation Check Configuration"}
+                  ? tr("settings.validationConfig.titleWithDept", {
+                      defaultValue: "{{department}} — Validation Checks",
+                      department,
+                    })
+                  : tr("settings.validationConfig.title", {
+                      defaultValue: "Validation Check Configuration",
+                    })}
               </CardTitle>
               <CardDescription>
                 {department
-                  ? `Define validation checks applied to ${department} asset contributions`
-                  : "Define and manage validation checks applied during asset contribution"}
+                  ? tr("settings.validationConfig.descriptionWithDept", {
+                      defaultValue:
+                        "Define validation checks applied to {{department}} asset contributions",
+                      department,
+                    })
+                  : tr("settings.validationConfig.description", {
+                      defaultValue:
+                        "Define and manage validation checks applied during asset contribution",
+                    })}
               </CardDescription>
 
               {isLoading ? (
                 <div className="mt-2 text-sm text-muted-foreground">
-                  Loading validations...
+                  {tr("settings.validationConfig.loadingValidations", {
+                    defaultValue: "Loading validations...",
+                  })}
                 </div>
               ) : null}
 
@@ -496,7 +605,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                       refetchValidations({ departmentId: Number(departmentId) })
                     }
                   >
-                    Try again
+                    {tr("common.tryAgain", { defaultValue: "Try again" })}
                   </button>
                 </div>
               ) : null}
@@ -504,33 +613,37 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button
-                  className="gap-2"
-                  disabled={!departmentId || isLoading}
-                  onClick={() =>
-                    setEditingCheck({
-                      id: "",
-                      departmentId: Number(departmentId),
-                      name: "",
-                      description: "",
-                      fixSuggestion: "",
-                      docsUrl: "",
-                      mandatory: false,
-                      enabled: true,
-                      appliesTo: ["internal"],
-                      assetTypes: ["agent"],
-                      contributionType: ["source_code"],
-                      validationType: "security",
-                      severity: "warning",
-                      category: "Security",
-                      isCustom: true,
-                      selectedAssetId: "",
-                    })
-                  }
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Check
-                </Button>
+                <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+                  <Button
+                    className="gap-2"
+                    disabled
+                    onClick={() =>
+                      setEditingCheck({
+                        id: "",
+                        departmentId: Number(departmentId),
+                        name: "",
+                        description: "",
+                        fixSuggestion: "",
+                        docsUrl: "",
+                        mandatory: false,
+                        enabled: true,
+                        appliesTo: ["internal"],
+                        assetTypes: ["agent"],
+                        contributionType: ["source_code"],
+                        validationType: "security",
+                        severity: "warning",
+                        category: "Security",
+                        isCustom: true,
+                        selectedAssetId: "",
+                      })
+                    }
+                  >
+                    <Plus className="h-4 w-4" />
+                    {tr("settings.validationConfig.actions.addCheck", {
+                      defaultValue: "Add Check",
+                    })}
+                  </Button>
+                </div>
               </DialogTrigger>
 
               {editingCheck && (
@@ -614,11 +727,6 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                 <TableRow>
                   <TableHead className="w-[40px]"></TableHead>
                   <TableHead>
-                    {tr("settings.validationConfig.table.assetTypes", {
-                      defaultValue: "Asset Types",
-                    })}
-                  </TableHead>
-                  <TableHead>
                     {tr("settings.validationConfig.table.checkName", {
                       defaultValue: "Check Name",
                     })}
@@ -626,6 +734,11 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                   <TableHead>
                     {tr("settings.validationConfig.table.audience", {
                       defaultValue: "Audience",
+                    })}
+                  </TableHead>
+                  <TableHead>
+                    {tr("settings.validationConfig.table.assetTypes", {
+                      defaultValue: "Asset Types",
                     })}
                   </TableHead>
                   <TableHead>
@@ -665,21 +778,6 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                         </TableCell>
 
                         <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {(check.assetTypes || []).slice(0, 2).map((type) => (
-                              <Badge key={type} variant="outline" className="text-xs">
-                                {assetTypeLabels[type] || type}
-                              </Badge>
-                            ))}
-                            {(check.assetTypes || []).length > 2 && (
-                              <Badge variant="outline" className="text-xs">
-                                +{check.assetTypes.length - 2}
-                              </Badge>
-                            )}
-                          </div>
-                        </TableCell>
-
-                        <TableCell>
                           <div>
                             <p className="font-medium">{check.name}</p>
                             <p className="text-xs text-muted-foreground">
@@ -711,6 +809,21 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                         </TableCell>
 
                         <TableCell>
+                          <div className="flex flex-wrap gap-1">
+                            {(check.assetTypes || []).slice(0, 2).map((type) => (
+                              <Badge key={type} variant="outline" className="text-xs">
+                                {assetTypeLabels[type] || type}
+                              </Badge>
+                            ))}
+                            {(check.assetTypes || []).length > 2 && (
+                              <Badge variant="outline" className="text-xs">
+                                +{check.assetTypes.length - 2}
+                              </Badge>
+                            )}
+                          </div>
+                        </TableCell>
+
+                        <TableCell>
                           <Badge
                             variant="outline"
                             className={cn(
@@ -723,7 +836,9 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                                 "border-blue-500 text-blue-600"
                             )}
                           >
-                            {check.severity}
+                            {tr(`settings.validationConfig.severity.${check.severity}`, {
+                              defaultValue: check.severity,
+                            })}
                           </Badge>
                         </TableCell>
 
@@ -761,9 +876,14 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                                   appliesTo: Array.isArray(check.appliesTo)
                                     ? check.appliesTo
                                     : ["internal"],
-                                  assetTypes: Array.isArray(check.assetTypes)
-                                    ? check.assetTypes
-                                    : ["agent"],
+                                  assetTypes:
+                                    Array.isArray(check.assetTypes) && check.assetTypes.length
+                                      ? check.assetTypes.includes("agent")
+                                        ? ["agent"]
+                                        : check.assetTypes.includes("mcp")
+                                        ? ["mcp"]
+                                        : ["agent"]
+                                      : ["agent"],
                                   contributionType: Array.isArray(check.contributionType)
                                     ? check.contributionType
                                     : ["source_code"],
@@ -830,6 +950,38 @@ export function ComplianceConfigSettings({ department, departmentId }) {
         </CardContent>
       </Card>
 
+      {(successMessage || loadError) && (
+        <div
+          className={`rounded-lg border px-4 py-3 text-sm font-medium ${
+            successMessage
+              ? "border-green-200 bg-green-50 text-green-700"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="pr-2">
+              <p>{successMessage || loadError}</p>
+              {!!successMessage && pendingRefresh && (
+                <p className="mt-1 text-xs opacity-80">
+                  {tr("settings.validationConfig.refreshHint", {
+                    defaultValue: "Click close to refresh and load the updated data.",
+                  })}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCloseSuccessMessage}
+              className="shrink-0 rounded-md p-1 hover:bg-black/5 transition-colors"
+              title={tr("common.closeMessage", { defaultValue: "Close message" })}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="flex justify-end">
         <Button
           className="gap-2"
@@ -852,6 +1004,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
   const [formData, setFormData] = useState(check);
   const { t: tr } = useTranslation();
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   useEffect(() => {
     setFormData(check);
@@ -859,16 +1012,24 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
 
   const disabledAssetTypes = ["skill", "product", "method"];
 
-  const isAgentSelected = useMemo(() => {
+  const selectedPrimaryAssetType = useMemo(() => {
     const list = Array.isArray(formData.assetTypes) ? formData.assetTypes : [];
-    return list.includes("agent");
+    if (list.includes("mcp")) return "mcp";
+    if (list.includes("agent")) return "agent";
+    return "agent";
   }, [formData.assetTypes]);
+
+  const isAgentSelected = selectedPrimaryAssetType === "agent";
+  const isAssetTypeValid =
+    Array.isArray(formData.assetTypes) &&
+    (formData.assetTypes.includes("agent") || formData.assetTypes.includes("mcp"));
 
   const {
     data: assetsData,
     error: assetsError,
     loading: assetsLoading,
-  } = useQuery(FETCH_AGENTS, {
+  } = useQuery(fetchAgentQuery, {
+    variables: { lang: selectedLanguage },
     notifyOnNetworkStatusChange: true,
     fetchPolicy: "network-only",
     skip: !isAgentSelected,
@@ -884,14 +1045,16 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
 
     return parsed.map((item, index) => ({
       id: String(item?.asset_id || item?.agent_id || index),
-      name: item?.name || `Agent ${index + 1}`,
+      name:
+        item?.name ||
+        `${tr("common.agent", { defaultValue: "Agent" })} ${index + 1}`,
       description: item?.description || "",
       appliesTo: mapFetchedAssetAudienceToUi(item),
       departmentId: item?.department_id ?? null,
       isActive:
         String(item?.is_active).toLowerCase() === "true" || item?.is_active === true,
     }));
-  }, [assetsData, isAgentSelected]);
+  }, [assetsData, isAgentSelected, tr]);
 
   const filteredAssetList = useMemo(() => {
     return assetList.filter((item) => {
@@ -916,6 +1079,8 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
 
   const handleAssetTypeToggle = (type) => {
     if (disabledAssetTypes.includes(type)) return;
+
+    if (type !== "agent" && type !== "mcp") return;
 
     setFormData((prev) => ({
       ...prev,
@@ -957,7 +1122,9 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
             ? tr("settings.validationConfig.dialog.editTitle", {
                 defaultValue: "Edit Validation Check",
               })
-            : `Add Custom Validation Check${departmentName ? ` — ${departmentName}` : ""}`}
+            : `${tr("settings.validationConfig.dialog.addTitle", {
+                defaultValue: "Add Custom Validation Check",
+              })}${departmentName ? ` — ${departmentName}` : ""}`}
         </DialogTitle>
         <DialogDescription>
           {tr("settings.validationConfig.dialog.subtitle", {
@@ -992,24 +1159,42 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
                     onCheckedChange={() => handleAssetTypeToggle(type)}
                     disabled={isDisabled}
                   />
-                  <span className="text-sm">{assetTypeLabels[type]}</span>
+                  <span className="text-sm">
+                    {tr(`settings.validationConfig.assetTypes.${type}`, {
+                      defaultValue: assetTypeLabels[type],
+                    })}
+                  </span>
                 </label>
               );
             })}
           </div>
+          {!isAssetTypeValid ? (
+            <p className="text-xs text-destructive">
+              Please select either Agent or MCP for the asset type.
+            </p>
+          ) : null}
         </div>
 
         {isAgentSelected && (
           <div className="space-y-2">
-            <Label>Agent *</Label>
+            <Label>
+              {tr("common.agent", { defaultValue: "Agent" })} *
+            </Label>
 
             {assetsLoading ? (
-              <p className="text-xs text-muted-foreground">Loading agents...</p>
+              <p className="text-xs text-muted-foreground">
+                {tr("settings.validationConfig.dialog.loadingAgents", {
+                  defaultValue: "Loading agents...",
+                })}
+              </p>
             ) : null}
 
             {!assetsLoading && assetsError ? (
               <p className="text-xs text-destructive">
-                {assetsError?.message || "Failed to load agents"}
+                {assetsError?.message ||
+                  tr("settings.validationConfig.errors.failedToLoadAgents", {
+                    defaultValue: "Failed to load agents",
+                  })}
               </p>
             ) : null}
 
@@ -1019,7 +1204,11 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
                 onValueChange={handleAssetSelect}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select agent" />
+                  <SelectValue
+                    placeholder={tr("settings.validationConfig.dialog.selectAgent", {
+                      defaultValue: "Select agent",
+                    })}
+                  />
                 </SelectTrigger>
                 <SelectContent className="bg-card max-h-72 custom-scrollbar">
                   {filteredAssetList.length > 0 ? (
@@ -1030,7 +1219,9 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
                     ))
                   ) : (
                     <div className="px-3 py-2 text-sm text-muted-foreground">
-                      No agents found
+                      {tr("settings.validationConfig.dialog.noAgentsFound", {
+                        defaultValue: "No agents found",
+                      })}
                     </div>
                   )}
                 </SelectContent>
@@ -1041,44 +1232,83 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="name">Check Name *</Label>
+            <Label htmlFor="name">
+              {tr("settings.validationConfig.table.checkName", {
+                defaultValue: "Check Name",
+              })}{" "}
+              *
+            </Label>
             <Input
               id="name"
               value={formData.name || ""}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="e.g., SSL Enabled"
+              placeholder={tr("settings.validationConfig.dialog.checkNamePlaceholder", {
+                defaultValue: "e.g., SSL Enabled",
+              })}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="category">Category</Label>
+            <Label htmlFor="category">
+              {tr("common.category", { defaultValue: "Category" })}
+            </Label>
             <Select
               value={formData.category || "Security"}
               onValueChange={(value) => setFormData({ ...formData, category: value })}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select category" />
+                <SelectValue
+                  placeholder={tr("settings.validationConfig.dialog.selectCategory", {
+                    defaultValue: "Select category",
+                  })}
+                />
               </SelectTrigger>
               <SelectContent className="bg-card">
-                <SelectItem value="Security">Security</SelectItem>
-                <SelectItem value="Privacy">Privacy</SelectItem>
-                <SelectItem value="Safety">Safety</SelectItem>
-                <SelectItem value="Protocol">Protocol</SelectItem>
-                <SelectItem value="Regulatory">Regulatory</SelectItem>
-                <SelectItem value="Accessibility">Accessibility</SelectItem>
+                <SelectItem value="Security">
+                  {tr("settings.validationConfig.categories.security", {
+                    defaultValue: "Security",
+                  })}
+                </SelectItem>
+                <SelectItem value="Privacy">
+                  {tr("settings.validationConfig.categories.privacy", {
+                    defaultValue: "Privacy",
+                  })}
+                </SelectItem>
+                <SelectItem value="Safety">
+                  {tr("settings.validationConfig.categories.safety", {
+                    defaultValue: "Safety",
+                  })}
+                </SelectItem>
+                <SelectItem value="Protocol">
+                  {tr("settings.validationConfig.categories.protocol", {
+                    defaultValue: "Protocol",
+                  })}
+                </SelectItem>
+                <SelectItem value="Regulatory">
+                  {tr("settings.validationConfig.categories.regulatory", {
+                    defaultValue: "Regulatory",
+                  })}
+                </SelectItem>
+                <SelectItem value="Accessibility">
+                  {tr("settings.validationConfig.categories.accessibility", {
+                    defaultValue: "Accessibility",
+                  })}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label>Description</Label>
+          <Label>{tr("common.description", { defaultValue: "Description" })}</Label>
           <Textarea
             value={formData.description || ""}
             onChange={(e) =>
               setFormData({ ...formData, description: e.target.value })
             }
-            placeholder="What does this check validate?"
+            placeholder={tr("settings.validationConfig.dialog.descriptionPlaceholder", {
+              defaultValue: "What does this check validate?",
+            })}
             rows={2}
           />
         </div>
@@ -1119,9 +1349,21 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-card">
-                <SelectItem value="blocker">Blocker</SelectItem>
-                <SelectItem value="warning">Warning</SelectItem>
-                <SelectItem value="advisory">Advisory</SelectItem>
+                <SelectItem value="blocker">
+                  {tr("settings.validationConfig.severity.blocker", {
+                    defaultValue: "Blocker",
+                  })}
+                </SelectItem>
+                <SelectItem value="warning">
+                  {tr("settings.validationConfig.severity.warning", {
+                    defaultValue: "Warning",
+                  })}
+                </SelectItem>
+                <SelectItem value="advisory">
+                  {tr("settings.validationConfig.severity.advisory", {
+                    defaultValue: "Advisory",
+                  })}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -1135,7 +1377,9 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
             <Input
               value={formData.docsUrl || ""}
               onChange={(e) => setFormData({ ...formData, docsUrl: e.target.value })}
-              placeholder="https://docs..."
+              placeholder={tr("settings.validationConfig.dialog.docsUrlPlaceholder", {
+                defaultValue: "https://docs...",
+              })}
             />
           </div>
         </div>
@@ -1153,8 +1397,14 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
                   checked={(formData.appliesTo || []).includes(aud)}
                   onCheckedChange={() => handleAudienceToggle(aud)}
                 />
-                <span className="text-sm capitalize">
-                  {aud === "consumer" ? "Consumer-Facing" : "Internal"}
+                <span className="text-sm">
+                  {aud === "consumer"
+                    ? tr("settings.validationConfig.audience.consumer", {
+                        defaultValue: "Employee",
+                      })
+                    : tr("settings.validationConfig.audience.internal", {
+                        defaultValue: "Internal",
+                      })}
                 </span>
               </label>
             ))}
@@ -1168,13 +1418,17 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
               setFormData({ ...formData, mandatory: checked })
             }
           />
-          <Label>Mandatory check</Label>
+          <Label>
+            {tr("settings.validationConfig.dialog.mandatoryCheckLabel", {
+              defaultValue: "Mandatory check",
+            })}
+          </Label>
         </div>
       </div>
 
       <DialogFooter>
         <Button variant="outline" onClick={onCancel}>
-          Cancel
+          {tr("common.cancel", { defaultValue: "Cancel" })}
         </Button>
 
         <Button
@@ -1182,10 +1436,17 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
           disabled={
             !String(formData.name || "").trim() ||
             !formData.departmentId ||
+            !isAssetTypeValid ||
             (isAgentSelected && !String(formData.selectedAssetId || "").trim())
           }
         >
-          {check?.id && /^\d+$/.test(String(check.id)) ? "Update Check" : "Add Check"}
+          {check?.id && /^\d+$/.test(String(check.id))
+            ? tr("settings.validationConfig.actions.updateCheck", {
+                defaultValue: "Update Check",
+              })
+            : tr("settings.validationConfig.actions.addCheck", {
+                defaultValue: "Add Check",
+              })}
         </Button>
       </DialogFooter>
     </DialogContent>

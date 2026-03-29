@@ -6,7 +6,7 @@ const { CleanWebpackPlugin } = require("clean-webpack-plugin");
 module.exports = {
   mode: "production",
   output: {
-    publicPath: `###APP_URL###/neump/`,
+    publicPath: `###APP_URL###/riai/marketplace-ui/`,
     filename: `${paths.jsFolder}/[name].[contenthash].js`,
     path: paths.outputPath,
     chunkFilename: "[name].[contenthash].js",
@@ -34,6 +34,7 @@ module.exports = {
       MYWD_IV: "###MYWD_IV###",
       WEBSOCKET_URL: "###WEBSOCKET_URL###",
       CDN_URL: "###CDN_URL###",
+      AUTH_BASE_PATH: "###AUTH_BASE_PATH###"
     }),
     new CleanWebpackPlugin({ cleanOnceBeforeBuildPatterns: [paths.outputPath] }),
   ],

@@ -6,7 +6,7 @@ const ESLintPlugin = require("eslint-webpack-plugin");
 module.exports = {
   mode: "development",
   output: {
-    publicPath: `http://localhost:5001/neump/`,
+    publicPath: `http://localhost:5001/riai/marketplace-ui/`,
     filename: "[name].[contenthash].js",
     path: paths.outputPath,
     chunkFilename: "[name].[contenthash].js",
@@ -37,13 +37,14 @@ module.exports = {
   },
   plugins: [
     new webpack.EnvironmentPlugin({
-      DEBUG: true,
+       DEBUG: true,
       APP_URL: "###APP_URL###",
       API_URL: "###API_URL###",
       MYWD_KEY: "###MYWD_KEY###",
       MYWD_IV: "###MYWD_IV###",
       WEBSOCKET_URL: "###WEBSOCKET_URL###",
       CDN_URL: "###CDN_URL###",
+      AUTH_BASE_PATH: "###AUTH_BASE_PATH###",
     }),
     new webpack.HotModuleReplacementPlugin(),
     new ESLintPlugin({

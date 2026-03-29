@@ -10,6 +10,7 @@ import {
 import { enrichAgent } from "@/data/accenturePplAgents";
 import { FetchChatHistory, InvokeAgentRuntime } from "../../helpers/GraphQL/Queries"
 import { useSelector } from 'react-redux';
+import { accent, p, usePPLTheme } from "./PPLThemeContext";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -168,6 +169,10 @@ function generateResponse(agent, userMsg) {
 /* ── Component ── */
 export default function AgentChatCanvas({ agent, light, onClose }) {
   const { t: tr } = useTranslation();
+  const { theme } = usePPLTheme();
+  const t = p(theme);
+  const a = accent(theme);
+  const isLight = theme !== "dark";
   const enriched = useMemo(() => enrichAgent(agent, 0), [agent]);
   const flowSteps = useMemo(() => buildFlowSteps(agent), [agent]);
   const suggestedQuestions = useMemo(() => getSuggestedQuestions(agent), [agent]);
@@ -359,15 +364,15 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     : null;
 
   // Theme colors
-  const bg = light ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_30%_6%)]";
-  const cardBg = light ? "bg-white" : "bg-[hsl(200_25%_10%)]";
-  const border = light ? "border-[hsl(200_15%_90%)]" : "border-[hsl(200_30%_15%)]";
-  const textPrimary = light ? "text-[hsl(200_30%_15%)]" : "text-white";
-  const textSecondary = light ? "text-[hsl(200_15%_40%)]" : "text-[hsl(200_15%_55%)]";
-  const textMuted = light ? "text-[hsl(200_10%_55%)]" : "text-[hsl(200_10%_45%)]";
-  const inputBg = light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]";
-  const inputBorder = light ? "border-[hsl(200_15%_88%)]" : "border-[hsl(200_30%_18%)]";
-  const teal = "hsl(187 100% 27%)";
+  const bg = isLight ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_30%_6%)]";
+  const cardBg = isLight ? "bg-white" : "bg-[hsl(200_25%_10%)]";
+  const border = isLight ? "border-[hsl(200_15%_90%)]" : "border-[hsl(200_30%_15%)]";
+  const textPrimary = isLight ? "text-[hsl(200_30%_15%)]" : "text-white";
+  const textSecondary = isLight ? "text-[hsl(200_15%_40%)]" : "text-[hsl(200_15%_55%)]";
+  const textMuted = isLight ? "text-[hsl(200_10%_55%)]" : "text-[hsl(200_10%_45%)]";
+  const inputBg = isLight ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]";
+  const inputBorder = isLight ? "border-[hsl(200_15%_88%)]" : "border-[hsl(200_30%_18%)]";
+  const accentColor = a.color;
 
   return (
     <AnimatePresence>
@@ -383,18 +388,17 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
             <button onClick={onClose} className={`h-8 w-8 rounded-lg flex items-center justify-center ${textSecondary} hover:opacity-70 transition-opacity`}>
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <div className="h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: teal }}>
+            <div className={`h-9 w-9 rounded-xl flex items-center justify-center ${a.solidBg}`}>
               <Bot className="h-5 w-5 text-white" />
             </div>
             <div>
               <h2 className={`text-sm font-semibold ${textPrimary}`}>{agent.name}</h2>
-              <p className={`text-xs ${textMuted}`}>{agent.department} · {enriched.provider} · {enriched.model}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             {flowMode && (
               <div className={`flex items-center gap-1.5 text-xs ${textMuted} px-3 py-1 rounded-full border ${border}`}>
-                <Sparkles className="h-3 w-3" style={{ color: teal }} />
+                <Sparkles className="h-3 w-3" style={{ color: accentColor }} />
                 {tr("common.step", { defaultValue: "Step" })} {flowIndex + 1}/{flowSteps.length}
               </div>
             )}
@@ -416,21 +420,22 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                   className={`flex gap-3 ${msg.role === "user" ? "justify-end" : ""}`}
                 >
                   {msg.role === "assistant" && (
-                    <div className="h-8 w-8 rounded-lg flex-shrink-0 flex items-center justify-center mt-1" style={{ background: teal }}>
+                    <div className={`h-8 w-8 rounded-lg flex-shrink-0 flex items-center justify-center mt-1 ${a.solidBg}`}>
                       <Bot className="h-4 w-4 text-white" />
                     </div>
                   )}
-                  <div className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${msg.role === "user"
-                    ? "text-white rounded-br-md"
-                    : `${cardBg} border ${border} ${textPrimary} rounded-bl-md`
-                    }`}
-                    style={msg.role === "user" ? { background: teal } : undefined}
+                  <div className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    msg.role === "user"
+                      ? "text-white rounded-br-md"
+                      : `${cardBg} border ${border} ${textPrimary} rounded-bl-md`
+                  }`}
+                  style={msg.role === "user" ? { background: "teal" } : undefined}
                   >
                     <RenderMarkdown text={msg.content} isUserMessage={msg.role === "user"} />
                   </div>
                   {msg.role === "user" && (
-                    <div className={`h-8 w-8 rounded-lg flex-shrink-0 flex items-center justify-center mt-1 ${light ? "bg-[hsl(200_15%_90%)]" : "bg-[hsl(200_25%_18%)]"}`}>
-                      <User className="h-4 w-4" style={{ color: teal }} />
+                    <div className={`h-8 w-8 rounded-lg flex-shrink-0 flex items-center justify-center mt-1 ${isLight ? "bg-[hsl(200_15%_90%)]" : "bg-[hsl(200_25%_18%)]"}`}>
+                      <User className="h-4 w-4" style={{ color: accentColor }} />
                     </div>
                   )}
                 </motion.div>
@@ -440,7 +445,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
             {/* Typing indicator */}
             {isTyping && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3">
-                <div className="h-8 w-8 rounded-lg flex-shrink-0 flex items-center justify-center" style={{ background: teal }}>
+                <div className={`h-8 w-8 rounded-lg flex-shrink-0 flex items-center justify-center ${a.solidBg}`}>
                   <Bot className="h-4 w-4 text-white" />
                 </div>
                 <div className={`rounded-2xl rounded-bl-md px-4 py-3 ${cardBg} border ${border}`}>
@@ -449,7 +454,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                       <motion.div key={i}
                         animate={{ opacity: [0.3, 1, 0.3] }}
                         transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
-                        className="h-2 w-2 rounded-full" style={{ background: teal }}
+                        className="h-2 w-2 rounded-full" style={{ background: accentColor }}
                       />
                     ))}
                   </div>
@@ -516,7 +521,6 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
         {/* Quick Options / Suggested Questions */}
         <div className="px-4 md:px-0">
           <div className="max-w-2xl mx-auto">
-            {/* Flow options */}
 
             {/* Suggested questions (shown when few messages) */}
             {!expectedFormat && !requiredFields && !currentOptions && !isTyping && (nextPrompts.length > 0 || messages.length <= 1) && (
@@ -525,13 +529,11 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                   Suggested questions</p>
 
                 <div className="flex flex-wrap gap-2">
-                  {(nextPrompts.length ? nextPrompts : suggestedQuestions).map(q => (
-                    <button
-                      key={q}
-                      onClick={() => addMessage(q)}
+                  {suggestedQuestions.map(q => (
+                    <button key={q} onClick={() => addMessage(q)}
                       className={`px-3.5 py-2 rounded-xl text-xs border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textSecondary} hover:border-[hsl(187_100%_27%/0.5)]`}
                     >
-                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: teal }} />
+                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: "teal" }} />
 
                       {q}
                     </button>
@@ -552,12 +554,11 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
               placeholder={flowMode
                 ? tr("ppl.chat.typeAnswerOrClickOption", { defaultValue: "Type your answer or click an option..." })
                 : tr("ppl.chat.askAnything", { defaultValue: "Ask {{name}} anything...", name: agent.name })}
-              className={`flex-1 h-11 px-4 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
+              className={`flex-1 h-11 px-4 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 ${a.focusRing} transition-all`}
               disabled={isTyping}
             />
             <button type="submit" disabled={!input.trim() || isTyping}
-              className="h-11 w-11 rounded-xl flex items-center justify-center text-white transition-all hover:opacity-90 disabled:opacity-40"
-              style={{ background: teal }}
+              className={`h-11 w-11 rounded-xl flex items-center justify-center text-white transition-all ${a.solidBg} ${a.solidHover} disabled:opacity-40`}
             >
               {isTyping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </button>
