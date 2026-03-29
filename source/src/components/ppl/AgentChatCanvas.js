@@ -505,7 +505,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                       type="submit"
                       disabled={isTyping}
                       className="h-10 px-4 rounded-xl text-sm text-white transition-all hover:opacity-90 disabled:opacity-40"
-                      style={{ background: teal }}
+                      style={{ background: "teal" }}
                     >
                       Send details
                     </button>
