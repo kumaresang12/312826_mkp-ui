@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
+import React, { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Eye,
   Layers,
@@ -27,7 +27,7 @@ import {
   Save,
   X,
 } from 'lucide-react';
-import { useMutation, useQuery } from '@apollo/client/react';
+import { useMutation } from '@apollo/client/react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -44,13 +44,17 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { DEFAULT_CATALOG_POLICY, POLICY_CATEGORIES } from '@/data/catalogPolicy';
-import { FETCH_DISPLAY_CARD_ITEMS } from '../../../helpers/GraphQL/Queries';
 import {
   ADD_CATALOG_DATA_MUTATION,
   ADD_CATALOG_MUTATION,
   SAVE_CATALOG_DATA_MUTATION,
-  UPDATE_DISPLAY_CARD_ITEMS_MUTATION,
 } from '../../../helpers/GraphQL/Mutations';
+
+import {
+  setCatalogConfig as setCatalogConfigRedux,
+  setCatalogSections as setCatalogSectionsRedux,
+  setSectionPolicies as setSectionPoliciesRedux,
+} from '../../../store/actions/common.action';
 
 const DISPLAY_CARD_FIELDS = [
   { key: 'one_liner', label: 'One-Liner Description', description: 'Short summary text on the card', icon: Type },
@@ -87,34 +91,6 @@ const policyIconMap = {
   owner_contact: Users,
   support_channel: MessageSquare,
   related_assets: Bot,
-};
-
-const normalizeValue = (value = '') =>
-  String(value)
-    .trim()
-    .toLowerCase()
-    .replace(/&/g, 'and')
-    .replace(/[^\w\s]/g, '')
-    .replace(/\s+/g, '_');
-
-const displayFieldLookup = DISPLAY_CARD_FIELDS.reduce((acc, field) => {
-  acc[field.key] = field;
-  acc[normalizeValue(field.key)] = field;
-  acc[normalizeValue(field.label)] = field;
-  return acc;
-}, {});
-
-const getDisplayFieldMeta = (cardName) => {
-  const normalized = normalizeValue(cardName);
-  return (
-    displayFieldLookup[cardName] ||
-    displayFieldLookup[normalized] || {
-      key: normalized || cardName,
-      label: cardName,
-      description: '',
-      icon: FileText,
-    }
-  );
 };
 
 const CatalogSection = ({
@@ -519,10 +495,10 @@ export function CatalogSettings({
   sectionPolicies,
   setSectionPolicies,
   displayCardFields,
-  setDisplayCardFields,
   refreshCatalogData,
 }) {
   const { t: tr } = useTranslation();
+  const dispatch = useDispatch();
   const [addingSection, setAddingSection] = useState(false);
   const [newSectionName, setNewSectionName] = useState('');
   const [newSectionDesc, setNewSectionDesc] = useState('');
@@ -531,54 +507,12 @@ export function CatalogSettings({
   const [itemMessages, setItemMessages] = useState({});
   const [itemLoadingSection, setItemLoadingSection] = useState('');
   const [pendingRefresh, setPendingRefresh] = useState(false);
+  const [, setLocalDisplayCardFields] = useState(displayCardFields || {});
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const [addCatalogFunc, { loading: addCatalogLoading }] = useMutation(ADD_CATALOG_MUTATION);
   const [addCatalogData] = useMutation(ADD_CATALOG_DATA_MUTATION);
   const [saveCatalogData, { loading: saveCatalogDataLoading }] = useMutation(SAVE_CATALOG_DATA_MUTATION);
-  const [, { loading: updateDisplayCardLoading }] = useMutation(UPDATE_DISPLAY_CARD_ITEMS_MUTATION);
-
-  const {
-    data: displayCardData,
-    loading: fetchDisplayCardLoading,
-    error: fetchDisplayCardError,
-  } = useQuery(FETCH_DISPLAY_CARD_ITEMS, {
-    variables: { lang: selectedLanguage },
-    fetchPolicy: 'network-only',
-  });
-
-  const fetchedDisplayCardFields = useMemo(() => {
-    const apiItems = displayCardData?.fetchDisplayCardItems?.data || [];
-
-    return apiItems.map((item) => {
-      const fieldMeta = getDisplayFieldMeta(item.cardName);
-
-      return {
-        ...fieldMeta,
-        key: fieldMeta.key,
-        label: fieldMeta.label,
-        description: item.description || fieldMeta.description || '',
-        icon: fieldMeta.icon || FileText,
-        cardItemsId: Number(item.cardItemsId),
-        cardName: item.cardName,
-        logo: item.logo,
-        isActive: !!item.isActive,
-      };
-    });
-  }, [displayCardData]);
-
-  useEffect(() => {
-    const apiItems = displayCardData?.fetchDisplayCardItems?.data || [];
-    if (!apiItems.length) return;
-
-    const mappedState = apiItems.reduce((acc, item) => {
-      const fieldMeta = getDisplayFieldMeta(item.cardName);
-      acc[fieldMeta.key] = !!item.isActive;
-      return acc;
-    }, {});
-
-    setDisplayCardFields(mappedState);
-  }, [displayCardData, setDisplayCardFields]);
 
   const clearMainMessage = () => {
     setApiMessage('');
@@ -588,7 +522,6 @@ export function CatalogSettings({
 
   const handleCloseSuccessMessage = async () => {
     const shouldRefreshCatalog = pendingRefresh;
-
     clearMainMessage();
 
     if (shouldRefreshCatalog && refreshCatalogData) {
@@ -886,132 +819,148 @@ export function CatalogSettings({
   };
 
   const toggleSection = (sectionKey, enabled) => {
-    setCatalogConfig((prev) =>
-      prev.map((section) => {
-        if (String(section.key) !== String(sectionKey)) return section;
-
-        return {
-          ...section,
-          catalogIsActive: enabled,
-          items: (section.items || []).map((item) => ({
-            ...item,
-            itemIsActive: enabled,
-          })),
-        };
-      })
-    );
-
-    setCatalogSections((prev) => {
-      const targetSection = (catalogConfig || []).find(
-        (section) => String(section.key) === String(sectionKey)
-      );
-
-      if (!targetSection) return prev;
-
-      const updatedSection = Object.fromEntries(
-        (targetSection.items || []).map((item) => [item.key, enabled])
-      );
+    const updatedCatalogConfig = (catalogConfig || []).map((section) => {
+      if (String(section.key) !== String(sectionKey)) return section;
 
       return {
-        ...prev,
-        [sectionKey]: updatedSection,
+        ...section,
+        catalogIsActive: enabled,
+        items: (section.items || []).map((item) => ({
+          ...item,
+          itemIsActive: enabled,
+        })),
       };
     });
+
+    setCatalogConfig(updatedCatalogConfig);
+    dispatch(setCatalogConfigRedux(updatedCatalogConfig));
+
+    const targetSection = updatedCatalogConfig.find(
+      (section) => String(section.key) === String(sectionKey)
+    );
+
+    if (!targetSection) return;
+
+    const updatedSection = Object.fromEntries(
+      (targetSection.items || []).map((item) => [item.key, enabled])
+    );
+
+    const updatedCatalogSections = {
+      ...(catalogSections || {}),
+      [sectionKey]: updatedSection,
+    };
+
+    setCatalogSections(updatedCatalogSections);
+    dispatch(setCatalogSectionsRedux(updatedCatalogSections));
   };
 
   const toggleCatalogItem = (sectionKey, itemKey) => {
-    setCatalogConfig((prev) =>
-      prev.map((section) => {
-        if (String(section.key) !== String(sectionKey)) return section;
+    const updatedCatalogConfig = (catalogConfig || []).map((section) => {
+      if (String(section.key) !== String(sectionKey)) return section;
 
-        const updatedItems = (section.items || []).map((item) =>
-          String(item.key) === String(itemKey)
-            ? { ...item, itemIsActive: !item.itemIsActive }
-            : item
-        );
-
-        return {
-          ...section,
-          items: updatedItems,
-          catalogIsActive: section.catalogIsActive,
-        };
-      })
-    );
-
-    setCatalogSections((prev) => {
-      const updatedSection = {
-        ...(prev[sectionKey] || {}),
-        [itemKey]: !(prev[sectionKey] || {})[itemKey],
-      };
+      const updatedItems = (section.items || []).map((item) =>
+        String(item.key) === String(itemKey)
+          ? { ...item, itemIsActive: !item.itemIsActive }
+          : item
+      );
 
       return {
-        ...prev,
-        [sectionKey]: updatedSection,
+        ...section,
+        items: updatedItems,
+        catalogIsActive: section.catalogIsActive,
       };
     });
+
+    setCatalogConfig(updatedCatalogConfig);
+    dispatch(setCatalogConfigRedux(updatedCatalogConfig));
+
+    const updatedCatalogSections = {
+      ...(catalogSections || {}),
+      [sectionKey]: {
+        ...((catalogSections || {})[sectionKey] || {}),
+        [itemKey]: !(((catalogSections || {})[sectionKey] || {})[itemKey]),
+      },
+    };
+
+    setCatalogSections(updatedCatalogSections);
+    dispatch(setCatalogSectionsRedux(updatedCatalogSections));
   };
 
   const removeCatalogItem = (sectionKey, itemKey) => {
-    setCatalogConfig((prev) =>
-      prev.map((section) => {
-        if (String(section.key) !== String(sectionKey)) return section;
+    const updatedCatalogConfig = (catalogConfig || []).map((section) => {
+      if (String(section.key) !== String(sectionKey)) return section;
 
-        const updatedItems = (section.items || []).filter(
-          (item) => String(item.key) !== String(itemKey)
-        );
-
-        return {
-          ...section,
-          items: updatedItems,
-          catalogIsActive: section.catalogIsActive,
-        };
-      })
-    );
-
-    setCatalogSections((prev) => {
-      const currentSection = prev[sectionKey] || {};
-      const { [itemKey]: removed, ...rest } = currentSection;
+      const updatedItems = (section.items || []).filter(
+        (item) => String(item.key) !== String(itemKey)
+      );
 
       return {
-        ...prev,
-        [sectionKey]: rest,
+        ...section,
+        items: updatedItems,
+        catalogIsActive: section.catalogIsActive,
       };
     });
+
+    setCatalogConfig(updatedCatalogConfig);
+    dispatch(setCatalogConfigRedux(updatedCatalogConfig));
+
+    const currentSection = (catalogSections || {})[sectionKey] || {};
+    const { [itemKey]: removed, ...rest } = currentSection;
+
+    const updatedCatalogSections = {
+      ...(catalogSections || {}),
+      [sectionKey]: rest,
+    };
+
+    setCatalogSections(updatedCatalogSections);
+    dispatch(setCatalogSectionsRedux(updatedCatalogSections));
   };
 
   const toggleSectionPolicyEnabled = (sectionKey, policyKey) => {
-    setSectionPolicies((prev) => ({
-      ...prev,
-      [sectionKey]: (prev[sectionKey] || []).map((p) =>
+    const updatedPolicies = {
+      ...(sectionPolicies || {}),
+      [sectionKey]: ((sectionPolicies || {})[sectionKey] || []).map((p) =>
         p.key === policyKey ? { ...p, enabled: !p.enabled } : p
       ),
-    }));
+    };
+
+    setSectionPolicies(updatedPolicies);
+    dispatch(setSectionPoliciesRedux(updatedPolicies));
   };
 
   const toggleSectionPolicyMandatory = (sectionKey, policyKey) => {
-    setSectionPolicies((prev) => ({
-      ...prev,
-      [sectionKey]: (prev[sectionKey] || []).map((p) =>
+    const updatedPolicies = {
+      ...(sectionPolicies || {}),
+      [sectionKey]: ((sectionPolicies || {})[sectionKey] || []).map((p) =>
         p.key === policyKey ? { ...p, mandatory: !p.mandatory } : p
       ),
-    }));
+    };
+
+    setSectionPolicies(updatedPolicies);
+    dispatch(setSectionPoliciesRedux(updatedPolicies));
   };
 
   const addSectionPolicyItem = (sectionKey, item) => {
-    setSectionPolicies((prev) => ({
-      ...prev,
-      [sectionKey]: [...(prev[sectionKey] || []), item],
-    }));
+    const updatedPolicies = {
+      ...(sectionPolicies || {}),
+      [sectionKey]: [...(((sectionPolicies || {})[sectionKey]) || []), item],
+    };
+
+    setSectionPolicies(updatedPolicies);
+    dispatch(setSectionPoliciesRedux(updatedPolicies));
   };
 
   const removeSectionPolicyItem = (sectionKey, policyKey) => {
-    setSectionPolicies((prev) => ({
-      ...prev,
-      [sectionKey]: (prev[sectionKey] || []).filter((p) => p.key !== policyKey),
-    }));
+    const updatedPolicies = {
+      ...(sectionPolicies || {}),
+      [sectionKey]: (((sectionPolicies || {})[sectionKey]) || []).filter((p) => p.key !== policyKey),
+    };
+
+    setSectionPolicies(updatedPolicies);
+    dispatch(setSectionPoliciesRedux(updatedPolicies));
   };
 
-  const isSaving = saveCatalogDataLoading || updateDisplayCardLoading;
+  const isSaving = saveCatalogDataLoading;
 
   return (
     <div className="space-y-6">
@@ -1183,56 +1132,28 @@ export function CatalogSettings({
         </CardHeader>
 
         <CardContent className="space-y-3">
-          {fetchDisplayCardLoading && (
-            <div className="rounded-lg border px-3 py-2 text-xs text-muted-foreground">
-              {tr('settings.catalog.displayCard.loadingItems', {
-                defaultValue: 'Loading display card items...',
-              })}
-            </div>
-          )}
-
-          {fetchDisplayCardError && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-              {tr('settings.catalog.displayCard.failedToLoadItems', {
-                defaultValue: 'Failed to load display card items',
-              })}
-            </div>
-          )}
-
           <div className="grid grid-cols-2 gap-3">
-            {(fetchedDisplayCardFields.length > 0 ? fetchedDisplayCardFields : DISPLAY_CARD_FIELDS).map((field) => {
+            {DISPLAY_CARD_FIELDS.map((field) => {
               const FieldIcon = field.icon || FileText;
-              const fieldLabel = tr(`settings.catalog.displayCard.fields.${field.key}.label`, {
-                defaultValue: field.label,
-              });
-              const fieldDescription = tr(`settings.catalog.displayCard.fields.${field.key}.description`, {
-                defaultValue: field.description,
-              });
 
               return (
                 <div
                   key={field.key}
-                  className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
-                    displayCardFields[field.key]
-                      ? 'border-primary/30 bg-primary/5'
-                      : 'border-border bg-muted/20 opacity-60'
-                  }`}
+                  className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/20 opacity-70"
                 >
                   <div className="flex items-center gap-2.5">
                     <FieldIcon className="h-4 w-4 text-muted-foreground" />
                     <div>
-                      <p className="text-xs font-medium text-foreground">{fieldLabel}</p>
-                      <p className="text-[10px] text-muted-foreground">{fieldDescription}</p>
+                      <p className="text-xs font-medium text-foreground">{field.label}</p>
+                      <p className="text-[10px] text-muted-foreground">{field.description}</p>
                     </div>
                   </div>
-                  <div title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}>
-                    <Switch
-                      checked={!!displayCardFields[field.key]}
-                      onCheckedChange={() => {}}
-                      disabled
-                      className="scale-75"
-                    />
-                  </div>
+
+                  <Switch
+                    checked={false}
+                    disabled
+                    className="scale-75 cursor-not-allowed opacity-50 data-[state=checked]:bg-muted data-[state=unchecked]:bg-muted"
+                  />
                 </div>
               );
             })}
@@ -1240,15 +1161,8 @@ export function CatalogSettings({
 
           <div className="rounded-lg bg-muted/30 border border-border p-3 mt-4">
             <p className="text-[11px] text-muted-foreground">
-              <span className="font-medium text-foreground">
-                {tr('settings.catalog.previewNoteLabel', {
-                  defaultValue: 'Preview note:',
-                })}
-              </span>{' '}
-              {tr('settings.catalog.previewNoteText', {
-                defaultValue:
-                  'Enabled fields will appear on agent cards across all marketplace views.',
-              })}
+              <span className="font-medium text-foreground">Coming soon:</span>{' '}
+              Display card policy controls are currently unavailable.
             </p>
           </div>
         </CardContent>

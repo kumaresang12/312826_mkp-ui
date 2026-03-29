@@ -16,7 +16,7 @@ import { useLocation } from "react-router-dom";
 import { fetchContributionCount, fetchContributions, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
 import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
-import { DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_APPROVE_STATUS } from "../../helpers/GraphQL/Mutations";
+import { DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -64,11 +64,15 @@ const deploymentStatusConfig = {
 };
 
 const normalizeBackendStatus = (value) => String(value || "").toLowerCase().replace(/[\s-]+/g, "_");
-/** `contributionStatus` normalized as `backendStatus` acts as validationStatus; packaged may be `packagedagent` from API. */
-const isDeployedOrPackagedInReview = (item) => {
+/** Deployed agents in review show Activate only; packaged agents use Approve then Activate in this tab. */
+const isDeployedAgentInReview = (item) => {
   if (item?.backendStatus !== "in_review") return false;
   const t = String(item?.agentType ?? "").toLowerCase();
-  return t === "deployed" || t === "packaged" || t === "packagedagent";
+  return t === "deployed";
+};
+const isPackagedAgentType = (item) => {
+  const t = String(item?.agentType ?? "").toLowerCase();
+  return t === "packaged" || t === "packagedagent";
 };
 const mapBackendStatusToReviewStatus = (backendStatus) => {
   if (backendStatus === "in_review") return "pending";
@@ -294,6 +298,7 @@ const ReviewDetailPanel = ({
   onActivate,
   onDeactivate,
   actionLoading = false,
+  packagedApprovedRowIds = {},
 }) => {
   const { t: tr } = useTranslation();
   const mappedValidators = useMemo(
@@ -378,7 +383,10 @@ const ReviewDetailPanel = ({
           <Button variant="ghost" size="sm" onClick={onClose}>
             {tr("common.close", { defaultValue: "Close" })}
           </Button>
-          {hasAdminRole && item.backendStatus === "in_review" && !isDeployedOrPackagedInReview(item) && (
+          {hasAdminRole &&
+            item.backendStatus === "in_review" &&
+            !isDeployedAgentInReview(item) &&
+            !(isPackagedAgentType(item) && packagedApprovedRowIds[item.id]) && (
             <>
               <Button
                 variant="outline"
@@ -412,7 +420,9 @@ const ReviewDetailPanel = ({
               </Button>
             </>
           )}
-          {hasAdminRole && isDeployedOrPackagedInReview(item) && (
+          {hasAdminRole &&
+            item.backendStatus === "in_review" &&
+            (isDeployedAgentInReview(item) || (isPackagedAgentType(item) && packagedApprovedRowIds[item.id])) && (
             <Button size="sm" onClick={() => onActivate(item)} disabled={actionLoading}>
               <Rocket className="h-3.5 w-3.5 mr-1" />
               {tr("common.activate", { defaultValue: "Activate" })}
@@ -477,6 +487,8 @@ export function ValidationTab() {
   const [rejectingRowId, setRejectingRowId] = useState(null);
   const [needsChangingRowId, setNeedsChangingRowId] = useState(null);
   const [activatingRowId, setActivatingRowId] = useState(null);
+  /** After `PACKAGED_AGENT_UPDATE_APPROVE_STATUS` succeeds for a row, show Activate until refetch/navigation. */
+  const [packagedApprovedRowIds, setPackagedApprovedRowIds] = useState({});
   const [isDeployingFromModal, setIsDeployingFromModal] = useState(false);
   const { toast } = useToast();
   const { t: tr, i18n } = useTranslation();
@@ -554,6 +566,8 @@ export function ValidationTab() {
     : (contributionsResponse?.fetchContributions?.data || []);
   const [approveDeployedAgentContribution, { loading: approveDeployedAgentContributionLoading }] = useMutation(DEPLOYED_AGENT_UPDATE_APPROVE_STATUS);
   const [approvePackagedAgentContribution, { loading: approvePackagedAgentContributionLoading }] = useMutation(PACKAGED_AGENT_UPDATE_APPROVE_STATUS);
+  const [deployPackagedAgent, {loading:deployPackagedAgentLoading}] = useMutation(PACKAGED_AGENT_DEPLOYMENT);
+  const [publishPackagedAgentContribution, {loading:publishPackagedAgentContributionLoading}] = useMutation(PACKAGED_AGENT_UPDATE_PUBLISH_STATUS);
   const mappedReviewItems = useMemo(() => {
     return rawContributionRows.map((row, index) => {
       const backendStatus = normalizeBackendStatus(row?.contributionStatus);
@@ -586,6 +600,8 @@ export function ValidationTab() {
         agentId: selectedAssetType === "mcp" ? row?.assetId : row?.agentId,
         agentType: row?.agentType,
         branch: row?.branch,
+        repo_url: String(row?.repo_url ?? row?.repoUrl ?? "").trim(),
+        name: String(row?.name ?? row?.agentName ?? "").trim(),
         backendStatus,
         agentName: row?.name || "Unknown",
         contributor: selectedAssetType === "mcp" ? (row?.publisher || "—") : (row?.createdBy || "—"),
@@ -831,6 +847,68 @@ export function ValidationTab() {
         }
         return;
       }
+      if (isPackagedAgentType(item)) {
+        const agentIdNum = Number(item.agentId);
+        if (!Number.isFinite(agentIdNum) || agentIdNum <= 0) {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", {
+              defaultValue: "Unable to approve contribution.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const response = await approvePackagedAgentContribution({
+          variables: {
+            agentId: agentIdNum,
+            branch: item?.branch || "",
+          },
+        });
+        const gqlErrors = response?.errors;
+        if (Array.isArray(gqlErrors) && gqlErrors.length > 0) {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description:
+              gqlErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
+              tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", {
+                defaultValue: "Unable to approve contribution.",
+              }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const payload = response?.data?.packageUpdateApproveStatus;
+        if (payload == null || typeof payload !== "object") {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", {
+              defaultValue: "Unable to approve contribution.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const isSuccess = Number(payload?.statusCode) === 200;
+        toast({
+          title: isSuccess
+            ? tr("ppl.registerActivate.dashboard.toasts.approved.title", { defaultValue: "Contribution approved" })
+            : tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+          description:
+            String(payload?.statusMessage || "").trim() ||
+            (isSuccess
+              ? tr("ppl.registerActivate.dashboard.toasts.approved.desc", { defaultValue: "Approved successfully." })
+              : tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", {
+                  defaultValue: "Unable to approve contribution.",
+                })),
+          variant: isSuccess ? "default" : "destructive",
+        });
+        if (isSuccess) {
+          setPackagedApprovedRowIds((prev) => ({ ...prev, [item.id]: true }));
+          await Promise.all([refetchAgentContributions(), refetchCount()]);
+        }
+        return;
+      }
       const response = await approveContributionMutation({
         variables: {
           agentId: Number(item.agentId),
@@ -1015,7 +1093,7 @@ export function ValidationTab() {
           toast({
             title: tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName }),
           });
-          await Promise.all([refetchContributions(), refetchCount()]);
+          await Promise.all([refetchAgentContributions(), refetchCount()]);
           setReviewItems((prev) =>
             prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
           );
@@ -1039,58 +1117,170 @@ export function ValidationTab() {
       }
       return;
     }
-    if (item.agentType === "packaged" || item.agentType === "packagedagent") {
-      const agentIdNum = Number(item.agentId);
-      if (!Number.isFinite(agentIdNum) || agentIdNum <= 0) {
+    if (isPackagedAgentType(item)) {
+      const canPackagedDeploy = packagedApprovedRowIds[item.id] || item.status === "approved";
+      if (!canPackagedDeploy) {
         toast({
-          title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
-          description: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+          description: tr("ppl.validation.packagedActivate.approveFirst", {
+            defaultValue: "Approve this packaged agent before activating.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const repoUrl = String(item?.repo_url ?? "").trim();
+      const branch = String(item?.branch ?? "").trim();
+      const namespace = String(item?.name ?? "").trim();
+      if (!repoUrl || !branch || !namespace) {
+        toast({
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+          description: tr("ppl.validation.packagedDeploy.missingFields", {
+            defaultValue: "Repository URL, branch, and agent name are required to deploy.",
+          }),
           variant: "destructive",
         });
         return;
       }
       setActionLoading(true);
+      setActivatingRowId(item?.id || null);
+      setReviewItems((prev) =>
+        prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "deploying" } : i))
+      );
       try {
-        const response = await approvePackagedAgentContribution({
-          variables: {
-            agentId: agentIdNum,
-            branch: item?.branch || "",
-          },
+        const response = await deployPackagedAgent({
+          variables: { input: { repoUrl, branch, namespace } },
         });
-        const payload = response?.data?.packageUpdateApproveStatus;
+        const gqlErrors = response?.errors;
+        if (Array.isArray(gqlErrors) && gqlErrors.length > 0) {
+          throw new Error(gqlErrors.map((e) => e?.message).filter(Boolean).join("; "));
+        }
+        const payload = response?.data?.packageDeployment;
         if (payload == null || typeof payload !== "object") {
           toast({
-            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
-            description: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: tr("ppl.validation.toasts.activationFailedDesc", {
+              defaultValue: "Unable to activate contribution.",
+            }),
+            variant: "destructive",
+          });
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          return;
+        }
+        const deployOk = Number(payload?.statusCode) === 200;
+        if (!deployOk) {
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              String(payload?.statusMessage || "").trim() ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            variant: "destructive",
+          });
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          return;
+        }
+        const agentIdForPublish = Number(item?.agentId);
+        if (!Number.isFinite(agentIdForPublish) || agentIdForPublish <= 0) {
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: tr("ppl.validation.toasts.activationFailedDesc", {
+              defaultValue: "Unable to activate contribution.",
+            }),
+            variant: "destructive",
+          });
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          return;
+        }
+        let publishResponse;
+        try {
+          publishResponse = await publishPackagedAgentContribution({
+            variables: { agentId: agentIdForPublish },
+          });
+        } catch (publishErr) {
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              publishErr?.message ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
             variant: "destructive",
           });
           return;
         }
-        const isSuccess = payload?.statusCode === 200;
-        if (isSuccess) {
-          toast({
-            title: tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName }),
-          });
-          await Promise.all([refetchContributions(), refetchCount()]);
+        const publishGqlErrors = publishResponse?.errors;
+        if (Array.isArray(publishGqlErrors) && publishGqlErrors.length > 0) {
           setReviewItems((prev) =>
-            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
           );
-        } else {
           toast({
-            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
             description:
-              payload?.statusMessage ||
-              tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+              publishGqlErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
             variant: "destructive",
           });
+          return;
         }
-      } catch (error) {
+        const publishPayload = publishResponse?.data?.packageUpdateDeployStatus;
+        if (publishPayload == null || typeof publishPayload !== "object") {
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: tr("ppl.validation.toasts.activationFailedDesc", {
+              defaultValue: "Unable to activate contribution.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const publishOk = Number(publishPayload?.statusCode) === 200;
+        if (!publishOk) {
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              String(publishPayload?.statusMessage || "").trim() ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            variant: "destructive",
+          });
+          return;
+        }
         toast({
-          title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
-          description: error?.message || tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+          title: tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName }),
+          description:
+            String(publishPayload?.statusMessage || "").trim() ||
+            tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." }),
+          variant: "default",
+        });
+        await Promise.all([refetchAgentContributions(), refetchCount()]);
+        setReviewItems((prev) =>
+          prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
+        );
+      } catch (error) {
+        setReviewItems((prev) =>
+          prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+        );
+        toast({
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+          description:
+            error?.message ||
+            tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
           variant: "destructive",
         });
       } finally {
+        setActivatingRowId(null);
         setActionLoading(false);
       }
       return;
@@ -1213,7 +1403,10 @@ export function ValidationTab() {
                       <TableCell className="text-right" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => openReviewDetail(item)}><Eye className="h-4 w-4" /></Button>
-                          {hasAdminRole && item.backendStatus === "in_review" && !isDeployedOrPackagedInReview(item) && (
+                          {hasAdminRole &&
+                            item.backendStatus === "in_review" &&
+                            !isDeployedAgentInReview(item) &&
+                            !(isPackagedAgentType(item) && packagedApprovedRowIds[item.id]) && (
                             <>
                               <Button
                                 variant="outline"
@@ -1274,19 +1467,33 @@ export function ValidationTab() {
                               </Button>
                             </>
                           )}
-                          {hasAdminRole && isDeployedOrPackagedInReview(item) && (
+                          {hasAdminRole &&
+                            item.backendStatus === "in_review" &&
+                            (isDeployedAgentInReview(item) || (isPackagedAgentType(item) && packagedApprovedRowIds[item.id])) && (
                             <Button
                               size="sm"
                               className="h-8 text-xs gap-1"
                               onClick={() => handleApproveActivate(item)}
                               disabled={
                                 actionLoading ||
+                                isActivating ||
                                 approveDeployedAgentContributionLoading ||
-                                approvePackagedAgentContributionLoading
+                                approvePackagedAgentContributionLoading ||
+                                deployPackagedAgentLoading ||
+                                publishPackagedAgentContributionLoading
                               }
                             >
-                              <Rocket className="h-3.5 w-3.5" />
-                              {tr("common.activate", { defaultValue: "Activate" })}
+                              {isActivating ? (
+                                <>
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  {tr("common.activating", { defaultValue: "Activating..." })}
+                                </>
+                              ) : (
+                                <>
+                                  <Rocket className="h-3.5 w-3.5" />
+                                  {tr("common.activate", { defaultValue: "Activate" })}
+                                </>
+                              )}
                             </Button>
                           )}
                           {hasAdminRole && item.status === "approved" && (
@@ -1306,10 +1513,26 @@ export function ValidationTab() {
                                   size="sm"
                                   className="h-8 text-xs gap-1"
                                   onClick={() => handleApproveActivate(item)}
-                                  disabled={actionLoading}
+                                  disabled={
+                                    actionLoading ||
+                                    isActivating ||
+                                    deployPackagedAgentLoading ||
+                                    publishPackagedAgentContributionLoading ||
+                                    approveDeployedAgentContributionLoading ||
+                                    approvePackagedAgentContributionLoading
+                                  }
                                 >
-                                  <Rocket className="h-3.5 w-3.5" />
-                                  {tr("common.activate", { defaultValue: "Activate" })}
+                                  {isActivating ? (
+                                    <>
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                      {tr("common.activating", { defaultValue: "Activating..." })}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Rocket className="h-3.5 w-3.5" />
+                                      {tr("common.activate", { defaultValue: "Activate" })}
+                                    </>
+                                  )}
                                 </Button>
                               )
                             ) : (
@@ -1318,8 +1541,14 @@ export function ValidationTab() {
                                   size="sm"
                                   className="h-8 text-xs gap-1"
                                   onClick={() => handleApproveActivate(item)}
-                                  disabled={actionLoading || isActivating || approveDeployedAgentContributionLoading ||
-                                  approvePackagedAgentContributionLoading}
+                                  disabled={
+                                    actionLoading ||
+                                    isActivating ||
+                                    approveDeployedAgentContributionLoading ||
+                                    approvePackagedAgentContributionLoading ||
+                                    deployPackagedAgentLoading ||
+                                    publishPackagedAgentContributionLoading
+                                  }
                                 >
                                   {isActivating ? (
                                     <>
@@ -1376,6 +1605,7 @@ export function ValidationTab() {
             onActivate={handleApproveActivate}
             onDeactivate={handleDeactivate}
             actionLoading={actionLoading}
+            packagedApprovedRowIds={packagedApprovedRowIds}
           />
         )}
       </AnimatePresence>

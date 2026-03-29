@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import ReactMarkdown from "react-markdown";
 import { Upload, ChevronRight, CheckCircle2, XCircle, AlertCircle, Circle, Loader2, FileUp, Plus, Trash2, Target, Clock, DollarSign, Lightbulb, TrendingUp, LayoutDashboard, Lock, Bot, Sparkles, Image, Video, BookOpen, BarChart3, Tag, FileText, MessageSquare, Shield, Download, ExternalLink, FileJson, Server, Code } from 'lucide-react';
@@ -43,9 +43,12 @@ import {
   runDeployedAgentSaveSuccessHandlers,
 } from "./DeployedAgent/registerActivateDeployedAgentHelpers";
 import {
+  DeployedAgentRegistrationContext,
   RegisterActivateDeployedAgentProvider,
   RegisterActivateDeployedAgentValidationFooterButton,
 } from "./DeployedAgent/RegisterActivateDeployedAgentIntegration";
+import { RegisterActivateDeployedAgentRuntimeStep } from "./DeployedAgent/RegisterActivateDeployedAgentRuntimeStep";
+import { useDeployedAgentRuntimeCompliance } from "./DeployedAgent/useDeployedAgentRuntimeCompliance";
 import { RegisterActivatePackagedAgentFlow } from "./PackagedAgent/RegisterActivatePackagedAgentFlow";
 import { useRegisterActivateRoiEstimates } from "./DeployedAgent/useRegisterActivateRoiEstimates";
 import manifestTemplate from "@/helpers/asset/files/manifest-template.json";
@@ -71,7 +74,7 @@ const agentContributionModeMeta = [
     descKey: 'ppl.registerActivate.modes.packagedagent.description',
     defaultDesc: 'Upload packaged agent artifact for registration',
     icon: FileJson,
-    enabled: false,
+    enabled: true,
   },
   {
     id: 'deployed',
@@ -147,6 +150,9 @@ const INITIAL_VALIDATION_FORM = {
   audience: [],
   a2aCompliant: "",
   mcpCompliant: "",
+  /** Deployed Agent Runtime: `fetchRuntimes` value (`runtimeId` or name as string). */
+  selectedRuntime: "",
+  packagedRuntimeName: "",
 };
 const formatOneDecimal = (value) => roundToOneDecimal(value).toFixed(1);
 
@@ -536,6 +542,66 @@ const formatDeployedChatResponseSnippet = (chatResponse) => {
   }
 };
 
+/** Deployed Agent: Runtime tab (select only); must render under `RegisterActivateDeployedAgentProvider`. */
+function DeployedAgentRuntimeTabContent({
+  tr,
+  validationForm,
+  setValidationForm,
+  validationErrors,
+  setValidationErrors,
+}) {
+  const ctx = useContext(DeployedAgentRegistrationContext);
+  const apiOptions = ctx?.deployedRuntimesResolved?.options ?? [];
+  const optionsForUi = useMemo(() => {
+    const hasExternal = apiOptions.some(
+      (o) => String(o?.runtimeName ?? o?.label ?? "").trim().toLowerCase() === "external"
+    );
+    if (hasExternal) return apiOptions;
+    return [{ value: "External", label: "External", runtimeName: "External" }, ...apiOptions];
+  }, [apiOptions]);
+
+  useEffect(() => {
+    if (!ctx) return;
+    const ext = apiOptions.find(
+      (o) => String(o?.runtimeName ?? o?.label ?? "").trim().toLowerCase() === "external"
+    );
+    const value = ext != null ? ext.value : "External";
+    const name = String(ext?.runtimeName ?? ext?.label ?? "External").trim() || "External";
+    setValidationForm((prev) => {
+      if (String(prev.selectedRuntime || "").trim() === String(value) && String(prev.packagedRuntimeName || "") === name) {
+        return prev;
+      }
+      return { ...prev, selectedRuntime: String(value), packagedRuntimeName: name };
+    });
+  }, [apiOptions, ctx, setValidationForm]);
+
+  return (
+    <RegisterActivateDeployedAgentRuntimeStep
+      tr={tr}
+      selectedRuntime={validationForm.selectedRuntime}
+      onRuntimeChange={(runtimeId) => {
+        const found = optionsForUi.find((o) => o && o.value === runtimeId);
+        setValidationForm((prev) => ({
+          ...prev,
+          selectedRuntime: runtimeId || "",
+          packagedRuntimeName: found?.runtimeName ?? "",
+        }));
+        setValidationErrors((prev) => ({ ...prev, runtime: "" }));
+      }}
+      runtimeError={validationErrors.runtime}
+      loadLoading={false}
+      loadErrorMessage=""
+      complianceLoaded={false}
+      apiRuntimeOptions={optionsForUi}
+      apiRuntimeOptionsLoading={Boolean(ctx?.fetchRuntimesLoading)}
+      apiRuntimeFetchError={ctx?.deployedRuntimesResolved?.fetchError ?? ""}
+      apiRuntimeListEmpty={Boolean(ctx?.deployedRuntimesResolved?.listEmpty)}
+      lockExternalSelection
+      dropdownOnly
+    />
+  );
+}
+
 export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user = "" }) {
   const { t: tr, i18n } = useTranslation();
   const { groups = [], email: userEmail, username: userUsername } = useSelector((state) => state.UserReducer || {});
@@ -854,6 +920,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     fetchPolicy: "no-cache",
   });
   const complianceChecks = checksResponse?.fetchActiveValidations?.data || [];
+  const deployedRuntimeSelectedForCompliance = isDeployedAgentMode(selectedMode) ? validationForm.selectedRuntime : "";
+  const { deployedRuntimeComplianceLoaded, deployedRuntimeLoadError } = useDeployedAgentRuntimeCompliance({
+    tr,
+    toast,
+    fetchComplianceChecks,
+    selectedDepartmentApiId,
+    selectedRuntime: deployedRuntimeSelectedForCompliance,
+    setValidationErrors,
+  });
   const normalizedContributionId = String(contributionId || "").trim();
   const { data: validatorStatusResponse, loading: validatorStatusLoading, refetch: refetchValidatorStatus } = useQuery(fetchValidatorStatusQuery, {
     variables: { contributionId: normalizedContributionId },
@@ -1439,16 +1514,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
 
   useEffect(() => {
     const departmentId = Number(selectedDepartmentApiId);
-    if (currentStep === 4 && activeFormTab === "validation" && Number.isFinite(departmentId) && departmentId > 0) {
-      fetchComplianceChecks({
-        variables: {
-          departmentId,
-          assetType: "Agent",
-          contributionType: "source_code",
-        },
-      });
-    }
-  }, [activeFormTab, currentStep, fetchComplianceChecks, selectedDepartmentApiId]);
+    if (!Number.isFinite(departmentId) || departmentId <= 0 || currentStep !== 4) return;
+    if (isDeployedAgentMode(selectedMode)) return;
+    if (activeFormTab !== "validation") return;
+    fetchComplianceChecks({
+      variables: {
+        departmentId,
+        assetType: "Agent",
+        contributionType: "source_code",
+      },
+    });
+  }, [activeFormTab, currentStep, fetchComplianceChecks, selectedDepartmentApiId, selectedMode]);
 
   const handleTopTabSwitch = (value) => {
     if (value === "dashboard") {
@@ -2505,7 +2581,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
     if (nextTab === "technical" || nextTab === "basic") {
       setTabErrorMessage("");
-      if (isDeployedAgentMode(selectedMode) && activeFormTab === "validation") {
+      if (isDeployedAgentMode(selectedMode) && (activeFormTab === "validation" || activeFormTab === "runtime")) {
         deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
       }
       setActiveFormTab(nextTab);
@@ -2955,6 +3031,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       if (!validateValidationTab()) return;
       setTabErrorMessage("");
       if (isDeployedAgentMode(selectedMode)) {
+        setActiveFormTab("runtime");
         return;
       }
       setActiveFormTab("catalog-policy");
@@ -3256,7 +3333,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       </div>
                     )}
                     <Tabs value={activeFormTab} onValueChange={handleFormTabChange} className="w-full">
-                      <TabsList className={cn("grid w-full", formTabOrder.length === 4 ? "grid-cols-4" : "grid-cols-7")}>
+                      <TabsList
+                        className={cn(
+                          "grid w-full",
+                          isDeployedAgentMode(selectedMode) && formTabOrder.length === 5
+                            ? "grid-cols-5"
+                            : formTabOrder.length === 4
+                              ? "grid-cols-4"
+                              : "grid-cols-7"
+                        )}
+                      >
                         <TabsTrigger disabled={isRuntimePackageMode} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
                         <TabsTrigger disabled={isRuntimePackageMode} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
                         <TabsTrigger disabled={isRuntimePackageMode} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
@@ -3265,6 +3351,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
                             : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
                         </TabsTrigger>
+                        {isDeployedAgentMode(selectedMode) ? (
+                          <TabsTrigger disabled={isRuntimePackageMode} value="runtime">
+                            {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
+                          </TabsTrigger>
+                        ) : null}
                         {!isDeployedAgentMode(selectedMode) && (
                           <>
                             <TabsTrigger disabled={isRuntimePackageMode} value="catalog-policy">{tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog Policy" })}</TabsTrigger>
@@ -3818,6 +3909,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                           </div>
                         )} */}
                       </TabsContent>
+                      {isDeployedAgentMode(selectedMode) && (
+                        <TabsContent value="runtime" className="mt-6 space-y-4">
+                          <DeployedAgentRuntimeTabContent
+                            tr={tr}
+                            validationForm={validationForm}
+                            setValidationForm={setValidationForm}
+                            validationErrors={validationErrors}
+                            setValidationErrors={setValidationErrors}
+                          />
+                        </TabsContent>
+                      )}
                       {!isDeployedAgentMode(selectedMode) && (
                         <>
                           <TabsContent value="source" className="mt-6 space-y-4">
@@ -4062,12 +4164,19 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                               : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })}
                           </Button>
                         )}
-                        {activeFormTab !== "technical" && activeFormTab !== "source" && activeFormTab !== "runtime" && (
+                        {activeFormTab !== "technical" &&
+                          activeFormTab !== "source" &&
+                          (activeFormTab !== "runtime" || isDeployedAgentMode(selectedMode)) && (
                           <RegisterActivateDeployedAgentValidationFooterButton
                             tr={tr}
                             activeFormTab={activeFormTab}
                             selectedMode={selectedMode}
                             basicInfo={basicInfo}
+                            runtimeComplianceReady={
+                              !isDeployedAgentMode(selectedMode) ||
+                              activeFormTab !== "runtime" ||
+                              deployedRuntimeComplianceLoaded
+                            }
                             fallback={
                               isDeployedBasicNoUiMcpComingSoon ? (
                                 <Tooltip>
