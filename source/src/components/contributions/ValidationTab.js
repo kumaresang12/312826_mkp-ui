@@ -16,7 +16,7 @@ import { useLocation } from "react-router-dom";
 import { fetchContributionCount, fetchContributions, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
 import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
-import { DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS } from "../../helpers/GraphQL/Mutations";
+import { DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -536,6 +536,7 @@ export function ValidationTab() {
   const [approveDeployedAgentContribution, { loading: approveDeployedAgentContributionLoading }] = useMutation(DEPLOYED_AGENT_UPDATE_APPROVE_STATUS);
   const [approvePackagedAgentContribution, { loading: approvePackagedAgentContributionLoading }] = useMutation(PACKAGED_AGENT_UPDATE_APPROVE_STATUS);
   const [deployPackagedAgent, {loading:deployPackagedAgentLoading}] = useMutation(PACKAGED_AGENT_DEPLOYMENT);
+  const [publishPackagedAgentContribution, {loading:publishPackagedAgentContributionLoading}] = useMutation(PACKAGED_AGENT_UPDATE_PUBLISH_STATUS);
   const mappedReviewItems = useMemo(() => {
     return rawContributionRows.map((row, index) => {
       const backendStatus = normalizeBackendStatus(row?.contributionStatus);
@@ -1147,28 +1148,105 @@ export function ValidationTab() {
           );
           return;
         }
-        const isSuccess = Number(payload?.statusCode) === 200;
-        toast({
-          title: isSuccess
-            ? tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName })
-            : tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
-          description:
-            String(payload?.statusMessage || "").trim() ||
-            (isSuccess
-              ? tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." })
-              : tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." })),
-          variant: isSuccess ? "default" : "destructive",
-        });
-        if (isSuccess) {
-          await Promise.all([refetchAgentContributions(), refetchCount()]);
-          setReviewItems((prev) =>
-            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
-          );
-        } else {
+        const deployOk = Number(payload?.statusCode) === 200;
+        if (!deployOk) {
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              String(payload?.statusMessage || "").trim() ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            variant: "destructive",
+          });
           setReviewItems((prev) =>
             prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
           );
+          return;
         }
+        const agentIdForPublish = Number(item?.agentId);
+        if (!Number.isFinite(agentIdForPublish) || agentIdForPublish <= 0) {
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: tr("ppl.validation.toasts.activationFailedDesc", {
+              defaultValue: "Unable to activate contribution.",
+            }),
+            variant: "destructive",
+          });
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          return;
+        }
+        let publishResponse;
+        try {
+          publishResponse = await publishPackagedAgentContribution({
+            variables: { agentId: agentIdForPublish },
+          });
+        } catch (publishErr) {
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              publishErr?.message ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const publishGqlErrors = publishResponse?.errors;
+        if (Array.isArray(publishGqlErrors) && publishGqlErrors.length > 0) {
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              publishGqlErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const publishPayload = publishResponse?.data?.packageUpdateDeployStatus;
+        if (publishPayload == null || typeof publishPayload !== "object") {
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: tr("ppl.validation.toasts.activationFailedDesc", {
+              defaultValue: "Unable to activate contribution.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const publishOk = Number(publishPayload?.statusCode) === 200;
+        if (!publishOk) {
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
+          );
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              String(publishPayload?.statusMessage || "").trim() ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            variant: "destructive",
+          });
+          return;
+        }
+        toast({
+          title: tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName }),
+          description:
+            String(publishPayload?.statusMessage || "").trim() ||
+            tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." }),
+          variant: "default",
+        });
+        await Promise.all([refetchAgentContributions(), refetchCount()]);
+        setReviewItems((prev) =>
+          prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
+        );
       } catch (error) {
         setReviewItems((prev) =>
           prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
@@ -1380,7 +1458,8 @@ export function ValidationTab() {
                                 isActivating ||
                                 approveDeployedAgentContributionLoading ||
                                 approvePackagedAgentContributionLoading ||
-                                deployPackagedAgentLoading
+                                deployPackagedAgentLoading ||
+                                publishPackagedAgentContributionLoading
                               }
                             >
                               {isActivating ? (
@@ -1417,6 +1496,7 @@ export function ValidationTab() {
                                     actionLoading ||
                                     isActivating ||
                                     deployPackagedAgentLoading ||
+                                    publishPackagedAgentContributionLoading ||
                                     approveDeployedAgentContributionLoading ||
                                     approvePackagedAgentContributionLoading
                                   }
@@ -1445,7 +1525,8 @@ export function ValidationTab() {
                                     isActivating ||
                                     approveDeployedAgentContributionLoading ||
                                     approvePackagedAgentContributionLoading ||
-                                    deployPackagedAgentLoading
+                                    deployPackagedAgentLoading ||
+                                    publishPackagedAgentContributionLoading
                                   }
                                 >
                                   {isActivating ? (

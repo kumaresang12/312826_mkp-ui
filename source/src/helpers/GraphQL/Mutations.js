@@ -819,11 +819,26 @@ export const PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION = gql`
 }`;
 
 export const PACKAGED_AGENT_UPDATE_PUBLISH_STATUS = gql`
-  mutation PackageUpdateApproveStatus($agentId: Int!, $branch: String!) {
-    packageUpdateApproveStatus(agentId: $agentId, branch: $branch) {
+  mutation PackageUpdateDeployStatus($agentId: Int!) {
+    packageUpdateDeployStatus(agentId: $agentId) {
         statusCode
         statusMessage
         statusDetails
         contributionId
+        agentId
+        deployed
+        updatedAt
+    }
+}`;
+
+export const AGENT_ADD_MANIFEST_TO_OBJECT_STORE = gql`
+  mutation AddManifestToObjectStore($agentId: Int!, $contributionId: String!, $manifest: JSONString!) {
+    addManifestToObjectStore(agentId: $agentId, contributionId: $contributionId, manifest: $manifest) {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+        agentId
+        finalManifest
     }
 }`;
