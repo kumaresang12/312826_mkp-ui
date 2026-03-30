@@ -1,127 +1,126 @@
-{
-  "assetType": "",
-  "contributionType": "",
-  "stepName": "",
-  "description": "",
-  "version": "",
-  "publisher": "",
-  "license": "",
-  "lastUpdated": "",
-  "domain": [],
-  "department": "",
-  "capabilities": [],
-  "integration": [],
-  "category": [
+﻿{
+  "assetType": "", // Asset family, e.g. Agent
+  "contributionType": "", // Contribution mode, e.g. SourceCode
+  "stepName": "", // Asset display name/title
+  "description": "", // Detailed description
+  "version": "", // Semantic version x.y.z
+  "publisher": "", // Publisher/owner user id
+  "license": "", // License string
+  "lastUpdated": "", // ISO timestamp
+  "domain": [], // Domain names
+  "department": "", // Department name
+  "capabilities": [], // Capability tags
+  "integration": [], // Integrated systems
+  "category": [ // Catalog category mapping
     {
-      "name": "",
-      "values": []
+      "name": "", // Category name
+      "values": [] // Selected category values
     }
   ],
-  "usecases": [
+  "usecases": [ // Business use-cases
     {
-      "title": "",
-      "description": ""
+      "title": "", // Use-case title
+      "description": "" // Use-case description
     }
   ],
-  "roiAndValue": {
+  "roiAndValue": { // ROI and value block
     "businessOutcomes": {
-      "expectedBusinessOutcome": "",
-      "problemBeingSolved": ""
+      "expectedBusinessOutcome": "", // Expected business outcome
+      "problemBeingSolved": "" // Problem being solved
     },
     "currentBaseline": {
-      "monthlyManualCost": "0",
-      "monthlyManualHours": "0"
+      "monthlyManualCost": "0", // Current manual cost per month
+      "monthlyManualHours": "0" // Current manual hours per month
     },
     "pricing": {
-      "pricingModel": "",
-      "basePrice": 0,
-      "pricePerRun": "0",
-      "timeSavedPerRun": "0",
-      "estimatedRunsPerMonth": "0",
-      "estimatedMonthlyPrice": "0",
+      "pricingModel": "", // Pricing model name
+      "basePrice": 0, // Base price
+      "pricePerRun": "0", // Price per run
+      "timeSavedPerRun": "0", // Minutes saved per run
+      "estimatedRunsPerMonth": "0", // Estimated runs per month
+      "estimatedMonthlyPrice": "0", // Estimated monthly price
       "benefits": {
-        "label": "",
-        "value": []
+        "label": "", // Benefit label
+        "value": [] // Benefit list
       },
       "costBreakdown": {
-        "compute": "35%",
-        "apiCalls": "27%",
-        "storage": "20%",
-        "support": "18%"
+        "compute": "35%", // Compute cost split
+        "apiCalls": "27%", // API cost split
+        "storage": "20%", // Storage cost split
+        "support": "18%" // Support cost split
       }
     },
     "roi": {
-      "roiImpactSummary": "",
-      "monthlyCostSaved": "",
-      "hoursSavedPerMonth": "",
-      "calculatedRoi": "",
-      "errorReduction": "0",
-      "paybackPeriod": "0.0",
-      "adoptionRate": "0",
-      "satisfaction": "0"
+      "roiImpactSummary": "", // ROI impact summary text
+      "monthlyCostSaved": "", // Monthly cost saved
+      "hoursSavedPerMonth": "", // Hours saved per month
+      "calculatedRoi": "", // ROI %
+      "errorReduction": "0", // Error reduction metric
+      "paybackPeriod": "0.0", // Payback period metric
+      "adoptionRate": "0", // Adoption rate metric
+      "satisfaction": "0" // Satisfaction metric
     }
   },
   "validations": {
-    "audience": [],
-    "complianceChecks": []
+    "audience": [], // Target audience values
+    "complianceChecks": [] // Compliance check list
   },
-  "catalogPolicies": {
+  "catalogPolicies": { // Catalog policy assets
     "media": {
-      "coverImage": "",
-      "galleryImages": [ "", "" ],
-      "demoVideo": "",
-      "architecturalDiagram": ""
+      "coverImage": "", // Cover image path/reference
+      "galleryImages": [ "", "" ], // Gallery images
+      "demoVideo": "", // Demo video path/reference
+      "architecturalDiagram": "" // Architecture diagram path/reference
     },
     "documentation": {
-      "wiki": "",
-      "userGuide": "",
-      "apiDocumentation": ""
+      "wiki": "", // Wiki file path/reference
+      "userGuide": "", // User guide path/reference
+      "apiDocumentation": "" // API docs path/reference
     },
     "metricsandAnalytics": {
-      "roiMetrics": "",
-      "usageMetrics": "",
-      "slaDefinitions": "",
-      "costModel": ""
+      "roiMetrics": "", // ROI metrics asset reference
+      "usageMetrics": "", // Usage metrics asset reference
+      "slaDefinitions": "", // SLA definition reference
+      "costModel": "" // Cost model reference
     },
     "metaData": {
-      "tagsAndkeywords": "",
-      "ownerContact": "",
-      "supportChannel": ""
+      "tagsAndkeywords": "", // Tags/keywords
+      "ownerContact": "", // Owner contact
+      "supportChannel": "" // Support channel
     }
   },
   "performance_stats": [
     {
-      "label": "Accuracy",
-      "value": "97%"
+      "label": "Accuracy", // Metric label
+      "value": "97%" // Metric value
     }
   ],
   "usage": {
-    "rating": "4.3/5.0",
-    "total_runs": 0
+    "rating": "4.3/5.0", // Rating string
+    "total_runs": 0 // Total successful runs
   },
   "source": {
-    "repoUrl": "",
-    "branch": "",
-    "commit": "",
-    "artifactPath": ""
+    "repoUrl": "", // Repository URL
+    "branch": "", // Branch name
+    "commit": "", // Commit SHA
+    "artifactPath": "" // Artifact path/reference
   },
   "dependencies": {
     "agents": [
       {
-        "name": "",
-        "version": ""
+        "name": "", // Dependent agent name
+        "version": "" // Dependent agent version
       }
     ],
     "tools": [
       {
-        "name": "",
-        "provider": "",
-        "version": ""
+        "name": "", // Dependent tool name
+        "provider": "", // Tool provider
+        "version": "" // Tool version
       }
     ],
     "packages": {
-      "python": [ "" ]
+      "python": [ "" ] // Python package names
     }
   }
-
 }

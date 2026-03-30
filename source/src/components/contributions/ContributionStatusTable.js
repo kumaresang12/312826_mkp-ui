@@ -134,6 +134,12 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     }
     return "";
   };
+  const hasMarketplaceScopedRole = (role, suffix) => {
+    const normalized = normalizeRoleValue(role);
+    if (!normalized) return false;
+    const matcher = new RegExp(`riai-marketplace-n-${suffix}(?:$|\\b)`);
+    return matcher.test(normalized);
+  };
   const effectiveRoles = useMemo(() => {
     const normalizedUserRole = Array.isArray(userrole) ? userrole : [userrole];
     return normalizedUserRole.filter(Boolean);
@@ -141,10 +147,10 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
 
   const hasContributorRole = useMemo(() => {
     if (Array.isArray(effectiveRoles)) {
-      return effectiveRoles.some((role) => normalizeRoleValue(role).includes('contributor'));
+      return effectiveRoles.some((role) => hasMarketplaceScopedRole(role, "contributor"));
     }
     if (typeof effectiveRoles === 'string') {
-      return normalizeRoleValue(effectiveRoles).includes('contributor');
+      return hasMarketplaceScopedRole(effectiveRoles, "contributor");
     }
     return false;
   }, [effectiveRoles]);

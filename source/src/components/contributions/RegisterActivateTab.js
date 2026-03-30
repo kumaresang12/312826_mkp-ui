@@ -51,7 +51,7 @@ import { RegisterActivateDeployedAgentRuntimeStep } from "./DeployedAgent/Regist
 import { useDeployedAgentRuntimeCompliance } from "./DeployedAgent/useDeployedAgentRuntimeCompliance";
 import { RegisterActivatePackagedAgentFlow } from "./PackagedAgent/RegisterActivatePackagedAgentFlow";
 import { useRegisterActivateRoiEstimates } from "./DeployedAgent/useRegisterActivateRoiEstimates";
-import manifestTemplate from "@/helpers/asset/files/manifest-template.json";
+import manifestTemplate from "@/helpers/asset/files/manifest-template.clean.json";
 import hostedAgentManifestTemplate from "@/helpers/asset/files/hostedagentmanifesttemplate.json";
 import {
   fetchActiveValidationsQuery,
@@ -63,7 +63,7 @@ import {
   fetchRuntimesQuery,
   fetchValidatorStatusQuery,
 } from "@/helpers/GraphQL/Queries";
-import { reviewContribution, saveContribution, validateContribution, uploadDocumentationContribution, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution } from "@/helpers/GraphQL/Mutations";
+import { reviewContribution, saveContribution, validateContribution, uploadCatalogPolicies, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution } from "@/helpers/GraphQL/Mutations";
 import { decryptWithKeyIvAES, encryptWithKeyIvAES } from "@/helpers/util-common";
 
 const agentContributionModeMeta = [
@@ -305,6 +305,47 @@ const extractRuntimeImageSecret = (runtimeOption) => {
     parsed?.image_secret ??
     ""
   ).trim();
+};
+const resolveDnsFromAppUrl = (appUrlValue) => {
+  const raw = String(appUrlValue || "").trim();
+  if (!raw) return "";
+  const withoutProtocol = raw.replace(/^https?:\/\//i, "").trim();
+  if (!withoutProtocol) return "";
+  return withoutProtocol.split("/")[0].trim();
+};
+const decodeBase64ConfigmapValue = (value) => {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "{}";
+  if (raw.startsWith("{") || raw.startsWith("[")) return raw;
+  try {
+    const normalized = raw.replace(/-/g, "+").replace(/_/g, "/");
+    const padLength = (4 - (normalized.length % 4)) % 4;
+    const padded = normalized + "=".repeat(padLength);
+    const decoded = atob(padded);
+    const decodedTrimmed = String(decoded || "").trim();
+    if (decodedTrimmed.startsWith("{") || decodedTrimmed.startsWith("[")) {
+      return decodedTrimmed;
+    }
+  } catch {
+    // no-op: keep original value if not base64
+  }
+  return raw;
+};
+const removeManifestCommentKeys = (value) => {
+  if (Array.isArray(value)) {
+    return value.map(removeManifestCommentKeys);
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => {
+          const normalized = String(key || "").trim().toLowerCase();
+          return !(normalized === "__comments" || normalized.startsWith("__comment"));
+        })
+        .map(([key, inner]) => [key, removeManifestCommentKeys(inner)])
+    );
+  }
+  return value;
 };
 
 /** Remove trailing commas before } or ] (respects JSON double-quoted strings). */
@@ -666,6 +707,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [testDeployRoute, setTestDeployRoute] = useState("");
   const [runtimeSaveSuccess, setRuntimeSaveSuccess] = useState(false);
   const [runtimeManifestPrefill, setRuntimeManifestPrefill] = useState({ runtimeName: "", runtimeType: "" });
+  const [isRuntimeManifestReadOnly, setIsRuntimeManifestReadOnly] = useState(false);
   const [contributionId, setContributionId] = useState(null);
   const [agentId, setAgentId] = useState(null);
   const [savedSource, setSavedSource] = useState({ repoUrl: "", branch: "" });
@@ -818,11 +860,29 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       ) || null,
     [runtimeApiOptions, runtimeEnvironment]
   );
+  const appUrlDnsValue = useMemo(
+    () => resolveDnsFromAppUrl(process?.env?.APP_URL),
+    []
+  );
   const isCommonRuntimeSelected = useMemo(() => {
     if (!selectedRuntimeOption) return false;
     const runtimeTypeNormalized = String(selectedRuntimeOption?.runtimeType || "").trim().toLowerCase();
     return runtimeTypeNormalized === "common";
   }, [selectedRuntimeOption]);
+  const isAutoDnsRuntime = useMemo(() => {
+    if (!selectedRuntimeOption) return false;
+    const runtimeTypeNormalized = String(selectedRuntimeOption?.runtimeType || "").trim().toLowerCase();
+    const runtimeServiceNormalized = String(selectedRuntimeOption?.runtimeService || "").trim().toLowerCase();
+    return runtimeTypeNormalized === "common" && runtimeServiceNormalized === "internal";
+  }, [selectedRuntimeOption]);
+  useEffect(() => {
+    if (!isAutoDnsRuntime) return;
+    if (!appUrlDnsValue) return;
+    setDeployValues((prev) => ({
+      ...prev,
+      dns: appUrlDnsValue,
+    }));
+  }, [appUrlDnsValue, isAutoDnsRuntime]);
   useEffect(() => {
     if (!selectedRuntimeOption) return;
     const selectedNamespace = String(selectedRuntimeOption?.namespace || "").trim();
@@ -939,7 +999,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [runSaveContribution, { loading: saveLoading }] = useMutation(saveContribution);
   const [runValidateContribution, { loading: validateLoading }] = useMutation(validateContribution);
   const [runReviewContribution, { loading: reviewLoading }] = useMutation(reviewContribution);
-  const [runUploadDocumentationContribution] = useMutation(uploadDocumentationContribution);
+  const [runUploadCatalogPolicies] = useMutation(uploadCatalogPolicies);
   const [runImageGenContribution] = useMutation(imageGenContribution);
   const [runDeploySourceCodeContribution] = useMutation(deploySourceCodeContribution);
   const [runSaveCustomRuntimeContribution, { loading: saveCustomRuntimeLoading }] = useMutation(saveCustomRuntimeContribution);
@@ -1028,6 +1088,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setTestDeploySuccess(false);
     setTestDeployRoute("");
     setRuntimeSaveSuccess(false);
+    setIsRuntimeManifestReadOnly(false);
     setContributionId(null);
     setAgentId(null);
     hydratedRuntimeManifestContributionIdsRef.current.clear();
@@ -1240,7 +1301,14 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
             ? persistedState.deployValues
             : {};
         const derived = deriveServiceEndpointFields(serviceEndpoint?.base_url);
-        const routeFromManifest = String(serviceEndpoint?.base_url || "").trim();
+        const routeFromManifest = (() => {
+          const baseUrl = String(serviceEndpoint?.base_url || "").trim();
+          if (!baseUrl) return "";
+          if (/^https?:\/\//i.test(baseUrl)) return baseUrl;
+          const protocol = String(serviceEndpoint?.protocol || "").trim().replace(/:$/, "");
+          if (protocol) return `${protocol}://${baseUrl}`;
+          return baseUrl;
+        })();
         const imageRef = String(runtimeImage?.ref || "").trim();
         const runtimeName = String(runtimeRoot?.runtime_name || "").trim();
         const runtimeType = String(runtimePlatforms?.selected || "").trim();
@@ -1252,7 +1320,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         const resolvedPort = resolvedPortRaw == null ? "" : String(resolvedPortRaw).trim();
         const configmapValuesRaw = environmentRoot?.configmap_values;
         const configmapValues = typeof configmapValuesRaw === "string"
-          ? (configmapValuesRaw.trim() || "{}")
+          ? decodeBase64ConfigmapValue(configmapValuesRaw)
           : configmapValuesRaw != null
             ? JSON.stringify(configmapValuesRaw)
             : "{}";
@@ -1316,6 +1384,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         setTestDeploySuccess((prev) => prev || Boolean(routeFromManifest));
         setTestDeployRoute((prev) => String(prev || routeFromManifest || "").trim());
         setRuntimeSaveSuccess(false);
+        setIsRuntimeManifestReadOnly(Boolean(String(routeFromManifest || "").trim()));
         setDeployValues((prev) => ({
           ...prev,
           configmapValues: configmapValuesResolved,
@@ -1339,6 +1408,56 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       hydratingRuntimeManifestContributionIdsRef.current.delete(contributionIdRaw);
     };
   }, [activeFormTab, contributionId, currentStep, fetchRuntimeManifestContent, liveImageGenerationEvent, liveImageGenerationStatus]);
+  useEffect(() => {
+    if (currentStep !== 4 || activeFormTab !== "runtime" || selectedMode === "deployed") return;
+    if (!buildImageInProgress) return;
+    const contributionIdRaw = String(contributionId || "").trim();
+    if (!contributionIdRaw) return;
+    let cancelled = false;
+    const filePath = `contribution/agent/${contributionIdRaw}/manifest/manifest.json`;
+
+    const checkBuildCompletionFromManifest = async () => {
+      try {
+        const response = await fetchRuntimeManifestContent({
+          variables: {
+            filePath,
+            fileName: "manifest.json",
+          },
+        });
+        if (cancelled) return;
+        const payload = response?.data?.fetchDataHubFileContent;
+        if (Number(payload?.statusCode) !== 200) return;
+        const parsed = normalizeDeepJson(payload?.data);
+        const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+        const runtimeRoot = manifest?.runtime && typeof manifest.runtime === "object" ? manifest.runtime : {};
+        const runtimeImage = runtimeRoot?.image && typeof runtimeRoot.image === "object" ? runtimeRoot.image : {};
+        const imageRef = String(runtimeImage?.ref || "").trim();
+        const runtimePort = String(runtimeRoot?.port || "").trim();
+        if (!imageRef) return;
+        setBuildImageResult({ imageName: imageRef });
+        setBuildImageSuccess(true);
+        setBuildImageInProgress(false);
+        setBuildImageError("");
+        setBuildImageRequestStartedAt(null);
+        if (runtimePort) {
+          setDeployValues((prev) => ({ ...prev, port: runtimePort }));
+        }
+      } catch {
+        // no-op: websocket/live state remains source of truth when available
+      }
+    };
+
+    checkBuildCompletionFromManifest();
+    const intervalId = window.setInterval(checkBuildCompletionFromManifest, 8000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [activeFormTab, buildImageInProgress, contributionId, currentStep, fetchRuntimeManifestContent, selectedMode]);
+  useEffect(() => {
+    const shouldLockRuntimeFields = Boolean(testDeploySuccess || String(testDeployRoute || "").trim());
+    setIsRuntimeManifestReadOnly(shouldLockRuntimeFields);
+  }, [testDeployRoute, testDeploySuccess]);
   useEffect(() => {
     if (currentStep === 4 && activeFormTab === "runtime") return;
     // Allow fresh manifest fetch every time user re-enters Runtime from dashboard/other screens.
@@ -1453,12 +1572,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
 
   useEffect(() => {
     if (activeFormTab === "runtime") return;
-    setBuildImageInProgress(false);
-    setBuildImageRequestStartedAt(null);
-    setBuildImageSuccess(false);
-    setBuildImageError("");
-    setBuildImageResult({ imageName: "" });
-    setDeployValues((prev) => ({ ...prev, port: "" }));
+    // Preserve runtime progress/state when user navigates away and comes back.
+    // State is reset explicitly on flow reset or runtime selection change.
   }, [activeFormTab]);
 
   // useEffect(() => {
@@ -1990,14 +2105,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setDocumentationUploading(itemKey, true);
     markDocumentationUploaded(itemKey, false);
     try {
-      const response = await runUploadDocumentationContribution({
+      const response = await runUploadCatalogPolicies({
         variables: {
-          contributionId: contributionIdString,
-          fileName,
+          fileName: "wiki.txt",
+          policyType: "documentation",
           content: fileText,
+          contributionId: contributionIdString,
         },
       });
-      const payload = response?.data?.uploadContributionDocumentation;
+      const payload = response?.data?.uploadCatalogPolicies;
       const isSuccess = Number(payload?.statusCode) === 200;
       if (!isSuccess) {
         toast({
@@ -2015,7 +2131,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       toast({
         title: tr("ppl.registerActivate.catalogPolicy.docs.uploadSuccess", { defaultValue: "Wiki uploaded successfully" }),
         description:
-          payload?.uploadedFilePath ||
+          payload?.statusDetails ||
           tr("ppl.registerActivate.catalogPolicy.docs.uploadSuccessDesc", {
             defaultValue: "wiki.txt has been uploaded.",
           }),
@@ -2621,12 +2737,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const manifestDownloadPayload = useMemo(() => {
     if (typeof finalManifest === "string" && finalManifest.trim()) {
       try {
-        return JSON.stringify(JSON.parse(finalManifest), null, 2);
+        return JSON.stringify(removeManifestCommentKeys(JSON.parse(finalManifest)), null, 2);
       } catch {
         return finalManifest;
       }
     }
-    return JSON.stringify(manifestData || {}, null, 2);
+    return JSON.stringify(removeManifestCommentKeys(manifestData || {}), null, 2);
   }, [finalManifest, manifestData]);
   const manifestMarkdown = useMemo(() => `\`\`\`json\n${manifestDownloadPayload || "{}"}\n\`\`\``, [manifestDownloadPayload]);
   const normalizedChecks = useMemo(() => {
@@ -2802,6 +2918,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const manifestPayload = {
       ...baseManifest,
     };
+    manifestPayload.lastUpdated = new Date().toISOString();
     if (!isDeployedAgentMode(selectedMode)) {
       manifestPayload.assetType = "Agent";
       manifestPayload.contributionType = "SourceCode";
@@ -2931,12 +3048,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         return usageText;
       }
     })();
+    const cleanedManifestPayload = removeManifestCommentKeys(manifestPayload);
     try {
       const response = await runSaveContribution({
         variables: {
           agentType: "source_code",
           createdBy: user || "unknown",
-          manifest: JSON.stringify(manifestPayload),
+          manifest: JSON.stringify(cleanedManifestPayload),
           name: basicInfo.name || "Untitled",
           a2aCompliant: validationForm.a2aCompliant === "compliant",
           audience: validationForm.audience.map(toApiAudienceValue),
@@ -3156,7 +3274,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     isError={Boolean(assetTypesError)}
                     enabledTypeIds={["agent", "mcp"]}
                   />
-                  <Card className="border-dashed">
+                  <Card className="border-dashed opacity-60 pointer-events-none select-none">
                     <CardHeader>
                       <div className="flex items-center gap-3">
                         <Upload className="h-5 w-5 text-muted-foreground" />
@@ -3173,7 +3291,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       </div>
                     </CardHeader>
                     <CardContent>
-                      <Button variant="outline" className="w-full">
+                      <Button variant="outline" className="w-full" disabled>
                         {tr("ppl.registerActivate.bulkUpload.button", { defaultValue: "Upload Multiple Manifests" })}
                       </Button>
                     </CardContent>
@@ -3372,19 +3490,42 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => {
+                              onClick={async () => {
                                 const isDeployed = isDeployedAgentMode(selectedMode);
-                                const template = isDeployed ? hostedAgentManifestTemplate : manifestTemplate;
                                 const downloadName = isDeployed
                                   ? "hostedagentmanifesttemplate.json"
                                   : "manifest-template.json";
-                                const blob = new Blob([JSON.stringify(template, null, 2)], { type: "application/json" });
-                                const url = URL.createObjectURL(blob);
-                                const anchor = document.createElement("a");
-                                anchor.href = url;
-                                anchor.download = downloadName;
-                                anchor.click();
-                                URL.revokeObjectURL(url);
+                                try {
+                                  if (isDeployed) {
+                                    const blob = new Blob([JSON.stringify(hostedAgentManifestTemplate, null, 2)], { type: "application/json" });
+                                    const url = URL.createObjectURL(blob);
+                                    const anchor = document.createElement("a");
+                                    anchor.href = url;
+                                    anchor.download = downloadName;
+                                    anchor.click();
+                                    URL.revokeObjectURL(url);
+                                    return;
+                                  }
+                                  const templateUrl = new URL("../../helpers/asset/files/manifest-template.json", import.meta.url);
+                                  const response = await fetch(templateUrl, { cache: "no-cache" });
+                                  if (!response.ok) throw new Error("Template fetch failed");
+                                  const templateText = await response.text();
+                                  const blob = new Blob([templateText], { type: "application/json" });
+                                  const url = URL.createObjectURL(blob);
+                                  const anchor = document.createElement("a");
+                                  anchor.href = url;
+                                  anchor.download = downloadName;
+                                  anchor.click();
+                                  URL.revokeObjectURL(url);
+                                } catch {
+                                  const blob = new Blob([JSON.stringify(manifestTemplate, null, 2)], { type: "application/json" });
+                                  const url = URL.createObjectURL(blob);
+                                  const anchor = document.createElement("a");
+                                  anchor.href = url;
+                                  anchor.download = downloadName;
+                                  anchor.click();
+                                  URL.revokeObjectURL(url);
+                                }
                               }}
                             >
                               {tr("ppl.registerActivate.technical.downloadTemplate", { defaultValue: "Download Manifest Template" })}
@@ -3960,8 +4101,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                 </Label>
                                 <Select
                                   value={runtimeEnvironment}
+                                    disabled={isRuntimeManifestReadOnly}
                                   onValueChange={(value) => {
                                     setRuntimeEnvironment(value);
+                                      setIsRuntimeManifestReadOnly(false);
                                     setBuildImageSuccess(false);
                                     setBuildImageInProgress(false);
                                     setBuildImageRequestStartedAt(null);
@@ -3970,11 +4113,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                     const selectedRuntime = runtimeApiOptions.find(
                                       (runtime) => String(runtime?.runtimeId ?? runtime?.runtimeName ?? "") === String(value)
                                     );
+                                    const selectedRuntimeType = String(selectedRuntime?.runtimeType || "").trim().toLowerCase();
+                                    const selectedRuntimeService = String(selectedRuntime?.runtimeService || "").trim().toLowerCase();
+                                    const autoDnsForSelectedRuntime =
+                                      selectedRuntimeType === "common" && selectedRuntimeService === "internal"
+                                        ? appUrlDnsValue
+                                        : "";
                                     const selectedNamespace = String(selectedRuntime?.namespace || "").trim();
                                     const selectedRegcredName = extractRuntimeImageSecret(selectedRuntime);
                                     setDeployValues({
                                       configmapValues: "{}",
-                                      dns: "",
+                                      dns: autoDnsForSelectedRuntime,
                                       namespace: selectedNamespace,
                                       regcredName: selectedRegcredName,
                                       invokePath: "",
@@ -4003,6 +4152,30 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                   </SelectContent>
                                 </Select>
                               </div>
+                              {runtimeEnvironment && selectedRuntimeOption ? (
+                                <div className="rounded-lg border border-border">
+                                  <div className="max-h-56 overflow-y-auto overflow-x-auto">
+                                    <table className="min-w-[760px] w-full text-sm">
+                                      <thead className="sticky top-0 z-10 bg-muted/40">
+                                        <tr>
+                                          <th className="px-3 py-2 text-left font-medium">description</th>
+                                          <th className="px-3 py-2 text-left font-medium">runtimeService</th>
+                                          <th className="px-3 py-2 text-left font-medium">runtimeType</th>
+                                          <th className="px-3 py-2 text-left font-medium">cloudProvider</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        <tr className="border-t border-border">
+                                          <td className="px-3 py-2 align-top">{String(selectedRuntimeOption?.description || "-")}</td>
+                                          <td className="px-3 py-2 align-top">{String(selectedRuntimeOption?.runtimeService || "-")}</td>
+                                          <td className="px-3 py-2 align-top">{String(selectedRuntimeOption?.runtimeType || "-")}</td>
+                                          <td className="px-3 py-2 align-top">{String(selectedRuntimeOption?.cloudProvider || "-")}</td>
+                                        </tr>
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </div>
+                              ) : null}
                             </div>
                             {runtimeEnvironment && isCommonRuntimeSelected ? (
                               <>
@@ -4060,11 +4233,18 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                         rows={4}
                                         value={deployValues.configmapValues}
                                         onChange={(e) => setDeployValues((prev) => ({ ...prev, configmapValues: e.target.value }))}
+                                        readOnly={isRuntimeManifestReadOnly}
+                                        disabled={isRuntimeManifestReadOnly}
                                       />
                                     </div>
                                     <div className="space-y-2">
                                       <Label>dns</Label>
-                                      <Input value={deployValues.dns} onChange={(e) => setDeployValues((prev) => ({ ...prev, dns: e.target.value }))} />
+                                      <Input
+                                        value={deployValues.dns}
+                                        onChange={(e) => setDeployValues((prev) => ({ ...prev, dns: e.target.value }))}
+                                        readOnly={isRuntimeManifestReadOnly || isAutoDnsRuntime}
+                                        disabled={isRuntimeManifestReadOnly || isAutoDnsRuntime}
+                                      />
                                     </div>
                                     <div className="space-y-2">
                                       <Label>{tr("ppl.registerActivate.runtime.deploy.namespace", { defaultValue: "Namespace" })}</Label>
@@ -4076,11 +4256,20 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                     </div>
                                     <div className="space-y-2">
                                       <Label>invokePath</Label>
-                                      <Input value={deployValues.invokePath} onChange={(e) => setDeployValues((prev) => ({ ...prev, invokePath: e.target.value }))} />
+                                      <Input
+                                        value={deployValues.invokePath}
+                                        onChange={(e) => setDeployValues((prev) => ({ ...prev, invokePath: e.target.value }))}
+                                        readOnly={isRuntimeManifestReadOnly}
+                                        disabled={isRuntimeManifestReadOnly}
+                                      />
                                     </div>
                                     <div className="space-y-2">
                                       <Label>hasUi</Label>
-                                      <Select value={deployValues.hasUi} onValueChange={(value) => setDeployValues((prev) => ({ ...prev, hasUi: value }))}>
+                                      <Select
+                                        value={deployValues.hasUi}
+                                        onValueChange={(value) => setDeployValues((prev) => ({ ...prev, hasUi: value }))}
+                                        disabled={isRuntimeManifestReadOnly}
+                                      >
                                         <SelectTrigger className="bg-background"><SelectValue placeholder="Select" /></SelectTrigger>
                                         <SelectContent className="bg-card">
                                           <SelectItem value="true">true</SelectItem>
@@ -4090,7 +4279,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                     </div>
                                     <div className="space-y-2">
                                       <Label>port</Label>
-                                      <Input value={deployValues.port} onChange={(e) => setDeployValues((prev) => ({ ...prev, port: e.target.value }))} />
+                                      <Input
+                                        value={deployValues.port}
+                                        onChange={(e) => setDeployValues((prev) => ({ ...prev, port: e.target.value }))}
+                                        readOnly={isRuntimeManifestReadOnly}
+                                        disabled={isRuntimeManifestReadOnly}
+                                      />
                                     </div>
                                   </div>
                                   <Button
