@@ -297,9 +297,12 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
         </div>
         {!collapsed && (
           <div className="flex flex-col min-w-0">
-            <span className={`text-sm font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
-              {isOrgAdmin ? "Org Admin" : isEngineering ? "Engineering" : "Navigation"}
+            <span className={`text-base font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
+              RIAI
             </span>
+            <span className={`text-sm ${themeTokens.sectionLabel} truncate leading-tight`} title={`Marketplace | ${isOrgAdmin ? "Org Admin" : isEngineering ? "Engineering" : "Navigation"}`}>
+              Marketplace{" | "}{isOrgAdmin ? "Org Admin" : isEngineering ? "Engineering" : "Navigation"}
+ag            </span>
           </div>
         )}
       </div>
