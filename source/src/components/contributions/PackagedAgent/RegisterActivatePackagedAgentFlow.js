@@ -1214,7 +1214,7 @@ export function RegisterActivatePackagedAgentFlow({
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "hostedagentmanifesttemplate.json";
+    anchor.download = "agentmanifesttemplate.json";
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -1628,71 +1628,45 @@ export function RegisterActivatePackagedAgentFlow({
         const branchName = String(imageSubmissionRepoBranch ?? "").trim() || "main";
 
         try {
-          const { data: genData, errors: genMutationErrors } = await generateManifest({
-            variables: {
-              input: {
-                manifest: manifestJson,
-                format: "JSON",
-                k8sVersion: "1.30",
-                replacePlaceholders: false,
-                repourl: registryUrl,
-                branchName,
-              },
-            },
-          });
-          if (genMutationErrors?.length) {
-            packagedAgentApiToastFailed(
-              toast,
-              "",
-              tr("ppl.registerActivate.packagedAgent.generateManifestNoResponse", {
-                defaultValue: "Unexpected or incomplete response from server.",
-              })
-            );
-            return;
-          }
-          const genPayload = genData?.generateManifest;
-          if (genPayload == null || typeof genPayload !== "object") {
-            packagedAgentApiToastFailed(
-              toast,
-              "",
-              tr("ppl.registerActivate.packagedAgent.generateManifestNoResponse", {
-                defaultValue: "Unexpected or incomplete response from server.",
-              })
-            );
-            return;
-          }
-          const isValid = genPayload?.isValid;
-          const genStatusMessage = genPayload?.statusMessage;
-          if (isValid === true) {
-            setActiveTab("roi");
-            packagedAgentApiToastSuccess(
-              toast,
-              genStatusMessage,
-              tr("ppl.registerActivate.packagedAgent.generateManifestSuccessDesc", {
-                defaultValue: "Manifest generated successfully.",
-              })
-            );
-            return;
-          }
-          packagedAgentApiToastFailed(
-            toast,
-            genStatusMessage,
-            tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
-              defaultValue: "Manifest validation did not pass. Review configuration and try again.",
-            })
-          );
-          return;
-        } catch {
-          packagedAgentApiToastFailed(
-            toast,
-            "",
-            tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
-              defaultValue: "Manifest validation did not pass. Review configuration and try again.",
-            })
-          );
-          return;
-        }
-      } catch {
+  const { data: genData } = await generateManifest({
+    variables: {
+      input: {
+        manifest: manifestJson,
+        format: "JSON",
+        k8sVersion: "1.30",
+        replacePlaceholders: false,
+        repourl: registryUrl,
+        branchName,
+      },
+    },
+  });
+
+  const genPayload = genData?.generateManifest;
+
+  if (genPayload?.isValid === true) {
+    setActiveTab("roi");
+    // packagedAgentApiToastSuccess(
+    //   toast({
+    //     title: tr("Success"),
+    //     description: tr("Generated the kubernetes manifest successfully"),
+    //     variant: "success",
+    //   })
+    // );    
+    return;
+  }
+
+  packagedAgentApiToastFailed(
+    toast,
+    genPayload?.statusMessage ?? "",
+    tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
+      defaultValue:
+        "Manifest validation did not pass. Review configuration and try again.",
+    })
+  );
+  return;
+} catch {
+  return;
+}}catch {
         packagedAgentApiToastFailed(
           toast,
           "",
@@ -1816,29 +1790,30 @@ export function RegisterActivatePackagedAgentFlow({
         variables: { input: deployInput },
       });
       const graphErrors = deployRes?.errors;
-      if (Array.isArray(graphErrors) && graphErrors.length > 0) {
-        packagedAgentApiToastFailed(
-          toast,
-          "",
-          tr("ppl.registerActivate.packagedAgent.k8sDeploy.genericError", {
-            defaultValue: "Unable to validate deployment.",
-          })
-        );
-        setPackagedRuntimeK8sValidated(true);
-        return;
-      }
+      // if (Array.isArray(graphErrors) && graphErrors.length > 0) {
+      //   packagedAgentApiToastFailed(
+      //     toast,
+      //     "",
+      //     tr("ppl.registerActivate.packagedAgent.k8sDeploy.genericError", {
+      //       defaultValue: "Unable to validate deployment.",
+      //     })
+      //   );
+      //   setPackagedRuntimeK8sValidated(true);
+      //   return;
+      // }
       const payload = deployRes?.data?.kubernetesDeployment;
-      if (payload == null || typeof payload !== "object") {
-        packagedAgentApiToastFailed(
-          toast,
-          "",
-          tr("ppl.registerActivate.packagedAgent.k8sDeploy.noResponse", {
-            defaultValue: "Unexpected or incomplete response from server.",
-          })
-        );
-        setPackagedRuntimeK8sValidated(true);
-        return;
-      }
+      console.log("The creaete kuberntes deplouyment ", payload);
+      // if (payload == null || typeof payload !== "object") {
+      //   packagedAgentApiToastFailed(
+      //     toast,
+      //     "",
+      //     tr("ppl.registerActivate.packagedAgent.k8sDeploy.noResponse", {
+      //       defaultValue: "Unexpected or incomplete response from server.",
+      //     })
+      //   );
+      //   setPackagedRuntimeK8sValidated(true);
+      //   return;
+      // }
       const { statusCode, statusMessage, data: deployData } = payload;
       void deployData;
       const code = Number(statusCode);
