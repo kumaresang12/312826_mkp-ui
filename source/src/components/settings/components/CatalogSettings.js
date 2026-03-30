@@ -119,7 +119,6 @@ const CatalogSection = ({
   const [open, setOpen] = useState(true);
   const [adding, setAdding] = useState(false);
   const [newItemName, setNewItemName] = useState('');
-  const [policyOpen, setPolicyOpen] = useState(false);
   const [addingPolicy, setAddingPolicy] = useState(false);
   const [newPolicyLabel, setNewPolicyLabel] = useState('');
   const [newPolicyDesc, setNewPolicyDesc] = useState('');
@@ -294,193 +293,33 @@ const CatalogSection = ({
 
           <Separator />
 
-          <button
-            onClick={() => setPolicyOpen(!policyOpen)}
-            className="w-full flex items-center justify-between py-2 hover:opacity-80 transition-opacity"
-            type="button"
-          >
-            <div className="flex items-center gap-2">
-              <Bot className="h-3.5 w-3.5 text-primary" />
-              <span className="text-xs font-semibold text-foreground">
-                {tr('settings.catalog.policyAgentTitle', {
-                  defaultValue: 'Catalog Policy Agent',
-                })}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-[10px]">
-                {tr('settings.catalog.policyAgentActiveCount', {
-                  defaultValue: '{{active}}/{{total}} active',
-                  active: activePolicyCount,
-                  total: safePolicyItems.length,
-                })}
-              </Badge>
-              <ChevronDown
-                className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${policyOpen ? '' : '-rotate-90'}`}
-              />
-            </div>
-          </button>
-
-          {policyOpen && (
-            <div className="space-y-2 pt-1">
-              {POLICY_CATEGORIES.map((cat) => {
-                const catItems = safePolicyItems.filter((p) => p.category === cat.key);
-                if (catItems.length === 0) return null;
-
-                const CatIcon =
-                  cat.key === 'media'
-                    ? Image
-                    : cat.key === 'documentation'
-                    ? BookOpen
-                    : cat.key === 'metrics'
-                    ? BarChart3
-                    : Tag;
-
-                return (
-                  <div key={cat.key} className="space-y-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <CatIcon className="h-3 w-3 text-muted-foreground" />
-                      <span className="text-[11px] font-medium text-muted-foreground">
-                        {tr(cat.labelKey || `ppl.registerActivate.catalogPolicy.categories.${cat.key}.label`, {
-                          defaultValue: cat.label,
-                        })}
-                      </span>
-                    </div>
-
-                    {catItems.map((item) => {
-                      const ItemIcon = policyIconMap[item.key] || FileText;
-                      const itemLabel = tr(
-                        item.labelKey || `ppl.registerActivate.catalogPolicy.items.${item.key}.label`,
-                        { defaultValue: item.label }
-                      );
-
-                      return (
-                        <div
-                          key={item.key}
-                          className={`flex items-center justify-between p-2 rounded-lg border transition-colors group ${
-                            item.enabled ? 'border-border bg-card' : 'border-border/50 bg-muted/20 opacity-50'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <ItemIcon className="h-3 w-3 text-muted-foreground" />
-                            <span className="text-[11px] font-medium text-foreground">{itemLabel}</span>
-                            {item.mandatory && item.enabled && (
-                              <Badge variant="destructive" className="text-[9px] px-1 py-0 h-4">
-                                {tr('common.required', { defaultValue: 'Required' })}
-                              </Badge>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => onRemovePolicyItem(item.key)}
-                              className="opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive/80 transition-opacity p-0.5"
-                              title={tr('common.remove', { defaultValue: 'Remove' })}
-                              type="button"
-                            >
-                              <Plus className="h-2.5 w-2.5 rotate-45" />
-                            </button>
-
-                            {item.enabled && (
-                              <div className="flex items-center gap-1">
-                                <span className="text-[9px] text-muted-foreground">
-                                  {tr('common.mandatory', { defaultValue: 'Mandatory' })}
-                                </span>
-                                <Switch
-                                  checked={item.mandatory}
-                                  onCheckedChange={() => onTogglePolicyMandatory(item.key)}
-                                  className="scale-[0.6]"
-                                />
-                              </div>
-                            )}
-
-                            <Switch
-                              checked={item.enabled}
-                              onCheckedChange={() => onTogglePolicyEnabled(item.key)}
-                              className="scale-75"
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-
-              {addingPolicy ? (
-                <div className="rounded-lg border-2 border-dashed border-primary/30 p-3 space-y-2">
-                  <div className="grid grid-cols-3 gap-2">
-                    <Input
-                      value={newPolicyLabel}
-                      onChange={(e) => setNewPolicyLabel(e.target.value)}
-                      placeholder={tr('common.name', { defaultValue: 'Name' })}
-                      className="h-7 text-[11px]"
-                      maxLength={40}
-                      autoFocus
-                    />
-                    <Input
-                      value={newPolicyDesc}
-                      onChange={(e) => setNewPolicyDesc(e.target.value)}
-                      placeholder={tr('common.description', {
-                        defaultValue: 'Description',
-                      })}
-                      className="h-7 text-[11px]"
-                      maxLength={80}
-                    />
-                    <Select value={newPolicyCat} onValueChange={(v) => setNewPolicyCat(v)}>
-                      <SelectTrigger className="h-7 text-[11px] bg-background">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="bg-card">
-                        {POLICY_CATEGORIES.map((c) => (
-                          <SelectItem key={c.key} value={c.key}>
-                            {tr(c.labelKey || `ppl.registerActivate.catalogPolicy.categories.${c.key}.label`, {
-                              defaultValue: c.label,
-                            })}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      className="h-6 text-[10px] px-2"
-                      onClick={handleAddPolicy}
-                      disabled={!newPolicyLabel.trim()}
-                    >
-                      {tr('common.add', { defaultValue: 'Add' })}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-6 text-[10px] px-2"
-                      onClick={() => {
-                        setAddingPolicy(false);
-                        setNewPolicyLabel('');
-                        setNewPolicyDesc('');
-                      }}
-                    >
-                      {tr('common.cancel', { defaultValue: 'Cancel' })}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  onClick={() => setAddingPolicy(true)}
-                  className="flex items-center gap-1 text-[11px] text-primary hover:text-primary/80 transition-colors"
-                  type="button"
-                >
-                  <Plus className="h-3 w-3" />{' '}
-                  {tr('settings.catalog.addRequirement', {
-                    defaultValue: 'Add Requirement',
+          <div className="group relative">
+            <div className="w-full flex items-center justify-between py-2 opacity-50 cursor-not-allowed">
+              <div className="flex items-center gap-2">
+                <Bot className="h-3.5 w-3.5 text-primary" />
+                <span className="text-xs font-semibold text-foreground">
+                  {tr('settings.catalog.policyAgentTitle', {
+                    defaultValue: 'Catalog Policy Agent',
                   })}
-                </button>
-              )}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="text-[10px]">
+                  {tr('settings.catalog.policyAgentActiveCount', {
+                    defaultValue: '{{active}}/{{total}} active',
+                    active: activePolicyCount,
+                    total: safePolicyItems.length,
+                  })}
+                </Badge>
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+              </div>
             </div>
-          )}
+
+            <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity whitespace-nowrap group-hover:opacity-100 z-10">
+              {tr('common.comingSoon', { defaultValue: 'Coming Soon' })}
+            </div>
+          </div>
         </div>
       )}
     </div>

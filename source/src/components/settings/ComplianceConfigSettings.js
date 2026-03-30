@@ -640,7 +640,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                     </Button>
                   </div>
 
-                  <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity whitespace-nowrap group-hover:opacity-100">
+                  <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity whitespace-nowrap group-hover:opacity-100" >
                     {tr("common.comingSoon", { defaultValue: "Coming Soon" })}
                   </div>
                 </div>
@@ -863,20 +863,25 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
                         <TableCell>
                           <div className="flex items-center gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => {
-                                setEditingCheck({
-                                  ...check,
-                                  selectedAssetId: check.selectedAssetId || "",
-                                });
-                                setIsDialogOpen(true);
-                              }}
-                            >
-                              <Edit2 className="h-4 w-4" />
-                            </Button>
+                            <div className="group relative inline-flex">
+                              <div className="pointer-events-none">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 opacity-50 cursor-not-allowed"
+                                  disabled
+                                  aria-label="Edit coming soon"
+                                >
+                                  <Edit2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+
+                              <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity whitespace-nowrap group-hover:opacity-100 z-10">
+                                {tr("common.comingSoon", {
+                                  defaultValue: "Coming Soon",
+                                })}
+                              </div>
+                            </div>
 
                             {check.isCustom && (
                               <Button

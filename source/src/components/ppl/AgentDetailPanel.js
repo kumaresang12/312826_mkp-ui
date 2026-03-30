@@ -485,22 +485,18 @@ const remainingCount = catalogNames.length - visibleNames.length;
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {techDocs.map((doc, i) => (
                 <motion.div key={doc.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
-                  className={`${t.cardBg} rounded-2xl border ${t.border} p-5 ${a.borderHover} transition-colors cursor-pointer group`}>
+                  className={`${t.cardBg} rounded-2xl border ${t.border} p-5 transition-colors`}>
                   <div className="flex items-start justify-between mb-3">
                     <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_14%)]"}`}>
                       <doc.icon className={`h-5 w-5 ${t.textSecondary}`} />
                     </div>
-                    <ExternalLink className={`h-4 w-4 ${t.textMuted} opacity-0 group-hover:opacity-100 transition-opacity`} />
                   </div>
                   <h3 className={`text-sm font-semibold ${t.textPrimary} mb-1`}>{doc.title}</h3>
                   <p className={`text-xs ${t.textMuted}`}>{doc.description}</p>
                   <div className="flex gap-2 mt-4">
-                    <button className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"} ${a.softHover} transition-colors`}>
-                      <Eye className="h-3 w-3" /> {tr("common.view", { defaultValue: "View" })}
-                    </button>
-                    <button className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"} ${a.softHover} transition-colors`}>
-                      <Download className="h-3 w-3" /> {tr("common.download", { defaultValue: "Download" })}
-                    </button>
+                    <span className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(38_80%_50%/0.08)] text-[hsl(38_80%_40%)]" : "bg-[hsl(38_80%_50%/0.12)] text-[hsl(38_80%_55%)]"}`}>
+                      <Clock className="h-3 w-3" /> {tr("ppl.agentDetails.comingSoon", { defaultValue: "Coming Soon" })}
+                    </span>
                   </div>
                 </motion.div>
               ))}
@@ -552,8 +548,8 @@ const remainingCount = catalogNames.length - visibleNames.length;
             ) : (
               <div className={`${t.cardBg} rounded-2xl border ${t.border} p-12 flex flex-col items-center justify-center`}>
                 <Clock className={`h-10 w-10 ${t.textMuted} mb-3`} />
-                <p className={`text-sm font-medium ${t.textPrimary} mb-1`}>{tr("ppl.agentDetails.noVersionHistoryAvailable", { defaultValue: "No version history available" })}</p>
-                <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.noVersionInfoProvided", { defaultValue: "Version information has not been provided for this agent." })}</p>
+                <p className={`text-sm font-medium ${t.textPrimary} mb-1`}>{tr("ppl.agentDetails.comingSoon", { defaultValue: "Coming Soon" })}</p>
+                <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.versionsComingSoon", { defaultValue: "Version history will be available soon." })}</p>
               </div>
             )
           )}
