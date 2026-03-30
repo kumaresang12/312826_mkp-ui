@@ -166,8 +166,7 @@ export function OrgSettings() {
         <TabsList className="grid w-full grid-cols-9">
             <TabsTrigger value="catalog">{tr("settings.tabs.catalog", { defaultValue: "Catalog" })}</TabsTrigger>
             
-            <TabsTrigger value="department" className="gap-1.5">
-              <Briefcase className="h-3.5 w-3.5" />
+            <TabsTrigger value="department" className="gap-1.5">              
               {tr("settings.tabs.department", { defaultValue: "Department" })}
             </TabsTrigger>
             
@@ -177,13 +176,11 @@ export function OrgSettings() {
               {tr("settings.tabs.validation", { defaultValue: "Validation" })}
             </TabsTrigger>
             
-            <TabsTrigger value="branding" className="gap-1.5">
-              <Palette className="h-3.5 w-3.5" />
+            <TabsTrigger value="branding" className="gap-1.5">              
               {tr("settings.tabs.branding", { defaultValue: "Branding" })}
             </TabsTrigger>
             
-            <TabsTrigger value="integration" className="gap-1.5">
-              <Palette className="h-3.5 w-3.5" />
+            <TabsTrigger value="integration" className="gap-1.5">              
               {tr("settings.tabs.integration", { defaultValue: "Integration" })}
             </TabsTrigger>
             
