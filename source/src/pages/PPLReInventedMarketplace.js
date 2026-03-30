@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { accPplActiveAgents } from "@/data/accenturePplAgents";
 import { fetchFavoriteAgentsQuery, fetchMCPsQuery } from "../helpers/GraphQL/Queries";
 import { useQuery } from "@apollo/client/react";
-import { setSelectedFavorite } from "../store/actions/common.action";
+import { setSelectedFavorite, setAllMcpDetails } from "../store/actions/common.action";
 import { normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
@@ -25,8 +25,8 @@ export default function PPLReInventedMarketplace() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const onOpenDetails = (agent) => {
-    navigate(`../details/${agent.asset_id}`, { state: { from: location.pathname } });
+  const onOpenDetails = (agent, view = "agents") => {
+    navigate(`../details/${agent.asset_id}`, { state: { from: location.pathname, view } });
   };
 
   return (
@@ -60,7 +60,8 @@ export default function PPLReInventedMarketplace() {
  * @param {Persona} [props.persona]
  */
 function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onOpenDetails, filterLabel, searchData, searchText, searchTriggered, SearcgAgentLoading, fetchAgentLoading, onClearFilter, persona = "employee" }) {
-  const [activeView, setActiveView] = useState("agents");
+  const marketplaceLocation = useLocation();
+  const [activeView, setActiveView] = useState(marketplaceLocation.state?.view || "agents");
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const { t: tr } = useTranslation();
@@ -101,6 +102,12 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   const showSectionLoader = showInitialAgentLoader || showInitialMcpLoader;
   const agentsToShow = isSearching && searchTriggered ? filterdData : filtered;
   const mcpsToShow = normalizeMcpsData(fetchMcpsData?.fetchMCPs?.data);
+
+  useEffect(() => {
+    if (mcpsToShow.length > 0) {
+      dispatch(setAllMcpDetails(mcpsToShow));
+    }
+  }, [fetchMcpsData, dispatch]);
   const selectedCount = isAgentView ? agentsToShow.length : mcpsToShow.length;
   const selectedCountLabel = tr(
     isAgentView
@@ -191,27 +198,27 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
               transition={{ duration: 0.25 }}
               className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5"
             >
-              {!SearcgAgentLoading && agentsToShow.length > 0 && (
+              {!showInitialAgentLoader && !SearcgAgentLoading && agentsToShow.length > 0 && (
                 agentsToShow.map((agent, i) => (
                   <PPLAgentCard
                     key={agent.asset_id}
                     agent={agent}
                     index={i}
                     onRun={() => setRunningAgent(agent)}
-                    onDetails={() => onOpenDetails(agent)}
+                    onDetails={() => onOpenDetails(agent, "agents")}
                     hideRun={agent.category === "skill"}
                     fetchFavorite={() => refetchFavoriteAgents()}
                     filterLabel={filterLabel}
                   />
                 ))
               )}
-              {!fetchAgentLoading && !SearcgAgentLoading && isSearching && agentsToShow.length === 0 && (
+              {!showInitialAgentLoader && !SearcgAgentLoading && isSearching && agentsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>
                   {tr("ppl.marketplace.noAgentsFound", { defaultValue: 'No agents found for "{{query}}"', query: searchText })}
                 </p>
               )}
 
-              {!fetchAgentLoading && !isSearching && !SearcgAgentLoading && agentsToShow.length === 0 && (
+              {!showInitialAgentLoader && !isSearching && !SearcgAgentLoading && agentsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>{tr("common.noDataFound", { defaultValue: "No data found" })}</p>
               )}
             </motion.div>
@@ -224,12 +231,12 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
               transition={{ duration: 0.25 }}
               className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5"
             >
-              {!fetchMcpsLoading && fetchMcpsError && (
+              {!showInitialMcpLoader && fetchMcpsError && (
                 <p className={`text-sm ${t.textMuted}`}>
                   {fetchMcpsError?.message || tr("common.error.generic", { defaultValue: "Failed to load data" })}
                 </p>
               )}
-              {!fetchMcpsError && mcpsToShow.length > 0 && (
+              {!showInitialMcpLoader && !fetchMcpsError && mcpsToShow.length > 0 && (
                 mcpsToShow.map((mcp, i) => {
                   const assetId = mcp?.asset_id ?? mcp?.assetId ?? mcp?.id ?? mcp?.mcpId ?? `mcp_${i}`;
                   const mcpWithId = mcp?.asset_id ? mcp : { ...mcp, asset_id: assetId };
@@ -238,12 +245,12 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                       key={String(assetId)}
                       mcp={mcpWithId}
                       index={i}
-                      onDetails={() => onOpenDetails(mcpWithId)}
+                      onDetails={() => onOpenDetails(mcpWithId, "mcps")}
                     />
                   );
                 })
               )}
-              {!fetchMcpsLoading && !fetchMcpsError && mcpsToShow.length === 0 && (
+              {!showInitialMcpLoader && !fetchMcpsError && mcpsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>{tr("common.noDataFound", { defaultValue: "No data found" })}</p>
               )}
             </motion.div>
@@ -252,7 +259,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
       </div>
 
       {/* Active Runs Table */}
-      {isAgentView && (
+      {/* {isAgentView && (
       <div>
         <h2 className={`text-lg font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.marketplace.activeAgentRuns", { defaultValue: "Active Agent Runs" })}</h2>
         <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
@@ -308,7 +315,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
           </div>
         </div>
       </div>
-      )}
+      )} */}
     </div>
   );
 }
