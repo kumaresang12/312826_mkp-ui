@@ -172,7 +172,6 @@ query FetchRuntimes($lang: String) {
             runtimeService
             runtimeType
             cloudProvider
-            commonRuntimeType
             namespace
             runtimeInputRegistrationDetails
             runtimeOutputRegistrationDetails
@@ -265,8 +264,8 @@ query FetchContributionByDepartment {
 }
 `;
 export const fetchContributionCount = gql`
-query FetchContributionCount {
-    fetchContributionCount {
+query FetchContributionCount($statuses: [String]) {
+    fetchContributionCount(statuses: $statuses) {
         statusCode
         statusMessage
         totalCount
