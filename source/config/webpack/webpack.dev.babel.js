@@ -6,7 +6,7 @@ const ESLintPlugin = require("eslint-webpack-plugin");
 module.exports = {
   mode: "development",
   output: {
-    publicPath: `http://localhost:5001/neump/`,
+    publicPath: `http://localhost:5001/riai/marketplace-ui/`,
     filename: "[name].[contenthash].js",
     path: paths.outputPath,
     chunkFilename: "[name].[contenthash].js",
@@ -39,11 +39,12 @@ module.exports = {
     new webpack.EnvironmentPlugin({
       DEBUG: true,
       APP_URL: "###APP_URL###",
-      API_URL: "###API_URL###",
-      MYWD_KEY: "###MYWD_KEY###",
-      MYWD_IV: "###MYWD_IV###",
-      WEBSOCKET_URL: "###WEBSOCKET_URL###",
-      CDN_URL: "###CDN_URL###",
+      API_URL: "https://reinvention-marketplace.gvsmb.com/riai/marketplace-api",
+      MYWD_IV: "RkJSRWxQbzc5dEtzVHlwdg==",
+      MYWD_KEY: "N1U2OTB4TTEyaDRkelhiZUhxb3VQUURSWkw4M2lFQ3c=",
+      WEBSOCKET_URL: "wss://agentix.gvsmb.com/marketplaceapi",
+      CDN_URL: "https://reinvention-marketplace-cdn.gvsmb.com",
+      AUTH_BASE_PATH: "###AUTH_BASE_PATH###",
     }),
     new webpack.HotModuleReplacementPlugin(),
     new ESLintPlugin({
