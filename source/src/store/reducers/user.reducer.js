@@ -1,16 +1,16 @@
 /* eslint-disable */
 import * as type from "../action-types";
 
-const initialState = {
-    username: "",
-    email: "",
-    roles: [],
-    groups: [],
-    isAuthenticated: false,
-    userLoaded: false,
-    enterpriseId: "",
-    sessionId:""
-};
+// const initialState = {
+//     username: "",
+//     email: "",
+//     roles: [],
+//     groups: [],
+//     isAuthenticated: false,
+//     userLoaded: false,
+//     enterpriseId: "",
+//     sessionId:""
+// };
 
 const UserReducer = (state = initialState, action) => {
     switch (action.type) {
