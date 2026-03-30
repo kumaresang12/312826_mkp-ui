@@ -1311,7 +1311,6 @@ export function RegisterActivatePackagedAgentFlow({
       const uploadFileName = (manifestFileName && String(manifestFileName).trim()) || "manifest.json";
       const fileToUpload = new File([jsonString], uploadFileName, { type: "application/json" });
       const content = await fileToUpload.text();
-      console.log("File content:", content);
 
       const authPrecheck = packagedCreateAgentAuthenticationPrecheck(basicInfo, tr);
       if (authPrecheck.mode === "error") {
@@ -1789,24 +1788,15 @@ const deployInput = {
 let deploymentSucceeded = false;
 
 try {
-  console.log("Before createKubernetesDeployment call");
-  console.log("deployInput:", deployInput);
 
   const deployRes = await createKubernetesDeployment({
     variables: { input: deployInput },
   });
 
-  console.log("After createKubernetesDeployment call");
-  console.log("Full deploy response:", deployRes);
-  console.log("deployRes.data:", deployRes?.data);
-  console.log("deployRes.errors:", deployRes?.errors);
-
   const payload = deployRes?.data?.kubernetesDeployment;
-  console.log("createKubernetesDeployment payload:", payload);
 
   if (payload && typeof payload === "object") {
     const { statusCode, statusMessage, data: deployData } = payload;
-    console.log("deployData:", deployData);
 
     if (Number(statusCode) === 200) {
       deploymentSucceeded = true;
@@ -1959,7 +1949,8 @@ setPackagedValidateAgentStatusCode(deploymentSucceeded ? 200 : 500);
       ecrUrl: "",
       branch: String(imageSubmissionRepoBranch || "").trim() || "main",
       agentEndpoint,
-      validationStatus: packagedValidateAgentStatusCode === 200 ? "in_review" : "failed",
+      // validationStatus: packagedValidateAgentStatusCode === 200 ? "in_review" : "failed",
+      validationStatus : "in_review",
       isPublish: false,
       isActive: true,
       a2aCompliant: validationForm.a2aCompliant === "compliant",
