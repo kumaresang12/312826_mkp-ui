@@ -19,6 +19,7 @@ import PPLReInventedLanding from "./pages/PPLReInventedLanding";
 import { PPLReInventedHubRoute, PPLReInventedTowerRoute } from "@/components/ppl/PPLReInventedRoutes";
 import PPLReInventedMarketplace from "./pages/PPLReInventedMarketplace";
 import PPLReInventedMyAgents from "./pages/PPLReInventedMyAgents";
+import PPLReInventedConsumerMarketplace from "./pages/PPLReInventedConsumerMarketplace";
 import PPLReInventedSettings from "./pages/PPLReInventedSettings";
 import PPLReInventedRegisterActivate from "./pages/PPLReInventedRegisterActivate";
 import PPLReInventedValidation from "./pages/PPLReInventedValidation";
@@ -242,7 +243,7 @@ export default function App() {
 
               <Route path="/ppl-reinv-consumer" element={<PPLReInventedConsumer />}>
                 <Route index element={<Navigate to="marketplace" replace />} />
-                <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+                <Route path="marketplace" element={<PPLReInventedConsumerMarketplace />} />
                 <Route path="myagents" element={<PPLReInventedMyAgents />} />
                 <Route path="hub" element={<PPLReInventedHubRoute />} />
                 <Route path="tower" element={<PPLReInventedTowerRoute />} />

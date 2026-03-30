@@ -233,7 +233,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
 
   const { data: fetchSectionsData } = useQuery(FETCH_LEFT_NAV_CATALOG_DATA_QUERY, {
     variables: { lang: selectedLanguage },
-    skip: Array.isArray(reduxCatalogConfig) && reduxCatalogConfig.length > 0,
+    skip: isConsumer || (Array.isArray(reduxCatalogConfig) && reduxCatalogConfig.length > 0),
     fetchPolicy: "network-only",
   });
 
@@ -277,7 +277,9 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
     return [];
   }, [reduxCatalogConfig, fetchSectionsData]);
 
-  const { data: fetchActiveNavPaneData } = useQuery(FETCH_ACTIVE_NAVIGATION_PANE_QUERY);
+  const { data: fetchActiveNavPaneData } = useQuery(FETCH_ACTIVE_NAVIGATION_PANE_QUERY, {
+    skip: isConsumer,
+  });
 
   const activeNavPanes = useMemo(() => {
     const payload = fetchActiveNavPaneData?.fetchActiveNavigationPane;

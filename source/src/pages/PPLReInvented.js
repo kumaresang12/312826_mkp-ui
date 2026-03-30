@@ -92,7 +92,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [searchTriggered, setSearchTriggered] = useState(false);
   const t = p(theme);
   const a = accent(theme);
-  const { username } = useSelector((state) => state.UserReducer);
+  const { username, roles = [] } = useSelector((state) => state.UserReducer);
   const nameInitials = username ? getTwoInitials(username) : "";
   const { t: tr, i18n } = useTranslation();
   const firstName = username ? String(username).trim().split(/\s+/)[0] : tr("ppl.hero.userFallback", { defaultValue: "there" });
@@ -111,9 +111,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     ko: "한국어",
   };
   const selectedLanguage = `${currentLanguage}-${langNames[currentLanguage]}`;
+  const isConsumerPersona = persona === "consumer";
   dispatch(setCurrentLanguage(selectedLanguage));
 
-  const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {variables: {lang: selectedLanguage}});
+  const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
+    variables: { lang: selectedLanguage },
+    skip: isConsumerPersona,
+  });
   const [fetchSearch, { data: SearchAgentData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
   const audience = useMemo(() => {
     if (persona === "consumer") return ["external"];
@@ -133,6 +137,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   useEffect(() => {
     setSidebarFilter({ category: null, value: null, catalogDataId: null });
     setRunningAgent(null);
+    setFiltered([]);
     setSearchText("");
     setSearchData([]);
     setSearchTriggered(false);
@@ -173,6 +178,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [SearchAgentData, dispatch]);
 
   const handleSearch = (e) => {
+    if (isConsumerPersona) {
+      return;
+    }
     if (e.key === "Enter") {
       setSearchTriggered(true);
       fetchSearch({ variables: { query: searchText } });
@@ -346,7 +354,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       { id: "employee", labelKey: "ppl.persona.employee", defaultLabel: "Employee", icon: Users, route: "/ppl-reinv" },
                       { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/ppl-reinv-engineering" },
                       { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
-                    ]).map(p => (
+                    ]).filter(p => {
+                      if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
+                      if (roles.includes("312826-RIAI-marketplace-N-contributor")) return p.id === "employee" || p.id === "engineering";
+                      if (roles.includes("312826-RIAI-marketplace-N-user")) return p.id === "employee";
+                      return p.id === "employee";
+                    }).map(p => (
                       <DropdownMenuItem
                         key={p.id}
                         onClick={() => navigate(p.route)}
