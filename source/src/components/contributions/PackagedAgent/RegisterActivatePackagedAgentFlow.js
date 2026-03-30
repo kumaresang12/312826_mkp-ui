@@ -660,7 +660,12 @@ export function RegisterActivatePackagedAgentFlow({
     notifyOnNetworkStatusChange: true,
     errorPolicy: "all",
   });
-  const [generateManifest, { loading: generateManifestLoading }] = useMutation(PACKAGED_AGENT_GENERATE_MANIFEST);
+  const [generateManifest, { loading: generateManifestLoading }] = useMutation(
+  PACKAGED_AGENT_GENERATE_MANIFEST,
+  {
+    errorPolicy: "all",
+  }
+);
   const [createKubernetesDeployment, { loading: createKubernetesDeploymentLoading }] = useMutation(PACKAGED_AGENT_TEST_DEPLOYMENT);
   // const [validatePackagedAgent, { loading: validatePackagedAgentLoading }] = useLazyQuery(VALIDATE_DEPLOYED_AGENT_QUERY, {
   //   fetchPolicy: "no-cache",
@@ -1634,28 +1639,47 @@ export function RegisterActivatePackagedAgentFlow({
         const branchName = String(imageSubmissionRepoBranch ?? "").trim() || "main";
 
         try {
-          const { data: genData } = await generateManifest({
-            variables: {
-              input: {
-                manifest: manifestJson,
-                format: "JSON",
-                k8sVersion: "1.30",
-                replacePlaceholders: false,
-                repourl: registryUrl,
-                branchName,
-              },
-            },
-          });
+  const { data: genData } = await generateManifest({
+    variables: {
+      input: {
+        manifest: manifestJson,
+        format: "JSON",
+        k8sVersion: "1.30",
+        replacePlaceholders: false,
+        repourl: registryUrl,
+        branchName,
+      },
+    },
+  });
 
-          const isValid = genData?.generateManifest?.isValid === true;
+  const isValid = genData?.generateManifest?.isValid === true;
 
-          if (isValid) {
-            setActiveTab("roi");
-            return;
-          }
-        } catch {
-          return;
-        }
+  if (isValid) {
+    setActiveTab("roi");
+    return;
+  }
+
+  toast({
+    title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", {
+      defaultValue: "Manifest generation failed",
+    }),
+    description: tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
+      defaultValue: "Generated manifest is not valid.",
+    }),
+    variant: "destructive",
+  });
+} catch {
+  toast({
+    title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", {
+      defaultValue: "Manifest generation failed",
+    }),
+    description: tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
+      defaultValue: "Generated manifest is not valid.",
+    }),
+    variant: "destructive",
+  });
+  return;
+}
       } catch {
         packagedAgentApiToastFailed(
           toast,
