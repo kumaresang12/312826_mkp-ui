@@ -762,13 +762,23 @@ export function ValidationTab() {
         variant: isSuccess ? "default" : "destructive",
       });
       if (isSuccess) {
-        await Promise.all([refetchAgentContributions(), refetchCount()]);
+        setReviewItems((prev) => prev.map((entry) => (
+          entry.id === item.id
+            ? { ...entry, deploymentStatus: "completed", deploymentRuntime: runtimeName }
+            : entry
+        )));
+
+        try {
+          await Promise.all([refetchAgentContributions(), refetchCount()]);
+        } catch (refetchError) {
+          console.error("Refetch failed after deploy:", refetchError);
+        }
       } else {
         setReviewItems((prev) => prev.map((entry) => (
           entry.id === item.id ? { ...entry, deploymentStatus: "failed" } : entry
         )));
       }
-    } catch (error) {
+    }catch (error) {
       setReviewItems((prev) => prev.map((entry) => (
         entry.id === item.id ? { ...entry, deploymentStatus: "failed" } : entry
       )));
@@ -933,7 +943,14 @@ export function ValidationTab() {
         });
         if (isSuccess) {
           setPackagedApprovedRowIds((prev) => ({ ...prev, [item.id]: true }));
-          await Promise.all([refetchAgentContributions(), refetchCount()]);
+
+          try {
+            await Promise.all([refetchAgentContributions(), refetchCount()]);
+          } catch (refetchError) {
+            console.error("Refetch failed after packaged approve:", refetchError);
+          }
+
+          setReviewDetailItem(null);
         }
         return;
       }
@@ -1186,13 +1203,13 @@ export function ValidationTab() {
       return;
     }
     setReviewDetailItem(null);
-    if (item.agentType === "deployed") {
+    if (normalizeValue(item?.agentType) === "deployed") {
       if (actionLoading || addAgentToVectorStoreLoading || approveDeployedAgentContributionLoading) {
         return;
       }
       setActionLoading(true);
       try {
-        const deployedVectorAgentId = Number(item?.agent_id ?? item?.agentId);
+        const deployedVectorAgentId = Number(item?.agentId);
         if (!Number.isFinite(deployedVectorAgentId) || deployedVectorAgentId <= 0) {
           toast({
             title: "Failed",
@@ -1214,17 +1231,23 @@ export function ValidationTab() {
         const payload = response?.data?.updateApproveStatus;
         const isSuccess = payload?.statusCode === 200;
         if (isSuccess) {
-          toast({
-            title: "Success",
-            description:
-              String(payload?.statusMessage || "").trim() ||
-              tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." }),
-          });
-          await Promise.all([refetchAgentContributions(), refetchCount()]);
-          setReviewItems((prev) =>
-            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
-          );
-        } else {
+  toast({
+    title: "Success",
+    description:
+      String(payload?.statusMessage || "").trim() ||
+      tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." }),
+  });
+
+  setReviewItems((prev) =>
+    prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
+  );
+
+  try {
+    await Promise.all([refetchAgentContributions(), refetchCount()]);
+  } catch (refetchError) {
+    console.error("Refetch failed after deployed activation:", refetchError);
+  }
+} else {
           toast({
             title: "Failed",
             description:
@@ -1262,19 +1285,23 @@ export function ValidationTab() {
       const branch = String(item?.branch ?? "").trim();
       const namespace = String(item?.name ?? "").trim();
       const agentName = String(item?.name ?? "").trim();
-      const authType = agentAuthData.find(
-        (data) => data?.agentId === item?.agent_id
+      const matchedAuth = agentAuthData.find((data) =>
+        normalizeValue(data?.agentType) === "packagedagent" &&
+        normalizeValue(data?.agentName) === normalizeValue(item?.name || item?.agentName)
       );
-      if (!repoUrl || !branch || !namespace) {
+
+      const authType = String(matchedAuth?.authType || "").trim();
+
+      if (!repoUrl || !branch || !namespace || !authType) {
         toast({
           title: "Failed",
           description: tr("ppl.validation.packagedDeploy.missingFields", {
-            defaultValue: "Repository URL, branch, and agent name are required to deploy.",
+            defaultValue: "Repository URL, branch, agent name, and auth type are required to deploy.",
           }),
           variant: "destructive",
         });
         return;
-      }
+        }
       if (actionLoading || addAgentToVectorStoreLoading || deployPackagedAgentLoading || publishPackagedAgentContributionLoading) {
         return;
       }
@@ -1290,7 +1317,7 @@ export function ValidationTab() {
             branch, 
             namespace,
             agentName,
-            authType  } 
+            authType:authType  } 
           },
         });
         const gqlErrors = response?.errors;
@@ -1331,7 +1358,7 @@ export function ValidationTab() {
           );
           return;
         }
-        const agentIdForPublish = Number(item?.agent_id ?? item?.agentId);
+        const agentIdForPublish = Number(item?.agentId);
         if (!Number.isFinite(agentIdForPublish) || agentIdForPublish <= 0) {
           toast({
             title: "Failed",
@@ -1416,19 +1443,16 @@ export function ValidationTab() {
             tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." }),
           variant: "default",
         });
-        await Promise.all([refetchAgentContributions(), refetchCount()]);
+
         setReviewItems((prev) =>
           prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
         );
-      } catch (error) {
-        setReviewItems((prev) =>
-          prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
-        );
-        toast({
-          title: "Failed",
-          description: tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
-          variant: "destructive",
-        });
+
+        try {
+          await Promise.all([refetchAgentContributions(), refetchCount()]);
+        } catch (refetchError) {
+          console.error("Refetch failed after packaged deploy:", refetchError);
+        }
       } finally {
         setActivatingRowId(null);
         setActionLoading(false);
