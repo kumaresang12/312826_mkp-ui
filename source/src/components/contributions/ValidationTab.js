@@ -123,6 +123,12 @@ const normalizeRoleValue = (role) => {
   }
   return "";
 };
+const hasMarketplaceScopedRole = (role, suffix) => {
+  const normalized = normalizeRoleValue(role);
+  if (!normalized) return false;
+  const matcher = new RegExp(`riai-marketplace-n-${suffix}(?:$|\\b)`);
+  return matcher.test(normalized);
+};
 const getValidationBadgeClass = (status) => {
   if (status === "passed") {
     return "text-emerald-500 border-emerald-500/30 bg-emerald-500/10";
@@ -498,10 +504,17 @@ export function ValidationTab() {
   }, [userrole]);
   const hasAdminRole = useMemo(() => {
     if (Array.isArray(effectiveRoles)) {
-      return effectiveRoles.some((role) => normalizeRoleValue(role).includes("admin"));
+      return effectiveRoles.some((role) => hasMarketplaceScopedRole(role, "admin"));
     }
-    return normalizeRoleValue(effectiveRoles).includes("admin");
+    return hasMarketplaceScopedRole(effectiveRoles, "admin");
   }, [effectiveRoles]);
+  const hasReviewerRole = useMemo(() => {
+    if (Array.isArray(effectiveRoles)) {
+      return effectiveRoles.some((role) => hasMarketplaceScopedRole(role, "reviewer"));
+    }
+    return hasMarketplaceScopedRole(effectiveRoles, "reviewer");
+  }, [effectiveRoles]);
+  const hasAdminOrReviewerRole = hasAdminRole || hasReviewerRole;
   const contributionStatuses = useMemo(() => getStatusesForFetchContributions(statusFilter), [statusFilter]);
   const mcpContributionStatuses = useMemo(() => getStatusesForFetchMcpContributions(statusFilter), [statusFilter]);
   const { data: countResponse, refetch: refetchCount } = useQuery(fetchContributionCount, {
@@ -648,6 +661,9 @@ export function ValidationTab() {
     if (search) { const q = search.toLowerCase(); return item.agentName.toLowerCase().includes(q) || item.contributor.toLowerCase().includes(q) || item.department.toLowerCase().includes(q); }
     return true;
   });
+  const inReviewCountFromTable = filtered.filter(
+    (item) => normalizeBackendStatus(item?.backendStatus) === "in_review"
+  ).length;
 
   const stats = useMemo(() => {
     const summaryRows = summaryContributionsResponse?.fetchContributions?.data || [];
@@ -1324,7 +1340,7 @@ export function ValidationTab() {
               <CardDescription>
                 {tr("ppl.validation.reviewQueue.itemsToReview", {
                   defaultValue: "{{count}} items to review",
-                  count: filtered.length,
+                  count: inReviewCountFromTable,
                 })}
               </CardDescription>
             </div>
@@ -1403,7 +1419,7 @@ export function ValidationTab() {
                       <TableCell className="text-right" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => openReviewDetail(item)}><Eye className="h-4 w-4" /></Button>
-                          {hasAdminRole &&
+                          {hasAdminOrReviewerRole &&
                             item.backendStatus === "in_review" &&
                             !isDeployedAgentInReview(item) &&
                             !(isPackagedAgentType(item) && packagedApprovedRowIds[item.id]) && (
@@ -1467,7 +1483,7 @@ export function ValidationTab() {
                               </Button>
                             </>
                           )}
-                          {hasAdminRole &&
+                          {hasAdminOrReviewerRole &&
                             item.backendStatus === "in_review" &&
                             (isDeployedAgentInReview(item) || (isPackagedAgentType(item) && packagedApprovedRowIds[item.id])) && (
                             <Button
@@ -1496,7 +1512,7 @@ export function ValidationTab() {
                               )}
                             </Button>
                           )}
-                          {hasAdminRole && item.status === "approved" && (
+                          {hasAdminOrReviewerRole && item.status === "approved" && (
                             selectedAssetType === "agent" ? (
                               item.deploymentStatus === "completed" ? (
                                 <Button
@@ -1596,7 +1612,7 @@ export function ValidationTab() {
             item={reviewDetailItem}
             onClose={() => setReviewDetailItem(null)}
             selectedAssetType={selectedAssetType}
-            hasAdminRole={hasAdminRole}
+            hasAdminRole={hasAdminOrReviewerRole}
             validatorStatusLoading={validatorStatusLoading}
             validators={validatorStatusResponse?.fetchValidatorStatus?.data?.validators || []}
             onApprove={handleApprove}

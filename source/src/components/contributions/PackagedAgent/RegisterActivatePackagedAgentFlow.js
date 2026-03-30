@@ -29,7 +29,7 @@ import {
 } from "../DeployedAgent/registerActivateDeployedAgentHelpers";
 import { RegisterActivateDeployedAgentRuntimeStep } from "../DeployedAgent/RegisterActivateDeployedAgentRuntimeStep";
 import { useRegisterActivateRoiEstimates } from "../DeployedAgent/useRegisterActivateRoiEstimates";
-import manifestTemplate from "@/helpers/asset/files/manifest-template.json";
+import manifestTemplate from "@/helpers/asset/files/manifest-template.clean.json";
 import hostedAgentManifestTemplate from "@/helpers/asset/files/hostedagentmanifesttemplate.json";
 import { fetchActiveValidationsQuery, getSCMConfiguration } from "@/helpers/GraphQL/Queries";
 import { applyPackagedManifestToFormState } from "./packagedAgentManifestApply";
