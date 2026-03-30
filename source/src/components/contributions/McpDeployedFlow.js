@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import deployedMcpTemplate from "@/helpers/asset/files/deployedmcp-manifest-template.json";
+import deployedMcpTemplate from "@/helpers/asset/files/deployedmcp-manifest-template.clean.json";
 import { saveMcpContribution } from "@/helpers/GraphQL/Mutations";
 import { mcpConnectContribution as mcpConnectContributionQuery } from "@/helpers/GraphQL/Queries";
 import { useToast } from "@/hooks/use-toast";
@@ -77,6 +77,123 @@ const normalizeToolDetails = (toolDetailsRaw) => {
       {},
   }));
 };
+const stripJsonComments = (jsonLike) => {
+  const input = String(jsonLike || "");
+  let output = "";
+  let i = 0;
+  let inString = false;
+  let escape = false;
+  while (i < input.length) {
+    const ch = input[i];
+    const next = input[i + 1];
+    if (inString) {
+      output += ch;
+      if (escape) {
+        escape = false;
+      } else if (ch === "\\") {
+        escape = true;
+      } else if (ch === "\"") {
+        inString = false;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === "\"") {
+      inString = true;
+      output += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      i += 2;
+      while (i < input.length && input[i] !== "\n" && input[i] !== "\r") i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < input.length && !(input[i] === "*" && input[i + 1] === "/")) i += 1;
+      i += 2;
+      continue;
+    }
+    output += ch;
+    i += 1;
+  }
+  return output;
+};
+const removeManifestCommentKeys = (value) => {
+  if (Array.isArray(value)) {
+    return value.map(removeManifestCommentKeys);
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => {
+          const normalized = String(key || "").trim().toLowerCase();
+          return !(normalized === "__comments" || normalized.startsWith("__comment"));
+        })
+        .map(([key, inner]) => [key, removeManifestCommentKeys(inner)])
+    );
+  }
+  return value;
+};
+export function encodeSensitiveAuthFields(manifest) {
+  if (!manifest?.mcp_connection?.authentication) return manifest;
+
+  const updated = JSON.parse(JSON.stringify(manifest)); // deep clone
+  const auth = updated.mcp_connection.authentication;
+
+  const type = auth.type;
+  const options = auth.options || {};
+
+  // Helper to base64 encode safely
+  const encode = (value) => {
+    if (!value) return value;
+    try {
+      return btoa(value);
+    } catch (e) {
+      return value;
+    }
+  };
+
+  switch (type) {
+    case "bearer":
+      if (options.bearer?.token_env) {
+        options.bearer.token_env = encode(options.bearer.token_env);
+      }
+      break;
+
+    case "api_key":
+      if (options.api_key?.key_env) {
+        options.api_key.key_env = encode(options.api_key.key_env);
+      }
+      break;
+
+    case "basic":
+      if (options.basic?.username_env) {
+        options.basic.username_env = encode(options.basic.username_env);
+      }
+      if (options.basic?.password_env) {
+        options.basic.password_env = encode(options.basic.password_env);
+      }
+      break;
+
+    case "oauth2":
+      if (options.oauth2?.client_id_env) {
+        options.oauth2.client_id_env = encode(options.oauth2.client_id_env);
+      }
+      if (options.oauth2?.client_secret_env) {
+        options.oauth2.client_secret_env = encode(options.oauth2.client_secret_env);
+      }
+      break;
+
+    case "none":
+    default:
+      // no encoding needed
+      break;
+  }
+
+  return updated;
+}
 
 export function McpDeployedFlow({
   domainApiOptions = [],
@@ -113,11 +230,11 @@ export function McpDeployedFlow({
   const [submitEnabled, setSubmitEnabled] = useState(false);
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [manifestLastUpdatedAt, setManifestLastUpdatedAt] = useState("");
   const inputRef = useRef(null);
   const handleTabChange = () => {
     // Intentionally blocked: tab navigation is controlled via Next/Back only.
   };
-
   const handleBrowse = async (event) => {
     const file = event?.target?.files?.[0];
     if (!file) return;
@@ -213,7 +330,7 @@ export function McpDeployedFlow({
       return;
     }
     try {
-      const parsed = JSON.parse(manifestFileContent);
+      const parsed = removeManifestCommentKeys(JSON.parse(stripJsonComments(manifestFileContent)));
       if (!isSubsetOfTemplate(deployedMcpTemplate, parsed)) {
         setManifestErrors([tr("ppl.registerActivate.manifest.errors.invalidSubset", { defaultValue: "Uploaded manifest is not a valid subset of template manifest." })]);
         return;
@@ -262,12 +379,12 @@ export function McpDeployedFlow({
       return;
     }
     if (activeTab === "connection-details") {
-      if (!validateConnectionDetails()) return;
+      if (!validateConnectionDetails({ skipOAuth2Scopes: true })) return;
       setActiveTab("validate-connection");
     }
   };
 
-  const validateConnectionDetails = () => {
+  const validateConnectionDetails = ({ skipOAuth2Scopes = false } = {}) => {
     const errors = {};
     const required = (value) => String(value || "").trim().length > 0;
     const nonNegativeNumber = (value) => {
@@ -293,7 +410,7 @@ export function McpDeployedFlow({
       if (!required(connectionDetails.oauth2TokenEndpoint)) errors.oauth2TokenEndpoint = "Token Endpoint is required.";
       if (!required(connectionDetails.oauth2ClientIdEnv)) errors.oauth2ClientIdEnv = "Client Id is required.";
       if (!required(connectionDetails.oauth2ClientSecretEnv)) errors.oauth2ClientSecretEnv = "Client Secret is required.";
-      if (!Array.isArray(connectionDetails.oauth2Scopes) || connectionDetails.oauth2Scopes.length === 0) {
+      if (!skipOAuth2Scopes && (!Array.isArray(connectionDetails.oauth2Scopes) || connectionDetails.oauth2Scopes.length === 0)) {
         errors.oauth2Scopes = "Add at least one scope.";
       }
     }
@@ -364,7 +481,7 @@ export function McpDeployedFlow({
     return {};
   };
   const handleValidateConnection = async () => {
-    if (!validateConnectionDetails()) return;
+    if (!validateConnectionDetails({ skipOAuth2Scopes: true })) return;
     setSubmitEnabled(false);
     setConnectionValidationResult({ status: "", statusMessage: "", tools: [] });
     try {
@@ -554,19 +671,27 @@ export function McpDeployedFlow({
     };
   }, [selectedCatalogMap, catalogData]);
   const finalManifestPayload = useMemo(() => {
-    const base = manifestData && typeof manifestData === "object" ? manifestData : {};
+    const base =
+      manifestData && typeof manifestData === "object"
+        ? removeManifestCommentKeys(manifestData)
+        : {};
     const resolvedCategories =
       Array.isArray(resolvedCatalogPayload.catalogCategories) && resolvedCatalogPayload.catalogCategories.length > 0
         ? resolvedCatalogPayload.catalogCategories
         : Array.isArray(base.category)
           ? base.category
           : [];
-    return {
+    const resolvedPublisher = String(user || base.publisher || "").trim();
+    const resolvedLastUpdated = String(manifestLastUpdatedAt || base.lastUpdated || "").trim();
+    const composedManifest = {
       ...base,
+      publisher: resolvedPublisher,
+      lastUpdated: resolvedLastUpdated,
       category: resolvedCategories,
       tools: Array.isArray(connectionValidationResult.tools) ? connectionValidationResult.tools : [],
     };
-  }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories]);
+    return encodeSensitiveAuthFields(composedManifest);
+  }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories, user, manifestLastUpdatedAt]);
   const finalManifestText = useMemo(() => JSON.stringify(finalManifestPayload, null, 2), [finalManifestPayload]);
 
   useEffect(() => {
@@ -661,14 +786,28 @@ export function McpDeployedFlow({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  const blob = new Blob([JSON.stringify(deployedMcpTemplate, null, 2)], { type: "application/json" });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = "deployedmcp-manifest-template.json";
-                  a.click();
-                  URL.revokeObjectURL(url);
+                onClick={async () => {
+                  try {
+                    const templateUrl = new URL("../../helpers/asset/files/deployedmcp-manifest-template.json", import.meta.url);
+                    const response = await fetch(templateUrl, { cache: "no-cache" });
+                    if (!response.ok) throw new Error("Template fetch failed");
+                    const templateText = await response.text();
+                    const blob = new Blob([templateText], { type: "application/json" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "deployedmcp-manifest-template.json";
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  } catch {
+                    const blob = new Blob([JSON.stringify(deployedMcpTemplate, null, 2)], { type: "application/json" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "deployedmcp-manifest-template.json";
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }
                 }}
               >
                 {tr("ppl.registerActivate.technical.downloadTemplate", { defaultValue: "Download Manifest Template" })}
@@ -991,9 +1130,9 @@ export function McpDeployedFlow({
               </Button>
             </div>
             {connectionValidationResult.tools.length > 0 && (
-              <div className="max-h-80 overflow-auto rounded-lg border border-border">
+              <div className="max-h-80 overflow-y-auto overflow-x-auto rounded-lg border border-border">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/40">
+                  <thead className="sticky top-0 z-10 bg-muted/40">
                     <tr>
                       <th className="px-3 py-2 text-left font-medium">Name</th>
                       <th className="px-3 py-2 text-left font-medium">Description</th>
@@ -1078,7 +1217,13 @@ export function McpDeployedFlow({
           ) : activeTab !== "validate-connection" ? (
             <Button onClick={handleNext}>{tr("common.next", { defaultValue: "Next" })}</Button>
           ) : (
-            <Button onClick={() => setSubmitDialogOpen(true)} disabled={!submitEnabled || isSubmitting}>
+            <Button
+              onClick={() => {
+                setManifestLastUpdatedAt(new Date().toISOString());
+                setSubmitDialogOpen(true);
+              }}
+              disabled={!submitEnabled || isSubmitting}
+            >
               {isSubmitting
                 ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
                 : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit" })}

@@ -222,10 +222,18 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
   const { t: tr } = useTranslation();
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
   const reduxCatalogConfig = useSelector((state) => state?.commonReducer?.catalogConfig);
+  const marketplaceLabel = tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" });
+  const personaLabel = isOrgAdmin
+    ? tr("ppl.persona.orgadmin", { defaultValue: "Org Admin" })
+    : isEngineering
+      ? tr("ppl.persona.engineering", { defaultValue: "Engineering" })
+      : isConsumer
+        ? tr("ppl.persona.consumer", { defaultValue: "Consumer" })
+        : tr("ppl.persona.employee", { defaultValue: "Employee" });
 
   const { data: fetchSectionsData } = useQuery(FETCH_LEFT_NAV_CATALOG_DATA_QUERY, {
     variables: { lang: selectedLanguage },
-    skip: Array.isArray(reduxCatalogConfig) && reduxCatalogConfig.length > 0,
+    skip: isConsumer || (Array.isArray(reduxCatalogConfig) && reduxCatalogConfig.length > 0),
     fetchPolicy: "network-only",
   });
 
@@ -269,7 +277,9 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
     return [];
   }, [reduxCatalogConfig, fetchSectionsData]);
 
-  const { data: fetchActiveNavPaneData } = useQuery(FETCH_ACTIVE_NAVIGATION_PANE_QUERY);
+  const { data: fetchActiveNavPaneData } = useQuery(FETCH_ACTIVE_NAVIGATION_PANE_QUERY, {
+    skip: isConsumer,
+  });
 
   const activeNavPanes = useMemo(() => {
     const payload = fetchActiveNavPaneData?.fetchActiveNavigationPane;
@@ -291,7 +301,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
     <aside
       className={`fixed top-0 left-0 h-screen z-40 ${themeTokens.sidebarBg} border-r ${themeTokens.border} flex flex-col transition-all duration-300 shrink-0 ${collapsed ? "w-[68px]" : "w-60"}`}
     >
-      <div className={`flex items-center gap-3 h-20 px-4 border-b ${themeTokens.border}`}>
+      <div className={`flex items-center gap-3 h-20 px-4 border-b ${themeTokens.border}`} style={{height: "56.5px"}}>
         <div className="flex h-11 w-11 items-center justify-center rounded-[18px] bg-[linear-gradient(135deg,hsl(271_89%_60%),hsl(195_39%_70%))] flex-shrink-0 shadow-[0_10px_24px_rgba(139,92,246,0.22)]">
           <span className="text-white text-lg font-bold leading-none">{">"}</span>
         </div>
@@ -300,9 +310,14 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
             <span className={`text-base font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
               RIAI
             </span>
-            <span className={`text-sm ${themeTokens.sectionLabel} truncate leading-tight`} title={`Marketplace | ${isOrgAdmin ? "Org Admin" : isEngineering ? "Engineering" : "Navigation"}`}>
-              Marketplace{" | "}{isOrgAdmin ? "Org Admin" : isEngineering ? "Engineering" : "Navigation"}
-ag            </span>
+            <span
+              className={`text-sm ${themeTokens.sectionLabel} truncate leading-tight`}
+              title={`${marketplaceLabel} | ${personaLabel}`}
+            >
+              {marketplaceLabel}
+              {" | "}
+              {personaLabel}
+            </span>
           </div>
         )}
       </div>
@@ -334,7 +349,9 @@ ag            </span>
             }`}
           >
             <Heart className="h-[18px] w-[18px] flex-shrink-0" />
-            {!collapsed && <span>Favourites</span>}
+            {!collapsed && (
+              <span>{tr("common.favorites", { defaultValue: "Favorites" })}</span>
+            )}
           </NavLink>
           {isEngineering && (
             <>

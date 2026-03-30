@@ -175,7 +175,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   const isLight = theme !== "dark";
   const enriched = useMemo(() => enrichAgent(agent, 0), [agent]);
   const flowSteps = useMemo(() => buildFlowSteps(agent), [agent]);
-  const suggestedQuestions = useMemo(() => getSuggestedQuestions(agent), [agent]);
+  // const suggestedQuestions = useMemo(() => getSuggestedQuestions(agent), [agent]);
   const isSequence = flowSteps.length > 1;
   const isHostedWithoutUI = (agent?.agentasmcp === false) && (agent?.runtime === "External Agent") && (agent?.has_ui === false || agent?.has_ui === "false");
 
@@ -225,11 +225,11 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
       }));
 
       setMessages(allMessages);
-      setNextPrompts(session.nextPrompt.length ? session.nextPrompt : suggestedQuestions);
+      setNextPrompts(session.nextPrompt.length ? session.nextPrompt : []);
       setFlowMode(false);
       setFlowIndex(-1);
     }
-  }, [chatHistoryData, suggestedQuestions]);
+  }, [chatHistoryData]);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -253,18 +253,27 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     setIsTyping(false);
   }, [agent, enriched.about, flowSteps, isSequence]);
 
-  const addMessage = useCallback(async (content) => {
+  const addMessage = useCallback(async (content, { maskedContent } = {}) => {
     if (!content.trim()) return;
 
     const userMsg = {
       id: uid(),
       role: "user",
-      content,
+      content: maskedContent || content,
       timestamp: new Date(),
     };
     setMessages(prev => [...prev, userMsg]);
     setInput("");
     setIsTyping(true);
+
+    // Capture and clear extra variables before the API call
+    const extraVars = (Object.keys(expectedFormatValues).length || Object.keys(requiredFieldsValues).length)
+      ? { ...expectedFormatValues, ...requiredFieldsValues }
+      : null;
+    if (extraVars) {
+      setExpectedFormatValues({});
+      setRequiredFieldsValues({});
+    }
 
     try {
       // CALL GRAPHQL HERE
@@ -275,9 +284,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
           username: enterpriseId,
           userPrompt: content,
           sessionId: sessionId,
-          ...(Object.keys(expectedFormatValues).length || Object.keys(requiredFieldsValues).length
-            ? { extraVariables: { ...expectedFormatValues, ...requiredFieldsValues } }
-            : {}),  
+          ...(extraVars ? { extraVariables: extraVars } : {}),
         },
       });
 
@@ -296,12 +303,6 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
       if (nextRequiredFields) {
         setRequiredFields(nextRequiredFields);
         setRequiredFieldsValues((prev) => buildHostedFormValues(nextRequiredFields, prev));
-      }
-
-      // Reset extra variables after successful submission
-      if (Object.keys(expectedFormatValues).length || Object.keys(requiredFieldsValues).length) {
-        setExpectedFormatValues({});
-        setRequiredFieldsValues({});
       }
 
       // When form fields are returned, don't show the raw JSON as a message
@@ -352,7 +353,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     const combinedValues = { ...expectedFormatValues, ...requiredFieldsValues };
     setExpectedFormat(null);
     setRequiredFields(null);
-    addMessage(JSON.stringify(combinedValues, null, 2));
+    addMessage(JSON.stringify(combinedValues, null, 2), { maskedContent: "Submitted required details" });
   }, [addMessage, expectedFormat, requiredFields, expectedFormatValues, requiredFieldsValues]);
 
 
@@ -548,7 +549,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
           <div className="max-w-2xl mx-auto">
 
             {/* Suggested questions (shown when few messages) */}
-            {!expectedFormat && !requiredFields && !currentOptions && !isTyping && (nextPrompts.length > 0 || messages.length <= 1) && (
+            {!expectedFormat && !requiredFields && !currentOptions && !isTyping && nextPrompts.length > 0 && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="pb-3">
                 <p className={`text-xs font-medium ${textMuted} mb-2`}>
                   Suggested questions</p>

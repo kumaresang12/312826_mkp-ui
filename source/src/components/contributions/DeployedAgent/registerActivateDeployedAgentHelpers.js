@@ -208,6 +208,66 @@ export function getDeployedAgentEndpointFieldForManifestForm(parsedManifest, pre
   return combined || prevEndpoint;
 }
 
+function stripJsonComments(jsonLike) {
+  const input = String(jsonLike || "");
+  let output = "";
+  let i = 0;
+  let inString = false;
+  let escape = false;
+  while (i < input.length) {
+    const ch = input[i];
+    const next = input[i + 1];
+    if (inString) {
+      output += ch;
+      if (escape) {
+        escape = false;
+      } else if (ch === "\\") {
+        escape = true;
+      } else if (ch === "\"") {
+        inString = false;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === "\"") {
+      inString = true;
+      output += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      i += 2;
+      while (i < input.length && input[i] !== "\n" && input[i] !== "\r") i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < input.length && !(input[i] === "*" && input[i + 1] === "/")) i += 1;
+      i += 2;
+      continue;
+    }
+    output += ch;
+    i += 1;
+  }
+  return output;
+}
+
+function removeManifestCommentKeys(value) {
+  if (Array.isArray(value)) {
+    return value.map(removeManifestCommentKeys);
+  }
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value)
+      .filter(([key]) => {
+        const normalized = String(key || "").trim().toLowerCase();
+        return !(normalized === "__comments" || normalized.startsWith("__comment"));
+      })
+      .map(([key, inner]) => [key, removeManifestCommentKeys(inner)]);
+    return Object.fromEntries(entries);
+  }
+  return value;
+}
+
 export function parseManifestJsonForAgentMode(manifestFileContent, selectedMode, tr) {
   if (!manifestFileContent) {
     return {
@@ -220,12 +280,13 @@ export function parseManifestJsonForAgentMode(manifestFileContent, selectedMode,
     };
   }
   let parsedManifest = null;
+  const sanitizedManifestText = stripJsonComments(manifestFileContent);
   if (isDeployedAgentMode(selectedMode)) {
     try {
-      parsedManifest = JSON.parse(manifestFileContent);
+      parsedManifest = JSON.parse(sanitizedManifestText);
     } catch {
       try {
-        parsedManifest = parseDeployedManifestFileContent(manifestFileContent);
+        parsedManifest = parseDeployedManifestFileContent(sanitizedManifestText);
       } catch {
         return {
           ok: false,
@@ -239,7 +300,7 @@ export function parseManifestJsonForAgentMode(manifestFileContent, selectedMode,
     }
   } else {
     try {
-      parsedManifest = JSON.parse(manifestFileContent);
+      parsedManifest = JSON.parse(sanitizedManifestText);
     } catch {
       return {
         ok: false,
@@ -251,6 +312,7 @@ export function parseManifestJsonForAgentMode(manifestFileContent, selectedMode,
       };
     }
   }
+  parsedManifest = removeManifestCommentKeys(parsedManifest);
   if (isDeployedAgentMode(selectedMode)) {
     if (!parsedManifest || typeof parsedManifest !== "object") {
       return {
