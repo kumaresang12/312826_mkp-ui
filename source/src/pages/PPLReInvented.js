@@ -92,7 +92,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [searchTriggered, setSearchTriggered] = useState(false);
   const t = p(theme);
   const a = accent(theme);
-  const { username } = useSelector((state) => state.UserReducer);
+  const { username, roles = [] } = useSelector((state) => state.UserReducer);
   const nameInitials = username ? getTwoInitials(username) : "";
   const { t: tr, i18n } = useTranslation();
   const firstName = username ? String(username).trim().split(/\s+/)[0] : tr("ppl.hero.userFallback", { defaultValue: "there" });
@@ -354,7 +354,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       { id: "employee", labelKey: "ppl.persona.employee", defaultLabel: "Employee", icon: Users, route: "/ppl-reinv" },
                       { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/ppl-reinv-engineering" },
                       { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
-                    ]).map(p => (
+                    ]).filter(p => {
+                      if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
+                      if (roles.includes("312826-RIAI-marketplace-N-contributor")) return p.id === "employee" || p.id === "engineering";
+                      if (roles.includes("312826-RIAI-marketplace-N-user")) return p.id === "employee";
+                      return p.id === "employee";
+                    }).map(p => (
                       <DropdownMenuItem
                         key={p.id}
                         onClick={() => navigate(p.route)}

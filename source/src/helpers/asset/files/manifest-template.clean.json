@@ -1,0 +1,131 @@
+{
+  "assetType": "",
+  "contributionType": "",
+  "stepName": "",
+  "description": "",
+  "version": "",
+  "publisher": "",
+  "license": "",
+  "lastUpdated": "",
+  "domain": [],
+  "department": "",
+  "capabilities": [],
+  "integration": [],
+  "category": [
+    {
+      "name": "",
+      "values": []
+    }
+  ],
+  "usecases": [
+    {
+      "title": "",
+      "description": ""
+    }
+  ],
+  "roiAndValue": {
+    "businessOutcomes": {
+      "expectedBusinessOutcome": "",
+      "problemBeingSolved": ""
+    },
+    "currentBaseline": {
+      "monthlyManualCost": "0",
+      "monthlyManualHours": "0"
+    },
+    "pricing": {
+      "pricingModel": "",
+      "basePrice": 0,
+      "pricePerRun": "0",
+      "timeSavedPerRun": "0",
+      "estimatedRunsPerMonth": "0",
+      "estimatedMonthlyPrice": "0",
+      "benefits": {
+        "label": "",
+        "value": []
+      },
+      "costBreakdown": {
+        "compute": "35%",
+        "apiCalls": "27%",
+        "storage": "20%",
+        "support": "18%"
+      }
+    },
+    "roi": {
+      "roiImpactSummary": "",
+      "monthlyCostSaved": "",
+      "hoursSavedPerMonth": "",
+      "calculatedRoi": "",
+      "errorReduction": "0",
+      "paybackPeriod": "0.0",
+      "adoptionRate": "0",
+      "satisfaction": "0"
+    }
+  },
+  "validations": {
+    "audience": [],
+    "complianceChecks": []
+  },
+  "catalogPolicies": {
+    "media": {
+      "coverImage": "",
+      "galleryImages": [
+        "",
+        ""
+      ],
+      "demoVideo": "",
+      "architecturalDiagram": ""
+    },
+    "documentation": {
+      "wiki": "",
+      "userGuide": "",
+      "apiDocumentation": ""
+    },
+    "metricsandAnalytics": {
+      "roiMetrics": "",
+      "usageMetrics": "",
+      "slaDefinitions": "",
+      "costModel": ""
+    },
+    "metaData": {
+      "tagsAndkeywords": "",
+      "ownerContact": "",
+      "supportChannel": ""
+    }
+  },
+  "performance_stats": [
+    {
+      "label": "Accuracy",
+      "value": "97%"
+    }
+  ],
+  "usage": {
+    "rating": "4.3/5.0",
+    "total_runs": 0
+  },
+  "source": {
+    "repoUrl": "",
+    "branch": "",
+    "commit": "",
+    "artifactPath": ""
+  },
+  "dependencies": {
+    "agents": [
+      {
+        "name": "",
+        "version": ""
+      }
+    ],
+    "tools": [
+      {
+        "name": "",
+        "provider": "",
+        "version": ""
+      }
+    ],
+    "packages": {
+      "python": [
+        ""
+      ]
+    }
+  }
+}
