@@ -77,7 +77,7 @@ const ConfigureNewSecretStore = ({ onClose, oldData}) => {
   console.log("olddata...",oldData)
 
 useEffect(() => {
-  if (oldData) {
+  if (oldData?.length>0) {
     setFormData(prev => ({
       ...prev,
       secretProviderType: oldData[0].providerType || "",
