@@ -38,18 +38,12 @@ module.exports = {
   plugins: [
     new webpack.EnvironmentPlugin({
       DEBUG: true,
-      // APP_URL: "###APP_URL###",
-      // API_URL: "###API_URL###",
-      // MYWD_KEY: "###MYWD_KEY###",
-      // MYWD_IV: "###MYWD_IV###",
-      // WEBSOCKET_URL: "###WEBSOCKET_URL###",
-      // CDN_URL: "###CDN_URL###",
       APP_URL: "###APP_URL###",
-      API_URL: "https://reinvention-marketplace.gvsmb.com/riai/marketplace-api",
-      MYWD_KEY: "N1U2OTB4TTEyaDRkelhiZUhxb3VQUURSWkw4M2lFQ3c=",
-      MYWD_IV: "RkJSRWxQbzc5dEtzVHlwdg==",
-      WEBSOCKET_URL: "wss://agentix.gvsmb.com/marketplaceapi",
-      CDN_URL: "https://reinvention-marketplace-cdn.gvsmb.com",
+      API_URL: "###API_URL###",
+      MYWD_KEY: "###MYWD_KEY###",
+      MYWD_IV: "###MYWD_IV###",
+      WEBSOCKET_URL: "###WEBSOCKET_URL###",
+      CDN_URL: "###CDN_URL###",
     }),
     new webpack.HotModuleReplacementPlugin(),
     new ESLintPlugin({

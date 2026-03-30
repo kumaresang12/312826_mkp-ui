@@ -253,18 +253,16 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     setIsTyping(false);
   }, [agent, enriched.about, flowSteps, isSequence]);
 
-  const addMessage = useCallback(async (content, { hidden = false } = {}) => {
+  const addMessage = useCallback(async (content) => {
     if (!content.trim()) return;
 
-    if (!hidden) {
-      const userMsg = {
-        id: uid(),
-        role: "user",
-        content,
-        timestamp: new Date(),
-      };
-      setMessages(prev => [...prev, userMsg]);
-    }
+    const userMsg = {
+      id: uid(),
+      role: "user",
+      content,
+      timestamp: new Date(),
+    };
+    setMessages(prev => [...prev, userMsg]);
     setInput("");
     setIsTyping(true);
 
@@ -298,6 +296,12 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
       if (nextRequiredFields) {
         setRequiredFields(nextRequiredFields);
         setRequiredFieldsValues((prev) => buildHostedFormValues(nextRequiredFields, prev));
+      }
+
+      // Reset extra variables after successful submission
+      if (Object.keys(expectedFormatValues).length || Object.keys(requiredFieldsValues).length) {
+        setExpectedFormatValues({});
+        setRequiredFieldsValues({});
       }
 
       // When form fields are returned, don't show the raw JSON as a message
@@ -351,13 +355,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     addMessage(JSON.stringify(combinedValues, null, 2));
   }, [addMessage, expectedFormat, requiredFields, expectedFormatValues, requiredFieldsValues]);
 
-  // Incase of no ui and runtime is hosted
-  useEffect(() => {
-    if (isHostedWithoutUI && !noUIhostedruntime && sessionId && enterpriseId) {
-      setNoUIhostedruntime(true);
-      addMessage("Hi", { hidden: true });
-    }
-  }, [addMessage, enterpriseId, isHostedWithoutUI, noUIhostedruntime, sessionId]);
+
 
   const handleSubmit = (e) => {
     e.preventDefault();

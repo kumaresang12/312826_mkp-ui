@@ -1,37 +1,12 @@
 /* eslint-disable */
 import * as type from "../action-types";
 
-// const initialState = {
-//     username: "",
-//     email: "",
-//     roles: [],
-//     groups: [],
-//     isAuthenticated: false,
-//     userLoaded: false,
-//     enterpriseId: "",
-//     sessionId:""
-// };
 const initialState = {
-    username: "binod.c.kumar",
-    email: "binod.c.kumar@accenture.com",
-    roles: [
-            "uma_authorization",
-            "default-roles-devopsplatform",
-            "contribution-contributor",
-            "contribution-admin",
-            "offline_access",
-            "admin",
-            "sreadmin",
-            "contribution-reviewer"
-        ],
-    groups: [
-        "/DefaultProject",
-        "/Engineering",
-        "/Finance",
-        "/Global",
-        "/cloveui-group"
-    ],
-    isAuthenticated: true,
+    username: "",
+    email: "",
+    roles: [],
+    groups: [],
+    isAuthenticated: false,
     userLoaded: false,
     enterpriseId: "",
     sessionId:""
