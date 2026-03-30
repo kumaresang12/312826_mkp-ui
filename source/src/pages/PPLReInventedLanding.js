@@ -87,7 +87,7 @@ function LandingInner() {
   const tokens = p(theme);
   const themeAccent = accent(theme);
   const { t: tr, i18n } = useTranslation();
-  const { username } = useSelector((state) => state.UserReducer);
+  const { username, roles = [] } = useSelector((state) => state.UserReducer);
   const initials = username ? getTwoInitials(username) : "MK";
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("All");
@@ -279,7 +279,12 @@ function LandingInner() {
                   { id: "consumer", label: tr("ppl.persona.consumer", { defaultValue: "Consumer" }), icon: Globe, route: "/ppl-reinv-consumer" },
                   { id: "orgadmin", label: tr("ppl.persona.orgadmin", { defaultValue: "Org Admin" }), icon: Shield, route: "/ppl-reinv-orgadmin" },
                   { id: "engineering", label: tr("ppl.persona.engineering", { defaultValue: "Engineering" }), icon: HardHat, route: "/ppl-reinv-engineering" },
-                ].map((option) => (
+                ].filter((option) => {
+                  if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
+                  if (roles.includes("312826-RIAI-marketplace-N-contributor")) return option.id === "employee" || option.id === "engineering";
+                  if (roles.includes("312826-RIAI-marketplace-N-user")) return option.id === "employee";
+                  return option.id === "employee";
+                }).map((option) => (
                   <DropdownMenuItem key={option.id} onClick={() => navigate(option.route)} className="cursor-pointer">
                     <option.icon className="mr-2 h-4 w-4" />
                     {option.label}
@@ -466,11 +471,16 @@ function LandingInner() {
                 </div>
                 <div className="flex flex-wrap gap-3 lg:justify-end">
                   {[
-                    { label: "Employee", route: "/ppl-reinv", icon: Users },
-                    { label: "Consumer", route: "/ppl-reinv-consumer", icon: Globe },
-                    { label: "Org Admin", route: "/ppl-reinv-orgadmin", icon: Shield },
-                    { label: "Engineering", route: "/ppl-reinv-engineering", icon: HardHat },
-                  ].map((option) => (
+                    { id: "employee", label: "Employee", route: "/ppl-reinv", icon: Users },
+                    { id: "consumer", label: "Consumer", route: "/ppl-reinv-consumer", icon: Globe },
+                    { id: "orgadmin", label: "Org Admin", route: "/ppl-reinv-orgadmin", icon: Shield },
+                    { id: "engineering", label: "Engineering", route: "/ppl-reinv-engineering", icon: HardHat },
+                  ].filter((option) => {
+                    if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
+                    if (roles.includes("312826-RIAI-marketplace-N-contributor")) return option.id === "employee" || option.id === "engineering";
+                    if (roles.includes("312826-RIAI-marketplace-N-user")) return option.id === "employee";
+                    return option.id === "employee";
+                  }).map((option) => (
                     <button
                       key={option.label}
                       type="button"
