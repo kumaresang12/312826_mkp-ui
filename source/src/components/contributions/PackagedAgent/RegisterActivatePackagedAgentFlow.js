@@ -1642,27 +1642,15 @@ export function RegisterActivatePackagedAgentFlow({
 
   const genPayload = genData?.generateManifest;
 
+  // Only check for isValid === true
   if (genPayload?.isValid === true) {
     setActiveTab("roi");
-    // packagedAgentApiToastSuccess(
-    //   toast({
-    //     title: tr("Success"),
-    //     description: tr("Generated the kubernetes manifest successfully"),
-    //     variant: "success",
-    //   })
-    // );    
     return;
   }
 
-  packagedAgentApiToastFailed(
-    toast,
-    genPayload?.statusMessage ?? "",
-    tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
-      defaultValue:
-        "Manifest validation did not pass. Review configuration and try again.",
-    })
-  );
+  // Do nothing for all other cases
   return;
+
 } catch {
   return;
 }}catch {
