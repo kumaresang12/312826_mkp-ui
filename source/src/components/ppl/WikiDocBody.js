@@ -10,12 +10,12 @@ function parseTxtToSections(text) {
   const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
   const sections = [];
   let i = 0;
-  
+
   // Skip the first line if it's a main title (agent name)
   if (lines.length > 0 && lines[0] && !lines[0].includes(":")) {
     i = 1;
   }
-  
+
   while (i < lines.length) {
     const title = lines[i];
     i++;
@@ -61,6 +61,7 @@ export default function WikiDocBody({ src, content, t, light, expandedWiki, setE
 
     (async () => {
       try {
+        if (cancelled) return;
         const res = await fetch(src, {
           method: "GET",
           credentials: "include",

@@ -1,9 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { encryptWithKeyIvAES } from "@/helpers/util-common";
+import { Buffer } from "buffer";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ADD_AGENT_MUTATION } from "@/helpers/GraphQL/Mutations";
+import {
+  ADD_AGENT_MUTATION,
+  AGENT_ADD_MANIFEST_TO_OBJECT_STORE,
+  PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION,
+} from "@/helpers/GraphQL/Mutations";
 import { getDeployedManifestEndpoints } from "../../../helpers/deployedManifestMap";
 import {
   buildDeployedValidateAgentManifest,
@@ -25,7 +29,6 @@ import {
 } from "./registerActivateDeployedAgentHelpers";
 import { FETCH_RUNTIMES, VALIDATE_DEPLOYED_AGENT_QUERY } from "../../../helpers/GraphQL/Queries";
 import { useSelector } from "react-redux";
-import { PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION } from "../../../helpers/GraphQL/Mutations";
 
 export const DeployedAgentRegistrationContext = createContext(null);
 
@@ -35,6 +38,33 @@ const INITIAL_DIALOG = {
   description: "",
   bullets: [],
 };
+
+function deployedAgentApiToastSuccess(toast, statusMessage, genericDescription) {
+  toast({
+    title: "Success",
+    description: String(statusMessage ?? "").trim() || genericDescription,
+  });
+}
+
+function deployedAgentApiToastFailed(toast, statusMessage, genericDescription) {
+  toast({
+    title: "Failed",
+    description: String(statusMessage ?? "").trim() || genericDescription,
+    variant: "destructive",
+  });
+}
+
+/** Parses numeric agent id from addAgent payload (`data` or `statusMessage`), e.g. "Agent created with ID 123". */
+function parseDeployedAddAgentNumericIdFromResponse(addPayload) {
+  if (!addPayload || typeof addPayload !== "object") return null;
+  const fromData = typeof addPayload.data === "string" ? addPayload.data : "";
+  const fromMessage = String(addPayload.statusMessage ?? "").trim();
+  const text = `${fromData} ${fromMessage}`.trim();
+  const m = text.match(/Agent\s+created\s+with\s+ID\s+(\d+)/i);
+  if (!m) return null;
+  const n = Number.parseInt(m[1], 10);
+  return Number.isFinite(n) ? n : null;
+}
 
 /** Minimal success lines: agent name + UI reachability (health) for Deployed validateAgent success. */
 function deployedValidateSuccessSummaryBullets(agentName, healthStatus, tr) {
@@ -200,16 +230,16 @@ function encryptDeployedAuthSecret(plain, tr) {
       return {
         ok: false,
         message: tr("ppl.registerActivate.packagedAgent.authEncryptEmpty", {
-          defaultValue: "Credential value is empty and cannot be encrypted.",
+          defaultValue: "Credential value is empty and cannot be encoded.",
         }),
       };
     }
-    return { ok: true, value: encryptWithKeyIvAES(raw) };
+    return { ok: true, value: Buffer.from(raw, "utf8").toString("base64") };
   } catch {
     return {
       ok: false,
       message: tr("ppl.registerActivate.packagedAgent.authEncryptFailed", {
-        defaultValue: "Could not encrypt credential. Check encryption configuration and try again.",
+        defaultValue: "Could not encode credential. Try again.",
       }),
     };
   }
@@ -329,6 +359,9 @@ export function useDeployedAgentRegistration({
     fetchPolicy: "no-cache",
   });
   const [runAddAgent, { loading: addAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
+  const [addManifestToObjectStore, { loading: addManifestToObjectStoreLoading }] = useMutation(
+    AGENT_ADD_MANIFEST_TO_OBJECT_STORE
+  );
   const {
     data: fetchRuntimesQueryData,
     loading: fetchRuntimesLoading,
@@ -465,58 +498,53 @@ export function useDeployedAgentRegistration({
         variables: { input: built.input },
       });
       if (authErrors?.length) {
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
-            defaultValue: "Authentication could not be saved",
-          }),
-          description: authErrors.map((e) => e.message).filter(Boolean).join(", "),
-          variant: "destructive",
-        });
+        deployedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.packagedAgent.createAgentAuthNoResponse", {
+            defaultValue: "No response from server.",
+          })
+        );
         return;
       }
       const authPayload = authData?.createAgentAuthentication;
       if (authPayload == null || typeof authPayload !== "object") {
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
-            defaultValue: "Authentication could not be saved",
-          }),
-          description: tr("ppl.registerActivate.packagedAgent.createAgentAuthNoResponse", {
+        deployedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.packagedAgent.createAgentAuthNoResponse", {
             defaultValue: "No response from server.",
-          }),
-          variant: "destructive",
-        });
+          })
+        );
         return;
       }
       const authCode = Number(authPayload.statusCode);
       if (authCode !== 200) {
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
-            defaultValue: "Authentication could not be saved",
-          }),
-          description:
-            String(authPayload.statusMessage ?? "").trim() ||
-            tr("ppl.registerActivate.packagedAgent.createAgentAuthRejected", {
-              defaultValue: "Authentication was not accepted.",
-            }),
-          variant: "destructive",
-        });
+        deployedAgentApiToastFailed(
+          toast,
+          authPayload.statusMessage,
+          tr("ppl.registerActivate.packagedAgent.createAgentAuthRejected", {
+            defaultValue: "Authentication was not accepted.",
+          })
+        );
         return;
       }
-      const typeLabel = deployedAuthTypeSuccessLabel(basicInfo.mcpAuthenticationType);
-      toast({
-        title: `${typeLabel} Saved successfully`,
-        description: String(authPayload.statusMessage ?? "").trim() || undefined,
-      });
+      deployedAgentApiToastSuccess(
+        toast,
+        authPayload.statusMessage,
+        tr("ppl.registerActivate.packagedAgent.createAgentAuthSavedGeneric", {
+          defaultValue: "Authentication saved successfully.",
+        })
+      );
       setActiveFormTab("roi");
     } catch (authErr) {
-      const message = authErr?.networkError?.message || authErr?.message || String(authErr);
-      toast({
-        title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
-          defaultValue: "Authentication could not be saved",
-        }),
-        description: message,
-        variant: "destructive",
-      });
+      deployedAgentApiToastFailed(
+        toast,
+        "",
+        tr("ppl.registerActivate.packagedAgent.createAgentAuthRejected", {
+          defaultValue: "Authentication was not accepted.",
+        })
+      );
     }
   }, [createAgentAuthentication, getContext, tr, toast, validateBasicTab]);
 
@@ -615,23 +643,15 @@ export function useDeployedAgentRegistration({
       });
       if (gqlErr) {
         setDeployedAgentValidatePassed(false);
-        const gqlMessages = (gqlErr.graphQLErrors || []).map((e) => e?.message).filter(Boolean);
-        const msg =
-          gqlMessages[0] ||
-          gqlErr.message ||
-          tr("ppl.registerActivate.deployedUiValidate.networkError", { defaultValue: "Request failed." });
+        const genericNetwork = tr("ppl.registerActivate.deployedUiValidate.networkError", { defaultValue: "Request failed." });
         setDeployedValidateDialog({
           variant: "destructive",
           title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: msg,
+          description: genericNetwork,
           bullets: [],
         });
         setDeployedValidateDialogOpen(true);
-        toast({
-          title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: msg,
-          variant: "destructive",
-        });
+        deployedAgentApiToastFailed(toast, "", genericNetwork);
         return;
       }
       const result = data?.validateAgent;
@@ -678,10 +698,13 @@ export function useDeployedAgentRegistration({
           bullets: deployedValidateSuccessSummaryBullets(agentName, healthStatus, tr),
         });
         setDeployedValidateDialogOpen(true);
-        toast({
-          title: tr("ppl.registerActivate.deployedNoUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
-          description: desc,
-        });
+        deployedAgentApiToastSuccess(
+          toast,
+          statusMessage,
+          tr("ppl.registerActivate.deployedUiValidate.successDesc", {
+            defaultValue: "You can submit to register the deployed agent.",
+          })
+        );
         return;
       }
       const failDesc =
@@ -696,11 +719,13 @@ export function useDeployedAgentRegistration({
         bullets: [],
       });
       setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: failDesc,
-        variant: "destructive",
-      });
+      deployedAgentApiToastFailed(
+        toast,
+        statusMessage,
+        tr("ppl.registerActivate.deployedUiValidate.errorDesc", {
+          defaultValue: "Validation did not succeed.",
+        })
+      );
     } catch (e) {
       setDeployedAgentValidatePassed(false);
       const msg = tr("ppl.registerActivate.deployedUiValidate.unexpectedError", { defaultValue: "Something went wrong." });
@@ -711,11 +736,7 @@ export function useDeployedAgentRegistration({
         bullets: [],
       });
       setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: msg,
-        variant: "destructive",
-      });
+      deployedAgentApiToastFailed(toast, "", msg);
     }
   }, [getContext, validateBasicTab, validateValidationTab, validateDeployedAgent, tr, toast]);
 
@@ -792,23 +813,15 @@ export function useDeployedAgentRegistration({
       });
       if (gqlErr) {
         setDeployedUiValidatePassed(false);
-        const gqlMessages = (gqlErr.graphQLErrors || []).map((e) => e?.message).filter(Boolean);
-        const msg =
-          gqlMessages[0] ||
-          gqlErr.message ||
-          tr("ppl.registerActivate.deployedUiValidate.networkError", { defaultValue: "Request failed." });
+        const genericNetwork = tr("ppl.registerActivate.deployedUiValidate.networkError", { defaultValue: "Request failed." });
         setDeployedValidateDialog({
           variant: "destructive",
           title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: msg,
+          description: genericNetwork,
           bullets: [],
         });
         setDeployedValidateDialogOpen(true);
-        toast({
-          title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: msg,
-          variant: "destructive",
-        });
+        deployedAgentApiToastFailed(toast, "", genericNetwork);
         return;
       }
       const result = data?.validateAgent;
@@ -855,10 +868,13 @@ export function useDeployedAgentRegistration({
           bullets: deployedValidateSuccessSummaryBullets(agentName, healthStatus, tr),
         });
         setDeployedValidateDialogOpen(true);
-        toast({
-          title: tr("ppl.registerActivate.deployedUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
-          description: desc,
-        });
+        deployedAgentApiToastSuccess(
+          toast,
+          statusMessage,
+          tr("ppl.registerActivate.deployedUiValidate.successDesc", {
+            defaultValue: "You can submit to register the deployed agent.",
+          })
+        );
         return;
       }
       const failDesc =
@@ -873,11 +889,13 @@ export function useDeployedAgentRegistration({
         bullets: [],
       });
       setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: failDesc,
-        variant: "destructive",
-      });
+      deployedAgentApiToastFailed(
+        toast,
+        statusMessage,
+        tr("ppl.registerActivate.deployedUiValidate.errorDesc", {
+          defaultValue: "Validation did not succeed.",
+        })
+      );
     } catch (e) {
       setDeployedUiValidatePassed(false);
       const msg = tr("ppl.registerActivate.deployedUiValidate.unexpectedError", { defaultValue: "Something went wrong." });
@@ -888,15 +906,12 @@ export function useDeployedAgentRegistration({
         bullets: [],
       });
       setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: msg,
-        variant: "destructive",
-      });
+      deployedAgentApiToastFailed(toast, "", msg);
     }
   }, [getContext, validateBasicTab, validateValidationTab, validateDeployedAgent, tr, toast]);
 
   const handleDeployedSubmitContribution = useCallback(async () => {
+      if (addAgentLoading || addManifestToObjectStoreLoading) return;
       const ctx0 = getContext();
       if (ctx0.selectedMode !== "deployed") return;
       const hasUi = ctx0.basicInfo?.hasUI === "yes";
@@ -933,9 +948,7 @@ export function useDeployedAgentRegistration({
       const ep = getDeployedManifestEndpoints(manifestData);
       const manifestCombined = combineDeployedAgentEndpoint(ep.baseUrl, ep.route);
       const agentEndpoint =
-        basicInfo.hasUI === "yes"
-          ? String(basicInfo.deployedAgentEndpoint || "").trim() || manifestCombined
-          : manifestCombined;
+        String(basicInfo.deployedAgentEndpoint || "").trim() || manifestCombined;
       if (!agentEndpoint) {
         toast({
           title: tr("ppl.registerActivate.deployedAddAgent.noEndpointTitle", { defaultValue: "Agent endpoint missing" }),
@@ -976,6 +989,16 @@ export function useDeployedAgentRegistration({
       const createdBy = String(userEmail || userUsername || user || "").trim() || "unknown";
       const contributionIdStr = contributionId != null ? String(contributionId).trim() : "";
       const contributionIdForInput = isUuidString(contributionIdStr) ? contributionIdStr : newUuid();
+      if (!String(contributionIdForInput ?? "").trim()) {
+        toast({
+          title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
+          description: tr("ppl.registerActivate.deployedAgent.missingContributionId", {
+            defaultValue: "Could not generate contribution id. Try again.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
       const assetIdStr = agentId != null ? String(agentId).trim() : "";
       const assetIdForInput = assetIdStr && isUuidString(assetIdStr) ? assetIdStr : newUuid();
       const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
@@ -1036,65 +1059,150 @@ export function useDeployedAgentRegistration({
         const response = await runAddAgent({ variables: { input } });
         const graphErrors = response?.errors;
         if (Array.isArray(graphErrors) && graphErrors.length > 0) {
-          const msg =
-            graphErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
-            tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." });
-          toast({
-            title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
-            description: msg,
-            variant: "destructive",
-          });
+          deployedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." })
+          );
           return;
         }
         const payload = response?.data?.addAgent;
         if (payload == null) {
-          toast({
-            title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
-            description: tr("ppl.registerActivate.deployedAddAgent.emptyResponse", {
+          deployedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.deployedAddAgent.emptyResponse", {
               defaultValue: "No response payload from server.",
-            }),
-            variant: "destructive",
-          });
+            })
+          );
           return;
         }
         const ok = Number(payload?.statusCode) === 200;
         if (ok) {
-          setDeployedAgentValidatePassed(false);
-          setDeployedUiValidatePassed(false);
-          const toastRef = toast({
-            title: tr("ppl.registerActivate.deployedAddAgent.successTitle", { defaultValue: "Agent added" }),
-            description:
-              String(payload?.statusMessage || "").trim() ||
-              tr("ppl.registerActivate.deployedAddAgent.successDesc", {
-                defaultValue: "Deployed agent was registered successfully.",
+          const parsedAgentId = parseDeployedAddAgentNumericIdFromResponse(payload);
+          if (parsedAgentId == null) {
+            deployedAgentApiToastFailed(
+              toast,
+              "",
+              tr("ppl.registerActivate.deployedAgent.addAgentIdParseFailed", {
+                defaultValue:
+                  "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage.",
+              })
+            );
+            return;
+          }
+          let manifestJsonString;
+          try {
+            manifestJsonString = JSON.stringify(manifestData);
+          } catch {
+            toast({
+              title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
+                defaultValue: "Manifest storage failed",
               }),
-            duration: 2000,
-          });
-          setActiveFormTab("technical");
-          setTimeout(() => {
-            toastRef.dismiss();
-            navigate(`${contributeBasePath}/dashboard`);
-          }, 2100);
+              description: tr("ppl.registerActivate.deployedAgent.manifestSerializeFailed", {
+                defaultValue: "Could not serialize manifest data.",
+              }),
+              variant: "destructive",
+            });
+            return;
+          }
+          if (!String(manifestJsonString ?? "").trim()) {
+            toast({
+              title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
+                defaultValue: "Manifest storage failed",
+              }),
+              description: tr("ppl.registerActivate.deployedAgent.manifestEmpty", {
+                defaultValue: "Manifest data is empty.",
+              }),
+              variant: "destructive",
+            });
+            return;
+          }
+          try {
+            const osResponse = await addManifestToObjectStore({
+              variables: {
+                agentId: parsedAgentId,
+                contributionId: contributionIdForInput,
+                manifest: manifestJsonString,
+              },
+            });
+            const osGraphErrors = osResponse?.errors;
+            if (Array.isArray(osGraphErrors) && osGraphErrors.length > 0) {
+              deployedAgentApiToastFailed(
+                toast,
+                "",
+                tr("ppl.registerActivate.deployedAgent.objectStoreFailed", {
+                  defaultValue: "Could not save manifest to object storage.",
+                })
+              );
+              return;
+            }
+            const osPayload = osResponse?.data?.addManifestToObjectStore;
+            if (osPayload == null || typeof osPayload !== "object") {
+              deployedAgentApiToastFailed(
+                toast,
+                "",
+                tr("ppl.registerActivate.deployedAgent.objectStoreNoResponse", {
+                  defaultValue: "Unexpected or incomplete response from manifest storage.",
+                })
+              );
+              return;
+            }
+            const osCode = Number(osPayload.statusCode);
+            if (!Number.isFinite(osCode) || osCode !== 200) {
+              deployedAgentApiToastFailed(
+                toast,
+                osPayload.statusMessage,
+                tr("ppl.registerActivate.deployedAgent.objectStoreRejected", {
+                  defaultValue: "Manifest was not saved to object storage.",
+                })
+              );
+              return;
+            }
+            setDeployedAgentValidatePassed(false);
+            setDeployedUiValidatePassed(false);
+            const toastRef = toast({
+              title: "Success",
+              description:
+                String(osPayload.statusMessage ?? "").trim() ||
+                tr("ppl.registerActivate.deployedAddAgent.successDesc", {
+                  defaultValue: "Deployed agent was registered successfully.",
+                }),
+              duration: 2000,
+            });
+            setActiveFormTab("technical");
+            setTimeout(() => {
+              toastRef.dismiss();
+              navigate(`${contributeBasePath}/dashboard`);
+            }, 2100);
+          } catch (osErr) {
+            deployedAgentApiToastFailed(
+              toast,
+              "",
+              tr("ppl.registerActivate.deployedAgent.objectStoreFailed", {
+                defaultValue: "Could not save manifest to object storage.",
+              })
+            );
+          }
           return;
         }
-        toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
-          description:
-            String(payload?.statusMessage || "").trim() ||
-            tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." }),
-          variant: "destructive",
-        });
+        deployedAgentApiToastFailed(
+          toast,
+          payload?.statusMessage,
+          tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." })
+        );
       } catch (e) {
-        toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
-          description:
-            e?.message ||
-            tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." }),
-          variant: "destructive",
-        });
+        deployedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." })
+        );
       }
   },
   [
+    addAgentLoading,
+    addManifestToObjectStore,
+    addManifestToObjectStoreLoading,
     deployedAgentValidatePassed,
     deployedUiValidatePassed,
     getContext,
@@ -1128,6 +1236,7 @@ export function useDeployedAgentRegistration({
     deployedUiValidatePassed,
     validateDeployedAgentLoading,
     addAgentLoading,
+    addManifestToObjectStoreLoading,
     createAgentAuthenticationLoading,
     deployedValidateDialogOpen,
     setDeployedValidateDialogOpen,
@@ -1182,6 +1291,7 @@ export function RegisterActivateDeployedAgentProvider({
       deployedUiValidatePassed: gql.deployedUiValidatePassed,
       validateDeployedAgentLoading: gql.validateDeployedAgentLoading,
       addAgentLoading: gql.addAgentLoading,
+      addManifestToObjectStoreLoading: gql.addManifestToObjectStoreLoading,
       createAgentAuthenticationLoading: gql.createAgentAuthenticationLoading,
       handleDeployedValidateButtonClick: gql.handleDeployedValidateButtonClick,
       handleDeployedSubmitContribution: gql.handleDeployedSubmitContribution,
@@ -1194,6 +1304,7 @@ export function RegisterActivateDeployedAgentProvider({
       gql.deployedUiValidatePassed,
       gql.validateDeployedAgentLoading,
       gql.addAgentLoading,
+      gql.addManifestToObjectStoreLoading,
       gql.createAgentAuthenticationLoading,
       gql.handleDeployedValidateButtonClick,
       gql.handleDeployedSubmitContribution,
@@ -1257,6 +1368,7 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
         validationTabBlocked ||
         ctx.validateDeployedAgentLoading ||
         ctx.addAgentLoading ||
+        ctx.addManifestToObjectStoreLoading ||
         (!showValidateFirst && !runtimeComplianceReady)
       }
     >
@@ -1264,7 +1376,7 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
         ? validating
           ? tr("ppl.registerActivate.deployedValidate.validating", { defaultValue: "Validating..." })
           : tr("ppl.registerActivate.buttons.validate", { defaultValue: "Validate" })
-        : ctx.addAgentLoading
+        : ctx.addAgentLoading || ctx.addManifestToObjectStoreLoading
           ? tr("ppl.registerActivate.deployedAddAgent.submitting", { defaultValue: "Submitting..." })
           : tr("ppl.registerActivate.buttons.submit", { defaultValue: "Submit" })}
     </Button>

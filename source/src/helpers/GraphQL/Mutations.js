@@ -93,6 +93,8 @@ mutation SaveContribution(
         $estTimePerMonth: Float
         $mcpCompliant: Boolean
         $timeSavedPerExec: Float
+        $integration: [String]
+        $usage: JSONString
         $version: String
         $catalogId: [Int]
         $catalogDataId: [Int]
@@ -114,6 +116,8 @@ mutation SaveContribution(
         estTimePerMonth: $estTimePerMonth
         mcpCompliant: $mcpCompliant
         timeSavedPerExec: $timeSavedPerExec
+        integration: $integration
+        usage: $usage
         version: $version
         catalogId: $catalogId
         catalogDataId: $catalogDataId
@@ -341,11 +345,11 @@ mutation DeploySourceCodeContribution(
 `;
 
 export const saveCustomRuntimeContribution = gql`
-mutation SaveCustomRuntimeContribution($contributionId: String!) {
-    saveCustomRuntimeContribution(contributionId: $contributionId) {
+mutation SaveCustomRuntimeContribution($contributionId: String!, $namespace: String!) {
+    saveCustomRuntimeContribution(contributionId: $contributionId, namespace: $namespace) {
         statusCode
         statusMessage
-        runtimeName
+        saveRuntimeStatus
     }
 }
 `;
@@ -397,8 +401,8 @@ mutation ActivateMcpContribution($id: Int!) {
 `;
 
 export const activateAgentContribution = gql`
-mutation ActivateAgentContribution($agentId: Int!) {
-    activateAgentContribution(agentId: $agentId) {
+mutation ActivateAgentContribution($agentId: Int!, $namespace: String!, $regcredName: String!) {
+    activateAgentContribution(agentId: $agentId, namespace: $namespace, regcredName: $regcredName) {
         statusCode
         statusMessage
         route
@@ -690,7 +694,6 @@ query FetchRuntimes($lang: String) {
             runtimeService
             runtimeType
             cloudProvider
-            commonRuntimeType
             namespace
             runtimeInputRegistrationDetails
             runtimeOutputRegistrationDetails
@@ -731,8 +734,8 @@ export const CreateGroup = gql`
 
 
 export const PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION = gql`
-  mutation ($file: Upload!) {
-      uploadManifest(file: $file) {
+  mutation ($file: Upload!, $repoUrl: String!) {
+      uploadManifest(file: $file, repoUrl: $repoUrl) {
       statusCode
       statusMessage
       data
@@ -840,5 +843,14 @@ export const AGENT_ADD_MANIFEST_TO_OBJECT_STORE = gql`
         contributionId
         agentId
         finalManifest
+    }
+}`;
+
+export const AGENT_ADD_MANIFEST_TO_VECTOR_STORE = gql`
+  mutation ApproveDeployedAgent($agentId: Int!) {
+    approveDeployedAgent(agentId: $agentId) {
+        statusCode
+        statusMessage
+        statusDetails
     }
 }`;

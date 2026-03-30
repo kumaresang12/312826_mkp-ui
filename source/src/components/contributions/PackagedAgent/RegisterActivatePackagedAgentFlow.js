@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AudienceSelector } from "../AudienceSelector";
 import { RegisterActivateDeployedAgentFields } from "../DeployedAgent/RegisterActivateDeployedAgentFields";
 import {
+  buildDeployedValidateAgentManifest,
   deployedMoneyToNumber,
   deployedTimeSavedToMinutes,
   newUuid,
@@ -31,20 +32,26 @@ import { RegisterActivateDeployedAgentRuntimeStep } from "../DeployedAgent/Regis
 import { useRegisterActivateRoiEstimates } from "../DeployedAgent/useRegisterActivateRoiEstimates";
 import manifestTemplate from "@/helpers/asset/files/manifest-template.json";
 import hostedAgentManifestTemplate from "@/helpers/asset/files/hostedagentmanifesttemplate.json";
+import { getDeployedManifestEndpoints } from "@/helpers/deployedManifestMap";
 import { fetchActiveValidationsQuery, getSCMConfiguration } from "@/helpers/GraphQL/Queries";
 import { applyPackagedManifestToFormState } from "./packagedAgentManifestApply";
 import { formatAppUrlPrefixDisplay, joinAppUrlAndInvocationRoute } from "./packagedAgentEndpointUtils";
 import { isManifestStructurallyCompatible, parsePackagedManifestJsonString } from "./packagedAgentManifestValidation";
 import {
   ADD_AGENT_MUTATION,
+  AGENT_ADD_MANIFEST_TO_OBJECT_STORE,
   PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION,
   PACKAGED_AGENT_CREATE_REPO_MUTATION,
   PACKAGED_AGENT_GENERATE_MANIFEST,
   PACKAGED_AGENT_TEST_DEPLOYMENT,
   PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION,
 } from "../../../helpers/GraphQL/Mutations";
-import { FETCH_RUNTIMES, PACKAGED_AGENT_CHECK_IMAGE_EXISTS } from "../../../helpers/GraphQL/Queries";
-import { encryptWithKeyIvAES } from "@/helpers/util-common";
+import {
+  FETCH_RUNTIMES,
+  PACKAGED_AGENT_CHECK_IMAGE_EXISTS,
+  VALIDATE_DEPLOYED_AGENT_QUERY,
+} from "../../../helpers/GraphQL/Queries";
+import { Buffer } from "buffer";
 
 const PACKAGED_FORM_TABS = ["technical", "basic", "upload-image", "roi", "validation", "runtime"];
 
@@ -104,6 +111,33 @@ function normalizeAudienceValue(value) {
 function formatPackagedRepoErrorDescription(statusMessage, statusDetails) {
   const parts = [statusMessage, statusDetails].map((s) => String(s ?? "").trim()).filter(Boolean);
   return parts.join(" — ");
+}
+
+function packagedAgentApiToastSuccess(toast, statusMessage, genericDescription) {
+  toast({
+    title: "Success",
+    description: String(statusMessage ?? "").trim() || genericDescription,
+  });
+}
+
+function packagedAgentApiToastFailed(toast, statusMessage, genericDescription) {
+  toast({
+    title: "Failed",
+    description: String(statusMessage ?? "").trim() || genericDescription,
+    variant: "destructive",
+  });
+}
+
+/** Parses numeric agent id from addAgent payload (`data` or `statusMessage`), e.g. "Agent created with ID 123". */
+function parsePackagedAddAgentNumericIdFromResponse(addPayload) {
+  if (!addPayload || typeof addPayload !== "object") return null;
+  const fromData = typeof addPayload.data === "string" ? addPayload.data : "";
+  const fromMessage = String(addPayload.statusMessage ?? "").trim();
+  const text = `${fromData} ${fromMessage}`.trim();
+  const m = text.match(/Agent\s+created\s+with\s+ID\s+(\d+)/i);
+  if (!m) return null;
+  const n = Number.parseInt(m[1], 10);
+  return Number.isFinite(n) ? n : null;
 }
 
 /**
@@ -412,16 +446,16 @@ function encryptPackagedAuthSecret(plain, tr) {
       return {
         ok: false,
         message: tr("ppl.registerActivate.packagedAgent.authEncryptEmpty", {
-          defaultValue: "Credential value is empty and cannot be encrypted.",
+          defaultValue: "Credential value is empty and cannot be encoded.",
         }),
       };
     }
-    return { ok: true, value: encryptWithKeyIvAES(raw) };
+    return { ok: true, value: Buffer.from(raw, "utf8").toString("base64") };
   } catch {
     return {
       ok: false,
       message: tr("ppl.registerActivate.packagedAgent.authEncryptFailed", {
-        defaultValue: "Could not encrypt credential. Check encryption configuration and try again.",
+        defaultValue: "Could not encode credential. Try again.",
       }),
     };
   }
@@ -627,7 +661,13 @@ export function RegisterActivatePackagedAgentFlow({
 	});
   const [generateManifest, { loading: generateManifestLoading }] = useMutation(PACKAGED_AGENT_GENERATE_MANIFEST);
   const [createKubernetesDeployment, { loading: createKubernetesDeploymentLoading }] = useMutation(PACKAGED_AGENT_TEST_DEPLOYMENT);
+  const [validatePackagedAgent, { loading: validatePackagedAgentLoading }] = useLazyQuery(VALIDATE_DEPLOYED_AGENT_QUERY, {
+    fetchPolicy: "no-cache",
+  });
   const [runPackagedAddAgent, { loading: packagedAddAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
+  const [addManifestToObjectStore, { loading: addManifestToObjectStoreLoading }] = useMutation(
+    AGENT_ADD_MANIFEST_TO_OBJECT_STORE
+  );
 
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
@@ -831,8 +871,8 @@ export function RegisterActivatePackagedAgentFlow({
   const [packagedRuntimeLoadError, setPackagedRuntimeLoadError] = useState("");
   /** After user completes a test deployment attempt for the current runtime (Submit enabled either way). */
   const [packagedRuntimeK8sValidated, setPackagedRuntimeK8sValidated] = useState(false);
-  /** True only when `PACKAGED_AGENT_TEST_DEPLOYMENT` returned statusCode 200. Drives ADD_AGENT_MUTATION validationStatus. */
-  const [packagedK8sTestDeploymentSucceeded, setPackagedK8sTestDeploymentSucceeded] = useState(false);
+  /** Last `validateAgent` HTTP statusCode from `VALIDATE_DEPLOYED_AGENT_QUERY` (GraphQL success path only). Drives ADD_AGENT `validationStatus`. */
+  const [packagedValidateAgentStatusCode, setPackagedValidateAgentStatusCode] = useState(null);
 
   const handlePackagedRuntimeLoadCompliance = useCallback(async () => {
     if (complianceChecksLoading) return;
@@ -927,7 +967,7 @@ export function RegisterActivatePackagedAgentFlow({
 
   useEffect(() => {
     setPackagedRuntimeK8sValidated(false);
-    setPackagedK8sTestDeploymentSucceeded(false);
+    setPackagedValidateAgentStatusCode(null);
   }, [validationForm.selectedRuntime]);
 
   const normalizedChecks = useMemo(() => {
@@ -1174,7 +1214,7 @@ export function RegisterActivatePackagedAgentFlow({
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "hostedagentmanifesttemplate.json";
+    anchor.download = "agentmanifesttemplate.json";
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -1270,6 +1310,8 @@ export function RegisterActivatePackagedAgentFlow({
       }
       const uploadFileName = (manifestFileName && String(manifestFileName).trim()) || "manifest.json";
       const fileToUpload = new File([jsonString], uploadFileName, { type: "application/json" });
+      const content = await fileToUpload.text();
+      console.log("File content:", content);
 
       const authPrecheck = packagedCreateAgentAuthenticationPrecheck(basicInfo, tr);
       if (authPrecheck.mode === "error") {
@@ -1299,57 +1341,52 @@ export function RegisterActivatePackagedAgentFlow({
             variables: { input: built.input },
           });
           if (authErrors?.length) {
-            toast({
-              title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
-                defaultValue: "Authentication could not be saved",
-              }),
-              description: authErrors.map((e) => e.message).filter(Boolean).join(", "),
-              variant: "destructive",
-            });
+            packagedAgentApiToastFailed(
+              toast,
+              "",
+              tr("ppl.registerActivate.packagedAgent.createAgentAuthNoResponse", {
+                defaultValue: "No response from server.",
+              })
+            );
             return;
           }
           const authPayload = authData?.createAgentAuthentication;
           if (authPayload == null || typeof authPayload !== "object") {
-            toast({
-              title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
-                defaultValue: "Authentication could not be saved",
-              }),
-              description: tr("ppl.registerActivate.packagedAgent.createAgentAuthNoResponse", {
+            packagedAgentApiToastFailed(
+              toast,
+              "",
+              tr("ppl.registerActivate.packagedAgent.createAgentAuthNoResponse", {
                 defaultValue: "No response from server.",
-              }),
-              variant: "destructive",
-            });
+              })
+            );
             return;
           }
           const authCode = Number(authPayload.statusCode);
           if (authCode !== 200) {
-            toast({
-              title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
-                defaultValue: "Authentication could not be saved",
-              }),
-              description:
-                String(authPayload.statusMessage ?? "").trim() ||
-                tr("ppl.registerActivate.packagedAgent.createAgentAuthRejected", {
-                  defaultValue: "Authentication was not accepted.",
-                }),
-              variant: "destructive",
-            });
+            packagedAgentApiToastFailed(
+              toast,
+              authPayload.statusMessage,
+              tr("ppl.registerActivate.packagedAgent.createAgentAuthRejected", {
+                defaultValue: "Authentication was not accepted.",
+              })
+            );
             return;
           }
-          const typeLabel = packagedAuthTypeSuccessLabel(basicInfo.mcpAuthenticationType);
-          toast({
-            title: `${typeLabel} Saved successfully`,
-            description: String(authPayload.statusMessage ?? "").trim() || undefined,
-          });
-        } catch (authErr) {
-          const message = authErr?.networkError?.message || authErr?.message || String(authErr);
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
-              defaultValue: "Authentication could not be saved",
-            }),
-            description: message,
-            variant: "destructive",
-          });
+          packagedAgentApiToastSuccess(
+            toast,
+            authPayload.statusMessage,
+            tr("ppl.registerActivate.packagedAgent.createAgentAuthSavedGeneric", {
+              defaultValue: "Authentication saved successfully.",
+            })
+          );
+        } catch {
+          packagedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.packagedAgent.createAgentAuthRejected", {
+              defaultValue: "Authentication was not accepted.",
+            })
+          );
           return;
         }
       }
@@ -1357,16 +1394,110 @@ export function RegisterActivatePackagedAgentFlow({
       setManifestData(mergeResult.manifest);
       setManifestFileContent(jsonString);
       setManifestFile(null);
-      try {
-        const { data, errors } = await uploadManifest({
-          variables: { file: fileToUpload },
+
+      const agentName = String(basicInfo.name ?? "").trim();
+      if (!agentName) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
+          description: tr("ppl.registerActivate.packagedAgent.agentNameMissing", {
+            defaultValue: "Agent name is required to create the image repository.",
+          }),
+          variant: "destructive",
         });
-        if (errors?.length) {
+        return;
+      }
+      const createdBy = String(reduxUsername ?? "").trim();
+      if (!createdBy) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
+          description: tr("ppl.registerActivate.packagedAgent.usernameMissing", {
+            defaultValue: "Signed-in user could not be determined. Please sign in again.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      let repoUrlForManifestUpload = "";
+      let branchFromCreateRepo = "";
+      try {
+        const { data: repoData, errors: repoErrors } = await CreateRepoForImageSubmission({
+          variables: { name: agentName, createdBy },
+        });
+        if (repoErrors?.length) {
+          packagedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.packagedAgent.createRepoNoResponse", {
+              defaultValue: "No response from server.",
+            })
+          );
+          return;
+        }
+        const repoPayload = repoData?.CreateRepoForImageSubmission;
+        if (!repoPayload || typeof repoPayload !== "object") {
           toast({
-            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
-            description: errors.map((e) => e.message).filter(Boolean).join(", "),
+            title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
+            description: tr("ppl.registerActivate.packagedAgent.createRepoNoResponse", {
+              defaultValue: "No response from server.",
+            }),
             variant: "destructive",
           });
+          return;
+        }
+        const {
+          statusCode: repoStatusCode,
+          statusMessage: repoStatusMessage,
+          statusDetails,
+          repoUrl,
+          branch,
+        } = repoPayload;
+        const repoCode = Number(repoStatusCode);
+        if (repoCode !== 200) {
+          const desc =
+            formatPackagedRepoErrorDescription(repoStatusMessage, statusDetails) ||
+            tr("ppl.registerActivate.packagedAgent.createRepoRejected", {
+              defaultValue: "Repository creation was not accepted.",
+            });
+          packagedAgentApiToastFailed(toast, repoStatusMessage, desc);
+          return;
+        }
+        const resolvedRepoUrl = String(repoUrl ?? repoPayload.repo_url ?? "").trim();
+        if (!resolvedRepoUrl) {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
+            description: tr("ppl.registerActivate.packagedAgent.createRepoNoResponse", {
+              defaultValue: "No response from server.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        repoUrlForManifestUpload = resolvedRepoUrl;
+        branchFromCreateRepo = branch != null ? String(branch).trim() : "";
+      } catch {
+        packagedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.packagedAgent.createRepoRejected", {
+            defaultValue: "Repository creation was not accepted.",
+          })
+        );
+        return;
+      }
+
+      try {
+        const { data, errors } = await uploadManifest({
+          variables: { file: fileToUpload, repoUrl: repoUrlForManifestUpload },
+        });
+        if (errors?.length) {
+          packagedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.packagedAgent.uploadManifestRejected", {
+              defaultValue: "Upload was not accepted.",
+            })
+          );
           return;
         }
         const payload = data?.uploadManifest;
@@ -1383,102 +1514,26 @@ export function RegisterActivatePackagedAgentFlow({
         const { statusCode, statusMessage } = payload;
         const code = Number(statusCode);
         if (code !== 200) {
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
-            description: String(statusMessage ?? "").trim() || tr("ppl.registerActivate.packagedAgent.uploadManifestRejected", {
+          packagedAgentApiToastFailed(
+            toast,
+            statusMessage,
+            tr("ppl.registerActivate.packagedAgent.uploadManifestRejected", {
               defaultValue: "Upload was not accepted.",
-            }),
-            variant: "destructive",
-          });
+            })
+          );
           return;
         }
-
-        const agentName = String(basicInfo.name ?? "").trim();
-        if (!agentName) {
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
-            description: tr("ppl.registerActivate.packagedAgent.agentNameMissing", {
-              defaultValue: "Agent name is required to create the image repository.",
-            }),
-            variant: "destructive",
-          });
-          return;
-        }
-        const createdBy = String(reduxUsername ?? "").trim();
-        // const createdBy = "root";
-        if (!createdBy) {
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
-            description: tr("ppl.registerActivate.packagedAgent.usernameMissing", {
-              defaultValue: "Signed-in user could not be determined. Please sign in again.",
-            }),
-            variant: "destructive",
-          });
-          return;
-        }
-
-        try {
-          const { data: repoData, errors: repoErrors } = await CreateRepoForImageSubmission({
-            variables: { name: agentName, createdBy },
-          });
-          if (repoErrors?.length) {
-            toast({
-              title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
-              description: repoErrors.map((e) => e.message).filter(Boolean).join(", "),
-              variant: "destructive",
-            });
-            return;
-          }
-          const repoPayload = repoData?.CreateRepoForImageSubmission;
-          if (!repoPayload || typeof repoPayload !== "object") {
-            toast({
-              title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
-              description: tr("ppl.registerActivate.packagedAgent.createRepoNoResponse", {
-                defaultValue: "No response from server.",
-              }),
-              variant: "destructive",
-            });
-            return;
-          }
-          const {
-            statusCode: repoStatusCode,
-            statusMessage: repoStatusMessage,
-            statusDetails,
-            repoUrl,
-            branch,
-          } = repoPayload;
-          const repoCode = Number(repoStatusCode);
-          if (repoCode !== 200) {
-            const desc =
-              formatPackagedRepoErrorDescription(repoStatusMessage, statusDetails) ||
-              tr("ppl.registerActivate.packagedAgent.createRepoRejected", {
-                defaultValue: "Repository creation was not accepted.",
-              });
-            toast({
-              title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
-              description: desc,
-              variant: "destructive",
-            });
-            return;
-          }
-          setImageSubmissionRepoUrl(repoUrl != null ? String(repoUrl).trim() : "");
-          setImageSubmissionRepoBranch(branch != null ? String(branch).trim() : "");
-          setActiveTab("upload-image");
-        } catch (repoErr) {
-          const message = repoErr?.networkError?.message || repoErr?.message || String(repoErr);
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
-            description: message,
-            variant: "destructive",
-          });
-        }
-      } catch (err) {
-        const message = err?.networkError?.message || err?.message || String(err);
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
-          description: message,
-          variant: "destructive",
-        });
+        setImageSubmissionRepoUrl(repoUrlForManifestUpload);
+        setImageSubmissionRepoBranch(branchFromCreateRepo);
+        setActiveTab("upload-image");
+      } catch {
+        packagedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.packagedAgent.uploadManifestRejected", {
+            defaultValue: "Upload was not accepted.",
+          })
+        );
       }
       return;
     }
@@ -1502,17 +1557,13 @@ export function RegisterActivatePackagedAgentFlow({
           variables: { projectPath },
         });
         if (gqlError) {
-          const gqlMsg =
-            gqlError.graphQLErrors?.map((e) => e.message).filter(Boolean).join(", ") ||
-            gqlError.message ||
+          packagedAgentApiToastFailed(
+            toast,
+            "",
             tr("ppl.registerActivate.packagedAgent.imageCheckNetworkError", {
               defaultValue: "Could not verify the image.",
-            });
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.imageCheckFailed", { defaultValue: "Image verification failed" }),
-            description: gqlMsg,
-            variant: "destructive",
-          });
+            })
+          );
           return;
         }
         const payload = data?.checkImageExists;
@@ -1530,16 +1581,13 @@ export function RegisterActivatePackagedAgentFlow({
         void imageCheckData;
         const code = Number(statusCode);
         if (code !== 200) {
-          const failMsg =
-            String(statusMessage ?? "").trim() ||
+          packagedAgentApiToastFailed(
+            toast,
+            statusMessage,
             tr("ppl.registerActivate.packagedAgent.imageCheckRejected", {
               defaultValue: "The image could not be verified in the registry.",
-            });
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.imageCheckFailed", { defaultValue: "Image verification failed" }),
-            description: failMsg,
-            variant: "destructive",
-          });
+            })
+          );
           return;
         }
 
@@ -1580,106 +1628,52 @@ export function RegisterActivatePackagedAgentFlow({
         const branchName = String(imageSubmissionRepoBranch ?? "").trim() || "main";
 
         try {
-          const { data: genData, errors: genMutationErrors } = await generateManifest({
-            variables: {
-              input: {
-                manifest: manifestJson,
-                format: "JSON",
-                k8sVersion: "1.30",
-                replacePlaceholders: false,
-                repourl: registryUrl,
-                branchName,
-              },
-            },
-          });
-          if (genMutationErrors?.length) {
-            toast({
-              title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
-              description: genMutationErrors.map((e) => e.message).filter(Boolean).join(", "),
-              variant: "destructive",
-            });
-            return;
-          }
-          const genPayload = genData?.generateManifest;
-          if (genPayload == null || typeof genPayload !== "object") {
-            toast({
-              title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
-              description: tr("ppl.registerActivate.packagedAgent.generateManifestNoResponse", {
-                defaultValue: "Unexpected or incomplete response from server.",
-              }),
-              variant: "destructive",
-            });
-            return;
-          }
-          const {
-            isValid,
-            validationErrors,
-            warnings,
-            analysis,
-            recommendations,
-            crdGenerated,
-            kubernetesVersion,
-            kubernetesManifests,
-            generatedFiles,
-            k8sValidation,
-            generationMethod,
-          } = genPayload;
-          void analysis;
-          void recommendations;
-          void crdGenerated;
-          void kubernetesVersion;
-          void kubernetesManifests;
-          void generatedFiles;
-          void k8sValidation;
-          void generationMethod;
+  const { data: genData } = await generateManifest({
+    variables: {
+      input: {
+        manifest: manifestJson,
+        format: "JSON",
+        k8sVersion: "1.30",
+        replacePlaceholders: false,
+        repourl: registryUrl,
+        branchName,
+      },
+    },
+  });
 
-          if (isValid === true) {
-            setActiveTab("roi");
-            return;
-          }
+  const genPayload = genData?.generateManifest;
 
-          const formatErrList = (v) => {
-            if (v == null) return "";
-            if (Array.isArray(v)) return v.map((x) => String(x)).filter(Boolean).join("; ");
-            if (typeof v === "object") {
-              try {
-                return JSON.stringify(v);
-              } catch {
-                return String(v);
-              }
-            }
-            return String(v).trim();
-          };
-          const errFromValidation = formatErrList(validationErrors);
-          const warnFrom = formatErrList(warnings);
-          const detail =
-            errFromValidation ||
-            warnFrom ||
-            tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
-              defaultValue: "Manifest validation did not pass. Review configuration and try again.",
-            });
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
-            description: detail,
-            variant: "destructive",
-          });
-          return;
-        } catch (genErr) {
-          const message = genErr?.networkError?.message || genErr?.message || String(genErr);
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
-            description: message,
-            variant: "destructive",
-          });
-          return;
-        }
-      } catch (err) {
-        const message = err?.networkError?.message || err?.message || String(err);
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.imageCheckFailed", { defaultValue: "Image verification failed" }),
-          description: message,
-          variant: "destructive",
-        });
+  if (genPayload?.isValid === true) {
+    setActiveTab("roi");
+    // packagedAgentApiToastSuccess(
+    //   toast({
+    //     title: tr("Success"),
+    //     description: tr("Generated the kubernetes manifest successfully"),
+    //     variant: "success",
+    //   })
+    // );    
+    return;
+  }
+
+  packagedAgentApiToastFailed(
+    toast,
+    genPayload?.statusMessage ?? "",
+    tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
+      defaultValue:
+        "Manifest validation did not pass. Review configuration and try again.",
+    })
+  );
+  return;
+} catch {
+  return;
+}}catch {
+        packagedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.packagedAgent.imageCheckNetworkError", {
+            defaultValue: "Could not verify the image.",
+          })
+        );
       }
       return;
     }
@@ -1695,8 +1689,55 @@ export function RegisterActivatePackagedAgentFlow({
   };
 
   const handlePackagedRuntimeKubernetesValidate = async () => {
-    if (createKubernetesDeploymentLoading) return;
+    if (createKubernetesDeploymentLoading || validatePackagedAgentLoading) return;
     if (!validateRuntimeTab()) return;
+
+    const { manifest: validateManifest } = buildDeployedValidateAgentManifest(manifestData, basicInfo);
+    if (!validateManifest) {
+      packagedAgentApiToastFailed(
+        toast,
+        "",
+        tr("ppl.registerActivate.deployedUiValidate.noManifest", {
+          defaultValue: "Manifest data is missing or invalid. Load a manifest from the Technical tab.",
+        })
+      );
+      return;
+    }
+    try {
+      void JSON.stringify(validateManifest);
+    } catch {
+      packagedAgentApiToastFailed(
+        toast,
+        "",
+        tr("ppl.registerActivate.deployedUiValidate.badPayload", {
+          defaultValue: "Could not serialize manifest for validation.",
+        })
+      );
+      return;
+    }
+
+    const { data: validateData, error: validateGqlError } = await validatePackagedAgent({
+      variables: { input: { manifest: validateManifest } },
+    });
+    if (validateGqlError) {
+      const gqlMessages = (validateGqlError.graphQLErrors || []).map((e) => e?.message).filter(Boolean);
+      toast({
+        title: "Failed",
+        description:
+          gqlMessages[0] ||
+          validateGqlError.message ||
+          tr("ppl.registerActivate.deployedUiValidate.networkError", { defaultValue: "Request failed." }),
+        variant: "destructive",
+      });
+      return;
+    }
+    const validateResult = validateData?.validateAgent;
+    if (validateResult != null && typeof validateResult === "object") {
+      const n = Number(validateResult.statusCode);
+      setPackagedValidateAgentStatusCode(Number.isFinite(n) ? n : null);
+    } else {
+      setPackagedValidateAgentStatusCode(null);
+    }
 
     const registryUrl = String(imageSubmissionRepoUrl ?? "").trim();
     if (!registryUrl) {
@@ -1740,6 +1781,8 @@ export function RegisterActivatePackagedAgentFlow({
       repoUrl: repoUrlForDeploy,
       branch: branchName,
       namespace: agentName,
+      agentName: agentName,
+      authType: String(basicInfo.mcpAuthenticationType ?? "").trim().toLowerCase() || "bearer",
     };
 
     try {
@@ -1747,77 +1790,76 @@ export function RegisterActivatePackagedAgentFlow({
         variables: { input: deployInput },
       });
       const graphErrors = deployRes?.errors;
-      if (Array.isArray(graphErrors) && graphErrors.length > 0) {
-        const msg =
-          graphErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
-          tr("ppl.registerActivate.packagedAgent.k8sDeploy.genericError", {
-            defaultValue: "Unable to validate deployment.",
-          });
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
-          description: msg,
-          variant: "destructive",
-        });
-        setPackagedRuntimeK8sValidated(true);
-        setPackagedK8sTestDeploymentSucceeded(false);
-        return;
-      }
+      // if (Array.isArray(graphErrors) && graphErrors.length > 0) {
+      //   packagedAgentApiToastFailed(
+      //     toast,
+      //     "",
+      //     tr("ppl.registerActivate.packagedAgent.k8sDeploy.genericError", {
+      //       defaultValue: "Unable to validate deployment.",
+      //     })
+      //   );
+      //   setPackagedRuntimeK8sValidated(true);
+      //   return;
+      // }
       const payload = deployRes?.data?.kubernetesDeployment;
-      if (payload == null || typeof payload !== "object") {
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
-          description: tr("ppl.registerActivate.packagedAgent.k8sDeploy.noResponse", {
-            defaultValue: "Unexpected or incomplete response from server.",
-          }),
-          variant: "destructive",
-        });
-        setPackagedRuntimeK8sValidated(true);
-        setPackagedK8sTestDeploymentSucceeded(false);
-        return;
-      }
+      console.log("The creaete kuberntes deplouyment ", payload);
+      // if (payload == null || typeof payload !== "object") {
+      //   packagedAgentApiToastFailed(
+      //     toast,
+      //     "",
+      //     tr("ppl.registerActivate.packagedAgent.k8sDeploy.noResponse", {
+      //       defaultValue: "Unexpected or incomplete response from server.",
+      //     })
+      //   );
+      //   setPackagedRuntimeK8sValidated(true);
+      //   return;
+      // }
       const { statusCode, statusMessage, data: deployData } = payload;
       void deployData;
       const code = Number(statusCode);
       if (code !== 200) {
-        const failMsg =
-          String(statusMessage ?? "").trim() ||
+        packagedAgentApiToastFailed(
+          toast,
+          statusMessage,
           tr("ppl.registerActivate.packagedAgent.k8sDeploy.rejected", {
             defaultValue: "Kubernetes deployment validation was not accepted.",
-          });
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
-          description: failMsg,
-          variant: "destructive",
-        });
+          })
+        );
         setPackagedRuntimeK8sValidated(true);
-        setPackagedK8sTestDeploymentSucceeded(false);
         return;
       }
       setPackagedRuntimeK8sValidated(true);
-      setPackagedK8sTestDeploymentSucceeded(true);
-    } catch (e) {
-      const message =
-        e?.networkError?.message ||
-        e?.message ||
+      packagedAgentApiToastSuccess(
+        toast,
+        statusMessage,
+        tr("ppl.registerActivate.packagedAgent.k8sDeploy.success", {
+          defaultValue: "Deployment validated successfully.",
+        })
+      );
+    } catch {
+      packagedAgentApiToastFailed(
+        toast,
+        "",
         tr("ppl.registerActivate.packagedAgent.k8sDeploy.genericError", {
           defaultValue: "Unable to validate deployment.",
-        });
-      toast({
-        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
-        description: message,
-        variant: "destructive",
-      });
+        })
+      );
       setPackagedRuntimeK8sValidated(true);
-      setPackagedK8sTestDeploymentSucceeded(false);
     }
   };
 
   const handlePackagedRuntimeSubmitAddAgent = async () => {
-    if (packagedAddAgentLoading) return;
+    if (packagedAddAgentLoading || addManifestToObjectStoreLoading) return;
     if (!packagedRuntimeK8sValidated) return;
     if (!validateRuntimeTab()) return;
 
-    const agentEndpoint = String(basicInfo.deployedAgentEndpoint || "").trim();
+    const ep = getDeployedManifestEndpoints(manifestData);
+    const baseForEndpoint = String(packagedAppUrl || "").trim() || String(ep.baseUrl || "").trim();
+    const routeForEndpoint =
+      String(basicInfo.packagedInvocationRoute || "").trim() || String(ep.route || "").trim();
+    const manifestCombinedEndpoint = joinAppUrlAndInvocationRoute(baseForEndpoint, routeForEndpoint);
+    const agentEndpoint =
+      String(basicInfo.deployedAgentEndpoint || "").trim() || manifestCombinedEndpoint;
     if (!agentEndpoint) {
       toast({
         title: tr("ppl.registerActivate.deployedAddAgent.noEndpointTitle", { defaultValue: "Agent endpoint missing" }),
@@ -1890,9 +1932,20 @@ export function RegisterActivatePackagedAgentFlow({
         : "";
     const packagedAddAgentRuntime =
       runtimeNameFromState || runtimeNameFromOptions || selectedRuntimeId || "";
+    const contributionId = newUuid();
+    if (!String(contributionId ?? "").trim()) {
+      toast({
+        title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
+        description: tr("ppl.registerActivate.packagedAgent.missingContributionId", {
+          defaultValue: "Could not generate contribution id. Try again.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
     const input = {
-      agentType: "packagedagent",
-      contributionId: newUuid(),
+      agentType: "packaged",
+      contributionId,
       name: String(basicInfo.name || "").trim() || "Untitled",
       description: String(basicInfo.description || "").trim(),
       audience: [...validationForm.audience],
@@ -1904,7 +1957,7 @@ export function RegisterActivatePackagedAgentFlow({
       ecrUrl: "",
       branch: String(imageSubmissionRepoBranch || "").trim() || "main",
       agentEndpoint,
-      validationStatus: packagedK8sTestDeploymentSucceeded ? "in_review" : "failed",
+      validationStatus: packagedValidateAgentStatusCode === 200 ? "in_review" : "failed",
       isPublish: false,
       isActive: true,
       a2aCompliant: validationForm.a2aCompliant === "compliant",
@@ -1923,60 +1976,167 @@ export function RegisterActivatePackagedAgentFlow({
     };
     try {
       const response = await runPackagedAddAgent({ variables: { input } });
-      const graphErrors = response?.errors;
-      if (Array.isArray(graphErrors) && graphErrors.length > 0) {
-        const msg =
-          graphErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
-          tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." });
-        toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
-          description: msg,
-          variant: "destructive",
-        });
-        return;
-      }
+      // const graphErrors = response?.errors;
+      // if (Array.isArray(graphErrors) && graphErrors.length > 0) {
+      //   const msg =
+      //     graphErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
+      //     tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." });
+      //   toast({
+      //     title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
+      //     description: msg,
+      //     variant: "destructive",
+      //   });
+      //   return;
+      // }
       const addPayload = response?.data?.addAgent;
       if (addPayload == null) {
-        toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
-          description: tr("ppl.registerActivate.deployedAddAgent.emptyResponse", {
+        packagedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.deployedAddAgent.emptyResponse", {
             defaultValue: "No response payload from server.",
-          }),
-          variant: "destructive",
-        });
+          })
+        );
         return;
       }
       const ok = Number(addPayload?.statusCode) === 200;
       if (ok) {
-        const toastRef = toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.successTitle", { defaultValue: "Agent added" }),
-          description:
-            String(addPayload?.statusMessage || "").trim() ||
-            tr("ppl.registerActivate.deployedAddAgent.successDesc", {
-              defaultValue: "Agent was registered successfully.",
+        const parsedAgentId = parsePackagedAddAgentNumericIdFromResponse(addPayload);
+        if (parsedAgentId == null) {
+          packagedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.packagedAgent.addAgentIdParseFailed", {
+              defaultValue:
+                "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage.",
+            })
+          );
+          return;
+        }
+        const mergeResult = mergePackagedManifestWithUiState(
+          manifestData,
+          basicInfo,
+          roiValue,
+          validationForm,
+          domainApiOptions,
+          departmentApiOptions,
+          departmentOptions
+        );
+        if (!mergeResult.ok) {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+            description:
+              mergeResult.reason === "clone_failed"
+                ? tr("ppl.registerActivate.packagedAgent.uploadManifestCloneFailed", {
+                    defaultValue:
+                      "Could not prepare manifest for upload. The manifest may contain values that cannot be serialized.",
+                  })
+                : tr("ppl.registerActivate.packagedAgent.uploadManifestStaleOrMissing", {
+                    defaultValue: "Manifest data is missing. Return to Technical and load your manifest again.",
+                  }),
+            variant: "destructive",
+          });
+          return;
+        }
+        let manifestJsonString;
+        try {
+          manifestJsonString = JSON.stringify(mergeResult.manifest);
+        } catch {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+            description: tr("ppl.registerActivate.packagedAgent.manifestSerializeFailed", {
+              defaultValue: "Could not serialize manifest data.",
             }),
-          duration: 2000,
-        });
-        setTimeout(() => {
-          toastRef.dismiss();
-          navigate(`${contributeBasePath}/dashboard`);
-        }, 2100);
+            variant: "destructive",
+          });
+          return;
+        }
+        if (!String(manifestJsonString ?? "").trim()) {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+            description: tr("ppl.registerActivate.packagedAgent.manifestDataEmpty", {
+              defaultValue: "Manifest data is empty.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        try {
+          const osResponse = await addManifestToObjectStore({
+            variables: {
+              agentId: parsedAgentId,
+              contributionId,
+              manifest: manifestJsonString,
+            },
+          });
+          const osGraphErrors = osResponse?.errors;
+          if (Array.isArray(osGraphErrors) && osGraphErrors.length > 0) {
+            packagedAgentApiToastFailed(
+              toast,
+              "",
+              tr("ppl.registerActivate.packagedAgent.objectStoreFailed", {
+                defaultValue: "Could not save manifest to object storage.",
+              })
+            );
+            return;
+          }
+          const osPayload = osResponse?.data?.addManifestToObjectStore;
+          if (osPayload == null || typeof osPayload !== "object") {
+            packagedAgentApiToastFailed(
+              toast,
+              "",
+              tr("ppl.registerActivate.packagedAgent.objectStoreNoResponse", {
+                defaultValue: "Unexpected or incomplete response from manifest storage.",
+              })
+            );
+            return;
+          }
+          const osCode = Number(osPayload.statusCode);
+          if (!Number.isFinite(osCode) || osCode !== 200) {
+            packagedAgentApiToastFailed(
+              toast,
+              osPayload.statusMessage,
+              tr("ppl.registerActivate.packagedAgent.objectStoreRejected", {
+                defaultValue: "Manifest was not saved to object storage.",
+              })
+            );
+            return;
+          }
+          const toastRef = toast({
+            title: "Success",
+            description:
+              String(osPayload.statusMessage ?? "").trim() ||
+              tr("ppl.registerActivate.deployedAddAgent.successDesc", {
+                defaultValue: "Agent was registered successfully.",
+              }),
+            duration: 2000,
+          });
+          setTimeout(() => {
+            toastRef.dismiss();
+            navigate(`${contributeBasePath}/dashboard`);
+          }, 2100);
+        } catch {
+          packagedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.packagedAgent.objectStoreFailed", {
+              defaultValue: "Could not save manifest to object storage.",
+            })
+          );
+        }
         return;
       }
-      toast({
-        title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
-        description:
-          String(addPayload?.statusMessage || "").trim() ||
-          tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." }),
-        variant: "destructive",
-      });
-    } catch (e) {
-      toast({
-        title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
-        description:
-          e?.message || tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." }),
-        variant: "destructive",
-      });
+      packagedAgentApiToastFailed(
+        toast,
+        addPayload?.statusMessage,
+        tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." })
+      );
+    } catch {
+      packagedAgentApiToastFailed(
+        toast,
+        "",
+        tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." })
+      );
     }
   };
 
@@ -2387,8 +2547,8 @@ export function RegisterActivatePackagedAgentFlow({
                   !String(validationForm.selectedRuntime || "").trim() ||
                   !packagedRuntimeComplianceLoaded ||
                   (packagedRuntimeK8sValidated
-                    ? packagedAddAgentLoading
-                    : createKubernetesDeploymentLoading)
+                    ? packagedAddAgentLoading || addManifestToObjectStoreLoading
+                    : createKubernetesDeploymentLoading || validatePackagedAgentLoading)
                 }
                 onClick={() => {
                   if (packagedRuntimeK8sValidated) {
@@ -2399,7 +2559,7 @@ export function RegisterActivatePackagedAgentFlow({
                 }}
               >
                 {packagedRuntimeK8sValidated ? (
-                  packagedAddAgentLoading ? (
+                  packagedAddAgentLoading || addManifestToObjectStoreLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       {tr("ppl.registerActivate.packagedAgent.runtimeSubmit", { defaultValue: "Submit" })}
@@ -2407,7 +2567,7 @@ export function RegisterActivatePackagedAgentFlow({
                   ) : (
                     tr("ppl.registerActivate.packagedAgent.runtimeSubmit", { defaultValue: "Submit" })
                   )
-                ) : createKubernetesDeploymentLoading ? (
+                ) : createKubernetesDeploymentLoading || validatePackagedAgentLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     {tr("ppl.registerActivate.packagedAgent.runtimeValidate", { defaultValue: "Validate" })}

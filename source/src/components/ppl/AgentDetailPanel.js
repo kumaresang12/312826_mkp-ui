@@ -84,7 +84,6 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
       const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`;
 
       const signedUrl = await getSignedUrl(rawUrl);
-      console.log(signedUrl)
       if (cancelled) return;
 
       const res = await fetch(signedUrl, {
@@ -472,7 +471,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                 <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: data.stepName || "" })}</p>
               </div>
               <WikiDocBody
-                src={`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`}
+                src={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
                 t={t}
                 light={light}
                 expandedWiki={expandedWiki}

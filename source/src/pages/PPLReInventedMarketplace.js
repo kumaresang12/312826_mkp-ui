@@ -259,7 +259,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
       </div>
 
       {/* Active Runs Table */}
-      {isAgentView && (
+      {/* {isAgentView && (
       <div>
         <h2 className={`text-lg font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.marketplace.activeAgentRuns", { defaultValue: "Active Agent Runs" })}</h2>
         <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
@@ -315,7 +315,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
           </div>
         </div>
       </div>
-      )}
+      )} */}
     </div>
   );
 }
