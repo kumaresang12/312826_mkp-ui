@@ -111,9 +111,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     ko: "한국어",
   };
   const selectedLanguage = `${currentLanguage}-${langNames[currentLanguage]}`;
+  const isConsumerPersona = persona === "consumer";
   dispatch(setCurrentLanguage(selectedLanguage));
 
-  const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {variables: {lang: selectedLanguage}});
+  const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
+    variables: { lang: selectedLanguage },
+    skip: isConsumerPersona,
+  });
   const [fetchSearch, { data: SearchAgentData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
   const audience = useMemo(() => {
     if (persona === "consumer") return ["external"];
@@ -133,6 +137,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   useEffect(() => {
     setSidebarFilter({ category: null, value: null, catalogDataId: null });
     setRunningAgent(null);
+    setFiltered([]);
     setSearchText("");
     setSearchData([]);
     setSearchTriggered(false);
@@ -173,6 +178,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [SearchAgentData, dispatch]);
 
   const handleSearch = (e) => {
+    if (isConsumerPersona) {
+      return;
+    }
     if (e.key === "Enter") {
       setSearchTriggered(true);
       fetchSearch({ variables: { query: searchText } });
