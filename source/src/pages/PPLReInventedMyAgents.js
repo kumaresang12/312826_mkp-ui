@@ -41,9 +41,16 @@ export default function PPLReInventedMyAgents() {
   const { enterpriseId } = useSelector((state) => state?.UserReducer);
   const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite);
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
+  const isConsumerPersona = persona === "consumer";
 
-  const { data: FetchAgentData, loading: FetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, { variables: {lang: selectedLanguage} });
-  const { data: fetchFavoriteAgentsData, loading: favoriteAgentsLoading, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId }, skip: !enterpriseId });
+  const { data: FetchAgentData, loading: FetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
+    variables: { lang: selectedLanguage },
+    skip: isConsumerPersona,
+  });
+  const { data: fetchFavoriteAgentsData, loading: favoriteAgentsLoading, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, {
+    variables: { enterpriseId: enterpriseId },
+    skip: isConsumerPersona || !enterpriseId,
+  });
   const { data: recommendedData, loading: recommendedLoading } = useQuery(recommendAgentsQuery, {
     variables: {
       name: enterpriseId,
@@ -51,7 +58,7 @@ export default function PPLReInventedMyAgents() {
       domainIds: [1],
       lang: selectedLanguage
     },
-    skip: !enterpriseId,
+    skip: isConsumerPersona || !enterpriseId,
   });
   const favoriteAssetsData = fetchFavoriteAgentsData?.fetchFavoriteAgents?.data ?? [];
   const pplAgentsData = useSelector((state) => state?.commonReducer?.allAssetsDetails);
@@ -89,10 +96,11 @@ export default function PPLReInventedMyAgents() {
   // },[])
 
   const allAgents = useMemo(() => {
+    if (isConsumerPersona) return [];
     const fetchedAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
     if (fetchedAgents.length > 0) return fetchedAgents;
     return Array.isArray(pplAgentsData) ? pplAgentsData : [];
-  }, [FetchAgentData, pplAgentsData]);
+  }, [FetchAgentData, isConsumerPersona, pplAgentsData]);
 
   const visibleAgents = useMemo(() => {
     return allAgents.filter((agent) => (
@@ -203,7 +211,7 @@ export default function PPLReInventedMyAgents() {
       </section>
 
       {/* Active Runs */}
-      <section>
+      {/*<section>
         <div className="flex items-center gap-2 mb-5">
           <Clock className={`h-5 w-5 ${a.softText}`} />
           <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.activeRuns", { defaultValue: "Active Runs" })}</h2>
@@ -260,7 +268,7 @@ export default function PPLReInventedMyAgents() {
             </table>
           </div>
         </div>
-      </section>
+      </section>*/}
 
       {/* Recommended */}
       <section>
