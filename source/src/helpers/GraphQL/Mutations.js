@@ -734,8 +734,8 @@ export const CreateGroup = gql`
 
 
 export const PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION = gql`
-  mutation ($file: Upload!) {
-      uploadManifest(file: $file) {
+  mutation ($file: Upload!, $repoUrl: String!) {
+      uploadManifest(file: $file, repoUrl: $repoUrl) {
       statusCode
       statusMessage
       data
@@ -843,5 +843,14 @@ export const AGENT_ADD_MANIFEST_TO_OBJECT_STORE = gql`
         contributionId
         agentId
         finalManifest
+    }
+}`;
+
+export const AGENT_ADD_MANIFEST_TO_VECTOR_STORE = gql`
+  mutation ApproveDeployedAgent($agentId: Int!) {
+    approveDeployedAgent(agentId: $agentId) {
+        statusCode
+        statusMessage
+        statusDetails
     }
 }`;
