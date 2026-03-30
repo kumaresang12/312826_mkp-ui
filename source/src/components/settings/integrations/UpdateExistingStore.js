@@ -229,7 +229,7 @@ const handleUpdate = async () => {
               type="password"
               value={formData.accessKey}
               onChange={(e) => handleChange("accessKey", e.target.value)}
-              placeholder="••••••••"
+              placeholder="Enter New Password"
             />
           </Field>
 
@@ -238,7 +238,7 @@ const handleUpdate = async () => {
               type="password"
               value={formData.secretKey}
               onChange={(e) => handleChange("secretKey", e.target.value)}
-              placeholder="••••••••"
+              placeholder="Enter New Password"
             />
           </Field>
         </div>
