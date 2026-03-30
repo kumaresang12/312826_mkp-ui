@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import {
   Eye,
   Layers,
@@ -124,6 +124,8 @@ const CatalogSection = ({
   const [newPolicyDesc, setNewPolicyDesc] = useState('');
   const [newPolicyCat, setNewPolicyCat] = useState('documentation');
 
+  const SafeSectionIcon = SectionIcon || Briefcase;
+
   const handleAdd = async () => {
     const trimmed = newItemName.trim();
     if (!trimmed || itemApiLoading) return;
@@ -168,10 +170,11 @@ const CatalogSection = ({
       <button
         onClick={() => setOpen(!open)}
         className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors"
+        type="button"
       >
         <div className="flex items-center gap-3">
           <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
-            <SectionIcon className="h-4 w-4 text-primary" />
+            <SafeSectionIcon className="h-4 w-4 text-primary" />
           </div>
           <div className="text-left">
             <p className="text-sm font-semibold text-foreground">{title}</p>
@@ -211,36 +214,40 @@ const CatalogSection = ({
           )}
 
           <div className="grid grid-cols-2 gap-2">
-            {safeItems.map((item) => (
-              <div
-                key={item.key}
-                className={`flex items-center justify-between p-2.5 rounded-lg border transition-colors group ${
-                  values[item.key] ? 'border-primary/30 bg-primary/5' : 'border-border bg-muted/20 opacity-60'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <item.icon className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-xs font-medium text-foreground">{item.label}</span>
-                </div>
+            {safeItems.map((item) => {
+              const ItemIcon = item?.icon || Users;
 
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => onRemoveItem(item.key)}
-                    className="opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive/80 transition-opacity p-0.5"
-                    title={tr('common.removeItem', { defaultValue: 'Remove item' })}
-                    type="button"
-                  >
-                    <Plus className="h-3 w-3 rotate-45" />
-                  </button>
+              return (
+                <div
+                  key={item.key}
+                  className={`flex items-center justify-between p-2.5 rounded-lg border transition-colors group ${
+                    values[item.key] ? 'border-primary/30 bg-primary/5' : 'border-border bg-muted/20 opacity-60'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <ItemIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span className="text-xs font-medium text-foreground">{item.label}</span>
+                  </div>
 
-                  <Switch
-                    checked={!!values[item.key]}
-                    onCheckedChange={() => onToggleItem(item.key)}
-                    className="scale-75"
-                  />
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => onRemoveItem(item.key)}
+                      className="opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive/80 transition-opacity p-0.5"
+                      title={tr('common.removeItem', { defaultValue: 'Remove item' })}
+                      type="button"
+                    >
+                      <Plus className="h-3 w-3 rotate-45" />
+                    </button>
+
+                    <Switch
+                      checked={!!values[item.key]}
+                      onCheckedChange={() => onToggleItem(item.key)}
+                      className="scale-75"
+                    />
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {adding ? (
@@ -346,8 +353,6 @@ export function CatalogSettings({
   const [itemMessages, setItemMessages] = useState({});
   const [itemLoadingSection, setItemLoadingSection] = useState('');
   const [pendingRefresh, setPendingRefresh] = useState(false);
-  const [, setLocalDisplayCardFields] = useState(displayCardFields || {});
-  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const [addCatalogFunc, { loading: addCatalogLoading }] = useMutation(ADD_CATALOG_MUTATION);
   const [addCatalogData] = useMutation(ADD_CATALOG_DATA_MUTATION);

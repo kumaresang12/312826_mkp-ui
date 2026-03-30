@@ -21,7 +21,7 @@ import { normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 const _motion = motion;
 
 export default function PPLReInventedMarketplace() {
-  const { t, filtered, totalAgentCount, setRunningAgent, filterLabel, onClearFilter, searchText, searchData, searchTriggered, SearcgAgentLoading, fetchAgentLoading, persona = "employee" } = useOutletContext();
+  const { t, filtered, totalAgentCount, setRunningAgent, filterLabel, onClearFilter, activeFilter, searchText, searchData, searchTriggered, SearcgAgentLoading, fetchAgentLoading, persona = "employee" } = useOutletContext();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -37,6 +37,7 @@ export default function PPLReInventedMarketplace() {
       setRunningAgent={setRunningAgent}
       onOpenDetails={onOpenDetails}
       filterLabel={filterLabel}
+      activeFilter={activeFilter}
       onClearFilter={onClearFilter}
       searchText={searchText}
       searchData={searchData}
@@ -56,10 +57,11 @@ export default function PPLReInventedMarketplace() {
  * @param {(a: any) => void} props.setRunningAgent
  * @param {(a: any) => void} props.onOpenDetails
  * @param {string|null} props.filterLabel
+ * @param {any} props.activeFilter
  * @param {() => void} props.onClearFilter
  * @param {Persona} [props.persona]
  */
-function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onOpenDetails, filterLabel, searchData, searchText, searchTriggered, SearcgAgentLoading, fetchAgentLoading, onClearFilter, persona = "employee" }) {
+function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onOpenDetails, filterLabel, activeFilter, searchData, searchText, searchTriggered, SearcgAgentLoading, fetchAgentLoading, onClearFilter, persona = "employee" }) {
   const marketplaceLocation = useLocation();
   const [activeView, setActiveView] = useState(marketplaceLocation.state?.view || "agents");
   const { theme } = usePPLTheme();
@@ -87,6 +89,80 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   }, [fetchFavoriteAgentsData, dispatch])
 
   const allMcps = normalizeMcpsData(fetchMcpsData?.fetchMCPs?.data);
+  const normalizedActiveFilter = activeFilter && typeof activeFilter === "object"
+    ? activeFilter
+    : { category: null, value: null, catalogDataId: null };
+  const hasSidebarFilter =
+    normalizedActiveFilter?.category != null && normalizedActiveFilter?.value != null;
+
+  const sidebarFilteredMcps = React.useMemo(() => {
+    if (!hasSidebarFilter) return allMcps;
+
+    const category = Number(normalizedActiveFilter.category);
+    const value = normalizedActiveFilter.value;
+    const catalogDataId = normalizedActiveFilter.catalogDataId;
+
+    return allMcps.filter((mcp) => {
+      const catalogIds = Array.isArray(mcp?.catalog_id)
+        ? mcp.catalog_id
+        : Array.isArray(mcp?.catalogId)
+          ? mcp.catalogId
+          : Array.isArray(mcp?.catalogIds)
+            ? mcp.catalogIds
+            : [];
+
+      const catalogDataIds = Array.isArray(mcp?.catalog_data_id)
+        ? mcp.catalog_data_id
+        : Array.isArray(mcp?.catalogDataId)
+          ? mcp.catalogDataId
+          : Array.isArray(mcp?.catalogDataIds)
+            ? mcp.catalogDataIds
+            : [];
+
+      const catalogDataNames = Array.isArray(mcp?.catalog_data_names)
+        ? mcp.catalog_data_names
+        : mcp?.catalog_data_names
+          ? [mcp.catalog_data_names]
+          : Array.isArray(mcp?.catalogDataNames)
+            ? mcp.catalogDataNames
+            : mcp?.catalogDataName
+              ? [mcp.catalogDataName]
+              : [];
+
+      const integrationsRaw =
+        mcp?.integrations ??
+        mcp?.clients ??
+        mcp?.supportedClients ??
+        mcp?.supported_clients ??
+        mcp?.clientConfigurations;
+      const integrations = Array.isArray(integrationsRaw)
+        ? integrationsRaw.filter(Boolean)
+        : typeof integrationsRaw === "string"
+          ? integrationsRaw.split(",").map((s) => String(s).trim()).filter(Boolean)
+          : [];
+
+      if ([1, 2, 3, 5].includes(category)) {
+        const matchesIds =
+          (Array.isArray(catalogIds) ? catalogIds : []).includes(category) &&
+          (Array.isArray(catalogDataIds) ? catalogDataIds : []).includes(catalogDataId);
+
+        if (matchesIds) return true;
+
+        // Fallback to name match if IDs are missing
+        return catalogDataNames.some(
+          (n) => String(n || "").toLowerCase().trim() === String(value || "").toLowerCase().trim()
+        );
+      }
+
+      if (category === 4) {
+        return integrations.some(
+          (n) => String(n || "").toLowerCase().trim() === String(value || "").toLowerCase().trim()
+        );
+      }
+
+      return true;
+    });
+  }, [allMcps, hasSidebarFilter, normalizedActiveFilter]);
 
   useEffect(() => {
     if (isSearching && searchTriggered) {
@@ -96,7 +172,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
       const filterd_data = searchIds.map(id => filteredMap.get(id)).filter(Boolean);
       setFilteredData(filterd_data);
       // Filter MCPs by search results
-      const mcpMap = new Map(allMcps.map(item => [item.asset_id, item]));
+      const mcpMap = new Map(sidebarFilteredMcps.map(item => [item.asset_id, item]));
       const filteredMcps = searchIds.map(id => mcpMap.get(id)).filter(Boolean);
       setFilteredMcpData(filteredMcps);
     }
@@ -104,7 +180,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
       setFilteredData([]);
       setFilteredMcpData([]);
     }
-  }, [searchText, searchData, filtered, allMcps, searchTriggered])
+  }, [searchText, searchData, filtered, sidebarFilteredMcps, searchTriggered])
 
   // Auto-switch tab when search results only contain one type
   useEffect(() => {
@@ -124,7 +200,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   const showInitialMcpLoader = !isAgentView && !isSearching && fetchMcpsLoading;
   const showSectionLoader = showInitialAgentLoader || showInitialMcpLoader;
   const agentsToShow = isSearching && searchTriggered ? filterdData : filtered;
-  const mcpsToShow = isSearching && searchTriggered ? filteredMcpData : allMcps;
+  const mcpsToShow = isSearching && searchTriggered ? filteredMcpData : sidebarFilteredMcps;
 
   useEffect(() => {
     if (allMcps.length > 0) {
@@ -170,8 +246,10 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
             <h2 className={`text-xl font-semibold ${t.textPrimary}`}>
               {isSearching
                 ? tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: searchText })
-                : isAgentView && filterLabel
-                  ? filterLabel.split(": ")[1]
+                : filterLabel
+                  ? String(filterLabel).includes(":")
+                    ? filterLabel.split(": ")[1]
+                    : filterLabel
                   : isAgentView
                     ? tr("ppl.marketplace.title.allAgents", { defaultValue: "All Agents" })
                     : tr("common.mcps", { defaultValue: "MCPs" })}
@@ -183,7 +261,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
               <p className={`text-sm ${t.textMuted}`}>{tr("common.searching", { defaultValue: "Searching..." })}</p>
         )}
         </div>
-            {isAgentView && filterLabel && (
+            {filterLabel && (
               <button
                 onClick={onClearFilter}
                 className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${a.softBg} ${a.softText} ${a.softHover} transition-colors`}
@@ -247,7 +325,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
             </motion.div>
           ) : (
             <motion.div
-              key="mcps"
+              key={filterLabel || "mcps"}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
@@ -269,6 +347,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                       mcp={mcpWithId}
                       index={i}
                       onDetails={() => onOpenDetails(mcpWithId, "mcps")}
+                      filterLabel={filterLabel}
                     />
                   );
                 })

@@ -158,11 +158,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         const catalogDataIds = Array.isArray(agent?.catalog_data_id)
           ? agent.catalog_data_id
           : [];
-        const integration = Array.isArray(agent?.integration) ? agent.integration : [];
+        // const integration = Array.isArray(agent?.integration) ? agent.integration : [];
 
         if (sidebarFilter.category === 1) return catalogIds.includes(1) && catalogDataIds.includes(sidebarFilter.catalogDataId);
         if (sidebarFilter.category === 2) return catalogIds.includes(2) && catalogDataIds.includes(sidebarFilter.catalogDataId);
-        if (sidebarFilter.category === 4) return integration.some(i => i === sidebarFilter.value);
+        if (sidebarFilter.category === 4) return catalogIds.includes(4) && catalogDataIds.includes(sidebarFilter.catalogDataId);      // return integration.some(i => i === sidebarFilter.value);
         if (sidebarFilter.category === 5) return catalogIds.includes(5) && catalogDataIds.includes(sidebarFilter.catalogDataId);
         if (sidebarFilter.category === 3) return catalogIds.includes(3) && catalogDataIds.includes(sidebarFilter.catalogDataId);
         return true;
@@ -388,14 +388,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
                   className={`text-3xl md:text-4xl font-bold ${t.textPrimary} leading-tight`}>
                   {tr("ppl.hero.welcomeBackPrefix", { defaultValue: "Welcome back," })}{" "}
-                  <span className={`bg-gradient-to-r ${a.gradient} bg-clip-text text-transparent`}>{firstName}.</span>
+                  <span className={`bg-gradient-to-r ${a.gradient} bg-clip-text text-transparent`}>{firstName}</span>
                 </motion.h1>
               </div>
             </section>
           )}
 
           {/* Tab Content */}
-          <div className="px-6 md:px-12 lg:px-16 pb-12">
+          <div className="px-6 md:px-12 lg:px-16 pb-12" style={{paddingRight: "2rem", paddingLeft: "2rem"}}>
             <div className="max-w-[1440px] mx-auto">
               <Outlet
                 key={outletKey}
@@ -405,6 +405,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   totalAgentCount,
                   setRunningAgent,
                   light,
+                  activeFilter: sidebarFilter,
                   filterLabel,
                   onClearFilter,
                   searchText,

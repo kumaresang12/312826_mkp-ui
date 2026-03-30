@@ -15,7 +15,7 @@ const badgeIcons = {
   "ITIL Aligned": FileCheck,
 };
 
-const PPLMcpCard = ({ mcp, index = 0, onDetails }) => {
+const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel }) => {
   const { t: tr } = useTranslation();
   const { theme } = usePPLTheme();
   const tk = p(theme);
@@ -32,7 +32,29 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails }) => {
       tr("common.mcps", { defaultValue: "MCP Servers" }),
     [mcp, tr]
   );
-  const catalogLabel = department.join(", ");
+
+  const normalizedFilter = filterLabel?.includes(":")
+    ? filterLabel.split(":")[1].trim().toLowerCase()
+    : filterLabel?.trim().toLowerCase();
+
+  const names = Array.isArray(mcp?.catalog_data_names)
+    ? mcp.catalog_data_names
+    : mcp?.catalog_data_names
+    ? [mcp.catalog_data_names]
+    : [];
+
+  const sortedNames = normalizedFilter
+    ? names.slice().sort((a, b) => {
+        const aMatch =
+          a?.toLowerCase().trim() === normalizedFilter.toLowerCase();
+        const bMatch =
+          b?.toLowerCase().trim() === normalizedFilter.toLowerCase();
+
+        return bMatch - aMatch;
+      })
+    : names;
+
+  const catalogLabel = sortedNames.join(", ");
   const usageData = mcp?.usage ? JSON.parse(mcp?.usage) : null;
   const ratingRaw = usageData?.rating;
   const ratingValue = Number(ratingRaw);
