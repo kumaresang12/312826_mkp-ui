@@ -1287,7 +1287,7 @@ export function ValidationTab() {
       try {
         const response = await deployPackagedAgent({
           variables: { input: { 
-            repoUrl, 
+            repoUrl : `${repoUrl}.git`, 
             branch, 
             namespace,
             agentName,
