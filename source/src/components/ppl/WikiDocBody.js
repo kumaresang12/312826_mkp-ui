@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, AlertTriangle, Loader2, ChevronDown, ChevronRight } from "lucide-react";
 import { accent, usePPLTheme } from "./PPLThemeContext";
-import { getSignedUrl } from "../../helpers/Local/CloudfrontSigner";
 
 const MotionDiv = motion.div;
 
@@ -62,9 +61,8 @@ export default function WikiDocBody({ src, content, t, light, expandedWiki, setE
 
     (async () => {
       try {
-        const signedUrl = await getSignedUrl(src);
         if (cancelled) return;
-        const res = await fetch(signedUrl, {
+        const res = await fetch(src, {
           method: "GET",
           credentials: "include",
           headers: { Accept: "text/plain" },
