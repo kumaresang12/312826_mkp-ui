@@ -26,22 +26,10 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from "react-i18next";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 
 import { FETCH_NAVIGATION_PANE } from "../../../helpers/GraphQL/Queries";
 import {
-  ADD_NAVIGATION_PANE,
   SAVE_NAVIGATION_PANE_CONFIG,
   DELETE_NAVIGATION_PANE,
 } from "../../../helpers/GraphQL/Mutations";
@@ -65,14 +53,8 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
   const [loadError, setLoadError] = useState(null);
   const [saveError, setSaveError] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [deletingPaneId, setDeletingPaneId] = useState(null);
   const [pendingRefresh, setPendingRefresh] = useState(false);
-  const [newPane, setNewPane] = useState({
-    navigationPaneName: "",
-    navigationPaneDescription: "",
-    isActive: true,
-  });
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const {
@@ -90,16 +72,12 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
     SAVE_NAVIGATION_PANE_CONFIG
   );
 
-  const [addNavigationPane, { loading: addLoading }] = useMutation(
-    ADD_NAVIGATION_PANE
-  );
-
   const [deleteNavigationPane, { loading: deleteLoading }] = useMutation(
     DELETE_NAVIGATION_PANE
   );
 
   const isLoading = navigationPaneLoading || networkStatus === 4;
-  const isSaving = saveLoading || addLoading || deleteLoading;
+  const isSaving = saveLoading || deleteLoading;
 
   useEffect(() => {
     if (navigationPaneError) {
@@ -224,80 +202,6 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
     }
   };
 
-  const handleAddPane = async () => {
-    try {
-      setSaveError(null);
-      setSuccessMessage("");
-      setPendingRefresh(false);
-
-      const input = {
-        navigationPaneName: String(newPane.navigationPaneName || "").trim(),
-        navigationPaneDescription: String(
-          newPane.navigationPaneDescription || ""
-        ).trim(),
-        isActive: !!newPane.isActive,
-      };
-
-      if (!input.navigationPaneName) {
-        setSaveError(
-          tr("settings.navigation.errors.paneNameRequired", {
-            defaultValue: "Pane name is required.",
-          })
-        );
-        return;
-      }
-
-      const res = await addNavigationPane({
-        variables: { input },
-      });
-
-      const payload = res?.data?.addNavigationPane;
-
-      if (!payload) {
-        setSaveError(
-          tr("settings.navigation.errors.noResponseAdd", {
-            defaultValue: "No response received from add navigation pane",
-          })
-        );
-        return;
-      }
-
-      if (payload?.statusCode != null && Number(payload.statusCode) !== 200) {
-        setSaveError(
-          payload?.statusMessage ||
-            tr("settings.navigation.errors.failedToAdd", {
-              defaultValue: "Failed to add navigation pane",
-            })
-        );
-        return;
-      }
-
-      setSuccessMessage(
-        payload?.statusMessage ||
-          tr("settings.navigation.messages.paneAdded", {
-            defaultValue: "Navigation pane added successfully",
-          })
-      );
-      setIsDialogOpen(false);
-      setNewPane({
-        navigationPaneName: "",
-        navigationPaneDescription: "",
-        isActive: true,
-      });
-      setPendingRefresh(true);
-
-      await refetchNavigationPane();
-    } catch (e) {
-      setSaveError(
-        e?.message ||
-          tr("settings.navigation.errors.failedToAdd", {
-            defaultValue: "Failed to add navigation pane",
-          })
-      );
-      setPendingRefresh(false);
-    }
-  };
-
   const handleDeletePane = async (navigationPaneId) => {
     try {
       setSaveError(null);
@@ -387,126 +291,24 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
               </CardDescription>
             </div>
 
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-              <DialogTrigger asChild>
-                <div title="Coming soon" style={{ cursor: "not-allowed" }}>
-                  <Button
-                    className="gap-2"
-                    disabled
-                    onClick={(e) => e.preventDefault()}
-                  >
-                    <Plus className="h-4 w-4" />
-                    {tr("settings.navigation.actions.addPane", {
-                      defaultValue: "Add Pane",
-                    })}
-                  </Button>
-                </div>
-              </DialogTrigger>
+            <div className="group relative inline-flex">
+              <div className="pointer-events-none">
+                <Button
+                  className="gap-2 opacity-50 cursor-not-allowed"
+                  disabled
+                  aria-label="Add pane coming soon"
+                >
+                  <Plus className="h-4 w-4" />
+                  {tr("settings.navigation.actions.addPane", {
+                    defaultValue: "Add Pane",
+                  })}
+                </Button>
+              </div>
 
-              <DialogContent
-                className="max-w-2xl"
-                style={{ maxHeight: "70vh", overflowY: "auto", padding: "16px" }}
-              >
-                <DialogHeader>
-                  <DialogTitle>
-                    {tr("settings.navigation.dialog.addTitle", {
-                      defaultValue: "Add Navigation Pane",
-                    })}
-                  </DialogTitle>
-                  <DialogDescription>
-                    {tr("settings.navigation.dialog.addDescription", {
-                      defaultValue:
-                        "Create a new navigation pane for the marketplace sidebar",
-                    })}
-                  </DialogDescription>
-                </DialogHeader>
-
-                <div className="space-y-3 py-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="navigationPaneName">
-                      {tr("settings.navigation.dialog.paneNameLabel", {
-                        defaultValue: "Pane Name *",
-                      })}
-                    </Label>
-                    <Input
-                      id="navigationPaneName"
-                      value={newPane.navigationPaneName}
-                      onChange={(e) =>
-                        setNewPane((prev) => ({
-                          ...prev,
-                          navigationPaneName: e.target.value,
-                        }))
-                      }
-                      placeholder={tr(
-                        "settings.navigation.dialog.paneNamePlaceholder",
-                        { defaultValue: "e.g., testnavigation" }
-                      )}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="navigationPaneDescription">
-                      {tr("common.description", { defaultValue: "Description" })}
-                    </Label>
-                    <Textarea
-                      id="navigationPaneDescription"
-                      value={newPane.navigationPaneDescription}
-                      onChange={(e) =>
-                        setNewPane((prev) => ({
-                          ...prev,
-                          navigationPaneDescription: e.target.value,
-                        }))
-                      }
-                      placeholder={tr(
-                        "settings.navigation.dialog.paneDescriptionPlaceholder",
-                        { defaultValue: "Enter navigation pane description" }
-                      )}
-                      rows={3}
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      checked={!!newPane.isActive}
-                      onCheckedChange={(checked) =>
-                        setNewPane((prev) => ({
-                          ...prev,
-                          isActive: checked,
-                        }))
-                      }
-                    />
-                    <Label>
-                      {tr("settings.navigation.dialog.activeLabel", {
-                        defaultValue: "Active",
-                      })}
-                    </Label>
-                  </div>
-                </div>
-
-                <DialogFooter>
-                  <Button
-                    variant="outline"
-                    onClick={() => setIsDialogOpen(false)}
-                  >
-                    {tr("common.cancel", { defaultValue: "Cancel" })}
-                  </Button>
-
-                  <Button
-                    onClick={handleAddPane}
-                    disabled={
-                      addLoading ||
-                      !String(newPane.navigationPaneName || "").trim()
-                    }
-                  >
-                    {addLoading
-                      ? tr("common.adding", { defaultValue: "Adding..." })
-                      : tr("settings.navigation.actions.addPane", {
-                          defaultValue: "Add Pane",
-                        })}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+              <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity whitespace-nowrap group-hover:opacity-100 z-10">
+                {tr("common.comingSoon", { defaultValue: "Coming Soon" })}
+              </div>
+            </div>
           </div>
         </CardHeader>
 
@@ -732,18 +534,24 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
       )}
 
       <div className="flex justify-end">
-        <Button
-          className="gap-2"
-          onClick={handleSaveNavigationSettings}
-          disabled={isLoading || isSaving}
-        >
-          <Save className="h-4 w-4" />
-          {saveLoading
-            ? tr("common.saving", { defaultValue: "Saving..." })
-            : tr("settings.navigation.actions.save", {
+        <div className="group relative inline-flex">
+          <div className="pointer-events-none">
+            <Button
+              className="gap-2 opacity-50 cursor-not-allowed"
+              disabled
+              aria-label="Save coming soon"
+            >
+              <Save className="h-4 w-4" />
+              {tr("settings.navigation.save", {
                 defaultValue: "Save Navigation Configuration",
               })}
-        </Button>
+            </Button>
+          </div>
+
+          <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity whitespace-nowrap group-hover:opacity-100 z-10">
+            {tr("common.comingSoon", { defaultValue: "Coming Soon" })}
+          </div>
+        </div>
       </div>
     </div>
   );

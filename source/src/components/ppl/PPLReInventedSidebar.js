@@ -225,7 +225,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
 
   const { data: fetchSectionsData } = useQuery(FETCH_LEFT_NAV_CATALOG_DATA_QUERY, {
     variables: { lang: selectedLanguage },
-    skip: Array.isArray(reduxCatalogConfig) && reduxCatalogConfig.length > 0,
+    skip: isConsumer || (Array.isArray(reduxCatalogConfig) && reduxCatalogConfig.length > 0),
     fetchPolicy: "network-only",
   });
 
@@ -269,7 +269,9 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
     return [];
   }, [reduxCatalogConfig, fetchSectionsData]);
 
-  const { data: fetchActiveNavPaneData } = useQuery(FETCH_ACTIVE_NAVIGATION_PANE_QUERY);
+  const { data: fetchActiveNavPaneData } = useQuery(FETCH_ACTIVE_NAVIGATION_PANE_QUERY, {
+    skip: isConsumer,
+  });
 
   const activeNavPanes = useMemo(() => {
     const payload = fetchActiveNavPaneData?.fetchActiveNavigationPane;
@@ -297,9 +299,12 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
         </div>
         {!collapsed && (
           <div className="flex flex-col min-w-0">
-            <span className={`text-sm font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
-              {isOrgAdmin ? "Org Admin" : isEngineering ? "Engineering" : "Navigation"}
+            <span className={`text-base font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
+              RIAI
             </span>
+            <span className={`text-sm ${themeTokens.sectionLabel} truncate leading-tight`} title={`Marketplace | ${isOrgAdmin ? "Org Admin" : isEngineering ? "Engineering" : "Navigation"}`}>
+              Marketplace{" | "}{isOrgAdmin ? "Org Admin" : isEngineering ? "Engineering" : "Navigation"}
+ag            </span>
           </div>
         )}
       </div>

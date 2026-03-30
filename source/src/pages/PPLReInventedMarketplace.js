@@ -63,6 +63,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   const marketplaceLocation = useLocation();
   const [activeView, setActiveView] = useState(marketplaceLocation.state?.view || "agents");
   const { theme } = usePPLTheme();
+  const isDarkTheme = theme === "dark";
   const a = accent(theme);
   const { t: tr } = useTranslation();
   const dispatch = useDispatch();
@@ -70,12 +71,14 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
 
   const { data: fetchFavoriteAgentsData, refetch:refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId }, skip: !enterpriseId });
+  const isSearching = searchText && searchText.trim().length > 0;
   const { data: fetchMcpsData, loading: fetchMcpsLoading, error: fetchMcpsError } = useQuery(fetchMCPsQuery, {
     variables: { lang: selectedLanguage },
-    skip: activeView !== "mcps" || !selectedLanguage, 
+    skip: (activeView !== "mcps" && !isSearching) || !selectedLanguage, 
   });
 
   const[filterdData,setFilteredData]=useState([])
+  const[filteredMcpData,setFilteredMcpData]=useState([])
 
   useEffect(() => {
     if (fetchFavoriteAgentsData?.fetchFavoriteAgents?.statusCode === 200) {
@@ -83,31 +86,51 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
     }
   }, [fetchFavoriteAgentsData, dispatch])
 
+  const allMcps = normalizeMcpsData(fetchMcpsData?.fetchMCPs?.data);
+
   useEffect(() => {
-    if (searchText && searchText.trim().length > 0) {
+    if (isSearching && searchTriggered) {
       const searchIds = searchData.map(item => item.assetId);
+      // Filter agents by search results
       const filteredMap = new Map(filtered?.map(item => [item.asset_id, item]));
       const filterd_data = searchIds.map(id => filteredMap.get(id)).filter(Boolean);
-      setFilteredData(filterd_data)
+      setFilteredData(filterd_data);
+      // Filter MCPs by search results
+      const mcpMap = new Map(allMcps.map(item => [item.asset_id, item]));
+      const filteredMcps = searchIds.map(id => mcpMap.get(id)).filter(Boolean);
+      setFilteredMcpData(filteredMcps);
     }
     else {
       setFilteredData([]);
+      setFilteredMcpData([]);
     }
-  }, [searchText, searchData, filtered, setFilteredData])
+  }, [searchText, searchData, filtered, allMcps, searchTriggered])
 
-  const isSearching = searchText && searchText.trim().length > 0;
+  // Auto-switch tab when search results only contain one type
+  useEffect(() => {
+    if (isSearching && searchTriggered && !SearcgAgentLoading && !fetchMcpsLoading) {
+      const hasAgents = filterdData.length > 0;
+      const hasMcps = filteredMcpData.length > 0;
+      if (!hasAgents && hasMcps) {
+        setActiveView("mcps");
+      } else if (hasAgents && !hasMcps) {
+        setActiveView("agents");
+      }
+    }
+  }, [filterdData, filteredMcpData, isSearching, searchTriggered, SearcgAgentLoading, fetchMcpsLoading]);
+
   const isAgentView = activeView === "agents";
   const showInitialAgentLoader = isAgentView && !isSearching && fetchAgentLoading;
-  const showInitialMcpLoader = !isAgentView && fetchMcpsLoading;
+  const showInitialMcpLoader = !isAgentView && !isSearching && fetchMcpsLoading;
   const showSectionLoader = showInitialAgentLoader || showInitialMcpLoader;
   const agentsToShow = isSearching && searchTriggered ? filterdData : filtered;
-  const mcpsToShow = normalizeMcpsData(fetchMcpsData?.fetchMCPs?.data);
+  const mcpsToShow = isSearching && searchTriggered ? filteredMcpData : allMcps;
 
   useEffect(() => {
-    if (mcpsToShow.length > 0) {
-      dispatch(setAllMcpDetails(mcpsToShow));
+    if (allMcps.length > 0) {
+      dispatch(setAllMcpDetails(allMcps));
     }
-  }, [fetchMcpsData, dispatch]);
+  }, [allMcps, dispatch]);
   const selectedCount = isAgentView ? agentsToShow.length : mcpsToShow.length;
   const selectedCountLabel = tr(
     isAgentView
@@ -145,7 +168,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
           <div className="flex items-center gap-3 md:pb-1">
             <div className="flex flex-col">
             <h2 className={`text-xl font-semibold ${t.textPrimary}`}>
-              {isAgentView && searchText
+              {isSearching
                 ? tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: searchText })
                 : isAgentView && filterLabel
                   ? filterLabel.split(": ")[1]
@@ -156,7 +179,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
             {showSectionLoader && (
               <p className={`text-sm ${t.textMuted}`}>{tr("common.loading", { defaultValue: "Loading..." })}</p>
             )}
-            {isAgentView && SearcgAgentLoading && (
+            {isSearching && searchTriggered && SearcgAgentLoading && (
               <p className={`text-sm ${t.textMuted}`}>{tr("common.searching", { defaultValue: "Searching..." })}</p>
         )}
         </div>
@@ -172,12 +195,12 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
           </div>
           <div className="flex flex-col items-start gap-5 md:items-end md:self-stretch md:justify-end">
             <Select value={activeView} onValueChange={setActiveView}>
-              <SelectTrigger className={`h-10 w-[160px] rounded-full border px-3.5 text-sm font-medium shadow-sm ${t.cardBg} ${t.border} ${t.textPrimary}`}>
-                <SelectValue />
+              <SelectTrigger className={`h-10 w-[160px] px-3.5 text-sm font-medium ${isDarkTheme ? "rounded-[24px] border-[hsl(230_55%_34%)] bg-[hsl(183_34%_12%)] text-white shadow-none [&_svg]:text-[hsl(180_16%_72%)]" : `rounded-full border shadow-sm ${t.cardBg} ${t.border} ${t.textPrimary}`}`}>
+                <SelectValue className={isDarkTheme ? "text-white" : ""} />
               </SelectTrigger>
-              <SelectContent className={`${t.cardBg} ${t.border}`}>
+              <SelectContent className={`${isDarkTheme ? "rounded-none border-[hsl(183_20%_40%)] bg-[hsl(183_31%_14%)] p-0 text-white shadow-none" : `${t.cardBg} ${t.border}`}`}>
                 {viewOptions.map((viewOption) => (
-                  <SelectItem key={viewOption.id} value={viewOption.id} className="text-sm">
+                  <SelectItem key={viewOption.id} value={viewOption.id} className={`${isDarkTheme ? "rounded-none bg-transparent py-2 pl-8 pr-4 text-sm text-white focus:bg-[hsl(215_65%_49%)] focus:text-white data-[state=checked]:bg-[hsl(215_65%_49%)] data-[state=checked]:text-white data-[state=checked]:font-semibold [&_[data-radix-select-item-indicator]]:text-white" : "text-sm"}`}>
                     {viewOption.label}
                   </SelectItem>
                 ))}
@@ -250,7 +273,12 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                   );
                 })
               )}
-              {!showInitialMcpLoader && !fetchMcpsError && mcpsToShow.length === 0 && (
+              {!showInitialMcpLoader && !fetchMcpsError && isSearching && mcpsToShow.length === 0 && (
+                <p className={`text-sm ${t.textMuted}`}>
+                  {tr("ppl.marketplace.noMcpsFound", { defaultValue: 'No MCPs found for "{{query}}"', query: searchText })}
+                </p>
+              )}
+              {!showInitialMcpLoader && !fetchMcpsError && !isSearching && mcpsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>{tr("common.noDataFound", { defaultValue: "No data found" })}</p>
               )}
             </motion.div>
@@ -259,7 +287,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
       </div>
 
       {/* Active Runs Table */}
-      {isAgentView && (
+      {/* {isAgentView && (
       <div>
         <h2 className={`text-lg font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.marketplace.activeAgentRuns", { defaultValue: "Active Agent Runs" })}</h2>
         <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
@@ -315,7 +343,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
           </div>
         </div>
       </div>
-      )}
+      )} */}
     </div>
   );
 }
