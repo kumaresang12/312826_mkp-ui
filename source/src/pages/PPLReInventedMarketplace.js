@@ -70,12 +70,14 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
 
   const { data: fetchFavoriteAgentsData, refetch:refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId }, skip: !enterpriseId });
+  const isSearching = searchText && searchText.trim().length > 0;
   const { data: fetchMcpsData, loading: fetchMcpsLoading, error: fetchMcpsError } = useQuery(fetchMCPsQuery, {
     variables: { lang: selectedLanguage },
-    skip: activeView !== "mcps" || !selectedLanguage, 
+    skip: (activeView !== "mcps" && !isSearching) || !selectedLanguage, 
   });
 
   const[filterdData,setFilteredData]=useState([])
+  const[filteredMcpData,setFilteredMcpData]=useState([])
 
   useEffect(() => {
     if (fetchFavoriteAgentsData?.fetchFavoriteAgents?.statusCode === 200) {
@@ -83,29 +85,49 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
     }
   }, [fetchFavoriteAgentsData, dispatch])
 
+  const allMcps = normalizeMcpsData(fetchMcpsData?.fetchMCPs?.data);
+
   useEffect(() => {
-    if (searchText && searchText.trim().length > 0) {
+    if (isSearching && searchTriggered) {
       const searchIds = searchData.map(item => item.assetId);
+      // Filter agents by search results
       const filteredMap = new Map(filtered?.map(item => [item.asset_id, item]));
       const filterd_data = searchIds.map(id => filteredMap.get(id)).filter(Boolean);
-      setFilteredData(filterd_data)
+      setFilteredData(filterd_data);
+      // Filter MCPs by search results
+      const mcpMap = new Map(allMcps.map(item => [item.asset_id, item]));
+      const filteredMcps = searchIds.map(id => mcpMap.get(id)).filter(Boolean);
+      setFilteredMcpData(filteredMcps);
     }
     else {
       setFilteredData([]);
+      setFilteredMcpData([]);
     }
-  }, [searchText, searchData, filtered, setFilteredData])
+  }, [searchText, searchData, filtered, allMcps, searchTriggered])
 
-  const isSearching = searchText && searchText.trim().length > 0;
+  // Auto-switch tab when search results only contain one type
+  useEffect(() => {
+    if (isSearching && searchTriggered && !SearcgAgentLoading && !fetchMcpsLoading) {
+      const hasAgents = filterdData.length > 0;
+      const hasMcps = filteredMcpData.length > 0;
+      if (!hasAgents && hasMcps) {
+        setActiveView("mcps");
+      } else if (hasAgents && !hasMcps) {
+        setActiveView("agents");
+      }
+    }
+  }, [filterdData, filteredMcpData, isSearching, searchTriggered, SearcgAgentLoading, fetchMcpsLoading]);
+
   const isAgentView = activeView === "agents";
   const showInitialAgentLoader = isAgentView && !isSearching && fetchAgentLoading;
-  const showInitialMcpLoader = !isAgentView && fetchMcpsLoading;
+  const showInitialMcpLoader = !isAgentView && !isSearching && fetchMcpsLoading;
   const showSectionLoader = showInitialAgentLoader || showInitialMcpLoader;
   const agentsToShow = isSearching && searchTriggered ? filterdData : filtered;
-  const mcpsToShow = normalizeMcpsData(fetchMcpsData?.fetchMCPs?.data);
+  const mcpsToShow = isSearching && searchTriggered ? filteredMcpData : allMcps;
 
   useEffect(() => {
-    if (mcpsToShow.length > 0) {
-      dispatch(setAllMcpDetails(mcpsToShow));
+    if (allMcps.length > 0) {
+      dispatch(setAllMcpDetails(allMcps));
     }
   }, [fetchMcpsData, dispatch]);
   const selectedCount = isAgentView ? agentsToShow.length : mcpsToShow.length;
@@ -145,7 +167,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
           <div className="flex items-center gap-3 md:pb-1">
             <div className="flex flex-col">
             <h2 className={`text-xl font-semibold ${t.textPrimary}`}>
-              {isAgentView && searchText
+              {isSearching
                 ? tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: searchText })
                 : isAgentView && filterLabel
                   ? filterLabel.split(": ")[1]
@@ -250,7 +272,12 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                   );
                 })
               )}
-              {!showInitialMcpLoader && !fetchMcpsError && mcpsToShow.length === 0 && (
+              {!showInitialMcpLoader && !fetchMcpsError && isSearching && mcpsToShow.length === 0 && (
+                <p className={`text-sm ${t.textMuted}`}>
+                  {tr("ppl.marketplace.noMcpsFound", { defaultValue: 'No MCPs found for "{{query}}"', query: searchText })}
+                </p>
+              )}
+              {!showInitialMcpLoader && !fetchMcpsError && !isSearching && mcpsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>{tr("common.noDataFound", { defaultValue: "No data found" })}</p>
               )}
             </motion.div>
