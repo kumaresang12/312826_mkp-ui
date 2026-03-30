@@ -64,7 +64,7 @@ const SecretStoreConfiguration = () => {
     <ConfigureNewSecretStore
       onClose={closeAdd}
       onSubmit={submitAdd}
-      oldData={selectedStore}
+      oldData={secretStoreList}
       emptyData={!selectedId}
     />
   ) 
