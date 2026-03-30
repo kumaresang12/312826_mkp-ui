@@ -580,7 +580,6 @@ export function ValidationTab() {
   if (agentAuthenticationLoading) return;
 
   const response = agentAuthenticationData?.data?.agentAuthentications;
-
   if (agentAuthenticationError) {
     toast({
       title: tr("Failed to fetch the agent authentications data."),
