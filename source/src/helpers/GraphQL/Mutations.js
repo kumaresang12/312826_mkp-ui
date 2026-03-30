@@ -286,21 +286,23 @@ mutation SaveMcpContribution(
 }
 `;
 
-export const uploadDocumentationContribution = gql`
-mutation UploadContributionDocumentation(
+export const uploadCatalogPolicies = gql`
+mutation UploadCatalogPolicies(
         $content: String!
         $contributionId: String!
         $fileName: String!
+        $policyType: String!
     ) {
-    uploadContributionDocumentation(
+    uploadCatalogPolicies(
         content: $content
         contributionId: $contributionId
         fileName: $fileName
+        policyType: $policyType
     ) {
         statusCode
         statusMessage
         statusDetails
-        uploadedFilePath
+        uploadStatus
     }
 }
 `;
