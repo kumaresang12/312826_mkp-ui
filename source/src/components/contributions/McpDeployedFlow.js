@@ -481,7 +481,7 @@ export function McpDeployedFlow({
     return {};
   };
   const handleValidateConnection = async () => {
-    if (!validateConnectionDetails()) return;
+    if (!validateConnectionDetails({ skipOAuth2Scopes: true })) return;
     setSubmitEnabled(false);
     setConnectionValidationResult({ status: "", statusMessage: "", tools: [] });
     try {
