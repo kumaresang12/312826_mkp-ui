@@ -521,23 +521,25 @@ export const ValidateSCMConf = gql`
 `;
 
 export const FETCH_CATALOG_DATA_QUERY = gql`
-  query FetchCatalogData($lang: String) {
+   query FetchCatalogData($lang: String) {
     fetchCatalogData(lang: $lang) {
-        statusCode
-        statusMessage
-        data {
-            catalogId
-            catalogName
-            catalogDescription
-            isActive
-            catalogItems {
-                catalogDataId
-                catalogDataName
-                isActive
-            }
+      statusCode
+      statusMessage
+      data {
+        catalogId
+        catalogName
+        catalogDescription
+        isActive
+        catalogItems {
+          catalogDataId
+          catalogDataName
+          isActive
+          icon
         }
+      }
     }
-}`;
+  }
+`;
 
 export const ListDBConfigurations = gql`
   query FetchConfigsByType($configType: String!) {
