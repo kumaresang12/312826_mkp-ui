@@ -56,7 +56,7 @@ const createInitialSteps = () => [
   }
 ];
 
-const ConfigureNewSecretStore = ({ onClose }) => {
+const ConfigureNewSecretStore = ({ onClose, oldData}) => {
 
   const [formData, setFormData] = useState({
     secretProviderType: "",
@@ -72,9 +72,20 @@ const ConfigureNewSecretStore = ({ onClose }) => {
   const [isValidating, setIsValidating] = useState(false);
   const [isValidated, setIsValidated] = useState(false);
 
-  const [hasExistingData,setHasExistingData]=useState(false)
-  console.log('hasExistingdata',hasExistingData)
-  console.log("forma data",formData)
+  const [hasExistingData,setHasExistingData]=useState(oldData?.length>0?true:false)
+
+  console.log("olddata...",oldData)
+
+useEffect(() => {
+  if (oldData) {
+    setFormData(prev => ({
+      ...prev,
+      secretProviderType: oldData[0].providerType || "",
+      region: oldData[0].region || ""
+      // isActive is not in formData, so don't set unless you add it
+    }));
+  }
+}, [oldData]);
 
   const [saveSecret, { loading: saveLoading }] =
     useMutation(SaveSecretStoreConfiguration);
@@ -266,7 +277,7 @@ const ConfigureNewSecretStore = ({ onClose }) => {
 
       <Section
         title="Secret Store Configuration"
-        desc="Configure and validate your secret management provider for secure application operations."
+        desc={hasExistingData?"Configured details are shown below, fields are read only":"Configure and validate your secret management provider for secure application operations."}
       >
         <Field label="Secret Provider Type" error={errors.storageType}>
           <ProviderSelect
