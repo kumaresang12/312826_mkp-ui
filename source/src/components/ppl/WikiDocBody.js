@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, AlertTriangle, Loader2, ChevronDown, ChevronRight } from "lucide-react";
 import { accent, usePPLTheme } from "./PPLThemeContext";
+import { getSignedUrl } from "../../helpers/Local/CloudfrontSigner";
 
 const MotionDiv = motion.div;
 
@@ -10,12 +11,12 @@ function parseTxtToSections(text) {
   const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
   const sections = [];
   let i = 0;
-  
+
   // Skip the first line if it's a main title (agent name)
   if (lines.length > 0 && lines[0] && !lines[0].includes(":")) {
     i = 1;
   }
-  
+
   while (i < lines.length) {
     const title = lines[i];
     i++;
@@ -61,7 +62,9 @@ export default function WikiDocBody({ src, content, t, light, expandedWiki, setE
 
     (async () => {
       try {
-        const res = await fetch(src, {
+        const signedUrl = await getSignedUrl(src);
+        if (cancelled) return;
+        const res = await fetch(signedUrl, {
           method: "GET",
           credentials: "include",
           headers: { Accept: "text/plain" },
