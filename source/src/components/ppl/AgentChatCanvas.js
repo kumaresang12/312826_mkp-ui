@@ -266,6 +266,15 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     setInput("");
     setIsTyping(true);
 
+    // Capture and clear extra variables before the API call
+    const extraVars = (Object.keys(expectedFormatValues).length || Object.keys(requiredFieldsValues).length)
+      ? { ...expectedFormatValues, ...requiredFieldsValues }
+      : null;
+    if (extraVars) {
+      setExpectedFormatValues({});
+      setRequiredFieldsValues({});
+    }
+
     try {
       // CALL GRAPHQL HERE
       const { data } = await invokeAgentRuntime({
@@ -275,9 +284,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
           username: enterpriseId,
           userPrompt: content,
           sessionId: sessionId,
-          ...(Object.keys(expectedFormatValues).length || Object.keys(requiredFieldsValues).length
-            ? { extraVariables: { ...expectedFormatValues, ...requiredFieldsValues } }
-            : {}),  
+          ...(extraVars ? { extraVariables: extraVars } : {}),
         },
       });
 
@@ -296,12 +303,6 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
       if (nextRequiredFields) {
         setRequiredFields(nextRequiredFields);
         setRequiredFieldsValues((prev) => buildHostedFormValues(nextRequiredFields, prev));
-      }
-
-      // Reset extra variables after successful submission
-      if (Object.keys(expectedFormatValues).length || Object.keys(requiredFieldsValues).length) {
-        setExpectedFormatValues({});
-        setRequiredFieldsValues({});
       }
 
       // When form fields are returned, don't show the raw JSON as a message
