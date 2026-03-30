@@ -253,13 +253,13 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     setIsTyping(false);
   }, [agent, enriched.about, flowSteps, isSequence]);
 
-  const addMessage = useCallback(async (content) => {
+  const addMessage = useCallback(async (content, { maskedContent } = {}) => {
     if (!content.trim()) return;
 
     const userMsg = {
       id: uid(),
       role: "user",
-      content,
+      content: maskedContent || content,
       timestamp: new Date(),
     };
     setMessages(prev => [...prev, userMsg]);
@@ -353,7 +353,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     const combinedValues = { ...expectedFormatValues, ...requiredFieldsValues };
     setExpectedFormat(null);
     setRequiredFields(null);
-    addMessage(JSON.stringify(combinedValues, null, 2));
+    addMessage(JSON.stringify(combinedValues, null, 2), { maskedContent: "Submitted required details" });
   }, [addMessage, expectedFormat, requiredFields, expectedFormatValues, requiredFieldsValues]);
 
 
