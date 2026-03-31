@@ -1161,20 +1161,15 @@ export function useDeployedAgentRegistration({
             }
             setDeployedAgentValidatePassed(false);
             setDeployedUiValidatePassed(false);
-            const toastRef = toast({
+            toast({
               title: "Success",
               description:
                 String(osPayload.statusMessage ?? "").trim() ||
                 tr("ppl.registerActivate.deployedAddAgent.successDesc", {
                   defaultValue: "Deployed agent was registered successfully.",
                 }),
-              duration: 2000,
             });
-            setActiveFormTab("technical");
-            setTimeout(() => {
-              toastRef.dismiss();
-              navigate(`${contributeBasePath}/dashboard`);
-            }, 2100);
+            navigate(`${contributeBasePath}/dashboard`);
           } catch (osErr) {
             deployedAgentApiToastFailed(
               toast,
