@@ -124,6 +124,12 @@ const normalizeRoleValue = (role) => {
   }
   return "";
 };
+const hasMarketplaceScopedRole = (role, suffix) => {
+  const normalized = normalizeRoleValue(role);
+  if (!normalized) return false;
+  const matcher = new RegExp(`riai-marketplace-n-${suffix}(?:$|\\b)`);
+  return matcher.test(normalized);
+};
 const getValidationBadgeClass = (status) => {
   if (status === "passed") {
     return "text-emerald-500 border-emerald-500/30 bg-emerald-500/10";
@@ -499,10 +505,17 @@ export function ValidationTab() {
   }, [userrole]);
   const hasAdminRole = useMemo(() => {
     if (Array.isArray(effectiveRoles)) {
-      return effectiveRoles.some((role) => normalizeRoleValue(role).includes("admin"));
+      return effectiveRoles.some((role) => hasMarketplaceScopedRole(role, "admin"));
     }
-    return normalizeRoleValue(effectiveRoles).includes("admin");
+    return hasMarketplaceScopedRole(effectiveRoles, "admin");
   }, [effectiveRoles]);
+  const hasReviewerRole = useMemo(() => {
+    if (Array.isArray(effectiveRoles)) {
+      return effectiveRoles.some((role) => hasMarketplaceScopedRole(role, "reviewer"));
+    }
+    return hasMarketplaceScopedRole(effectiveRoles, "reviewer");
+  }, [effectiveRoles]);
+  const hasAdminOrReviewerRole = hasAdminRole || hasReviewerRole;
   const contributionStatuses = useMemo(() => getStatusesForFetchContributions(statusFilter), [statusFilter]);
   const mcpContributionStatuses = useMemo(() => getStatusesForFetchMcpContributions(statusFilter), [statusFilter]);
   const { data: countResponse, refetch: refetchCount } = useQuery(fetchContributionCount, {
@@ -680,6 +693,9 @@ export function ValidationTab() {
     if (search) { const q = search.toLowerCase(); return item.agentName.toLowerCase().includes(q) || item.contributor.toLowerCase().includes(q) || item.department.toLowerCase().includes(q); }
     return true;
   });
+  const inReviewCountFromTable = filtered.filter(
+    (item) => normalizeBackendStatus(item?.backendStatus) === "in_review"
+  ).length;
 
   const stats = useMemo(() => {
     const summaryRows = summaryContributionsResponse?.fetchContributions?.data || [];
@@ -762,23 +778,13 @@ export function ValidationTab() {
         variant: isSuccess ? "default" : "destructive",
       });
       if (isSuccess) {
-        setReviewItems((prev) => prev.map((entry) => (
-          entry.id === item.id
-            ? { ...entry, deploymentStatus: "completed", deploymentRuntime: runtimeName }
-            : entry
-        )));
-
-        try {
-          await Promise.all([refetchAgentContributions(), refetchCount()]);
-        } catch (refetchError) {
-          console.error("Refetch failed after deploy:", refetchError);
-        }
+        await Promise.all([refetchAgentContributions(), refetchCount()]);
       } else {
         setReviewItems((prev) => prev.map((entry) => (
           entry.id === item.id ? { ...entry, deploymentStatus: "failed" } : entry
         )));
       }
-    }catch (error) {
+    } catch (error) {
       setReviewItems((prev) => prev.map((entry) => (
         entry.id === item.id ? { ...entry, deploymentStatus: "failed" } : entry
       )));
@@ -893,7 +899,7 @@ export function ValidationTab() {
         const agentIdNum = Number(item.agentId);
         if (!Number.isFinite(agentIdNum) || agentIdNum <= 0) {
           toast({
-            title: "Failed",
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
             description: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", {
               defaultValue: "Unable to approve contribution.",
             }),
@@ -910,10 +916,12 @@ export function ValidationTab() {
         const gqlErrors = response?.errors;
         if (Array.isArray(gqlErrors) && gqlErrors.length > 0) {
           toast({
-            title: "Failed",
-            description: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", {
-              defaultValue: "Unable to approve contribution.",
-            }),
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+            description:
+              gqlErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
+              tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", {
+                defaultValue: "Unable to approve contribution.",
+              }),
             variant: "destructive",
           });
           return;
@@ -921,7 +929,7 @@ export function ValidationTab() {
         const payload = response?.data?.packageUpdateApproveStatus;
         if (payload == null || typeof payload !== "object") {
           toast({
-            title: "Failed",
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
             description: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", {
               defaultValue: "Unable to approve contribution.",
             }),
@@ -931,7 +939,9 @@ export function ValidationTab() {
         }
         const isSuccess = Number(payload?.statusCode) === 200;
         toast({
-          title: isSuccess ? "Success" : "Failed",
+          title: isSuccess
+            ? tr("ppl.registerActivate.dashboard.toasts.approved.title", { defaultValue: "Contribution approved" })
+            : tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
           description:
             String(payload?.statusMessage || "").trim() ||
             (isSuccess
@@ -943,14 +953,7 @@ export function ValidationTab() {
         });
         if (isSuccess) {
           setPackagedApprovedRowIds((prev) => ({ ...prev, [item.id]: true }));
-
-          try {
-            await Promise.all([refetchAgentContributions(), refetchCount()]);
-          } catch (refetchError) {
-            console.error("Refetch failed after packaged approve:", refetchError);
-          }
-
-          setReviewDetailItem(null);
+          await Promise.all([refetchAgentContributions(), refetchCount()]);
         }
         return;
       }
@@ -980,7 +983,7 @@ export function ValidationTab() {
       const packagedApproveFailed =
         selectedAssetType === "agent" && item && isPackagedAgentType(item);
       toast({
-        title: packagedApproveFailed ? "Failed" : tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+        title:packagedApproveFailed ? tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }): tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
         description: packagedApproveFailed
           ? tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." })
           : error?.message || tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
@@ -1231,37 +1234,26 @@ export function ValidationTab() {
         const payload = response?.data?.updateApproveStatus;
         const isSuccess = payload?.statusCode === 200;
         if (isSuccess) {
-  toast({
-    title: "Success",
-    description:
-      String(payload?.statusMessage || "").trim() ||
-      tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." }),
-  });
-
-  setReviewItems((prev) =>
-    prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
-  );
-
-  try {
-    await Promise.all([refetchAgentContributions(), refetchCount()]);
-  } catch (refetchError) {
-    console.error("Refetch failed after deployed activation:", refetchError);
-  }
-} else {
           toast({
-            title: "Failed",
+            title: tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName }),
+          });
+          await Promise.all([refetchAgentContributions(), refetchCount()]);
+          setReviewItems((prev) =>
+            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
+          );
+        } else {
+          toast({
+            title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
             description:
-              String(payload?.statusMessage || "").trim() ||
+              payload?.statusMessage ||
               tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
             variant: "destructive",
           });
         }
       } catch (error) {
         toast({
-          title: "Failed",
-          description:
-            error?.message ||
-            tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
+          title: tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+          description: error?.message || tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." }),
           variant: "destructive",
         });
       } finally {
@@ -1273,7 +1265,7 @@ export function ValidationTab() {
       const canPackagedDeploy = packagedApprovedRowIds[item.id] || item.status === "approved";
       if (!canPackagedDeploy) {
         toast({
-          title: "Failed",
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
           description: tr("ppl.validation.packagedActivate.approveFirst", {
             defaultValue: "Approve this packaged agent before activating.",
           }),
@@ -1294,15 +1286,12 @@ export function ValidationTab() {
 
       if (!repoUrl || !branch || !namespace || !authType) {
         toast({
-          title: "Failed",
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
           description: tr("ppl.validation.packagedDeploy.missingFields", {
-            defaultValue: "Repository URL, branch, agent name, and auth type are required to deploy.",
+            defaultValue: "Repository URL, branch, and agent name are required to deploy.",
           }),
           variant: "destructive",
         });
-        return;
-        }
-      if (actionLoading || deployPackagedAgentLoading || publishPackagedAgentContributionLoading) {
         return;
       }
       setActionLoading(true);
@@ -1340,15 +1329,17 @@ export function ValidationTab() {
         }
         const gqlErrors = response?.errors;
         if (Array.isArray(gqlErrors) && gqlErrors.length > 0) {
-          packagedDeployFailedToast();
-          setReviewItems((prev) =>
-            prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
-          );
-          return;
+          throw new Error(gqlErrors.map((e) => e?.message).filter(Boolean).join("; "));
         }
         const payload = response?.data?.packageDeployment;
         if (payload == null || typeof payload !== "object") {
-          packagedDeployFailedToast();
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: tr("ppl.validation.toasts.activationFailedDesc", {
+              defaultValue: "Unable to activate contribution.",
+            }),
+            variant: "destructive",
+          });
           setReviewItems((prev) =>
             prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
           );
@@ -1356,18 +1347,24 @@ export function ValidationTab() {
         }
         const deployOk = Number(payload?.statusCode) === 200;
         if (!deployOk) {
-          packagedDeployFailedToast();
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              String(payload?.statusMessage || "").trim() ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            variant: "destructive",
+          });
           setReviewItems((prev) =>
             prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
           );
           return;
         }
-        const agentIdForPublish = Number(item?.agent_id ?? item?.agentId);
+        const agentIdForPublish = Number(item?.agentId);
         if (!Number.isFinite(agentIdForPublish) || agentIdForPublish <= 0) {
           toast({
-            title: tr("common.error", { defaultValue: "Failed" }),
-            description: tr("ppl.validation.toasts.invalidAgentId", {
-              defaultValue: "A valid agent ID is required to complete activation.",
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: tr("ppl.validation.toasts.activationFailedDesc", {
+              defaultValue: "Unable to activate contribution.",
             }),
             variant: "destructive",
           });
@@ -1393,13 +1390,15 @@ export function ValidationTab() {
           publishResponse = await publishPackagedAgentContribution({
             variables: { agentId: agentIdForPublish },
           });
-        } catch {
+        } catch (publishErr) {
           setReviewItems((prev) =>
             prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
           );
           toast({
-            title: "Failed",
-            description: tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              publishErr?.message ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
             variant: "destructive",
           });
           return;
@@ -1410,8 +1409,10 @@ export function ValidationTab() {
             prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
           );
           toast({
-            title: "Failed",
-            description: tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description:
+              publishGqlErrors.map((e) => e?.message).filter(Boolean).join("; ") ||
+              tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
             variant: "destructive",
           });
           return;
@@ -1422,7 +1423,7 @@ export function ValidationTab() {
             prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
           );
           toast({
-            title: "Failed",
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
             description: tr("ppl.validation.toasts.activationFailedDesc", {
               defaultValue: "Unable to activate contribution.",
             }),
@@ -1436,7 +1437,7 @@ export function ValidationTab() {
             prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
           );
           toast({
-            title: "Failed",
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
             description:
               String(publishPayload?.statusMessage || "").trim() ||
               tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
@@ -1444,21 +1445,23 @@ export function ValidationTab() {
           });
           return;
         }
+        toast({
+          title: tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName }),
+          description:
+            String(publishPayload?.statusMessage || "").trim() ||
+            tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." }),
+          variant: "default",
+        });
+        await Promise.all([refetchAgentContributions(), refetchCount()]);
         setReviewItems((prev) =>
           prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
         );
-
-        try {
-          await Promise.all([refetchAgentContributions(), refetchCount()]);
-        } catch (refetchError) {
-          console.error("Refetch failed after packaged deploy:", refetchError);
-        }
       } catch (error) {
         setReviewItems((prev) =>
           prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: undefined } : i))
         );
         toast({
-          title: tr("common.error", { defaultValue: "Failed" }),
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
           description:
             error?.message ||
             tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
@@ -1509,7 +1512,7 @@ export function ValidationTab() {
               <CardDescription>
                 {tr("ppl.validation.reviewQueue.itemsToReview", {
                   defaultValue: "{{count}} items to review",
-                  count: filtered.length,
+                  count: inReviewCountFromTable,
                 })}
               </CardDescription>
             </div>
@@ -1588,7 +1591,7 @@ export function ValidationTab() {
                       <TableCell className="text-right" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => openReviewDetail(item)}><Eye className="h-4 w-4" /></Button>
-                          {hasAdminRole &&
+                          {hasAdminOrReviewerRole &&
                             item.backendStatus === "in_review" &&
                             !isDeployedAgentInReview(item) &&
                             !(isPackagedAgentType(item) && packagedApprovedRowIds[item.id]) && (
@@ -1652,7 +1655,7 @@ export function ValidationTab() {
                               </Button>
                             </>
                           )}
-                          {hasAdminRole &&
+                          {hasAdminOrReviewerRole &&
                             item.backendStatus === "in_review" &&
                             (isDeployedAgentInReview(item) || (isPackagedAgentType(item) && packagedApprovedRowIds[item.id])) && (
                             <Button
@@ -1682,7 +1685,7 @@ export function ValidationTab() {
                               )}
                             </Button>
                           )}
-                          {hasAdminRole && item.status === "approved" && (
+                          {hasAdminOrReviewerRole && item.status === "approved" && (
                             selectedAssetType === "agent" ? (
                               item.deploymentStatus === "completed" ? (
                                 <Button
@@ -1784,7 +1787,7 @@ export function ValidationTab() {
             item={reviewDetailItem}
             onClose={() => setReviewDetailItem(null)}
             selectedAssetType={selectedAssetType}
-            hasAdminRole={hasAdminRole}
+            hasAdminRole={hasAdminOrReviewerRole}
             validatorStatusLoading={validatorStatusLoading}
             validators={validatorStatusResponse?.fetchValidatorStatus?.data?.validators || []}
             onApprove={handleApprove}
