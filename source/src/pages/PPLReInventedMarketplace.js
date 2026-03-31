@@ -284,9 +284,11 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                 ))}
               </SelectContent>
             </Select>
-            <span className={`text-sm ${t.textMuted}`}>
-              {selectedCount}{" "}{selectedCountLabel}
-            </span>
+            {!(isSearching && searchTriggered && SearcgAgentLoading) && (
+              <span className={`text-sm ${t.textMuted}`}>
+                {selectedCount}{" "}{selectedCountLabel}
+              </span>
+            )}
           </div>
         </div>
         <AnimatePresence mode="wait">
@@ -337,7 +339,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                   {fetchMcpsError?.message || tr("common.error.generic", { defaultValue: "Failed to load data" })}
                 </p>
               )}
-              {!showInitialMcpLoader && !fetchMcpsError && mcpsToShow.length > 0 && (
+              {!showInitialMcpLoader && !SearcgAgentLoading && !fetchMcpsError && mcpsToShow.length > 0 && (
                 mcpsToShow.map((mcp, i) => {
                   const assetId = mcp?.asset_id ?? mcp?.assetId ?? mcp?.id ?? mcp?.mcpId ?? `mcp_${i}`;
                   const mcpWithId = mcp?.asset_id ? mcp : { ...mcp, asset_id: assetId };
@@ -352,12 +354,12 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                   );
                 })
               )}
-              {!showInitialMcpLoader && !fetchMcpsError && isSearching && mcpsToShow.length === 0 && (
+              {!showInitialMcpLoader && !SearcgAgentLoading && !fetchMcpsError && isSearching && mcpsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>
                   {tr("ppl.marketplace.noMcpsFound", { defaultValue: 'No MCPs found for "{{query}}"', query: searchText })}
                 </p>
               )}
-              {!showInitialMcpLoader && !fetchMcpsError && !isSearching && mcpsToShow.length === 0 && (
+              {!showInitialMcpLoader && !SearcgAgentLoading && !fetchMcpsError && !isSearching && mcpsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>{tr("common.noDataFound", { defaultValue: "No data found" })}</p>
               )}
             </motion.div>
