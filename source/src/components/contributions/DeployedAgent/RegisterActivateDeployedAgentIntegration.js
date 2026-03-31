@@ -986,7 +986,7 @@ export function useDeployedAgentRegistration({
         });
         return;
       }
-      const createdBy = String(userEmail || userUsername || user || "").trim() || "unknown";
+      const createdBy = String(userUsername || userEmail || user || "").trim() || "unknown";
       const contributionIdStr = contributionId != null ? String(contributionId).trim() : "";
       const contributionIdForInput = isUuidString(contributionIdStr) ? contributionIdStr : newUuid();
       if (!String(contributionIdForInput ?? "").trim()) {
