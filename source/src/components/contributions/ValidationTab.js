@@ -518,6 +518,7 @@ export function ValidationTab() {
   const hasAdminOrReviewerRole = hasAdminRole || hasReviewerRole;
   const contributionStatuses = useMemo(() => getStatusesForFetchContributions(statusFilter), [statusFilter]);
   const mcpContributionStatuses = useMemo(() => getStatusesForFetchMcpContributions(statusFilter), [statusFilter]);
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const { data: countResponse, refetch: refetchCount } = useQuery(fetchContributionCount, {
     variables: {
       statuses: REVIEW_ALL_STATUSES,
@@ -530,6 +531,7 @@ export function ValidationTab() {
       departments: null,
       statuses: contributionStatuses,
       failureTypes: null,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "agent",
@@ -549,6 +551,7 @@ export function ValidationTab() {
       mcpName: search || null,
       departments: null,
       statuses: mcpContributionStatuses,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
@@ -558,6 +561,7 @@ export function ValidationTab() {
       mcpName: null,
       departments: null,
       statuses: ["in_review", "approved", "rejected", "needs_changes"],
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
@@ -727,7 +731,7 @@ export function ValidationTab() {
     setReviewDetailItem(item);
     const contributionId = String(item?.contributionId || "").trim();
     if (!contributionId) return;
-    fetchValidatorStatus({ variables: { contributionId } });
+    fetchValidatorStatus({ variables: { contributionId, lang:selectedLanguage} });
   };
 
   const handleDeploy = async (item, runtime) => {

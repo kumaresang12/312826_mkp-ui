@@ -990,8 +990,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setValidationErrors,
   });
   const normalizedContributionId = String(contributionId || "").trim();
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const { data: validatorStatusResponse, loading: validatorStatusLoading, refetch: refetchValidatorStatus } = useQuery(fetchValidatorStatusQuery, {
-    variables: { contributionId: normalizedContributionId },
+    variables: { contributionId: normalizedContributionId,lang:selectedLanguage },
     fetchPolicy: "no-cache",
     notifyOnNetworkStatusChange: true,
     skip: !normalizedContributionId,
@@ -1011,7 +1012,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const hydratedRuntimeManifestContributionIdsRef = useRef(new Set());
   const hydratingRuntimeManifestContributionIdsRef = useRef(new Set());
   const hydratedRuntimeDeployStateContributionIdsRef = useRef(new Set());
-  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const getDeployedAgentContext = useCallback(
     () => ({

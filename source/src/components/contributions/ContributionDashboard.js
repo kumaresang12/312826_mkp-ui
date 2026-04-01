@@ -67,6 +67,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       departments: selectedDept !== "_all" ? [selectedDept] : null,
       statuses: selectedStatus !== "_all" ? [selectedStatus] : null,
       failureTypes: selectedFailure !== "_all" ? [selectedFailure] : null,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "agent",
@@ -80,6 +81,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       mcpName: search || null,
       departments: selectedDept !== "_all" ? [selectedDept] : null,
       statuses: selectedStatus !== "_all" ? [selectedStatus] : null,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
