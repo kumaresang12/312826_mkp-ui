@@ -185,8 +185,8 @@ query FetchRuntimes($lang: String) {
 `;
 
 export const fetchValidatorStatusQuery = gql`
-query FetchValidatorStatus($contributionId: UUID!) {
-    fetchValidatorStatus(contributionId: $contributionId) {
+query FetchValidatorStatus($contributionId: UUID!,$lang:String) {
+    fetchValidatorStatus(contributionId: $contributionId, lang:$lang) {
         statusCode
         statusMessage
         data {
@@ -210,12 +210,14 @@ query FetchContributions(
     $departments: [String]
     $statuses: [String]
     $failureTypes: [String]
+    $lang:String
 ) {
     fetchContributions(
         agentName: $agentName
         departments: $departments
         statuses: $statuses
         failureTypes: $failureTypes
+        lang:$lang
     ) {
         statusCode
         statusMessage
@@ -294,6 +296,7 @@ query McpConnectContribution(
         $transport: String!
         $authenticationType: String!
         $authDetails: GenericScalar
+        $lang:String
     ) {
     mcpConnectContribution(
         mcpName: $mcpName
@@ -301,6 +304,7 @@ query McpConnectContribution(
         transport: $transport
         authenticationType: $authenticationType
         authDetails: $authDetails
+        lang:$lang
     ) {
         status
         statusMessage
@@ -317,8 +321,8 @@ query McpConnectContribution(
 `;
 
 export const fetchMcpContributions = gql`
-query FetchMcpContributions($mcpName: String, $departments: [String], $statuses: [String]) {
-    fetchMcpContributions(mcpName: $mcpName, departments: $departments, statuses: $statuses) {
+query FetchMcpContributions($mcpName: String, $departments: [String], $statuses: [String],$lang:String) {
+    fetchMcpContributions(mcpName: $mcpName, departments: $departments, statuses: $statuses,lang:$lang) {
         statusCode
         statusMessage
         data {

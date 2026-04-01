@@ -231,6 +231,7 @@ export function McpDeployedFlow({
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [manifestLastUpdatedAt, setManifestLastUpdatedAt] = useState("");
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const inputRef = useRef(null);
   const handleTabChange = () => {
     // Intentionally blocked: tab navigation is controlled via Next/Back only.
@@ -491,6 +492,7 @@ export function McpDeployedFlow({
           mcpName: String(basicInfo.name || "deployed-mcp").trim(),
           transport: String(connectionDetails.transport || "").trim(),
           url: String(connectionDetails.endpoint || "").trim(),
+          lang:selectedLanguage,
           authDetails: buildAuthDetailsPayload(),
         },
       });

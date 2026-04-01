@@ -51,6 +51,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   );
   const [search, setSearch] = useState('');
   const { groups = [] } = useSelector((state) => state.UserReducer);
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const usergroups = groups ;
   const { toast } = useToast();
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
@@ -66,6 +67,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       departments: selectedDept !== "_all" ? [selectedDept] : null,
       statuses: selectedStatus !== "_all" ? [selectedStatus] : null,
       failureTypes: selectedFailure !== "_all" ? [selectedFailure] : null,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "agent",
@@ -79,6 +81,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       mcpName: search || null,
       departments: selectedDept !== "_all" ? [selectedDept] : null,
       statuses: selectedStatus !== "_all" ? [selectedStatus] : null,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
