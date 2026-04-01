@@ -25,36 +25,7 @@ query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lan
     recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
         statusCode
         statusMessage
-        data {
-            assetId
-            agentType
-            contributionId
-            name
-            description
-            audience
-            version
-            capabilities
-            domainIds
-            departmentId
-            repoUrl
-            ecrUrl
-            branch
-            agentEndpoint
-            validationStatus
-            isPublish
-            isActive
-            a2aCompliant
-            mcpCompliant
-            timeSavedPerExec
-            costPerExec
-            estRoi
-            estTimePerMonth
-            estNetValPerMonth
-            createdBy
-            validations {
-                validationStages
-            }
-        }
+        data
     }
 }`;
 

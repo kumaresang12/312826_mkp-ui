@@ -87,14 +87,6 @@ export default function PPLReInventedMyAgents() {
     navigate(`../details/${agent.asset_id}`, { state: { from: location.pathname } });
   };
 
-  // const {favorites, recent, recommended} = useMemo(() => {
-  //   return {
-  //     favorites: [],
-  //     recent: [],
-  //     recommended: []
-  //   }
-  // },[])
-
   const allAgents = useMemo(() => {
     if (isConsumerPersona) return [];
     const fetchedAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
@@ -126,23 +118,10 @@ export default function PPLReInventedMyAgents() {
 
   const recommended = useMemo(() => {
     if (recommendedData?.recommendAgents?.data?.length > 0) {
-      return recommendedData.recommendAgents.data.map((ag) => ({
-        id: ag.assetId || ag.contributionId || Math.random().toString(),
-        asset_id: ag.assetId || Math.random().toString(),
-        name: ag.name || tr("common.unknownAgent", { defaultValue: "Unknown Agent" }),
-        description: ag.description || tr("common.noDescriptionProvided", { defaultValue: "No description provided." }),
-        catalog_data_name: "Grid Operations", // Used by PPLAgentCard for department colors
-        rating: 4.8,
-        usageCount: 15200,
-        integrations: ["API"],
-        badges: ag.capabilities && ag.capabilities.length > 0 ? ag.capabilities : ["IT Verified"],
-        category: "function",
-        agentType: ag.agentType,
-        agentEndpoint: ag.agentEndpoint,
-      }));
+      return recommendedData.recommendAgents.data;
     }
     return visibleAgents.filter((agent) => ["agent_2", "agent_12"].includes(agent.asset_id));
-  }, [recommendedData, visibleAgents, tr]);
+  }, [recommendedData, visibleAgents]);
   const showRecommendedLoader = (recommendedLoading || FetchAgentLoading) && recommended.length === 0;
 
   const sectionLoadingText = (
