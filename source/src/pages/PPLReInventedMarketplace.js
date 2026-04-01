@@ -8,12 +8,13 @@ import PPLAgentCard from "@/components/ppl/PPLAgentCard";
 import PPLMcpCard from "@/components/ppl/PPLMcpCard";
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious} from "@/components/ui/pagination";
 
 import { accPplActiveAgents } from "@/data/accenturePplAgents";
-import { fetchFavoriteAgentsQuery, fetchMCPsQuery } from "../helpers/GraphQL/Queries";
-import { useQuery } from "@apollo/client/react";
+import { fetchAgentQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery } from "../helpers/GraphQL/Queries";
+import { useLazyQuery, useQuery } from "@apollo/client/react";
 import { setSelectedFavorite, setAllMcpDetails } from "../store/actions/common.action";
-import { normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
+import { normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -21,7 +22,7 @@ import { normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 const _motion = motion;
 
 export default function PPLReInventedMarketplace() {
-  const { t, filtered, totalAgentCount, setRunningAgent, filterLabel, onClearFilter, activeFilter, searchText, searchData, searchTriggered, SearcgAgentLoading, fetchAgentLoading, persona = "employee" } = useOutletContext();
+  const { t, filtered, totalAgentCount, agentPage, agentPageSize, setAgentPage, setRunningAgent, filterLabel, onClearFilter, activeFilter, searchText, searchData, searchTriggered, SearcgAgentLoading, fetchAgentLoading, persona = "employee" } = useOutletContext();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -34,6 +35,9 @@ export default function PPLReInventedMarketplace() {
       t={t}
       filtered={filtered}
       totalAgentCount={totalAgentCount}
+      agentPage={agentPage}
+      agentPageSize={agentPageSize}
+      setAgentPage={setAgentPage}
       setRunningAgent={setRunningAgent}
       onOpenDetails={onOpenDetails}
       filterLabel={filterLabel}
@@ -61,9 +65,11 @@ export default function PPLReInventedMarketplace() {
  * @param {() => void} props.onClearFilter
  * @param {Persona} [props.persona]
  */
-function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onOpenDetails, filterLabel, activeFilter, searchData, searchText, searchTriggered, SearcgAgentLoading, fetchAgentLoading, onClearFilter, persona = "employee" }) {
+function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agentPageSize = 9, setAgentPage, setRunningAgent, onOpenDetails, filterLabel, activeFilter, searchData, searchText, searchTriggered, SearcgAgentLoading, fetchAgentLoading, onClearFilter, persona = "employee" }) {
   const marketplaceLocation = useLocation();
   const [activeView, setActiveView] = useState(marketplaceLocation.state?.view || "agents");
+  const MCP_PAGE_SIZE = 9;
+  const [mcpPage, setMcpPage] = useState(1);
   const { theme } = usePPLTheme();
   const isDarkTheme = theme === "dark";
   const a = accent(theme);
@@ -74,9 +80,55 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
 
   const { data: fetchFavoriteAgentsData, refetch:refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId }, skip: !enterpriseId });
   const isSearching = searchText && searchText.trim().length > 0;
+  const [fetchSearchAgents, { data: searchAgentsData, loading: searchAgentsLoading }] = useLazyQuery(fetchAgentQuery);
+
+  const normalizedActiveFilter = activeFilter && typeof activeFilter === "object"
+    ? activeFilter
+    : { category: null, value: null, catalogDataId: null };
+  const hasSidebarFilter =
+    normalizedActiveFilter?.category != null && normalizedActiveFilter?.value != null;
+  const hasSidebarCatalogFilter =
+    normalizedActiveFilter?.category != null && normalizedActiveFilter?.catalogDataId != null;
+
+  const searchIds = React.useMemo(() => {
+    if (!isSearching || !searchTriggered) return [];
+    const raw = Array.isArray(searchData) ? searchData : [];
+    const ids = raw
+      .map((item) => item?.assetId)
+      .filter(Boolean)
+      .map((id) => String(id).trim())
+      .filter(Boolean);
+    return Array.from(new Set(ids));
+  }, [isSearching, searchTriggered, searchData]);
+
+  const mcpFilterCategory = Number(normalizedActiveFilter.category);
+  const shouldApplyMcpCatalogFilter =
+    hasSidebarCatalogFilter && Number.isFinite(mcpFilterCategory);
+
+  const fetchMcpsVariables = React.useMemo(() => ({
+    lang: selectedLanguage,
+    page: (isSearching && searchTriggered) ? null : mcpPage,
+    limit: (isSearching && searchTriggered) ? null : MCP_PAGE_SIZE,
+    assetIds: (isSearching && searchTriggered) ? searchIds : null,
+    catalogId: shouldApplyMcpCatalogFilter ? Number(normalizedActiveFilter.category) : null,
+    catalogDataId: shouldApplyMcpCatalogFilter ? Number(normalizedActiveFilter.catalogDataId) : null,
+  }), [
+    MCP_PAGE_SIZE,
+    isSearching,
+    mcpPage,
+    normalizedActiveFilter.category,
+    normalizedActiveFilter.catalogDataId,
+    searchIds,
+    searchTriggered,
+    selectedLanguage,
+    shouldApplyMcpCatalogFilter,
+  ]);
+
   const { data: fetchMcpsData, loading: fetchMcpsLoading, error: fetchMcpsError } = useQuery(fetchMCPsQuery, {
-    variables: { lang: selectedLanguage },
-    skip: (activeView !== "mcps" && !isSearching) || !selectedLanguage, 
+    variables: fetchMcpsVariables,
+    skip: (activeView !== "mcps" && !isSearching) || !selectedLanguage,
+    fetchPolicy: "network-only",
+    notifyOnNetworkStatusChange: true,
   });
 
   const[filterdData,setFilteredData]=useState([])
@@ -89,11 +141,6 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
   }, [fetchFavoriteAgentsData, dispatch])
 
   const allMcps = normalizeMcpsData(fetchMcpsData?.fetchMCPs?.data);
-  const normalizedActiveFilter = activeFilter && typeof activeFilter === "object"
-    ? activeFilter
-    : { category: null, value: null, catalogDataId: null };
-  const hasSidebarFilter =
-    normalizedActiveFilter?.category != null && normalizedActiveFilter?.value != null;
 
   const sidebarFilteredMcps = React.useMemo(() => {
     if (!hasSidebarFilter) return allMcps;
@@ -103,12 +150,15 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
     const catalogDataId = normalizedActiveFilter.catalogDataId;
 
     return allMcps.filter((mcp) => {
+      const needle = String(value || "").toLowerCase().trim();
       const catalogIds = Array.isArray(mcp?.catalog_id)
         ? mcp.catalog_id
         : Array.isArray(mcp?.catalogId)
           ? mcp.catalogId
           : Array.isArray(mcp?.catalogIds)
             ? mcp.catalogIds
+            : Array.isArray(mcp?.catalog)
+              ? mcp.catalog
             : [];
 
       const catalogDataIds = Array.isArray(mcp?.catalog_data_id)
@@ -117,6 +167,10 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
           ? mcp.catalogDataId
           : Array.isArray(mcp?.catalogDataIds)
             ? mcp.catalogDataIds
+            : Array.isArray(mcp?.catalog_data)
+              ? mcp.catalog_data
+              : Array.isArray(mcp?.catalogData)
+                ? mcp.catalogData
             : [];
 
       const catalogDataNames = Array.isArray(mcp?.catalog_data_names)
@@ -128,6 +182,9 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
             : mcp?.catalogDataName
               ? [mcp.catalogDataName]
               : [];
+      const nameMatches = catalogDataNames.some(
+        (n) => String(n || "").toLowerCase().trim() === needle
+      );
 
       const integrationsRaw =
         mcp?.integrations ??
@@ -141,50 +198,91 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
           ? integrationsRaw.split(",").map((s) => String(s).trim()).filter(Boolean)
           : [];
 
-      if ([1, 2, 3, 5].includes(category)) {
-        const matchesIds =
-          (Array.isArray(catalogIds) ? catalogIds : []).includes(category) &&
-          (Array.isArray(catalogDataIds) ? catalogDataIds : []).includes(catalogDataId);
+      const catalogDataIdNum = catalogDataId == null ? Number.NaN : Number(catalogDataId);
+      const matchesIds =
+        Number.isFinite(category) &&
+        Number.isFinite(catalogDataIdNum) &&
+        (Array.isArray(catalogIds) ? catalogIds : []).some((id) => Number(id) === category) &&
+        (Array.isArray(catalogDataIds) ? catalogDataIds : []).some((id) => Number(id) === catalogDataIdNum);
 
-        if (matchesIds) return true;
-
-        // Fallback to name match if IDs are missing
-        return catalogDataNames.some(
-          (n) => String(n || "").toLowerCase().trim() === String(value || "").toLowerCase().trim()
-        );
-      }
+      if (matchesIds) return true;
 
       if (category === 4) {
-        return integrations.some(
-          (n) => String(n || "").toLowerCase().trim() === String(value || "").toLowerCase().trim()
+        // "System/Integration" filters can come from either integrations metadata
+        // or catalog tagging, so support both.
+        return (
+          integrations.some((n) => String(n || "").toLowerCase().trim() === needle) ||
+          nameMatches
         );
       }
 
-      return true;
+      // Default: treat any other category as a catalog tag filter (works for new sidebar sections).
+      return nameMatches;
     });
   }, [allMcps, hasSidebarFilter, normalizedActiveFilter]);
+  const agentAudience = React.useMemo(() => {
+    if (persona === "consumer") return ["external"];
+    return ["internal"];
+  }, [persona]);
+
+  useEffect(() => {
+    if (!isSearching || !searchTriggered) return;
+    if (!selectedLanguage) return;
+
+    if (searchIds.length === 0) {
+      setFilteredData([]);
+      return;
+    }
+
+    setFilteredData([]);
+    fetchSearchAgents({
+      variables: {
+        lang: selectedLanguage,
+        assetIds: searchIds,
+        audience: agentAudience,
+        catalogId: hasSidebarCatalogFilter ? Number(normalizedActiveFilter.category) : null,
+        catalogDataId: hasSidebarCatalogFilter ? Number(normalizedActiveFilter.catalogDataId) : null,
+      },
+      fetchPolicy: "network-only",
+    });
+  }, [
+    agentAudience,
+    fetchSearchAgents,
+    hasSidebarCatalogFilter,
+    isSearching,
+    normalizedActiveFilter.category,
+    normalizedActiveFilter.catalogDataId,
+    searchIds,
+    searchTriggered,
+    selectedLanguage,
+  ]);
+
+  useEffect(() => {
+    if (!isSearching || !searchTriggered) return;
+    if (searchAgentsData?.fetchAgents?.statusCode === 200) {
+      const agents = normalizeAgentsData(searchAgentsData?.fetchAgents?.data);
+      const byId = new Map(agents.map((ag) => [ag.asset_id, ag]));
+      const ordered = searchIds.map((id) => byId.get(id)).filter(Boolean);
+      setFilteredData(ordered);
+    } else if (!searchAgentsLoading) {
+      setFilteredData([]);
+    }
+  }, [isSearching, searchAgentsData, searchAgentsLoading, searchIds, searchTriggered]);
 
   useEffect(() => {
     if (isSearching && searchTriggered) {
-      const searchIds = searchData.map(item => item.assetId);
-      // Filter agents by search results
-      const filteredMap = new Map(filtered?.map(item => [item.asset_id, item]));
-      const filterd_data = searchIds.map(id => filteredMap.get(id)).filter(Boolean);
-      setFilteredData(filterd_data);
-      // Filter MCPs by search results
-      const mcpMap = new Map(sidebarFilteredMcps.map(item => [item.asset_id, item]));
-      const filteredMcps = searchIds.map(id => mcpMap.get(id)).filter(Boolean);
+      const mcpMap = new Map(sidebarFilteredMcps.map((item) => [item.asset_id, item]));
+      const filteredMcps = searchIds.map((id) => mcpMap.get(id)).filter(Boolean);
       setFilteredMcpData(filteredMcps);
-    }
-    else {
+    } else {
       setFilteredData([]);
       setFilteredMcpData([]);
     }
-  }, [searchText, searchData, filtered, sidebarFilteredMcps, searchTriggered])
+  }, [isSearching, searchIds, searchTriggered, sidebarFilteredMcps]);
 
   // Auto-switch tab when search results only contain one type
   useEffect(() => {
-    if (isSearching && searchTriggered && !SearcgAgentLoading && !fetchMcpsLoading) {
+    if (isSearching && searchTriggered && !SearcgAgentLoading && !searchAgentsLoading && !fetchMcpsLoading) {
       const hasAgents = filterdData.length > 0;
       const hasMcps = filteredMcpData.length > 0;
       if (!hasAgents && hasMcps) {
@@ -193,21 +291,37 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
         setActiveView("agents");
       }
     }
-  }, [filterdData, filteredMcpData, isSearching, searchTriggered, SearcgAgentLoading, fetchMcpsLoading]);
+  }, [filterdData, filteredMcpData, isSearching, searchTriggered, SearcgAgentLoading, searchAgentsLoading, fetchMcpsLoading]);
 
   const isAgentView = activeView === "agents";
   const showInitialAgentLoader = isAgentView && !isSearching && fetchAgentLoading;
   const showInitialMcpLoader = !isAgentView && !isSearching && fetchMcpsLoading;
   const showSectionLoader = showInitialAgentLoader || showInitialMcpLoader;
+  const isSearchLoading = isSearching && searchTriggered && (SearcgAgentLoading || searchAgentsLoading || fetchMcpsLoading);
   const agentsToShow = isSearching && searchTriggered ? filterdData : filtered;
   const mcpsToShow = isSearching && searchTriggered ? filteredMcpData : sidebarFilteredMcps;
+
+  useEffect(() => {
+    setMcpPage(1);
+  }, [activeView, normalizedActiveFilter.category, normalizedActiveFilter.catalogDataId, selectedLanguage]);
 
   useEffect(() => {
     if (allMcps.length > 0) {
       dispatch(setAllMcpDetails(allMcps));
     }
   }, [allMcps, dispatch]);
-  const selectedCount = isAgentView ? agentsToShow.length : mcpsToShow.length;
+
+  const totalMcpCount = React.useMemo(() => {
+    const c = fetchMcpsData?.fetchMCPs?.totalCount;
+    return typeof c === "number" ? c : 0;
+  }, [fetchMcpsData]);
+  const selectedCount = isAgentView
+    ? (isSearching && searchTriggered ? agentsToShow.length : totalAgentCount)
+    : (isSearching && searchTriggered)
+      ? mcpsToShow.length
+      : (!hasSidebarFilter || shouldApplyMcpCatalogFilter)
+        ? (totalMcpCount > 0 ? totalMcpCount : mcpsToShow.length)
+        : mcpsToShow.length;
   const selectedCountLabel = tr(
     isAgentView
       ? selectedCount === 1
@@ -233,9 +347,39 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
     },
     {
       id: "mcps",
-      label: tr("common.mcps", { defaultValue: "MCP Servers" }),
+      label: tr("ppl.marketplace.view.mcpServers", { defaultValue: "MCP Servers" }),
     },
   ];
+
+  const totalPages = Math.max(1, Math.ceil(Number(totalAgentCount || 0) / Number(agentPageSize || 9)));
+  const currentPage = Math.min(Math.max(Number(agentPage || 1), 1), totalPages);
+  const showAgentPagination = isAgentView && !isSearching && typeof setAgentPage === "function" && totalPages > 1;
+  const paginationItems = React.useMemo(() => {
+    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    if (currentPage <= 4) return [1, 2, 3, 4, 5, "ellipsis", totalPages];
+    if (currentPage >= totalPages - 3) return [1, "ellipsis", totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    return [1, "ellipsis", currentPage - 1, currentPage, currentPage + 1, "ellipsis", totalPages];
+  }, [currentPage, totalPages]);
+
+  useEffect(() => {
+    if (!showAgentPagination) return;
+    if (agentPage > totalPages) setAgentPage(totalPages);
+  }, [agentPage, setAgentPage, showAgentPagination, totalPages]);
+
+  const totalMcpPages = Math.max(1, Math.ceil(Number(totalMcpCount || 0) / Number(MCP_PAGE_SIZE || 9)));
+  const currentMcpPage = Math.min(Math.max(Number(mcpPage || 1), 1), totalMcpPages);
+  const showMcpPagination = !isAgentView && !isSearching && typeof setMcpPage === "function" && totalMcpPages > 1;
+  const mcpPaginationItems = React.useMemo(() => {
+    if (totalMcpPages <= 7) return Array.from({ length: totalMcpPages }, (_, i) => i + 1);
+    if (currentMcpPage <= 4) return [1, 2, 3, 4, 5, "ellipsis", totalMcpPages];
+    if (currentMcpPage >= totalMcpPages - 3) return [1, "ellipsis", totalMcpPages - 4, totalMcpPages - 3, totalMcpPages - 2, totalMcpPages - 1, totalMcpPages];
+    return [1, "ellipsis", currentMcpPage - 1, currentMcpPage, currentMcpPage + 1, "ellipsis", totalMcpPages];
+  }, [currentMcpPage, totalMcpPages]);
+
+  useEffect(() => {
+    if (!showMcpPagination) return;
+    if (mcpPage > totalMcpPages) setMcpPage(totalMcpPages);
+  }, [mcpPage, setMcpPage, showMcpPagination, totalMcpPages]);
 
   return (
     <div className="space-y-10 pt-2 md:space-y-12 md:pt-3">
@@ -257,7 +401,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
             {showSectionLoader && (
               <p className={`text-sm ${t.textMuted}`}>{tr("common.loading", { defaultValue: "Loading..." })}</p>
             )}
-            {isSearching && searchTriggered && SearcgAgentLoading && (
+            {isSearching && searchTriggered && isSearchLoading && (
               <p className={`text-sm ${t.textMuted}`}>{tr("common.searching", { defaultValue: "Searching..." })}</p>
         )}
         </div>
@@ -299,7 +443,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
               transition={{ duration: 0.25 }}
               className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5"
             >
-              {!showInitialAgentLoader && !SearcgAgentLoading && agentsToShow.length > 0 && (
+              {!showInitialAgentLoader && !isSearchLoading && agentsToShow.length > 0 && (
                 agentsToShow.map((agent, i) => (
                   <PPLAgentCard
                     key={agent.asset_id}
@@ -313,13 +457,13 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                   />
                 ))
               )}
-              {!showInitialAgentLoader && !SearcgAgentLoading && isSearching && agentsToShow.length === 0 && (
+              {!showInitialAgentLoader && !isSearchLoading && isSearching && agentsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>
                   {tr("ppl.marketplace.noAgentsFound", { defaultValue: 'No agents found for "{{query}}"', query: searchText })}
                 </p>
               )}
 
-              {!showInitialAgentLoader && !isSearching && !SearcgAgentLoading && agentsToShow.length === 0 && (
+              {!showInitialAgentLoader && !isSearching && agentsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>{tr("common.noDataFound", { defaultValue: "No data found" })}</p>
               )}
             </motion.div>
@@ -352,7 +496,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
                   );
                 })
               )}
-              {!showInitialMcpLoader && !fetchMcpsError && isSearching && mcpsToShow.length === 0 && (
+              {!showInitialMcpLoader && !fetchMcpsError && !isSearchLoading && isSearching && mcpsToShow.length === 0 && (
                 <p className={`text-sm ${t.textMuted}`}>
                   {tr("ppl.marketplace.noMcpsFound", { defaultValue: 'No MCPs found for "{{query}}"', query: searchText })}
                 </p>
@@ -363,6 +507,108 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, setRunningAgent, onO
             </motion.div>
           )}
         </AnimatePresence>
+
+        {showAgentPagination && (
+          <div className="pt-4">
+            <Pagination>
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (currentPage > 1) setAgentPage(currentPage - 1);
+                    }}
+                    className={currentPage === 1 ? "pointer-events-none opacity-50" : ""}
+                  />
+                </PaginationItem>
+
+                {paginationItems.map((item, idx) => (
+                  item === "ellipsis" ? (
+                    <PaginationItem key={`ellipsis_${idx}`}>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  ) : (
+                    <PaginationItem key={item}>
+                      <PaginationLink
+                        href="#"
+                        isActive={item === currentPage}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (item !== currentPage) setAgentPage(item);
+                        }}
+                      >
+                        {item}
+                      </PaginationLink>
+                    </PaginationItem>
+                  )
+                ))}
+
+                <PaginationItem>
+                  <PaginationNext
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (currentPage < totalPages) setAgentPage(currentPage + 1);
+                    }}
+                    className={currentPage === totalPages ? "pointer-events-none opacity-50" : ""}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </div>
+        )}
+
+        {showMcpPagination && (
+          <div className="pt-4">
+            <Pagination>
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (currentMcpPage > 1) setMcpPage(currentMcpPage - 1);
+                    }}
+                    className={currentMcpPage === 1 ? "pointer-events-none opacity-50" : ""}
+                  />
+                </PaginationItem>
+
+                {mcpPaginationItems.map((item, idx) => (
+                  item === "ellipsis" ? (
+                    <PaginationItem key={`mcp_ellipsis_${idx}`}>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  ) : (
+                    <PaginationItem key={`mcp_${item}`}>
+                      <PaginationLink
+                        href="#"
+                        isActive={item === currentMcpPage}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (item !== currentMcpPage) setMcpPage(item);
+                        }}
+                      >
+                        {item}
+                      </PaginationLink>
+                    </PaginationItem>
+                  )
+                ))}
+
+                <PaginationItem>
+                  <PaginationNext
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (currentMcpPage < totalMcpPages) setMcpPage(currentMcpPage + 1);
+                    }}
+                    className={currentMcpPage === totalMcpPages ? "pointer-events-none opacity-50" : ""}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </div>
+        )}
       </div>
 
       {/* Active Runs Table */}

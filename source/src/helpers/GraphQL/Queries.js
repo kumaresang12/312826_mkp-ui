@@ -1,21 +1,23 @@
 import { gql } from "@apollo/client";
 
 export const fetchAgentQuery = gql`
-query FetchAgents($lang: String) {
-    fetchAgents(lang: $lang) {
-        statusCode
-        statusMessage
-        data
-    }
+query FetchAgents($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String], $assetIds:[String]) {
+  fetchAgents(lang:$lang, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience, assetIds:$assetIds) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
 }`;
 
 export const fetchMCPsQuery = gql`
-query FetchMCPs($lang: String) {
-    fetchMCPs(lang: $lang) {
-        statusCode
-        statusMessage
-        data
-    }
+query FetchMCPs($lang: String, $page:Int, $limit:Int, $assetId:String, $assetIds:[String], $catalogId:Int, $catalogDataId:Int) {
+  fetchMCPs(lang: $lang, page:$page, limit:$limit, assetId:$assetId, assetIds:$assetIds, catalogId:$catalogId, catalogDataId:$catalogDataId) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
 }`;
 
 export const recommendAgentsQuery = gql`
@@ -57,12 +59,13 @@ query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lan
 }`;
 
 export const fetchAgentsWithAssetIdQuery = gql`
-query FetchAgents($assetId: String!) {
-    fetchAgents(assetId: $assetId) {
-        statusCode
-        statusMessage
-        data
-    }
+query FetchAgents($assetId: String!, $lang: String) {
+  fetchAgents(assetId: $assetId, lang: $lang) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
 }`;
 
 export const fetchFavoriteAgentsQuery = gql`
