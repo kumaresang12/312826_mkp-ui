@@ -51,11 +51,12 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   );
   const [search, setSearch] = useState('');
   const { groups = [] } = useSelector((state) => state.UserReducer);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
   const usergroups = groups ;
   const { toast } = useToast();
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
   const { data: countResponse, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
-  const { data: departmentResponse, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
+  const { data: departmentResponse, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment,{ variables:{ lang: selectedLanguage }},{ fetchPolicy: "no-cache" });
   const {
     data: agentContributionsResponse,
     loading: agentContributionsLoading,

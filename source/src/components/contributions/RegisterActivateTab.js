@@ -1011,6 +1011,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const hydratedRuntimeManifestContributionIdsRef = useRef(new Set());
   const hydratingRuntimeManifestContributionIdsRef = useRef(new Set());
   const hydratedRuntimeDeployStateContributionIdsRef = useRef(new Set());
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const getDeployedAgentContext = useCallback(
     () => ({
@@ -1276,6 +1277,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       variables: {
         filePath,
         fileName: "manifest.json",
+        lang: selectedLanguage
       },
     })
       .then((response) => {
@@ -3498,12 +3500,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                 try {
                                   if (isDeployed) {
                                     const blob = new Blob([JSON.stringify(hostedAgentManifestTemplate, null, 2)], { type: "application/json" });
-                                    const url = URL.createObjectURL(blob);
-                                    const anchor = document.createElement("a");
-                                    anchor.href = url;
-                                    anchor.download = downloadName;
-                                    anchor.click();
-                                    URL.revokeObjectURL(url);
+                                const url = URL.createObjectURL(blob);
+                                const anchor = document.createElement("a");
+                                anchor.href = url;
+                                anchor.download = downloadName;
+                                anchor.click();
+                                URL.revokeObjectURL(url);
                                     return;
                                   }
                                   const templateUrl = new URL("../../helpers/asset/files/manifest-template.json", import.meta.url);
