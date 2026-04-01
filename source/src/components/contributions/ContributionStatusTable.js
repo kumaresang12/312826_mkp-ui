@@ -25,7 +25,7 @@ const getStatusIcon = (s) => {
 };
 
 const getTypeIcon = (t) => {
-  if (t === 'manifest') return <FileJson className="h-4 w-4" />;
+  if (t === 'packaged') return <FileJson className="h-4 w-4" />;
   if (t === 'deployed') return <Server className="h-4 w-4" />;
   return <Code className="h-4 w-4" />;
 };
@@ -286,7 +286,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                       <TableCell><div className="flex flex-col"><span className="font-medium text-foreground">{c.agentName}</span><span className="text-xs text-muted-foreground">v{c.version}</span></div></TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          {getTypeIcon(c.contributionType)}
+                          {getTypeIcon(normalizedType)}
                           <span className="text-sm">
                             {tr(`ppl.registerActivate.dashboard.contributionTypes.${normalizedType}`, {
                               defaultValue: getContributionTypeLabel(c.contributionType) || String(c.contributionType || ""),

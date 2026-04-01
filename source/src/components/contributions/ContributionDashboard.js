@@ -152,7 +152,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       agentId: row.agentId,
       agentName: row.name,
       version: row.version,
-      contributionType: (row.agentType || "").toLowerCase().includes("source") ? "source" : "manifest",
+      contributionType: (row.agentType || "").toLowerCase().includes("source") ? "source" : (row.agentType || "").toLowerCase(),
       status: row.contributionStatus,
       durationInStatus: row.duration || 0,
       owner: row.createdBy || "Unknown",

@@ -2101,19 +2101,15 @@ export function RegisterActivatePackagedAgentFlow({
             );
             return;
           }
-          const toastRef = toast({
+          toast({
             title: "Success",
             description:
               String(osPayload.statusMessage ?? "").trim() ||
               tr("ppl.registerActivate.deployedAddAgent.successDesc", {
                 defaultValue: "Agent was registered successfully.",
               }),
-            duration: 2000,
           });
-          setTimeout(() => {
-            toastRef.dismiss();
-            navigate(`${contributeBasePath}/dashboard`);
-          }, 2100);
+          navigate(`${contributeBasePath}/dashboard`);
         } catch {
           packagedAgentApiToastFailed(
             toast,
