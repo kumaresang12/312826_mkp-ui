@@ -198,16 +198,20 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   const [requiredFields, setRequiredFields] = useState(null);
   const [requiredFieldsValues, setRequiredFieldsValues] = useState({});
   const [visibleFields, setVisibleFields] = useState({});
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const { data: chatHistoryData, loading, error } = useQuery(FetchChatHistory, {
     variables: {
       sessionId: sessionId,
       assetId: agent?.asset_id,
       username: enterpriseId,
+      lang: selectedLanguage
     },
     skip: !sessionId || !enterpriseId || !agent?.asset_id,
   });
   const [invokeAgentRuntime, { loading: agentLoading }] = useLazyQuery(InvokeAgentRuntime);
+
+  console.log("chatHistoryData : ",chatHistoryData)
 
   useEffect(() => {
     if (!chatHistoryData?.fetchChatHistory) return;
@@ -285,6 +289,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
           userPrompt: content,
           sessionId: sessionId,
           ...(extraVars ? { extraVariables: extraVars } : {}),
+          lang: selectedLanguage
         },
       });
 
