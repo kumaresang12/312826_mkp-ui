@@ -211,8 +211,6 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   });
   const [invokeAgentRuntime, { loading: agentLoading }] = useLazyQuery(InvokeAgentRuntime);
 
-  console.log("chatHistoryData : ",chatHistoryData)
-
   useEffect(() => {
     if (!chatHistoryData?.fetchChatHistory) return;
 
