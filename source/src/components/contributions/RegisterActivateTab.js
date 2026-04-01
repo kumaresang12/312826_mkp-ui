@@ -74,7 +74,7 @@ const agentContributionModeMeta = [
     descKey: 'ppl.registerActivate.modes.packagedagent.description',
     defaultDesc: 'Upload packaged agent artifact for registration',
     icon: FileJson,
-    enabled: true,
+    enabled: false,
   },
   {
     id: 'deployed',

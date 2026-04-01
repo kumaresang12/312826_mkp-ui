@@ -9,7 +9,6 @@ import { ApolloClient, ApolloLink, InMemoryCache } from "@apollo/client";
 import { HttpLink } from "@apollo/client";
 import { ApolloProvider } from "@apollo/client/react";
 import { onError } from "@apollo/client/link/error";
-import axios from "axios";
 import PPLExternalMarketplace from "./pages/PPLExternalMarketplace";
 import PPLReInventedOrgAdmin from "./pages/PPLReInventedOrgAdmin";
 import PPLReInventedConsumer from "./pages/PPLReInventedConsumer";
@@ -74,21 +73,21 @@ export default function App() {
   let cancelled = false;
   const fetchAndSetCookies = async () => {
     try {
-      const resp = await axios.get(`${apiBaseUrl}/getcookies`);
+      const resp = await fetch(`${apiBaseUrl}/getcookies`);
 
       if (cancelled) return;
-      const signedCookie = resp.data.signed_cookies;
+      if (!resp.ok) {
+        console.error("API Error:", resp.status, resp.statusText);
+        return;
+      }
+      const data = await resp.json();
+      const signedCookie = data.signed_cookies;
       setCookie(`${cookiesAndSessionCommonKey}CloudFront-Key-Pair-Id`, signedCookie["CloudFront-Key-Pair-Id"], { path: "/" });
       setCookie(`${cookiesAndSessionCommonKey}CloudFront-Policy`, signedCookie["CloudFront-Policy"], { path: "/" });
       setCookie(`${cookiesAndSessionCommonKey}CloudFront-Signature`, signedCookie["CloudFront-Signature"], { path: "/" });
 
     } catch (error) {
-
-      if (axios.isAxiosError(error)) {
-        console.error("API Error:", error.response?.status, error.response?.data);
-      } else {
-        console.error("Unexpected Error:", error);
-      }
+      console.error("Unexpected Error:", error);
     }
   };
   fetchAndSetCookies();
