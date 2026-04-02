@@ -34,8 +34,8 @@ import AuthProvider from "./helpers/auth/AuthProvider";
 import { setEnterpriseId, setImageGenerationStatusMap, setValidatorStatusMap } from "./store/actions/common.action";
 import { setCookie } from "../src/helpers/Local/Cookies"
 import { cookiesSection } from '../src/helpers/dynamicValues.config';
-import { getToken } from "@/helpers/auth/authToken";
-import { SetContextLink } from "@/helpers/apollo/SetContextLink";
+import getToken from "@/helpers/auth/tokenService";
+import { SetContextLink } from "@apollo/client/link/context";
 
 /**
  * @param {{ children: import("react").ReactNode }} props

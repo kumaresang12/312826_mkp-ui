@@ -106,13 +106,10 @@ configmap:
     API_URL: "https://{{- .Values.global.ingress.host }}/riai/marketplace-api"
     WEBSOCKET_URL: "wss://{{- .Values.global.ingress.host }}"
     CDN_URL: "{{- .Values.global.config.CDN_URL }}"
-<<<<<<< HEAD
     KEYCLOAK_URL: "{{- .Values.global.config.KEYCLOAK_URL }}"
     KEYCLOAK_REALM: "{{- .Values.global.config.KEYCLOAK_REALM }}"
     KEYCLOAK_CLIENT_ID: "{{- .Values.global.config.KEYCLOAK_CLIENT_ID }}"
-=======
     AUTH_BASE_PATH: "{{- .Values.global.config.AUTH_BASE_PATH }}"
->>>>>>> 4ad8c946c04c7339b16852df2882dcfe7134f77c
 
 ############HPA (HorizontalPodAutoscaler) Section##############
 hpa:
