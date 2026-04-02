@@ -23,6 +23,7 @@
     "activeRuns": "Active Runs",
     "recommendedForYou": "Recommended for You",
     "unknownAgent": "Unknown Agent",
+    "unknownError": "Unknown error",
     "noDescriptionProvided": "No description provided.",
     "target": "Target",
     "live": "Live",
@@ -73,6 +74,7 @@
     "failedAt": "Failed At",
     "trace": "Trace",
     "calls": "calls",
+    "perMonth": "per month",
     "fail": "fail",
     "rule": "Rule",
     "detected": "Detected",
@@ -115,8 +117,12 @@
     "actions": "Actions",
     "tryAgain": "Try again",
     "add": "Add",
+    "adding": "Adding...",
     "edit": "Edit",
+    "creating": "Creating...",
     "register": "Register",
+    "registering": "Registering...",
+    "update": "Update",
     "name": "Name",
     "remove": "Remove",
     "upload": "Upload",
@@ -134,6 +140,7 @@
     "enabled": "Enabled",
     "loading": "Loading...",
     "saving": "Saving...",
+    "networkErrorOccurred": "Network error occurred",
     "description": "Description",
     "back": "Back",
     "continue": "Continue",
@@ -152,15 +159,69 @@
     "searchPlaceholder": "Search agents, runs, connectors...",
     "persona": {
       "label": "Persona",
+      "employee": "Employee",
       "consumer": "Consumer",
       "orgadmin": "Org Admin",
       "engineering": "Engineering"
     },
+    "consumerMarketplace": {
+      "title": "Consumer Catalog",
+      "emptyState": "No agent catalogs available for consumer access yet. Check back soon."
+    },
     "hero": {
-      "badge": "PPL Electric Utilities — Unified AI Platform",
+      "badge": "Accenture - Unified AI Platform",
       "welcomeBackPrefix": "Welcome back,",
       "welcomeBack": "Welcome back, {{name}}",
       "tagline": "Marketplace · Integration Hub · Control Tower — all in one place"
+    },
+    "landing": {
+      "header": {
+        "title": "Reinvention",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "Discover, compare, and launch enterprise AI agents from one curated marketplace.",
+        "subtitle": "Take reference-driven access to the Reinvention catalog with persona-aware entry points, validated agents, and a cleaner path into the full marketplace experience.",
+        "primaryCta": "Explore Full Catalog",
+        "secondaryCta": "Browse Preview"
+      },
+      "stats": {
+        "departments": "Departments",
+        "personas": "Personas",
+        "governance": "Governance"
+      },
+      "overview": {
+        "title": "Why start from the landing page",
+        "subtitle": "This page is the guided entry into the same Reinvention experience. It gives teams a fast overview of what is available, which persona to choose, and where to go next before entering the main workspace."
+      },
+      "features": {
+        "catalog": {
+          "title": "Curated AI marketplace",
+          "description": "Browse enterprise-ready agents with clear ownership, metadata, and deployment context."
+        },
+        "governance": {
+          "title": "Governance built in",
+          "description": "Compliance, validation, and persona-aware access are part of the catalog experience by default."
+        },
+        "visibility": {
+          "title": "Operational visibility",
+          "description": "Review usage, ratings, integrations, and value signals before teams adopt an agent."
+        }
+      },
+      "preview": {
+        "title": "Marketplace preview",
+        "subtitle": "Review a compact preview of departments and sample agents, then move into the full catalog at `/ppl-reinv`.",
+        "open": "Open"
+      },
+      "routes": {
+        "title": "Choose where you want to go next",
+        "subtitle": "Every entry below redirects into the corresponding Reinvention workspace. Employee view opens `/ppl-reinv` directly, and the other personas land on their dedicated routes."
+      },
+      "finalCta": {
+        "title": "Ready to enter the marketplace?",
+        "subtitle": "Start from the landing page and continue into the full employee marketplace experience.",
+        "button": "Open Marketplace"
+      }
     },
     "tabs": {
       "marketplace": "Agent Marketplace",
@@ -310,7 +371,7 @@
       },
       "step4": {
         "title": {
-          "packagedagent": "Upload Agent Manifest",
+          "packagedagent": "Packaged Agent",
           "deployed": "Deployed Agent",
           "sourcecode": "Upload Source Code"
         },
@@ -320,7 +381,7 @@
         "technical": "Technical",
         "basic": "Basic Info",
         "roi": "ROI & Value",
-        "validation": "Validation",
+        "validation": "Audience",
         "catalogPolicy": "Catalog Policy",
         "source": "Source"
       },
@@ -705,6 +766,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "Weather API",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {
@@ -1027,6 +1089,8 @@
       "runtime": "Runtime"
     },
     "orgSettings": {
+      "title": "Organization Settings",
+      "subtitle": "Configure organization settings and preferences",
       "orgAdmin": "Org Admin",
       "save": "Save Organization Settings"
     },
@@ -1039,6 +1103,7 @@
       "deleteDept": "Delete department",
       "enterDeptName": "Enter department name...",
       "addDept": "Add Department",
+      "save": "Save Department Settings",
       "catalogAccessTitle": "Department Catalog Access",
       "catalogAccessSubtitle": "Control which catalog sections are visible to each department in the marketplace",
       "catalogAccessCount": "Access to {{enabled}} of {{total}} catalog sections",
@@ -1064,6 +1129,18 @@
       "selectProvider": "Select provider",
       "roleMappings": "Organization Role Mappings",
       "addRole": "Add Role",
+      "save": "Save IAM Settings",
+      "providers": {
+        "azureAd": "Azure AD",
+        "okta": "Okta",
+        "googleWorkspace": "Google Workspace"
+      },
+      "roles": {
+        "engineering": "Engineering",
+        "business": "Business",
+        "reviewer": "Reviewer",
+        "admin": "Admin"
+      },
       "roleDesc": {
         "admin": "Full org access",
         "reviewer": "Review & approve assets",
@@ -1079,12 +1156,17 @@
         "help": "Receive updates via email"
       },
       "teams": {
+        "label": "Microsoft Teams",
         "help": "Post to Teams channels"
       },
       "slack": {
+        "label": "Slack",
         "help": "Post to Slack channels",
         "webhookLabel": "Slack Webhook URL",
         "webhookPlaceholder": "https://hooks.slack.com/..."
+      },
+      "actions": {
+        "save": "Save Notification Settings"
       }
     },
     "navigation": {
@@ -1113,6 +1195,31 @@
         }
       },
       "alwaysVisible": "Always visible",
+      "actions": {
+        "addPane": "Add Pane",
+        "save": "Save Navigation Configuration"
+      },
+      "dialog": {
+        "addTitle": "Add Navigation Pane",
+        "addDescription": "Create a new navigation pane for the marketplace sidebar",
+        "paneNameLabel": "Pane Name *",
+        "paneNamePlaceholder": "e.g., testnavigation",
+        "paneDescriptionPlaceholder": "Enter navigation pane description",
+        "activeLabel": "Active"
+      },
+      "loading": "Loading navigation pane...",
+      "errors": {
+        "failedToLoad": "Failed to load navigation pane",
+        "noResponseSave": "No response received from save navigation pane config",
+        "failedToSave": "Failed to save navigation pane configuration",
+        "paneNameRequired": "Pane name is required.",
+        "noResponseAdd": "No response received from add navigation pane",
+        "failedToAdd": "Failed to add navigation pane"
+      },
+      "messages": {
+        "saved": "Navigation pane configuration saved successfully",
+        "paneAdded": "Navigation pane added successfully"
+      },
       "behavior": {
         "title": "Sidebar Behavior",
         "defaultCollapsed": {
@@ -1138,10 +1245,12 @@
       "subtitle": "Register and manage AI agent runtimes across cloud providers",
       "registerRuntime": "Register Runtime",
       "newRegistration": "New Runtime Registration",
+      "editRegistration": "Edit Runtime Registration",
       "runtimeName": "Runtime Name",
       "runtimeNamePlaceholder": "e.g. Grid LangGraph Prod",
       "endpointOptional": "Endpoint URL (optional)",
       "endpointPlaceholder": "https://...",
+      "descriptionPlaceholder": "Enter runtime description",
       "framework": "Runtime Framework",
       "cloudProvider": "Cloud Provider",
       "selectRegion": "Select region",
@@ -1149,15 +1258,65 @@
       "runtimeColumn": "Runtime",
       "cloudColumn": "Cloud",
       "registeredColumn": "Registered",
+      "loadingRuntimes": "Loading runtimes...",
+      "errors": {
+        "requiredFields": "Please fill all required fields.",
+        "failedToUpdate": "Failed to update runtime.",
+        "updateUnexpected": "Something went wrong while updating runtime.",
+        "failedToRegister": "Failed to register runtime.",
+        "registerUnexpected": "Something went wrong while registering runtime.",
+        "failedToLoadRuntimes": "Failed to load runtimes"
+      },
+      "messages": {
+        "noRuntimesFound": "No runtimes found"
+      },
+      "frameworks": {
+        "langgraph": {
+          "description": "LangChain orchestration framework"
+        },
+        "crewai": {
+          "description": "Multi-agent orchestration"
+        },
+        "autogen": {
+          "description": "Microsoft multi-agent framework"
+        },
+        "semantic-kernel": {
+          "description": "Microsoft AI orchestration SDK"
+        },
+        "custom": {
+          "description": "Bring your own runtime"
+        }
+      },
+      "cloudProviders": {
+        "aws": {
+          "description": "Amazon Web Services (managed)"
+        },
+        "azure": {
+          "description": "Microsoft Azure (managed)"
+        },
+        "gcp": {
+          "description": "Google Cloud Platform (managed)"
+        },
+        "aws-native": {
+          "description": "AWS Bedrock + Lambda native"
+        },
+        "azure-native": {
+          "description": "Azure AI + Functions native"
+        },
+        "gcp-native": {
+          "description": "Vertex AI + Cloud Run native"
+        }
+      },
       "status": {
         "active": "Active",
+        "inactive": "Inactive",
         "provisioning": "Provisioning",
         "error": "Error"
       }
     },
     "validation": {
       "title": "Validation Configuration",
-      "subtitle": "Configure validation checks per department. Each department can have its own set of validation rules.",
+      "subtitle": "Configure validation checks per department for source code agent registration. Each department can have its own set of validation rules.",
       "selectDept": "Select Department",
       "loadingDepts": "Loading departments...",
       "failedToLoadDepts": "Failed to load departments",
@@ -1168,7 +1327,9 @@
         "llm": "LLM",
         "scm": "SCM",
         "vectorStore": "Vector Store",
-        "dbStore": "DB Store"
+        "dbStore": "DB Store",
+        "secretStore": "Secret Store",
+        "objectStore": "Object Store"
       },
       "llm": {
         "subtitle": "Configure LLM providers and models"
@@ -1180,10 +1341,122 @@
         "subtitle": "Configure and validate your Vector store connection"
       },
       "dbStore": {
-        "subtitle": "Configure Database systems"
+        "subtitle": "Configure Database systems",
+        "pageTitle": {
+          "add": "Add DB Store",
+          "edit": "Edit DB Store"
+        },
+        "pageSubtitle": {
+          "add": "Configure and manage database services used across workflows.",
+          "edit": "Existing DB configuration found. Only password can be changed."
+        },
+        "detailsSubtitle": {
+          "add": "Provide the necessary details to connect to your database.",
+          "edit": "Existing details are shown below. Only password is editable."
+        },
+        "loadingExisting": "Loading existing DB store...",
+        "aria": {
+          "connectionDetails": "Connection details",
+          "connectionChecks": "Connection checks"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Configuration Details",
+          "connectionChecks": "Connection Checks"
+        },
+        "labels": {
+          "dbType": "DB Type",
+          "url": "URL",
+          "port": "Port",
+          "username": "Username",
+          "password": "Password"
+        },
+        "placeholders": {
+          "url": "postgresql-ha-pgpool / host / url",
+          "newPassword": "Enter new password"
+        },
+        "buttons": {
+          "validate": "Validate",
+          "validateNewPassword": "Validate New Password",
+          "validating": "Validating...",
+          "updating": "Updating..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "Complete validation successfully to enable {{action}}."
+        },
+        "fieldErrors": {
+          "urlRequired": "URL is required.",
+          "portRequired": "Port is required.",
+          "usernameRequired": "Username is required.",
+          "passwordRequired": "Password is required.",
+          "portValidNumber": "Port must be a valid number."
+        },
+        "errors": {
+          "validation": {
+            "emptyResponse": "Empty response from validation API.",
+            "failed": "Validation failed.",
+            "noValidationsReturned": "No validations returned from backend.",
+            "noMatchingValidation": "No matching validation returned from backend.",
+            "someStepsMissing": "Some validation steps were not returned by backend.",
+            "overallNotSuccess": "Validation completed, but overall status is not success.",
+            "oneOrMoreFailed": "One or more validation checks failed."
+          },
+          "save": {
+            "updateEmptyResponse": "Update failed: empty response from server.",
+            "failedToUpdate": "Failed to update DB configuration.",
+            "saveEmptyResponse": "Save failed: empty response from server.",
+            "failedToSave": "Failed to save DB configuration."
+          }
+        },
+        "messages": {
+          "validationCompleted": "Validation completed.",
+          "updatedSuccessfully": "Updated successfully.",
+          "savedSuccessfully": "Saved successfully."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "DB Store Updated Successfully",
+            "description": "Your DB store configuration has been updated successfully."
+          },
+          "added": {
+            "title": "DB Store Added Successfully",
+            "description": "Your DB store configuration has been created successfully."
+          }
+        },
+        "checks": {
+          "steps": {
+            "test": {
+              "label": "Test DB Connection"
+            },
+            "insert": {
+              "label": "Insert Validation"
+            },
+            "get": {
+              "label": "Get Validation"
+            },
+            "update": {
+              "label": "Update Validation"
+            },
+            "delete": {
+              "label": "Delete Validation"
+            }
+          },
+          "status": {
+            "passed": "Passed",
+            "failed": "Failed",
+            "inProgress": "In Progress",
+            "idle": "Idle"
+          }
+        }
+      },
+      "secretStore": {
+        "subtitle": "Configure Secret systems"
+      },
+      "objectStore": {
+        "subtitle": "Configure Object Store systems"
       }
     },
     "catalog": {
+      "loadingCatalogs": "Loading catalogs...",
       "visibilityTitle": "Catalog Visibility Policies",
       "visibilitySubtitle": "Control which navigation sections and items are visible in the Marketplace sidebar",
       "newSectionTitle": "New Catalog Section",
@@ -1198,7 +1471,94 @@
       "previewNoteText": "Enabled fields will appear on agent cards across all marketplace views.",
       "policyAgentTitle": "Catalog Policy Agent",
       "policyAgentActiveCount": "{{active}}/{{total}} active",
-      "addRequirement": "Add Requirement"
+      "addRequirement": "Add Requirement",
+      "saveSettings": "Save Catalog Settings",
+      "refreshHint": "Click close to refresh and load the updated data.",
+      "defaultSectionDescription": "Custom navigation section",
+      "policy": {
+        "defaultRequirementDescription": "Custom requirement"
+      },
+      "displayCard": {
+        "loadingItems": "Loading display card items...",
+        "failedToLoadItems": "Failed to load display card items",
+        "fields": {
+          "one_liner": {
+            "label": "One-Liner Description",
+            "description": "Short summary text on the card"
+          },
+          "compliance_badge": {
+            "label": "Compliance Badge",
+            "description": "Show compliance status"
+          },
+          "a2a_badge": {
+            "label": "A2A Protocol",
+            "description": "Agent-to-Agent protocol indicator"
+          },
+          "mcp_badge": {
+            "label": "MCP Protocol",
+            "description": "Model Context Protocol indicator"
+          },
+          "roi_metrics": {
+            "label": "ROI Metrics",
+            "description": "Return on investment display"
+          },
+          "price": {
+            "label": "Price / Cost",
+            "description": "Pricing or cost-per-use info"
+          },
+          "rating": {
+            "label": "Star Rating",
+            "description": "User rating and review score"
+          },
+          "usage_count": {
+            "label": "Usage Count",
+            "description": "Number of invocations"
+          },
+          "department_tag": {
+            "label": "Department Tag",
+            "description": "Functional department badge"
+          },
+          "owner_avatar": {
+            "label": "Owner Avatar",
+            "description": "Contributor or team avatar"
+          },
+          "version_badge": {
+            "label": "Version Badge",
+            "description": "Current version number"
+          },
+          "last_updated": {
+            "label": "Last Updated",
+            "description": "Timestamp of last modification"
+          },
+          "sla_indicator": {
+            "label": "SLA Indicator",
+            "description": "Service level agreement status"
+          },
+          "tags": {
+            "label": "Tags & Keywords",
+            "description": "Searchable tags on the card"
+          }
+        }
+      },
+      "errors": {
+        "noResponseAddCatalog": "No response received from add catalog API",
+        "failedToAddCatalog": "Failed to add catalog",
+        "addCatalogGeneric": "Something went wrong while adding catalog",
+        "catalogNotFound": "Catalog not found",
+        "catalogIdMissing": "Catalog ID is missing for this section",
+        "noResponseAddCatalogItem": "No response received from add catalog item API",
+        "failedToAddCatalogItem": "Failed to add catalog item",
+        "addCatalogItemGeneric": "Something went wrong while adding catalog item",
+        "noResponseSaveCatalogData": "No response received from save catalog data API",
+        "failedToSaveCatalogSettings": "Failed to save catalog settings",
+        "failedToSaveDisplayCardSettings": "Failed to save display card settings",
+        "saveGeneric": "Something went wrong while saving catalog settings"
+      },
+      "messages": {
+        "catalogAdded": "Catalog added successfully",
+        "catalogItemAdded": "Catalog data added successfully",
+        "settingsSaved": "Catalog and display card settings saved successfully"
+      }
     },
     "branding": {
       "unsaved": {
@@ -1221,7 +1581,15 @@
           "departmentHelp": "Apply to a specific department only"
         },
         "selectDepartment": "Select Department",
-        "chooseDepartment": "Choose department"
+        "chooseDepartment": "Choose department",
+        "departments": {
+          "engineering": "Engineering",
+          "operations": "Operations",
+          "marketing": "Marketing",
+          "finance": "Finance",
+          "sales": "Sales",
+          "support": "Support"
+        }
       },
       "assets": {
         "title": "Branding Settings",
@@ -1238,7 +1606,8 @@
       "actions": {
         "resetToDefault": "Reset to Default",
         "discardChanges": "Discard Changes",
-        "saveDraft": "Save Draft"
+        "saveDraft": "Save Draft",
+        "saveBrandingSettings": "Save Branding Settings"
       },
       "resetDialog": {
         "title": "Reset Theme & Branding?",
@@ -1272,11 +1641,28 @@
       }
     },
     "validationConfig": {
+      "title": "Validation Check Configuration",
+      "titleWithDept": "{{department}} — Validation Checks",
+      "description": "Define and manage validation checks applied during asset contribution",
+      "descriptionWithDept": "Define validation checks applied to {{department}} asset contributions",
+      "loadingValidations": "Loading validations...",
       "summary": {
         "internalChecks": "Internal Checks",
         "consumerChecks": "Consumer Checks",
         "blockers": "Blockers",
         "blockersHelp": "Will prevent deployment"
+      },
+      "actions": {
+        "addCheck": "Add Check",
+        "updateCheck": "Update Check"
+      },
+      "errors": {
+        "failedToLoadValidations": "Failed to load validations",
+        "departmentAndCheckNameRequired": "Department and Check Name are required.",
+        "failedToUpdateValidation": "Failed to update validation",
+        "failedToAddValidation": "Failed to add validation",
+        "failedToSaveValidationSettings": "Failed to save validation settings",
+        "failedToLoadAgents": "Failed to load agents"
       },
       "table": {
         "checkName": "Check Name",
@@ -1284,9 +1670,24 @@
         "assetTypes": "Asset Types",
         "severity": "Severity"
       },
+      "assetTypes": {
+        "agent": "Agent",
+        "mcp": "MCP",
+        "skill": "Skills",
+        "product": "Products",
+        "method": "Methods"
+      },
+      "categories": {
+        "security": "Security",
+        "privacy": "Privacy",
+        "safety": "Safety",
+        "protocol": "Protocol",
+        "regulatory": "Regulatory",
+        "accessibility": "Accessibility"
+      },
       "audience": {
         "internal": "Internal",
-        "consumer": "Consumer"
+        "consumer": "Employee"
       },
       "severity": {
         "blocker": "Blocker",
@@ -1303,9 +1704,17 @@
         "editTitle": "Edit Validation Check",
         "addTitle": "Add Custom Validation Check",
         "subtitle": "Configure the check details and define when it should be applied",
+        "loadingAgents": "Loading agents...",
+        "selectAgent": "Select agent",
+        "noAgentsFound": "No agents found",
+        "checkNamePlaceholder": "e.g., SSL Enabled",
+        "selectCategory": "Select category",
+        "descriptionPlaceholder": "What does this check validate?",
         "fixSuggestion": "Fix Suggestion",
         "fixSuggestionPlaceholder": "How to resolve failures...",
-        "docsUrl": "Documentation URL"
+        "docsUrl": "Documentation URL",
+        "docsUrlPlaceholder": "https://docs...",
+        "mandatoryCheckLabel": "Mandatory check"
       }
     }
   }

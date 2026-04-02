@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
+import { useSelector } from "react-redux";
 import {
   Dialog,
   DialogContent,
@@ -47,6 +48,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const {
     data: listData,
@@ -54,6 +56,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
     error: listError,
     refetch: refetchList,
   } = useQuery(ListLLMConfigurations, {
+    variables: {lang: selectedLanguage},
     fetchPolicy: "network-only",
   });
 

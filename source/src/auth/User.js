@@ -1,20 +1,25 @@
-import axios from "axios";
 import { SET_USER_DATA, USER_AUTH_FAILED } from "../store/action-types";
 
 export const fetchUserData = () => {
   return async (dispatch) => {
     const baseUrl = process.env?.API_URL;
+    const auth_basePath = process.env?.AUTH_BASE_PATH;
     if (!baseUrl) {
       dispatch({ type: USER_AUTH_FAILED });
       return;
     }
 
     try {
-      const response = await axios.get(`${baseUrl}/auth/logindetails`,
-        { withCredentials: true }
-      );
+      const response = await fetch(`${baseUrl}/${auth_basePath}/logindetails`, {
+        credentials: "include",
+      });
 
-      const responseData = response?.data;
+      if (!response.ok) {
+        dispatch({ type: USER_AUTH_FAILED });
+        return;
+      }
+
+      const responseData = await response.json();
 
       if (responseData?.status_code === 200) {
         const userData = responseData.data;

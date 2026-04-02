@@ -23,6 +23,7 @@
     "activeRuns": "Aktive Läufe",
     "recommendedForYou": "Für Sie empfohlen",
     "unknownAgent": "Unbekannter Agent",
+    "unknownError": "Unbekannter Fehler",
     "noDescriptionProvided": "Keine Beschreibung verfügbar.",
     "target": "Ziel",
     "live": "Live",
@@ -73,6 +74,7 @@
     "failedAt": "Fehlgeschlagen am",
     "trace": "Trace",
     "calls": "Aufrufe",
+    "perMonth": "pro Monat",
     "fail": "fehlgeschlagen",
     "rule": "Regel",
     "detected": "Erkannt",
@@ -115,8 +117,12 @@
     "actions": "Aktionen",
     "tryAgain": "Erneut versuchen",
     "add": "Hinzufügen",
+    "adding": "Hinzufügen...",
     "edit": "Bearbeiten",
+    "creating": "Erstellen...",
     "register": "Registrieren",
+    "registering": "Registrieren...",
+    "update": "Aktualisieren",
     "name": "Name",
     "remove": "Entfernen",
     "upload": "Hochladen",
@@ -134,6 +140,7 @@
     "enabled": "Aktiviert",
     "loading": "Wird geladen...",
     "saving": "Wird gespeichert...",
+    "networkErrorOccurred": "Netzwerkfehler ist aufgetreten",
     "description": "Beschreibung",
     "back": "Zurück",
     "continue": "Weiter",
@@ -152,14 +159,68 @@
     "searchPlaceholder": "Agenten, Runs und Konnektoren suchen…",
     "persona": {
       "label": "Persona",
+      "employee": "Mitarbeiter",
       "consumer": "Verbraucher",
       "orgadmin": "Org-Admin",
       "engineering": "Engineering"
     },
+    "consumerMarketplace": {
+      "title": "Verbraucherkatalog",
+      "emptyState": "Derzeit sind keine Agentenkataloge fuer den Verbraucherzugang verfuegbar. Bitte spaeter erneut pruefen."
+    },
     "hero": {
-      "badge": "PPL Elektrik Versorger — Einheitliche KI-Plattform",
+      "badge": "Accenture - Einheitliche KI-Plattform",
       "welcomeBackPrefix": "Willkommen zurück,",
       "tagline": "Marketplace · Integrations-Hub · Control Tower — alles an einem Ort"
+    },
+    "landing": {
+      "header": {
+        "title": "Reinvention",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "Entdecken, vergleichen und starten Sie Enterprise-KI-Agenten aus einem kuratierten Marketplace.",
+        "subtitle": "Greifen Sie mit persona-spezifischen Einstiegspunkten, validierten Agenten und einem klareren Weg in das vollständige Marketplace-Erlebnis auf den Reinvention-Katalog zu.",
+        "primaryCta": "Gesamten Katalog erkunden",
+        "secondaryCta": "Vorschau ansehen"
+      },
+      "stats": {
+        "departments": "Abteilungen",
+        "personas": "Personas",
+        "governance": "Governance"
+      },
+      "overview": {
+        "title": "Warum auf der Landingpage starten",
+        "subtitle": "Diese Seite ist der geführte Einstieg in dieselbe Reinvention-Erfahrung. Sie gibt Teams einen schnellen Überblick darüber, was verfügbar ist, welche Persona sie wählen sollten und wohin sie als Nächstes gehen können, bevor sie den Hauptarbeitsbereich betreten."
+      },
+      "features": {
+        "catalog": {
+          "title": "Kuratiertes KI-Marketplace",
+          "description": "Durchsuchen Sie einsatzbereite Enterprise-Agenten mit klaren Angaben zu Besitz, Metadaten und Bereitstellungskontext."
+        },
+        "governance": {
+          "title": "Governance integriert",
+          "description": "Compliance, Validierung und persona-spezifischer Zugriff sind standardmäßig Teil des Katalogerlebnisses."
+        },
+        "visibility": {
+          "title": "Operative Transparenz",
+          "description": "Prüfen Sie Nutzung, Bewertungen, Integrationen und Wertsignale, bevor Teams einen Agenten übernehmen."
+        }
+      },
+      "preview": {
+        "title": "Marketplace-Vorschau",
+        "subtitle": "Sehen Sie sich eine kompakte Vorschau von Abteilungen und Beispielagenten an und wechseln Sie dann in den vollständigen Katalog unter `/ppl-reinv`.",
+        "open": "Öffnen"
+      },
+      "routes": {
+        "title": "Wählen Sie, wohin Sie als Nächstes gehen möchten",
+        "subtitle": "Jeder Einstiegspunkt unten leitet in den entsprechenden Reinvention-Arbeitsbereich weiter. Die Mitarbeiteransicht öffnet direkt `/ppl-reinv`, und die anderen Personas landen auf ihren jeweiligen Routen."
+      },
+      "finalCta": {
+        "title": "Bereit für den Marketplace?",
+        "subtitle": "Starten Sie auf der Landingpage und wechseln Sie dann in das vollständige Marketplace-Erlebnis für Mitarbeiter.",
+        "button": "Marketplace öffnen"
+      }
     },
     "tabs": {
       "marketplace": "Agent Marketplace",
@@ -317,7 +378,7 @@
         "technical": "Technisch",
         "basic": "Basisinfos",
         "roi": "ROI & Wert",
-        "validation": "Validierung",
+        "validation": "Zielgruppe",
         "catalogPolicy": "Katalogrichtlinie",
         "source": "Quelle"
       },
@@ -696,6 +757,7 @@
         "oms": "OMS",
         "sap": "SAP",
         "scada": "SCADA",
+        "weatherApi": "Wetter-API",
         "serviceNow": "ServiceNow"
       },
       "serviceAreas": {
@@ -1019,6 +1081,8 @@
       "runtime": "Runtime"
     },
     "orgSettings": {
+      "title": "Organisationseinstellungen",
+      "subtitle": "Organisationseinstellungen und Präferenzen konfigurieren",
       "orgAdmin": "Org-Admin",
       "save": "Organisationseinstellungen speichern"
     },
@@ -1031,6 +1095,7 @@
       "deleteDept": "Abteilung löschen",
       "enterDeptName": "Abteilungsnamen eingeben...",
       "addDept": "Abteilung hinzufügen",
+      "save": "Abteilungseinstellungen speichern",
       "catalogAccessTitle": "Katalogzugriff nach Abteilung",
       "catalogAccessSubtitle": "Steuern Sie, welche Katalogabschnitte für jede Abteilung im Marketplace sichtbar sind",
       "catalogAccessCount": "Zugriff auf {{enabled}} von {{total}} Katalogabschnitten",
@@ -1056,6 +1121,18 @@
       "selectProvider": "Provider auswählen",
       "roleMappings": "Rollenzuordnungen der Organisation",
       "addRole": "Rolle hinzufügen",
+      "save": "IAM-Einstellungen speichern",
+      "providers": {
+        "azureAd": "Azure AD",
+        "okta": "Okta",
+        "googleWorkspace": "Google Workspace"
+      },
+      "roles": {
+        "engineering": "Engineering",
+        "business": "Business",
+        "reviewer": "Reviewer",
+        "admin": "Admin"
+      },
       "roleDesc": {
         "admin": "Voller Org-Zugriff",
         "reviewer": "Assets prüfen und genehmigen",
@@ -1071,12 +1148,17 @@
         "help": "Updates per E-Mail erhalten"
       },
       "teams": {
+        "label": "Microsoft Teams",
         "help": "In Teams-Kanäle posten"
       },
       "slack": {
+        "label": "Slack",
         "help": "In Slack-Kanäle posten",
         "webhookLabel": "Slack Webhook-URL",
         "webhookPlaceholder": "https://hooks.slack.com/..."
+      },
+      "actions": {
+        "save": "Benachrichtigungseinstellungen speichern"
       }
     },
     "navigation": {
@@ -1105,6 +1187,31 @@
         }
       },
       "alwaysVisible": "Immer sichtbar",
+      "actions": {
+        "addPane": "Bereich hinzufügen",
+        "save": "Navigationskonfiguration speichern"
+      },
+      "dialog": {
+        "addTitle": "Navigationsbereich hinzufügen",
+        "addDescription": "Erstellen Sie einen neuen Navigationsbereich für die Marketplace-Sidebar",
+        "paneNameLabel": "Bereichsname *",
+        "paneNamePlaceholder": "z. B. testnavigation",
+        "paneDescriptionPlaceholder": "Beschreibung des Navigationsbereichs eingeben",
+        "activeLabel": "Aktiv"
+      },
+      "loading": "Navigationsbereich wird geladen...",
+      "errors": {
+        "failedToLoad": "Navigationsbereich konnte nicht geladen werden",
+        "noResponseSave": "Keine Antwort beim Speichern der Navigationsbereichskonfiguration erhalten",
+        "failedToSave": "Navigationsbereichskonfiguration konnte nicht gespeichert werden",
+        "paneNameRequired": "Bereichsname ist erforderlich.",
+        "noResponseAdd": "Keine Antwort beim Hinzufügen des Navigationsbereichs erhalten",
+        "failedToAdd": "Navigationsbereich konnte nicht hinzugefügt werden"
+      },
+      "messages": {
+        "saved": "Navigationsbereichskonfiguration erfolgreich gespeichert",
+        "paneAdded": "Navigationsbereich erfolgreich hinzugefügt"
+      },
       "behavior": {
         "title": "Sidebar-Verhalten",
         "defaultCollapsed": {
@@ -1130,10 +1237,12 @@
       "subtitle": "KI-Agent-Runtimes über Cloud-Anbieter registrieren und verwalten",
       "registerRuntime": "Runtime registrieren",
       "newRegistration": "Neue Runtime-Registrierung",
+      "editRegistration": "Runtime-Registrierung bearbeiten",
       "runtimeName": "Runtime-Name",
       "runtimeNamePlaceholder": "z. B. Grid LangGraph Prod",
       "endpointOptional": "Endpoint-URL (optional)",
       "endpointPlaceholder": "https://...",
+      "descriptionPlaceholder": "Runtime-Beschreibung eingeben",
       "framework": "Runtime-Framework",
       "cloudProvider": "Cloud-Anbieter",
       "selectRegion": "Region auswählen",
@@ -1141,15 +1250,65 @@
       "runtimeColumn": "Runtime",
       "cloudColumn": "Cloud",
       "registeredColumn": "Registriert",
+      "loadingRuntimes": "Runtimes werden geladen...",
+      "errors": {
+        "requiredFields": "Bitte alle Pflichtfelder ausfüllen.",
+        "failedToUpdate": "Runtime konnte nicht aktualisiert werden.",
+        "updateUnexpected": "Beim Aktualisieren der Runtime ist ein Fehler aufgetreten.",
+        "failedToRegister": "Runtime konnte nicht registriert werden.",
+        "registerUnexpected": "Beim Registrieren der Runtime ist ein Fehler aufgetreten.",
+        "failedToLoadRuntimes": "Runtimes konnten nicht geladen werden"
+      },
+      "messages": {
+        "noRuntimesFound": "Keine Runtimes gefunden"
+      },
+      "frameworks": {
+        "langgraph": {
+          "description": "LangChain-Orchestrierungsframework"
+        },
+        "crewai": {
+          "description": "Multi-Agenten-Orchestrierung"
+        },
+        "autogen": {
+          "description": "Microsoft-Multi-Agenten-Framework"
+        },
+        "semantic-kernel": {
+          "description": "Microsoft KI-Orchestrierungs-SDK"
+        },
+        "custom": {
+          "description": "Eigenes Runtime verwenden"
+        }
+      },
+      "cloudProviders": {
+        "aws": {
+          "description": "Amazon Web Services (verwaltet)"
+        },
+        "azure": {
+          "description": "Microsoft Azure (verwaltet)"
+        },
+        "gcp": {
+          "description": "Google Cloud Platform (verwaltet)"
+        },
+        "aws-native": {
+          "description": "AWS Bedrock + Lambda nativ"
+        },
+        "azure-native": {
+          "description": "Azure AI + Functions nativ"
+        },
+        "gcp-native": {
+          "description": "Vertex AI + Cloud Run nativ"
+        }
+      },
       "status": {
         "active": "Aktiv",
+        "inactive": "Inaktiv",
         "provisioning": "Provisionierung",
         "error": "Fehler"
       }
     },
     "validation": {
       "title": "Validierungskonfiguration",
-      "subtitle": "Validierungsprüfungen pro Abteilung konfigurieren. Jede Abteilung kann eigene Validierungsregeln haben.",
+      "subtitle": "Validierungsprüfungen pro Abteilung für die Quellcode-Agent-Registrierung konfigurieren. Jede Abteilung kann eigene Validierungsregeln haben.",
       "selectDept": "Abteilung auswählen",
       "loadingDepts": "Abteilungen werden geladen...",
       "failedToLoadDepts": "Abteilungen konnten nicht geladen werden",
@@ -1160,7 +1319,9 @@
         "llm": "LLM",
         "scm": "SCM",
         "vectorStore": "Vektor-Store",
-        "dbStore": "DB-Store"
+        "dbStore": "DB-Store",
+        "secretStore": "Geheimnisspeicher",
+        "objectStore": "Objektspeicher"
       },
       "llm": {
         "subtitle": "LLM-Anbieter und Modelle konfigurieren"
@@ -1172,10 +1333,122 @@
         "subtitle": "Vektor-Store-Verbindung konfigurieren und validieren"
       },
       "dbStore": {
-        "subtitle": "Datenbanksysteme konfigurieren"
+        "subtitle": "Datenbanksysteme konfigurieren",
+        "pageTitle": {
+          "add": "DB-Store hinzufügen",
+          "edit": "DB-Store bearbeiten"
+        },
+        "pageSubtitle": {
+          "add": "Datenbankdienste konfigurieren und verwalten, die in Workflows verwendet werden.",
+          "edit": "Vorhandene DB-Konfiguration gefunden. Nur das Passwort kann geändert werden."
+        },
+        "detailsSubtitle": {
+          "add": "Geben Sie die erforderlichen Details ein, um eine Verbindung zu Ihrer Datenbank herzustellen.",
+          "edit": "Vorhandene Details werden unten angezeigt. Nur das Passwort ist bearbeitbar."
+        },
+        "loadingExisting": "Vorhandenen DB-Store wird geladen...",
+        "aria": {
+          "connectionDetails": "Verbindungsdetails",
+          "connectionChecks": "Verbindungsprüfungen"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Konfigurationsdetails",
+          "connectionChecks": "Verbindungsprüfungen"
+        },
+        "labels": {
+          "dbType": "DB-Typ",
+          "url": "URL",
+          "port": "Port",
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "placeholders": {
+          "url": "postgresql-ha-pgpool / host / url",
+          "newPassword": "Neues Passwort eingeben"
+        },
+        "buttons": {
+          "validate": "Validieren",
+          "validateNewPassword": "Neues Passwort validieren",
+          "validating": "Validierung...",
+          "updating": "Aktualisierung..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "Schließen Sie die Validierung erfolgreich ab, um {{action}} zu aktivieren."
+        },
+        "fieldErrors": {
+          "urlRequired": "URL ist erforderlich.",
+          "portRequired": "Port ist erforderlich.",
+          "usernameRequired": "Benutzername ist erforderlich.",
+          "passwordRequired": "Passwort ist erforderlich.",
+          "portValidNumber": "Port muss eine gültige Zahl sein."
+        },
+        "errors": {
+          "validation": {
+            "emptyResponse": "Leere Antwort von der Validierungs-API.",
+            "failed": "Validierung fehlgeschlagen.",
+            "noValidationsReturned": "Keine Validierungen vom Backend zurückgegeben.",
+            "noMatchingValidation": "Keine passende Validierung vom Backend zurückgegeben.",
+            "someStepsMissing": "Einige Validierungsschritte wurden vom Backend nicht zurückgegeben.",
+            "overallNotSuccess": "Validierung abgeschlossen, aber der Gesamtstatus ist nicht erfolgreich.",
+            "oneOrMoreFailed": "Eine oder mehrere Validierungsprüfungen sind fehlgeschlagen."
+          },
+          "save": {
+            "updateEmptyResponse": "Aktualisierung fehlgeschlagen: leere Antwort vom Server.",
+            "failedToUpdate": "DB-Store-Konfiguration konnte nicht aktualisiert werden.",
+            "saveEmptyResponse": "Speichern fehlgeschlagen: leere Antwort vom Server.",
+            "failedToSave": "DB-Store-Konfiguration konnte nicht gespeichert werden."
+          }
+        },
+        "messages": {
+          "validationCompleted": "Validierung abgeschlossen.",
+          "updatedSuccessfully": "Erfolgreich aktualisiert.",
+          "savedSuccessfully": "Erfolgreich gespeichert."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "DB-Store erfolgreich aktualisiert",
+            "description": "Ihre DB-Store-Konfiguration wurde erfolgreich aktualisiert."
+          },
+          "added": {
+            "title": "DB-Store erfolgreich hinzugefügt",
+            "description": "Ihre DB-Store-Konfiguration wurde erfolgreich erstellt."
+          }
+        },
+        "checks": {
+          "steps": {
+            "test": {
+              "label": "DB-Verbindung testen"
+            },
+            "insert": {
+              "label": "Einfüge-Validierung"
+            },
+            "get": {
+              "label": "Abruf-Validierung"
+            },
+            "update": {
+              "label": "Update-Validierung"
+            },
+            "delete": {
+              "label": "Lösch-Validierung"
+            }
+          },
+          "status": {
+            "passed": "Bestanden",
+            "failed": "Fehlgeschlagen",
+            "inProgress": "In Bearbeitung",
+            "idle": "Inaktiv"
+          }
+        }
+      },
+      "secretStore": {
+        "subtitle": "Secret-Systeme konfigurieren"
+      },
+      "objectStore": {
+        "subtitle": "Objektspeicher-Systeme konfigurieren"
       }
     },
     "catalog": {
+      "loadingCatalogs": "Kataloge werden geladen...",
       "visibilityTitle": "Sichtbarkeitsrichtlinien für den Katalog",
       "visibilitySubtitle": "Steuern Sie, welche Navigationsabschnitte und Elemente in der Marketplace-Sidebar sichtbar sind",
       "newSectionTitle": "Neuer Katalogabschnitt",
@@ -1190,7 +1463,94 @@
       "previewNoteText": "Aktivierte Felder erscheinen auf Agentenkarten in allen Marketplace-Ansichten.",
       "policyAgentTitle": "Katalogrichtlinien-Agent",
       "policyAgentActiveCount": "{{active}}/{{total}} aktiv",
-      "addRequirement": "Anforderung hinzufügen"
+      "addRequirement": "Anforderung hinzufügen",
+      "saveSettings": "Katalogeinstellungen speichern",
+      "refreshHint": "Klicken Sie auf Schließen, um zu aktualisieren und die aktualisierten Daten zu laden.",
+      "defaultSectionDescription": "Benutzerdefinierter Navigationsabschnitt",
+      "policy": {
+        "defaultRequirementDescription": "Benutzerdefinierte Anforderung"
+      },
+      "displayCard": {
+        "loadingItems": "Kartenanzeige-Elemente werden geladen...",
+        "failedToLoadItems": "Kartenanzeige-Elemente konnten nicht geladen werden",
+        "fields": {
+          "one_liner": {
+            "label": "Einzeilige Beschreibung",
+            "description": "Kurzer Zusammenfassungstext auf der Karte"
+          },
+          "compliance_badge": {
+            "label": "Compliance-Badge",
+            "description": "Compliance-Status anzeigen"
+          },
+          "a2a_badge": {
+            "label": "A2A-Protokoll",
+            "description": "Indikator für Agent-zu-Agent-Protokoll"
+          },
+          "mcp_badge": {
+            "label": "MCP-Protokoll",
+            "description": "Indikator für Model Context Protocol"
+          },
+          "roi_metrics": {
+            "label": "ROI-Kennzahlen",
+            "description": "Return-on-Investment-Anzeige"
+          },
+          "price": {
+            "label": "Preis / Kosten",
+            "description": "Preis- oder Kosten-pro-Nutzung-Info"
+          },
+          "rating": {
+            "label": "Sternebewertung",
+            "description": "Nutzerbewertung und Rezensionsscore"
+          },
+          "usage_count": {
+            "label": "Nutzungsanzahl",
+            "description": "Anzahl der Aufrufe"
+          },
+          "department_tag": {
+            "label": "Abteilungs-Tag",
+            "description": "Funktionsabzeichen der Abteilung"
+          },
+          "owner_avatar": {
+            "label": "Owner-Avatar",
+            "description": "Avatar des Contributors oder Teams"
+          },
+          "version_badge": {
+            "label": "Versions-Badge",
+            "description": "Aktuelle Versionsnummer"
+          },
+          "last_updated": {
+            "label": "Zuletzt aktualisiert",
+            "description": "Zeitstempel der letzten Änderung"
+          },
+          "sla_indicator": {
+            "label": "SLA-Indikator",
+            "description": "Status der Service-Level-Vereinbarung"
+          },
+          "tags": {
+            "label": "Tags & Schlüsselwörter",
+            "description": "Durchsuchbare Tags auf der Karte"
+          }
+        }
+      },
+      "errors": {
+        "noResponseAddCatalog": "Keine Antwort von der API beim Hinzufügen des Katalogs erhalten",
+        "failedToAddCatalog": "Katalog konnte nicht hinzugefügt werden",
+        "addCatalogGeneric": "Beim Hinzufügen des Katalogs ist ein Fehler aufgetreten",
+        "catalogNotFound": "Katalog nicht gefunden",
+        "catalogIdMissing": "Die Katalog-ID fehlt für diesen Abschnitt",
+        "noResponseAddCatalogItem": "Keine Antwort von der API beim Hinzufügen des Katalogelements erhalten",
+        "failedToAddCatalogItem": "Katalogelement konnte nicht hinzugefügt werden",
+        "addCatalogItemGeneric": "Beim Hinzufügen des Katalogelements ist ein Fehler aufgetreten",
+        "noResponseSaveCatalogData": "Keine Antwort von der API beim Speichern der Katalogdaten erhalten",
+        "failedToSaveCatalogSettings": "Katalogeinstellungen konnten nicht gespeichert werden",
+        "failedToSaveDisplayCardSettings": "Einstellungen für die Kartenanzeige konnten nicht gespeichert werden",
+        "saveGeneric": "Beim Speichern der Katalogeinstellungen ist ein Fehler aufgetreten"
+      },
+      "messages": {
+        "catalogAdded": "Katalog erfolgreich hinzugefügt",
+        "catalogItemAdded": "Katalogdaten erfolgreich hinzugefügt",
+        "settingsSaved": "Katalog- und Kartenanzeige-Einstellungen wurden erfolgreich gespeichert"
+      }
     },
     "branding": {
       "unsaved": {
@@ -1213,7 +1573,15 @@
           "departmentHelp": "Nur für eine bestimmte Abteilung anwenden"
         },
         "selectDepartment": "Abteilung auswählen",
-        "chooseDepartment": "Abteilung wählen"
+        "chooseDepartment": "Abteilung wählen",
+        "departments": {
+          "engineering": "Engineering",
+          "operations": "Betrieb",
+          "marketing": "Marketing",
+          "finance": "Finanzen",
+          "sales": "Vertrieb",
+          "support": "Support"
+        }
       },
       "assets": {
         "title": "Branding-Einstellungen",
@@ -1230,7 +1598,8 @@
       "actions": {
         "resetToDefault": "Auf Standard zurücksetzen",
         "discardChanges": "Änderungen verwerfen",
-        "saveDraft": "Entwurf speichern"
+        "saveDraft": "Entwurf speichern",
+        "saveBrandingSettings": "Branding-Einstellungen speichern"
       },
       "resetDialog": {
         "title": "Theme & Branding zurücksetzen?",
@@ -1264,11 +1633,28 @@
       }
     },
     "validationConfig": {
+      "title": "Konfiguration der Validierungsprüfungen",
+      "titleWithDept": "{{department}} — Validierungsprüfungen",
+      "description": "Definieren und verwalten Sie Validierungsprüfungen, die bei der Asset-Beitragserstellung angewendet werden",
+      "descriptionWithDept": "Definieren Sie Validierungsprüfungen, die auf Asset-Beiträge von {{department}} angewendet werden",
+      "loadingValidations": "Validierungen werden geladen...",
       "summary": {
         "internalChecks": "Interne Prüfungen",
         "consumerChecks": "Verbraucherprüfungen",
         "blockers": "Blocker",
         "blockersHelp": "Verhindert Bereitstellung"
+      },
+      "actions": {
+        "addCheck": "Prüfung hinzufügen",
+        "updateCheck": "Prüfung aktualisieren"
+      },
+      "errors": {
+        "failedToLoadValidations": "Validierungen konnten nicht geladen werden",
+        "departmentAndCheckNameRequired": "Abteilung und Prüfungsname sind erforderlich.",
+        "failedToUpdateValidation": "Validierung konnte nicht aktualisiert werden",
+        "failedToAddValidation": "Validierung konnte nicht hinzugefügt werden",
+        "failedToSaveValidationSettings": "Validierungseinstellungen konnten nicht gespeichert werden",
+        "failedToLoadAgents": "Agenten konnten nicht geladen werden"
       },
       "table": {
         "checkName": "Prüfungsname",
@@ -1276,9 +1662,24 @@
         "assetTypes": "Asset-Typen",
         "severity": "Schweregrad"
       },
+      "assetTypes": {
+        "agent": "Agent",
+        "mcp": "MCP",
+        "skill": "Skills",
+        "product": "Produkte",
+        "method": "Methoden"
+      },
+      "categories": {
+        "security": "IT-Sicherheit",
+        "privacy": "Datenschutz",
+        "safety": "Sicherheit",
+        "protocol": "Protokoll",
+        "regulatory": "Regulatorisch",
+        "accessibility": "Barrierefreiheit"
+      },
       "audience": {
         "internal": "Intern",
-        "consumer": "Verbraucher"
+        "consumer": "Mitarbeiter"
       },
       "severity": {
         "blocker": "Blocker",
@@ -1295,9 +1696,17 @@
         "editTitle": "Validierungsprüfung bearbeiten",
         "addTitle": "Benutzerdefinierte Validierungsprüfung hinzufügen",
         "subtitle": "Prüfungsdetails konfigurieren und festlegen, wann sie angewendet werden soll",
+        "loadingAgents": "Agenten werden geladen...",
+        "selectAgent": "Agent auswählen",
+        "noAgentsFound": "Keine Agenten gefunden",
+        "checkNamePlaceholder": "z. B. SSL aktiviert",
+        "selectCategory": "Kategorie auswählen",
+        "descriptionPlaceholder": "Was prüft diese Prüfung?",
         "fixSuggestion": "Behebungsvorschlag",
         "fixSuggestionPlaceholder": "Wie Fehler behoben werden...",
-        "docsUrl": "Dokumentations-URL"
+        "docsUrl": "Dokumentations-URL",
+        "docsUrlPlaceholder": "https://docs...",
+        "mandatoryCheckLabel": "Pflichtprüfung"
       }
     }
   }

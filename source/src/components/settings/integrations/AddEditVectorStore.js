@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useSelector } from "react-redux";
 import {
   Dialog,
   DialogContent,
@@ -8,7 +9,11 @@ import {
 } from "@/components/ui/dialog";
 import "@/styles/settings_css/vectorstore.css";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { EditVectorConfiguration, InsertVectorConfiguration, ValidateVectorConfigMutation } from "../../../helpers/GraphQL/Mutations";
+import {
+  EditVectorConfiguration,
+  InsertVectorConfiguration,
+  ValidateVectorConfigMutation,
+} from "../../../helpers/GraphQL/Mutations";
 import { ListVectorConfigurations } from "../../../helpers/GraphQL/Queries";
 
 const VECTOR_TYPE_OPTIONS = [{ value: "Milvus", label: "Milvus" }];
@@ -123,6 +128,7 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
   const [validationError, setValidationError] = useState("");
   const [savingError, setSavingError] = useState("");
   const [failedAt, setFailedAt] = useState(null);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const {
     data: listData,
@@ -130,6 +136,7 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
     error: listError,
     refetch: refetchList,
   } = useQuery(ListVectorConfigurations, {
+    variables: {lang: selectedLanguage},
     fetchPolicy: "network-only",
   });
 
@@ -385,8 +392,6 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
       setIsVectorSaved(true);
       await refetchList();
 
-      setSuccessDialogOpen(true);
-
       if (typeof onSubmit === "function") {
         onSubmit({
           ...config,
@@ -394,9 +399,7 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
         });
       }
 
-      if (typeof onClose === "function") {
-        onClose();
-      }
+      setSuccessDialogOpen(true);
     } catch (e) {
       setSavingError(getErrorMessage(e));
     } finally {
@@ -408,6 +411,17 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
     if (isValidating) return;
     resetValidationUI();
     if (typeof onClose === "function") onClose();
+  };
+
+  const handleSuccessDialogChange = (open) => {
+    setSuccessDialogOpen(open);
+
+    if (!open) {
+      resetValidationUI();
+      if (typeof onClose === "function") {
+        onClose();
+      }
+    }
   };
 
   const pageTitle = isEditMode ? "Edit Vector Store" : "Add Vector Store";
@@ -705,11 +719,13 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
         </section>
       )}
 
-      <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
+      <Dialog open={successDialogOpen} onOpenChange={handleSuccessDialogChange}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>
-              {isEditMode ? "Vector Store Updated Successfully" : "Vector Store Added Successfully"}
+              {isEditMode
+                ? "Vector Store Updated Successfully"
+                : "Vector Store Added Successfully"}
             </DialogTitle>
             <DialogDescription>
               {isEditMode

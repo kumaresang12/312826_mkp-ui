@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@apollo/client/react";
+import { useSelector } from "react-redux";
 // import { ListVectorConfigurations } from "../../../../helpers/GraphQL/Queries";
 // import { getImage } from "../../../../helpers/util-common";
 import AddEditVectorStore from "./AddEditVectorStore";
@@ -40,6 +41,7 @@ export default function VectorStore() {
   const [showForm, setShowForm] = useState(false);
   const [vectors, setVectors] = useState([]);
   const [loadError, setLoadError] = useState(null);
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const {
     data: getVectorData,
@@ -48,6 +50,7 @@ export default function VectorStore() {
     networkStatus: getVectorNetworkStatus,
     refetch: refetchVectorConfigs,
   } = useQuery(ListVectorConfigurations, {
+    variables: {lang: selectedLanguage},
     notifyOnNetworkStatusChange: true,
     fetchPolicy: "cache-and-network",
   });

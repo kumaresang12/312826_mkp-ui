@@ -1,13 +1,33 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Building2,
   Palette,
   Briefcase,
   Users,
   Loader2,
+  DollarSign,
+  Shield,
+  Cpu,
+  Factory,
+  Building2,
+  Monitor,
+  Server,
+  Wrench,
+  Zap,
+  HardHat,
+  Phone,
+  Rocket,
+  Lightbulb,
+  RefreshCw,
+  Palette as PaletteIcon,
+  Settings2,
+  Sparkles,
+  Wand2,
+  Globe,
+  FlaskConical,
+  HeartPulse,
+  BarChart3,
 } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { useSelector } from 'react-redux';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ThemeBrandingSettings } from './ThemeBrandingSettings';
 import { DepartmentSettings } from './components/DepartmentSettings';
@@ -19,16 +39,43 @@ import { NotificationSettings } from './components/NotificationSettings';
 import { CatalogSettings } from './components/CatalogSettings';
 import { DEFAULT_CATALOG_POLICY } from '@/data/catalogPolicy';
 import IntegrationsPanel from './IntegrationPanel';
-import { useTranslation } from "react-i18next";
-
-
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { FETCH_CATALOG_DATA_QUERY } from '../../helpers/GraphQL/Queries';
 
+const catalogBackendIconMap = {
+  Wrench,
+  DollarSign,
+  Zap,
+  Monitor,
+  Shield,
+  HardHat,
+  Users,
+  Phone,
+  Rocket,
+  Lightbulb,
+  RefreshCw,
+  Palette: PaletteIcon,
+  Settings2,
+  Sparkles,
+  Wand2,
+  Globe,
+  FlaskConical,
+  Server,
+  Cpu,
+  Building2,
+  BarChart3,
+  Factory,
+  HeartPulse,
+};
+
+const getCatalogIcon = (iconName, fallback = Users) => {
+  if (!iconName) return fallback;
+  return catalogBackendIconMap[String(iconName).trim()] || fallback;
+};
 
 export function OrgSettings() {
   const tenantName = 'PPL Electric';
-  const tenantPlan = 'professional';
   const { t: tr } = useTranslation();
 
   const [settings, setSettings] = useState({
@@ -63,6 +110,8 @@ export function OrgSettings() {
     tags: true,
   });
 
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
+
   const mapCatalogData = (data = []) => {
     return data.map((d) => ({
       key: d?.catalogId,
@@ -74,7 +123,7 @@ export function OrgSettings() {
         key: item?.catalogDataId,
         label: item?.catalogDataName,
         itemIsActive: item?.isActive,
-        icon: Users,
+        icon: getCatalogIcon(item?.icon, Users),
       })),
     }));
   };
@@ -85,6 +134,7 @@ export function OrgSettings() {
     loading: fetchCatalogLoading,
     refetch,
   } = useQuery(FETCH_CATALOG_DATA_QUERY, {
+    variables: { lang: selectedLanguage },
     fetchPolicy: 'network-only',
     notifyOnNetworkStatusChange: true,
   });
@@ -109,13 +159,12 @@ export function OrgSettings() {
 
     setDeptCatalogAccess((prev) => {
       const initial = {};
-      const depts = catalogConfig.find((s) => s.key === 'functions')?.items || [];
-      const sections = catalogConfig.filter((s) => s.key !== 'functions');
 
-      depts.forEach((dept) => {
-        initial[dept.key] = {};
-        sections.forEach((sec) => {
-          initial[dept.key][sec.key] = prev?.[dept.key]?.[sec.key] ?? true;
+      catalogConfig.forEach((section) => {
+        initial[section.key] = {};
+        (section.items || []).forEach((item) => {
+          initial[section.key][item.key] =
+            prev?.[section.key]?.[item.key] ?? !!item.itemIsActive;
         });
       });
 
@@ -125,10 +174,11 @@ export function OrgSettings() {
     setCatalogSections((prev) => {
       const initial = {};
 
-      catalogConfig.forEach((s) => {
-        initial[s.key] = {};
-        (s.items || []).forEach((item) => {
-          initial[s.key][item.key] = prev?.[s.key]?.[item.key] ?? true;
+      catalogConfig.forEach((section) => {
+        initial[section.key] = {};
+        (section.items || []).forEach((item) => {
+          initial[section.key][item.key] =
+            prev?.[section.key]?.[item.key] ?? !!item.itemIsActive;
         });
       });
 
@@ -138,66 +188,66 @@ export function OrgSettings() {
     setSectionPolicies((prev) => {
       const initial = {};
 
-      catalogConfig.forEach((s) => {
-        initial[s.key] =
-          prev?.[s.key] || DEFAULT_CATALOG_POLICY.map((p) => ({ ...p }));
+      catalogConfig.forEach((section) => {
+        initial[section.key] =
+          prev?.[section.key] || DEFAULT_CATALOG_POLICY.map((p) => ({ ...p }));
       });
 
       return initial;
     });
   }, [catalogConfig]);
 
-  
-
   return (
     <div className="space-y-6">
-      {/* Tenant Context Header */}
-              <div>
-          <h1 className="text-2xl font-bold text-gray-600 dark:text-gray-400" >
-            Organization Settings
-          </h1>
-          <p className="tk.textSecondary text-gray-600 dark:text-gray-400">
-            Configure organization settings and preferences
-          </p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-gray-600 dark:text-gray-400">
+          {tr('settings.orgSettings.title', { defaultValue: 'Organization Settings' })}
+        </h1>
+        <p className="tk.textSecondary text-gray-600 dark:text-gray-400">
+          {tr('settings.orgSettings.subtitle', {
+            defaultValue: 'Configure organization settings and preferences',
+          })}
+        </p>
+      </div>
 
       <Tabs defaultValue="catalog" className="space-y-6">
         <TabsList className="grid w-full grid-cols-9">
-            <TabsTrigger value="catalog">{tr("settings.tabs.catalog", { defaultValue: "Catalog" })}</TabsTrigger>
-            
-            <TabsTrigger value="department" className="gap-1.5">
-              <Briefcase className="h-3.5 w-3.5" />
-              {tr("settings.tabs.department", { defaultValue: "Department" })}
-            </TabsTrigger>
-            
-            <TabsTrigger value="iam">{tr("settings.tabs.iamRbac", { defaultValue: "IAM & RBAC" })}</TabsTrigger>
-            
-            <TabsTrigger value="validation" className="gap-1.5">
-              {tr("settings.tabs.validation", { defaultValue: "Validation" })}
-            </TabsTrigger>
-            
-            <TabsTrigger value="branding" className="gap-1.5">
-              <Palette className="h-3.5 w-3.5" />
-              {tr("settings.tabs.branding", { defaultValue: "Branding" })}
-            </TabsTrigger>
-            
-            <TabsTrigger value="integration" className="gap-1.5">
-              <Palette className="h-3.5 w-3.5" />
-              {tr("settings.tabs.integration", { defaultValue: "Integration" })}
-            </TabsTrigger>
-            
-            <TabsTrigger value="navigation" className="gap-1.5">
-              {tr("settings.tabs.navigation", { defaultValue: "Navigation" })}
-            </TabsTrigger>
-            
-            <TabsTrigger value="notifications">
-              {tr("settings.tabs.notifications", { defaultValue: "Notifications" })}
-            </TabsTrigger>
-            
-            <TabsTrigger value="runtime" className="gap-1.5">
-              {tr("settings.tabs.runtime", { defaultValue: "Runtime" })}
-            </TabsTrigger>
-          </TabsList>
+          <TabsTrigger value="catalog">
+            {tr('settings.tabs.catalog', { defaultValue: 'Catalog' })}
+          </TabsTrigger>
+
+          <TabsTrigger value="department" className="gap-1.5">
+            {tr('settings.tabs.department', { defaultValue: 'Department' })}
+          </TabsTrigger>
+
+          <TabsTrigger value="iam">
+            {tr('settings.tabs.iamRbac', { defaultValue: 'IAM & RBAC' })}
+          </TabsTrigger>
+
+          <TabsTrigger value="validation" className="gap-1.5">
+            {tr('settings.tabs.validation', { defaultValue: 'Validation' })}
+          </TabsTrigger>
+
+          <TabsTrigger value="branding" className="gap-1.5">
+            {tr('settings.tabs.branding', { defaultValue: 'Branding' })}
+          </TabsTrigger>
+
+          <TabsTrigger value="integration" className="gap-1.5">
+            {tr('settings.tabs.integration', { defaultValue: 'Integration' })}
+          </TabsTrigger>
+
+          <TabsTrigger value="navigation" className="gap-1.5">
+            {tr('settings.tabs.navigation', { defaultValue: 'Navigation' })}
+          </TabsTrigger>
+
+          <TabsTrigger value="notifications">
+            {tr('settings.tabs.notifications', { defaultValue: 'Notifications' })}
+          </TabsTrigger>
+
+          <TabsTrigger value="runtime" className="gap-1.5">
+            {tr('settings.tabs.runtime', { defaultValue: 'Runtime' })}
+          </TabsTrigger>
+        </TabsList>
 
         <TabsContent value="department" className="space-y-6">
           <DepartmentSettings
@@ -246,22 +296,30 @@ export function OrgSettings() {
         </TabsContent>
 
         <TabsContent value="catalog" className="space-y-6">
-          {fetchCatalogLoading ?  
-          <div className="min-h-[100px] flex items-center justify-center text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              Loading catalogs...
-          </div> : 
-          <CatalogSettings
-            catalogConfig={catalogConfig}
-            catalogSections={catalogSections}
-            setCatalogSections={setCatalogSections}
-            setCatalogConfig={setCatalogConfig}
-            sectionPolicies={sectionPolicies}
-            setSectionPolicies={setSectionPolicies}
-            displayCardFields={displayCardFields}
-            setDisplayCardFields={setDisplayCardFields}
-            refreshCatalogData={refetch}
-          />}
+          {fetchCatalogLoading ? (
+            <div className="min-h-[100px] flex items-center justify-center text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              {tr('settings.catalog.loadingCatalogs', { defaultValue: 'Loading catalogs...' })}
+            </div>
+          ) : fetchCatalogError ? (
+            <div className="min-h-[100px] flex items-center justify-center text-destructive">
+              {tr('settings.catalog.failedToLoadCatalogs', {
+                defaultValue: 'Failed to load catalogs.',
+              })}
+            </div>
+          ) : (
+            <CatalogSettings
+              catalogConfig={catalogConfig}
+              catalogSections={catalogSections}
+              setCatalogSections={setCatalogSections}
+              setCatalogConfig={setCatalogConfig}
+              sectionPolicies={sectionPolicies}
+              setSectionPolicies={setSectionPolicies}
+              displayCardFields={displayCardFields}
+              setDisplayCardFields={setDisplayCardFields}
+              refreshCatalogData={refetch}
+            />
+          )}
         </TabsContent>
       </Tabs>
     </div>

@@ -11,17 +11,21 @@ export default function PPLReInventedAssetDetails() {
   const navigate = useNavigate();
   const location = useLocation();
   const pplAgentsData = useSelector((state) => state?.commonReducer?.allAssetsDetails) ?? [];
-  const agent = pplAgentsData.find((a) => a.asset_id === assetsId);
+  const mcpsData = useSelector((state) => state?.commonReducer?.allMcpDetails) ?? [];
+  const agent = pplAgentsData.find((a) => a.asset_id === assetsId)
+    || mcpsData.find((m) => m.asset_id  === assetsId);
+  console.log(agent)
   if (!agent) return <Navigate to="../marketplace" replace />;
 
   const hasFrom = Boolean(location.state?.from);
+  const view = location.state?.view || "agents";
 
   return (
     <AgentDetailPanel
       agent={agent}
       light={light}
       t={t}
-      onBack={() => (hasFrom ? navigate(-1) : navigate("../marketplace", { replace: true }))}
+      onBack={() => navigate("../marketplace", { replace: true, state: { view } })}
       onRun={(a) => handleAgentRunNavigation(a, null, setRunningAgent)}
     />
   );

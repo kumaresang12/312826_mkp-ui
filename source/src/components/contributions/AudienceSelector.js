@@ -5,7 +5,13 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
-export function AudienceSelector({ audience = [], onAudienceChange, mandatoryCounts = {} }) {
+export function AudienceSelector({
+  audience = [],
+  onAudienceChange,
+  mandatoryCounts = {},
+  /** When true, show only audience choice cards (no subtitle or compliance badge counts). */
+  selectionOnly = false,
+}) {
   const { t: tr } = useTranslation();
   const selected = Array.isArray(audience) ? audience : [];
   return (
@@ -16,11 +22,13 @@ export function AudienceSelector({ audience = [], onAudienceChange, mandatoryCou
           {tr("ppl.registerActivate.audienceSelector.title", { defaultValue: "Target Audience *" })}
         </Label>
       </div>
-      <p className="text-sm text-muted-foreground">
-        {tr("ppl.registerActivate.audienceSelector.subtitle", {
-          defaultValue: "Select who will use this asset. Consumer-facing assets require additional compliance checks.",
-        })}
-      </p>
+      {!selectionOnly && (
+        <p className="text-sm text-muted-foreground">
+          {tr("ppl.registerActivate.audienceSelector.subtitle", {
+            defaultValue: "Select who will use this asset. Consumer-facing assets require additional compliance checks.",
+          })}
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <label htmlFor="audience-internal" className={cn("cursor-pointer rounded-lg border-2 p-4 transition-all hover:border-primary/50", selected.includes('Internal') ? "border-primary bg-primary/5" : "border-border bg-card")}>
           <div className="flex items-start gap-3">
@@ -50,17 +58,19 @@ export function AudienceSelector({ audience = [], onAudienceChange, mandatoryCou
                   defaultValue: "For employees, internal teams, and enterprise workflows",
                 })}
               </p>
-              <div className="mt-3 flex flex-wrap gap-1">
-                <Badge variant="secondary" className="text-xs">
-                  {tr("ppl.registerActivate.audienceSelector.internal.standardChecks", { defaultValue: "Standard checks" })}
-                </Badge>
-                <Badge variant="outline" className="text-xs">
-                  {tr("ppl.registerActivate.audienceSelector.mandatoryCount", {
-                    defaultValue: "{{count}} mandatory",
-                    count: mandatoryCounts["Internal"] || 0,
-                  })}
-                </Badge>
-              </div>
+              {!selectionOnly && (
+                <div className="mt-3 flex flex-wrap gap-1">
+                  <Badge variant="secondary" className="text-xs">
+                    {tr("ppl.registerActivate.audienceSelector.internal.standardChecks", { defaultValue: "Standard checks" })}
+                  </Badge>
+                  <Badge variant="outline" className="text-xs">
+                    {tr("ppl.registerActivate.audienceSelector.mandatoryCount", {
+                      defaultValue: "{{count}} mandatory",
+                      count: mandatoryCounts["Internal"] || 0,
+                    })}
+                  </Badge>
+                </div>
+              )}
             </div>
           </div>
         </label>
@@ -92,18 +102,20 @@ export function AudienceSelector({ audience = [], onAudienceChange, mandatoryCou
                   defaultValue: "For retail customers, public users, and external audiences",
                 })}
               </p>
-              <div className="mt-3 flex flex-wrap gap-1">
-                <Badge variant="secondary" className="gap-1 text-xs">
-                  <ShieldCheck className="h-3 w-3" />
-                  {tr("ppl.registerActivate.audienceSelector.consumer.enhancedChecks", { defaultValue: "Enhanced checks" })}
-                </Badge>
-                <Badge variant="outline" className="text-xs">
-                  {tr("ppl.registerActivate.audienceSelector.mandatoryCount", {
-                    defaultValue: "{{count}} mandatory",
-                    count: mandatoryCounts["Consumer-Facing"] || 0,
-                  })}
-                </Badge>
-              </div>
+              {!selectionOnly && (
+                <div className="mt-3 flex flex-wrap gap-1">
+                  <Badge variant="secondary" className="gap-1 text-xs">
+                    <ShieldCheck className="h-3 w-3" />
+                    {tr("ppl.registerActivate.audienceSelector.consumer.enhancedChecks", { defaultValue: "Enhanced checks" })}
+                  </Badge>
+                  <Badge variant="outline" className="text-xs">
+                    {tr("ppl.registerActivate.audienceSelector.mandatoryCount", {
+                      defaultValue: "{{count}} mandatory",
+                      count: mandatoryCounts["Consumer-Facing"] || 0,
+                    })}
+                  </Badge>
+                </div>
+              )}
             </div>
           </div>
         </label>

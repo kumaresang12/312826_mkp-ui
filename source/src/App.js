@@ -5,18 +5,20 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from 'react-redux';
 import { HashRouter as Router, Routes, Route, Navigate } from "react-router-dom";
-import { ApolloClient, ApolloLink, InMemoryCache } from "@apollo/client";
+import { ApolloClient, ApolloLink, InMemoryCache, Observable } from "@apollo/client";
 import { HttpLink } from "@apollo/client";
 import { ApolloProvider } from "@apollo/client/react";
 import { onError } from "@apollo/client/link/error";
-import axios from "axios";
 import PPLExternalMarketplace from "./pages/PPLExternalMarketplace";
 import PPLReInventedOrgAdmin from "./pages/PPLReInventedOrgAdmin";
+import PPLReInventedConsumer from "./pages/PPLReInventedConsumer";
 import PPLReInventedEngineering from "./pages/PPLReInventedEngineering";
 import PPLReInvented from "./pages/PPLReInvented";
+import PPLReInventedLanding from "./pages/PPLReInventedLanding";
 import { PPLReInventedHubRoute, PPLReInventedTowerRoute } from "@/components/ppl/PPLReInventedRoutes";
 import PPLReInventedMarketplace from "./pages/PPLReInventedMarketplace";
 import PPLReInventedMyAgents from "./pages/PPLReInventedMyAgents";
+import PPLReInventedConsumerMarketplace from "./pages/PPLReInventedConsumerMarketplace";
 import PPLReInventedSettings from "./pages/PPLReInventedSettings";
 import PPLReInventedRegisterActivate from "./pages/PPLReInventedRegisterActivate";
 import PPLReInventedValidation from "./pages/PPLReInventedValidation";
@@ -27,7 +29,13 @@ import "./styles/hub-theme.css"
 import "./styles/tower-theme.css"
 import { encryptWithKeyIvAES } from "./helpers/util-common";
 import AuthProvider from "./helpers/auth/AuthProvider";
-import { setEnterpriseId, setValidatorStatusMap } from "./store/actions/common.action";
+// import { setEnterpriseId, setValidatorStatusMap } from "./store/actions/common.action";
+// import AuthProvider from "./auth/AuthProvider";
+import { setEnterpriseId, setImageGenerationStatusMap, setValidatorStatusMap } from "./store/actions/common.action";
+import { setCookie } from "../src/helpers/Local/Cookies"
+import { cookiesSection } from '../src/helpers/dynamicValues.config';
+import { getToken } from "@/helpers/auth/authToken";
+import { SetContextLink } from "@/helpers/apollo/SetContextLink";
 
 /**
  * @param {{ children: import("react").ReactNode }} props
@@ -44,115 +52,213 @@ export default function App() {
   const enterpriseId = encryptWithKeyIvAES(user);
   const dispatch = useDispatch();
   const bufferRef = useRef([]);
-  
+  const { cookiesAndSessionCommonKey = "" } = cookiesSection || {};
+
   useEffect(() => {
     if (enterpriseId && dispatch) {
       dispatch(setEnterpriseId(enterpriseId));
     }
-  },[dispatch, enterpriseId]);
+  }, [dispatch, enterpriseId]);
 
   const authLink = new SetContextLink(async (_, { headers }) => {
-        const token = await getToken();
-        return {
-            headers: {
-                ...headers,
-                Authorization: token ? `Bearer ${token}` : "",
-            },
-        };
-    });
+    const token = await getToken();
+    return {
+      headers: {
+        ...headers,
+        Authorization: token ? `Bearer ${token}` : "",
+      },
+    };
+  });
 
   const httpLink = new HttpLink({
-      uri: `${process.env.API_URL}/graphql/`, credentials: 'same-origin'
+    uri: `${process.env.API_URL}/graphql/`, credentials: 'same-origin'
   });
-  
+
   const errorLink = onError(({ networkError }) => {
-      if (networkError && networkError.statusCode === 401) {
-          document.getElementById("expire").style.display = "grid";
-      }
+    if (networkError?.statusCode === 401) {
+      window.location.reload();
+    }
   });
   const apiBaseUrl = process.env.API_URL.replace(/\/+$/, "");
   const wsBaseUrl = process.env.WEBSOCKET_URL.replace(/\/+$/, "");
+  const isDev = process.env.NODE_ENV !== "production";
 
-  useEffect(() => {
-  const fetchCookies = async () => {
-      try {
-      await axios.get(`${apiBaseUrl}/getcookies`);
-      } catch (error) {
-      if (axios.isAxiosError(error)) {
-        console.error(
-          "API Error:",
-          error.response?.status,
-          error.response?.data
-        );
-      } else {
-        console.error("Unexpected Error:", error);
-      }
-      }
+  const redactHeaders = (headers = {}) => {
+    if (!headers.Authorization) {
+      return headers;
+    }
+
+    return {
+      ...headers,
+      Authorization: "Bearer [REDACTED]",
+    };
   };
-  fetchCookies();
-  }, [apiBaseUrl]);
-  
-  const client = new ApolloClient({
-      link: ApolloLink.from([errorLink, authLink, httpLink]),
-      cache: new InMemoryCache(),
+
+
+  const logLink = new ApolloLink((operation, forward) => {
+    if (!isDev) {
+      return forward(operation);
+    }
+
+    const startedAt = Date.now();
+    const context = operation.getContext();
+
+    console.log("[Apollo request]", {
+      operationName: operation.operationName,
+      variables: operation.variables,
+      headers: redactHeaders(context?.headers),
+    });
+
+    return new Observable((observer) => {
+      const subscription = forward(operation).subscribe({
+        next: (result) => {
+          console.log("[Apollo response]", {
+            operationName: operation.operationName,
+            durationMs: Date.now() - startedAt,
+            data: result?.data,
+            errors: result?.errors,
+          });
+          observer.next(result);
+        },
+        error: (error) => {
+          console.error("[Apollo error]", {
+            operationName: operation.operationName,
+            durationMs: Date.now() - startedAt,
+            networkError: error?.networkError || error,
+            graphQLErrors: error?.graphQLErrors,
+          });
+          observer.error(error);
+        },
+        complete: () => observer.complete(),
+      });
+
+      return () => subscription.unsubscribe();
+    });
   });
 
-  
-    useEffect(() => {
-        if (!user) return;
 
-        let ws;
+  useEffect(() => {
+    let cancelled = false;
+    const fetchAndSetCookies = async () => {
+      try {
+        const resp = await fetch(`${apiBaseUrl}/getcookies`);
 
-        const connect = async () => {
-            const token = await getToken();
+        if (cancelled) return;
+        if (!resp.ok) {
+          console.error("API Error:", resp.status, resp.statusText);
+          return;
+        }
+        const data = await resp.json();
+        const signedCookie = data.signed_cookies;
+        setCookie(`${cookiesAndSessionCommonKey}CloudFront-Key-Pair-Id`, signedCookie["CloudFront-Key-Pair-Id"], { path: "/" });
+        setCookie(`${cookiesAndSessionCommonKey}CloudFront-Policy`, signedCookie["CloudFront-Policy"], { path: "/" });
+        setCookie(`${cookiesAndSessionCommonKey}CloudFront-Signature`, signedCookie["CloudFront-Signature"], { path: "/" });
 
-            ws = new WebSocket(
-                `${window._env_.WEBSOCKET_URL}/ws_contribution?token=${token}`
-            );
+      } catch (error) {
+        console.error("Unexpected Error:", error);
+      }
+    };
+    fetchAndSetCookies();
+    return () => {
+      cancelled = true;
+    };
+  }, [apiBaseUrl]);
 
-            ws.onmessage = (event) => {
-                const msg = JSON.parse(event.data);
-                if (msg.type === "validation_event") {
-                    bufferRef.current.push(msg);
-                }
-            };
-
-            ws.onclose = () => {
-                setTimeout(connect, 5000);
-            };
-        };
-
-        connect();
-
-        return () => ws?.close();
-    }, [token]);
+  const client = new ApolloClient({
+    link: ApolloLink.from([errorLink, authLink, logLink, httpLink]),
+    cache: new InMemoryCache(),
+  });
 
 
-    useEffect(() => {
-        const timer = setInterval(() => {
-            if (bufferRef.current.length > 0) {
-                const inner = bufferRef.current.shift();
-                let contStatus = "in_progress"
-                if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "failed" && inner?.event?.data?.final === true) {
-                    contStatus = "failed"
-                }
-                if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "completed" && inner?.event?.data?.final === true) {
-                    contStatus = "passed"
-                }
-                dispatch(setValidatorStatusMap(
-                    {
-                        contribution_id: inner.contribution_id,
-                        validation_id: inner.validation_id,
-                        status: contStatus,
-                        message: inner?.event?.data?.message,
-                        timestamp: inner?.event?.data?.timestamp
-                    }
-                ))
+  useEffect(() => {
+    if (!user) return;
+
+    let ws;
+
+    const connect = async () => {
+      const token = await getToken();
+
+      ws = new WebSocket(
+        `${wsBaseUrl}/ws_contribution?token=${token}`
+      );
+
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.type === "validation_event" || msg.type === "image_generation_event") {
+          bufferRef.current.push(msg);
+        }
+      };
+
+      ws.onclose = () => {
+        setTimeout(connect, 5000);
+      };
+    };
+
+    connect();
+
+    return () => ws?.close();
+  }, [wsBaseUrl, user]);
+
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (bufferRef.current.length > 0) {
+        const inner = bufferRef.current.shift();
+        if (inner?.type === "validation_event") {
+          let contStatus = "in_progress"
+          if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "failed" && inner?.event?.data?.final === true) {
+            contStatus = "failed"
+          }
+          if (inner?.event?.data?.type === "status" && inner?.event?.data?.state === "completed" && inner?.event?.data?.final === true) {
+            contStatus = "passed"
+          }
+          dispatch(setValidatorStatusMap(
+            {
+              contribution_id: inner.contribution_id,
+              validation_id: inner.validation_id,
+              status: contStatus,
+              message: inner?.event?.data?.message,
+              timestamp: inner?.event?.data?.timestamp
             }
-        }, 200);
+          ))
+        }
+        if (inner?.type === "image_generation_event") {
+          const rawStatus = String(
+            inner?.status ||
+            inner?.event?.data?.status ||
+            inner?.event?.data?.state ||
+            ""
+          ).trim().toLowerCase();
+          const normalizedStatus =
+            rawStatus === "completed" ? "succeeded" :
+              rawStatus === "in_progress" ? "running" :
+                rawStatus || "running";
+          dispatch(setImageGenerationStatusMap(
+            {
+              contribution_id: inner?.contribution_id ?? inner?.event?.data?.contribution_id ?? "",
+              agent_id: inner?.agent_id ?? inner?.event?.data?.agent_id ?? "",
+              status: normalizedStatus,
+              image_name:
+                inner?.image_name ??
+                inner?.full_image_name ??
+                inner?.event?.data?.image_name ??
+                inner?.event?.data?.full_image_name ??
+                "",
+              port:
+                inner?.port ??
+                inner?.exposed_port ??
+                inner?.event?.data?.port ??
+                inner?.event?.data?.exposed_port ??
+                "",
+              timestamp: inner?.event?.data?.timestamp ?? Date.now(),
+            }
+          ))
+        }
+      }
+    }, 200);
 
-        return () => clearInterval(timer);
-    }, []);
+    return () => clearInterval(timer);
+  }, []);
 
   // const baseObj = [];
   // let mcScope = [];
@@ -186,6 +292,7 @@ export default function App() {
               <Route path="/" element={<Navigate to="/ppl-reinv" replace />} />
               <Route path="/newdashboard" element={<Navigate to="/ppl-reinv" replace />} />
               <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
+              <Route path="/ppl-reinv-landing" element={<PPLReInventedLanding />} />
               <Route path="/ppl-reinv" element={<PPLReInvented />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
                 <Route index element={<Navigate to="marketplace" replace />} />
                 <Route path="marketplace" element={<PPLReInventedMarketplace />} />
@@ -207,6 +314,16 @@ export default function App() {
                 <Route path="*" element={<Navigate to="marketplace" replace />} />
               </Route>
 
+              <Route path="/ppl-reinv-consumer" element={<PPLReInventedConsumer />}>
+                <Route index element={<Navigate to="marketplace" replace />} />
+                <Route path="marketplace" element={<PPLReInventedConsumerMarketplace />} />
+                <Route path="myagents" element={<PPLReInventedMyAgents />} />
+                <Route path="hub" element={<PPLReInventedHubRoute />} />
+                <Route path="tower" element={<PPLReInventedTowerRoute />} />
+                <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
+                <Route path="*" element={<Navigate to="marketplace" replace />} />
+              </Route>
+
               <Route path="/ppl-reinv-engineering" element={<PPLReInventedEngineering />}>
                 <Route index element={<Navigate to="marketplace" replace />} />
                 <Route path="marketplace" element={<PPLReInventedMarketplace />} />
@@ -214,7 +331,7 @@ export default function App() {
                 <Route path="hub" element={<PPLReInventedHubRoute />} />
                 <Route path="tower" element={<PPLReInventedTowerRoute />} />
                 <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
-                <Route path="register/*" element={<PPLReInventedRegisterActivate baseRoute = "/ppl-reinv-engineering" user = {user} />} />
+                <Route path="register/*" element={<PPLReInventedRegisterActivate baseRoute="/ppl-reinv-engineering" user={user} />} />
                 <Route path="review" element={<PPLReInventedValidation />} />
                 <Route path="*" element={<Navigate to="marketplace" replace />} />
               </Route>

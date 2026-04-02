@@ -1,11 +1,10 @@
 // import "../../../../../helpers/asset/css/settings.css";
 import "@/styles/settings_css/objectstore.css";
 import React,{ useState, useRef, useEffect } from "react";
-import { useMutation } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { AWS_REGION_GROUPS } from "../../../helpers/common-modal";
 import { FETCH_SECRET_STORE_CONFIGURATIONS } from "../../../helpers/GraphQL/Queries";
 import { SaveSecretStoreConfiguration,SecretStoreValidation } from "../../../helpers/GraphQL/Mutations";
-
 const stepMessages = {
   create_secret: {
     success: "Connection validated and secret creation permission verified.",
@@ -56,7 +55,7 @@ const createInitialSteps = () => [
   }
 ];
 
-const ConfigureNewSecretStore = ({ onClose }) => {
+const ConfigureNewSecretStore = ({ onClose}) => {
 
   const [formData, setFormData] = useState({
     secretProviderType: "",
@@ -73,8 +72,58 @@ const ConfigureNewSecretStore = ({ onClose }) => {
   const [isValidated, setIsValidated] = useState(false);
 
   const [hasExistingData,setHasExistingData]=useState(false)
-  console.log('hasExistingdata',hasExistingData)
-  console.log("forma data",formData)
+
+
+
+  const [selectedId, setSelectedId] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [secretStoreList, setSecretStoreList] = useState([]);
+  const [loadError, setLoadError] = useState(null);
+
+  const {
+    data: secretStoreData,
+    error: secretStoreDataError,
+    loading: secretStoreDataLoading,
+    networkStatus: secretStoreNetworkStatus,
+    refetch: refetchSecretStoreConfigs,
+  } = useQuery(FETCH_SECRET_STORE_CONFIGURATIONS, {
+    notifyOnNetworkStatusChange: true,
+    fetchPolicy: "cache-and-network",
+  });
+
+  useEffect(() => {
+    if (secretStoreDataError) {
+      setLoadError(secretStoreDataError?.message || "Failed to load secret store configs.");
+      setSecretStoreList([]);
+      return;
+    }
+
+    const res = secretStoreData?.fetchSecretStoreConfiguration;
+    if (!res) return;
+
+    const statusCode = res?.statusCode;
+    if (statusCode != null && Number(statusCode) !== 200) {
+      setLoadError("Failed to load secret store configs.");
+      setSecretStoreList([]);
+      return;
+    }
+
+    const mapped = res?.data;
+    const list = Array.isArray(mapped) ? mapped : [];
+    if (list.length>0){
+    setFormData(prev => ({
+      ...prev,
+      secretProviderType: list[0].providerType || "",
+      region: list[0].region || ""
+      // isActive is not in formData, so don't set unless you add it
+    }));
+    setHasExistingData(true)
+  }
+    setLoadError(null);
+
+    if (!selectedId && list.length) setSelectedId(list[0].id);
+  }, [secretStoreData, secretStoreDataError, selectedId]);
+
 
   const [saveSecret, { loading: saveLoading }] =
     useMutation(SaveSecretStoreConfiguration);
@@ -261,12 +310,35 @@ const ConfigureNewSecretStore = ({ onClose }) => {
     }
   };
 
+  
+
   return (
     <div className="objectstorage-page">
 
+      {hasExistingData? <Section
+        title="Secret Store Configuration"
+        desc={hasExistingData?"Configured details are shown below, fields are read only":"Configure and validate your secret management provider for secure application operations."}
+      >
+        <Field label="Secret Provider Type" error={errors.storageType}>
+          <Input
+            value={formData.secretProviderType}
+            disabled={hasExistingData}
+          />
+        </Field>
+        <Field label="Region" error={errors.region}>
+            <Input
+              value={formData.region}
+              disabled={hasExistingData}
+            />
+          </Field>
+
+      </Section>:
+
+      <>
+
       <Section
         title="Secret Store Configuration"
-        desc="Configure and validate your secret management provider for secure application operations."
+        desc={"Configure and validate your secret management provider for secure application operations."}
       >
         <Field label="Secret Provider Type" error={errors.storageType}>
           <ProviderSelect
@@ -291,7 +363,7 @@ const ConfigureNewSecretStore = ({ onClose }) => {
               placeholder="••••••••"
               disabled={hasExistingData}
             />
-          </Field>
+          </Field> 
 
         <Field label="Secret Access Key" error={errors.secretKey}>
             <Input
@@ -374,6 +446,7 @@ const ConfigureNewSecretStore = ({ onClose }) => {
         </Section>
 
       )}
+      </>}
 
     </div>
   );

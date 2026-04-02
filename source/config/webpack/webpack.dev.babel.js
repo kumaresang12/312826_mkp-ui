@@ -6,7 +6,7 @@ const ESLintPlugin = require("eslint-webpack-plugin");
 module.exports = {
   mode: "development",
   output: {
-    publicPath: `http://localhost:5001/neump/`,
+    publicPath: `http://localhost:5001/riai/marketplace-ui/`,
     filename: "[name].[contenthash].js",
     path: paths.outputPath,
     chunkFilename: "[name].[contenthash].js",
@@ -47,6 +47,7 @@ module.exports = {
       KEYCLOAK_URL: "###KEYCLOAK_URL###",
       KEYCLOAK_REALM: "###KEYCLOAK_REALM###",
       KEYCLOAK_CLIENT_ID: "###KEYCLOAK_CLIENT_ID###",
+      AUTH_BASE_PATH: "###AUTH_BASE_PATH###",
     }),
     new webpack.HotModuleReplacementPlugin(),
     new ESLintPlugin({

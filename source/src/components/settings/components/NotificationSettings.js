@@ -1,15 +1,17 @@
 import * as React from 'react';
-import { Bell, Mail, Users, MessageSquare,Save } from 'lucide-react';
+import { Bell, Mail, Users, MessageSquare, Save } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
-import { Input } from '@/components/ui/input';
 import { useTranslation } from "react-i18next";
 
 export function NotificationSettings({ settings, setSettings }) {
   const { t: tr } = useTranslation();
+  const comingSoonTitle = String(
+    tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." })
+  ).replace(/\s*(?:\.{3}|…)\s*$/, "");
 
   return (
     <div className="space-y-6">
@@ -32,11 +34,11 @@ export function NotificationSettings({ settings, setSettings }) {
                 <p className="text-sm text-muted-foreground">{tr("settings.notifications.email.help", { defaultValue: "Receive updates via email" })}</p>
               </div>
             </div>
-            <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+            <div title={comingSoonTitle} style={{ opacity: 0.5, cursor: "not-allowed" }}>
               <Switch
-                checked={settings.emailNotifications}
-                onCheckedChange={(checked) => setSettings({ ...settings, emailNotifications: checked })}
+                checked={false}
                 disabled
+                className="opacity-50 cursor-not-allowed"
               />
             </div>
           </div>
@@ -45,15 +47,19 @@ export function NotificationSettings({ settings, setSettings }) {
             <div className="flex items-center gap-3">
               <Users className="h-5 w-5 text-muted-foreground" />
               <div>
-                <Label>Microsoft Teams</Label>
+                <Label>
+                  {tr("settings.notifications.teams.label", {
+                    defaultValue: "Microsoft Teams",
+                  })}
+                </Label>
                 <p className="text-sm text-muted-foreground">{tr("settings.notifications.teams.help", { defaultValue: "Post to Teams channels" })}</p>
               </div>
             </div>
-            <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+            <div title={comingSoonTitle} style={{ opacity: 0.5, cursor: "not-allowed" }}>
               <Switch
-                checked={settings.teamsNotifications}
-                onCheckedChange={(checked) => setSettings({ ...settings, teamsNotifications: checked })}
+                checked={false}
                 disabled
+                className="opacity-50 cursor-not-allowed"
               />
             </div>
           </div>
@@ -62,16 +68,18 @@ export function NotificationSettings({ settings, setSettings }) {
             <div className="flex items-center gap-3">
               <MessageSquare className="h-5 w-5 text-muted-foreground" />
               <div>
-                <Label>Slack</Label>
+                <Label>
+                  {tr("settings.notifications.slack.label", { defaultValue: "Slack" })}
+                </Label>
                 <p className="text-sm text-muted-foreground">{tr("settings.notifications.slack.help", { defaultValue: "Post to Slack channels" })}</p>
               </div>
             </div>
-            <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+            <div title={comingSoonTitle} style={{ opacity: 0.5, cursor: "not-allowed" }}>
               <Switch
-                checked={settings.slackNotifications}
-                onCheckedChange={(checked) => setSettings({ ...settings, slackNotifications: checked })}
-                disabled
-              />
+                  checked={false}
+                  disabled
+                  className="opacity-50 cursor-not-allowed"
+                />
             </div>
           </div>
         </CardContent>
@@ -81,10 +89,12 @@ export function NotificationSettings({ settings, setSettings }) {
           className="gap-2"
           style={{ opacity: 0.5, cursor: "not-allowed" }}
           disabled
-          title="Coming soon"
+          title={comingSoonTitle}
         >
           <Save className="h-4 w-4" />
-          Save Notification Settings
+          {tr("settings.notifications.actions.save", {
+            defaultValue: "Save Notification Settings",
+          })}
         </Button>
       </div>
     </div>
