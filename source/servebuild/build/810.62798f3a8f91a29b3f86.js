@@ -221,8 +221,8 @@ query FetchContributions(
     }
 }
 `,ft=nt.J1`
-query FetchContributionByDepartment { ($lang: String)
-    fetchContributionByDepartment { (lang: $lang)
+query FetchContributionByDepartment($lang: String) {
+    fetchContributionByDepartment(lang: $lang) {
         statusCode
         statusMessage
         data {
