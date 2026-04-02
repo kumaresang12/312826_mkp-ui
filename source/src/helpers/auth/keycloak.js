@@ -1,9 +1,10 @@
 import Keycloak from "keycloak-js";
 
+
 const keycloak = new Keycloak({
-  url: window._env_.KEYCLOAK_URL,
-  realm: window._env_.KEYCLOAK_REALM,
-  clientId: window._env_.KEYCLOAK_CLIENT_ID,
+  url: process.env.KEYCLOAK_URL,
+  realm: process.env.KEYCLOAK_REALM,
+  clientId: process.env.KEYCLOAK_CLIENT_ID,
 });
 
 export default keycloak;
