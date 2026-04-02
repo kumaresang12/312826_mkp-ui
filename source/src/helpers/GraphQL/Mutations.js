@@ -859,10 +859,13 @@ export const AGENT_ADD_MANIFEST_TO_VECTOR_STORE = gql`
 }`;
 
 export const PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION = gql`
-  mutation UpdateAgentAuthenticationByAgentName($agentId: Int!, $agentName: String!) {
-    updateAgentAuthenticationByAgentName(agentId: $agentId, agentName: $agentName) {
+  mutation UpdateAgentAuthentication ($agentAuthenticationId: Int!, $input: AgentAuthenticationUpdateInput!) {
+    updateAgentAuthentication(agentAuthenticationId: $agentAuthenticationId, input: $input) {
         statusCode
         statusMessage
         data
     }
 }`;
+
+
+
