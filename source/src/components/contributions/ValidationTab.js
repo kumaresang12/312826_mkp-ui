@@ -1278,7 +1278,7 @@ export function ValidationTab() {
       const namespace = String(item?.name ?? "").trim();
       const agentName = String(item?.name ?? "").trim();
       const matchedAuth = agentAuthData.find((data) =>
-        normalizeValue(data?.agentType) === "packagedagent" &&
+        normalizeValue(data?.agentType) === "packaged" &&
         normalizeValue(data?.agentName) === normalizeValue(item?.name || item?.agentName)
       );
 
