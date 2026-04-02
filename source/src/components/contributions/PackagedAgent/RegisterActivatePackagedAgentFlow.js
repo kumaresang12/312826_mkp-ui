@@ -32,7 +32,7 @@ import { RegisterActivateDeployedAgentRuntimeStep } from "../DeployedAgent/Regis
 import { useRegisterActivateRoiEstimates } from "../DeployedAgent/useRegisterActivateRoiEstimates";
 import manifestTemplate from "@/helpers/asset/files/manifest-template.clean.json";
 import hostedAgentManifestTemplate from "@/helpers/asset/files/hostedagentmanifesttemplate.json";
-import { getDeployedManifestEndpoints } from "@/helpers/deployedManifestMap";
+// import { getDeployedManifestEndpoints } from "@/helpers/deployedManifestMap";
 import { fetchActiveValidationsQuery, getSCMConfiguration } from "@/helpers/GraphQL/Queries";
 import { applyPackagedManifestToFormState } from "./packagedAgentManifestApply";
 import { formatAppUrlPrefixDisplay, joinAppUrlAndInvocationRoute } from "./packagedAgentEndpointUtils";
@@ -44,6 +44,7 @@ import {
   PACKAGED_AGENT_CREATE_REPO_MUTATION,
   PACKAGED_AGENT_GENERATE_MANIFEST,
   PACKAGED_AGENT_TEST_DEPLOYMENT,
+  PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION,
   PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION,
 } from "../../../helpers/GraphQL/Mutations";
 import {
@@ -469,7 +470,7 @@ function buildPackagedCreateAgentAuthenticationInput(basicInfo, tr) {
   const agentName = String(basicInfo.name ?? "").trim();
   const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
   const empty = {
-    agentType: "packagedagent",
+    agentType: "packaged",
     agentId: null,
     agentName: agentName || "",
     authType: t,
@@ -481,51 +482,51 @@ function buildPackagedCreateAgentAuthenticationInput(basicInfo, tr) {
     tokenEndpoint: "",
   };
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
-    const enc = encryptPackagedAuthSecret(basicInfo.mcpJwtToken, tr);
-    if (!enc.ok) return { ok: false, message: enc.message };
+    // const enc = encryptPackagedAuthSecret(basicInfo.mcpJwtToken, tr);
+    // if (!enc.ok) return { ok: false, message: enc.message };
     return {
       ok: true,
       input: {
         ...empty,
         authType: "jwt",
-        token: enc.value,
+        token: basicInfo.mcpJwtToken,
       },
     };
   }
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
-    const enc = encryptPackagedAuthSecret(basicInfo.mcpBearerToken, tr);
-    if (!enc.ok) return { ok: false, message: enc.message };
+    // const enc = encryptPackagedAuthSecret(basicInfo.mcpBearerToken, tr);
+    // if (!enc.ok) return { ok: false, message: enc.message };
     return {
       ok: true,
       input: {
         ...empty,
         authType: "api_key",
-        token: enc.value,
+        token: basicInfo.mcpBearerToken,
       },
     };
   }
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
-    const enc = encryptPackagedAuthSecret(basicInfo.mcpBearerToken, tr);
-    if (!enc.ok) return { ok: false, message: enc.message };
+    // const enc = encryptPackagedAuthSecret(basicInfo.mcpBearerToken, tr);
+    // if (!enc.ok) return { ok: false, message: enc.message };
     return {
       ok: true,
       input: {
         ...empty,
         authType: "bearer",
-        token: enc.value,
+        token: basicInfo.mcpBearerToken,
       },
     };
   }
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
-    const enc = encryptPackagedAuthSecret(basicInfo.mcpPassword, tr);
-    if (!enc.ok) return { ok: false, message: enc.message };
+    // const enc = encryptPackagedAuthSecret(basicInfo.mcpPassword, tr);
+    // if (!enc.ok) return { ok: false, message: enc.message };
     return {
       ok: true,
       input: {
         ...empty,
         authType: "basic",
         username: String(basicInfo.mcpUsername ?? "").trim(),
-        password: enc.value,
+        password: basicInfo.mcpPassword,
       },
     };
   }
@@ -671,6 +672,7 @@ export function RegisterActivatePackagedAgentFlow({
   //   fetchPolicy: "no-cache",
   // });
   const [runPackagedAddAgent, { loading: packagedAddAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
+  const [updateAgentAuthentication, {loading: updateAgentAuthenticationLoading}] = useMutation(PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION);
   const [addManifestToObjectStore, { loading: addManifestToObjectStoreLoading }] = useMutation(
     AGENT_ADD_MANIFEST_TO_OBJECT_STORE
   );
@@ -841,7 +843,7 @@ export function RegisterActivatePackagedAgentFlow({
     });
     return matched?.departmentId != null ? Number(matched.departmentId) : null;
   }, [basicInfo.departmentId, departmentApiOptions]);
-
+console.log("The project invocation route is", basicInfo?.packagedInvocationRoute)
   useEffect(() => {
     if (!departmentApiOptions.length) return;
     const raw = String(basicInfo.departmentId || "").trim();
@@ -879,6 +881,7 @@ export function RegisterActivatePackagedAgentFlow({
   const [packagedRuntimeK8sValidated, setPackagedRuntimeK8sValidated] = useState(false);
   /** Last `validateAgent` HTTP statusCode from `VALIDATE_DEPLOYED_AGENT_QUERY` (GraphQL success path only). Drives ADD_AGENT `validationStatus`. */
   const [packagedValidateAgentStatusCode, setPackagedValidateAgentStatusCode] = useState(null);
+  const [agentEndPoint, setAgentEndPoint] = useState("");
 
   const handlePackagedRuntimeLoadCompliance = useCallback(async () => {
     if (complianceChecksLoading) return;
@@ -1800,6 +1803,7 @@ export function RegisterActivatePackagedAgentFlow({
       namespace: agentName,
       agentName: agentName,
       authType: String(basicInfo.mcpAuthenticationType ?? "").trim().toLowerCase() || "bearer",
+      route: basicInfo?.packagedInvocationRoute
     };
 
     let deploymentSucceeded = false;
@@ -1812,10 +1816,11 @@ export function RegisterActivatePackagedAgentFlow({
       const payload = deployRes?.data?.kubernetesDeployment;
 
       if (payload && typeof payload === "object") {
-        const { statusCode, statusMessage } = payload;
+        const { statusCode, statusMessage, endpoint } = payload;
 
         if (Number(statusCode) === 200) {
           deploymentSucceeded = true;
+          setAgentEndPoint(endpoint)
           packagedAgentApiToastSuccess(
             toast,
             statusMessage,
@@ -1861,30 +1866,30 @@ export function RegisterActivatePackagedAgentFlow({
     if (!packagedRuntimeK8sValidated) return;
     if (!validateRuntimeTab()) return;
 
-    const ep = getDeployedManifestEndpoints(manifestData);
-    const baseForEndpoint = String(packagedAppUrl || "").trim() || String(ep.baseUrl || "").trim();
-    const routeForEndpoint =
-      String(basicInfo.packagedInvocationRoute || "").trim() || String(ep.route || "").trim();
-    const manifestCombinedEndpoint = joinAppUrlAndInvocationRoute(baseForEndpoint, routeForEndpoint);
-    const agentEndpoint =
-      String(basicInfo.deployedAgentEndpoint || "").trim() || manifestCombinedEndpoint;
-    if (!agentEndpoint) {
+    if (!agentEndPoint) {
       toast({
-        title: tr("ppl.registerActivate.deployedAddAgent.noEndpointTitle", { defaultValue: "Agent endpoint missing" }),
+        title: tr("ppl.registerActivate.deployedAddAgent.noEndpointTitle", {
+          defaultValue: "Agent endpoint missing",
+        }),
         description: tr("ppl.registerActivate.deployedAddAgent.noEndpointDesc", {
-          defaultValue: "Enter an agent endpoint or load a manifest with service base URL and invocation route.",
+          defaultValue:
+            "Enter an agent endpoint or load a manifest with service base URL and invocation route.",
         }),
         variant: "destructive",
       });
       return;
     }
+
     const departmentIdNum =
       selectedDepartmentApiId != null && Number.isFinite(Number(selectedDepartmentApiId))
         ? Number(selectedDepartmentApiId)
         : null;
+
     if (departmentIdNum == null) {
       toast({
-        title: tr("ppl.registerActivate.deployedAddAgent.noDepartmentTitle", { defaultValue: "Department required" }),
+        title: tr("ppl.registerActivate.deployedAddAgent.noDepartmentTitle", {
+          defaultValue: "Department required",
+        }),
         description: tr("ppl.registerActivate.deployedAddAgent.noDepartmentDesc", {
           defaultValue: "Select a department that matches an entry from the directory.",
         }),
@@ -1892,12 +1897,16 @@ export function RegisterActivatePackagedAgentFlow({
       });
       return;
     }
+
     const domainIds = basicInfo.domains
       .map((domainId) => Number.parseInt(domainId, 10))
       .filter((id) => Number.isFinite(id));
+
     if (!domainIds.length) {
       toast({
-        title: tr("ppl.registerActivate.deployedAddAgent.noDomainsTitle", { defaultValue: "Domain required" }),
+        title: tr("ppl.registerActivate.deployedAddAgent.noDomainsTitle", {
+          defaultValue: "Domain required",
+        }),
         description: tr("ppl.registerActivate.deployedAddAgent.noDomainsDesc", {
           defaultValue: "Select at least one domain.",
         }),
@@ -1905,7 +1914,9 @@ export function RegisterActivatePackagedAgentFlow({
       });
       return;
     }
+
     const createdBy = String(reduxUsername ?? "").trim() || "unknown";
+
     const capsFromManifestAdd = [
       ...(Array.isArray(manifestData?.capabilities)
         ? manifestData.capabilities.map((c) => String(c).trim()).filter(Boolean)
@@ -1914,13 +1925,18 @@ export function RegisterActivatePackagedAgentFlow({
         ? manifestData.basic_info.capabilities.map((c) => String(c).trim()).filter(Boolean)
         : []),
     ];
+
     const capabilitiesForAdd =
       basicInfo.capabilities.length > 0 ? [...basicInfo.capabilities] : capsFromManifestAdd;
+
     if (!capabilitiesForAdd.length) {
       toast({
-        title: tr("ppl.registerActivate.deployedAddAgent.noCapabilitiesTitle", { defaultValue: "Capabilities required" }),
+        title: tr("ppl.registerActivate.deployedAddAgent.noCapabilitiesTitle", {
+          defaultValue: "Capabilities required",
+        }),
         description: tr("ppl.registerActivate.deployedAddAgent.noCapabilitiesDesc", {
-          defaultValue: "Add at least one capability in Basic Info or include capabilities in the manifest.",
+          defaultValue:
+            "Add at least one capability in Basic Info or include capabilities in the manifest.",
         }),
         variant: "destructive",
       });
@@ -1930,22 +1946,29 @@ export function RegisterActivatePackagedAgentFlow({
     const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
     const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
     const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
+
     const selectedRuntimeId = String(validationForm.selectedRuntime || "").trim();
     const runtimeNameFromState = String(validationForm.packagedRuntimeName || "").trim();
     const runtimeNameFromOptions =
       selectedRuntimeId && Array.isArray(packagedRuntimesResolved.options)
         ? String(
-            packagedRuntimesResolved.options.find((o) => o && o.value === selectedRuntimeId)?.runtimeName ?? ""
+            packagedRuntimesResolved.options.find((o) => o && o.value === selectedRuntimeId)
+              ?.runtimeName ?? ""
           ).trim()
         : "";
+
     const packagedAddAgentRuntime =
       runtimeNameFromState || runtimeNameFromOptions || selectedRuntimeId || "";
+
     void packagedAddAgentRuntime;
 
     const contributionId = newUuid();
+
     if (!String(contributionId ?? "").trim()) {
       toast({
-        title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
+        title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", {
+          defaultValue: "Add agent failed",
+        }),
         description: tr("ppl.registerActivate.packagedAgent.missingContributionId", {
           defaultValue: "Could not generate contribution id. Try again.",
         }),
@@ -1953,6 +1976,7 @@ export function RegisterActivatePackagedAgentFlow({
       });
       return;
     }
+
     const input = {
       agentType: "packaged",
       contributionId,
@@ -1966,8 +1990,7 @@ export function RegisterActivatePackagedAgentFlow({
       repoUrl: String(imageSubmissionRepoUrl || "").trim(),
       ecrUrl: "",
       branch: String(imageSubmissionRepoBranch || "").trim() || "main",
-      agentEndpoint,
-      // validationStatus: packagedValidateAgentStatusCode === 200 ? "in_review" : "failed",
+      agentEndpoint: agentEndPoint, 
       validationStatus: "in_review",
       isPublish: false,
       isActive: true,
@@ -1985,9 +2008,24 @@ export function RegisterActivatePackagedAgentFlow({
       hasUi: addAgentBooleanFromBasicInfo(basicInfo?.hasUI),
       agentasmcp: false,
     };
+
     try {
       const response = await runPackagedAddAgent({ variables: { input } });
+      const addGraphErrors = response?.errors;
+
+      if (Array.isArray(addGraphErrors) && addGraphErrors.length > 0) {
+        packagedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.deployedAddAgent.failedDesc", {
+            defaultValue: "Unable to add agent.",
+          })
+        );
+        return;
+      }
+
       const addPayload = response?.data?.addAgent;
+
       if (addPayload == null) {
         packagedAgentApiToastFailed(
           toast,
@@ -1998,139 +2036,235 @@ export function RegisterActivatePackagedAgentFlow({
         );
         return;
       }
+
       const ok = Number(addPayload?.statusCode) === 200;
-      if (ok) {
-        const parsedAgentId = parsePackagedAddAgentNumericIdFromResponse(addPayload);
-        if (parsedAgentId == null) {
+
+      if (!ok) {
+        packagedAgentApiToastFailed(
+          toast,
+          addPayload?.statusMessage,
+          tr("ppl.registerActivate.deployedAddAgent.failedDesc", {
+            defaultValue: "Unable to add agent.",
+          })
+        );
+        return;
+      }
+
+      const parsedAgentId = parsePackagedAddAgentNumericIdFromResponse(addPayload);
+
+      if (parsedAgentId == null) {
+        packagedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.packagedAgent.addAgentIdParseFailed", {
+            defaultValue:
+              "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage.",
+          })
+        );
+        return;
+      }
+
+      try {
+        const updateAgentAuth = await updateAgentAuthentication({
+          variables: {
+            agentId: parsedAgentId,
+            agentName: String(basicInfo.name || "").trim(),
+          },
+        });
+
+        const updateAgentAuthErrors = updateAgentAuth?.errors;
+        if (Array.isArray(updateAgentAuthErrors) && updateAgentAuthErrors.length > 0) {
           packagedAgentApiToastFailed(
             toast,
             "",
-            tr("ppl.registerActivate.packagedAgent.addAgentIdParseFailed", {
+            tr("ppl.registerActivate.packagedAgent.updateAuthFailed", {
               defaultValue:
-                "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage.",
+                "Agent was created, but failed to update agent authentication.",
             })
           );
           return;
         }
-        const mergeResult = mergePackagedManifestWithUiState(
-          manifestData,
-          basicInfo,
-          roiValue,
-          validationForm,
-          domainApiOptions,
-          departmentApiOptions,
-          departmentOptions
+
+        const updateAgentAuthResponse =
+          updateAgentAuth?.data?.updateAgentAuthenticationByAgentName;
+
+        if (updateAgentAuthResponse == null) {
+          packagedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.packagedAgent.updateAuthEmptyResponse", {
+              defaultValue:
+                "Agent was created, but no response was received from authentication update.",
+            })
+          );
+          return;
+        }
+
+        if (Number(updateAgentAuthResponse?.statusCode) !== 200) {
+          packagedAgentApiToastFailed(
+            toast,
+            updateAgentAuthResponse?.statusMessage,
+            tr("ppl.registerActivate.packagedAgent.updateAuthFailed", {
+              defaultValue:
+                "Agent was created, but failed to update agent authentication.",
+            })
+          );
+          return;
+        }
+      } catch (error) {
+        console.error("updateAgentAuthentication failed", error);
+        packagedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.packagedAgent.updateAuthFailed", {
+            defaultValue:
+              "Agent was created, but failed to update agent authentication.",
+          })
         );
-        if (!mergeResult.ok) {
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
-            description:
-              mergeResult.reason === "clone_failed"
-                ? tr("ppl.registerActivate.packagedAgent.uploadManifestCloneFailed", {
-                    defaultValue:
-                      "Could not prepare manifest for upload. The manifest may contain values that cannot be serialized.",
-                  })
-                : tr("ppl.registerActivate.packagedAgent.uploadManifestStaleOrMissing", {
-                    defaultValue: "Manifest data is missing. Return to Technical and load your manifest again.",
-                  }),
-            variant: "destructive",
-          });
-          return;
-        }
-        let manifestJsonString;
-        try {
-          manifestJsonString = JSON.stringify(mergeResult.manifest);
-        } catch {
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
-            description: tr("ppl.registerActivate.packagedAgent.manifestSerializeFailed", {
-              defaultValue: "Could not serialize manifest data.",
-            }),
-            variant: "destructive",
-          });
-          return;
-        }
-        if (!String(manifestJsonString ?? "").trim()) {
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
-            description: tr("ppl.registerActivate.packagedAgent.manifestDataEmpty", {
-              defaultValue: "Manifest data is empty.",
-            }),
-            variant: "destructive",
-          });
-          return;
-        }
-        try {
-          const osResponse = await addManifestToObjectStore({
-            variables: {
-              agentId: parsedAgentId,
-              contributionId,
-              manifest: manifestJsonString,
-            },
-          });
-          const osGraphErrors = osResponse?.errors;
-          if (Array.isArray(osGraphErrors) && osGraphErrors.length > 0) {
-            packagedAgentApiToastFailed(
-              toast,
-              "",
-              tr("ppl.registerActivate.packagedAgent.objectStoreFailed", {
-                defaultValue: "Could not save manifest to object storage.",
-              })
-            );
-            return;
-          }
-          const osPayload = osResponse?.data?.addManifestToObjectStore;
-          if (osPayload == null || typeof osPayload !== "object") {
-            packagedAgentApiToastFailed(
-              toast,
-              "",
-              tr("ppl.registerActivate.packagedAgent.objectStoreNoResponse", {
-                defaultValue: "Unexpected or incomplete response from manifest storage.",
-              })
-            );
-            return;
-          }
-          const osCode = Number(osPayload.statusCode);
-          if (!Number.isFinite(osCode) || osCode !== 200) {
-            packagedAgentApiToastFailed(
-              toast,
-              osPayload.statusMessage,
-              tr("ppl.registerActivate.packagedAgent.objectStoreRejected", {
-                defaultValue: "Manifest was not saved to object storage.",
-              })
-            );
-            return;
-          }
-          toast({
-            title: "Success",
-            description:
-              String(osPayload.statusMessage ?? "").trim() ||
-              tr("ppl.registerActivate.deployedAddAgent.successDesc", {
-                defaultValue: "Agent was registered successfully.",
-              }),
-          });
-          navigate(`${contributeBasePath}/dashboard`);
-        } catch {
+        return;
+      }
+
+      const mergeResult = mergePackagedManifestWithUiState(
+        manifestData,
+        basicInfo,
+        roiValue,
+        validationForm,
+        domainApiOptions,
+        departmentApiOptions,
+        departmentOptions
+      );
+
+      if (!mergeResult.ok) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", {
+            defaultValue: "Manifest upload failed",
+          }),
+          description:
+            mergeResult.reason === "clone_failed"
+              ? tr("ppl.registerActivate.packagedAgent.uploadManifestCloneFailed", {
+                  defaultValue:
+                    "Agent was created and authentication was updated, but the manifest could not be prepared for upload. The manifest may contain values that cannot be serialized.",
+                })
+              : tr("ppl.registerActivate.packagedAgent.uploadManifestStaleOrMissing", {
+                  defaultValue:
+                    "Agent was created and authentication was updated, but manifest data is missing. Return to Technical and load your manifest again.",
+                }),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      let manifestJsonString;
+      try {
+        manifestJsonString = JSON.stringify(mergeResult.manifest);
+      } catch (error) {
+        console.error("Manifest serialization failed", error);
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", {
+            defaultValue: "Manifest upload failed",
+          }),
+          description: tr("ppl.registerActivate.packagedAgent.manifestSerializeFailed", {
+            defaultValue:
+              "Agent was created and authentication was updated, but manifest data could not be serialized.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!String(manifestJsonString ?? "").trim()) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", {
+            defaultValue: "Manifest upload failed",
+          }),
+          description: tr("ppl.registerActivate.packagedAgent.manifestDataEmpty", {
+            defaultValue:
+              "Agent was created and authentication was updated, but manifest data is empty.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      try {
+        const osResponse = await addManifestToObjectStore({
+          variables: {
+            agentId: parsedAgentId,
+            contributionId,
+            manifest: manifestJsonString,
+          },
+        });
+
+        const osGraphErrors = osResponse?.errors;
+        if (Array.isArray(osGraphErrors) && osGraphErrors.length > 0) {
           packagedAgentApiToastFailed(
             toast,
             "",
             tr("ppl.registerActivate.packagedAgent.objectStoreFailed", {
-              defaultValue: "Could not save manifest to object storage.",
+              defaultValue:
+                "Agent was created and authentication was updated, but could not save manifest to object storage.",
             })
           );
+          return;
         }
-        return;
+
+        const osPayload = osResponse?.data?.addManifestToObjectStore;
+
+        if (osPayload == null || typeof osPayload !== "object") {
+          packagedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.packagedAgent.objectStoreNoResponse", {
+              defaultValue:
+                "Agent was created and authentication was updated, but the manifest storage response was incomplete.",
+            })
+          );
+          return;
+        }
+
+        const osCode = Number(osPayload.statusCode);
+        if (!Number.isFinite(osCode) || osCode !== 200) {
+          packagedAgentApiToastFailed(
+            toast,
+            osPayload.statusMessage,
+            tr("ppl.registerActivate.packagedAgent.objectStoreRejected", {
+              defaultValue:
+                "Agent was created and authentication was updated, but manifest was not saved to object storage.",
+            })
+          );
+          return;
+        }
+
+        toast({
+          title: "Success",
+          description:
+            String(osPayload.statusMessage ?? "").trim() ||
+            tr("ppl.registerActivate.deployedAddAgent.successDesc", {
+              defaultValue:
+                "Agent was registered successfully, authentication was updated, and manifest was saved.",
+            }),
+        });
+
+        navigate(`${contributeBasePath}/dashboard`);
+      } catch (error) {
+        console.error("addManifestToObjectStore failed", error);
+        packagedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.packagedAgent.objectStoreFailed", {
+            defaultValue:
+              "Agent was created and authentication was updated, but could not save manifest to object storage.",
+          })
+        );
       }
-      packagedAgentApiToastFailed(
-        toast,
-        addPayload?.statusMessage,
-        tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." })
-      );
-    } catch {
+    } catch (error) {
+      console.error("runPackagedAddAgent failed", error);
       packagedAgentApiToastFailed(
         toast,
         "",
-        tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." })
+        tr("ppl.registerActivate.deployedAddAgent.failedDesc", {
+          defaultValue: "Unable to add agent.",
+        })
       );
     }
   };

@@ -779,6 +779,7 @@ export const PACKAGED_AGENT_TEST_DEPLOYMENT = gql`
     kubernetesDeployment(input: $input) {
         statusCode
         statusMessage
+        endpoint
         data
     }
 }`;
@@ -854,5 +855,14 @@ export const AGENT_ADD_MANIFEST_TO_VECTOR_STORE = gql`
         statusCode
         statusMessage
         statusDetails
+    }
+}`;
+
+export const PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION = gql`
+  mutation UpdateAgentAuthenticationByAgentName($agentId: Int!, $agentName: String!) {
+    updateAgentAuthenticationByAgentName(agentId: $agentId, agentName: $agentName) {
+        statusCode
+        statusMessage
+        data
     }
 }`;
