@@ -12,3 +12,6 @@ global:
     enable: true
     MYWD_KEY: "###MYWD_KEY###"
     MYWD_IV: "###MYWD_IV###"
+    KEYCLOAK_URL: "###KEYCLOAK_URL###"
+    KEYCLOAK_REALM: "###KEYCLOAK_REALM###"
+    KEYCLOAK_CLIENT_ID: "###KEYCLOAK_CLIENT_ID###"

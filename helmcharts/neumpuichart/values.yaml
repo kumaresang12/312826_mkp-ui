@@ -19,6 +19,9 @@ global:
     MYWD_IV: ""
     MYWD_KEY: ""
     CDN_URL: ""
+    KEYCLOAK_URL: ""
+    KEYCLOAK_REALM: ""
+    KEYCLOAK_CLIENT_ID: ""
     
 deployment:
   # Annotations to add to deployment
@@ -102,6 +105,9 @@ configmap:
     API_URL: "https://{{- .Values.global.ingress.host }}/neumpapi"
     WEBSOCKET_URL: "wss://{{- .Values.global.ingress.host }}"
     CDN_URL: "{{- .Values.global.config.CDN_URL }}"
+    KEYCLOAK_URL: "{{- .Values.global.config.KEYCLOAK_URL }}"
+    KEYCLOAK_REALM: "{{- .Values.global.config.KEYCLOAK_REALM }}"
+    KEYCLOAK_CLIENT_ID: "{{- .Values.global.config.KEYCLOAK_CLIENT_ID }}"
 
 ############HPA (HorizontalPodAutoscaler) Section##############
 hpa:

@@ -44,6 +44,9 @@ module.exports = {
       MYWD_IV: "###MYWD_IV###",
       WEBSOCKET_URL: "###WEBSOCKET_URL###",
       CDN_URL: "###CDN_URL###",
+      KEYCLOAK_URL: "###KEYCLOAK_URL###",
+      KEYCLOAK_REALM: "###KEYCLOAK_REALM###",
+      KEYCLOAK_CLIENT_ID: "###KEYCLOAK_CLIENT_ID###",
     }),
     new webpack.HotModuleReplacementPlugin(),
     new ESLintPlugin({
