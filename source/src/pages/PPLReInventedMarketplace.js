@@ -10,7 +10,6 @@ import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious} from "@/components/ui/pagination";
 
-import { accPplActiveAgents } from "@/data/accenturePplAgents";
 import { fetchAgentQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery } from "../helpers/GraphQL/Queries";
 import { useLazyQuery, useQuery } from "@apollo/client/react";
 import { setSelectedFavorite, setAllMcpDetails } from "../store/actions/common.action";
@@ -78,7 +77,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
   const {enterpriseId} = useSelector((state) => state?.UserReducer);
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
 
-  const { data: fetchFavoriteAgentsData, refetch:refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId }, skip: !enterpriseId });
+  const { data: fetchFavoriteAgentsData, refetch:refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId, lang: selectedLanguage }, skip: !enterpriseId });
   const isSearching = searchText && searchText.trim().length > 0;
   const [fetchSearchAgents, { data: searchAgentsData, loading: searchAgentsLoading }] = useLazyQuery(fetchAgentQuery);
 

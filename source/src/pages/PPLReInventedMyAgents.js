@@ -4,13 +4,12 @@ import { Clock, Heart, Star, TrendingUp } from "lucide-react";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
 import { useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchFavoriteAgentsQuery, recommendAgentsQuery } from "../helpers/GraphQL/Queries.js"
+import { fetchFavoriteAgentsQuery, recommendAgentsQuery } from "../helpers/GraphQL/Queries.js"
 import { useTranslation } from "react-i18next";
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 
 import PPLAgentCard from "@/components/ppl/PPLAgentCard";
-import { accPplActiveAgents } from "@/data/accenturePplAgents";
-import { setAllAssetsDetails, setSelectedFavorite } from "../store/actions/common.action";
+import { setSelectedFavorite } from "../store/actions/common.action";
 import { handleAgentRunNavigation } from "@/helpers/agentEndpointUrl";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
@@ -43,14 +42,11 @@ export default function PPLReInventedMyAgents() {
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
   const isConsumerPersona = persona === "consumer";
 
-  const { data: FetchAgentData, loading: FetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
-    variables: { lang: selectedLanguage },
-    skip: isConsumerPersona,
-  });
   const { data: fetchFavoriteAgentsData, loading: favoriteAgentsLoading, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, {
-    variables: { enterpriseId: enterpriseId },
+    variables: { enterpriseId: enterpriseId, lang: selectedLanguage },
     skip: isConsumerPersona || !enterpriseId,
   });
+
   const { data: recommendedData, loading: recommendedLoading } = useQuery(recommendAgentsQuery, {
     variables: {
       name: enterpriseId,
@@ -61,68 +57,35 @@ export default function PPLReInventedMyAgents() {
     skip: isConsumerPersona || !enterpriseId,
   });
   const favoriteAssetsData = fetchFavoriteAgentsData?.fetchFavoriteAgents?.data ?? [];
-  const pplAgentsData = useSelector((state) => state?.commonReducer?.allAssetsDetails);
-  const myAgentRecentIds = ["agent_1", "agent_12", "agent_3"];
 
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
-  const audience = useMemo(() => {
-    if (persona === "consumer") return ["external"];
-    return ["internal", "external"];
-  }, [persona]);
 
   useEffect(() => {
-    if (FetchAgentData?.fetchAgents?.statusCode === 200) {
-      const assetsData = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
-      dispatch(setAllAssetsDetails(assetsData));
-    }
-
     if (fetchFavoriteAgentsData?.fetchFavoriteAgents?.statusCode === 200) {
       dispatch(setSelectedFavorite(fetchFavoriteAgentsData?.fetchFavoriteAgents?.data?.favoriteAssets))
     }
-  }, [FetchAgentData, dispatch, fetchFavoriteAgentsData]);
+  }, [dispatch, fetchFavoriteAgentsData]);
 
   const onOpenDetails = (agent) => {
     navigate(`../details/${agent.asset_id}`, { state: { from: location.pathname } });
   };
 
-  const allAgents = useMemo(() => {
-    if (isConsumerPersona) return [];
-    const fetchedAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
-    if (fetchedAgents.length > 0) return fetchedAgents;
-    return Array.isArray(pplAgentsData) ? pplAgentsData : [];
-  }, [FetchAgentData, isConsumerPersona, pplAgentsData]);
-
-  const visibleAgents = useMemo(() => {
-    return allAgents.filter((agent) => (
-      Array.isArray(agent.audience) &&
-      agent.audience.some((value) => audience.includes(value))
-    ));
-  }, [allAgents, audience]);
-
-  const myAgentFavoriteIds = useMemo(() => {
+  const favorites = useMemo(() => {
     return selectedFavorite?.length ? selectedFavorite : (favoriteAssetsData?.favoriteAssets ?? []);
   }, [favoriteAssetsData?.favoriteAssets, selectedFavorite]);
 
-  const favorites = useMemo(() => {
-    return visibleAgents.filter((agent) => myAgentFavoriteIds.includes(agent.asset_id));
-  }, [visibleAgents, myAgentFavoriteIds]);
-
   const recent = useMemo(() => {
-    return visibleAgents.filter((agent) => myAgentRecentIds.includes(agent.asset_id));
-  }, [visibleAgents]);
-
-  const showFavoritesLoader = (FetchAgentLoading || favoriteAgentsLoading) && visibleAgents.length === 0;
-  const showRecentLoader = FetchAgentLoading && visibleAgents.length === 0;
+    return favoriteAssetsData?.recentlyusedAssets ?? [];
+  }, [favoriteAssetsData]);
 
   const recommended = useMemo(() => {
     if (recommendedData?.recommendAgents?.data?.length > 0) {
       return recommendedData.recommendAgents.data;
     }
-    return visibleAgents.filter((agent) => ["agent_2", "agent_12"].includes(agent.asset_id));
-  }, [recommendedData, visibleAgents]);
-  const showRecommendedLoader = (recommendedLoading || FetchAgentLoading) && recommended.length === 0;
+    return [];
+  }, [recommendedData]);
 
   const sectionLoadingText = (
     <div className={`min-h-[64px] ${t.textMuted} flex items-start text-sm`}>
@@ -161,7 +124,7 @@ export default function PPLReInventedMyAgents() {
           <Heart className="h-5 w-5 fill-[hsl(0_72%_55%)] text-[hsl(0_72%_55%)]" />
           <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.favorites", { defaultValue: "Favorites" })}</h2>
         </div>
-        {showFavoritesLoader ? (
+        {favoriteAgentsLoading ? (
           sectionLoadingText
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
@@ -173,12 +136,12 @@ export default function PPLReInventedMyAgents() {
       </section>
 
       {/* Recently Used */}
-      <section>
+      <section style={{display: !favoriteAgentsLoading && recent && recent.length === 0 ? "none" : "default"}}>
         <div className="flex items-center gap-2 mb-5">
           <Clock className={`h-5 w-5 ${a.softText}`} />
           <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.recentlyUsed", { defaultValue: "Recently Used" })}</h2>
         </div>
-        {showRecentLoader ? (
+        {favoriteAgentsLoading ? (
           sectionLoadingText
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
@@ -256,7 +219,7 @@ export default function PPLReInventedMyAgents() {
           <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.recommendedForYou", { defaultValue: "Recommended for You" })}</h2>
           <span className={`text-xs ${t.textMuted} ml-2`}>{tr("ppl.myAgents.recommendedSubtitle", { defaultValue: "Based on your role & usage patterns" })}</span>
         </div>
-        {showRecommendedLoader ? (
+        {recommendedLoading ? (
           sectionLoadingText
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">

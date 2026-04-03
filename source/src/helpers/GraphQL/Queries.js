@@ -40,8 +40,8 @@ query FetchAgents($assetId: String!, $lang: String) {
 }`;
 
 export const fetchFavoriteAgentsQuery = gql`
-query FetchFavoriteAgents($enterpriseId: String!) {
-    fetchFavoriteAgents(enterpriseId: $enterpriseId) {
+query FetchFavoriteAgents($enterpriseId: String!, $lang: String) {
+    fetchFavoriteAgents(enterpriseId: $enterpriseId, lang: $lang) {
         statusCode
         statusMessage
         data {
