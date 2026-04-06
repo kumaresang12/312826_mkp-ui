@@ -1273,22 +1273,74 @@ export function ValidationTab() {
         });
         return;
       }
-      const repoUrl = String(item?.repo_url ?? "").trim();
+      const repoUrl = String(item?.repo_url ?? item?.repoUrl ?? "").trim();
       const branch = String(item?.branch ?? "").trim();
       const namespace = String(item?.name ?? "").trim();
-      const agentName = String(item?.name ?? "").trim();
-      const matchedAuth = agentAuthData.find((data) =>
-        normalizeValue(data?.agentType) === "packagedagent" &&
-        normalizeValue(data?.agentName) === normalizeValue(item?.name || item?.agentName)
-      );
+      const agentName = String(item?.name ?? item?.agentName ?? "").trim();
 
-      const authType = String(matchedAuth?.authType || "").trim();
+      const matchedAuth = agentAuthData.find((data) => {
+        const sameType = normalizeValue(data?.agentType) === "packaged";
+        const sameAgentId =
+          Number(data?.agentId) > 0 &&
+          Number(item?.agentId) > 0 &&
+          Number(data?.agentId) === Number(item?.agentId);
+        const sameAgentName =
+          normalizeValue(data?.agentName) === normalizeValue(item?.name || item?.agentName);
 
-      if (!repoUrl || !branch || !namespace || !authType) {
+        return sameType && (sameAgentId || sameAgentName);
+      });
+
+      const authType = String(matchedAuth?.authType ?? "").trim();
+
+      if (!repoUrl) {
         toast({
           title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
-          description: tr("ppl.validation.packagedDeploy.missingFields", {
-            defaultValue: "Repository URL, branch, and agent name are required to deploy.",
+          description: tr("ppl.validation.packagedDeploy.missingRepoUrl", {
+            defaultValue: "Repository URL is required to deploy.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!branch) {
+        toast({
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+          description: tr("ppl.validation.packagedDeploy.missingBranch", {
+            defaultValue: "Branch is required to deploy.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!namespace) {
+        toast({
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+          description: tr("ppl.validation.packagedDeploy.missingNamespace", {
+            defaultValue: "Namespace is required to deploy.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!agentName) {
+        toast({
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+          description: tr("ppl.validation.packagedDeploy.missingAgentName", {
+            defaultValue: "Agent name is required to deploy.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!authType) {
+        toast({
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+          description: tr("ppl.validation.packagedDeploy.missingAuthType", {
+            defaultValue: "Authentication type is required to deploy.",
           }),
           variant: "destructive",
         });
