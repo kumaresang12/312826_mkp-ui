@@ -3,13 +3,11 @@ global:
     image: "###marketplaceui###"
   dns:
     enabled: false
-  tls:
-    secret: "ingress-ssl-cert"
-  ingress:
-    host: "###HOST###"
-  storageClass: ""
+  ### All environment variables used must be declared here and must be defined in required templates ###
+  config:
     MYWD_KEY: "###MYWD_KEY###"
     MYWD_IV: "###MYWD_IV###"
     CDN_URL: "###CDN_URL###"
-    AUTH_BASE_PATH: "###AUTH_BASE_PATH###"      # "auth" or "keycloak"
+    HOST: "###HOST###"
+    AUTH_BASE_PATH: "###AUTH_BASE_PATH###"
     

@@ -12,6 +12,8 @@
     "noDataFound": "لم يتم العثور على بيانات",
     "agent": "وكيل",
     "agents": "وكلاء",
+    "mcp": "MCP",
+    "mcps": "MCP",
     "department": "القسم",
     "status": "الحالة",
     "lastRun": "آخر تشغيل",
@@ -24,6 +26,9 @@
     "recommendedForYou": "موصى به لك",
     "unknownAgent": "وكيل غير معروف",
     "unknownError": "خطأ غير معروف",
+    "error": {
+      "generic": "تعذر تحميل البيانات"
+    },
     "noDescriptionProvided": "لم يتم تقديم وصف.",
     "target": "الهدف",
     "live": "مباشر",
@@ -246,8 +251,12 @@
         "allAgents": "جميع الوكلاء",
         "search": "بحث: {{query}}"
       },
+      "view": {
+        "mcpServers": "خوادم MCP"
+      },
       "catalogMcp": "MCP الكتالوج",
       "noAgentsFound": "لم يتم العثور على وكلاء لـ \"{{query}}\"",
+      "noMcpsFound": "لم يتم العثور على أي MCP لـ \"{{query}}\"",
       "activeAgentRuns": "عمليات تشغيل الوكلاء النشطة"
     },
     "myAgents": {
