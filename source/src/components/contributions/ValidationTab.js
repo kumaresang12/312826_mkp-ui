@@ -542,6 +542,7 @@ export function ValidationTab() {
       departments: null,
       statuses: ["in_review", "approved", "rejected", "needs_changes"],
       failureTypes: null,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "agent",
