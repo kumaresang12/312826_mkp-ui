@@ -12,6 +12,8 @@
     "noDataFound": "Keine Daten gefunden",
     "agent": "Agent",
     "agents": "Agenten",
+    "mcp": "MCP",
+    "mcps": "MCPs",
     "department": "Abteilung",
     "status": "Status",
     "lastRun": "Letzter Lauf",
@@ -24,6 +26,9 @@
     "recommendedForYou": "Für Sie empfohlen",
     "unknownAgent": "Unbekannter Agent",
     "unknownError": "Unbekannter Fehler",
+    "error": {
+      "generic": "Daten konnten nicht geladen werden"
+    },
     "noDescriptionProvided": "Keine Beschreibung verfügbar.",
     "target": "Ziel",
     "live": "Live",
@@ -246,8 +251,12 @@
         "allAgents": "Alle Agenten",
         "search": "Suche: {{query}}"
       },
+      "view": {
+        "mcpServers": "MCP-Server"
+      },
       "catalogMcp": "Katalog-MCP",
       "noAgentsFound": "Keine Agenten gefunden für \"{{query}}\"",
+      "noMcpsFound": "Keine MCPs gefunden für \"{{query}}\"",
       "activeAgentRuns": "Aktive Agentenläufe"
     },
     "myAgents": {

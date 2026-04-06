@@ -87,6 +87,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [runningAgent, setRunningAgent] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [filtered, setFiltered] = useState([]);
+  const AGENT_PAGE_SIZE = 9;
+  const [agentPage, setAgentPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchData, setSearchData] = useState([]);
   const [searchTriggered, setSearchTriggered] = useState(false);
@@ -114,62 +116,58 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const isConsumerPersona = persona === "consumer";
   dispatch(setCurrentLanguage(selectedLanguage));
 
-  const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
-    variables: { lang: selectedLanguage },
-    skip: isConsumerPersona,
-  });
   const [fetchSearch, { data: SearchAgentData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
   const audience = useMemo(() => {
     if (persona === "consumer") return ["external"];
     if (persona === "employee" || persona === "orgadmin" || persona === "engineering") return ["internal"];
     return [];
   }, [persona]);
+
+  const hasSidebarCatalogFilter = sidebarFilter?.category != null && sidebarFilter?.catalogDataId != null;
+  const fetchAgentsVariables = useMemo(() => {
+    return {
+      lang: selectedLanguage,
+      page: agentPage,
+      limit: AGENT_PAGE_SIZE,
+      catalogId: hasSidebarCatalogFilter ? Number(sidebarFilter.category) : null,
+      catalogDataId: hasSidebarCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+      audience,
+    };
+  }, [AGENT_PAGE_SIZE, agentPage, audience, hasSidebarCatalogFilter, selectedLanguage, sidebarFilter.category, sidebarFilter.catalogDataId]);
+
+  const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
+    variables: fetchAgentsVariables,
+    skip: isConsumerPersona,
+  });
+
   const totalAgentCount = useMemo(() => {
-  const allAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
-    return allAgents.filter(
-      (agent) =>
-        Array.isArray(agent.audience) &&
-        agent.audience.some((val) => audience.includes(val)),
-    ).length;
-  }, [FetchAgentData, audience]);
+    const c = FetchAgentData?.fetchAgents?.totalCount;
+    return typeof c === "number" ? c : 0;
+  }, [FetchAgentData]);
 
   const outletKey = persona;
   useEffect(() => {
     setSidebarFilter({ category: null, value: null, catalogDataId: null });
     setRunningAgent(null);
     setFiltered([]);
+    setAgentPage(1);
     setSearchText("");
     setSearchData([]);
     setSearchTriggered(false);
   }, [persona]);
 
   useEffect(() => {
-    if (FetchAgentData?.fetchAgents?.statusCode === 200) {
-      const allAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
-      const audienceFilteredAgents = allAgents.filter(
-        (agent) =>
-          Array.isArray(agent.audience) &&
-          agent.audience.some((val) => audience.includes(val)),
-      );
-      dispatch(setAllAssetsDetails(allAgents));
-      const assetsData = audienceFilteredAgents.filter(agent => {
-        if (!sidebarFilter.category || !sidebarFilter.value) return true;
-        const catalogIds = Array.isArray(agent?.catalog_id) ? agent.catalog_id : [];
-        const catalogDataIds = Array.isArray(agent?.catalog_data_id)
-          ? agent.catalog_data_id
-          : [];
-        // const integration = Array.isArray(agent?.integration) ? agent.integration : [];
+    // Reset to first page when filters/lang/persona change.
+    setAgentPage(1);
+  }, [persona, selectedLanguage, sidebarFilter.category, sidebarFilter.catalogDataId]);
 
-        if (sidebarFilter.category === 1) return catalogIds.includes(1) && catalogDataIds.includes(sidebarFilter.catalogDataId);
-        if (sidebarFilter.category === 2) return catalogIds.includes(2) && catalogDataIds.includes(sidebarFilter.catalogDataId);
-        if (sidebarFilter.category === 4) return catalogIds.includes(4) && catalogDataIds.includes(sidebarFilter.catalogDataId);      // return integration.some(i => i === sidebarFilter.value);
-        if (sidebarFilter.category === 5) return catalogIds.includes(5) && catalogDataIds.includes(sidebarFilter.catalogDataId);
-        if (sidebarFilter.category === 3) return catalogIds.includes(3) && catalogDataIds.includes(sidebarFilter.catalogDataId);
-        return true;
-      });
-      setFiltered(assetsData);
+  useEffect(() => {
+    if (FetchAgentData?.fetchAgents?.statusCode === 200) {
+      const pageAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
+      dispatch(setAllAssetsDetails(pageAgents));
+      setFiltered(pageAgents);
     }
-  }, [FetchAgentData, dispatch, sidebarFilter, audience]);
+  }, [FetchAgentData, dispatch]);
 
   useEffect(() => {
     if (SearchAgentData?.catalogSearch?.statusCode === 0) {
@@ -213,6 +211,20 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const showHero = !isSettingsRoute;
 
   useEffect(() => {
+    // This page uses an internal scroll container (`mainScrollRef`).
+    // Prevent the browser/document from also scrolling (double scrollbar).
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
     if (isDetailsRoute) {
       mainScrollRef.current?.scrollTo({ top: 0 });
     }
@@ -222,7 +234,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     <>
       <div
         data-ppl-theme={theme}
-        className={`min-h-screen ${t.pageBg} transition-colors duration-300 flex font-sans`}
+        className={`h-screen overflow-hidden ${t.pageBg} transition-colors duration-300 flex font-sans`}
       >
         {/* Fixed Sidebar */}
         <ReInventedSidebar
@@ -237,7 +249,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         {/* Main scrollable area */}
         <div
           ref={mainScrollRef}
-          className={`ppl-scrollbar flex-1 overflow-auto h-screen transition-all duration-300 ${sidebarCollapsed ? "ml-[68px]" : "ml-60"}`}
+          className={`ppl-scrollbar flex-1 min-h-0 overflow-auto transition-all duration-300 ${sidebarCollapsed ? "ml-[68px]" : "ml-60"}`}
         >
           {/* Header */}
           <header className={`sticky top-0 z-50 ${t.headerBg} backdrop-blur-xl border-b ${t.border}`}>
@@ -403,6 +415,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   t,
                   filtered,
                   totalAgentCount,
+                  agentPage,
+                  agentPageSize: AGENT_PAGE_SIZE,
+                  setAgentPage,
                   setRunningAgent,
                   light,
                   activeFilter: sidebarFilter,
