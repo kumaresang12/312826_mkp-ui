@@ -15,6 +15,7 @@ import { saveMcpContribution } from "@/helpers/GraphQL/Mutations";
 import { mcpConnectContribution as mcpConnectContributionQuery } from "@/helpers/GraphQL/Queries";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useSelector } from "react-redux";
 
 const MCP_TABS = ["technical", "basic", "connection-details", "validate-connection"];
 
