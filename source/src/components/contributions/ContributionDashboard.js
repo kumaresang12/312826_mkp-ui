@@ -56,7 +56,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const { toast } = useToast();
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
   const { data: countResponse, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
-  const { data: departmentResponse, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
+  const { data: departmentResponse, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment,{ variables:{ lang: selectedLanguage }}, { fetchPolicy: "no-cache" });
   const {
     data: agentContributionsResponse,
     loading: agentContributionsLoading,

@@ -223,8 +223,8 @@ query FetchContributions(
 `;
 
 export const fetchContributionByDepartment = gql`
-query FetchContributionByDepartment {
-    fetchContributionByDepartment {
+query FetchContributionByDepartment { ($lang: String)
+    fetchContributionByDepartment { (lang: $lang)
         statusCode
         statusMessage
         data {
@@ -254,8 +254,8 @@ query FetchContributionCount($statuses: [String]) {
 `;
 
 export const fetchDataHubFileContent = gql`
-query FetchDataHubFileContent($filePath: String!, $fileName: String!) {
-    fetchDataHubFileContent(filePath: $filePath, fileName: $fileName) {
+query FetchDataHubFileContent($filePath: String!, $fileName: String!, $lang: String) {
+    fetchDataHubFileContent(filePath: $filePath, fileName: $fileName, lang: $lang) {
         statusCode
         statusMessage
         data

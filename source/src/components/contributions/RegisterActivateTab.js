@@ -1277,6 +1277,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       variables: {
         filePath,
         fileName: "manifest.json",
+        lang: selectedLanguage
       },
     })
       .then((response) => {
