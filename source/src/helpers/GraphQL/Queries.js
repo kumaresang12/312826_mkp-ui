@@ -223,8 +223,8 @@ query FetchContributions(
 `;
 
 export const fetchContributionByDepartment = gql`
-query FetchContributionByDepartment { ($lang: String)
-    fetchContributionByDepartment { (lang: $lang)
+query FetchContributionByDepartment ($lang: String){
+    fetchContributionByDepartment (lang: $lang){
         statusCode
         statusMessage
         data {
@@ -239,6 +239,7 @@ query FetchContributionByDepartment { ($lang: String)
     }
 }
 `;
+ 
 export const fetchContributionCount = gql`
 query FetchContributionCount($statuses: [String]) {
     fetchContributionCount(statuses: $statuses) {
