@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
-// import { fetchUserData } from "./User";
+import { fetchUserData } from "./User";
 import LoaderComponent from "../shared-components/LoaderComponent";
 
 const AuthProvider = ({ children }) => {
@@ -15,7 +15,7 @@ const AuthProvider = ({ children }) => {
   // Fetch user data once
   useEffect(() => {
     if (!apiUrl || userLoaded) return;
-    // dispatch(fetchUserData());
+    dispatch(fetchUserData());
   }, [dispatch, apiUrl, userLoaded]);
 
   // Redirect to Keycloak ONLY ONCE
