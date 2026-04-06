@@ -1,21 +1,23 @@
 import { gql } from "@apollo/client";
 
 export const fetchAgentQuery = gql`
-query FetchAgents($lang: String) {
-    fetchAgents(lang: $lang) {
-        statusCode
-        statusMessage
-        data
-    }
+query FetchAgents($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String], $assetIds:[String]) {
+  fetchAgents(lang:$lang, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience, assetIds:$assetIds) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
 }`;
 
 export const fetchMCPsQuery = gql`
-query FetchMCPs($lang: String) {
-    fetchMCPs(lang: $lang) {
-        statusCode
-        statusMessage
-        data
-    }
+query FetchMCPs($lang: String, $page:Int, $limit:Int, $assetId:String, $assetIds:[String], $catalogId:Int, $catalogDataId:Int) {
+  fetchMCPs(lang: $lang, page:$page, limit:$limit, assetId:$assetId, assetIds:$assetIds, catalogId:$catalogId, catalogDataId:$catalogDataId) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
 }`;
 
 export const recommendAgentsQuery = gql`
@@ -23,51 +25,23 @@ query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lan
     recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
         statusCode
         statusMessage
-        data {
-            assetId
-            agentType
-            contributionId
-            name
-            description
-            audience
-            version
-            capabilities
-            domainIds
-            departmentId
-            repoUrl
-            ecrUrl
-            branch
-            agentEndpoint
-            validationStatus
-            isPublish
-            isActive
-            a2aCompliant
-            mcpCompliant
-            timeSavedPerExec
-            costPerExec
-            estRoi
-            estTimePerMonth
-            estNetValPerMonth
-            createdBy
-            validations {
-                validationStages
-            }
-        }
-    }
-}`;
-
-export const fetchAgentsWithAssetIdQuery = gql`
-query FetchAgents($assetId: String!) {
-    fetchAgents(assetId: $assetId) {
-        statusCode
-        statusMessage
         data
     }
 }`;
 
+export const fetchAgentsWithAssetIdQuery = gql`
+query FetchAgents($assetId: String!, $lang: String) {
+  fetchAgents(assetId: $assetId, lang: $lang) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
+}`;
+
 export const fetchFavoriteAgentsQuery = gql`
-query FetchFavoriteAgents($enterpriseId: String!) {
-    fetchFavoriteAgents(enterpriseId: $enterpriseId) {
+query FetchFavoriteAgents($enterpriseId: String!, $lang: String) {
+    fetchFavoriteAgents(enterpriseId: $enterpriseId, lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -627,8 +601,8 @@ export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
 `;
 
 export const FetchChatHistory = gql`
-query fetchChatHistory($sessionId: String!,  $assetId: String!, $username: String!) {
-    fetchChatHistory(sessionId: $sessionId,  assetId: $assetId, username: $username) {
+query fetchChatHistory($sessionId: String!,  $assetId: String!, $username: String!, $lang: String) {
+    fetchChatHistory(sessionId: $sessionId,  assetId: $assetId, username: $username, lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -646,8 +620,8 @@ query fetchChatHistory($sessionId: String!,  $assetId: String!, $username: Strin
 }`;
 
 export const InvokeAgentRuntime = gql`
-  query invokeAgentRuntime($assetId: String!, $agentRuntimeType: String!, $username: String!, $userPrompt: String!, $sessionId: String!, $extraVariables: GenericScalar) {
-    invokeAgentRuntime(assetId: $assetId, agentRuntimeType: $agentRuntimeType, username: $username, userPrompt: $userPrompt, sessionId: $sessionId, extraVariables: $extraVariables) {
+  query invokeAgentRuntime($assetId: String!, $agentRuntimeType: String!, $username: String!, $userPrompt: String!, $sessionId: String!, $extraVariables: GenericScalar, $lang: String) {
+    invokeAgentRuntime(assetId: $assetId, agentRuntimeType: $agentRuntimeType, username: $username, userPrompt: $userPrompt, sessionId: $sessionId, extraVariables: $extraVariables, lang: $lang) {
       statusCode
       statusMessage
       data {

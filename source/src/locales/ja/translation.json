@@ -12,6 +12,8 @@
     "noDataFound": "データが見つかりません",
     "agent": "エージェント",
     "agents": "エージェント",
+    "mcp": "MCP",
+    "mcps": "MCP",
     "department": "部門",
     "status": "ステータス",
     "lastRun": "最終実行",
@@ -24,6 +26,9 @@
     "recommendedForYou": "おすすめ",
     "unknownAgent": "不明なエージェント",
     "unknownError": "不明なエラー",
+    "error": {
+      "generic": "データの読み込みに失敗しました"
+    },
     "noDescriptionProvided": "説明はありません。",
     "target": "目標",
     "live": "ライブ",
@@ -246,8 +251,12 @@
         "allAgents": "すべてのエージェント",
         "search": "検索: {{query}}"
       },
+      "view": {
+        "mcpServers": "MCPサーバー"
+      },
       "catalogMcp": "カタログ MCP",
       "noAgentsFound": "「{{query}}」に一致するエージェントが見つかりません",
+      "noMcpsFound": "「{{query}}」に一致するMCPが見つかりません",
       "activeAgentRuns": "実行中のエージェント実行"
     },
     "myAgents": {
