@@ -12,6 +12,8 @@
     "noDataFound": "No data found",
     "agent": "Agent",
     "agents": "Agents",
+    "mcp": "MCP",
+    "mcps": "MCPs",
     "department": "Department",
     "status": "Status",
     "lastRun": "Last Run",
@@ -24,6 +26,9 @@
     "recommendedForYou": "Recommended for You",
     "unknownAgent": "Unknown Agent",
     "unknownError": "Unknown error",
+    "error": {
+      "generic": "Failed to load data"
+    },
     "noDescriptionProvided": "No description provided.",
     "target": "Target",
     "live": "Live",
@@ -247,8 +252,12 @@
         "allAgents": "All Agents",
         "search": "Search: {{query}}"
       },
+      "view": {
+        "mcpServers": "MCP Servers"
+      },
       "catalogMcp": "Catalog MCP",
       "noAgentsFound": "No agents found for \"{{query}}\"",
+      "noMcpsFound": "No MCPs found for \"{{query}}\"",
       "activeAgentRuns": "Active Agent Runs"
     },
     "myAgents": {

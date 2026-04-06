@@ -1050,7 +1050,7 @@ export function useDeployedAgentRegistration({
         estNetValPerMonth: roundedEstimatedNetValue,
         createdBy,
         assetId: assetIdForInput,
-        runtime: "External Agent",
+        runtime: "external",
         deployed: false,
         hasUi: addAgentBooleanFromBasicInfo(basicInfo?.hasUI),
         agentasmcp: addAgentBooleanFromBasicInfo(basicInfo?.isMcpAgent),
