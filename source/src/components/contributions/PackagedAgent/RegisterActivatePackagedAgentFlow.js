@@ -32,7 +32,6 @@ import { RegisterActivateDeployedAgentRuntimeStep } from "../DeployedAgent/Regis
 import { useRegisterActivateRoiEstimates } from "../DeployedAgent/useRegisterActivateRoiEstimates";
 import manifestTemplate from "@/helpers/asset/files/manifest-template.clean.json";
 import hostedAgentManifestTemplate from "@/helpers/asset/files/hostedagentmanifesttemplate.json";
-import { getDeployedManifestEndpoints } from "@/helpers/deployedManifestMap";
 import { fetchActiveValidationsQuery, getSCMConfiguration } from "@/helpers/GraphQL/Queries";
 import { applyPackagedManifestToFormState } from "./packagedAgentManifestApply";
 import { formatAppUrlPrefixDisplay, joinAppUrlAndInvocationRoute } from "./packagedAgentEndpointUtils";
@@ -44,17 +43,18 @@ import {
   PACKAGED_AGENT_CREATE_REPO_MUTATION,
   PACKAGED_AGENT_GENERATE_MANIFEST,
   PACKAGED_AGENT_TEST_DEPLOYMENT,
+  PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION,
   PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION,
 } from "../../../helpers/GraphQL/Mutations";
 import {
   FETCH_RUNTIMES,
   PACKAGED_AGENT_CHECK_IMAGE_EXISTS,
-  VALIDATE_DEPLOYED_AGENT_QUERY,
 } from "../../../helpers/GraphQL/Queries";
 import { Buffer } from "buffer";
-import { isValid } from "date-fns";
 
 const PACKAGED_FORM_TABS = ["technical", "basic", "upload-image", "roi", "validation", "runtime"];
+const PACKAGED_INTERNAL_RUNTIME_SENTINEL = "__packaged_internal_default__";
+const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
 
 const INITIAL_BASIC = {
   name: "",
@@ -65,7 +65,6 @@ const INITIAL_BASIC = {
   hasUI: "",
   capabilities: [],
   ...DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS,
-  /** Editable invocation path segment; full URL = join(APP_URL, this). Packaged Agent only. */
   packagedInvocationRoute: "",
 };
 
@@ -89,20 +88,13 @@ const INITIAL_VALIDATION = {
   audience: [],
   a2aCompliant: "",
   mcpCompliant: "",
-  /** Packaged Agent Runtime: `fetchRuntimes` row id (`runtimeId` as string). */
   selectedRuntime: "",
-  /** Same selection: `runtimeName` from API (for future Add Agent). */
   packagedRuntimeName: "",
 };
 
-/** When the runtimes API omits an Internal row, form state still uses this value so the flow stays usable. */
-const PACKAGED_INTERNAL_RUNTIME_SENTINEL = "__packaged_internal_default__";
-
-const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
-
 function normalizeAudienceValue(value) {
   const normalized = String(value || "").trim().toLowerCase();
-  if (["internal"].includes(normalized)) return "Internal";
+  if (normalized === "internal") return "Internal";
   if (["consumer-facing", "consumer_facing", "consumer", "consumer facing", "external"].includes(normalized)) {
     return "Consumer-Facing";
   }
@@ -110,8 +102,7 @@ function normalizeAudienceValue(value) {
 }
 
 function formatPackagedRepoErrorDescription(statusMessage, statusDetails) {
-  const parts = [statusMessage, statusDetails].map((s) => String(s ?? "").trim()).filter(Boolean);
-  return parts.join(" — ");
+  return [statusMessage, statusDetails].map((s) => String(s ?? "").trim()).filter(Boolean).join(" — ");
 }
 
 function packagedAgentApiToastSuccess(toast, statusMessage, genericDescription) {
@@ -129,21 +120,24 @@ function packagedAgentApiToastFailed(toast, statusMessage, genericDescription) {
   });
 }
 
-/** Parses numeric agent id from addAgent payload (`data` or `statusMessage`), e.g. "Agent created with ID 123". */
 function parsePackagedAddAgentNumericIdFromResponse(addPayload) {
   if (!addPayload || typeof addPayload !== "object") return null;
-  const fromData = typeof addPayload.data === "string" ? addPayload.data : "";
-  const fromMessage = String(addPayload.statusMessage ?? "").trim();
-  const text = `${fromData} ${fromMessage}`.trim();
-  const m = text.match(/Agent\s+created\s+with\s+ID\s+(\d+)/i);
-  if (!m) return null;
-  const n = Number.parseInt(m[1], 10);
-  return Number.isFinite(n) ? n : null;
+  const text = `${typeof addPayload.data === "string" ? addPayload.data : ""} ${String(addPayload.statusMessage ?? "").trim()}`.trim();
+  const match = text.match(/agent\s+created\s+with\s+id\s+(\d+)/i);
+  if (!match) return null;
+  const value = Number.parseInt(match[1], 10);
+  return Number.isFinite(value) ? value : null;
 }
 
-/**
- * Deep-clones manifest JSON for upload. Returns null if cloning fails (e.g. non-serializable values).
- */
+function parseAuthId(message) {
+  if (typeof message !== "string") return null;
+  const match = message.match(/agent\s+authentication\s+created\s+with\s+id\s+(\d+)/i) ||
+    message.match(/\bid\b[^0-9]*(\d+)/i);
+  if (!match) return null;
+  const value = Number.parseInt(match[1], 10);
+  return Number.isFinite(value) ? value : null;
+}
+
 function deepCloneManifestForUpload(manifestData) {
   try {
     return JSON.parse(JSON.stringify(manifestData));
@@ -165,6 +159,7 @@ function ensureNestedObject(root, pathSegments) {
 
 function applyPackagedHasUiBlockFromBasicInfo(hasUIBlock, basicInfo) {
   if (!hasUIBlock || typeof hasUIBlock !== "object") return;
+
   const hi = basicInfo.hasUI;
   if (hi === "yes") {
     hasUIBlock.enabled = true;
@@ -173,7 +168,10 @@ function applyPackagedHasUiBlockFromBasicInfo(hasUIBlock, basicInfo) {
       auth.type = String(basicInfo.mcpAuthenticationType).trim();
       auth.required = true;
     }
-  } else if (hi === "no") {
+    return;
+  }
+
+  if (hi === "no") {
     hasUIBlock.enabled = false;
     const auth = hasUIBlock.config?.authentication;
     if (auth && typeof auth === "object" && !Array.isArray(auth)) {
@@ -187,39 +185,42 @@ function applyComplianceChecksFromValidationForm(complianceChecks, validationFor
   const a2a = String(validationForm.a2aCompliant ?? "").trim();
   const mcp = String(validationForm.mcpCompliant ?? "").trim();
   if (!Array.isArray(complianceChecks) || (!a2a && !mcp)) return;
+
   complianceChecks.forEach((c) => {
     if (!c || typeof c !== "object") return;
-    const n = String(c.name || "").toLowerCase();
-    if (a2a && n.includes("a2a")) c.status = a2a;
-    if (mcp && n.includes("mcp")) c.status = mcp;
+    const name = String(c.name || "").toLowerCase();
+    if (a2a && name.includes("a2a")) c.status = a2a;
+    if (mcp && name.includes("mcp")) c.status = mcp;
   });
 }
 
-/**
- * Merges current Packaged Agent UI state into the loaded manifest so upload/generate use the same structure
- * the user edited (basic_info / hosted top-level, deployment, ROI, validations, legacy compliance).
- * @returns {{ ok: true, manifest: object } | { ok: false, reason: string }}
- */
-function mergePackagedManifestWithUiState(manifestData, basicInfo, roiValue, validationForm, domainApiOptions, departmentApiOptions, departmentOptions) {
+function mergePackagedManifestWithUiState(
+  manifestData,
+  basicInfo,
+  roiValue,
+  validationForm,
+  domainApiOptions,
+  departmentApiOptions,
+  departmentOptions
+) {
   if (manifestData == null || typeof manifestData !== "object") {
     return { ok: false, reason: "missing_manifest" };
   }
+
   const out = deepCloneManifestForUpload(manifestData);
-  if (!out) {
-    return { ok: false, reason: "clone_failed" };
-  }
+  if (!out) return { ok: false, reason: "clone_failed" };
 
   const name = String(basicInfo.name ?? "").trim();
   const version = String(basicInfo.version ?? "").trim();
   const description = String(basicInfo.description ?? "").trim();
-  const caps = Array.isArray(basicInfo.capabilities)
+  const capabilities = Array.isArray(basicInfo.capabilities)
     ? basicInfo.capabilities.map((c) => String(c).trim()).filter(Boolean)
     : [];
 
   const domainNames = (Array.isArray(basicInfo.domains) ? basicInfo.domains : [])
     .map((id) => {
-      const opt = domainApiOptions.find((o) => String(o?.domainId) === String(id));
-      return opt ? String(opt.domainName ?? "").trim() : String(id).trim();
+      const found = domainApiOptions.find((o) => String(o?.domainId) === String(id));
+      return found ? String(found.domainName ?? "").trim() : String(id).trim();
     })
     .filter(Boolean);
 
@@ -230,9 +231,8 @@ function mergePackagedManifestWithUiState(manifestData, basicInfo, roiValue, val
     if (matchedApi) {
       deptName = String(matchedApi.departmentName ?? "").trim();
     } else {
-      const fromOptions = departmentOptions.find((d) => String(d) === deptId);
-      if (fromOptions != null) deptName = String(fromOptions).trim();
-      else deptName = deptId;
+      const matchedLocal = departmentOptions.find((d) => String(d) === deptId);
+      deptName = matchedLocal != null ? String(matchedLocal).trim() : deptId;
     }
   }
 
@@ -242,21 +242,15 @@ function mergePackagedManifestWithUiState(manifestData, basicInfo, roiValue, val
     if (description) out.basic_info.description = description;
     if (domainNames.length) out.basic_info.domain = domainNames;
     if (deptName) out.basic_info.department = deptName;
-    out.basic_info.capabilities = caps;
+    out.basic_info.capabilities = capabilities;
   }
 
   if (Object.prototype.hasOwnProperty.call(out, "stepName") && name) out.stepName = name;
   if (Object.prototype.hasOwnProperty.call(out, "version") && version) out.version = version;
   if (Object.prototype.hasOwnProperty.call(out, "description") && description) out.description = description;
-  if (Array.isArray(out.domain) && domainNames.length) {
-    out.domain = domainNames;
-  } else if (domainNames.length && !out.basic_info) {
-    out.domain = domainNames;
-  }
+  if (domainNames.length && (Array.isArray(out.domain) || !out.basic_info)) out.domain = domainNames;
   if (Object.prototype.hasOwnProperty.call(out, "department") && deptName) out.department = deptName;
-  if (Array.isArray(out.capabilities)) {
-    out.capabilities = caps;
-  }
+  if (Array.isArray(out.capabilities)) out.capabilities = capabilities;
 
   const route = String(basicInfo.packagedInvocationRoute ?? "").trim();
   const needsDeployment =
@@ -264,11 +258,11 @@ function mergePackagedManifestWithUiState(manifestData, basicInfo, roiValue, val
     basicInfo.hasUI === "yes" ||
     basicInfo.hasUI === "no" ||
     (out.deployment && typeof out.deployment === "object");
+
   if (needsDeployment) {
-    if (!out.deployment || typeof out.deployment !== "object") {
-      out.deployment = {};
-    }
+    if (!out.deployment || typeof out.deployment !== "object") out.deployment = {};
     const dep = out.deployment;
+
     if (route || (dep.invocation_endpoint && typeof dep.invocation_endpoint === "object")) {
       if (!dep.invocation_endpoint || typeof dep.invocation_endpoint !== "object") {
         dep.invocation_endpoint = {};
@@ -279,7 +273,10 @@ function mergePackagedManifestWithUiState(manifestData, basicInfo, roiValue, val
     if (dep.hasUI && typeof dep.hasUI === "object") {
       applyPackagedHasUiBlockFromBasicInfo(dep.hasUI, basicInfo);
     } else if (basicInfo.hasUI === "yes" || basicInfo.hasUI === "no") {
-      dep.hasUI = { enabled: basicInfo.hasUI === "yes", config: { authentication: { type: "NA", required: "NA" } } };
+      dep.hasUI = {
+        enabled: basicInfo.hasUI === "yes",
+        config: { authentication: { type: "NA", required: "NA" } },
+      };
       applyPackagedHasUiBlockFromBasicInfo(dep.hasUI, basicInfo);
     }
   }
@@ -288,22 +285,23 @@ function mergePackagedManifestWithUiState(manifestData, basicInfo, roiValue, val
     applyPackagedHasUiBlockFromBasicInfo(out.hasUI, basicInfo);
   }
 
-  const roiNew = out.roiAndValue && typeof out.roiAndValue === "object" ? out.roiAndValue : null;
-  const useNewRoi = Boolean(roiNew);
-  if (useNewRoi) {
-    if (!roiNew.businessOutcomes || typeof roiNew.businessOutcomes !== "object") roiNew.businessOutcomes = {};
-    if (!roiNew.currentBaseline || typeof roiNew.currentBaseline !== "object") roiNew.currentBaseline = {};
-    if (!roiNew.pricing || typeof roiNew.pricing !== "object") roiNew.pricing = {};
-    if (!roiNew.roi || typeof roiNew.roi !== "object") roiNew.roi = {};
-    roiNew.businessOutcomes.expectedBusinessOutcome = String(roiValue.expectedBusinessOutcome ?? "").trim();
-    roiNew.businessOutcomes.problemBeingSolved = String(roiValue.problemBeingSolved ?? "").trim();
-    roiNew.pricing.pricePerRun = String(roiValue.pricePerRun ?? "").trim();
-    roiNew.pricing.timeSavedPerRun = String(roiValue.timeSavedPerRun ?? "").trim();
-    roiNew.pricing.estimatedRunsPerMonth = String(roiValue.estimatedRunsPerMonth ?? "").trim();
-    roiNew.pricing.estimatedMonthlyPrice = String(roiValue.estimatedMonthlyPrice ?? "").trim();
-    roiNew.currentBaseline.monthlyManualCost = String(roiValue.monthlyManualCost ?? "").trim();
-    roiNew.currentBaseline.monthlyManualHours = String(roiValue.monthlyManualHours ?? "").trim();
-    roiNew.roi.monthlyCostSaved = String(roiValue.monthlySavings ?? "").trim();
+  const newRoi = out.roiAndValue && typeof out.roiAndValue === "object" ? out.roiAndValue : null;
+  if (newRoi) {
+    if (!newRoi.businessOutcomes || typeof newRoi.businessOutcomes !== "object") newRoi.businessOutcomes = {};
+    if (!newRoi.currentBaseline || typeof newRoi.currentBaseline !== "object") newRoi.currentBaseline = {};
+    if (!newRoi.pricing || typeof newRoi.pricing !== "object") newRoi.pricing = {};
+    if (!newRoi.roi || typeof newRoi.roi !== "object") newRoi.roi = {};
+
+    newRoi.businessOutcomes.expectedBusinessOutcome = String(roiValue.expectedBusinessOutcome ?? "").trim();
+    newRoi.businessOutcomes.problemBeingSolved = String(roiValue.problemBeingSolved ?? "").trim();
+    newRoi.pricing.pricePerRun = String(roiValue.pricePerRun ?? "").trim();
+    newRoi.pricing.timeSavedPerRun = String(roiValue.timeSavedPerRun ?? "").trim();
+    newRoi.pricing.estimatedRunsPerMonth = String(roiValue.estimatedRunsPerMonth ?? "").trim();
+    newRoi.pricing.estimatedMonthlyPrice = String(roiValue.estimatedMonthlyPrice ?? "").trim();
+    newRoi.currentBaseline.monthlyManualCost = String(roiValue.monthlyManualCost ?? "").trim();
+    newRoi.currentBaseline.monthlyManualHours = String(roiValue.monthlyManualHours ?? "").trim();
+    newRoi.roi.monthlyCostSaved = String(roiValue.monthlySavings ?? "").trim();
+
     if (!out.usage || typeof out.usage !== "object") out.usage = {};
     const runs = String(roiValue.estimatedRunsPerMonth ?? "").trim();
     if (runs) {
@@ -313,29 +311,33 @@ function mergePackagedManifestWithUiState(manifestData, basicInfo, roiValue, val
   } else {
     const legacyKey = out["roi_&_value"] != null ? "roi_&_value" : out.roi_and_value != null ? "roi_and_value" : null;
     if (legacyKey && out[legacyKey] && typeof out[legacyKey] === "object") {
-      const leg = out[legacyKey];
-      if (!leg.business_outcome || typeof leg.business_outcome !== "object") leg.business_outcome = {};
-      if (!leg.value_metrics || typeof leg.value_metrics !== "object") leg.value_metrics = {};
-      if (!leg.current_baseline || typeof leg.current_baseline !== "object") leg.current_baseline = {};
-      leg.business_outcome.expected_business_outcome = String(roiValue.expectedBusinessOutcome ?? "").trim();
-      leg.business_outcome.problem_being_solved = String(roiValue.problemBeingSolved ?? "").trim();
-      leg.value_metrics.time_saved_per_execution = String(roiValue.timeSavedPerExecution ?? "").trim();
-      leg.value_metrics.cost_per_execution = String(roiValue.costPerExecution ?? "").trim();
-      leg.value_metrics.executions_per_month = String(roiValue.executionsPerMonth ?? "").trim();
-      leg.value_metrics.monthly_savings = String(roiValue.monthlySavings ?? "").trim();
-      leg.current_baseline.monthly_manual_effort = String(roiValue.monthlyManualEffort ?? "").trim();
-      leg.current_baseline.monthly_manual_cost = String(roiValue.monthlyManualCost ?? "").trim();
+      const legacy = out[legacyKey];
+      if (!legacy.business_outcome || typeof legacy.business_outcome !== "object") legacy.business_outcome = {};
+      if (!legacy.value_metrics || typeof legacy.value_metrics !== "object") legacy.value_metrics = {};
+      if (!legacy.current_baseline || typeof legacy.current_baseline !== "object") legacy.current_baseline = {};
+
+      legacy.business_outcome.expected_business_outcome = String(roiValue.expectedBusinessOutcome ?? "").trim();
+      legacy.business_outcome.problem_being_solved = String(roiValue.problemBeingSolved ?? "").trim();
+      legacy.value_metrics.time_saved_per_execution = String(roiValue.timeSavedPerExecution ?? "").trim();
+      legacy.value_metrics.cost_per_execution = String(roiValue.costPerExecution ?? "").trim();
+      legacy.value_metrics.executions_per_month = String(roiValue.executionsPerMonth ?? "").trim();
+      legacy.value_metrics.monthly_savings = String(roiValue.monthlySavings ?? "").trim();
+      legacy.current_baseline.monthly_manual_effort = String(roiValue.monthlyManualEffort ?? "").trim();
+      legacy.current_baseline.monthly_manual_cost = String(roiValue.monthlyManualCost ?? "").trim();
     }
   }
 
-  const aud = Array.isArray(validationForm.audience) ? validationForm.audience.map((a) => String(a).trim()).filter(Boolean) : [];
-  if (aud.length) {
+  const audience = Array.isArray(validationForm.audience)
+    ? validationForm.audience.map((a) => String(a).trim()).filter(Boolean)
+    : [];
+
+  if (audience.length) {
     if (out.validations && typeof out.validations === "object") {
-      out.validations.audience = aud;
+      out.validations.audience = audience;
       applyComplianceChecksFromValidationForm(out.validations.complianceChecks, validationForm);
     }
     if (out.audience && typeof out.audience === "object") {
-      out.audience.target_audience = aud;
+      out.audience.target_audience = audience;
     }
   } else if (out.validations && typeof out.validations === "object") {
     applyComplianceChecksFromValidationForm(out.validations.complianceChecks, validationForm);
@@ -351,39 +353,26 @@ function mergePackagedManifestWithUiState(manifestData, basicInfo, roiValue, val
   return { ok: true, manifest: out };
 }
 
-function packagedAuthTypeSuccessLabel(mcpType) {
-  switch (mcpType) {
-    case DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT:
-      return "JWT";
-    case DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY:
-      return "API Key";
-    case DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER:
-      return "Bearer Token";
-    case DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC:
-      return "Basic";
-    case DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH:
-      return "OAuth";
-    default:
-      return "Authentication";
-  }
-}
-
-/**
- * @returns {{ mode: "skip" } | { mode: "call" } | { mode: "error", description: string }}
- */
 function packagedCreateAgentAuthenticationPrecheck(basicInfo, tr) {
-  const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
-  if (!t) return { mode: "skip" };
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
+  const authType = String(basicInfo.mcpAuthenticationType ?? "").trim();
+  if (!authType) return { mode: "skip" };
+
+  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
     if (!String(basicInfo.mcpJwtToken ?? "").trim()) {
       return {
         mode: "error",
-        description: tr("ppl.registerActivate.basic.errors.mcpJwtTokenRequired", { defaultValue: "JWT is required." }),
+        description: tr("ppl.registerActivate.basic.errors.mcpJwtTokenRequired", {
+          defaultValue: "JWT is required.",
+        }),
       };
     }
     return { mode: "call" };
   }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY || t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+
+  if (
+    authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY ||
+    authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER
+  ) {
     if (!String(basicInfo.mcpBearerToken ?? "").trim()) {
       return {
         mode: "error",
@@ -394,11 +383,14 @@ function packagedCreateAgentAuthenticationPrecheck(basicInfo, tr) {
     }
     return { mode: "call" };
   }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+
+  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
     if (!String(basicInfo.mcpOAuthClientId ?? "").trim()) {
       return {
         mode: "error",
-        description: tr("ppl.registerActivate.basic.errors.mcpOAuthClientIdRequired", { defaultValue: "Client ID is required." }),
+        description: tr("ppl.registerActivate.basic.errors.mcpOAuthClientIdRequired", {
+          defaultValue: "Client ID is required.",
+        }),
       };
     }
     if (!String(basicInfo.mcpOAuthClientSecret ?? "").trim()) {
@@ -412,26 +404,34 @@ function packagedCreateAgentAuthenticationPrecheck(basicInfo, tr) {
     if (!String(basicInfo.mcpOAuthTokenUrl ?? "").trim()) {
       return {
         mode: "error",
-        description: tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", { defaultValue: "Token URL is required." }),
+        description: tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", {
+          defaultValue: "Token URL is required.",
+        }),
       };
     }
     return { mode: "call" };
   }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
+
+  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
     if (!String(basicInfo.mcpUsername ?? "").trim()) {
       return {
         mode: "error",
-        description: tr("ppl.registerActivate.basic.errors.mcpUsernameRequired", { defaultValue: "Username is required." }),
+        description: tr("ppl.registerActivate.basic.errors.mcpUsernameRequired", {
+          defaultValue: "Username is required.",
+        }),
       };
     }
     if (!String(basicInfo.mcpPassword ?? "").trim()) {
       return {
         mode: "error",
-        description: tr("ppl.registerActivate.basic.errors.mcpPasswordRequired", { defaultValue: "Password is required." }),
+        description: tr("ppl.registerActivate.basic.errors.mcpPasswordRequired", {
+          defaultValue: "Password is required.",
+        }),
       };
     }
     return { mode: "call" };
   }
+
   return {
     mode: "error",
     description: tr("ppl.registerActivate.packagedAgent.authUnknownType", {
@@ -462,17 +462,15 @@ function encryptPackagedAuthSecret(plain, tr) {
   }
 }
 
-/**
- * @returns {{ ok: true, input: object } | { ok: false, message: string }}
- */
 function buildPackagedCreateAgentAuthenticationInput(basicInfo, tr) {
   const agentName = String(basicInfo.name ?? "").trim();
-  const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
+  const authType = String(basicInfo.mcpAuthenticationType ?? "").trim();
+
   const empty = {
-    agentType: "packagedagent",
+    agentType: "packaged",
     agentId: null,
     agentName: agentName || "",
-    authType: t,
+    authType,
     token: "",
     username: "",
     password: "",
@@ -480,56 +478,53 @@ function buildPackagedCreateAgentAuthenticationInput(basicInfo, tr) {
     clientSecret: "",
     tokenEndpoint: "",
   };
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
-    const enc = encryptPackagedAuthSecret(basicInfo.mcpJwtToken, tr);
-    if (!enc.ok) return { ok: false, message: enc.message };
+
+  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
     return {
       ok: true,
       input: {
         ...empty,
         authType: "jwt",
-        token: enc.value,
+        token: basicInfo.mcpJwtToken,
       },
     };
   }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
-    const enc = encryptPackagedAuthSecret(basicInfo.mcpBearerToken, tr);
-    if (!enc.ok) return { ok: false, message: enc.message };
+
+  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
     return {
       ok: true,
       input: {
         ...empty,
         authType: "api_key",
-        token: enc.value,
+        token: basicInfo.mcpBearerToken,
       },
     };
   }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
-    const enc = encryptPackagedAuthSecret(basicInfo.mcpBearerToken, tr);
-    if (!enc.ok) return { ok: false, message: enc.message };
+
+  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
     return {
       ok: true,
       input: {
         ...empty,
         authType: "bearer",
-        token: enc.value,
+        token: basicInfo.mcpBearerToken,
       },
     };
   }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
-    const enc = encryptPackagedAuthSecret(basicInfo.mcpPassword, tr);
-    if (!enc.ok) return { ok: false, message: enc.message };
+
+  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
     return {
       ok: true,
       input: {
         ...empty,
         authType: "basic",
         username: String(basicInfo.mcpUsername ?? "").trim(),
-        password: enc.value,
+        password: basicInfo.mcpPassword,
       },
     };
   }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+
+  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
     return {
       ok: true,
       input: {
@@ -541,6 +536,7 @@ function buildPackagedCreateAgentAuthenticationInput(basicInfo, tr) {
       },
     };
   }
+
   return {
     ok: false,
     message: tr("ppl.registerActivate.packagedAgent.authUnknownType", {
@@ -549,7 +545,6 @@ function buildPackagedCreateAgentAuthenticationInput(basicInfo, tr) {
   };
 }
 
-/** GraphQL may return `data` as one object or an array of SCM rows; normalize to a single row. */
 function scmConfigRowFromFetchData(data) {
   if (data == null) return null;
   if (Array.isArray(data)) {
@@ -560,8 +555,18 @@ function scmConfigRowFromFetchData(data) {
   return null;
 }
 
+function getMutationPayload(result, fieldName) {
+  if (!result) return { ok: false, payload: null, graphErrors: [] };
+  return {
+    ok: true,
+    payload: result?.data?.[fieldName] ?? null,
+    graphErrors: Array.isArray(result?.errors) ? result.errors : [],
+  };
+}
+
 function CopyReadonlyField({ label, value, tr, toast, testId }) {
   const display = value != null && String(value).trim() !== "" ? String(value) : "—";
+
   return (
     <div className="space-y-2">
       <Label>{label}</Label>
@@ -598,10 +603,6 @@ function CopyReadonlyField({ label, value, tr, toast, testId }) {
   );
 }
 
-/**
- * Self-contained Packaged Agent registration flow (Technical → Basic → Upload Image → ROI → Audience → Runtime).
- * Kept isolated from RegisterActivateTab to reduce merge conflicts.
- */
 export function RegisterActivatePackagedAgentFlow({
   tr,
   toast,
@@ -616,7 +617,6 @@ export function RegisterActivatePackagedAgentFlow({
 
   const [manifestFileName, setManifestFileName] = useState("");
   const [manifestFileContent, setManifestFileContent] = useState("");
-  /** Set when user picks a file on Technical; cleared after merge so upload uses UI-updated JSON only. */
   const [manifestFile, setManifestFile] = useState(null);
   const [manifestData, setManifestData] = useState(null);
   const [manifestErrors, setManifestErrors] = useState([]);
@@ -640,42 +640,47 @@ export function RegisterActivatePackagedAgentFlow({
   const [capabilityInput, setCapabilityInput] = useState("");
 
   const [imageUploadConfirmed, setImageUploadConfirmed] = useState(false);
-  /** From CreateRepoForImageSubmission after Basic Info → Next (success). */
   const [imageSubmissionRepoUrl, setImageSubmissionRepoUrl] = useState("");
   const [imageSubmissionRepoBranch, setImageSubmissionRepoBranch] = useState("");
 
+  const [packagedRuntimeComplianceLoaded, setPackagedRuntimeComplianceLoaded] = useState(false);
+  const [packagedRuntimeLoadError, setPackagedRuntimeLoadError] = useState("");
+  const [packagedRuntimeK8sValidated, setPackagedRuntimeK8sValidated] = useState(false);
+  const [packagedValidateAgentStatusCode, setPackagedValidateAgentStatusCode] = useState(null);
+  const [agentEndPoint, setAgentEndPoint] = useState("");
+  const [agentAuthId, setAgentAuthId] = useState(null);
+
   const { username: reduxUsername } = useSelector((state) => state.UserReducer || {});
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   useRegisterActivateRoiEstimates(PACKAGED_AGENT_MODE_ID, roiValue, setRoiEstimates);
 
   const [createAgentAuthentication, { loading: createAgentAuthenticationLoading }] = useMutation(
     PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION
   );
-
   const [uploadManifest, { loading: uploadManifestLoading }] = useMutation(PACKAGED_AGENT_UPLOAD_MANIFEST_MUTATION);
-  const [CreateRepoForImageSubmission, { loading: CreateRepoForImageSubmissionLoading }] = useMutation(PACKAGED_AGENT_CREATE_REPO_MUTATION);
+  const [CreateRepoForImageSubmission, { loading: createRepoLoading }] = useMutation(
+    PACKAGED_AGENT_CREATE_REPO_MUTATION
+  );
   const { data: scmConfigData, loading: scmConfigLoading, error: scmConfigError } = useQuery(getSCMConfiguration);
   const [checkImageExists, { loading: checkImageExistsLoading }] = useLazyQuery(PACKAGED_AGENT_CHECK_IMAGE_EXISTS, {
     fetchPolicy: "no-cache",
     notifyOnNetworkStatusChange: true,
     errorPolicy: "all",
   });
-  const [generateManifest, { loading: generateManifestLoading }] = useMutation(
-  PACKAGED_AGENT_GENERATE_MANIFEST,
-  {
+  const [generateManifest, { loading: generateManifestLoading }] = useMutation(PACKAGED_AGENT_GENERATE_MANIFEST, {
     errorPolicy: "all",
-  }
-);
-  const [createKubernetesDeployment, { loading: createKubernetesDeploymentLoading }] = useMutation(PACKAGED_AGENT_TEST_DEPLOYMENT);
-  // const [validatePackagedAgent, { loading: validatePackagedAgentLoading }] = useLazyQuery(VALIDATE_DEPLOYED_AGENT_QUERY, {
-  //   fetchPolicy: "no-cache",
-  // });
+  });
+  const [createKubernetesDeployment, { loading: createKubernetesDeploymentLoading }] = useMutation(
+    PACKAGED_AGENT_TEST_DEPLOYMENT
+  );
   const [runPackagedAddAgent, { loading: packagedAddAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
+  const [updateAgentAuthentication, { loading: updateAgentAuthenticationLoading }] = useMutation(
+    PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION
+  );
   const [addManifestToObjectStore, { loading: addManifestToObjectStoreLoading }] = useMutation(
     AGENT_ADD_MANIFEST_TO_OBJECT_STORE
   );
-
-  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const {
     data: fetchRuntimesQueryData,
@@ -686,11 +691,16 @@ export function RegisterActivatePackagedAgentFlow({
     fetchPolicy: "network-only",
   });
 
-  /** Validated API runtimes: only when statusCode === 200 and `data` is a non-malformed array. */
+  const [fetchComplianceChecks, { data: checksResponse, loading: complianceChecksLoading }] = useLazyQuery(
+    fetchActiveValidationsQuery,
+    { fetchPolicy: "no-cache" }
+  );
+
+  const complianceChecks = checksResponse?.fetchActiveValidations?.data || [];
+
   const packagedRuntimesResolved = useMemo(() => {
-    if (fetchRuntimesLoading) {
-      return { options: [], fetchError: "", listEmpty: false };
-    }
+    if (fetchRuntimesLoading) return { options: [], fetchError: "", listEmpty: false };
+
     if (fetchRuntimesError) {
       return {
         options: [],
@@ -702,8 +712,9 @@ export function RegisterActivatePackagedAgentFlow({
         listEmpty: false,
       };
     }
-    const { fetchRuntimes: fr } = fetchRuntimesQueryData ?? {};
-    if (fr == null || typeof fr !== "object") {
+
+    const response = fetchRuntimesQueryData?.fetchRuntimes;
+    if (!response || typeof response !== "object") {
       return {
         options: [],
         fetchError: tr("ppl.registerActivate.runtime.errors.runtimesMalformed", {
@@ -712,20 +723,20 @@ export function RegisterActivatePackagedAgentFlow({
         listEmpty: false,
       };
     }
-    const { statusCode, statusMessage, data: frData } = fr;
-    const code = Number(statusCode);
-    if (code !== 200) {
+
+    if (Number(response.statusCode) !== 200) {
       return {
         options: [],
         fetchError:
-          String(statusMessage ?? "").trim() ||
+          String(response.statusMessage ?? "").trim() ||
           tr("ppl.registerActivate.runtime.errors.runtimesFailed", {
             defaultValue: "Unable to load runtimes.",
           }),
         listEmpty: false,
       };
     }
-    if (!Array.isArray(frData)) {
+
+    if (!Array.isArray(response.data)) {
       return {
         options: [],
         fetchError: tr("ppl.registerActivate.runtime.errors.runtimesMalformed", {
@@ -734,18 +745,24 @@ export function RegisterActivatePackagedAgentFlow({
         listEmpty: false,
       };
     }
-    const seenIds = new Set();
+
+    const seen = new Set();
     const options = [];
-    for (const row of frData) {
-      if (row == null || typeof row !== "object") continue;
+
+    response.data.forEach((row) => {
+      if (!row || typeof row !== "object") return;
       const runtimeName = String(row.runtimeName ?? "").trim();
-      if (!runtimeName) continue;
-      const idRaw = row.runtimeId;
-      const value = idRaw != null && String(idRaw).trim() !== "" ? String(idRaw) : runtimeName;
-      if (seenIds.has(value)) continue;
-      seenIds.add(value);
+      if (!runtimeName) return;
+
+      const value = row.runtimeId != null && String(row.runtimeId).trim() !== ""
+        ? String(row.runtimeId)
+        : runtimeName;
+
+      if (seen.has(value)) return;
+      seen.add(value);
       options.push({ value, label: runtimeName, runtimeName });
-    }
+    });
+
     return {
       options,
       fetchError: "",
@@ -753,32 +770,33 @@ export function RegisterActivatePackagedAgentFlow({
     };
   }, [fetchRuntimesQueryData, fetchRuntimesLoading, fetchRuntimesError, tr]);
 
-  /** Internal first (selectable); all other API rows remain visible for Packaged Agent but are disabled via `lockInternalSelection`. */
   const packagedRuntimeLockInternalOptions = useMemo(() => {
-    const opts = packagedRuntimesResolved.options;
-    const internalIdx = opts.findIndex(
+    const options = packagedRuntimesResolved.options;
+    const internalIndex = options.findIndex(
       (o) => String(o.runtimeName ?? o.label ?? "").trim().toLowerCase() === "internal"
     );
-    if (internalIdx >= 0) {
-      const rest = opts.filter((_, i) => i !== internalIdx);
-      return [opts[internalIdx], ...rest];
+
+    if (internalIndex >= 0) {
+      const rest = options.filter((_, i) => i !== internalIndex);
+      return [options[internalIndex], ...rest];
     }
+
     return [
       { value: PACKAGED_INTERNAL_RUNTIME_SENTINEL, label: "Internal", runtimeName: "Internal" },
-      ...opts,
+      ...options,
     ];
   }, [packagedRuntimesResolved.options]);
 
   useEffect(() => {
     if (fetchRuntimesLoading) return;
-    const opts = packagedRuntimesResolved.options;
-    const internalRow = opts.find(
+    const options = packagedRuntimesResolved.options;
+    const internal = options.find(
       (o) => String(o.runtimeName ?? o.label ?? "").trim().toLowerCase() === "internal"
     );
-    const desiredValue = internalRow?.value ?? PACKAGED_INTERNAL_RUNTIME_SENTINEL;
-    const desiredName = internalRow
-      ? String(internalRow.runtimeName ?? "Internal").trim() || "Internal"
-      : "Internal";
+
+    const desiredValue = internal?.value ?? PACKAGED_INTERNAL_RUNTIME_SENTINEL;
+    const desiredName = internal ? String(internal.runtimeName ?? "Internal").trim() || "Internal" : "Internal";
+
     setValidationForm((prev) => {
       if (prev.selectedRuntime === desiredValue && prev.packagedRuntimeName === desiredName) return prev;
       return { ...prev, selectedRuntime: desiredValue, packagedRuntimeName: desiredName };
@@ -786,32 +804,29 @@ export function RegisterActivatePackagedAgentFlow({
   }, [fetchRuntimesLoading, packagedRuntimesResolved]);
 
   const basicStepMutationsLoading =
-    createAgentAuthenticationLoading || uploadManifestLoading || CreateRepoForImageSubmissionLoading;
+    createAgentAuthenticationLoading || uploadManifestLoading || createRepoLoading;
 
   const packagedScmFetch = useMemo(() => {
     const root = scmConfigData?.fetchscmconfig;
     if (!root || typeof root !== "object") {
-      return {
-        valid: false,
-        statusMessage: "",
-        tokenName: "",
-      };
+      return { valid: false, statusMessage: "", tokenName: "" };
     }
-    const { statusCode, statusMessage, data } = root;
-    const code = Number(statusCode);
-    const row = scmConfigRowFromFetchData(data);
-    const valid = code === 200 && row != null;
+
+    const row = scmConfigRowFromFetchData(root.data);
+    const valid = Number(root.statusCode) === 200 && row != null;
     const tokenName = row?.tokenName != null ? String(row.tokenName).replace(/\r?\n/g, "").trim() : "";
+
     return {
       valid,
-      statusMessage: String(statusMessage ?? "").trim(),
+      statusMessage: String(root.statusMessage ?? "").trim(),
       tokenName,
     };
   }, [scmConfigData]);
 
   const packagedAppUrl = process.env.APP_URL || "";
-  const packagedEndpointSplit = useMemo(
-    () => ({
+
+  const packagedEndpointSplit = useMemo(() => {
+    return {
       appUrlForJoin: packagedAppUrl,
       appUrlDisplayPrefix: formatAppUrlPrefixDisplay(packagedAppUrl),
       onInvocationRouteChange: (next) => {
@@ -822,23 +837,25 @@ export function RegisterActivatePackagedAgentFlow({
         }));
         setBasicErrors((prev) => ({ ...prev, deployedAgentEndpoint: "" }));
       },
-    }),
-    [packagedAppUrl]
-  );
+    };
+  }, [packagedAppUrl]);
 
   const selectedDepartmentApiId = useMemo(() => {
     const raw = String(basicInfo.departmentId || "").trim();
     if (!raw) return null;
+
     const asNum = Number.parseInt(raw, 10);
     if (Number.isFinite(asNum) && asNum > 0) {
       const exists = departmentApiOptions.some((d) => Number(d.departmentId) === asNum);
       if (exists) return asNum;
     }
+
     const selected = raw.replace(/\//g, " ").trim().toLowerCase();
     const matched = departmentApiOptions.find((department) => {
       const apiName = String(department?.departmentName || "").trim().toLowerCase();
       return apiName === selected || apiName.includes(selected) || selected.includes(apiName);
     });
+
     return matched?.departmentId != null ? Number(matched.departmentId) : null;
   }, [basicInfo.departmentId, departmentApiOptions]);
 
@@ -846,6 +863,7 @@ export function RegisterActivatePackagedAgentFlow({
     if (!departmentApiOptions.length) return;
     const raw = String(basicInfo.departmentId || "").trim();
     if (!raw) return;
+
     const parsedId = Number.parseInt(raw, 10);
     if (
       Number.isFinite(parsedId) &&
@@ -854,47 +872,38 @@ export function RegisterActivatePackagedAgentFlow({
     ) {
       return;
     }
-    const norm = raw.replace(/\//g, " ").trim().toLowerCase();
+
+    const normalized = raw.replace(/\//g, " ").trim().toLowerCase();
     const matched = departmentApiOptions.find((d) => {
-      const n = String(d?.departmentName || "").trim().toLowerCase();
-      return n === norm || n.includes(norm) || norm.includes(n);
+      const departmentName = String(d?.departmentName || "").trim().toLowerCase();
+      return departmentName === normalized || departmentName.includes(normalized) || normalized.includes(departmentName);
     });
+
     if (!matched) return;
+
     setBasicInfo((prev) => {
       if (String(prev.departmentId || "").trim() !== raw) return prev;
       return { ...prev, departmentId: String(matched.departmentId) };
     });
   }, [departmentApiOptions, basicInfo.departmentId]);
 
-  const [fetchComplianceChecks, { data: checksResponse, loading: complianceChecksLoading }] = useLazyQuery(
-    fetchActiveValidationsQuery,
-    {
-      fetchPolicy: "no-cache",
-    }
-  );
-  const complianceChecks = checksResponse?.fetchActiveValidations?.data || [];
-  const [packagedRuntimeComplianceLoaded, setPackagedRuntimeComplianceLoaded] = useState(false);
-  const [packagedRuntimeLoadError, setPackagedRuntimeLoadError] = useState("");
-  /** After user completes a test deployment attempt for the current runtime (Submit enabled either way). */
-  const [packagedRuntimeK8sValidated, setPackagedRuntimeK8sValidated] = useState(false);
-  /** Last `validateAgent` HTTP statusCode from `VALIDATE_DEPLOYED_AGENT_QUERY` (GraphQL success path only). Drives ADD_AGENT `validationStatus`. */
-  const [packagedValidateAgentStatusCode, setPackagedValidateAgentStatusCode] = useState(null);
-
   const handlePackagedRuntimeLoadCompliance = useCallback(async () => {
     if (complianceChecksLoading) return;
     setPackagedRuntimeLoadError("");
+
     if (!String(validationForm.selectedRuntime || "").trim()) {
-      setValidationErrors((prev) => ({
-        ...prev,
-        runtime: tr("ppl.registerActivate.runtime.errors.required", { defaultValue: "Select a runtime." }),
-      }));
+      const message = tr("ppl.registerActivate.runtime.errors.required", {
+        defaultValue: "Select a runtime.",
+      });
+      setValidationErrors((prev) => ({ ...prev, runtime: message }));
       toast({
         title: tr("ppl.registerActivate.runtime.errors.toastTitle", { defaultValue: "Runtime required" }),
-        description: tr("ppl.registerActivate.runtime.errors.required", { defaultValue: "Select a runtime." }),
+        description: message,
         variant: "destructive",
       });
       return;
     }
+
     const departmentId = Number(selectedDepartmentApiId);
     if (!Number.isFinite(departmentId) || departmentId <= 0) {
       toast({
@@ -906,6 +915,7 @@ export function RegisterActivatePackagedAgentFlow({
       });
       return;
     }
+
     try {
       const result = await fetchComplianceChecks({
         variables: {
@@ -914,35 +924,47 @@ export function RegisterActivatePackagedAgentFlow({
           contributionType: "source_code",
         },
       });
+
       if (result?.error) {
-        setPackagedRuntimeComplianceLoaded(false);
-        const msg =
+        const message =
           result.error.message ||
-          tr("ppl.registerActivate.runtime.errors.loadFailed", { defaultValue: "Could not load compliance checks." });
-        setPackagedRuntimeLoadError(msg);
+          tr("ppl.registerActivate.runtime.errors.loadFailed", {
+            defaultValue: "Could not load compliance checks.",
+          });
+
+        setPackagedRuntimeComplianceLoaded(false);
+        setPackagedRuntimeLoadError(message);
+
         toast({
           title: tr("ppl.registerActivate.runtime.errors.loadFailedTitle", { defaultValue: "Load failed" }),
-          description: msg,
+          description: message,
           variant: "destructive",
         });
         return;
       }
+
       setPackagedRuntimeComplianceLoaded(true);
       setValidationErrors((prev) => ({ ...prev, runtime: "" }));
+
       toast({
         title: tr("ppl.registerActivate.runtime.loadSuccessTitle", { defaultValue: "Compliance checks loaded" }),
         description: tr("ppl.registerActivate.runtime.loadSuccessDesc", {
           defaultValue: "Compliance data is ready for this department.",
         }),
       });
-    } catch (e) {
+    } catch (error) {
+      const message =
+        error?.message ||
+        tr("ppl.registerActivate.runtime.errors.loadFailed", {
+          defaultValue: "Could not load compliance checks.",
+        });
+
       setPackagedRuntimeComplianceLoaded(false);
-      const msg =
-        e?.message || tr("ppl.registerActivate.runtime.errors.loadFailed", { defaultValue: "Could not load compliance checks." });
-      setPackagedRuntimeLoadError(msg);
+      setPackagedRuntimeLoadError(message);
+
       toast({
         title: tr("ppl.registerActivate.runtime.errors.loadFailedTitle", { defaultValue: "Load failed" }),
-        description: msg,
+        description: message,
         variant: "destructive",
       });
     }
@@ -950,7 +972,6 @@ export function RegisterActivatePackagedAgentFlow({
     complianceChecksLoading,
     fetchComplianceChecks,
     selectedDepartmentApiId,
-    setValidationErrors,
     toast,
     tr,
     validationForm.selectedRuntime,
@@ -962,12 +983,14 @@ export function RegisterActivatePackagedAgentFlow({
       setPackagedRuntimeLoadError("");
       return;
     }
+
     const departmentId = Number(selectedDepartmentApiId);
     if (!Number.isFinite(departmentId) || departmentId <= 0) {
       setPackagedRuntimeComplianceLoaded(false);
       setPackagedRuntimeLoadError("");
       return;
     }
+
     void handlePackagedRuntimeLoadCompliance();
   }, [validationForm.selectedRuntime, selectedDepartmentApiId, handlePackagedRuntimeLoadCompliance]);
 
@@ -984,8 +1007,10 @@ export function RegisterActivatePackagedAgentFlow({
             .split(",")
             .map((value) => value.trim())
             .filter(Boolean);
+
       const appliesTo =
         audiences.length > 0 ? audiences.map(normalizeAudienceValue).filter(Boolean) : AUDIENCE_OPTIONS;
+
       return {
         id: String(check.validationId ?? check.complianceCheckId ?? ""),
         name: check.validationName || check.complianceCheckName || "",
@@ -998,7 +1023,9 @@ export function RegisterActivatePackagedAgentFlow({
 
   const mandatoryCountsByAudience = useMemo(() => {
     return AUDIENCE_OPTIONS.reduce((acc, audience) => {
-      acc[audience] = normalizedChecks.filter((check) => check.mandatory && check.appliesTo.includes(audience)).length;
+      acc[audience] = normalizedChecks.filter(
+        (check) => check.mandatory && check.appliesTo.includes(audience)
+      ).length;
       return acc;
     }, {});
   }, [normalizedChecks]);
@@ -1026,14 +1053,17 @@ export function RegisterActivatePackagedAgentFlow({
       ]);
       return false;
     }
+
     const parsedResult = parsePackagedManifestJsonString(manifestFileContent, tr);
     if (!parsedResult.ok) {
       setManifestErrors(parsedResult.errors);
       return false;
     }
+
     const parsedManifest = parsedResult.parsed;
     const validHosted = isManifestStructurallyCompatible(hostedAgentManifestTemplate, parsedManifest);
     const validLegacy = isManifestStructurallyCompatible(manifestTemplate, parsedManifest);
+
     if (!validHosted && !validLegacy) {
       setManifestErrors([
         tr("ppl.registerActivate.manifest.errors.invalidSubset", {
@@ -1043,6 +1073,7 @@ export function RegisterActivatePackagedAgentFlow({
       ]);
       return false;
     }
+
     setManifestErrors([]);
     setManifestData(parsedManifest);
     applyManifest(parsedManifest);
@@ -1052,9 +1083,11 @@ export function RegisterActivatePackagedAgentFlow({
   const handleManifestBrowse = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+
     setManifestFileName(file.name);
     setManifestFile(file);
     setManifestErrors([]);
+
     try {
       const text = await file.text();
       setManifestFileContent(text);
@@ -1072,60 +1105,99 @@ export function RegisterActivatePackagedAgentFlow({
     setManifestFile(null);
     setManifestData(null);
     setManifestErrors([]);
+
     if (manifestInputRef.current) {
       manifestInputRef.current.value = "";
     }
+
     setBasicInfo((prev) => ({
       ...prev,
       packagedInvocationRoute: "",
       deployedAgentEndpoint:
-        prev.hasUI === "yes" ? joinAppUrlAndInvocationRoute(packagedAppUrl, "") : prev.deployedAgentEndpoint,
+        prev.hasUI === "yes"
+          ? joinAppUrlAndInvocationRoute(packagedAppUrl, "")
+          : prev.deployedAgentEndpoint,
     }));
   };
 
   const validateBasicTab = () => {
     const errors = {};
+
     if (!basicInfo.name.trim()) {
-      errors.name = tr("ppl.registerActivate.basic.errors.nameRequired", { defaultValue: "Agent Name is required." });
+      errors.name = tr("ppl.registerActivate.basic.errors.nameRequired", {
+        defaultValue: "Agent Name is required.",
+      });
     }
+
     if (!basicInfo.version.trim()) {
-      errors.version = tr("ppl.registerActivate.basic.errors.versionRequired", { defaultValue: "Version is required." });
+      errors.version = tr("ppl.registerActivate.basic.errors.versionRequired", {
+        defaultValue: "Version is required.",
+      });
     } else if (!/^\d+\.\d+\.\d+$/.test(basicInfo.version.trim())) {
-      errors.version = tr("ppl.registerActivate.basic.errors.versionFormat", { defaultValue: "Version must be in format 1.0.0." });
+      errors.version = tr("ppl.registerActivate.basic.errors.versionFormat", {
+        defaultValue: "Version must be in format 1.0.0.",
+      });
     }
+
     if (!basicInfo.description.trim()) {
-      errors.description = tr("ppl.registerActivate.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
+      errors.description = tr("ppl.registerActivate.basic.errors.descriptionRequired", {
+        defaultValue: "Description is required.",
+      });
     }
+
     if (!basicInfo.domains.length) {
-      errors.domains = tr("ppl.registerActivate.basic.errors.domainRequired", { defaultValue: "Select at least one domain." });
+      errors.domains = tr("ppl.registerActivate.basic.errors.domainRequired", {
+        defaultValue: "Select at least one domain.",
+      });
     }
+
     if (!basicInfo.departmentId) {
-      errors.departmentId = tr("ppl.registerActivate.basic.errors.departmentRequired", { defaultValue: "Department is required." });
+      errors.departmentId = tr("ppl.registerActivate.basic.errors.departmentRequired", {
+        defaultValue: "Department is required.",
+      });
     }
+
     if (!basicInfo.capabilities.length) {
-      errors.capabilities = tr("ppl.registerActivate.basic.errors.capabilitiesRequired", { defaultValue: "Add at least one capability." });
+      errors.capabilities = tr("ppl.registerActivate.basic.errors.capabilitiesRequired", {
+        defaultValue: "Add at least one capability.",
+      });
     }
-    applyDeployedAgentBasicTabValidation(errors, { selectedMode: PACKAGED_AGENT_MODE_ID, basicInfo, tr });
+
+    applyDeployedAgentBasicTabValidation(errors, {
+      selectedMode: PACKAGED_AGENT_MODE_ID,
+      basicInfo,
+      tr,
+    });
+
     setBasicErrors(errors);
+
     if (Object.keys(errors).length > 0) {
       setTabErrorMessage(
-        tr("ppl.registerActivate.basic.errors.tabError", { defaultValue: "Please fix the highlighted errors in Basic Info." })
+        tr("ppl.registerActivate.basic.errors.tabError", {
+          defaultValue: "Please fix the highlighted errors in Basic Info.",
+        })
       );
+
       toast({
-        title: tr("ppl.registerActivate.basic.errors.toastTitle", { defaultValue: "Basic Info has validation errors" }),
+        title: tr("ppl.registerActivate.basic.errors.toastTitle", {
+          defaultValue: "Basic Info has validation errors",
+        }),
         description: tr("ppl.registerActivate.common.validationToastDesc", {
           defaultValue: "Please review field-level messages and try again.",
         }),
         variant: "destructive",
       });
+
       return false;
     }
+
     setTabErrorMessage("");
     return true;
   };
 
   const validateRoiTab = () => {
     const errors = {};
+
     if (!roiValue.expectedBusinessOutcome.trim()) {
       errors.expectedBusinessOutcome = tr("ppl.registerActivate.roi.errors.expectedOutcomeRequired", {
         defaultValue: "Expected Business Outcome is required.",
@@ -1135,6 +1207,7 @@ export function RegisterActivatePackagedAgentFlow({
         defaultValue: "Expected Business Outcome must be at least 10 characters.",
       });
     }
+
     if (!roiValue.problemBeingSolved.trim()) {
       errors.problemBeingSolved = tr("ppl.registerActivate.roi.errors.problemRequired", {
         defaultValue: "Problem Being Solved is required.",
@@ -1144,79 +1217,112 @@ export function RegisterActivatePackagedAgentFlow({
         defaultValue: "Problem Being Solved must be at least 10 characters.",
       });
     }
+
     Object.assign(errors, getDeployedAgentRoiFieldErrors(roiValue, tr));
     setRoiErrors(errors);
+
     if (Object.keys(errors).length > 0) {
       setTabErrorMessage(
-        tr("ppl.registerActivate.roi.errors.tabError", { defaultValue: "Please fix the highlighted errors in ROI & Value." })
+        tr("ppl.registerActivate.roi.errors.tabError", {
+          defaultValue: "Please fix the highlighted errors in ROI & Value.",
+        })
       );
+
       toast({
-        title: tr("ppl.registerActivate.roi.errors.toastTitle", { defaultValue: "ROI & Value has validation errors" }),
+        title: tr("ppl.registerActivate.roi.errors.toastTitle", {
+          defaultValue: "ROI & Value has validation errors",
+        }),
         description: tr("ppl.registerActivate.common.validationToastDesc", {
           defaultValue: "Please review field-level messages and try again.",
         }),
         variant: "destructive",
       });
+
       return false;
     }
+
     setTabErrorMessage("");
     return true;
   };
 
   const validateValidationTab = () => {
     const errors = {};
+
     if (!validationForm.audience.length) {
       errors.audience = tr("ppl.registerActivate.validation.errors.audienceRequired", {
         defaultValue: "Select at least one audience.",
       });
     }
+
     setValidationErrors(errors);
+
     if (Object.keys(errors).length > 0) {
       setTabErrorMessage(
-        tr("ppl.registerActivate.validation.errors.tabError", { defaultValue: "Please fix the highlighted errors in Validation." })
+        tr("ppl.registerActivate.validation.errors.tabError", {
+          defaultValue: "Please fix the highlighted errors in Validation.",
+        })
       );
+
       toast({
-        title: tr("ppl.registerActivate.validation.errors.toastTitle", { defaultValue: "Validation tab has validation errors" }),
+        title: tr("ppl.registerActivate.validation.errors.toastTitle", {
+          defaultValue: "Validation tab has validation errors",
+        }),
         description: tr("ppl.registerActivate.common.validationToastDesc", {
           defaultValue: "Please review field-level messages and try again.",
         }),
         variant: "destructive",
       });
+
       return false;
     }
+
     setTabErrorMessage("");
     return true;
   };
 
   const validateRuntimeTab = () => {
     const errors = {};
+
     if (!String(validationForm.selectedRuntime || "").trim()) {
-      errors.runtime = tr("ppl.registerActivate.runtime.errors.required", { defaultValue: "Select a runtime." });
+      errors.runtime = tr("ppl.registerActivate.runtime.errors.required", {
+        defaultValue: "Select a runtime.",
+      });
     } else if (!packagedRuntimeComplianceLoaded) {
       errors.runtime = tr("ppl.registerActivate.runtime.errors.loadRequired", {
         defaultValue: "Load compliance checks using the button on this step.",
       });
     }
+
     setValidationErrors((prev) => ({ ...prev, ...errors }));
+
     if (Object.keys(errors).length > 0) {
       setTabErrorMessage(
-        tr("ppl.registerActivate.runtime.errors.tabError", { defaultValue: "Please complete the Runtime step." })
+        tr("ppl.registerActivate.runtime.errors.tabError", {
+          defaultValue: "Please complete the Runtime step.",
+        })
       );
+
       toast({
-        title: tr("ppl.registerActivate.runtime.errors.toastTitle", { defaultValue: "Runtime step incomplete" }),
+        title: tr("ppl.registerActivate.runtime.errors.toastTitle", {
+          defaultValue: "Runtime step incomplete",
+        }),
         description: tr("ppl.registerActivate.runtime.errors.toastDesc", {
           defaultValue: "Select a runtime and load compliance checks before continuing.",
         }),
         variant: "destructive",
       });
+
       return false;
     }
+
     setTabErrorMessage("");
     return true;
   };
 
   const handleDownloadTemplate = () => {
-    const blob = new Blob([JSON.stringify(hostedAgentManifestTemplate, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(hostedAgentManifestTemplate, null, 2)], {
+      type: "application/json",
+    });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -1231,25 +1337,29 @@ export function RegisterActivatePackagedAgentFlow({
       navigate(`${contributeBasePath}/asset/agent/catalog`);
       return;
     }
-    const idx = PACKAGED_FORM_TABS.indexOf(activeTab);
-    if (idx > 0) {
-      setActiveTab(PACKAGED_FORM_TABS[idx - 1]);
-    }
+
+    const index = PACKAGED_FORM_TABS.indexOf(activeTab);
+    if (index > 0) setActiveTab(PACKAGED_FORM_TABS[index - 1]);
   };
 
   const handleNext = async () => {
     setTabErrorMessage("");
+
     if (activeTab === "technical") {
       if (!loadFromManifest()) return;
       setActiveTab("basic");
       return;
     }
+
     if (activeTab === "basic") {
       if (!validateBasicTab()) return;
+
       const hadManifestSource = Boolean(manifestFile) || Boolean(String(manifestFileContent ?? "").trim());
       if (!hadManifestSource) {
         toast({
-          title: tr("ppl.registerActivate.packagedAgent.uploadManifestMissing", { defaultValue: "Manifest file required" }),
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestMissing", {
+            defaultValue: "Manifest file required",
+          }),
           description: tr("ppl.registerActivate.packagedAgent.uploadManifestMissingDesc", {
             defaultValue: "Upload a manifest on the Technical step before continuing.",
           }),
@@ -1257,9 +1367,12 @@ export function RegisterActivatePackagedAgentFlow({
         });
         return;
       }
+
       if (manifestData == null || typeof manifestData !== "object") {
         toast({
-          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", {
+            defaultValue: "Manifest upload failed",
+          }),
           description: tr("ppl.registerActivate.packagedAgent.uploadManifestStaleOrMissing", {
             defaultValue: "Manifest data is missing. Return to Technical and load your manifest again.",
           }),
@@ -1267,6 +1380,7 @@ export function RegisterActivatePackagedAgentFlow({
         });
         return;
       }
+
       const mergeResult = mergePackagedManifestWithUiState(
         manifestData,
         basicInfo,
@@ -1276,9 +1390,12 @@ export function RegisterActivatePackagedAgentFlow({
         departmentApiOptions,
         departmentOptions
       );
+
       if (!mergeResult.ok) {
         toast({
-          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", {
+            defaultValue: "Manifest upload failed",
+          }),
           description:
             mergeResult.reason === "clone_failed"
               ? tr("ppl.registerActivate.packagedAgent.uploadManifestCloneFailed", {
@@ -1291,12 +1408,15 @@ export function RegisterActivatePackagedAgentFlow({
         });
         return;
       }
-      let jsonString;
+
+      let jsonString = "";
       try {
         jsonString = JSON.stringify(mergeResult.manifest);
       } catch {
         toast({
-          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", {
+            defaultValue: "Manifest upload failed",
+          }),
           description: tr("ppl.registerActivate.packagedAgent.manifestSerializeFailed", {
             defaultValue: "Could not serialize manifest data.",
           }),
@@ -1304,9 +1424,12 @@ export function RegisterActivatePackagedAgentFlow({
         });
         return;
       }
-      if (!String(jsonString ?? "").trim()) {
+
+      if (!String(jsonString).trim()) {
         toast({
-          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", {
+            defaultValue: "Manifest upload failed",
+          }),
           description: tr("ppl.registerActivate.packagedAgent.manifestDataEmpty", {
             defaultValue: "Manifest data is empty.",
           }),
@@ -1314,9 +1437,9 @@ export function RegisterActivatePackagedAgentFlow({
         });
         return;
       }
+
       const uploadFileName = (manifestFileName && String(manifestFileName).trim()) || "manifest.json";
       const fileToUpload = new File([jsonString], uploadFileName, { type: "application/json" });
-      await fileToUpload.text();
 
       const authPrecheck = packagedCreateAgentAuthenticationPrecheck(basicInfo, tr);
       if (authPrecheck.mode === "error") {
@@ -1329,6 +1452,7 @@ export function RegisterActivatePackagedAgentFlow({
         });
         return;
       }
+
       if (authPrecheck.mode === "call") {
         const built = buildPackagedCreateAgentAuthenticationInput(basicInfo, tr);
         if (!built.ok) {
@@ -1341,11 +1465,15 @@ export function RegisterActivatePackagedAgentFlow({
           });
           return;
         }
+
         try {
-          const { data: authData, errors: authErrors } = await createAgentAuthentication({
-            variables: { input: built.input },
-          });
-          if (authErrors?.length) {
+          const authResult = await createAgentAuthentication({ variables: { input: built.input } });
+          const { payload: authPayload, graphErrors: authErrors } = getMutationPayload(
+            authResult,
+            "createAgentAuthentication"
+          );
+
+          if (authErrors.length > 0 || !authPayload || typeof authPayload !== "object") {
             packagedAgentApiToastFailed(
               toast,
               "",
@@ -1355,19 +1483,8 @@ export function RegisterActivatePackagedAgentFlow({
             );
             return;
           }
-          const authPayload = authData?.createAgentAuthentication;
-          if (authPayload == null || typeof authPayload !== "object") {
-            packagedAgentApiToastFailed(
-              toast,
-              "",
-              tr("ppl.registerActivate.packagedAgent.createAgentAuthNoResponse", {
-                defaultValue: "No response from server.",
-              })
-            );
-            return;
-          }
-          const authCode = Number(authPayload.statusCode);
-          if (authCode !== 200) {
+
+          if (Number(authPayload.statusCode) !== 200) {
             packagedAgentApiToastFailed(
               toast,
               authPayload.statusMessage,
@@ -1377,13 +1494,20 @@ export function RegisterActivatePackagedAgentFlow({
             );
             return;
           }
-          packagedAgentApiToastSuccess(
-            toast,
-            authPayload.statusMessage,
-            tr("ppl.registerActivate.packagedAgent.createAgentAuthSavedGeneric", {
-              defaultValue: "Authentication saved successfully.",
-            })
-          );
+
+          const authId = parseAuthId(authPayload?.data);
+          if (authId == null) {
+            packagedAgentApiToastFailed(
+              toast,
+              "",
+              tr("ppl.registerActivate.packagedAgent.createAgentAuthNoResponse", {
+                defaultValue: "Authentication was saved but auth ID could not be parsed.",
+              })
+            );
+            return;
+          }
+
+          setAgentAuthId(authId);
         } catch {
           packagedAgentApiToastFailed(
             toast,
@@ -1403,7 +1527,9 @@ export function RegisterActivatePackagedAgentFlow({
       const agentName = String(basicInfo.name ?? "").trim();
       if (!agentName) {
         toast({
-          title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
+          title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", {
+            defaultValue: "Repository creation failed",
+          }),
           description: tr("ppl.registerActivate.packagedAgent.agentNameMissing", {
             defaultValue: "Agent name is required to create the image repository.",
           }),
@@ -1411,10 +1537,13 @@ export function RegisterActivatePackagedAgentFlow({
         });
         return;
       }
+
       const createdBy = String(reduxUsername ?? "").trim();
       if (!createdBy) {
         toast({
-          title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
+          title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", {
+            defaultValue: "Repository creation failed",
+          }),
           description: tr("ppl.registerActivate.packagedAgent.usernameMissing", {
             defaultValue: "Signed-in user could not be determined. Please sign in again.",
           }),
@@ -1425,11 +1554,17 @@ export function RegisterActivatePackagedAgentFlow({
 
       let repoUrlForManifestUpload = "";
       let branchFromCreateRepo = "";
+
       try {
-        const { data: repoData, errors: repoErrors } = await CreateRepoForImageSubmission({
+        const repoResult = await CreateRepoForImageSubmission({
           variables: { name: agentName, createdBy },
         });
-        if (repoErrors?.length) {
+        const { payload: repoPayload, graphErrors: repoErrors } = getMutationPayload(
+          repoResult,
+          "CreateRepoForImageSubmission"
+        );
+
+        if (repoErrors.length > 0 || !repoPayload || typeof repoPayload !== "object") {
           packagedAgentApiToastFailed(
             toast,
             "",
@@ -1439,38 +1574,25 @@ export function RegisterActivatePackagedAgentFlow({
           );
           return;
         }
-        const repoPayload = repoData?.CreateRepoForImageSubmission;
-        if (!repoPayload || typeof repoPayload !== "object") {
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
-            description: tr("ppl.registerActivate.packagedAgent.createRepoNoResponse", {
-              defaultValue: "No response from server.",
-            }),
-            variant: "destructive",
-          });
-          return;
-        }
-        const {
-          statusCode: repoStatusCode,
-          statusMessage: repoStatusMessage,
-          statusDetails,
-          repoUrl,
-          branch,
-        } = repoPayload;
-        const repoCode = Number(repoStatusCode);
+
+        const repoCode = Number(repoPayload.statusCode);
         if (repoCode !== 200) {
           const desc =
-            formatPackagedRepoErrorDescription(repoStatusMessage, statusDetails) ||
+            formatPackagedRepoErrorDescription(repoPayload.statusMessage, repoPayload.statusDetails) ||
             tr("ppl.registerActivate.packagedAgent.createRepoRejected", {
               defaultValue: "Repository creation was not accepted.",
             });
-          packagedAgentApiToastFailed(toast, repoStatusMessage, desc);
+
+          packagedAgentApiToastFailed(toast, repoPayload.statusMessage, desc);
           return;
         }
-        const resolvedRepoUrl = String(repoUrl ?? repoPayload.repo_url ?? "").trim();
+
+        const resolvedRepoUrl = String(repoPayload.repoUrl ?? repoPayload.repo_url ?? "").trim();
         if (!resolvedRepoUrl) {
           toast({
-            title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", { defaultValue: "Repository creation failed" }),
+            title: tr("ppl.registerActivate.packagedAgent.createRepoFailed", {
+              defaultValue: "Repository creation failed",
+            }),
             description: tr("ppl.registerActivate.packagedAgent.createRepoNoResponse", {
               defaultValue: "No response from server.",
             }),
@@ -1478,8 +1600,9 @@ export function RegisterActivatePackagedAgentFlow({
           });
           return;
         }
+
         repoUrlForManifestUpload = resolvedRepoUrl;
-        branchFromCreateRepo = branch != null ? String(branch).trim() : "";
+        branchFromCreateRepo = repoPayload.branch != null ? String(repoPayload.branch).trim() : "";
       } catch {
         packagedAgentApiToastFailed(
           toast,
@@ -1492,10 +1615,12 @@ export function RegisterActivatePackagedAgentFlow({
       }
 
       try {
-        const { data, errors } = await uploadManifest({
+        const uploadResult = await uploadManifest({
           variables: { file: fileToUpload, repoUrl: repoUrlForManifestUpload },
         });
-        if (errors?.length) {
+        const { payload, graphErrors } = getMutationPayload(uploadResult, "uploadManifest");
+
+        if (graphErrors.length > 0) {
           packagedAgentApiToastFailed(
             toast,
             "",
@@ -1505,10 +1630,12 @@ export function RegisterActivatePackagedAgentFlow({
           );
           return;
         }
-        const payload = data?.uploadManifest;
-        if (!payload) {
+
+        if (!payload || typeof payload !== "object") {
           toast({
-            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
+            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", {
+              defaultValue: "Manifest upload failed",
+            }),
             description: tr("ppl.registerActivate.packagedAgent.uploadManifestNoResponse", {
               defaultValue: "No response from server.",
             }),
@@ -1516,18 +1643,18 @@ export function RegisterActivatePackagedAgentFlow({
           });
           return;
         }
-        const { statusCode, statusMessage } = payload;
-        const code = Number(statusCode);
-        if (code !== 200) {
+
+        if (Number(payload.statusCode) !== 200) {
           packagedAgentApiToastFailed(
             toast,
-            statusMessage,
+            payload.statusMessage,
             tr("ppl.registerActivate.packagedAgent.uploadManifestRejected", {
               defaultValue: "Upload was not accepted.",
             })
           );
           return;
         }
+
         setImageSubmissionRepoUrl(repoUrlForManifestUpload);
         setImageSubmissionRepoBranch(branchFromCreateRepo);
         setActiveTab("upload-image");
@@ -1540,6 +1667,7 @@ export function RegisterActivatePackagedAgentFlow({
           })
         );
       }
+
       return;
     }
 
@@ -1548,9 +1676,12 @@ export function RegisterActivatePackagedAgentFlow({
 
       const registryUrl = String(imageSubmissionRepoUrl ?? "").trim();
       const projectPath = registryUrl.split("/gitlab/")[1] || "";
+
       if (!projectPath) {
         toast({
-          title: tr("ppl.registerActivate.packagedAgent.imageCheckFailed", { defaultValue: "Image verification failed" }),
+          title: tr("ppl.registerActivate.packagedAgent.imageCheckFailed", {
+            defaultValue: "Image verification failed",
+          }),
           description: tr("ppl.registerActivate.packagedAgent.invalidRegistryUrl", {
             defaultValue:
               "Registry URL is missing or invalid. Ensure the previous step completed and the URL contains /gitlab/.",
@@ -1561,9 +1692,7 @@ export function RegisterActivatePackagedAgentFlow({
       }
 
       try {
-        const { data, error: gqlError } = await checkImageExists({
-          variables: { projectPath },
-        });
+        const { data, error: gqlError } = await checkImageExists({ variables: { projectPath } });
 
         if (gqlError) {
           packagedAgentApiToastFailed(
@@ -1577,9 +1706,11 @@ export function RegisterActivatePackagedAgentFlow({
         }
 
         const payload = data?.checkImageExists;
-        if (payload == null || typeof payload !== "object") {
+        if (!payload || typeof payload !== "object") {
           toast({
-            title: tr("ppl.registerActivate.packagedAgent.imageCheckFailed", { defaultValue: "Image verification failed" }),
+            title: tr("ppl.registerActivate.packagedAgent.imageCheckFailed", {
+              defaultValue: "Image verification failed",
+            }),
             description: tr("ppl.registerActivate.packagedAgent.imageCheckNoResponse", {
               defaultValue: "Unexpected or incomplete response from server.",
             }),
@@ -1588,11 +1719,10 @@ export function RegisterActivatePackagedAgentFlow({
           return;
         }
 
-        const { statusCode, statusMessage } = payload;
-        if (Number(statusCode) !== 200) {
+        if (Number(payload.statusCode) !== 200) {
           packagedAgentApiToastFailed(
             toast,
-            statusMessage,
+            payload.statusMessage,
             tr("ppl.registerActivate.packagedAgent.imageCheckRejected", {
               defaultValue: "The image could not be verified in the registry.",
             })
@@ -1602,7 +1732,9 @@ export function RegisterActivatePackagedAgentFlow({
 
         if (manifestData == null || typeof manifestData !== "object") {
           toast({
-            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
+            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", {
+              defaultValue: "Manifest generation failed",
+            }),
             description: tr("ppl.registerActivate.packagedAgent.manifestDataMissing", {
               defaultValue: "Manifest data is missing. Go back to Technical and load your manifest again.",
             }),
@@ -1616,7 +1748,9 @@ export function RegisterActivatePackagedAgentFlow({
           manifestJson = JSON.stringify(manifestData);
         } catch {
           toast({
-            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
+            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", {
+              defaultValue: "Manifest generation failed",
+            }),
             description: tr("ppl.registerActivate.packagedAgent.manifestSerializeFailed", {
               defaultValue: "Could not serialize manifest data.",
             }),
@@ -1627,7 +1761,9 @@ export function RegisterActivatePackagedAgentFlow({
 
         if (!String(manifestJson).trim()) {
           toast({
-            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", { defaultValue: "Manifest generation failed" }),
+            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", {
+              defaultValue: "Manifest generation failed",
+            }),
             description: tr("ppl.registerActivate.packagedAgent.manifestDataEmpty", {
               defaultValue: "Manifest data is empty.",
             }),
@@ -1639,47 +1775,45 @@ export function RegisterActivatePackagedAgentFlow({
         const branchName = String(imageSubmissionRepoBranch ?? "").trim() || "main";
 
         try {
-  const { data: genData } = await generateManifest({
-    variables: {
-      input: {
-        manifest: manifestJson,
-        format: "JSON",
-        k8sVersion: "1.30",
-        replacePlaceholders: false,
-        repourl: registryUrl,
-        branchName,
-      },
-    },
-  });
+          const { data: genData } = await generateManifest({
+            variables: {
+              input: {
+                manifest: manifestJson,
+                format: "JSON",
+                k8sVersion: "1.30",
+                replacePlaceholders: false,
+                repourl: registryUrl,
+                branchName,
+              },
+            },
+          });
 
-  const isValid = genData?.generateManifest?.isValid === true;
+          const generatedValid = genData?.generateManifest?.isValid === true;
+          if (!generatedValid) {
+            toast({
+              title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", {
+                defaultValue: "Manifest generation failed",
+              }),
+              description: tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
+                defaultValue: "Generated manifest is not valid.",
+              }),
+              variant: "destructive",
+            });
+            return;
+          }
 
-  if (isValid) {
-    setActiveTab("roi");
-    return;
-  }
-
-  toast({
-    title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", {
-      defaultValue: "Manifest generation failed",
-    }),
-    description: tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
-      defaultValue: "Generated manifest is not valid.",
-    }),
-    variant: "destructive",
-  });
-} catch {
-  toast({
-    title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", {
-      defaultValue: "Manifest generation failed",
-    }),
-    description: tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
-      defaultValue: "Generated manifest is not valid.",
-    }),
-    variant: "destructive",
-  });
-  return;
-}
+          setActiveTab("roi");
+        } catch {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", {
+              defaultValue: "Manifest generation failed",
+            }),
+            description: tr("ppl.registerActivate.packagedAgent.generateManifestInvalid", {
+              defaultValue: "Generated manifest is not valid.",
+            }),
+            variant: "destructive",
+          });
+        }
       } catch {
         packagedAgentApiToastFailed(
           toast,
@@ -1698,6 +1832,7 @@ export function RegisterActivatePackagedAgentFlow({
       setActiveTab("validation");
       return;
     }
+
     if (activeTab === "validation") {
       if (!validateValidationTab()) return;
       setActiveTab("runtime");
@@ -1719,8 +1854,9 @@ export function RegisterActivatePackagedAgentFlow({
       );
       return;
     }
+
     try {
-      void JSON.stringify(validateManifest);
+      JSON.stringify(validateManifest);
     } catch {
       packagedAgentApiToastFailed(
         toast,
@@ -1732,33 +1868,12 @@ export function RegisterActivatePackagedAgentFlow({
       return;
     }
 
-    // const { data: validateData, error: validateGqlError } = await validatePackagedAgent({
-    //   variables: { input: { manifest: validateManifest } },
-    // });
-    // if (validateGqlError) {
-    //   const gqlMessages = (validateGqlError.graphQLErrors || []).map((e) => e?.message).filter(Boolean);
-    //   toast({
-    //     title: "Failed",
-    //     description:
-    //       gqlMessages[0] ||
-    //       validateGqlError.message ||
-    //       tr("ppl.registerActivate.deployedUiValidate.networkError", { defaultValue: "Request failed." }),
-    //     variant: "destructive",
-    //   });
-    //   return;
-    // }
-    // const validateResult = validateData?.validateAgent;
-    // if (validateResult != null && typeof validateResult === "object") {
-    //   const n = Number(validateResult.statusCode);
-    //   setPackagedValidateAgentStatusCode(Number.isFinite(n) ? n : null);
-    // } else {
-    //   setPackagedValidateAgentStatusCode(null);
-    // }
-
     const registryUrl = String(imageSubmissionRepoUrl ?? "").trim();
     if (!registryUrl) {
       toast({
-        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
+        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", {
+          defaultValue: "Deployment validation failed",
+        }),
         description: tr("ppl.registerActivate.packagedAgent.k8sDeploy.missingRegistryUrl", {
           defaultValue: "Registry URL is missing. Complete the Upload Image step first.",
         }),
@@ -1766,10 +1881,13 @@ export function RegisterActivatePackagedAgentFlow({
       });
       return;
     }
+
     const projectPath = registryUrl.split("/gitlab/")[1] || "";
     if (!projectPath) {
       toast({
-        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
+        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", {
+          defaultValue: "Deployment validation failed",
+        }),
         description: tr("ppl.registerActivate.packagedAgent.k8sDeploy.invalidRegistryUrl", {
           defaultValue:
             "Registry URL is invalid. The value from the Upload Image step must include /gitlab/ in the path.",
@@ -1782,7 +1900,9 @@ export function RegisterActivatePackagedAgentFlow({
     const agentName = String(basicInfo.name ?? "").trim();
     if (!agentName) {
       toast({
-        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", { defaultValue: "Deployment validation failed" }),
+        title: tr("ppl.registerActivate.packagedAgent.k8sDeploy.failedTitle", {
+          defaultValue: "Deployment validation failed",
+        }),
         description: tr("ppl.registerActivate.packagedAgent.k8sDeploy.missingAgentName", {
           defaultValue: "Agent name is required from Basic Info.",
         }),
@@ -1798,41 +1918,18 @@ export function RegisterActivatePackagedAgentFlow({
       repoUrl: repoUrlForDeploy,
       branch: branchName,
       namespace: agentName,
-      agentName: agentName,
+      agentName,
       authType: String(basicInfo.mcpAuthenticationType ?? "").trim().toLowerCase() || "bearer",
+      route: String(basicInfo?.packagedInvocationRoute ?? "").trim(),
     };
 
     let deploymentSucceeded = false;
 
     try {
-      const deployRes = await createKubernetesDeployment({
-        variables: { input: deployInput },
-      });
-
+      const deployRes = await createKubernetesDeployment({ variables: { input: deployInput } });
       const payload = deployRes?.data?.kubernetesDeployment;
 
-      if (payload && typeof payload === "object") {
-        const { statusCode, statusMessage } = payload;
-
-        if (Number(statusCode) === 200) {
-          deploymentSucceeded = true;
-          packagedAgentApiToastSuccess(
-            toast,
-            statusMessage,
-            tr("ppl.registerActivate.packagedAgent.k8sDeploy.success", {
-              defaultValue: "Deployment validated successfully.",
-            })
-          );
-        } else {
-          packagedAgentApiToastFailed(
-            toast,
-            statusMessage,
-            tr("ppl.registerActivate.packagedAgent.k8sDeploy.rejected", {
-              defaultValue: "Kubernetes deployment validation was not accepted.",
-            })
-          );
-        }
-      } else {
+      if (!payload || typeof payload !== "object") {
         packagedAgentApiToastFailed(
           toast,
           "",
@@ -1840,12 +1937,30 @@ export function RegisterActivatePackagedAgentFlow({
             defaultValue: "Unexpected or incomplete response from server.",
           })
         );
+      } else if (Number(payload.statusCode) === 200) {
+        deploymentSucceeded = true;
+        setAgentEndPoint(payload.endpoint);
+        packagedAgentApiToastSuccess(
+          toast,
+          payload.statusMessage,
+          tr("ppl.registerActivate.packagedAgent.k8sDeploy.success", {
+            defaultValue: "Deployment validated successfully.",
+          })
+        );
+      } else {
+        packagedAgentApiToastFailed(
+          toast,
+          payload.statusMessage,
+          tr("ppl.registerActivate.packagedAgent.k8sDeploy.rejected", {
+            defaultValue: "Kubernetes deployment validation was not accepted.",
+          })
+        );
       }
-    } catch (err) {
-      console.error("createKubernetesDeployment error:", err);
+    } catch (error) {
+      console.error("createKubernetesDeployment error:", error);
       packagedAgentApiToastFailed(
         toast,
-        err?.message || "",
+        error?.message || "",
         tr("ppl.registerActivate.packagedAgent.k8sDeploy.genericError", {
           defaultValue: "Unable to validate deployment.",
         })
@@ -1857,34 +1972,34 @@ export function RegisterActivatePackagedAgentFlow({
   };
 
   const handlePackagedRuntimeSubmitAddAgent = async () => {
-    if (packagedAddAgentLoading || addManifestToObjectStoreLoading) return;
+    if (packagedAddAgentLoading || addManifestToObjectStoreLoading || updateAgentAuthenticationLoading) return;
     if (!packagedRuntimeK8sValidated) return;
     if (!validateRuntimeTab()) return;
 
-    const ep = getDeployedManifestEndpoints(manifestData);
-    const baseForEndpoint = String(packagedAppUrl || "").trim() || String(ep.baseUrl || "").trim();
-    const routeForEndpoint =
-      String(basicInfo.packagedInvocationRoute || "").trim() || String(ep.route || "").trim();
-    const manifestCombinedEndpoint = joinAppUrlAndInvocationRoute(baseForEndpoint, routeForEndpoint);
-    const agentEndpoint =
-      String(basicInfo.deployedAgentEndpoint || "").trim() || manifestCombinedEndpoint;
-    if (!agentEndpoint) {
+    if (!agentEndPoint) {
       toast({
-        title: tr("ppl.registerActivate.deployedAddAgent.noEndpointTitle", { defaultValue: "Agent endpoint missing" }),
+        title: tr("ppl.registerActivate.deployedAddAgent.noEndpointTitle", {
+          defaultValue: "Agent endpoint missing",
+        }),
         description: tr("ppl.registerActivate.deployedAddAgent.noEndpointDesc", {
-          defaultValue: "Enter an agent endpoint or load a manifest with service base URL and invocation route.",
+          defaultValue:
+            "Enter an agent endpoint or load a manifest with service base URL and invocation route.",
         }),
         variant: "destructive",
       });
       return;
     }
+
     const departmentIdNum =
       selectedDepartmentApiId != null && Number.isFinite(Number(selectedDepartmentApiId))
         ? Number(selectedDepartmentApiId)
         : null;
+
     if (departmentIdNum == null) {
       toast({
-        title: tr("ppl.registerActivate.deployedAddAgent.noDepartmentTitle", { defaultValue: "Department required" }),
+        title: tr("ppl.registerActivate.deployedAddAgent.noDepartmentTitle", {
+          defaultValue: "Department required",
+        }),
         description: tr("ppl.registerActivate.deployedAddAgent.noDepartmentDesc", {
           defaultValue: "Select a department that matches an entry from the directory.",
         }),
@@ -1892,12 +2007,16 @@ export function RegisterActivatePackagedAgentFlow({
       });
       return;
     }
+
     const domainIds = basicInfo.domains
       .map((domainId) => Number.parseInt(domainId, 10))
       .filter((id) => Number.isFinite(id));
+
     if (!domainIds.length) {
       toast({
-        title: tr("ppl.registerActivate.deployedAddAgent.noDomainsTitle", { defaultValue: "Domain required" }),
+        title: tr("ppl.registerActivate.deployedAddAgent.noDomainsTitle", {
+          defaultValue: "Domain required",
+        }),
         description: tr("ppl.registerActivate.deployedAddAgent.noDomainsDesc", {
           defaultValue: "Select at least one domain.",
         }),
@@ -1905,7 +2024,7 @@ export function RegisterActivatePackagedAgentFlow({
       });
       return;
     }
-    const createdBy = String(reduxUsername ?? "").trim() || "unknown";
+
     const capsFromManifestAdd = [
       ...(Array.isArray(manifestData?.capabilities)
         ? manifestData.capabilities.map((c) => String(c).trim()).filter(Boolean)
@@ -1914,11 +2033,15 @@ export function RegisterActivatePackagedAgentFlow({
         ? manifestData.basic_info.capabilities.map((c) => String(c).trim()).filter(Boolean)
         : []),
     ];
+
     const capabilitiesForAdd =
       basicInfo.capabilities.length > 0 ? [...basicInfo.capabilities] : capsFromManifestAdd;
+
     if (!capabilitiesForAdd.length) {
       toast({
-        title: tr("ppl.registerActivate.deployedAddAgent.noCapabilitiesTitle", { defaultValue: "Capabilities required" }),
+        title: tr("ppl.registerActivate.deployedAddAgent.noCapabilitiesTitle", {
+          defaultValue: "Capabilities required",
+        }),
         description: tr("ppl.registerActivate.deployedAddAgent.noCapabilitiesDesc", {
           defaultValue: "Add at least one capability in Basic Info or include capabilities in the manifest.",
         }),
@@ -1927,25 +2050,12 @@ export function RegisterActivatePackagedAgentFlow({
       return;
     }
 
-    const roundedEstimatedTimeSaved = roundToOneDecimal(roiEstimates.estimatedTimeSaved);
-    const roundedEstimatedNetValue = roundToOneDecimal(roiEstimates.estimatedNetValue);
-    const roundedEstimatedRoi = roundToOneDecimal(roiEstimates.estimatedRoi);
-    const selectedRuntimeId = String(validationForm.selectedRuntime || "").trim();
-    const runtimeNameFromState = String(validationForm.packagedRuntimeName || "").trim();
-    const runtimeNameFromOptions =
-      selectedRuntimeId && Array.isArray(packagedRuntimesResolved.options)
-        ? String(
-            packagedRuntimesResolved.options.find((o) => o && o.value === selectedRuntimeId)?.runtimeName ?? ""
-          ).trim()
-        : "";
-    const packagedAddAgentRuntime =
-      runtimeNameFromState || runtimeNameFromOptions || selectedRuntimeId || "";
-    void packagedAddAgentRuntime;
-
     const contributionId = newUuid();
     if (!String(contributionId ?? "").trim()) {
       toast({
-        title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
+        title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", {
+          defaultValue: "Add agent failed",
+        }),
         description: tr("ppl.registerActivate.packagedAgent.missingContributionId", {
           defaultValue: "Could not generate contribution id. Try again.",
         }),
@@ -1953,6 +2063,7 @@ export function RegisterActivatePackagedAgentFlow({
       });
       return;
     }
+
     const input = {
       agentType: "packaged",
       contributionId,
@@ -1966,8 +2077,7 @@ export function RegisterActivatePackagedAgentFlow({
       repoUrl: String(imageSubmissionRepoUrl || "").trim(),
       ecrUrl: "",
       branch: String(imageSubmissionRepoBranch || "").trim() || "main",
-      agentEndpoint,
-      // validationStatus: packagedValidateAgentStatusCode === 200 ? "in_review" : "failed",
+      agentEndpoint: agentEndPoint,
       validationStatus: "in_review",
       isPublish: false,
       isActive: true,
@@ -1975,20 +2085,33 @@ export function RegisterActivatePackagedAgentFlow({
       mcpCompliant: validationForm.mcpCompliant === "compliant",
       timeSavedPerExec: deployedTimeSavedToMinutes(roiValue.timeSavedPerRun),
       costPerExec: deployedMoneyToNumber(roiValue.pricePerRun),
-      estRoi: roundedEstimatedRoi,
-      estTimePerMonth: roundedEstimatedTimeSaved,
-      estNetValPerMonth: roundedEstimatedNetValue,
-      createdBy,
+      estRoi: roundToOneDecimal(roiEstimates.estimatedRoi),
+      estTimePerMonth: roundToOneDecimal(roiEstimates.estimatedTimeSaved),
+      estNetValPerMonth: roundToOneDecimal(roiEstimates.estimatedNetValue),
+      createdBy: String(reduxUsername ?? "").trim() || "unknown",
       assetId: newUuid(),
-      runtime: "Internal Agent",
+      runtime: "internal",
       deployed: false,
       hasUi: addAgentBooleanFromBasicInfo(basicInfo?.hasUI),
       agentasmcp: false,
     };
+
     try {
-      const response = await runPackagedAddAgent({ variables: { input } });
-      const addPayload = response?.data?.addAgent;
-      if (addPayload == null) {
+      const addResult = await runPackagedAddAgent({ variables: { input } });
+      const { payload: addPayload, graphErrors: addGraphErrors } = getMutationPayload(addResult, "addAgent");
+
+      if (addGraphErrors.length > 0) {
+        packagedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.deployedAddAgent.failedDesc", {
+            defaultValue: "Unable to add agent.",
+          })
+        );
+        return;
+      }
+
+      if (!addPayload) {
         packagedAgentApiToastFailed(
           toast,
           "",
@@ -1998,143 +2121,230 @@ export function RegisterActivatePackagedAgentFlow({
         );
         return;
       }
-      const ok = Number(addPayload?.statusCode) === 200;
-      if (ok) {
-        const parsedAgentId = parsePackagedAddAgentNumericIdFromResponse(addPayload);
-        if (parsedAgentId == null) {
+
+      if (Number(addPayload.statusCode) !== 200) {
+        packagedAgentApiToastFailed(
+          toast,
+          addPayload.statusMessage,
+          tr("ppl.registerActivate.deployedAddAgent.failedDesc", {
+            defaultValue: "Unable to add agent.",
+          })
+        );
+        return;
+      }
+
+      const parsedAgentId = parsePackagedAddAgentNumericIdFromResponse(addPayload);
+      if (parsedAgentId == null) {
+        packagedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.packagedAgent.addAgentIdParseFailed", {
+            defaultValue:
+              "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage.",
+          })
+        );
+        return;
+      }
+
+      if (agentAuthId != null) {
+        try {
+          const updateAgentAuth = await updateAgentAuthentication({
+            variables: {
+              agentAuthenticationId: agentAuthId,
+              input: {
+                agentId: parsedAgentId,
+              },
+            },
+          });
+
+          const updateAgentAuthErrors = updateAgentAuth?.errors;
+          if (Array.isArray(updateAgentAuthErrors) && updateAgentAuthErrors.length > 0) {
+            packagedAgentApiToastFailed(
+              toast,
+              "",
+              tr("ppl.registerActivate.packagedAgent.updateAuthFailed", {
+                defaultValue: "Agent was created, but failed to update agent authentication.",
+              })
+            );
+            return;
+          }
+
+          const updateAgentAuthResponse =
+            updateAgentAuth?.data?.updateAgentAuthentication;
+
+          if (!updateAgentAuthResponse) {
+            packagedAgentApiToastFailed(
+              toast,
+              "",
+              tr("ppl.registerActivate.packagedAgent.updateAuthEmptyResponse", {
+                defaultValue: "Agent was created, but no response was received from authentication update.",
+              })
+            );
+            return;
+          }
+
+          if (Number(updateAgentAuthResponse.statusCode) !== 200) {
+            packagedAgentApiToastFailed(
+              toast,
+              updateAgentAuthResponse.statusMessage,
+              tr("ppl.registerActivate.packagedAgent.updateAuthFailed", {
+                defaultValue: "Agent was created, but failed to update agent authentication.",
+              })
+            );
+            return;
+          }
+        } catch (error) {
+          console.error("updateAgentAuthentication failed", error);
           packagedAgentApiToastFailed(
             toast,
             "",
-            tr("ppl.registerActivate.packagedAgent.addAgentIdParseFailed", {
-              defaultValue:
-                "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage.",
+            tr("ppl.registerActivate.packagedAgent.updateAuthFailed", {
+              defaultValue: "Agent was created, but failed to update agent authentication.",
             })
           );
           return;
         }
-        const mergeResult = mergePackagedManifestWithUiState(
-          manifestData,
-          basicInfo,
-          roiValue,
-          validationForm,
-          domainApiOptions,
-          departmentApiOptions,
-          departmentOptions
-        );
-        if (!mergeResult.ok) {
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
-            description:
-              mergeResult.reason === "clone_failed"
-                ? tr("ppl.registerActivate.packagedAgent.uploadManifestCloneFailed", {
-                    defaultValue:
-                      "Could not prepare manifest for upload. The manifest may contain values that cannot be serialized.",
-                  })
-                : tr("ppl.registerActivate.packagedAgent.uploadManifestStaleOrMissing", {
-                    defaultValue: "Manifest data is missing. Return to Technical and load your manifest again.",
-                  }),
-            variant: "destructive",
-          });
-          return;
-        }
-        let manifestJsonString;
-        try {
-          manifestJsonString = JSON.stringify(mergeResult.manifest);
-        } catch {
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
-            description: tr("ppl.registerActivate.packagedAgent.manifestSerializeFailed", {
-              defaultValue: "Could not serialize manifest data.",
-            }),
-            variant: "destructive",
-          });
-          return;
-        }
-        if (!String(manifestJsonString ?? "").trim()) {
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", { defaultValue: "Manifest upload failed" }),
-            description: tr("ppl.registerActivate.packagedAgent.manifestDataEmpty", {
-              defaultValue: "Manifest data is empty.",
-            }),
-            variant: "destructive",
-          });
-          return;
-        }
-        try {
-          const osResponse = await addManifestToObjectStore({
-            variables: {
-              agentId: parsedAgentId,
-              contributionId,
-              manifest: manifestJsonString,
-            },
-          });
-          const osGraphErrors = osResponse?.errors;
-          if (Array.isArray(osGraphErrors) && osGraphErrors.length > 0) {
-            packagedAgentApiToastFailed(
-              toast,
-              "",
-              tr("ppl.registerActivate.packagedAgent.objectStoreFailed", {
-                defaultValue: "Could not save manifest to object storage.",
-              })
-            );
-            return;
-          }
-          const osPayload = osResponse?.data?.addManifestToObjectStore;
-          if (osPayload == null || typeof osPayload !== "object") {
-            packagedAgentApiToastFailed(
-              toast,
-              "",
-              tr("ppl.registerActivate.packagedAgent.objectStoreNoResponse", {
-                defaultValue: "Unexpected or incomplete response from manifest storage.",
-              })
-            );
-            return;
-          }
-          const osCode = Number(osPayload.statusCode);
-          if (!Number.isFinite(osCode) || osCode !== 200) {
-            packagedAgentApiToastFailed(
-              toast,
-              osPayload.statusMessage,
-              tr("ppl.registerActivate.packagedAgent.objectStoreRejected", {
-                defaultValue: "Manifest was not saved to object storage.",
-              })
-            );
-            return;
-          }
-          const toastRef = toast({
-            title: "Success",
-            description:
-              String(osPayload.statusMessage ?? "").trim() ||
-              tr("ppl.registerActivate.deployedAddAgent.successDesc", {
-                defaultValue: "Agent was registered successfully.",
-              }),
-            duration: 2000,
-          });
-          setTimeout(() => {
-            toastRef.dismiss();
-            navigate(`${contributeBasePath}/dashboard`);
-          }, 2100);
-        } catch {
+      }
+
+      const mergeResult = mergePackagedManifestWithUiState(
+        manifestData,
+        basicInfo,
+        roiValue,
+        validationForm,
+        domainApiOptions,
+        departmentApiOptions,
+        departmentOptions
+      );
+
+      if (!mergeResult.ok) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", {
+            defaultValue: "Manifest upload failed",
+          }),
+          description:
+            mergeResult.reason === "clone_failed"
+              ? tr("ppl.registerActivate.packagedAgent.uploadManifestCloneFailed", {
+                  defaultValue:
+                    "Agent was created and authentication was updated, but the manifest could not be prepared for upload. The manifest may contain values that cannot be serialized.",
+                })
+              : tr("ppl.registerActivate.packagedAgent.uploadManifestStaleOrMissing", {
+                  defaultValue:
+                    "Agent was created and authentication was updated, but manifest data is missing. Return to Technical and load your manifest again.",
+                }),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      let manifestJsonString = "";
+      try {
+        manifestJsonString = JSON.stringify(mergeResult.manifest);
+      } catch (error) {
+        console.error("Manifest serialization failed", error);
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", {
+            defaultValue: "Manifest upload failed",
+          }),
+          description: tr("ppl.registerActivate.packagedAgent.manifestSerializeFailed", {
+            defaultValue:
+              "Agent was created and authentication was updated, but manifest data could not be serialized.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!String(manifestJsonString).trim()) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.uploadManifestFailed", {
+            defaultValue: "Manifest upload failed",
+          }),
+          description: tr("ppl.registerActivate.packagedAgent.manifestDataEmpty", {
+            defaultValue:
+              "Agent was created and authentication was updated, but manifest data is empty.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      try {
+        const osResponse = await addManifestToObjectStore({
+          variables: {
+            agentId: parsedAgentId,
+            contributionId,
+            manifest: manifestJsonString,
+          },
+        });
+
+        const osErrors = osResponse?.errors;
+        if (Array.isArray(osErrors) && osErrors.length > 0) {
           packagedAgentApiToastFailed(
             toast,
             "",
             tr("ppl.registerActivate.packagedAgent.objectStoreFailed", {
-              defaultValue: "Could not save manifest to object storage.",
+              defaultValue:
+                "Agent was created and authentication was updated, but could not save manifest to object storage.",
             })
           );
+          return;
         }
-        return;
+
+        const osPayload = osResponse?.data?.addManifestToObjectStore;
+        if (!osPayload || typeof osPayload !== "object") {
+          packagedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.packagedAgent.objectStoreNoResponse", {
+              defaultValue:
+                "Agent was created and authentication was updated, but the manifest storage response was incomplete.",
+            })
+          );
+          return;
+        }
+
+        if (Number(osPayload.statusCode) !== 200) {
+          packagedAgentApiToastFailed(
+            toast,
+            osPayload.statusMessage,
+            tr("ppl.registerActivate.packagedAgent.objectStoreRejected", {
+              defaultValue:
+                "Agent was created and authentication was updated, but manifest was not saved to object storage.",
+            })
+          );
+          return;
+        }
+
+        toast({
+          title: "Success",
+          description:
+            String(osPayload.statusMessage ?? "").trim() ||
+            tr("ppl.registerActivate.deployedAddAgent.successDesc", {
+              defaultValue:
+                "Agent was registered successfully, authentication was updated, and manifest was saved.",
+            }),
+        });
+
+        navigate(`${contributeBasePath}/dashboard`);
+      } catch (error) {
+        console.error("addManifestToObjectStore failed", error);
+        packagedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.packagedAgent.objectStoreFailed", {
+            defaultValue:
+              "Agent was created and authentication was updated, but could not save manifest to object storage.",
+          })
+        );
       }
-      packagedAgentApiToastFailed(
-        toast,
-        addPayload?.statusMessage,
-        tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." })
-      );
-    } catch {
+    } catch (error) {
+      console.error("runPackagedAddAgent failed", error);
       packagedAgentApiToastFailed(
         toast,
         "",
-        tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." })
+        tr("ppl.registerActivate.deployedAddAgent.failedDesc", {
+          defaultValue: "Unable to add agent.",
+        })
       );
     }
   };
@@ -2153,6 +2363,7 @@ export function RegisterActivatePackagedAgentFlow({
           })}
         </CardDescription>
       </CardHeader>
+
       <CardContent className="space-y-6">
         {tabErrorMessage && (
           <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
@@ -2190,12 +2401,16 @@ export function RegisterActivatePackagedAgentFlow({
                   {tr("ppl.registerActivate.technical.downloadTemplate", { defaultValue: "Download Manifest Template" })}
                 </Button>
               </div>
+
               <div className="flex items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8">
                 <div className="text-center">
                   <FileUp className="mx-auto h-10 w-10 text-muted-foreground" />
                   <p className="mt-2 text-sm font-medium text-foreground">
-                    {tr("ppl.registerActivate.technical.dropHere", { defaultValue: "Drop your manifest.json here" })}
+                    {tr("ppl.registerActivate.technical.dropHere", {
+                      defaultValue: "Drop your manifest.json here",
+                    })}
                   </p>
+
                   <div className="mt-4 flex items-center justify-center gap-2">
                     <input
                       id="packaged-manifest-upload"
@@ -2223,6 +2438,7 @@ export function RegisterActivatePackagedAgentFlow({
                   </div>
                 </div>
               </div>
+
               {manifestFileName && (
                 <p className="text-xs text-muted-foreground">
                   {tr("ppl.registerActivate.technical.loadedFile", {
@@ -2231,6 +2447,7 @@ export function RegisterActivatePackagedAgentFlow({
                   })}
                 </p>
               )}
+
               {manifestErrors.map((error) => (
                 <p key={error} className="text-xs text-destructive">
                   {error}
@@ -2244,7 +2461,9 @@ export function RegisterActivatePackagedAgentFlow({
               <div className="space-y-2">
                 <Label>{tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name *" })}</Label>
                 <Input
-                  placeholder={tr("ppl.registerActivate.basic.agentNamePlaceholder", { defaultValue: "e.g., Customer Insights Analyzer" })}
+                  placeholder={tr("ppl.registerActivate.basic.agentNamePlaceholder", {
+                    defaultValue: "e.g., Customer Insights Analyzer",
+                  })}
                   value={basicInfo.name}
                   onChange={(e) => {
                     setBasicInfo((prev) => ({ ...prev, name: e.target.value }));
@@ -2253,10 +2472,13 @@ export function RegisterActivatePackagedAgentFlow({
                 />
                 {basicErrors.name && <p className="text-xs text-destructive">{basicErrors.name}</p>}
               </div>
+
               <div className="space-y-2">
                 <Label>{tr("ppl.registerActivate.basic.version", { defaultValue: "Version *" })}</Label>
                 <Input
-                  placeholder={tr("ppl.registerActivate.basic.versionPlaceholder", { defaultValue: "e.g., 1.0.0" })}
+                  placeholder={tr("ppl.registerActivate.basic.versionPlaceholder", {
+                    defaultValue: "e.g., 1.0.0",
+                  })}
                   value={basicInfo.version}
                   onChange={(e) => {
                     setBasicInfo((prev) => ({ ...prev, version: e.target.value }));
@@ -2266,10 +2488,13 @@ export function RegisterActivatePackagedAgentFlow({
                 {basicErrors.version && <p className="text-xs text-destructive">{basicErrors.version}</p>}
               </div>
             </div>
+
             <div className="space-y-2">
               <Label>{tr("common.description", { defaultValue: "Description" })} *</Label>
               <Textarea
-                placeholder={tr("ppl.registerActivate.basic.descriptionPlaceholder", { defaultValue: "Describe what your agent does..." })}
+                placeholder={tr("ppl.registerActivate.basic.descriptionPlaceholder", {
+                  defaultValue: "Describe what your agent does...",
+                })}
                 rows={3}
                 value={basicInfo.description}
                 onChange={(e) => {
@@ -2279,6 +2504,7 @@ export function RegisterActivatePackagedAgentFlow({
               />
               {basicErrors.description && <p className="text-xs text-destructive">{basicErrors.description}</p>}
             </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>{tr("ppl.registerActivate.basic.domain", { defaultValue: "Domain *" })}</Label>
@@ -2290,7 +2516,9 @@ export function RegisterActivatePackagedAgentFlow({
                   }}
                 >
                   <SelectTrigger className="bg-background w-full">
-                    <SelectValue placeholder={tr("ppl.registerActivate.basic.domainPlaceholder", { defaultValue: "Select domain" })} />
+                    <SelectValue placeholder={tr("ppl.registerActivate.basic.domainPlaceholder", {
+                      defaultValue: "Select domain",
+                    })} />
                   </SelectTrigger>
                   <SelectContent className="bg-card">
                     {domainApiOptions.map((domain) => (
@@ -2302,6 +2530,7 @@ export function RegisterActivatePackagedAgentFlow({
                 </Select>
                 {basicErrors.domains && <p className="text-xs text-destructive">{basicErrors.domains}</p>}
               </div>
+
               <div className="space-y-2">
                 <Label>{tr("common.department", { defaultValue: "Department" })} *</Label>
                 <Select
@@ -2312,7 +2541,9 @@ export function RegisterActivatePackagedAgentFlow({
                   }}
                 >
                   <SelectTrigger className="bg-background">
-                    <SelectValue placeholder={tr("ppl.registerActivate.basic.departmentPlaceholder", { defaultValue: "Select department" })} />
+                    <SelectValue placeholder={tr("ppl.registerActivate.basic.departmentPlaceholder", {
+                      defaultValue: "Select department",
+                    })} />
                   </SelectTrigger>
                   <SelectContent className="bg-card">
                     {departmentApiOptions.map((department) => (
@@ -2325,6 +2556,7 @@ export function RegisterActivatePackagedAgentFlow({
                 {basicErrors.departmentId && <p className="text-xs text-destructive">{basicErrors.departmentId}</p>}
               </div>
             </div>
+
             <RegisterActivateDeployedAgentFields
               variant="basic"
               tr={tr}
@@ -2348,6 +2580,7 @@ export function RegisterActivatePackagedAgentFlow({
               toast={toast}
               testId="packaged-registry-url"
             />
+
             <CopyReadonlyField
               label={tr("ppl.registerActivate.packagedAgent.registryToken", { defaultValue: "Registry Token" })}
               value={scmConfigLoading ? "" : packagedScmFetch.tokenName}
@@ -2355,33 +2588,44 @@ export function RegisterActivatePackagedAgentFlow({
               toast={toast}
               testId="packaged-registry-token"
             />
-            {scmConfigLoading ? (
+
+            {scmConfigLoading && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                {tr("ppl.registerActivate.packagedAgent.loadingScmConfig", { defaultValue: "Loading SCM configuration..." })}
+                {tr("ppl.registerActivate.packagedAgent.loadingScmConfig", {
+                  defaultValue: "Loading SCM configuration...",
+                })}
               </div>
-            ) : null}
-            {!scmConfigLoading && scmConfigError ? (
+            )}
+
+            {!scmConfigLoading && scmConfigError && (
               <p className="text-sm text-destructive">
-                {tr("ppl.registerActivate.packagedAgent.scmConfigQueryFailed", { defaultValue: "Could not load SCM configuration." })}
+                {tr("ppl.registerActivate.packagedAgent.scmConfigQueryFailed", {
+                  defaultValue: "Could not load SCM configuration.",
+                })}
                 {scmConfigError.message ? ` ${scmConfigError.message}` : ""}
               </p>
-            ) : null}
-            {!scmConfigLoading && !scmConfigError && !packagedScmFetch.valid ? (
+            )}
+
+            {!scmConfigLoading && !scmConfigError && !packagedScmFetch.valid && (
               <p className="text-sm text-destructive">
                 {packagedScmFetch.statusMessage ||
                   tr("ppl.registerActivate.packagedAgent.scmConfigUnavailable", {
                     defaultValue: "SCM configuration is not available or did not return successfully.",
                   })}
               </p>
-            ) : null}
+            )}
+
             <div className="flex items-center space-x-2">
               <Checkbox
                 id="packaged-image-confirm"
                 checked={imageUploadConfirmed}
                 onCheckedChange={(v) => setImageUploadConfirmed(Boolean(v))}
               />
-              <label htmlFor="packaged-image-confirm" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+              <label
+                htmlFor="packaged-image-confirm"
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+              >
                 {tr("ppl.registerActivate.packagedAgent.imageUploadConfirm", {
                   defaultValue: "I uploaded the image successfully.",
                 })}
@@ -2405,13 +2649,17 @@ export function RegisterActivatePackagedAgentFlow({
                 </div>
               </div>
             </div>
+
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <Target className="h-5 w-5 text-primary" />
                 <h3 className="font-semibold text-foreground">
-                  {tr("ppl.registerActivate.roi.businessOutcomeTitle", { defaultValue: "Business Outcome" })}
+                  {tr("ppl.registerActivate.roi.businessOutcomeTitle", {
+                    defaultValue: "Business Outcome",
+                  })}
                 </h3>
               </div>
+
               <div className="space-y-2">
                 <Label>{tr("ppl.registerActivate.roi.expectedOutcome", { defaultValue: "Expected Business Outcome *" })}</Label>
                 <Textarea
@@ -2425,8 +2673,11 @@ export function RegisterActivatePackagedAgentFlow({
                     setRoiErrors((prev) => ({ ...prev, expectedBusinessOutcome: "" }));
                   }}
                 />
-                {roiErrors.expectedBusinessOutcome && <p className="text-xs text-destructive">{roiErrors.expectedBusinessOutcome}</p>}
+                {roiErrors.expectedBusinessOutcome && (
+                  <p className="text-xs text-destructive">{roiErrors.expectedBusinessOutcome}</p>
+                )}
               </div>
+
               <div className="space-y-2">
                 <Label>{tr("ppl.registerActivate.roi.problemBeingSolved", { defaultValue: "Problem Being Solved *" })}</Label>
                 <Textarea
@@ -2440,10 +2691,14 @@ export function RegisterActivatePackagedAgentFlow({
                     setRoiErrors((prev) => ({ ...prev, problemBeingSolved: "" }));
                   }}
                 />
-                {roiErrors.problemBeingSolved && <p className="text-xs text-destructive">{roiErrors.problemBeingSolved}</p>}
+                {roiErrors.problemBeingSolved && (
+                  <p className="text-xs text-destructive">{roiErrors.problemBeingSolved}</p>
+                )}
               </div>
             </div>
+
             <Separator />
+
             <RegisterActivateDeployedAgentFields
               variant="roi"
               tr={tr}
@@ -2452,6 +2707,7 @@ export function RegisterActivatePackagedAgentFlow({
               roiErrors={roiErrors}
               setRoiErrors={setRoiErrors}
             />
+
             <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
@@ -2470,13 +2726,17 @@ export function RegisterActivatePackagedAgentFlow({
                   <div className="rounded-lg bg-background/50 p-3 text-center">
                     <p className="text-2xl font-bold text-foreground">{formatOneDecimal(roiEstimates.estimatedTimeSaved)}h</p>
                     <p className="text-xs text-muted-foreground">
-                      {tr("ppl.registerActivate.roi.preview.estimatedTimeSaved", { defaultValue: "Est. Time Saved/mo" })}
+                      {tr("ppl.registerActivate.roi.preview.estimatedTimeSaved", {
+                        defaultValue: "Est. Time Saved/mo",
+                      })}
                     </p>
                   </div>
                   <div className="rounded-lg bg-background/50 p-3 text-center">
                     <p className="text-2xl font-bold text-foreground">${formatOneDecimal(roiEstimates.estimatedNetValue)}</p>
                     <p className="text-xs text-muted-foreground">
-                      {tr("ppl.registerActivate.roi.preview.estimatedNetValue", { defaultValue: "Est. Net Value/mo" })}
+                      {tr("ppl.registerActivate.roi.preview.estimatedNetValue", {
+                        defaultValue: "Est. Net Value/mo",
+                      })}
                     </p>
                   </div>
                 </div>
@@ -2495,6 +2755,7 @@ export function RegisterActivatePackagedAgentFlow({
                 defaultValue: "Review target audience. Load compliance checks on the next step (Runtime).",
               })}
             </div>
+
             <AudienceSelector
               audience={validationForm.audience}
               mandatoryCounts={mandatoryCountsByAudience}
@@ -2514,12 +2775,16 @@ export function RegisterActivatePackagedAgentFlow({
               onRuntimeChange={(runtimeId) => {
                 const found = packagedRuntimeLockInternalOptions.find((o) => o.value === runtimeId);
                 const name = String(found?.runtimeName ?? found?.label ?? "").trim();
+
                 setValidationForm((prev) => ({
                   ...prev,
                   selectedRuntime: runtimeId || "",
                   packagedRuntimeName:
-                    runtimeId === PACKAGED_INTERNAL_RUNTIME_SENTINEL ? "Internal" : name || prev.packagedRuntimeName,
+                    runtimeId === PACKAGED_INTERNAL_RUNTIME_SENTINEL
+                      ? "Internal"
+                      : name || prev.packagedRuntimeName,
                 }));
+
                 setValidationErrors((prev) => ({ ...prev, runtime: "" }));
               }}
               runtimeError={validationErrors.runtime}
@@ -2538,6 +2803,7 @@ export function RegisterActivatePackagedAgentFlow({
           <Button variant="outline" type="button" onClick={handleBack}>
             {tr("common.back", { defaultValue: "Back" })}
           </Button>
+
           <div className="flex gap-2">
             {activeTab === "runtime" ? (
               <Button
@@ -2546,7 +2812,9 @@ export function RegisterActivatePackagedAgentFlow({
                   !String(validationForm.selectedRuntime || "").trim() ||
                   !packagedRuntimeComplianceLoaded ||
                   (packagedRuntimeK8sValidated
-                    ? packagedAddAgentLoading || addManifestToObjectStoreLoading
+                    ? packagedAddAgentLoading ||
+                      addManifestToObjectStoreLoading ||
+                      updateAgentAuthenticationLoading
                     : createKubernetesDeploymentLoading)
                 }
                 onClick={() => {
@@ -2558,7 +2826,7 @@ export function RegisterActivatePackagedAgentFlow({
                 }}
               >
                 {packagedRuntimeK8sValidated ? (
-                  packagedAddAgentLoading || addManifestToObjectStoreLoading ? (
+                  packagedAddAgentLoading || addManifestToObjectStoreLoading || updateAgentAuthenticationLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       {tr("ppl.registerActivate.packagedAgent.runtimeSubmit", { defaultValue: "Submit" })}

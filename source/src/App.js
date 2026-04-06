@@ -69,32 +69,32 @@ export default function App() {
   const wsBaseUrl = process.env.WEBSOCKET_URL.replace(/\/+$/, "");
 
   
-//  useEffect(() => {
-//   let cancelled = false;
-//   const fetchAndSetCookies = async () => {
-//     try {
-//       const resp = await axios.get(`${apiBaseUrl}/getcookies`);
+ useEffect(() => {
+  let cancelled = false;
+  const fetchAndSetCookies = async () => {
+    try {
+      const resp = await fetch(`${apiBaseUrl}/getcookies`);
 
-//       if (cancelled) return;
-//       const signedCookie = resp.data.signed_cookies;
-//       setCookie(`${cookiesAndSessionCommonKey}CloudFront-Key-Pair-Id`, signedCookie["CloudFront-Key-Pair-Id"], { path: "/" });
-//       setCookie(`${cookiesAndSessionCommonKey}CloudFront-Policy`, signedCookie["CloudFront-Policy"], { path: "/" });
-//       setCookie(`${cookiesAndSessionCommonKey}CloudFront-Signature`, signedCookie["CloudFront-Signature"], { path: "/" });
+      if (cancelled) return;
+      if (!resp.ok) {
+        console.error("API Error:", resp.status, resp.statusText);
+        return;
+      }
+      const data = await resp.json();
+      const signedCookie = data.signed_cookies;
+      setCookie(`${cookiesAndSessionCommonKey}CloudFront-Key-Pair-Id`, signedCookie["CloudFront-Key-Pair-Id"], { path: "/" });
+      setCookie(`${cookiesAndSessionCommonKey}CloudFront-Policy`, signedCookie["CloudFront-Policy"], { path: "/" });
+      setCookie(`${cookiesAndSessionCommonKey}CloudFront-Signature`, signedCookie["CloudFront-Signature"], { path: "/" });
 
-//     } catch (error) {
-
-//       if (axios.isAxiosError(error)) {
-//         console.error("API Error:", error.response?.status, error.response?.data);
-//       } else {
-//         console.error("Unexpected Error:", error);
-//       }
-//     }
-//   };
-//   fetchAndSetCookies();
-//   return () => {
-//     cancelled = true;
-//   };
-// }, [apiBaseUrl]);
+    } catch (error) {
+      console.error("Unexpected Error:", error);
+    }
+  };
+  fetchAndSetCookies();
+  return () => {
+    cancelled = true;
+  };
+}, [apiBaseUrl]);
   
   const client = new ApolloClient({
       link: ApolloLink.from([errorLink, httpLink]),

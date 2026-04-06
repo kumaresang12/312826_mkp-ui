@@ -78,7 +78,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
   const headerStatus = headerStatusColors[enriched.status || "available"]?.[visualMode] || headerStatusColors.available[visualMode];
   const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite);
   const { enterpriseId } = useSelector((state) => state?.UserReducer);
-  const isFavorite = Boolean(selectedFavorite?.includes(agent.asset_id));
+  const isFavorite = Boolean(selectedFavorite.filter(items => items.asset_id === agent.asset_id).length);
   const favoriteLabel = isFavorite
     ? tr("common.removeFromFavorites", { defaultValue: "Remove from favorites" })
     : tr("common.addToFavorites", { defaultValue: "Add to favorites" });
@@ -115,13 +115,10 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
   };
 
   const handleAddAndRemoveFavorite = (asset_id) => {
-    if (selectedFavorite?.includes(asset_id)) {
+    if (selectedFavorite.filter(items => items.asset_id === agent.asset_id).length) {
       removeFavoriteAsset({ variables: { assetId: asset_id, enterpriseId: enterpriseId } }).then(
         response => {
           if (response?.data?.removeFavoriteAsset?.statusCode === 200) {
-            /*const nextFavorites = (selectedFavorite || []).filter((favoriteId) => favoriteId !== asset_id);
-            dispatch(setSelectedFavorite(nextFavorites));
-            fetchFavorite?.();*/
             fetchFavorite();
           }
         }
@@ -131,9 +128,6 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
       addFavoriteAsset({ variables: { assetId: asset_id, enterpriseId: enterpriseId } }).then(
         response => {
           if (response?.data?.addFavoriteAsset?.statusCode === 200) {
-            /*const nextFavorites = Array.from(new Set([...(selectedFavorite || []), asset_id]));
-            dispatch(setSelectedFavorite(nextFavorites));
-            fetchFavorite?.();*/
             fetchFavorite();
           }
         }

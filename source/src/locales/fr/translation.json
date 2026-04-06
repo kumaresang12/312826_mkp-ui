@@ -12,6 +12,8 @@
     "noDataFound": "Aucune donnée trouvée",
     "agent": "Agent",
     "agents": "Agents",
+    "mcp": "MCP",
+    "mcps": "MCP",
     "department": "Département",
     "status": "Statut",
     "lastRun": "Dernière exécution",
@@ -24,6 +26,9 @@
     "recommendedForYou": "Recommandé pour vous",
     "unknownAgent": "Agent inconnu",
     "unknownError": "Erreur inconnue",
+    "error": {
+      "generic": "Échec du chargement des données"
+    },
     "noDescriptionProvided": "Aucune description fournie.",
     "target": "Objectif",
     "live": "En direct",
@@ -246,8 +251,12 @@
         "allAgents": "Tous les agents",
         "search": "Rechercher : {{query}}"
       },
+      "view": {
+        "mcpServers": "Serveurs MCP"
+      },
       "catalogMcp": "MCP du catalogue",
       "noAgentsFound": "Aucun agent trouvé pour \"{{query}}\"",
+      "noMcpsFound": "Aucun MCP trouvé pour \"{{query}}\"",
       "activeAgentRuns": "Exécutions actives d’agents"
     },
     "myAgents": {

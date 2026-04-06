@@ -986,7 +986,7 @@ export function useDeployedAgentRegistration({
         });
         return;
       }
-      const createdBy = String(userEmail || userUsername || user || "").trim() || "unknown";
+      const createdBy = String(userUsername || userEmail || user || "").trim() || "unknown";
       const contributionIdStr = contributionId != null ? String(contributionId).trim() : "";
       const contributionIdForInput = isUuidString(contributionIdStr) ? contributionIdStr : newUuid();
       if (!String(contributionIdForInput ?? "").trim()) {
@@ -1050,7 +1050,7 @@ export function useDeployedAgentRegistration({
         estNetValPerMonth: roundedEstimatedNetValue,
         createdBy,
         assetId: assetIdForInput,
-        runtime: "External Agent",
+        runtime: "external",
         deployed: false,
         hasUi: addAgentBooleanFromBasicInfo(basicInfo?.hasUI),
         agentasmcp: addAgentBooleanFromBasicInfo(basicInfo?.isMcpAgent),
@@ -1161,20 +1161,15 @@ export function useDeployedAgentRegistration({
             }
             setDeployedAgentValidatePassed(false);
             setDeployedUiValidatePassed(false);
-            const toastRef = toast({
+            toast({
               title: "Success",
               description:
                 String(osPayload.statusMessage ?? "").trim() ||
                 tr("ppl.registerActivate.deployedAddAgent.successDesc", {
                   defaultValue: "Deployed agent was registered successfully.",
                 }),
-              duration: 2000,
             });
-            setActiveFormTab("technical");
-            setTimeout(() => {
-              toastRef.dismiss();
-              navigate(`${contributeBasePath}/dashboard`);
-            }, 2100);
+            navigate(`${contributeBasePath}/dashboard`);
           } catch (osErr) {
             deployedAgentApiToastFailed(
               toast,
