@@ -8,6 +8,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 
 const ICON_MAP = {
@@ -40,11 +42,8 @@ const getSectionIconByTitle = (title = "") => {
 const normalizeCatalogSections = (catalogData = []) =>
   catalogData
     .filter((catalog) => catalog?.isActive !== false)
-    .map((catalog) => ({
-      key: String(catalog?.catalogId),
-      title: catalog?.catalogName || "Catalog",
-      description: catalog?.catalogDescription || "",
-      items: (
+    .map((catalog) => {
+      const mappedItems = (
         catalog?.catalogItems ||
         catalog?.catalogData ||
         catalog?.items ||
@@ -54,8 +53,23 @@ const normalizeCatalogSections = (catalogData = []) =>
         .map((item) => ({
           key: String(item?.catalogDataId ?? item?.id ?? item?.valueId ?? ""),
           label: item?.catalogDataName || item?.name || item?.label || "Catalog Item",
-        })),
-    }))
+        }))
+        .filter((item) => item.key);
+      const fallbackItems = mappedItems.length
+        ? mappedItems
+        : [
+            {
+              key: `catalog-${String(catalog?.catalogId ?? "").trim()}`,
+              label: catalog?.catalogName || "Catalog",
+            },
+          ];
+      return {
+        key: String(catalog?.catalogId),
+        title: catalog?.catalogName || "Catalog",
+        description: catalog?.catalogDescription || "",
+        items: fallbackItems,
+      };
+    })
     .filter((section) => section.key && section.items.length > 0);
 
 export function CatalogDestinationSelector({
@@ -63,6 +77,9 @@ export function CatalogDestinationSelector({
   onToggleSection,
   onToggleItem,
   catalogData = [],
+  departmentOptions = [],
+  selectedDepartmentId = "",
+  onDepartmentChange,
   isLoading = false,
   isError = false,
 }) {
@@ -90,6 +107,21 @@ export function CatalogDestinationSelector({
             </p>
           </div>
         </div>
+      </div>
+      <div className="space-y-2">
+        <Label>{tr("common.department", { defaultValue: "Department" })}</Label>
+        <Select value={String(selectedDepartmentId || "")} onValueChange={(value) => onDepartmentChange?.(value)}>
+          <SelectTrigger className="bg-background">
+            <SelectValue placeholder={tr("ppl.registerActivate.basic.departmentPlaceholder", { defaultValue: "Select department" })} />
+          </SelectTrigger>
+          <SelectContent className="bg-card">
+            {departmentOptions.map((department) => (
+              <SelectItem key={String(department?.departmentId)} value={String(department?.departmentId)}>
+                {String(department?.departmentName || "").replace(/\//g, " ")}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {isLoading && (

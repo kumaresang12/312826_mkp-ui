@@ -728,6 +728,12 @@ export const fetchDepartmentCatalogQuery = gql`
           catalogName
           catalogDescription
           isActive
+          catalogItems {
+            catalogDataId
+            catalogDataName
+            isActive
+            icon
+          }
         }
       }
     }
