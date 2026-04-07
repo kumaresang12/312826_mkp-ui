@@ -2,24 +2,35 @@ import keycloak from "./keycloak";
 
 let refreshPromise = null;
 
-// let initPromise;
+// const SESSION_DURATION = 60 * 60 * 1000; // 1 hour in milliseconds
+const SESSION_DURATION = 1 * 60 * 1000; // 1 minute in milliseconds (FOR TESTING)
+const SESSION_START_KEY = "session_start_time";
 
-// const initKeycloakOnce = () => {
-//   if (!initPromise) {
-//     initPromise = keycloak.init({
-//       onLoad: "login-required",
-//       pkceMethod: "S256",
-//       checkLoginIframe: false,
-//     });
-//   }
-//   return initPromise;
-// };
+const getSessionStartTime = () => {
+  try {
+    const startTime = sessionStorage.getItem(SESSION_START_KEY);
+    return startTime ? parseInt(startTime, 10) : null;
+  } catch {
+    return null;
+  }
+};
+
+const isSessionValid = () => {
+  const startTime = getSessionStartTime();
+  if (!startTime) return false;
+
+  const elapsed = Date.now() - startTime;
+  return elapsed < SESSION_DURATION;
+};
 
 const getToken = async () => {
-  // await initKeycloakOnce();
-
   if (!keycloak.authenticated) {
-    keycloak.login();
+    return null;
+  }
+
+  // Check session validity before returning token
+  if (!isSessionValid()) {
+    console.error("Session expired in tokenService");
     return null;
   }
 
@@ -28,7 +39,7 @@ const getToken = async () => {
   refreshPromise = keycloak.updateToken(30)
     .then(() => keycloak.token)
     .catch((err) => {
-      keycloak.logout();
+      console.error("Token refresh failed:", err);
       throw err;
     })
     .finally(() => {

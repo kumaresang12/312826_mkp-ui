@@ -68,17 +68,17 @@ const languageOptions = [
 ];
 
 /**
- * @param {{ persona?: Persona }} [props]
+ * @param {{ persona?: Persona, client?: any }} [props]
  */
-export default function PPLReInvented({ persona = "employee" } = {}) {
+export default function PPLReInvented({ persona = "employee", client } = {}) {
   return (
     <PPLThemeProvider>
-      <PPLReInventedInner persona={persona} />
+      <PPLReInventedInner persona={persona} client={client} />
     </PPLThemeProvider>
   );
 }
 
-function PPLReInventedInner({ persona = "employee" } = {}) {
+function PPLReInventedInner({ persona = "employee", client } = {}) {
   const location = useLocation();
   const navigate = useNavigate();
   const mainScrollRef = useRef(null);
@@ -95,8 +95,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const t = p(theme);
   const a = accent(theme);
   const { username, roles = [] } = useSelector((state) => state.UserReducer);
+  console.log("User roles from Redux:", roles, "Username:", username); 
   const nameInitials = username ? getTwoInitials(username) : "";
   const { t: tr, i18n } = useTranslation();
+  const fullName = username ? String(username).trim() : tr("ppl.hero.userFallback", { defaultValue: "there" });
   const firstName = username ? String(username).trim().split(/\s+/)[0] : tr("ppl.hero.userFallback", { defaultValue: "there" });
   const accentColor = a.color;
   const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language) || "en";
@@ -123,22 +125,34 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     } catch {
       // ignore storage failures
     }
-  };
+    };
 
-  const handleLogout = async () => {
+
+
+const handleLogout = async () => {
+    console.log("Logout initiated - clearing tokens and redirecting...");
     dispatch(setUser(null));
-  
+
     try {
-      await client.clearStore();
-    } catch {
-      // ignore cache clearing errors
+        await client.clearStore();
+    } catch (e) {
+        console.error("Error clearing Apollo cache:", e);
     }
 
-  
-    keycloak.logout({ redirectUri: `${window.location.origin}/#/logged-out` });
-  };
+    // Clear all storage (including session start time)
+    localStorage.clear();
+    sessionStorage.clear();
 
-  const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
+    // Clear Keycloak token locally (same as session expiry - no keycloak.logout() to avoid prompts)
+    keycloak.clearToken();
+
+    // Redirect to login page with expired parameter to force re-authentication
+    const loginUrl = `${window.location.pathname}${window.location.search}#/ppl-reinv/login?expired=true`;
+    window.location.replace(loginUrl);
+};
+
+  
+const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
     variables: { lang: selectedLanguage },
     skip: isConsumerPersona,
   });
@@ -365,6 +379,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   <DropdownMenuTrigger asChild>
                     <button
                       className={`h-9 w-9 rounded-full ${a.solidBg} flex items-center justify-center text-xs font-semibold text-white ml-1 cursor-pointer transition-all hover:scale-[1.02] ${a.solidShadow}`}
+                      title={fullName}
+                      aria-label={fullName}
                       type="button"
                     >
                       {nameInitials}
