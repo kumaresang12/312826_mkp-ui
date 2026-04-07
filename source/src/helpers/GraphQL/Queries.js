@@ -331,7 +331,7 @@ query FetchActiveValidations(
         departmentId: $departmentId
         assetType: $assetType
         contributionType: $contributionType
-        lang: $String
+        lang: $lang
     ) {
         statusCode
         statusMessage
