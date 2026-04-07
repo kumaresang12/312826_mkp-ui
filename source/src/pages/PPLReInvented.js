@@ -208,6 +208,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const onClearFilter = () => setSidebarFilter({ category: null, value: null, catalogDataId: null });
   const isDetailsRoute = location.pathname.includes("/details/");
   const isSettingsRoute = location.pathname.includes("/settings");
+  const isMarketplaceRoute = location.pathname.endsWith("/marketplace");
   const showHero = !isSettingsRoute;
 
   useEffect(() => {
@@ -244,6 +245,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           onFilterChange={setSidebarFilter}
           t={t}
           persona={persona}
+          isMarketplace={isMarketplaceRoute}
         />
 
         {/* Main scrollable area */}
@@ -264,28 +266,30 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 <ArrowLeft className="h-4 w-4" />
               </button>*/}
 
-              <div className="hidden md:flex flex-1 max-w-md mx-8">
-                <div className="relative w-full">
-                  <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${t.textMuted}`} />
-                  <input
-                    type="text"
-                    placeholder={tr("ppl.searchPlaceholder", { defaultValue: "Search agents by name, department, integration..." })}
-                    value={searchText}
-                    onChange={(e) => setSearchText(e.target.value)}
-                    onKeyDown={handleSearch}
-                    className={`w-full h-9 pl-10 pr-4 rounded-full ${t.inputBg} border ${t.inputBorder} text-sm ${t.inputText} ${t.inputPlaceholder} focus:outline-none focus:ring-2 ${a.focusRing} transition-all`}
-                  />
-                  {searchText && searchText.trim().length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchText("")}
-                      className={`absolute right-3 top-1/2 -translate-y-1/2 ${t.textMuted} hover:opacity-70`}
-                    >
-                      <XCircle className="h-4 w-4" />
-                    </button>
-                  )}
+              {isMarketplaceRoute && (
+                <div className="hidden md:flex flex-1 max-w-md mx-8">
+                  <div className="relative w-full">
+                    <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${t.textMuted}`} />
+                    <input
+                      type="text"
+                      placeholder={tr("ppl.searchPlaceholder", { defaultValue: "Search agents by name, department, integration..." })}
+                      value={searchText}
+                      onChange={(e) => setSearchText(e.target.value)}
+                      onKeyDown={handleSearch}
+                      className={`w-full h-9 pl-10 pr-4 rounded-full ${t.inputBg} border ${t.inputBorder} text-sm ${t.inputText} ${t.inputPlaceholder} focus:outline-none focus:ring-2 ${a.focusRing} transition-all`}
+                    />
+                    {searchText && searchText.trim().length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchText("")}
+                        className={`absolute right-3 top-1/2 -translate-y-1/2 ${t.textMuted} hover:opacity-70`}
+                      >
+                        <XCircle className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="ml-auto flex items-center gap-2">
                 <DropdownMenu>

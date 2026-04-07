@@ -211,7 +211,7 @@ function CollapsibleNavLinkSection({ label, collapsed, t: themeTokens, items, ac
  * @param {any} props.t
  * @param {Persona} [props.persona]
  */
-export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilter, onFilterChange, t: themeTokens, persona = "employee" }) {
+export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilter, onFilterChange, t: themeTokens, persona = "employee", isMarketplace = false }) {
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const isConsumer = persona === "consumer";
@@ -394,7 +394,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
           )}
         </div>
 
-        {!isConsumer && activeNavPanes && activeNavPanes.length > 0 && (
+        {isMarketplace && !isConsumer && activeNavPanes && activeNavPanes.length > 0 && (
           <CollapsibleFilterSection
             label={tr("ppl.sidebar.activeNavigation", { defaultValue: "Navigation" })}
             collapsed={collapsed}
@@ -407,7 +407,7 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
           />
         )}
 
-        {!isConsumer && sectionsData && sectionsData.length > 0 && sectionsData.map((sections) => {
+        {isMarketplace && !isConsumer && sectionsData && sectionsData.length > 0 && sectionsData.map((sections) => {
           if (sections.catalogId === 3) {
             return (
               <CollapsibleNavLinkSection
