@@ -922,6 +922,7 @@ export function RegisterActivatePackagedAgentFlow({
           departmentId,
           assetType: "Agent",
           contributionType: "source_code",
+          lang:selectedLanguage
         },
       });
 
