@@ -379,11 +379,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={p.id}
                         onClick={() => navigate(p.route)}
-                        className={`cursor-pointer ${persona === p.id ? "font-semibold" : ""}`}
+                        className={`cursor-pointer data-[highlighted]:bg-[hsl(174_33%_49%)] data-[highlighted]:text-white data-[highlighted]:[&_[data-persona-check]]:text-white focus:bg-[hsl(174_33%_49%)] focus:text-white ${persona === p.id ? "font-semibold" : ""}`}
                       >
                         <p.icon className="mr-2 h-4 w-4" />
                         {tr(p.labelKey, { defaultValue: p.defaultLabel })}
-                        {persona === p.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: accentColor }} />}
+                        {persona === p.id && <CheckCircle2 data-persona-check className="ml-auto h-3.5 w-3.5 text-[hsl(174_33%_49%)]" />}
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>

@@ -150,6 +150,31 @@
   }
 }
 
+@layer utilities {
+  /* PPL pagination theming (scoped via data-ppl-theme) */
+  [data-ppl-theme="light"] .ppl-pagination-link:hover {
+    background-color: hsl(174 33% 49%);
+    color: white;
+  }
+
+  [data-ppl-theme="dark"] .ppl-pagination-link {
+    /* Match `p(theme).cardBg` + white text */
+    background-color: hsl(183 30% 12%);
+    color: hsl(0 0% 100%);
+    border: 1px solid transparent;
+  }
+
+  [data-ppl-theme="dark"] .ppl-pagination-link[aria-current="page"] {
+    border-color: hsl(174 33% 49% / 0.7);
+  }
+
+  [data-ppl-theme="dark"] .ppl-pagination-link:hover {
+    /* Match profile icon accent on hover */
+    background-color: hsl(174 33% 49%);
+    color: hsl(0 0% 100%);
+  }
+}
+
 /* ── Thin, theme-aware scrollbars ── */
 * {
   scrollbar-width: thin;
