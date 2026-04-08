@@ -102,7 +102,7 @@ query FetchDepartments($lang: String) {
     }
 }`,mt=nt.J1`
 query FetchDomains($lang: String) {
-    fetchDomains($lang: String) {
+    fetchDomains(lang: $String) {
         statusCode
         statusMessage
         data {
