@@ -498,7 +498,8 @@ export function ValidationTab() {
   const [packagedApprovedRowIds, setPackagedApprovedRowIds] = useState({});
   const [isDeployingFromModal, setIsDeployingFromModal] = useState(false);
   const { toast } = useToast();
-  const { t: tr, i18n } = useTranslation();
+  const { t: tr } = useTranslation();
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
   const effectiveRoles = useMemo(() => {
     const normalizedUserRole = Array.isArray(userrole) ? userrole : [userrole];
     return normalizedUserRole.filter(Boolean);
@@ -534,30 +535,11 @@ export function ValidationTab() {
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "agent",
   });
-  const { data: summaryContributionsResponse } = useQuery(fetchContributions, {
-    variables: {
-      agentName: null,
-      departments: null,
-      statuses: ["in_review", "approved", "rejected", "needs_changes"],
-      failureTypes: null,
-    },
-    fetchPolicy: "no-cache",
-    skip: selectedAssetType !== "agent",
-  });
   const { data: mcpContributionsResponse, loading: mcpContributionsLoading, refetch: refetchMcpContributions } = useQuery(fetchMcpContributions, {
     variables: {
       mcpName: search || null,
       departments: null,
       statuses: mcpContributionStatuses,
-    },
-    fetchPolicy: "no-cache",
-    skip: selectedAssetType !== "mcp",
-  });
-  const { data: summaryMcpContributionsResponse, refetch: refetchSummaryMcpContributions } = useQuery(fetchMcpContributions, {
-    variables: {
-      mcpName: null,
-      departments: null,
-      statuses: ["in_review", "approved", "rejected", "needs_changes"],
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
@@ -683,36 +665,41 @@ export function ValidationTab() {
     if (!activateItem || selectedAssetType !== "agent") return;
     fetchRuntimesForActivate({
       variables: {
-        lang: String(i18n?.language || "en").trim() || "en",
+        lang: selectedLanguage,
       },
     });
-  }, [activateItem, selectedAssetType, fetchRuntimesForActivate, i18n]);
+  }, [activateItem, selectedAssetType, fetchRuntimesForActivate, selectedLanguage]);
 
   const filtered = reviewItems.filter(item => {
     if (statusFilter !== '_all' && item.status !== statusFilter) return false;
     if (search) { const q = search.toLowerCase(); return item.agentName.toLowerCase().includes(q) || item.contributor.toLowerCase().includes(q) || item.department.toLowerCase().includes(q); }
     return true;
   });
-  const inReviewCountFromTable = filtered.filter(
-    (item) => normalizeBackendStatus(item?.backendStatus) === "in_review"
-  ).length;
+  const byStatusFromCountQuery = useMemo(() => {
+    const counts = countResponse?.fetchContributionCount?.data || [];
+    return Object.fromEntries(
+      counts.map((item) => [normalizeBackendStatus(item?.status), Number(item?.count || 0)])
+    );
+  }, [countResponse]);
+  const inReviewCountFromQuery = Number(byStatusFromCountQuery.in_review || 0);
+  const refreshReviewPageData = async () => {
+    const refetchCalls = [refetchCount()];
+    if (selectedAssetType === "mcp") {
+      refetchCalls.push(refetchMcpContributions());
+    } else {
+      refetchCalls.push(refetchAgentContributions());
+    }
+    await Promise.all(refetchCalls);
+  };
 
   const stats = useMemo(() => {
-    const summaryRows = summaryContributionsResponse?.fetchContributions?.data || [];
-    const summaryByStatus = summaryRows.reduce((acc, row) => {
-      const key = normalizeBackendStatus(row?.contributionStatus);
-      acc[key] = (acc[key] || 0) + 1;
-      return acc;
-    }, {});
-    const counts = countResponse?.fetchContributionCount?.data || [];
-    const byStatus = Object.fromEntries(counts.map((item) => [normalizeBackendStatus(item?.status), Number(item?.count || 0)]));
     return {
-      total: Number(countResponse?.fetchContributionCount?.totalCount ?? summaryRows.length ?? 0),
-      approved: Number(byStatus.approved ?? summaryByStatus.approved ?? 0),
-      rejected: Number(byStatus.rejected ?? summaryByStatus.rejected ?? 0),
-      needsChanges: Number(byStatus.needs_changes ?? summaryByStatus.needs_changes ?? 0),
+      total: Number(countResponse?.fetchContributionCount?.totalCount ?? 0),
+      approved: Number(byStatusFromCountQuery.approved || 0),
+      rejected: Number(byStatusFromCountQuery.rejected || 0),
+      needsChanges: Number(byStatusFromCountQuery.needs_changes || 0),
     };
-  }, [countResponse, summaryContributionsResponse]);
+  }, [countResponse, byStatusFromCountQuery]);
 
   const getRiskBadge = (risk) => {
     switch (risk) {
@@ -825,7 +812,7 @@ export function ValidationTab() {
           variant: isSuccess ? "default" : "destructive",
         });
         if (isSuccess) {
-          await Promise.all([refetchMcpContributions(), refetchSummaryMcpContributions()]);
+          await refreshReviewPageData();
           setReviewDetailItem(null);
         }
         return;
@@ -849,7 +836,7 @@ export function ValidationTab() {
         variant: isSuccess ? "default" : "destructive",
       });
       if (isSuccess) {
-        await Promise.all([refetchAgentContributions(), refetchCount()]);
+        await refreshReviewPageData();
         setReviewDetailItem(null);
       }
     } catch (error) {
@@ -890,7 +877,7 @@ export function ValidationTab() {
           variant: isSuccess ? "default" : "destructive",
         });
         if (isSuccess) {
-          await Promise.all([refetchMcpContributions(), refetchSummaryMcpContributions()]);
+          await refreshReviewPageData();
           setReviewDetailItem(null);
         }
         return;
@@ -953,7 +940,7 @@ export function ValidationTab() {
         });
         if (isSuccess) {
           setPackagedApprovedRowIds((prev) => ({ ...prev, [item.id]: true }));
-          await Promise.all([refetchAgentContributions(), refetchCount()]);
+          await refreshReviewPageData();
         }
         return;
       }
@@ -976,7 +963,7 @@ export function ValidationTab() {
         variant: isSuccess ? "default" : "destructive",
       });
       if (isSuccess) {
-        await Promise.all([refetchAgentContributions(), refetchCount()]);
+        await refreshReviewPageData();
         setReviewDetailItem(null);
       }
     } catch (error) {
@@ -1024,7 +1011,7 @@ export function ValidationTab() {
           variant: isSuccess ? "default" : "destructive",
         });
         if (isSuccess) {
-          await Promise.all([refetchMcpContributions(), refetchSummaryMcpContributions()]);
+          await refreshReviewPageData();
           setReviewDetailItem(null);
         }
         return;
@@ -1049,7 +1036,7 @@ export function ValidationTab() {
         variant: isSuccess ? "default" : "destructive",
       });
       if (isSuccess) {
-        await Promise.all([refetchAgentContributions(), refetchCount()]);
+        await refreshReviewPageData();
         setReviewDetailItem(null);
       }
     } catch (error) {
@@ -1181,7 +1168,7 @@ export function ValidationTab() {
             variant: isSuccess ? "default" : "destructive",
           });
           if (isSuccess) {
-            await Promise.all([refetchMcpContributions(), refetchSummaryMcpContributions()]);
+            await refreshReviewPageData();
             setReviewDetailItem(null);
           } else {
             setReviewItems((prev) => prev.map((i) => (
@@ -1237,7 +1224,7 @@ export function ValidationTab() {
           toast({
             title: tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName }),
           });
-          await Promise.all([refetchAgentContributions(), refetchCount()]);
+          await refreshReviewPageData();
           setReviewItems((prev) =>
             prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
           );
@@ -1504,7 +1491,7 @@ export function ValidationTab() {
             tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." }),
           variant: "default",
         });
-        await Promise.all([refetchAgentContributions(), refetchCount()]);
+        await refreshReviewPageData();
         setReviewItems((prev) =>
           prev.map((i) => (i.id === item.id ? { ...i, deploymentStatus: "completed" } : i))
         );
@@ -1564,7 +1551,7 @@ export function ValidationTab() {
               <CardDescription>
                 {tr("ppl.validation.reviewQueue.itemsToReview", {
                   defaultValue: "{{count}} items to review",
-                  count: inReviewCountFromTable,
+                  count: inReviewCountFromQuery,
                 })}
               </CardDescription>
             </div>
@@ -1636,7 +1623,15 @@ export function ValidationTab() {
                         </span>
                       </TableCell>
                       <TableCell>{getRiskBadge(item.riskLevel)}</TableCell>
-                      <TableCell><Badge variant={sc.variant}><sc.icon className="h-3 w-3 mr-1" />{statusLabel}</Badge></TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={sc.variant}
+                          className={item.status === "needs_changes" ? "text-amber-700 border-amber-400/40 bg-amber-400/15" : ""}
+                        >
+                          <sc.icon className="h-3 w-3 mr-1" />
+                          {statusLabel}
+                        </Badge>
+                      </TableCell>
                       <TableCell>
                         {item.deploymentStatus ? <DeploymentProgress status={item.deploymentStatus} /> : item.status === 'approved' ? <span className="text-xs text-muted-foreground">{tr("ppl.validation.deployment.notDeployed", { defaultValue: "Not deployed" })}</span> : <span className="text-xs text-muted-foreground">—</span>}
                       </TableCell>

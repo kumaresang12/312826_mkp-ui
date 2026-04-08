@@ -41,6 +41,14 @@
     "backToOverview": "Zur Übersicht zurück",
     "prev": "Zurück",
     "next": "Weiter",
+    "pagination": {
+      "ariaLabel": "Pagination",
+      "previous": "Vorherige",
+      "next": "Nächste",
+      "goToPreviousPage": "Zur vorherigen Seite",
+      "goToNextPage": "Zur nächsten Seite",
+      "morePages": "Weitere Seiten"
+    },
     "updated": "Aktualisiert",
     "runId": "Lauf-ID",
     "workflow": "Workflow",
@@ -111,9 +119,11 @@
     "toggleTheme": "Theme umschalten",
     "notifications": "Benachrichtigungen",
     "menu": "Menü",
+    "comingSoon": "Demnächst",
     "cancel": "Abbrechen",
     "deploy": "Bereitstellen",
     "close": "Schließen",
+    "closeMessage": "Nachricht schließen",
     "reject": "Ablehnen",
     "activate": "Aktivieren",
     "asset": "Asset",
@@ -144,6 +154,7 @@
     "mandatory": "Verpflichtend",
     "enabled": "Aktiviert",
     "loading": "Wird geladen...",
+    "save": "Speichern",
     "saving": "Wird gespeichert...",
     "networkErrorOccurred": "Netzwerkfehler ist aufgetreten",
     "description": "Beschreibung",
@@ -166,8 +177,8 @@
       "label": "Persona",
       "employee": "Mitarbeiter",
       "consumer": "Verbraucher",
-      "orgadmin": "Org-Admin",
-      "engineering": "Engineering"
+      "orgadmin": "Organisationsadministrator",
+      "engineering": "Ingenieurwesen"
     },
     "consumerMarketplace": {
       "title": "Verbraucherkatalog",
@@ -237,6 +248,7 @@
       "marketplace": "Marketplace",
       "myAgents": "Meine Agenten",
       "registerActivate": "Registrieren & aktivieren",
+      "reviewActivate": "Prüfen & aktivieren",
       "validation": "Validierung",
       "settings": "Einstellungen"
     },
@@ -1333,13 +1345,255 @@
         "objectStore": "Objektspeicher"
       },
       "llm": {
-        "subtitle": "LLM-Anbieter und Modelle konfigurieren"
+        "subtitle": "LLM-Anbieter und Modelle konfigurieren",
+        "aria": {
+          "configurationForm": "LLM-Konfigurationsformular",
+          "descriptionSection": "LLM-Beschreibung"
+        },
+        "pageTitle": {
+          "add": "LLM konfigurieren",
+          "edit": "LLM-Konfiguration bearbeiten"
+        },
+        "pageSubtitle": {
+          "add": "LLM-Dienste konfigurieren und verwalten, die in Workflows verwendet werden.",
+          "edit": "Vorhandene LLM-Konfiguration gefunden. Anbieter, Endpoint und Modell sind schreibgeschützt."
+        },
+        "loadingExisting": "Vorhandene LLM-Konfiguration wird geladen...",
+        "labels": {
+          "provider": "Anbieter",
+          "endpointUrl": "Endpoint-URL",
+          "modelName": "Modellname",
+          "token": "Token"
+        },
+        "placeholders": {
+          "selectProvider": "Anbieter auswählen",
+          "endpointUrl": "Endpoint-URL eingeben",
+          "modelName": "Modellnamen eingeben",
+          "token": "Token eingeben",
+          "newToken": "Neues Token eingeben",
+          "modelDescription": "Modellbeschreibung eingeben"
+        },
+        "descriptionSubtitle": "Fügen Sie eine kurze Beschreibung für das konfigurierte Modell hinzu.",
+        "fieldErrors": {
+          "providerRequired": "Anbieter ist erforderlich.",
+          "endpointRequired": "Endpoint-URL ist erforderlich.",
+          "modelRequired": "Modell ist erforderlich.",
+          "tokenRequired": "Token ist erforderlich."
+        },
+        "errors": {
+          "invalidLlmId": "Ungültige LLM-ID",
+          "failedToUpdate": "LLM-Konfiguration konnte nicht aktualisiert werden",
+          "failedToCreate": "LLM-Konfiguration konnte nicht erstellt werden"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "LLM erfolgreich aktualisiert",
+            "description": "Ihre LLM-Konfiguration wurde erfolgreich aktualisiert."
+          },
+          "added": {
+            "title": "LLM erfolgreich hinzugefügt",
+            "description": "Ihre LLM-Konfiguration wurde erfolgreich erstellt."
+          }
+        }
       },
       "scm": {
-        "subtitle": "Source-Control-Management-Systeme konfigurieren"
+        "subtitle": "Source-Control-Management-Systeme konfigurieren",
+        "pageTitle": {
+          "add": "SCM konfigurieren",
+          "edit": "SCM-Konfiguration aktualisieren"
+        },
+        "pageSubtitle": "SCM-Dienste konfigurieren und verwalten, die in Workflows verwendet werden.",
+        "loadingExisting": "Vorhandene SCM-Konfiguration wird geladen...",
+        "aria": {
+          "connectionDetails": "Verbindungsdetails",
+          "predefinedChecks": "Vordefinierte Prüfungen"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Konfigurationsdetails",
+          "predefinedChecks": "Vordefinierte Prüfungen"
+        },
+        "detailsSubtitle": {
+          "add": "Geben Sie die erforderlichen Details ein, um eine Verbindung zu Ihrem SCM herzustellen.",
+          "edit": "Vorhandene Details werden unten angezeigt. Nur das Token ist bearbeitbar."
+        },
+        "labels": {
+          "scmType": "SCM-Typ",
+          "url": "URL",
+          "server": "Server",
+          "group": "Gruppe",
+          "organization": "Organisation",
+          "token": "Token"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "group": "Gruppe eingeben",
+          "organization": "Organisation eingeben",
+          "token": "Neues Token eingeben"
+        },
+        "buttons": {
+          "validate": "Validieren",
+          "validating": "Validierung..."
+        },
+        "tooltips": {
+          "runValidationToEnableSaving": "Schließen Sie die Validierung erfolgreich ab, um das Speichern zu aktivieren"
+        },
+        "fieldErrors": {
+          "scmTypeRequired": "SCM-Typ ist erforderlich.",
+          "serverRequired": "Server ist erforderlich.",
+          "urlRequired": "URL ist erforderlich.",
+          "urlInvalid": "URL muss eine gültige URL sein.",
+          "urlMustStartWithHttps": "URL muss mit https:// beginnen",
+          "organizationRequired": "Organisation / Gruppe ist erforderlich.",
+          "tokenRequired": "Token ist erforderlich."
+        },
+        "errors": {
+          "userNotAvailable": "Benutzer ist noch nicht verfügbar. Bitte aktualisieren oder neu anmelden und erneut versuchen.",
+          "validationFailed": "Validierung fehlgeschlagen.",
+          "validationNoResponse": "Validierung fehlgeschlagen: keine Antwort vom Server.",
+          "validateBeforeSaving": "Bitte validieren Sie die Konfiguration erfolgreich, bevor Sie speichern.",
+          "noResponseFromServer": "Keine Antwort vom Server",
+          "failedToSaveScmConfiguration": "SCM-Konfiguration konnte nicht gespeichert werden"
+        },
+        "messages": {
+          "validationSucceeded": "Validierung für {{scmType}} erfolgreich."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "SCM erfolgreich aktualisiert",
+            "description": "Ihre SCM-Konfiguration wurde erfolgreich aktualisiert."
+          },
+          "added": {
+            "title": "SCM erfolgreich hinzugefügt",
+            "description": "Ihre SCM-Konfiguration wurde erfolgreich erstellt."
+          }
+        },
+        "validation": {
+          "steps": {
+            "connection": {
+              "label": "Verbindung"
+            },
+            "repoProvision": {
+              "label": "Repository mit Benutzer erstellen"
+            },
+            "downloadRepo": {
+              "label": "Repository als ZIP herunterladen"
+            },
+            "deprovisionRevoke": {
+              "label": "Repository löschen und Zugriff widerrufen"
+            }
+          },
+          "status": {
+            "pending": "Ausstehend",
+            "inProgress": "In Bearbeitung",
+            "completed": "Abgeschlossen",
+            "failed": "Fehlgeschlagen"
+          }
+        }
       },
       "vectorStore": {
-        "subtitle": "Vektor-Store-Verbindung konfigurieren und validieren"
+        "subtitle": "Vektor-Store-Verbindung konfigurieren und validieren",
+        "list": {
+          "ariaLabel": "Vektor-Store-Konfiguration",
+          "title": "Vektor-Store",
+          "subtitle": "Ein Vektor-Store speichert Embeddings und ermöglicht eine schnelle, ähnlichkeitsbasierte Suche und Abfrage.",
+          "emptyNoConfigs": "Noch keine Vektor-Konfigurationen. Klicken Sie auf \"{{action}}\", um eine hinzuzufügen."
+        },
+        "pageTitle": {
+          "add": "Vektor-Store hinzufügen",
+          "edit": "Vektor-Store bearbeiten"
+        },
+        "pageSubtitle": {
+          "add": "Vektor-Store-Dienste konfigurieren und verwalten, die in Workflows verwendet werden.",
+          "edit": "Vorhandenen Vektor-Store gefunden. Nur das Passwort kann geändert werden."
+        },
+        "detailsSubtitle": {
+          "add": "Geben Sie die erforderlichen Details ein, um eine Verbindung zu Ihrem Vektor-Store herzustellen.",
+          "edit": "Vorhandene Details werden unten angezeigt. Nur das Passwort ist bearbeitbar."
+        },
+        "loadingExisting": "Vorhandener Vektor-Store wird geladen...",
+        "validationApiLabel": "Validierungs-API",
+        "aria": {
+          "connectionDetails": "Verbindungsdetails",
+          "connectionChecks": "Verbindungsprüfungen",
+          "editVectorConfig": "Vektor-Konfiguration bearbeiten",
+          "deleteVectorConfig": "Vektor-Konfiguration löschen"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Konfigurationsdetails",
+          "connectionChecks": "Verbindungsprüfungen"
+        },
+        "labels": {
+          "vectorType": "Vektor-Typ",
+          "url": "URL",
+          "port": "Port",
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "newPassword": "Neues Passwort eingeben"
+        },
+        "buttons": {
+          "addVectorConfig": "Vektor-Konfiguration hinzufügen",
+          "validate": "Validieren",
+          "validateNewPassword": "Neues Passwort validieren",
+          "validating": "Validierung..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "Schließen Sie die Validierung erfolgreich ab, um {{action}} zu aktivieren."
+        },
+        "fieldErrors": {
+          "urlRequired": "URL ist erforderlich.",
+          "portRequired": "Port ist erforderlich.",
+          "usernameRequired": "Benutzername ist erforderlich.",
+          "passwordRequired": "Passwort ist erforderlich."
+        },
+        "errors": {
+          "failedToLoadConfigs": "Vektor-Konfigurationen konnten nicht geladen werden.",
+          "validationFailed": "Validierung fehlgeschlagen.",
+          "noResponseForStep": "Keine Antwort für diesen Schritt.",
+          "missingConfigId": "Vektor-Konfigurations-ID fehlt.",
+          "failedToUpdate": "Vektor-Store-Konfiguration konnte nicht aktualisiert werden.",
+          "failedToSave": "Vektor-Store-Konfiguration konnte nicht gespeichert werden."
+        },
+        "actions": {
+          "delete": "Löschen"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "Vektor-Store erfolgreich aktualisiert",
+            "description": "Ihre Vektor-Store-Konfiguration wurde erfolgreich aktualisiert."
+          },
+          "added": {
+            "title": "Vektor-Store erfolgreich hinzugefügt",
+            "description": "Ihre Vektor-Store-Konfiguration wurde erfolgreich erstellt."
+          }
+        },
+        "checks": {
+          "steps": {
+            "validate": {
+              "label": "Verbindung validieren"
+            },
+            "create": {
+              "label": "Erstell-Validierung"
+            },
+            "insert": {
+              "label": "Einfüge-Validierung"
+            },
+            "list": {
+              "label": "Listen-Validierung"
+            },
+            "drop": {
+              "label": "Lösch-Validierung"
+            }
+          },
+          "status": {
+            "passed": "Bestanden",
+            "failed": "Fehlgeschlagen",
+            "inProgress": "In Bearbeitung",
+            "idle": "Inaktiv"
+          }
+        }
       },
       "dbStore": {
         "subtitle": "Datenbanksysteme konfigurieren",
@@ -1450,10 +1704,167 @@
         }
       },
       "secretStore": {
-        "subtitle": "Secret-Systeme konfigurieren"
+        "subtitle": "Secret-Systeme konfigurieren",
+        "errors": {
+          "failedToLoadConfigs": "Secret-Store-Konfigurationen konnten nicht geladen werden."
+        },
+        "sectionTitles": {
+          "secretStoreConfiguration": "Secret-Store-Konfiguration",
+          "configurationDetails": "Konfigurationsdetails",
+          "validationResults": "Validierungsergebnisse"
+        },
+        "sectionDescriptions": {
+          "secretStoreConfiguration": "Konfigurieren und validieren Sie Ihren Secret-Management-Provider für sichere Anwendungsabläufe.",
+          "configuredReadOnly": "Konfigurierte Details werden unten angezeigt; Felder sind schreibgeschützt",
+          "configurationDetails": "Geben Sie Secret-Management-Details an, um sichere Secret-Store-Operationen zu validieren und zu aktivieren",
+          "validationResults": "Überprüfen Sie die Validierungsergebnisse, bevor Sie Secret-Store-Details speichern"
+        },
+        "labels": {
+          "providerType": "Secret-Provider-Typ",
+          "region": "Region",
+          "accessKeyId": "Access-Key-ID",
+          "secretAccessKey": "Geheimer Access Key",
+          "encryptionKey": "Verschlüsselungsschlüssel",
+          "namespace": "Namespace"
+        },
+        "placeholders": {
+          "selectProviderType": "Provider-Typ auswählen",
+          "selectAwsRegion": "AWS-Region auswählen",
+          "searchRegion": "Region suchen...",
+          "namespace": "Namespace oder Präfix eingeben"
+        },
+        "buttons": {
+          "validate": "Validieren",
+          "validating": "Validierung…"
+        },
+        "fieldErrors": {
+          "providerTypeRequired": "Secret-Provider-Typ ist erforderlich",
+          "regionRequired": "Region ist erforderlich",
+          "accessKeyRequired": "Access Key ist erforderlich",
+          "secretKeyRequired": "Secret Key ist erforderlich",
+          "encryptionKeyRequired": "Verschlüsselungsschlüssel ist erforderlich",
+          "namespaceRequired": "Namespace ist erforderlich"
+        },
+        "alerts": {
+          "saveSuccess": "Secret-Store-Konfiguration wurde erfolgreich gespeichert!",
+          "saveError": "Fehler beim Speichern der Secret-Store-Konfiguration: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "createSecret": {
+              "label": "Verbindung validieren und Erstellberechtigung prüfen"
+            },
+            "getSecret": {
+              "label": "Berechtigung zum Abrufen von Secrets prüfen"
+            },
+            "updateSecret": {
+              "label": "Berechtigung zum Aktualisieren von Secrets prüfen"
+            },
+            "deleteSecret": {
+              "label": "Berechtigung zum Löschen von Secrets prüfen"
+            }
+          },
+          "stepMessages": {
+            "createSecret": {
+              "success": "Verbindung validiert und Berechtigung zum Erstellen von Secrets überprüft.",
+              "error": "Verbindung konnte nicht validiert werden. Bitte überprüfen Sie Ihre Anmeldedaten und Zugriffsberechtigungen."
+            },
+            "getSecret": {
+              "success": "Berechtigung zum Abrufen von Secrets erfolgreich überprüft.",
+              "error": "Secrets konnten nicht abgerufen werden. Bitte überprüfen Sie Ihre Zugriffsberechtigungen."
+            },
+            "updateSecret": {
+              "success": "Berechtigung zum Aktualisieren von Secrets erfolgreich überprüft.",
+              "error": "Secrets konnten nicht aktualisiert werden. Bitte überprüfen Sie Ihre Zugriffsberechtigungen."
+            },
+            "deleteSecret": {
+              "success": "Berechtigung zum Löschen von Secrets erfolgreich überprüft.",
+              "error": "Secrets konnten nicht gelöscht werden. Bitte überprüfen Sie Ihre Zugriffsberechtigungen."
+            }
+          },
+          "status": {
+            "pending": "Ausstehend",
+            "inProgress": "In Bearbeitung",
+            "pass": "Bestanden",
+            "error": "Fehler"
+          }
+        }
       },
       "objectStore": {
-        "subtitle": "Objektspeicher-Systeme konfigurieren"
+        "subtitle": "Objektspeicher-Systeme konfigurieren",
+        "sectionTitles": {
+          "objectStoreConfiguration": "Objektspeicher-Konfiguration",
+          "updateObjectStoreConfiguration": "Objektspeicher-Konfiguration aktualisieren",
+          "configurationDetails": "Konfigurationsdetails",
+          "validationResults": "Validierungsergebnisse"
+        },
+        "sectionDescriptions": {
+          "objectStoreConfiguration": "Konfigurieren und validieren Sie die Verbindungsdetails Ihres Objektspeichers",
+          "configurationDetails": "Geben Sie die erforderlichen Details ein, um eine Verbindung zu Ihrem Objektspeicher herzustellen",
+          "validationResults": "Überprüfen Sie die Validierungsergebnisse, bevor Sie die Speicherdetails speichern"
+        },
+        "labels": {
+          "storeType": "Speichertyp",
+          "region": "Region",
+          "bucket": "Bucket",
+          "accessKeyId": "Access-Key-ID",
+          "secretAccessKey": "Geheimer Access Key"
+        },
+        "placeholders": {
+          "selectStorageType": "Speichertyp auswählen",
+          "bucketName": "Bucket-Namen eingeben",
+          "newPassword": "Neues Passwort eingeben"
+        },
+        "buttons": {
+          "validate": "Validieren",
+          "validating": "Validierung…",
+          "updating": "Aktualisierung..."
+        },
+        "fieldErrors": {
+          "storageTypeRequired": "Speichertyp ist erforderlich",
+          "bucketNameRequired": "Bucket-Name ist erforderlich",
+          "regionRequired": "Region ist erforderlich",
+          "accessKeyRequired": "Access Key ist erforderlich",
+          "secretKeyRequired": "Secret Key ist erforderlich"
+        },
+        "errors": {
+          "failedToLoadConfigs": "Objektspeicher-Konfigurationen konnten nicht geladen werden."
+        },
+        "alerts": {
+          "storeAlreadyExists": "Ein Store mit demselben Bucket-Namen und derselben Region existiert bereits. Bitte bearbeiten Sie den bestehenden Store oder geben Sie andere Details an.",
+          "saveSuccess": "Store-Details wurden erfolgreich gespeichert!",
+          "saveFailed": "Store-Details konnten nicht gespeichert werden.",
+          "saveError": "Fehler beim Speichern des Speichers: {{message}}",
+          "updateSuccess": "Store-Details wurden erfolgreich aktualisiert!",
+          "updateFailed": "Store-Details konnten nicht aktualisiert werden.",
+          "updateError": "Fehler beim Aktualisieren des Speichers: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "checkConnection": {
+              "label": "Verbindung prüfen",
+              "message": "Verbindung mit dem Bucket wird geprüft"
+            },
+            "createFile": {
+              "label": "Datei erstellen",
+              "message": "Datei wird im Bucket erstellt"
+            },
+            "readFile": {
+              "label": "Datei lesen",
+              "message": "Datei wird aus dem Bucket gelesen"
+            },
+            "deleteFile": {
+              "label": "Datei löschen",
+              "message": "Datei wird aus dem Bucket gelöscht"
+            }
+          },
+          "status": {
+            "pending": "Ausstehend",
+            "inProgress": "In Bearbeitung",
+            "pass": "Bestanden",
+            "error": "Fehler"
+          }
+        }
       }
     },
     "catalog": {
@@ -1482,6 +1893,8 @@
       "displayCard": {
         "loadingItems": "Kartenanzeige-Elemente werden geladen...",
         "failedToLoadItems": "Kartenanzeige-Elemente konnten nicht geladen werden",
+        "comingSoonLabel": "Demnächst:",
+        "comingSoonText": "Steuerelemente für die Kartenanzeige-Richtlinie sind derzeit nicht verfügbar.",
         "fields": {
           "one_liner": {
             "label": "Einzeilige Beschreibung",
@@ -1663,7 +2076,8 @@
         "failedToUpdateValidation": "Validierung konnte nicht aktualisiert werden",
         "failedToAddValidation": "Validierung konnte nicht hinzugefügt werden",
         "failedToSaveValidationSettings": "Validierungseinstellungen konnten nicht gespeichert werden",
-        "failedToLoadAgents": "Agenten konnten nicht geladen werden"
+        "failedToLoadAgents": "Agenten konnten nicht geladen werden",
+        "assetTypeAgentOrMcpRequired": "Bitte wählen Sie für den Asset-Typ entweder Agent oder MCP aus."
       },
       "table": {
         "checkName": "Prüfungsname",
@@ -1699,6 +2113,13 @@
         "blocker": "Prüfungen verhindern die Bereitstellung bei Fehler.",
         "warning": "Prüfungen zeigen Warnungen, erlauben aber die Bereitstellung.",
         "advisory": "Prüfungen sind nur Empfehlungen."
+      },
+      "defaults": {
+        "a2a": {
+          "name": "A2A-Protokoll",
+          "description": "Konformität mit dem Agent-zu-Agent-Kommunikationsprotokoll",
+          "fixSuggestion": "Implementieren Sie die A2A-Protokollschnittstelle und stellen Sie sicher, dass alle Inter-Agent-Nachrichten dem Standardschema entsprechen."
+        }
       },
       "save": "Validierungskonfiguration speichern",
       "dialog": {

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@apollo/client/react";
 import { useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
 // import { ListVectorConfigurations } from "../../../../helpers/GraphQL/Queries";
 // import { getImage } from "../../../../helpers/util-common";
 import AddEditVectorStore from "./AddEditVectorStore";
@@ -37,6 +38,7 @@ function mapVectorConfigs(items) {
 }
 
 export default function VectorStore() {
+  const { t: tr } = useTranslation();
   const [selectedId, setSelectedId] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [vectors, setVectors] = useState([]);
@@ -59,7 +61,12 @@ export default function VectorStore() {
 
   useEffect(() => {
     if (getVectorDataError) {
-      setLoadError(getVectorDataError?.message || "Failed to load vector configs.");
+      setLoadError(
+        getVectorDataError?.message ||
+          tr("settings.integrations.vectorStore.errors.failedToLoadConfigs", {
+            defaultValue: "Failed to load vector configs.",
+          })
+      );
       setVectors([]);
       return;
     }
@@ -69,7 +76,12 @@ export default function VectorStore() {
 
     const statusCode = out?.statusCode;
     if (statusCode != null && Number(statusCode) !== 200) {
-      setLoadError(out?.statusMessage || "Failed to load vector configs.");
+      setLoadError(
+        out?.statusMessage ||
+          tr("settings.integrations.vectorStore.errors.failedToLoadConfigs", {
+            defaultValue: "Failed to load vector configs.",
+          })
+      );
       setVectors([]);
       return;
     }
@@ -123,13 +135,22 @@ export default function VectorStore() {
     <div className="settings-vectorstore-configuration-wrap">
       <section
         className="settings-vectorstore-configuration-card"
-        aria-label="Vector Store Configuration"
+        aria-label={tr("settings.integrations.vectorStore.list.ariaLabel", {
+          defaultValue: "Vector Store Configuration",
+        })}
       >
         <div className="settings-vectorstore-configuration-head">
           <div>
-            <div className="settings-vectorstore-configuration-title">Vector Store</div>
+            <div className="settings-vectorstore-configuration-title">
+              {tr("settings.integrations.vectorStore.list.title", {
+                defaultValue: "Vector Store",
+              })}
+            </div>
             <div className="settings-vectorstore-configuration-subtitle">
-              A vector store stores embeddings and enables fast similarity-based search and retrieval.
+              {tr("settings.integrations.vectorStore.list.subtitle", {
+                defaultValue:
+                  "A vector store stores embeddings and enables fast similarity-based search and retrieval.",
+              })}
             </div>
           </div>
 
@@ -138,7 +159,10 @@ export default function VectorStore() {
             className="settings-vectorstore-configuration-newBtn"
             onClick={openAdd}
           >
-            Add Vector Config <span className="settings-vectorstore-configuration-plus">+</span>
+            {tr("settings.integrations.vectorStore.buttons.addVectorConfig", {
+              defaultValue: "Add Vector Config",
+            })}{" "}
+            <span className="settings-vectorstore-configuration-plus">+</span>
           </button>
         </div>
 
@@ -147,22 +171,40 @@ export default function VectorStore() {
             className="settings-vectorstore-configuration-th settings-vectorstore-configuration-th-radio"
             aria-hidden="true"
           />
-          <span className="settings-vectorstore-configuration-th">Vector Type</span>
-          <span className="settings-vectorstore-configuration-th">URL</span>
-          <span className="settings-vectorstore-configuration-th">User</span>
+          <span className="settings-vectorstore-configuration-th">
+            {tr("settings.integrations.vectorStore.labels.vectorType", {
+              defaultValue: "Vector Type",
+            })}
+          </span>
+          <span className="settings-vectorstore-configuration-th">
+            {tr("settings.integrations.vectorStore.labels.url", { defaultValue: "URL" })}
+          </span>
+          <span className="settings-vectorstore-configuration-th">
+            {tr("settings.integrations.vectorStore.labels.username", {
+              defaultValue: "User",
+            })}
+          </span>
           <span className="settings-vectorstore-configuration-th settings-vectorstore-configuration-th-actions">
-            Actions
+            {tr("common.actions", { defaultValue: "Actions" })}
           </span>
         </div>
 
         <div className="settings-vectorstore-configuration-list">
           {isLoading ? (
-            <div className="settings-vectorstore-configuration-empty-row">Loading...</div>
+            <div className="settings-vectorstore-configuration-empty-row">
+              {tr("common.loading", { defaultValue: "Loading..." })}
+            </div>
           ) : loadError ? (
             <div className="settings-vectorstore-configuration-empty-row">{loadError}</div>
           ) : vectors.length === 0 ? (
             <div className="settings-vectorstore-configuration-empty-row">
-              No vector configs yet. Click “Add Vector Config +” to add one.
+              {tr("settings.integrations.vectorStore.list.emptyNoConfigs", {
+                defaultValue:
+                  "No vector configs yet. Click \"{{action}}\" to add one.",
+                action: `${tr("settings.integrations.vectorStore.buttons.addVectorConfig", {
+                  defaultValue: "Add Vector Config",
+                })} +`,
+              })}
             </div>
           ) : (
             vectors.map((vector) => {
@@ -212,8 +254,10 @@ export default function VectorStore() {
                     <button
                       type="button"
                       className="settings-vectorstore-configuration-editBtn"
-                      aria-label="Edit vector config"
-                      title="Edit"
+                      aria-label={tr("settings.integrations.vectorStore.aria.editVectorConfig", {
+                        defaultValue: "Edit vector config",
+                      })}
+                      title={tr("common.edit", { defaultValue: "Edit" })}
                       onClick={(e) => {
                         e.stopPropagation();
                         openEdit(vector);
@@ -223,15 +267,17 @@ export default function VectorStore() {
                         className="settings-vectorstore-configuration-icon"
                         // src={getImage("edit.svg")}
                         height={20}
-                        alt="Edit"
+                        alt={tr("common.edit", { defaultValue: "Edit" })}
                       />
                     </button>
 
                     <button
                       type="button"
                       className="settings-vectorstore-configuration-deleteBtn"
-                      aria-label="Delete vector config"
-                      title="Coming soon"
+                      aria-label={tr("settings.integrations.vectorStore.aria.deleteVectorConfig", {
+                        defaultValue: "Delete vector config",
+                      })}
+                      title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
                       style={{ cursor: "default" }}
                       onClick={(e) => e.stopPropagation()}
                     >
@@ -239,7 +285,9 @@ export default function VectorStore() {
                         className="settings-vectorstore-configuration-icon"
                         // src={getImage("removefile.svg")}
                         height={20}
-                        alt="Delete"
+                        alt={tr("settings.integrations.vectorStore.actions.delete", {
+                          defaultValue: "Delete",
+                        })}
                       />
                     </button>
                   </span>

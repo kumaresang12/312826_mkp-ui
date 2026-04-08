@@ -347,7 +347,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 </DropdownMenu>
                 <button className="relative flex h-9 w-9 items-center justify-center rounded-full text-[hsl(192_26%_33%)] transition-colors hover:bg-[hsl(180_39%_96%)]" style={{pointerEvents: "none"}} title="Coming soon!" type="button">
                   <Bell className="h-[18px] w-[18px]" />
-                  <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[hsl(358_85%_61%)]" />
+                  {/* <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[hsl(358_85%_61%)]" /> */}
                 </button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -375,11 +375,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={p.id}
                         onClick={() => navigate(p.route)}
-                        className={`cursor-pointer ${persona === p.id ? "font-semibold" : ""}`}
+                        className={`cursor-pointer data-[highlighted]:bg-[hsl(174_33%_49%)] data-[highlighted]:text-white data-[highlighted]:[&_[data-persona-check]]:text-white focus:bg-[hsl(174_33%_49%)] focus:text-white ${persona === p.id ? "font-semibold" : ""}`}
                       >
                         <p.icon className="mr-2 h-4 w-4" />
-                        {tr(p.labelKey, { defaultValue: p.defaultLabel })}
-                        {persona === p.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: accentColor }} />}
+                        <span className="truncate whitespace-nowrap overflow-hidden" title={tr(p.labelKey, { defaultValue: p.defaultLabel })}>{tr(p.labelKey, { defaultValue: p.defaultLabel })}</span>
+                        {persona === p.id && <CheckCircle2 data-persona-check className="ml-auto h-3.5 w-3.5 text-[hsl(174_33%_49%)]" />}
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
@@ -407,7 +407,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           )}
 
           {/* Tab Content */}
-          <div className="px-6 md:px-12 lg:px-16 pb-12" style={{paddingRight: "2rem", paddingLeft: "2rem"}}>
+          <div className="px-6 md:px-12 lg:px-16 pb-12" style={{paddingRight: "1.25rem", paddingLeft: "1.25rem"}}>
             <div className="max-w-[1440px] mx-auto">
               <Outlet
                 key={outletKey}

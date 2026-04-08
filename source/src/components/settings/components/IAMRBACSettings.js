@@ -8,10 +8,12 @@ import { Badge } from '@/components/ui/badge';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { useTranslation } from "react-i18next";
+import { useTranslation } from 'react-i18next';
 
 export function IAMRBACSettings() {
   const { t: tr } = useTranslation();
+  const comingSoonTitle = tr('common.comingSoon', { defaultValue: 'Coming soon' });
+  const roles = React.useMemo(() => ['admin', 'reviewer', 'engineering', 'business'], []);
 
   return (
     <>
@@ -33,7 +35,7 @@ export function IAMRBACSettings() {
             <Label>
               {tr("settings.iam.identityProvider", { defaultValue: "Identity Provider" })}
             </Label>
-            <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+            <div title={comingSoonTitle} style={{ opacity: 0.5, cursor: "not-allowed" }}>
               <Select disabled>
                 <SelectTrigger className="bg-background">
                   <SelectValue
@@ -65,7 +67,7 @@ export function IAMRBACSettings() {
                 {tr("settings.iam.roleMappings", { defaultValue: "Organization Role Mappings" })}
               </h4>
 
-              <div title="Coming soon" style={{ opacity: 0.5, cursor: "not-allowed" }}>
+              <div title={comingSoonTitle} style={{ opacity: 0.5, cursor: "not-allowed" }}>
                 <Button
                   variant="outline"
                   size="sm"
@@ -79,27 +81,21 @@ export function IAMRBACSettings() {
             </div>
 
             <div className="space-y-2">
-              {['engineering', 'Employee', 'consumer', 'Org admin'].map((role) => (
+              {roles.map((role) => (
                 <div
                   key={role}
                   className="flex items-center justify-between rounded-lg border border-border bg-muted/30 p-3"
                 >
                   <div className="flex items-center gap-3">
                     <Badge variant="secondary" className="capitalize">
-                      {role}
+                      {tr(`settings.iam.roles.${role}`, { defaultValue: role })}
                     </Badge>
                     <span className="text-sm text-muted-foreground">
-                      {role === 'Org admin'
-                        ? tr("settings.iam.roleDesc.Org admin", { defaultValue: "Full org access" })
-                        : role === 'consumer'
-                        ? tr("settings.iam.roleDesc.consumer", { defaultValue: "consume all assets" })
-                        : role === 'engineering'
-                        ? tr("settings.iam.roleDesc.engineering", { defaultValue: "Contribute & consume assets" })
-                        : tr("settings.iam.roleDesc.employee", { defaultValue: "Consume all assets" })}
+                      {tr(`settings.iam.roleDesc.${role}`, { defaultValue: '' })}
                     </span>
                   </div>
 
-                  <div title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}>
+                  <div title={comingSoonTitle} style={{ opacity: 0.5, cursor: 'not-allowed' }}>
                     <Button 
                       variant="ghost" 
                       size="sm"
@@ -120,7 +116,7 @@ export function IAMRBACSettings() {
           className="gap-2"
           style={{ opacity: 0.5, cursor: "not-allowed" }}
           disabled
-          title="Coming soon"
+          title={comingSoonTitle}
         >
           <Save className="h-4 w-4" />
           {tr("settings.iam.save", { defaultValue: "Save IAM Settings" })}

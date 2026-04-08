@@ -41,6 +41,14 @@
     "backToOverview": "العودة إلى النظرة العامة",
     "prev": "السابق",
     "next": "التالي",
+    "pagination": {
+      "ariaLabel": "ترقيم الصفحات",
+      "previous": "السابق",
+      "next": "التالي",
+      "goToPreviousPage": "انتقل إلى الصفحة السابقة",
+      "goToNextPage": "انتقل إلى الصفحة التالية",
+      "morePages": "مزيد من الصفحات"
+    },
     "updated": "تم التحديث",
     "runId": "معرّف التشغيل",
     "workflow": "سير العمل",
@@ -111,9 +119,11 @@
     "toggleTheme": "تبديل السمة",
     "notifications": "الإشعارات",
     "menu": "القائمة",
+    "comingSoon": "قريبًا",
     "cancel": "إلغاء",
     "deploy": "نشر",
     "close": "إغلاق",
+    "closeMessage": "إغلاق الرسالة",
     "reject": "رفض",
     "activate": "تفعيل",
     "asset": "أصل",
@@ -144,6 +154,7 @@
     "mandatory": "إلزامي",
     "enabled": "مفعل",
     "loading": "جارٍ التحميل...",
+    "save": "حفظ",
     "saving": "جارٍ الحفظ...",
     "networkErrorOccurred": "حدث خطأ في الشبكة",
     "description": "الوصف",
@@ -234,9 +245,10 @@
     },
     "sidebar": {
       "main": "الرئيسية",
-      "marketplace": "Marketplace",
+      "marketplace": "السوق",
       "myAgents": "وكلائي",
       "registerActivate": "تسجيل وتفعيل",
+      "reviewActivate": "مراجعة وتفعيل",
       "validation": "التحقق",
       "settings": "الإعدادات"
     },
@@ -1333,13 +1345,255 @@
         "objectStore": "مخزن الكائنات"
       },
       "llm": {
-        "subtitle": "تكوين مزودي ونماذج LLM"
+        "subtitle": "تكوين مزودي ونماذج LLM",
+        "aria": {
+          "configurationForm": "نموذج تكوين LLM",
+          "descriptionSection": "وصف LLM"
+        },
+        "pageTitle": {
+          "add": "تكوين LLM",
+          "edit": "تعديل تكوين LLM"
+        },
+        "pageSubtitle": {
+          "add": "قم بتكوين وإدارة خدمات LLM المستخدمة عبر سير العمل.",
+          "edit": "تم العثور على تكوين LLM موجود. المزوّد ونقطة النهاية والنموذج للقراءة فقط."
+        },
+        "loadingExisting": "جارٍ تحميل تكوين LLM الحالي...",
+        "labels": {
+          "provider": "المزوّد",
+          "endpointUrl": "عنوان URL لنقطة النهاية",
+          "modelName": "اسم النموذج",
+          "token": "الرمز المميز"
+        },
+        "placeholders": {
+          "selectProvider": "اختر المزوّد",
+          "endpointUrl": "أدخل عنوان URL لنقطة النهاية",
+          "modelName": "أدخل اسم النموذج",
+          "token": "أدخل الرمز المميز",
+          "newToken": "أدخل رمزًا مميزًا جديدًا",
+          "modelDescription": "أدخل وصف النموذج"
+        },
+        "descriptionSubtitle": "أضف وصفًا قصيرًا للنموذج المُكوَّن.",
+        "fieldErrors": {
+          "providerRequired": "المزوّد مطلوب.",
+          "endpointRequired": "عنوان URL لنقطة النهاية مطلوب.",
+          "modelRequired": "اسم النموذج مطلوب.",
+          "tokenRequired": "الرمز المميز مطلوب."
+        },
+        "errors": {
+          "invalidLlmId": "معرّف LLM غير صالح",
+          "failedToUpdate": "تعذر تحديث تكوين LLM",
+          "failedToCreate": "تعذر إنشاء تكوين LLM"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "تم تحديث LLM بنجاح",
+            "description": "تم تحديث تكوين LLM بنجاح."
+          },
+          "added": {
+            "title": "تمت إضافة LLM بنجاح",
+            "description": "تم إنشاء تكوين LLM بنجاح."
+          }
+        }
       },
       "scm": {
-        "subtitle": "تكوين أنظمة إدارة التحكم بالمصدر"
+        "subtitle": "تكوين أنظمة إدارة التحكم بالمصدر",
+        "pageTitle": {
+          "add": "تكوين SCM",
+          "edit": "تحديث تكوين SCM"
+        },
+        "pageSubtitle": "قم بتكوين وإدارة خدمات SCM المستخدمة عبر سير العمل.",
+        "loadingExisting": "جارٍ تحميل تكوين SCM الحالي...",
+        "aria": {
+          "connectionDetails": "تفاصيل الاتصال",
+          "predefinedChecks": "فحوصات محددة مسبقًا"
+        },
+        "sectionTitles": {
+          "configurationDetails": "تفاصيل التكوين",
+          "predefinedChecks": "فحوصات محددة مسبقًا"
+        },
+        "detailsSubtitle": {
+          "add": "قدّم التفاصيل اللازمة للاتصال بـ SCM الخاص بك.",
+          "edit": "يتم عرض التفاصيل الحالية أدناه. يمكن تعديل الرمز المميز فقط."
+        },
+        "labels": {
+          "scmType": "نوع SCM",
+          "url": "عنوان URL",
+          "server": "الخادم",
+          "group": "مجموعة",
+          "organization": "المؤسسة",
+          "token": "الرمز المميز"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "group": "أدخل المجموعة",
+          "organization": "أدخل المؤسسة",
+          "token": "أدخل رمزًا مميزًا جديدًا"
+        },
+        "buttons": {
+          "validate": "تحقق",
+          "validating": "جارٍ التحقق..."
+        },
+        "tooltips": {
+          "runValidationToEnableSaving": "أكمل التحقق بنجاح لتمكين الحفظ"
+        },
+        "fieldErrors": {
+          "scmTypeRequired": "نوع SCM مطلوب.",
+          "serverRequired": "الخادم مطلوب.",
+          "urlRequired": "عنوان URL مطلوب.",
+          "urlInvalid": "يجب أن يكون عنوان URL صالحًا.",
+          "urlMustStartWithHttps": "يجب أن يبدأ عنوان URL بـ https://",
+          "organizationRequired": "المؤسسة / المجموعة مطلوبة.",
+          "tokenRequired": "الرمز المميز مطلوب."
+        },
+        "errors": {
+          "userNotAvailable": "المستخدم غير متاح بعد. يرجى التحديث أو إعادة تسجيل الدخول ثم المحاولة مرة أخرى.",
+          "validationFailed": "فشل التحقق.",
+          "validationNoResponse": "فشل التحقق: لا توجد استجابة من الخادم.",
+          "validateBeforeSaving": "يرجى التحقق من التكوين بنجاح قبل الحفظ.",
+          "noResponseFromServer": "لا توجد استجابة من الخادم",
+          "failedToSaveScmConfiguration": "فشل حفظ تكوين SCM"
+        },
+        "messages": {
+          "validationSucceeded": "تم التحقق من {{scmType}} بنجاح."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "تم تحديث SCM بنجاح",
+            "description": "تم تحديث تكوين SCM بنجاح."
+          },
+          "added": {
+            "title": "تمت إضافة SCM بنجاح",
+            "description": "تم إنشاء تكوين SCM بنجاح."
+          }
+        },
+        "validation": {
+          "steps": {
+            "connection": {
+              "label": "الاتصال"
+            },
+            "repoProvision": {
+              "label": "إنشاء مستودع مع المستخدم"
+            },
+            "downloadRepo": {
+              "label": "تنزيل المستودع كملف ZIP"
+            },
+            "deprovisionRevoke": {
+              "label": "حذف المستودع وإلغاء الوصول"
+            }
+          },
+          "status": {
+            "pending": "قيد الانتظار",
+            "inProgress": "قيد التقدم",
+            "completed": "مكتمل",
+            "failed": "فشل"
+          }
+        }
       },
       "vectorStore": {
-        "subtitle": "تكوين والتحقق من اتصال مخزن المتجهات"
+        "subtitle": "تكوين والتحقق من اتصال مخزن المتجهات",
+        "list": {
+          "ariaLabel": "تكوين مخزن المتجهات",
+          "title": "مخزن المتجهات",
+          "subtitle": "يخزن مخزن المتجهات التضمينات ويُمكّن البحث والاسترجاع السريع المعتمد على التشابه.",
+          "emptyNoConfigs": "لا توجد تكوينات لمخزن المتجهات بعد. انقر على \"{{action}}\" لإضافة تكوين."
+        },
+        "pageTitle": {
+          "add": "إضافة مخزن المتجهات",
+          "edit": "تعديل مخزن المتجهات"
+        },
+        "pageSubtitle": {
+          "add": "قم بتكوين وإدارة خدمات مخزن المتجهات المستخدمة عبر سير العمل.",
+          "edit": "تم العثور على تكوين مخزن متجهات موجود. يمكن تغيير كلمة المرور فقط."
+        },
+        "detailsSubtitle": {
+          "add": "قدّم التفاصيل اللازمة للاتصال بمخزن المتجهات الخاص بك.",
+          "edit": "يتم عرض التفاصيل الحالية أدناه. يمكن تعديل كلمة المرور فقط."
+        },
+        "loadingExisting": "جارٍ تحميل مخزن المتجهات الحالي...",
+        "validationApiLabel": "واجهة برمجة تطبيقات التحقق",
+        "aria": {
+          "connectionDetails": "تفاصيل الاتصال",
+          "connectionChecks": "فحوصات الاتصال",
+          "editVectorConfig": "تعديل تكوين المتجه",
+          "deleteVectorConfig": "حذف تكوين المتجه"
+        },
+        "sectionTitles": {
+          "configurationDetails": "تفاصيل التكوين",
+          "connectionChecks": "فحوصات الاتصال"
+        },
+        "labels": {
+          "vectorType": "نوع المتجه",
+          "url": "عنوان URL",
+          "port": "المنفذ",
+          "username": "اسم المستخدم",
+          "password": "كلمة المرور"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "newPassword": "أدخل كلمة المرور الجديدة"
+        },
+        "buttons": {
+          "addVectorConfig": "إضافة تكوين المتجه",
+          "validate": "تحقق",
+          "validateNewPassword": "تحقق من كلمة المرور الجديدة",
+          "validating": "جارٍ التحقق..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "أكمل التحقق بنجاح لتمكين {{action}}."
+        },
+        "fieldErrors": {
+          "urlRequired": "عنوان URL مطلوب.",
+          "portRequired": "المنفذ مطلوب.",
+          "usernameRequired": "اسم المستخدم مطلوب.",
+          "passwordRequired": "كلمة المرور مطلوبة."
+        },
+        "errors": {
+          "failedToLoadConfigs": "فشل تحميل تكوينات مخزن المتجهات.",
+          "validationFailed": "فشل التحقق.",
+          "noResponseForStep": "لا توجد استجابة لهذه الخطوة.",
+          "missingConfigId": "معرّف تكوين مخزن المتجهات مفقود.",
+          "failedToUpdate": "فشل تحديث تكوين مخزن المتجهات.",
+          "failedToSave": "فشل حفظ تكوين مخزن المتجهات."
+        },
+        "actions": {
+          "delete": "حذف"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "تم تحديث مخزن المتجهات بنجاح",
+            "description": "تم تحديث تكوين مخزن المتجهات بنجاح."
+          },
+          "added": {
+            "title": "تمت إضافة مخزن المتجهات بنجاح",
+            "description": "تم إنشاء تكوين مخزن المتجهات بنجاح."
+          }
+        },
+        "checks": {
+          "steps": {
+            "validate": {
+              "label": "اختبار الاتصال"
+            },
+            "create": {
+              "label": "تحقق الإنشاء"
+            },
+            "insert": {
+              "label": "تحقق الإدراج"
+            },
+            "list": {
+              "label": "تحقق القائمة"
+            },
+            "drop": {
+              "label": "تحقق الحذف"
+            }
+          },
+          "status": {
+            "passed": "تم الاجتياز",
+            "failed": "فشل",
+            "inProgress": "قيد التقدم",
+            "idle": "خامل"
+          }
+        }
       },
       "dbStore": {
         "subtitle": "تكوين أنظمة قواعد البيانات",
@@ -1450,10 +1704,167 @@
         }
       },
       "secretStore": {
-        "subtitle": "تكوين أنظمة الأسرار"
+        "subtitle": "تكوين أنظمة الأسرار",
+        "errors": {
+          "failedToLoadConfigs": "فشل تحميل تكوينات مخزن الأسرار."
+        },
+        "sectionTitles": {
+          "secretStoreConfiguration": "تكوين مخزن الأسرار",
+          "configurationDetails": "تفاصيل التكوين",
+          "validationResults": "نتائج التحقق"
+        },
+        "sectionDescriptions": {
+          "secretStoreConfiguration": "قم بتكوين والتحقق من مزود إدارة الأسرار لضمان عمليات تطبيق آمنة.",
+          "configuredReadOnly": "يتم عرض التفاصيل المكوَّنة أدناه؛ الحقول للقراءة فقط",
+          "configurationDetails": "قدّم تفاصيل إدارة الأسرار للتحقق وتمكين عمليات مخزن الأسرار الآمنة",
+          "validationResults": "راجع نتائج التحقق قبل حفظ تفاصيل مخزن الأسرار"
+        },
+        "labels": {
+          "providerType": "نوع مزود الأسرار",
+          "region": "المنطقة",
+          "accessKeyId": "معرّف مفتاح الوصول",
+          "secretAccessKey": "مفتاح الوصول السري",
+          "encryptionKey": "مفتاح التشفير",
+          "namespace": "مساحة الاسم"
+        },
+        "placeholders": {
+          "selectProviderType": "اختر نوع المزود",
+          "selectAwsRegion": "اختر منطقة AWS",
+          "searchRegion": "ابحث عن منطقة...",
+          "namespace": "أدخل مساحة الاسم أو البادئة"
+        },
+        "buttons": {
+          "validate": "تحقق",
+          "validating": "جارٍ التحقق…"
+        },
+        "fieldErrors": {
+          "providerTypeRequired": "نوع مزود الأسرار مطلوب",
+          "regionRequired": "المنطقة مطلوبة",
+          "accessKeyRequired": "مفتاح الوصول مطلوب",
+          "secretKeyRequired": "المفتاح السري مطلوب",
+          "encryptionKeyRequired": "مفتاح التشفير مطلوب",
+          "namespaceRequired": "مساحة الاسم مطلوبة"
+        },
+        "alerts": {
+          "saveSuccess": "تم حفظ تكوين مخزن الأسرار بنجاح!",
+          "saveError": "حدث خطأ أثناء حفظ تكوين مخزن الأسرار: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "createSecret": {
+              "label": "التحقق من الاتصال وإذن الإنشاء"
+            },
+            "getSecret": {
+              "label": "التحقق من إذن استرجاع الأسرار"
+            },
+            "updateSecret": {
+              "label": "التحقق من إذن تحديث الأسرار"
+            },
+            "deleteSecret": {
+              "label": "التحقق من إذن حذف الأسرار"
+            }
+          },
+          "stepMessages": {
+            "createSecret": {
+              "success": "تم التحقق من الاتصال وتم التحقق من إذن إنشاء الأسرار.",
+              "error": "تعذر التحقق من الاتصال. يرجى التحقق من بيانات الاعتماد وأذونات الوصول."
+            },
+            "getSecret": {
+              "success": "تم التحقق من إذن استرجاع الأسرار بنجاح.",
+              "error": "تعذر استرجاع الأسرار. يرجى التحقق من أذونات الوصول."
+            },
+            "updateSecret": {
+              "success": "تم التحقق من إذن تحديث الأسرار بنجاح.",
+              "error": "تعذر تحديث الأسرار. يرجى التحقق من أذونات الوصول."
+            },
+            "deleteSecret": {
+              "success": "تم التحقق من إذن حذف الأسرار بنجاح.",
+              "error": "تعذر حذف الأسرار. يرجى التحقق من أذونات الوصول."
+            }
+          },
+          "status": {
+            "pending": "قيد الانتظار",
+            "inProgress": "قيد التقدم",
+            "pass": "تم الاجتياز",
+            "error": "خطأ"
+          }
+        }
       },
       "objectStore": {
-        "subtitle": "تكوين أنظمة مخزن الكائنات"
+        "subtitle": "تكوين أنظمة مخزن الكائنات",
+        "sectionTitles": {
+          "objectStoreConfiguration": "تكوين مخزن الكائنات",
+          "updateObjectStoreConfiguration": "تحديث تكوين مخزن الكائنات",
+          "configurationDetails": "تفاصيل التكوين",
+          "validationResults": "نتائج التحقق"
+        },
+        "sectionDescriptions": {
+          "objectStoreConfiguration": "قم بتكوين والتحقق من تفاصيل اتصال مخزن الكائنات",
+          "configurationDetails": "قدّم التفاصيل اللازمة للاتصال بمخزن الكائنات الخاص بك",
+          "validationResults": "راجع نتائج التحقق قبل حفظ تفاصيل التخزين"
+        },
+        "labels": {
+          "storeType": "نوع التخزين",
+          "region": "المنطقة",
+          "bucket": "الحاوية",
+          "accessKeyId": "معرّف مفتاح الوصول",
+          "secretAccessKey": "مفتاح الوصول السري"
+        },
+        "placeholders": {
+          "selectStorageType": "اختر نوع التخزين",
+          "bucketName": "أدخل اسم الحاوية",
+          "newPassword": "أدخل كلمة المرور الجديدة"
+        },
+        "buttons": {
+          "validate": "تحقق",
+          "validating": "جارٍ التحقق…",
+          "updating": "جارٍ التحديث..."
+        },
+        "fieldErrors": {
+          "storageTypeRequired": "نوع التخزين مطلوب",
+          "bucketNameRequired": "اسم الحاوية مطلوب",
+          "regionRequired": "المنطقة مطلوبة",
+          "accessKeyRequired": "مفتاح الوصول مطلوب",
+          "secretKeyRequired": "المفتاح السري مطلوب"
+        },
+        "errors": {
+          "failedToLoadConfigs": "فشل تحميل تكوينات مخزن الكائنات."
+        },
+        "alerts": {
+          "storeAlreadyExists": "يوجد مخزن بنفس اسم الحاوية والمنطقة بالفعل. يرجى تعديل المخزن الحالي أو إدخال تفاصيل مختلفة.",
+          "saveSuccess": "تم حفظ تفاصيل المخزن بنجاح!",
+          "saveFailed": "فشل حفظ تفاصيل المخزن.",
+          "saveError": "حدث خطأ أثناء حفظ التخزين: {{message}}",
+          "updateSuccess": "تم تحديث تفاصيل المخزن بنجاح!",
+          "updateFailed": "فشل تحديث تفاصيل المخزن.",
+          "updateError": "حدث خطأ أثناء تحديث التخزين: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "checkConnection": {
+              "label": "التحقق من الاتصال",
+              "message": "التحقق من الاتصال بالحاوية"
+            },
+            "createFile": {
+              "label": "إنشاء ملف",
+              "message": "جارٍ إنشاء ملف في الحاوية"
+            },
+            "readFile": {
+              "label": "قراءة ملف",
+              "message": "جارٍ قراءة ملف من الحاوية"
+            },
+            "deleteFile": {
+              "label": "حذف ملف",
+              "message": "جارٍ حذف ملف من الحاوية"
+            }
+          },
+          "status": {
+            "pending": "قيد الانتظار",
+            "inProgress": "قيد التقدم",
+            "pass": "تم الاجتياز",
+            "error": "خطأ"
+          }
+        }
       }
     },
     "catalog": {
@@ -1482,6 +1893,8 @@
       "displayCard": {
         "loadingItems": "جارٍ تحميل عناصر البطاقة...",
         "failedToLoadItems": "تعذر تحميل عناصر البطاقة",
+        "comingSoonLabel": "قريبًا:",
+        "comingSoonText": "عناصر التحكم في سياسة بطاقة العرض غير متاحة حاليًا.",
         "fields": {
           "one_liner": {
             "label": "وصف من سطر واحد",
@@ -1663,7 +2076,8 @@
         "failedToUpdateValidation": "تعذر تحديث التحقق",
         "failedToAddValidation": "تعذر إضافة التحقق",
         "failedToSaveValidationSettings": "تعذر حفظ إعدادات التحقق",
-        "failedToLoadAgents": "تعذر تحميل الوكلاء"
+        "failedToLoadAgents": "تعذر تحميل الوكلاء",
+        "assetTypeAgentOrMcpRequired": "يرجى اختيار وكيل أو MCP لنوع الأصل."
       },
       "table": {
         "checkName": "اسم الفحص",
@@ -1699,6 +2113,13 @@
         "blocker": "الفحوصات تمنع النشر عند الفشل.",
         "warning": "الفحوصات تعرض تنبيهات لكنها تسمح بالنشر.",
         "advisory": "الفحوصات مجرد توصيات."
+      },
+      "defaults": {
+        "a2a": {
+          "name": "بروتوكول A2A",
+          "description": "الامتثال لبروتوكول الاتصال بين الوكلاء",
+          "fixSuggestion": "قم بتنفيذ واجهة بروتوكول A2A وتأكد من أن جميع الرسائل بين الوكلاء تتبع المخطط القياسي."
+        }
       },
       "save": "حفظ إعدادات التحقق",
       "dialog": {

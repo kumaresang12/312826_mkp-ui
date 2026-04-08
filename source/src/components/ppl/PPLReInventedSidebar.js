@@ -11,6 +11,7 @@ import {
   Building2,
   ChevronDown,
   ChevronLeft,
+  CircuitBoard,
   Cpu,
   DollarSign,
   Factory,
@@ -74,7 +75,8 @@ const LUCIDE_ICON_BY_NAME = {
   Lightbulb,
   Palette,
   Rocket,
-  RefreshCw
+  RefreshCw,
+  CircuitBoard
 };
 
 const LUCIDE_ICON_BY_NAME_LOWER = Object.fromEntries(
