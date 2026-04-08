@@ -41,6 +41,7 @@ import { useTranslation } from "react-i18next";
 import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { setCurrentLanguage } from "../store/actions/common.action";
+import { clearSession } from "../helpers/auth/sessionManager";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <moty
 const _motion = motion;
@@ -129,29 +130,64 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
 
 
 
-const handleLogout = async () => {
-    console.log("Logout initiated - clearing tokens and redirecting...");
+//const handleLogout = async () => {
+//    console.log("Logout initiated - clearing tokens and redirecting...");
+//    dispatch(setUser(null));
+
+//    try {
+//        await client.clearStore();
+//    } catch (e) {
+//        console.error("Error clearing Apollo cache:", e);
+//    }
+
+//    // Clear all storage (including session start time)
+//    localStorage.clear();
+//    sessionStorage.clear();
+
+//    // Clear Keycloak token locally (same as session expiry - no keycloak.logout() to avoid prompts)
+//    keycloak.clearToken();
+
+//    // Redirect to login page with expired parameter to force re-authentication
+//    const loginUrl = `${window.location.pathname}${window.location.search}#/ppl-reinv/login?expired=true`;
+//    window.location.replace(loginUrl);
+    //};
+
+
+//latest updated
+
+//const handleLogout = async () => {
+//    console.log("Logout initiated...");
+
+//    try {
+//        await client.clearStore();
+//    } catch (e) {
+//        console.error("Error clearing Apollo cache:", e);
+//    }
+
+//    //clear app state
+//    dispatch(setUser(null));
+
+//    // clear custom session tracking
+//    clearSession();
+
+//    keycloak.logout({
+//        redirectUri: `${window.location.origin}/#/ppl-reinv/login?expired=true`
+//    });
+//};
+
+
+const handleLogout = (dispatch) => {
+    console.log("Logout initiated...");
+
+    // Clear local app state
     dispatch(setUser(null));
+    clearSession();
 
-    try {
-        await client.clearStore();
-    } catch (e) {
-        console.error("Error clearing Apollo cache:", e);
-    }
-
-    // Clear all storage (including session start time)
-    localStorage.clear();
-    sessionStorage.clear();
-
-    // Clear Keycloak token locally (same as session expiry - no keycloak.logout() to avoid prompts)
-    keycloak.clearToken();
-
-    // Redirect to login page with expired parameter to force re-authentication
-    const loginUrl = `${window.location.pathname}${window.location.search}#/ppl-reinv/login?expired=true`;
-    window.location.replace(loginUrl);
+    // Trigger SSO logout via Keycloak
+    keycloak.logout({
+        redirectUri: "https://fullstackdecdev.gvsmb.com/riai/marketplace-ui#/ppl-reinv"
+    });
 };
-
-  
 const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
     variables: { lang: selectedLanguage },
     skip: isConsumerPersona,
@@ -412,7 +448,7 @@ const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError
                     ))}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
-                      onClick={handleLogout}
+                      onClick={() => handleLogout(dispatch)}
                       className="cursor-pointer text-red-600 focus:text-red-600"
                     >
                       <LogOut className="mr-2 h-4 w-4" />
