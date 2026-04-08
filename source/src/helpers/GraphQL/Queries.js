@@ -70,8 +70,8 @@ query FetchSections {
 }`;
 
 export const fetchAssetTypesQuery = gql`
-query FetchAssetTypes {
-    fetchAssetTypes {
+query FetchAssetTypes($lang: String) {
+    fetchAssetTypes(lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -121,8 +121,8 @@ query FetchDepartments($lang: String) {
 }`;
 
 export const fetchDomainsQuery = gql`
-query FetchDomains {
-    fetchDomains {
+query FetchDomains($lang: String) {
+    fetchDomains($lang: String) {
         statusCode
         statusMessage
         data {

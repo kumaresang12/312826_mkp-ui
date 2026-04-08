@@ -805,6 +805,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     normalizedPath.startsWith(`${contributeBasePath}/asset/agent`) ||
     normalizedPath.startsWith(`${contributeBasePath}/asset/mcp`);
   const { data: assetTypeData, loading: assetTypesLoading, error: assetTypesError } = useQuery(fetchAssetTypesQuery, {
+    variables:{ lang: selectedLanguage},
     fetchPolicy: "no-cache",
     skip: !shouldFetchAssetTypes,
   });
@@ -816,6 +817,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   });
   const fetchedCatalogData = catalogDataResponse?.fetchCatalogData?.data || [];
   const { data: domainsResponse } = useQuery(fetchDomainsQuery, {
+    variables:{ lang: selectedLanguage},
     fetchPolicy: "no-cache",
     skip: !(currentStep === 4),
   });
