@@ -8,6 +8,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import "@/styles/settings_css/scmconfiguration.css";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { insertScmConfigMutation } from "../../../helpers/GraphQL/Mutations";
 import { ValidateSCMConf, Fetchscmconfig } from "../../../helpers/GraphQL/Queries";
 
@@ -20,6 +22,7 @@ const STEP_REVEAL_MS = 600;
 const PROGRESS_HOLD_MS = 2000;
 
 export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user }) {
+  const { t: tr } = useTranslation();
   const [scmType, setScmType] = useState("GitLab");
   const [server] = useState("MCP");
 
@@ -190,12 +193,20 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
     }
 
     if (!trimmedOrg) {
-      setOrganizationError("Organization / Group is required.");
+      setOrganizationError(
+        tr("settings.integrations.scm.fieldErrors.organizationRequired", {
+          defaultValue: "Organization / Group is required.",
+        })
+      );
       hasFieldErrors = true;
     }
 
     if (!trimmedToken) {
-      setTokenError("Token is required.");
+      setTokenError(
+        tr("settings.integrations.scm.fieldErrors.tokenRequired", {
+          defaultValue: "Token is required.",
+        })
+      );
       hasFieldErrors = true;
     }
 
@@ -221,7 +232,12 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
         )
       );
       setVisibleStepCount(buildInitialValidationSteps().length);
-      setValidationError("User is not available yet. Please refresh or re-login and try again.");
+      setValidationError(
+        tr("settings.integrations.scm.errors.userNotAvailable", {
+          defaultValue:
+            "User is not available yet. Please refresh or re-login and try again.",
+        })
+      );
       return;
     }
 
@@ -291,11 +307,21 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
       if (runId !== validateRunIdRef.current) return;
 
       if (isFailure) {
-        setValidationError(parsed.message || "Validation failed.");
+        setValidationError(
+          parsed.message ||
+            tr("settings.integrations.scm.errors.validationFailed", {
+              defaultValue: "Validation failed.",
+            })
+        );
         setValidationSuccess("");
       } else {
         setValidationError("");
-        setValidationSuccess(`${scmType} validation succeeded.`);
+        setValidationSuccess(
+          tr("settings.integrations.scm.messages.validationSucceeded", {
+            defaultValue: "{{scmType}} validation succeeded.",
+            scmType,
+          })
+        );
       }
     } catch (e) {
       if (runId !== validateRunIdRef.current) return;
@@ -344,7 +370,12 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
     setError("");
 
     if (!isValidationSuccessful) {
-      setError("Please validate the configuration successfully before saving.");
+      setError(
+        tr("settings.integrations.scm.errors.validateBeforeSaving", {
+          defaultValue:
+            "Please validate the configuration successfully before saving.",
+        })
+      );
       return;
     }
 
@@ -352,16 +383,40 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
     const trimmedOrg = organization.trim();
     const trimmedToken = token.trim();
 
-    if (!scmType) return setError("SCM Type is required.");
-    if (scmType && !server) return setError("Server is required.");
+    if (!scmType) {
+      return setError(
+        tr("settings.integrations.scm.fieldErrors.scmTypeRequired", {
+          defaultValue: "SCM Type is required.",
+        })
+      );
+    }
+    if (scmType && !server) {
+      return setError(
+        tr("settings.integrations.scm.fieldErrors.serverRequired", {
+          defaultValue: "Server is required.",
+        })
+      );
+    }
 
     {
       const urlErr = validateHttpsUrl(trimmedUrl);
       if (urlErr) return setError(urlErr);
     }
 
-    if (!trimmedOrg) return setError("Organization / Group is required.");
-    if (!trimmedToken) return setError("Token is required.");
+    if (!trimmedOrg) {
+      return setError(
+        tr("settings.integrations.scm.fieldErrors.organizationRequired", {
+          defaultValue: "Organization / Group is required.",
+        })
+      );
+    }
+    if (!trimmedToken) {
+      return setError(
+        tr("settings.integrations.scm.fieldErrors.tokenRequired", {
+          defaultValue: "Token is required.",
+        })
+      );
+    }
 
     setIsSaving(true);
 
@@ -408,16 +463,37 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
     }
   };
 
+  const pageTitle = shouldLockBaseFields
+    ? tr("settings.integrations.scm.pageTitle.edit", {
+        defaultValue: "Update SCM Configuration",
+      })
+    : tr("settings.integrations.scm.pageTitle.add", {
+        defaultValue: "Configure SCM",
+      });
+  const pageSubtitle = tr("settings.integrations.scm.pageSubtitle", {
+    defaultValue: "Configure and manage SCM services used across workflows.",
+  });
+  const detailsTitle = tr("settings.integrations.scm.sectionTitles.configurationDetails", {
+    defaultValue: "Configuration Details",
+  });
+  const detailsSubtitle = shouldLockBaseFields
+    ? tr("settings.integrations.scm.detailsSubtitle.edit", {
+        defaultValue: "Existing details are shown below. Only Token is editable.",
+      })
+    : tr("settings.integrations.scm.detailsSubtitle.add", {
+        defaultValue: "Provide the necessary details to connect to your SCM.",
+      });
+
   return (
     <div className="settings-scm-model-detail-page">
-      <section className="settings-scm-configuration-card" aria-label="Configure SCM">
+      <section className="settings-scm-configuration-card" aria-label={pageTitle}>
         <div className="settings-scm-configuration-head">
           <div>
             <div className="settings-scm-configuration-title">
-              {shouldLockBaseFields ? "Update SCM Configuration" : "Configure SCM"}
+              {pageTitle}
             </div>
             <div className="settings-scm-configuration-subtitle">
-              Configure and manage SCM services used across workflows.
+              {pageSubtitle}
             </div>
           </div>
         </div>
@@ -425,7 +501,9 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
         <div className="settings-scm-configuration-body">
           <div className="settings-scm-configuration-field">
             <label className="settings-scm-configuration-label" htmlFor="scmType">
-              SCM Type
+              {tr("settings.integrations.scm.labels.scmType", {
+                defaultValue: "SCM Type",
+              })}
             </label>
             <div className="settings-scm-configuration-selectWrap">
               <select
@@ -446,12 +524,17 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
         </div>
       </section>
 
-      <section className="settings-scm-configuration-card" aria-label="Connection details">
+      <section
+        className="settings-scm-configuration-card"
+        aria-label={tr("settings.integrations.scm.aria.connectionDetails", {
+          defaultValue: "Connection details",
+        })}
+      >
         <div className="settings-scm-configuration-head">
           <div>
-            <div className="settings-scm-configuration-title">Configuration Details</div>
+            <div className="settings-scm-configuration-title">{detailsTitle}</div>
             <div className="settings-scm-configuration-subtitle">
-              Existing details are shown below. Only Token is editable.
+              {detailsSubtitle}
             </div>
           </div>
         </div>
@@ -459,7 +542,9 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
         <div className="settings-scm-configuration-body">
           {fetchedScmConfigLoading ? (
             <div className="settings-scm-configuration-subtitle">
-              Loading existing SCM configuration...
+              {tr("settings.integrations.scm.loadingExisting", {
+                defaultValue: "Loading existing SCM configuration...",
+              })}
             </div>
           ) : null}
 
@@ -472,14 +557,18 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
           <div className="settings-scm-configuration-grid-2">
             <div className="settings-scm-configuration-field">
               <label className="settings-scm-configuration-label" htmlFor="scmUrl">
-                URL
+                {tr("settings.integrations.scm.labels.url", {
+                  defaultValue: "URL",
+                })}
               </label>
               <input
                 id="scmUrl"
                 className="settings-scm-configuration-input"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://..."
+                placeholder={tr("settings.integrations.scm.placeholders.url", {
+                  defaultValue: "https://...",
+                })}
                 disabled={shouldLockBaseFields}
                 readOnly={shouldLockBaseFields}
               />
@@ -489,7 +578,11 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
             </div>
 
             <div className="settings-scm-configuration-field">
-              <label className="settings-scm-configuration-label">Server</label>
+              <label className="settings-scm-configuration-label">
+                {tr("settings.integrations.scm.labels.server", {
+                  defaultValue: "Server",
+                })}
+              </label>
               <input
                 className="settings-scm-configuration-input"
                 value={server}
@@ -502,14 +595,28 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
           <div className="settings-scm-configuration-grid-2">
             <div className="settings-scm-configuration-field">
               <label className="settings-scm-configuration-label" htmlFor="org">
-                {scmType === "GitLab" ? "Group" : "Organization"}
+                {scmType === "GitLab"
+                  ? tr("settings.integrations.scm.labels.group", {
+                      defaultValue: "Group",
+                    })
+                  : tr("settings.integrations.scm.labels.organization", {
+                      defaultValue: "Organization",
+                    })}
               </label>
               <input
                 id="org"
                 className="settings-scm-configuration-input"
                 value={organization}
                 onChange={(e) => setOrganization(e.target.value)}
-                placeholder={scmType === "GitLab" ? "Enter Group" : "Enter Organization"}
+                placeholder={
+                  scmType === "GitLab"
+                    ? tr("settings.integrations.scm.placeholders.group", {
+                        defaultValue: "Enter Group",
+                      })
+                    : tr("settings.integrations.scm.placeholders.organization", {
+                        defaultValue: "Enter Organization",
+                      })
+                }
                 disabled={shouldLockBaseFields}
                 readOnly={shouldLockBaseFields}
               />
@@ -520,7 +627,9 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
 
             <div className="settings-scm-configuration-field">
               <label className="settings-scm-configuration-label" htmlFor="token">
-                Token
+                {tr("settings.integrations.scm.labels.token", {
+                  defaultValue: "Token",
+                })}
               </label>
               <input
                 id="token"
@@ -528,7 +637,9 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
                 type="password"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
-                placeholder="Enter new token"
+                placeholder={tr("settings.integrations.scm.placeholders.token", {
+                  defaultValue: "Enter new token",
+                })}
                 autoComplete="new-password"
               />
               {tokenError ? (
@@ -551,7 +662,13 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
               onClick={handleValidate}
               disabled={!canValidate || isValidating}
             >
-              {isValidating ? "Validating..." : "Validate"}
+              {isValidating
+                ? tr("settings.integrations.scm.buttons.validating", {
+                    defaultValue: "Validating...",
+                  })
+                : tr("settings.integrations.scm.buttons.validate", {
+                    defaultValue: "Validate",
+                  })}
             </button>
           </div>
 
@@ -566,14 +683,29 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
       </section>
 
       {showChecks && (
-        <section className="settings-scm-configuration-card" aria-label="Predefined checks">
+        <section
+          className="settings-scm-configuration-card"
+          aria-label={tr("settings.integrations.scm.aria.predefinedChecks", {
+            defaultValue: "Predefined checks",
+          })}
+        >
           <div className="settings-scm-configuration-statusRow">
-            <span className="settings-scm-configuration-statusText">Predefined Checks</span>
+            <span className="settings-scm-configuration-statusText">
+              {tr("settings.integrations.scm.sectionTitles.predefinedChecks", {
+                defaultValue: "Predefined Checks",
+              })}
+            </span>
           </div>
 
           <div className="settings-scm-configuration-sequenceList">
             {(validationSteps || []).slice(0, visibleStepCount).map((s, idx) => (
-              <StepNode key={s.key} index={idx + 1} label={s.label} status={s.status} />
+              <StepNode
+                key={s.key}
+                index={idx + 1}
+                labelKey={s.labelKey}
+                defaultLabel={s.defaultLabel}
+                status={s.status}
+              />
             ))}
           </div>
 
@@ -584,7 +716,7 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
               onClick={onClose}
               disabled={isSaving}
             >
-              Close
+              {tr("common.close", { defaultValue: "Close" })}
             </button>
 
             <button
@@ -592,9 +724,19 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
               type="button"
               onClick={handleSave}
               disabled={isSaving || !isValidationSuccessful}
-              title={!isValidationSuccessful ? "Run validation successfully to enable saving" : undefined}
+              title={
+                !isValidationSuccessful
+                  ? tr("settings.integrations.scm.tooltips.runValidationToEnableSaving", {
+                      defaultValue: "Run validation successfully to enable saving",
+                    })
+                  : undefined
+              }
             >
-              {isSaving ? "Saving..." : shouldLockBaseFields ? "Update" : "Save"}
+              {isSaving
+                ? tr("common.saving", { defaultValue: "Saving..." })
+                : shouldLockBaseFields
+                ? tr("common.update", { defaultValue: "Update" })
+                : tr("common.save", { defaultValue: "Save" })}
             </button>
           </div>
         </section>
@@ -604,12 +746,24 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>
-              {shouldLockBaseFields ? "SCM Updated Successfully" : "SCM Added Successfully"}
+              {shouldLockBaseFields
+                ? tr("settings.integrations.scm.successDialog.updated.title", {
+                    defaultValue: "SCM Updated Successfully",
+                  })
+                : tr("settings.integrations.scm.successDialog.added.title", {
+                    defaultValue: "SCM Added Successfully",
+                  })}
             </DialogTitle>
             <DialogDescription>
               {shouldLockBaseFields
-                ? "Your SCM configuration has been updated successfully."
-                : "Your SCM configuration has been created successfully."}
+                ? tr("settings.integrations.scm.successDialog.updated.description", {
+                    defaultValue:
+                      "Your SCM configuration has been updated successfully.",
+                  })
+                : tr("settings.integrations.scm.successDialog.added.description", {
+                    defaultValue:
+                      "Your SCM configuration has been created successfully.",
+                  })}
             </DialogDescription>
           </DialogHeader>
         </DialogContent>
@@ -620,54 +774,95 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
 
 function buildInitialValidationSteps() {
   return [
-    { key: "connection", label: "Connection", status: "idle" },
-    { key: "repo_provision", label: "Create Repo with User", status: "idle" },
-    { key: "download_repo", label: "Download Repo as Zip", status: "idle" },
-    { key: "deprovision_revoke", label: "Delete Repo and Revoke Access", status: "idle" },
+    {
+      key: "connection",
+      labelKey: "settings.integrations.scm.validation.steps.connection.label",
+      defaultLabel: "Connection",
+      status: "idle",
+    },
+    {
+      key: "repo_provision",
+      labelKey: "settings.integrations.scm.validation.steps.repoProvision.label",
+      defaultLabel: "Create Repo with User",
+      status: "idle",
+    },
+    {
+      key: "download_repo",
+      labelKey: "settings.integrations.scm.validation.steps.downloadRepo.label",
+      defaultLabel: "Download Repo as Zip",
+      status: "idle",
+    },
+    {
+      key: "deprovision_revoke",
+      labelKey: "settings.integrations.scm.validation.steps.deprovisionRevoke.label",
+      defaultLabel: "Delete Repo and Revoke Access",
+      status: "idle",
+    },
   ];
 }
 
 function validateHttpsUrl(value) {
   const v = String(value || "").trim();
-  if (!v) return "URL is required.";
+  if (!v) {
+    return i18n.t("settings.integrations.scm.fieldErrors.urlRequired", {
+      defaultValue: "URL is required.",
+    });
+  }
 
   let parsed;
   try {
     parsed = new URL(v);
   } catch {
-    return "URL must be a valid URL.";
+    return i18n.t("settings.integrations.scm.fieldErrors.urlInvalid", {
+      defaultValue: "URL must be a valid URL.",
+    });
   }
 
   if (parsed.protocol !== "https:") {
-    return "URL must start with https://";
+    return i18n.t("settings.integrations.scm.fieldErrors.urlMustStartWithHttps", {
+      defaultValue: "URL must start with https://",
+    });
   }
 
   return "";
 }
 
-function StepNode({ label, index, status }) {
+function StepNode({ labelKey, defaultLabel, index, status }) {
+  const { t: tr } = useTranslation();
   const normalized = String(status || "idle");
 
   const pillText =
     normalized === "idle"
-      ? "Pending"
+      ? tr("settings.integrations.scm.validation.status.pending", {
+          defaultValue: "Pending",
+        })
       : normalized === "in_progress"
-      ? "In Progress"
+      ? tr("settings.integrations.scm.validation.status.inProgress", {
+          defaultValue: "In Progress",
+        })
       : normalized === "completed"
-      ? "Completed"
-      : "Failed";
+      ? tr("settings.integrations.scm.validation.status.completed", {
+          defaultValue: "Completed",
+        })
+      : tr("settings.integrations.scm.validation.status.failed", {
+          defaultValue: "Failed",
+        });
 
   return (
     <div className={`settings-scm-sequenceNode settings-scm-sequenceNode-${normalized}`}>
       <div className="settings-scm-sequenceBadge">{index}</div>
-      <div className="settings-scm-sequenceLabel">{label}</div>
+      <div className="settings-scm-sequenceLabel">
+        {tr(labelKey, { defaultValue: defaultLabel })}
+      </div>
       <div className="settings-scm-sequenceStatus">{pillText}</div>
     </div>
   );
 }
 
 function getErrorMessage(err) {
-  if (!err) return "Unknown error";
+  if (!err) {
+    return i18n.t("common.unknownError", { defaultValue: "Unknown error" });
+  }
 
   const gqlMessage =
     err?.graphQLErrors?.[0]?.message ||
@@ -684,7 +879,7 @@ function getErrorMessage(err) {
   try {
     return JSON.stringify(err);
   } catch {
-    return "Unknown error";
+    return i18n.t("common.unknownError", { defaultValue: "Unknown error" });
   }
 }
 
@@ -700,9 +895,13 @@ function parseScmConfigResponse(res) {
     return {
       ok: false,
       statusCode: null,
-      statusMessage: "No response from server",
+      statusMessage: i18n.t("settings.integrations.scm.errors.noResponseFromServer", {
+        defaultValue: "No response from server",
+      }),
       data: null,
-      errorMessage: "Failed to save SCM configuration",
+      errorMessage: i18n.t("settings.integrations.scm.errors.failedToSaveScmConfiguration", {
+        defaultValue: "Failed to save SCM configuration",
+      }),
     };
   }
 
@@ -720,7 +919,12 @@ function parseScmConfigResponse(res) {
     statusCode,
     statusMessage,
     data: out?.data ?? null,
-    errorMessage: dataMessage || statusMessage || "Failed to save SCM configuration",
+    errorMessage:
+      dataMessage ||
+      statusMessage ||
+      i18n.t("settings.integrations.scm.errors.failedToSaveScmConfiguration", {
+        defaultValue: "Failed to save SCM configuration",
+      }),
   };
 }
 
@@ -747,7 +951,11 @@ function parseValidateSCMConfResponse(resOrData) {
     return {
       validations: [],
       steps: [],
-      message: gqlErr || "Validation failed: no response from server.",
+      message:
+        gqlErr ||
+        i18n.t("settings.integrations.scm.errors.validationNoResponse", {
+          defaultValue: "Validation failed: no response from server.",
+        }),
     };
   }
 
@@ -785,7 +993,14 @@ function parseValidateSCMConfResponse(resOrData) {
       rootStatus !== "completed" &&
       rootStatus !== "ok"
     ) {
-      return firstFailedMessage || root?.message || details?.message || "Validation failed.";
+      return (
+        firstFailedMessage ||
+        root?.message ||
+        details?.message ||
+        i18n.t("settings.integrations.scm.errors.validationFailed", {
+          defaultValue: "Validation failed.",
+        })
+      );
     }
     if (
       overall &&
@@ -793,7 +1008,14 @@ function parseValidateSCMConfResponse(resOrData) {
       overall !== "completed" &&
       overall !== "ok"
     ) {
-      return firstFailedMessage || root?.message || details?.message || "Validation failed.";
+      return (
+        firstFailedMessage ||
+        root?.message ||
+        details?.message ||
+        i18n.t("settings.integrations.scm.errors.validationFailed", {
+          defaultValue: "Validation failed.",
+        })
+      );
     }
     if (root?.message && String(root?.message).toLowerCase().includes("fail")) {
       return String(root.message);

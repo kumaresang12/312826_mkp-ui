@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
 import "@/styles/settings_css/SecretStoreConfig.css";
 import { useQuery } from "@apollo/client/react";
+import { useTranslation } from "react-i18next";
 
 import ConfigureNewSecretStore from "./SecretStoreConfig";
 import { FETCH_SECRET_STORE_CONFIGURATIONS } from "../../../helpers/GraphQL/Queries";
 import { getImage } from "../../../helpers/util-common";
 
 const SecretStoreConfiguration = () => {
+  const { t: tr } = useTranslation();
   const [selectedId, setSelectedId] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [secretStoreList, setSecretStoreList] = useState([]);
@@ -27,7 +29,12 @@ const SecretStoreConfiguration = () => {
 
   useEffect(() => {
     if (secretStoreDataError) {
-      setLoadError(secretStoreDataError?.message || "Failed to load secret store configs.");
+      setLoadError(
+        secretStoreDataError?.message ||
+          tr("settings.integrations.secretStore.errors.failedToLoadConfigs", {
+            defaultValue: "Failed to load secret store configs.",
+          })
+      );
       setSecretStoreList([]);
       return;
     }
@@ -37,7 +44,11 @@ const SecretStoreConfiguration = () => {
 
     const statusCode = res?.statusCode;
     if (statusCode != null && Number(statusCode) !== 200) {
-      setLoadError("Failed to load secret store configs.");
+      setLoadError(
+        tr("settings.integrations.secretStore.errors.failedToLoadConfigs", {
+          defaultValue: "Failed to load secret store configs.",
+        })
+      );
       setSecretStoreList([]);
       return;
     }
