@@ -41,6 +41,14 @@
     "backToOverview": "العودة إلى النظرة العامة",
     "prev": "السابق",
     "next": "التالي",
+    "pagination": {
+      "ariaLabel": "ترقيم الصفحات",
+      "previous": "السابق",
+      "next": "التالي",
+      "goToPreviousPage": "انتقل إلى الصفحة السابقة",
+      "goToNextPage": "انتقل إلى الصفحة التالية",
+      "morePages": "مزيد من الصفحات"
+    },
     "updated": "تم التحديث",
     "runId": "معرّف التشغيل",
     "workflow": "سير العمل",

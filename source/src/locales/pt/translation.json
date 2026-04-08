@@ -41,6 +41,14 @@
     "backToOverview": "Voltar para a visão geral",
     "prev": "Anterior",
     "next": "Próximo",
+    "pagination": {
+      "ariaLabel": "Paginação",
+      "previous": "Anterior",
+      "next": "Próximo",
+      "goToPreviousPage": "Ir para a página anterior",
+      "goToNextPage": "Ir para a próxima página",
+      "morePages": "Mais páginas"
+    },
     "updated": "Atualizado",
     "runId": "ID da execução",
     "workflow": "Fluxo de trabalho",

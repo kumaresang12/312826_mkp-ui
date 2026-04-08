@@ -41,6 +41,14 @@
     "backToOverview": "概要に戻る",
     "prev": "前へ",
     "next": "次へ",
+    "pagination": {
+      "ariaLabel": "ページネーション",
+      "previous": "前へ",
+      "next": "次へ",
+      "goToPreviousPage": "前のページへ",
+      "goToNextPage": "次のページへ",
+      "morePages": "他のページ"
+    },
     "updated": "更新",
     "runId": "実行 ID",
     "workflow": "ワークフロー",

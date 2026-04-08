@@ -41,6 +41,14 @@
     "backToOverview": "Back to overview",
     "prev": "Prev",
     "next": "Next",
+    "pagination": {
+      "ariaLabel": "Pagination",
+      "previous": "Previous",
+      "next": "Next",
+      "goToPreviousPage": "Go to previous page",
+      "goToNextPage": "Go to next page",
+      "morePages": "More pages"
+    },
     "updated": "Updated",
     "runId": "Run ID",
     "workflow": "Workflow",
