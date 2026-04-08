@@ -1641,9 +1641,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         departmentId,
         assetType: "Agent",
         contributionType: "source_code",
+        lang:selectedLanguage
       },
     });
-  }, [activeFormTab, currentStep, fetchComplianceChecks, selectedDepartmentApiId, selectedMode]);
+  }, [activeFormTab, currentStep, fetchComplianceChecks, selectedDepartmentApiId, selectedMode,selectedLanguage]);
 
   const handleTopTabSwitch = (value) => {
     if (value === "dashboard") {

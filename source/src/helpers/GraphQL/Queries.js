@@ -325,11 +325,13 @@ query FetchActiveValidations(
         $departmentId: Int!
         $assetType: String!
         $contributionType: String!
+        $lang: String
     ) {
     fetchActiveValidations(
         departmentId: $departmentId
         assetType: $assetType
         contributionType: $contributionType
+        lang: $lang
     ) {
         statusCode
         statusMessage
