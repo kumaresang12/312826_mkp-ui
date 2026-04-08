@@ -56,7 +56,7 @@ import hostedAgentManifestTemplate from "@/helpers/asset/files/hostedagentmanife
 import {
   fetchActiveValidationsQuery,
   fetchAssetTypesQuery,
-  fetchCatalogDataQuery,
+  fetchDepartmentCatalogQuery,
   fetchDataHubFileContent,
   fetchDepartmentsQuery,
   fetchDomainsQuery,
@@ -208,6 +208,7 @@ const newUuid = () => {
 const DOCUMENTATION_UPLOAD_KEYS = new Set(["wiki"]);
 const REGISTER_ACTIVATE_CATALOG_SELECTION_KEY = "registerActivate.catalogSelection";
 const REGISTER_ACTIVATE_CATALOG_SELECTION_BY_ASSET_KEY = "__byAssetType";
+const REGISTER_ACTIVATE_CATALOG_DEPARTMENT_BY_ASSET_KEY = "__departmentByAssetType";
 const REGISTER_ACTIVATE_RUNTIME_DEPLOY_STATE_KEY = "registerActivate.runtimeDeployStateByContribution";
 const RUNNING_IMAGE_BUILD_STATUSES = new Set(["running", "in_progress", "queued", "pending", "started"]);
 const SUCCESS_IMAGE_BUILD_STATUSES = new Set(["succeeded", "success", "completed"]);
@@ -648,17 +649,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const { groups = [], email: userEmail, username: userUsername } = useSelector((state) => state.UserReducer || {});
   const validatorStatusMap = useSelector((state) => state.commonReducer?.validatorStatusMap || {});
   const imageGenerationStatusMap = useSelector((state) => state.commonReducer?.imageGenerationStatusMap || {});
-  const usergroups = groups?.length
-    ? groups
-    : [
-      "/DefaultProject",
-      "/Engineering",
-      "/Finance",
-      "/Global",
-      "/IT",
-      "/cloveui-group",
-      "/Marketing"
-    ];
+  const usergroups = groups
   const navigate = useNavigate();
   const location = useLocation();
   const [selectedCatalogMap, setSelectedCatalogMap] = useState(() => {
@@ -679,6 +670,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [manifestFileContent, setManifestFileContent] = useState("");
   const [manifestData, setManifestData] = useState(null);
   const [manifestErrors, setManifestErrors] = useState([]);
+  const [catalogDepartmentId, setCatalogDepartmentId] = useState("");
   const manifestInputRef = useRef(null);
   const [isFinalManifestOpen, setIsFinalManifestOpen] = useState(false);
   const documentationInputRefs = useRef({});
@@ -802,21 +794,32 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     };
   };
   const shouldFetchAssetTypes = normalizedPath === `${contributeBasePath}/asset`;
+  const parsedCatalogDepartmentId = Number.parseInt(String(catalogDepartmentId || "").trim(), 10);
   const shouldFetchCatalogData =
-    normalizedPath.startsWith(`${contributeBasePath}/asset/agent`) ||
-    normalizedPath.startsWith(`${contributeBasePath}/asset/mcp`);
+    currentStep === 2 &&
+    (selectedAssetType === "agent" || selectedAssetType === "mcp") &&
+    Number.isFinite(parsedCatalogDepartmentId) &&
+    parsedCatalogDepartmentId > 0;
   const { data: assetTypeData, loading: assetTypesLoading, error: assetTypesError } = useQuery(fetchAssetTypesQuery, {
     variables:{ lang: selectedLanguage},
     fetchPolicy: "no-cache",
     skip: !shouldFetchAssetTypes,
   });
   const fetchedAssetTypes = assetTypeData?.fetchAssetTypes?.data || [];
-  const { data: catalogDataResponse, loading: catalogDataLoading, error: catalogDataError } = useQuery(fetchCatalogDataQuery, {
+  const { data: catalogDataResponse, loading: catalogDataLoading, error: catalogDataError } = useQuery(fetchDepartmentCatalogQuery, {
     fetchPolicy: "no-cache",
     skip: !shouldFetchCatalogData,
-    variables: { lang: i18n?.language || "en" },
+    variables: { departmentId: parsedCatalogDepartmentId },
   });
-  const fetchedCatalogData = catalogDataResponse?.fetchCatalogData?.data || [];
+  const fetchedCatalogData = useMemo(() => {
+    const payload = catalogDataResponse?.fetchDepartmentCatalog?.data;
+    if (!payload) return [];
+    if (Array.isArray(payload)) {
+      return payload.flatMap((department) => (Array.isArray(department?.catalogs) ? department.catalogs : []));
+    }
+    if (Array.isArray(payload?.catalogs)) return payload.catalogs;
+    return [];
+  }, [catalogDataResponse]);
   const { data: domainsResponse } = useQuery(fetchDomainsQuery, {
     variables:{ lang: selectedLanguage},
     fetchPolicy: "no-cache",
@@ -824,7 +827,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   });
   const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
     fetchPolicy: "no-cache",
-    skip: !(currentStep === 4),
+    skip: !(currentStep === 2 || currentStep === 4),
     variables: { lang: i18n?.language || "en" },
   });
   const { data: runtimesResponse } = useQuery(fetchRuntimesQuery, {
@@ -930,6 +933,22 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       });
     return fromGroups;
   }, [usergroups]);
+  const catalogDepartmentApiOptions = useMemo(() => {
+    if (!Array.isArray(departmentApiOptions) || departmentApiOptions.length === 0) return [];
+    if (!Array.isArray(departmentOptions) || departmentOptions.length === 0) return departmentApiOptions;
+    const normalize = (value) => String(value || "").replace(/\//g, " ").trim().toLowerCase();
+    const groupValues = departmentOptions.map(normalize).filter(Boolean);
+    const filtered = departmentApiOptions.filter((department) => {
+      const departmentName = normalize(department?.departmentName);
+      return groupValues.some(
+        (groupName) =>
+          departmentName === groupName ||
+          departmentName.includes(groupName) ||
+          groupName.includes(departmentName)
+      );
+    });
+    return filtered.length > 0 ? filtered : departmentApiOptions;
+  }, [departmentApiOptions, departmentOptions]);
   const selectedDomainNames = useMemo(
     () => basicInfo.domains
       .map((domainId) => domainApiOptions.find((option) => String(option.domainId) === String(domainId))?.domainName)
@@ -1064,6 +1083,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setManifestFileContent("");
     setManifestData(null);
     setManifestErrors([]);
+    setCatalogDepartmentId("");
     if (manifestInputRef.current) {
       manifestInputRef.current.value = "";
     }
@@ -1120,13 +1140,23 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       if (!raw) return;
       const parsed = JSON.parse(raw);
       const byAsset = parsed?.[REGISTER_ACTIVATE_CATALOG_SELECTION_BY_ASSET_KEY];
-      if (!byAsset || typeof byAsset !== "object") return;
-      const nextMap = byAsset?.[selectedAssetType];
-      if (!nextMap || typeof nextMap !== "object" || Array.isArray(nextMap)) {
+      const byAssetDepartment = parsed?.[REGISTER_ACTIVATE_CATALOG_DEPARTMENT_BY_ASSET_KEY];
+      if (!byAsset || typeof byAsset !== "object") {
         setSelectedCatalogMap({});
-        return;
+      } else {
+        const nextMap = byAsset?.[selectedAssetType];
+        if (!nextMap || typeof nextMap !== "object" || Array.isArray(nextMap)) {
+          setSelectedCatalogMap({});
+        } else {
+          setSelectedCatalogMap(nextMap);
+        }
       }
-      setSelectedCatalogMap(nextMap);
+      if (!byAssetDepartment || typeof byAssetDepartment !== "object") {
+        setCatalogDepartmentId("");
+      } else {
+        const nextDepartmentId = String(byAssetDepartment?.[selectedAssetType] || "").trim();
+        setCatalogDepartmentId(nextDepartmentId);
+      }
     } catch {
       // no-op
     }
@@ -1136,14 +1166,20 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       const raw = window?.sessionStorage?.getItem(REGISTER_ACTIVATE_CATALOG_SELECTION_KEY);
       const parsed = raw ? JSON.parse(raw) : {};
       const byAsset = parsed?.[REGISTER_ACTIVATE_CATALOG_SELECTION_BY_ASSET_KEY];
+      const byAssetDepartment = parsed?.[REGISTER_ACTIVATE_CATALOG_DEPARTMENT_BY_ASSET_KEY];
       const safeByAsset = byAsset && typeof byAsset === "object" && !Array.isArray(byAsset) ? byAsset : {};
+      const safeByAssetDepartment = byAssetDepartment && typeof byAssetDepartment === "object" && !Array.isArray(byAssetDepartment)
+        ? byAssetDepartment
+        : {};
       if (selectedAssetType === "agent" || selectedAssetType === "mcp") {
         safeByAsset[selectedAssetType] = selectedCatalogMap || {};
+        safeByAssetDepartment[selectedAssetType] = String(catalogDepartmentId || "").trim();
         window?.sessionStorage?.setItem(
           REGISTER_ACTIVATE_CATALOG_SELECTION_KEY,
           JSON.stringify({
             ...parsed,
             [REGISTER_ACTIVATE_CATALOG_SELECTION_BY_ASSET_KEY]: safeByAsset,
+            [REGISTER_ACTIVATE_CATALOG_DEPARTMENT_BY_ASSET_KEY]: safeByAssetDepartment,
           })
         );
       } else {
@@ -1155,7 +1191,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     } catch {
       // no-op
     }
-  }, [selectedCatalogMap, selectedAssetType]);
+  }, [catalogDepartmentId, selectedCatalogMap, selectedAssetType]);
   const agentContributionModes = useMemo(
     () => agentContributionModeMeta.map((mode) => ({
       ...mode,
@@ -1315,7 +1351,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           return baseUrl;
         })();
         const imageRef = String(runtimeImage?.ref || "").trim();
-        const runtimeName = String(runtimeRoot?.runtime_name || "").trim();
+        const runtimeName = String(
+          runtimeRoot?.runtime_name ??
+          runtimeRoot?.runtimeName ??
+          ""
+        ).trim();
         const runtimeType = String(runtimePlatforms?.selected || "").trim();
         const resolvedPortRaw =
           runtimeRoot?.port ??
@@ -1562,17 +1602,35 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (!runtimeApiOptions.length) return;
     const normalizedRuntimeName = String(runtimeManifestPrefill.runtimeName || "").trim().toLowerCase();
     const normalizedRuntimeType = String(runtimeManifestPrefill.runtimeType || "").trim().toLowerCase();
-    const matchedRuntime = runtimeApiOptions.find((runtime) => {
-      const optionName = String(runtime?.runtimeName || "").trim().toLowerCase();
-      const optionType = String(runtime?.runtimeType || "").trim().toLowerCase();
-      if (normalizedRuntimeName && optionName === normalizedRuntimeName) return true;
-      if (normalizedRuntimeType && optionType === normalizedRuntimeType) return true;
-      return false;
-    });
+    const matchedByRuntimeName = normalizedRuntimeName
+      ? runtimeApiOptions.find((runtime) => {
+        const optionName = String(runtime?.runtimeName || "").trim().toLowerCase();
+        const optionId = String(runtime?.runtimeId || "").trim().toLowerCase();
+        return optionName === normalizedRuntimeName || optionId === normalizedRuntimeName;
+      })
+      : null;
+    const matchedRuntime = matchedByRuntimeName || (!normalizedRuntimeName && normalizedRuntimeType
+      ? runtimeApiOptions.find((runtime) => {
+        const optionType = String(runtime?.runtimeType || "").trim().toLowerCase();
+        return optionType === normalizedRuntimeType;
+      })
+      : null);
     if (!matchedRuntime) return;
     const matchedValue = String(matchedRuntime?.runtimeId ?? matchedRuntime?.runtimeName ?? "").trim();
     if (!matchedValue) return;
-    setRuntimeEnvironment((prev) => (String(prev || "").trim() ? prev : matchedValue));
+    setRuntimeEnvironment((prev) => {
+      const current = String(prev || "").trim();
+      const currentNormalized = current.toLowerCase();
+      const matchedNormalized = matchedValue.toLowerCase();
+      const matchedRuntimeNameNormalized = String(matchedRuntime?.runtimeName || "").trim().toLowerCase();
+      if (
+        currentNormalized === matchedNormalized ||
+        (matchedRuntimeNameNormalized && currentNormalized === matchedRuntimeNameNormalized)
+      ) {
+        return prev;
+      }
+      return matchedValue;
+    });
   }, [activeFormTab, runtimeApiOptions, runtimeManifestPrefill]);
 
   useEffect(() => {
@@ -1702,7 +1760,38 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       return next;
     });
   };
-  const canContinueCatalog = useMemo(() => Object.values(selectedCatalogMap).some((items) => items.length > 0), [selectedCatalogMap]);
+  const canContinueCatalog = useMemo(() => {
+    const hasDepartment = Number.isFinite(parsedCatalogDepartmentId) && parsedCatalogDepartmentId > 0;
+    const hasCatalogSelection = Object.values(selectedCatalogMap).some((items) => items.length > 0);
+    return hasDepartment && hasCatalogSelection;
+  }, [parsedCatalogDepartmentId, selectedCatalogMap]);
+  useEffect(() => {
+    const selectedDepartmentId = String(catalogDepartmentId || "").trim();
+    if (!selectedDepartmentId) return;
+    setBasicInfo((prev) => {
+      if (String(prev.departmentId || "").trim() === selectedDepartmentId) return prev;
+      return { ...prev, departmentId: selectedDepartmentId };
+    });
+    setBasicErrors((prev) => {
+      if (!prev?.departmentId) return prev;
+      return { ...prev, departmentId: "" };
+    });
+  }, [catalogDepartmentId]);
+  const basicInfoDepartmentName = useMemo(() => {
+    const selectedDepartmentId = String(basicInfo.departmentId || "").trim();
+    if (!selectedDepartmentId) return "";
+    const matchedById = departmentApiOptions.find(
+      (department) => String(department?.departmentId ?? "").trim() === selectedDepartmentId
+    );
+    if (matchedById) return String(matchedById.departmentName || "").replace(/\//g, " ").trim();
+    const matchedByName = departmentApiOptions.find((department) => {
+      const optionName = String(department?.departmentName || "").replace(/\//g, " ").trim().toLowerCase();
+      const selectedName = selectedDepartmentId.replace(/\//g, " ").trim().toLowerCase();
+      return optionName === selectedName || optionName.includes(selectedName) || selectedName.includes(optionName);
+    });
+    if (matchedByName) return String(matchedByName.departmentName || "").replace(/\//g, " ").trim();
+    return selectedDepartmentId;
+  }, [basicInfo.departmentId, departmentApiOptions]);
   const handleCatalogNext = () => {
     if (!canContinueCatalog || !selectedAssetType) return;
     navigate(`${contributeBasePath}/asset/${selectedAssetType}/catalog`);
@@ -1801,20 +1890,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       }))
       .map((domain) => (domain ? String(domain.domainId) : ""))
       .filter(Boolean);
-    const manifestDepartment = String(parsedManifest.department || basic.department || "").trim();
-    const normalizedDept = manifestDepartment.replace(/\//g, " ").trim();
-    const matchedDeptApi = departmentApiOptions.find((option) => {
-      const optionName = String(option?.departmentName || "").replace(/\//g, " ").trim().toLowerCase();
-      const dep = normalizedDept.toLowerCase();
-      return optionName === dep || optionName.includes(dep) || dep.includes(optionName);
-    });
-    const matchedDepartment = !matchedDeptApi
-      ? departmentOptions.find((department) => {
-        const name = String(department || "").replace(/\//g, " ").toLowerCase();
-        const dep = normalizedDept.toLowerCase();
-        return name === dep || name.includes(dep) || dep.includes(name);
-      })
-      : null;
     const hasUiRaw = parsedManifest.deployment?.hasUI?.enabled;
     const hasUISelect =
       hasUiRaw === true || String(hasUiRaw ?? "").trim().toLowerCase() === "true"
@@ -1837,11 +1912,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       version: String(parsedManifest.version || basic.version || prev.version || "").trim() || prev.version,
       description: String(parsedManifest.description || basic.description || prev.description || "").trim() || prev.description,
       domains: matchedDomains.length > 0 ? matchedDomains : prev.domains,
-      departmentId: matchedDeptApi
-        ? String(matchedDeptApi.departmentId)
-        : matchedDepartment
-          ? String(matchedDepartment)
-          : prev.departmentId,
+      // Department must stay bound to Catalog Destination selection, not manifest payload.
+      departmentId: prev.departmentId,
       hasUI: hasUISelect || prev.hasUI,
       capabilities: manifestCapabilities != null ? manifestCapabilities : prev.capabilities,
       deployedAgentEndpoint: getDeployedAgentEndpointFieldForManifestForm(parsedManifest, prev.deployedAgentEndpoint),
@@ -3313,6 +3385,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     onToggleSection={handleToggleCatalogSection}
                     onToggleItem={handleToggleCatalogItem}
                     catalogData={fetchedCatalogData}
+                    departmentOptions={catalogDepartmentApiOptions}
+                    selectedDepartmentId={catalogDepartmentId}
+                    onDepartmentChange={(value) => {
+                      const nextDepartmentId = String(value || "").trim();
+                      setCatalogDepartmentId(nextDepartmentId);
+                      setSelectedCatalogMap({});
+                    }}
                     isLoading={catalogDataLoading}
                     isError={Boolean(catalogDataError)}
                   />
@@ -3628,22 +3707,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                           </div>
                           <div className="space-y-2">
                             <Label>{tr("common.department", { defaultValue: "Department" })} *</Label>
-                            <Select
-                              value={basicInfo.departmentId}
-                              onValueChange={(value) => {
-                                setBasicInfo((prev) => ({ ...prev, departmentId: value }));
-                                setBasicErrors((prev) => ({ ...prev, departmentId: "" }));
-                              }}
-                            >
-                              <SelectTrigger className="bg-background"><SelectValue placeholder={tr("ppl.registerActivate.basic.departmentPlaceholder", { defaultValue: "Select department" })} /></SelectTrigger>
-                              <SelectContent className="bg-card">
-                                {departmentApiOptions.map((department) => (
-                                  <SelectItem key={String(department.departmentId)} value={String(department.departmentId)}>
-                                    {String(department.departmentName || "").replace(/\//g, " ")}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                            <Input
+                              value={basicInfoDepartmentName}
+                              readOnly
+                              disabled
+                              placeholder={tr("ppl.registerActivate.basic.departmentPlaceholder", { defaultValue: "Select department in Catalog Destination" })}
+                            />
                             {basicErrors.departmentId && <p className="text-xs text-destructive">{basicErrors.departmentId}</p>}
                           </div>
                         </div>
@@ -4465,6 +4534,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     <McpDeployedFlow
                       domainApiOptions={domainApiOptions}
                       departmentApiOptions={departmentApiOptions}
+                      selectedDepartmentId={catalogDepartmentId}
                       selectedCatalogMap={selectedCatalogMap}
                       catalogData={fetchedCatalogData}
                       onExitStep={() => navigate(`${contributeBasePath}/asset/mcp/catalog`)}

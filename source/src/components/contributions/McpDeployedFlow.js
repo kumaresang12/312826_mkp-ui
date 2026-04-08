@@ -52,6 +52,41 @@ const INITIAL_CONNECTION_DETAILS = {
     maxConnections: "",
   },
 };
+const buildConnectionValidationSignature = (connectionDetails) => JSON.stringify({
+  endpoint: String(connectionDetails?.endpoint || "").trim(),
+  transport: String(connectionDetails?.transport || "").trim(),
+  authType: String(connectionDetails?.authType || "").trim(),
+  bearerEnvKey: String(connectionDetails?.bearerEnvKey || "").trim(),
+  apiKeyEnv: String(connectionDetails?.apiKeyEnv || "").trim(),
+  basicUsernameEnv: String(connectionDetails?.basicUsernameEnv || "").trim(),
+  basicPasswordEnv: String(connectionDetails?.basicPasswordEnv || "").trim(),
+  oauth2TokenEndpoint: String(connectionDetails?.oauth2TokenEndpoint || "").trim(),
+  oauth2ClientIdEnv: String(connectionDetails?.oauth2ClientIdEnv || "").trim(),
+  oauth2ClientSecretEnv: String(connectionDetails?.oauth2ClientSecretEnv || "").trim(),
+  oauth2Scopes: Array.isArray(connectionDetails?.oauth2Scopes)
+    ? connectionDetails.oauth2Scopes.map((scope) => String(scope || "").trim())
+    : [],
+  customHeaders: Array.isArray(connectionDetails?.customHeaders)
+    ? connectionDetails.customHeaders.map((item) => ({
+      key: String(item?.key || "").trim(),
+      value: String(item?.value || "").trim(),
+    }))
+    : [],
+  environment: Array.isArray(connectionDetails?.environment)
+    ? connectionDetails.environment.map((item) => ({
+      key: String(item?.key || "").trim(),
+      value: String(item?.value || "").trim(),
+    }))
+    : [],
+  settings: {
+    connectionTimeout: String(connectionDetails?.settings?.connectionTimeout || "").trim(),
+    requestTimeout: String(connectionDetails?.settings?.requestTimeout || "").trim(),
+    retryAttempts: String(connectionDetails?.settings?.retryAttempts || "").trim(),
+    retryDelay: String(connectionDetails?.settings?.retryDelay || "").trim(),
+    cacheEnabled: String(connectionDetails?.settings?.cacheEnabled || "").trim(),
+    maxConnections: String(connectionDetails?.settings?.maxConnections || "").trim(),
+  },
+});
 
 const isSubsetOfTemplate = (templateObj, dataObj) => {
   if (Array.isArray(dataObj)) return Array.isArray(templateObj);
@@ -199,6 +234,7 @@ export function encodeSensitiveAuthFields(manifest) {
 export function McpDeployedFlow({
   domainApiOptions = [],
   departmentApiOptions = [],
+  selectedDepartmentId = "",
   selectedCatalogMap = {},
   catalogData = [],
   onExitStep,
@@ -229,11 +265,33 @@ export function McpDeployedFlow({
     tools: [],
   });
   const [submitEnabled, setSubmitEnabled] = useState(false);
+  const [validatedConnectionSignature, setValidatedConnectionSignature] = useState("");
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [manifestLastUpdatedAt, setManifestLastUpdatedAt] = useState("");
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const inputRef = useRef(null);
+  const basicDepartmentDisplayValue = useMemo(() => {
+    const selectedId = String(basicInfo.departmentId || "").trim();
+    if (!selectedId) return "";
+    const matchedById = departmentApiOptions.find(
+      (department) => String(department?.departmentId ?? "").trim() === selectedId
+    );
+    if (matchedById) return String(matchedById.departmentName || "").replace(/\//g, " ").trim();
+    return selectedId;
+  }, [basicInfo.departmentId, departmentApiOptions]);
+  useEffect(() => {
+    const departmentIdFromCatalog = String(selectedDepartmentId || "").trim();
+    if (!departmentIdFromCatalog) return;
+    setBasicInfo((prev) => {
+      if (String(prev.departmentId || "").trim() === departmentIdFromCatalog) return prev;
+      return { ...prev, departmentId: departmentIdFromCatalog };
+    });
+    setBasicErrors((prev) => {
+      if (!prev?.departmentId) return prev;
+      return { ...prev, departmentId: "" };
+    });
+  }, [selectedDepartmentId]);
   const handleTabChange = () => {
     // Intentionally blocked: tab navigation is controlled via Next/Back only.
   };
@@ -270,16 +328,14 @@ export function McpDeployedFlow({
         return matched ? String(matched.domainId) : "";
       })
       .filter(Boolean);
-    const depName = String(manifest?.department || "").trim().toLowerCase();
-    const matchedDept = departmentApiOptions.find((opt) => String(opt?.departmentName || "").replace(/\//g, " ").trim().toLowerCase() === depName);
-
     setBasicInfo((prev) => ({
       ...prev,
       name: String(manifest?.stepName || prev.name || "").trim(),
       version: String(manifest?.version || prev.version || "").trim(),
       description: String(manifest?.description || prev.description || "").trim(),
       domains: matchedDomains.length ? matchedDomains : prev.domains,
-      departmentId: matchedDept ? String(matchedDept.departmentId) : prev.departmentId,
+      // Department must stay bound to Catalog Destination selection, not manifest payload.
+      departmentId: prev.departmentId,
       capabilities: Array.isArray(manifest?.capabilities) ? manifest.capabilities.map((c) => String(c || "").trim()).filter(Boolean) : prev.capabilities,
     }));
   };
@@ -508,6 +564,7 @@ export function McpDeployedFlow({
           ...(prev || {}),
           tools: toolDetails,
         }));
+        setValidatedConnectionSignature(buildConnectionValidationSignature(connectionDetails));
         setSubmitEnabled(true);
         setConnectionValidationResult({
           status,
@@ -546,6 +603,15 @@ export function McpDeployedFlow({
       });
     }
   };
+
+  useEffect(() => {
+    if (!validatedConnectionSignature) return;
+    const currentSignature = buildConnectionValidationSignature(connectionDetails);
+    if (currentSignature === validatedConnectionSignature) return;
+    setSubmitEnabled(false);
+    setConnectionValidationResult({ status: "", statusMessage: "", tools: [] });
+    setValidatedConnectionSignature("");
+  }, [connectionDetails, validatedConnectionSignature]);
 
   useEffect(() => {
     setManifestData((prev) => {
@@ -871,12 +937,12 @@ export function McpDeployedFlow({
             </div>
             <div className="space-y-2">
               <Label>{tr("common.department", { defaultValue: "Department" })} *</Label>
-              <Select value={basicInfo.departmentId} onValueChange={(value) => { setBasicInfo((prev) => ({ ...prev, departmentId: value })); setBasicErrors((prev) => ({ ...prev, departmentId: "" })); }}>
-                <SelectTrigger className="bg-background"><SelectValue placeholder={tr("ppl.registerActivate.mcp.basic.departmentPlaceholder", { defaultValue: "Select department" })} /></SelectTrigger>
-                <SelectContent className="bg-card">
-                  {departmentApiOptions.map((department) => <SelectItem key={String(department.departmentId)} value={String(department.departmentId)}>{String(department.departmentName || "").replace(/\//g, " ")}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <Input
+                value={basicDepartmentDisplayValue}
+                readOnly
+                disabled
+                placeholder={tr("ppl.registerActivate.mcp.basic.departmentPlaceholder", { defaultValue: "Select department in Catalog Destination" })}
+              />
               {basicErrors.departmentId && <p className="text-xs text-destructive">{basicErrors.departmentId}</p>}
             </div>
           </div>

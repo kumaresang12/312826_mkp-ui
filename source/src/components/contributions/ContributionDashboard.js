@@ -134,7 +134,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         agentId: row.assetId || null,
         agentName: row.name,
         version: row.version,
-        contributionType: "mcp",
+        contributionType: String(row.mcpType || "mcp").trim().toLowerCase(),
         status: row.contributionStatus,
         durationInStatus: row.duration || 0,
         owner: row.publisher || "Unknown",
