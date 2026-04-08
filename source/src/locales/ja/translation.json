@@ -1,0 +1,2144 @@
+{
+  "common": {
+    "language": "言語",
+    "changeLanguage": "言語を変更",
+    "details": "詳細",
+    "runAgent": "エージェントを実行",
+    "addToFavorites": "お気に入りに追加",
+    "removeFromFavorites": "お気に入りから削除",
+    "search": "検索",
+    "searching": "検索中…",
+    "downloadJson": "JSON をダウンロード",
+    "noDataFound": "データが見つかりません",
+    "agent": "エージェント",
+    "agents": "エージェント",
+    "mcp": "MCP",
+    "mcps": "MCP",
+    "department": "部門",
+    "status": "ステータス",
+    "lastRun": "最終実行",
+    "risk": "リスク",
+    "favorites": "お気に入り",
+    "recentlyUsed": "最近使用したもの",
+    "totalRuns": "総実行数",
+    "avgRating": "平均評価",
+    "activeRuns": "実行中",
+    "recommendedForYou": "おすすめ",
+    "unknownAgent": "不明なエージェント",
+    "unknownError": "不明なエラー",
+    "error": {
+      "generic": "データの読み込みに失敗しました"
+    },
+    "noDescriptionProvided": "説明はありません。",
+    "target": "目標",
+    "live": "ライブ",
+    "cpuPct": "CPU %",
+    "memory": "メモリ",
+    "volume": "ボリューム",
+    "cacheHit": "キャッシュヒット",
+    "agentProxy": "エージェントプロキシ",
+    "latency": "レイテンシ",
+    "backToOverview": "概要に戻る",
+    "prev": "前へ",
+    "next": "次へ",
+    "pagination": {
+      "ariaLabel": "ページネーション",
+      "previous": "前へ",
+      "next": "次へ",
+      "goToPreviousPage": "前のページへ",
+      "goToNextPage": "次のページへ",
+      "morePages": "他のページ"
+    },
+    "updated": "更新",
+    "runId": "実行 ID",
+    "workflow": "ワークフロー",
+    "tenant": "テナント",
+    "region": "リージョン",
+    "started": "開始",
+    "duration": "所要時間",
+    "created": "作成",
+    "completed": "完了",
+    "step": "ステップ",
+    "type": "種類",
+    "flags": "フラグ",
+    "event": "イベント",
+    "events": "イベント",
+    "timestamp": "タイムスタンプ",
+    "traceId": "トレース ID",
+    "connector": "コネクタ",
+    "version": "バージョン",
+    "invocations": "呼び出し",
+    "failures": "失敗",
+    "failureRate": "失敗率",
+    "rate": "レート",
+    "ratePct": "レート %",
+    "http429s": "429",
+    "throttles429": "429 制限",
+    "lastError": "最後のエラー",
+    "none": "なし",
+    "operation": "操作",
+    "reason": "理由",
+    "tool": "ツール",
+    "errors": "エラー",
+    "errorRate": "エラー率",
+    "errorRatePct": "エラー率 %",
+    "exportDenials": "エクスポート拒否",
+    "artifact": "アーティファクト",
+    "failedAt": "失敗時刻",
+    "trace": "トレース",
+    "calls": "呼び出し",
+    "perMonth": "月あたり",
+    "fail": "失敗",
+    "rule": "ルール",
+    "detected": "検出",
+    "section": "セクション",
+    "id": "ID",
+    "na": "N/A",
+    "runs": "実行",
+    "category": "カテゴリ",
+    "rating": "評価",
+    "integrations": "統合",
+    "currentVersion": "現在のバージョン",
+    "lastUpdated": "最終更新",
+    "owner": "所有者",
+    "view": "表示",
+    "download": "ダウンロード",
+    "releaseDate": "リリース日",
+    "changes": "変更内容",
+    "author": "作成者",
+    "passed": "合格",
+    "warnings": "警告",
+    "check": "チェック",
+    "standardVersion": "標準/バージョン",
+    "lastAudit": "最終監査",
+    "pageNotFound": "おっと！ページが見つかりません",
+    "returnToHome": "ホームに戻る",
+    "email": "メール",
+    "password": "パスワード",
+    "signIn": "サインイン",
+    "toggleTheme": "テーマ切り替え",
+    "notifications": "通知",
+    "menu": "メニュー",
+    "comingSoon": "近日公開",
+    "cancel": "キャンセル",
+    "deploy": "デプロイ",
+    "close": "閉じる",
+    "closeMessage": "メッセージを閉じる",
+    "reject": "却下",
+    "activate": "有効化",
+    "asset": "アセット",
+    "contributor": "貢献者",
+    "deployment": "デプロイ",
+    "actions": "操作",
+    "tryAgain": "再試行",
+    "add": "追加",
+    "adding": "追加中...",
+    "edit": "編集",
+    "creating": "作成中...",
+    "register": "登録",
+    "registering": "登録中...",
+    "update": "更新",
+    "name": "名前",
+    "remove": "削除",
+    "upload": "アップロード",
+    "reset": "リセット",
+    "publish": "公開",
+    "light": "ライト",
+    "dark": "ダーク",
+    "system": "システム",
+    "toggleAll": "すべて切り替え",
+    "removeItem": "項目を削除",
+    "enterItemName": "項目名を入力...",
+    "addItem": "項目を追加",
+    "required": "必須",
+    "mandatory": "必須",
+    "enabled": "有効",
+    "loading": "読み込み中...",
+    "save": "保存",
+    "saving": "保存中...",
+    "networkErrorOccurred": "ネットワークエラーが発生しました",
+    "description": "説明",
+    "back": "戻る",
+    "continue": "続行",
+    "select": "選択",
+    "selected": "選択済み",
+    "approve": "承認",
+    "optional": "任意",
+    "skip": "スキップ",
+    "load": "読み込む"
+  },
+  "ppl": {
+    "brand": {
+      "title": "PPL エレクトリック",
+      "subtitle": "再発明"
+    },
+    "searchPlaceholder": "エージェント、実行、コネクタを検索…",
+    "persona": {
+      "label": "ペルソナ",
+      "employee": "従業員",
+      "consumer": "コンシューマー",
+      "orgadmin": "組織管理者",
+      "engineering": "エンジニアリング"
+    },
+    "consumerMarketplace": {
+      "title": "コンシューマーカタログ",
+      "emptyState": "コンシューマー向けアクセスで利用可能なエージェントカタログはまだありません。後でもう一度確認してください。"
+    },
+    "hero": {
+      "badge": "Accenture - 統合AIプラットフォーム",
+      "welcomeBackPrefix": "おかえりなさい、",
+      "tagline": "エージェントマーケットプレイス · 統合ハブ · コントロールタワー — すべてを一か所で"
+    },
+    "landing": {
+      "header": {
+        "title": "Reinvention",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "厳選された1つのマーケットプレイスから、エンタープライズAIエージェントを発見、比較、起動できます。",
+        "subtitle": "ペルソナ別の入口、検証済みエージェント、そして完全なマーケットプレイス体験へのより明確な導線で Reinvention カタログにアクセスできます。",
+        "primaryCta": "完全なカタログを見る",
+        "secondaryCta": "プレビューを見る"
+      },
+      "stats": {
+        "departments": "部門",
+        "personas": "ペルソナ",
+        "governance": "ガバナンス"
+      },
+      "overview": {
+        "title": "なぜランディングページから始めるのか",
+        "subtitle": "このページは同じ Reinvention 体験へのガイド付き入口です。利用可能な内容、選ぶべきペルソナ、メインワークスペースに入る前の次の行き先をチームがすばやく把握できます。"
+      },
+      "features": {
+        "catalog": {
+          "title": "厳選されたAIマーケットプレイス",
+          "description": "所有者、メタデータ、展開コンテキストが明確なエンタープライズ向けエージェントを参照できます。"
+        },
+        "governance": {
+          "title": "組み込みガバナンス",
+          "description": "コンプライアンス、検証、ペルソナ別アクセスは、カタログ体験の標準機能です。"
+        },
+        "visibility": {
+          "title": "運用の可視性",
+          "description": "チームがエージェントを採用する前に、利用状況、評価、統合、価値指標を確認できます。"
+        }
+      },
+      "preview": {
+        "title": "マーケットプレイスのプレビュー",
+        "subtitle": "部門とサンプルエージェントのコンパクトなプレビューを確認し、その後 `/ppl-reinv` の完全なカタログに進んでください。",
+        "open": "開く"
+      },
+      "routes": {
+        "title": "次に進む先を選択してください",
+        "subtitle": "以下の各入口は、対応する Reinvention ワークスペースにリダイレクトします。従業員ビューは `/ppl-reinv` を直接開き、その他のペルソナは専用ルートに移動します。"
+      },
+      "finalCta": {
+        "title": "マーケットプレイスに入る準備はできましたか？",
+        "subtitle": "ランディングページから始めて、従業員向けマーケットプレイスの完全な体験へ進んでください。",
+        "button": "マーケットプレイスを開く"
+      }
+    },
+    "tabs": {
+      "marketplace": "エージェントマーケットプレイス",
+      "hub": "統合ハブ",
+      "tower": "コントロールタワー"
+    },
+    "sidebar": {
+      "main": "メイン",
+      "marketplace": "マーケットプレイス",
+      "myAgents": "マイエージェント",
+      "registerActivate": "登録と有効化",
+      "reviewActivate": "レビューと有効化",
+      "validation": "検証",
+      "settings": "設定"
+    },
+    "marketplace": {
+      "stats": {
+        "agentsAvailable": "利用可能なエージェント",
+        "runsThisMonth": "今月の実行数",
+        "nercCompliance": "NERC 準拠",
+        "deliveryVelocity": "提供速度"
+      },
+      "title": {
+        "allAgents": "すべてのエージェント",
+        "search": "検索: {{query}}"
+      },
+      "view": {
+        "mcpServers": "MCPサーバー"
+      },
+      "catalogMcp": "カタログ MCP",
+      "noAgentsFound": "「{{query}}」に一致するエージェントが見つかりません",
+      "noMcpsFound": "「{{query}}」に一致するMCPが見つかりません",
+      "activeAgentRuns": "実行中のエージェント実行"
+    },
+    "myAgents": {
+      "subtitle": "ネットワーク運用、フィールドサービス、コンプライアンス向けのお気に入りエージェント。",
+      "recommendedSubtitle": "あなたの役割と利用状況に基づく",
+      "risk": {
+        "low": "低",
+        "medium": "中",
+        "high": "高"
+      }
+    },
+    "login": {
+      "subtitle": "AI プラットフォームにサインイン",
+      "errorMissingCredentials": "資格情報を入力してください。",
+      "demoLabel": "デモ:",
+      "demoHint": "任意のメールとパスワードでサインインできます"
+    },
+    "registerActivate": {
+      "page": {
+        "subtitle": "エージェント、MCP、製品、スキル、メソッドを登録・有効化",
+        "dashboardAccess": "ダッシュボードアクセス"
+      },
+      "topTabs": {
+        "contribute": "アセットを提供",
+        "dashboard": "ダッシュボード"
+      },
+      "assetTypeSelector": {
+        "title": "アセット種別を選択",
+        "subtitle": "提供したいアセット種別を選択してください",
+        "typesAvailable": "{{value}} 種類利用可能",
+        "error": "アセット種別を取得できません。",
+        "empty": "利用可能なアセット種別がありません。",
+        "defaultDescription": "このアセット種別を提供"
+      },
+      "catalogDestination": {
+        "title": "この提供先はどこですか？",
+        "subtitle": "マーケットプレイスに表示されるカタログセクションとカテゴリを選択してください。",
+        "loading": "カタログの提供先を読み込み中...",
+        "error": "カタログの提供先を取得できません。",
+        "empty": "利用可能なカタログ提供先がありません。"
+      },
+      "audienceSelector": {
+        "title": "対象ユーザー *",
+        "subtitle": "このアセットを利用する対象を選択してください。コンシューマー向けは追加のコンプライアンスチェックが必要です。",
+        "mandatoryCount": "{{count}} 必須",
+        "internal": {
+          "title": "社内ユーザー",
+          "description": "従業員、社内チーム、企業ワークフロー向け",
+          "standardChecks": "標準チェック"
+        },
+        "consumer": {
+          "title": "コンシューマー向け",
+          "description": "一般顧客、公開ユーザー、外部向け",
+          "enhancedChecks": "強化チェック"
+        }
+      },
+      "complianceChecks": {
+        "title": "コンプライアンスチェック",
+        "passedCount": "{{count}} 合格",
+        "failedCount": "{{count}} 不合格",
+        "consumerBanner": {
+          "title": "コンシューマー向けアセット",
+          "subtitle": "デプロイ前に強化されたコンプライアンス/安全チェックが必要です。"
+        },
+        "mandatory": {
+          "title": "必須チェック",
+          "badge": "ブロッカー"
+        },
+        "optional": {
+          "title": "任意チェック",
+          "badge": "推奨"
+        },
+        "status": {
+          "not_started": "レビュー待ち",
+          "pending": "進行中",
+          "passed": "合格",
+          "failed": "不合格"
+        },
+        "howToFix": "修正方法",
+        "viewDocumentation": "ドキュメントを見る"
+      },
+      "steps": {
+        "selectAssetType": "アセット種別を選択",
+        "selectCatalogDestination": "カタログ提供先を選択",
+        "provideAssetDetails": "アセット詳細を入力",
+        "selectContributionMode": "提供方法を選択",
+        "provideAgentDetails": "エージェント詳細と ROI 指標を入力",
+        "reviewValidationResults": "検証結果を確認"
+      },
+      "bulkUpload": {
+        "title": "一括アップロード",
+        "subtitle": "複数のアセットマニフェストをまとめてアップロード",
+        "button": "複数マニフェストをアップロード"
+      },
+      "buttons": {
+        "backToAssetTypes": "アセット種別へ戻る",
+        "saveContribution": "提供内容を保存",
+        "validating": "検証中...",
+        "validateContinue": "検証して続行",
+        "validatingAgent": "エージェントを検証中..."
+      },
+      "modes": {
+        "bannerTitle": "エージェントを提供",
+        "bannerSubtitle": "提供方法を選択してください",
+        "comingSoon": "近日公開...",
+        "packagedagent": {
+          "title": "パッケージエージェント",
+          "description": "登録用にパッケージ化されたアーティファクトをアップロード"
+        },
+        "deployed": {
+          "title": "デプロイ済みエージェント",
+          "description": "既存のデプロイ済みエージェントをエンドポイント検証付きで登録"
+        },
+        "sourcecode": {
+          "title": "ソースコード",
+          "description": "プラットフォーム管理のビルド/デプロイ用にソースコードをアップロード"
+        }
+      },
+      "step4": {
+        "title": {
+          "packagedagent": "エージェントマニフェストをアップロード",
+          "deployed": "デプロイ済みエージェントを登録",
+          "sourcecode": "ソースコードをアップロード"
+        },
+        "subtitle": "登録に必要な情報を入力してください"
+      },
+      "formTabs": {
+        "technical": "技術",
+        "basic": "基本情報",
+        "roi": "ROI と価値",
+        "validation": "オーディエンス",
+        "catalogPolicy": "カタログポリシー",
+        "source": "ソース"
+      },
+      "technical": {
+        "uploadManifest": "マニフェストファイルをアップロード",
+        "downloadTemplate": "マニフェストテンプレートをダウンロード",
+        "dropHere": "manifest.json をここにドロップ",
+        "browseFile": "ファイルを選択",
+        "cancelFile": "ファイルをキャンセル",
+        "loadedFile": "読み込んだファイル: {{file}}"
+      },
+      "manifest": {
+        "errors": {
+          "noFileSelected": "読み込む前にマニフェストファイルを選択してください。",
+          "parseFailed": "マニフェスト JSON を解析できません。",
+          "invalidSubset": "アップロードしたマニフェストはテンプレートの有効な部分集合ではありません。"
+        }
+      },
+      "basic": {
+        "agentName": "エージェント名 *",
+        "agentNamePlaceholder": "例: 顧客インサイト分析",
+        "version": "バージョン *",
+        "versionPlaceholder": "例: 1.0.0",
+        "descriptionPlaceholder": "エージェントの概要を記入してください...",
+        "domain": "ドメイン *",
+        "domainPlaceholder": "ドメインを選択",
+        "departmentPlaceholder": "部門を選択",
+        "capabilities": "機能",
+        "capabilityPlaceholder": "機能を入力",
+        "errors": {
+          "nameRequired": "エージェント名は必須です。",
+          "versionRequired": "バージョンは必須です。",
+          "versionFormat": "バージョンは 1.0.0 の形式である必要があります。",
+          "descriptionRequired": "説明は必須です。",
+          "descriptionMin": "説明は10文字以上で入力してください。",
+          "domainRequired": "少なくとも1つのドメインを選択してください。",
+          "departmentRequired": "部門は必須です。",
+          "capabilitiesRequired": "少なくとも1つの機能を追加してください。",
+          "tabError": "基本情報のエラーを修正してください。",
+          "toastTitle": "基本情報に検証エラーがあります"
+        }
+      },
+      "common": {
+        "validationToastDesc": "各フィールドのメッセージを確認して、再度お試しください。",
+        "errors": {
+          "positiveNumber": "有効な正の数を入力してください。"
+        }
+      },
+      "catalogPolicy": {
+        "title": "カタログポリシー要件",
+        "subtitlePrefix": "組織ではすべてのアセットに以下の情報が必要です。",
+        "subtitleSuffix": "は送信前に必ず入力してください。",
+        "addLink": "リンクを追加",
+        "provide": "入力する",
+        "categories": {
+          "media": { "label": "メディア/ビジュアル" },
+          "documentation": { "label": "ドキュメント" },
+          "metrics": { "label": "指標/分析" },
+          "metadata": { "label": "メタデータ" }
+        },
+        "items": {
+          "cover_image": {
+            "label": "カバー画像",
+            "description": "アセットの主要画像またはスクリーンショット"
+          },
+          "gallery_images": {
+            "label": "ギャラリー画像",
+            "description": "追加のスクリーンショット/プレビュー"
+          },
+          "demo_video": {
+            "label": "デモ動画",
+            "description": "動画ウォークスルーまたはデモ"
+          },
+          "architecture_diagram": {
+            "label": "アーキテクチャ図",
+            "description": "技術アーキテクチャ/フロー図"
+          },
+          "wiki": {
+            "label": "Wiki / ドキュメント",
+            "description": "詳細ドキュメントまたは Wiki リンク"
+          },
+          "how_to_use": {
+            "label": "利用ガイド",
+            "description": "手順付きの利用方法"
+          },
+          "api_reference": {
+            "label": "API リファレンス",
+            "description": "API エンドポイントとパラメータのドキュメント"
+          },
+          "changelog": {
+            "label": "変更履歴",
+            "description": "バージョン履歴とリリースノート"
+          },
+          "faq": {
+            "label": "FAQ",
+            "description": "よくある質問"
+          },
+          "roi_metrics": {
+            "label": "ROI 指標",
+            "description": "期待 ROI の算出"
+          },
+          "usage_analytics": {
+            "label": "利用分析設定",
+            "description": "分析トラッキング/利用レポートの設定"
+          },
+          "sla_definition": {
+            "label": "SLA 定義",
+            "description": "SLA と稼働率コミットメント"
+          },
+          "cost_model": {
+            "label": "コストモデル",
+            "description": "価格/呼び出し単価の詳細"
+          },
+          "tags": {
+            "label": "タグ/キーワード",
+            "description": "検索・発見のためのタグ"
+          },
+          "owner_contact": {
+            "label": "オーナー連絡先",
+            "description": "担当者/チームの連絡先"
+          },
+          "support_channel": {
+            "label": "サポートチャネル",
+            "description": "Slack、メール、チケットリンク"
+          },
+          "related_assets": {
+            "label": "関連アセット",
+            "description": "関連するエージェント/MCP/ツールへのリンク"
+          }
+        }
+      },
+      "roi": {
+        "bannerTitle": "ROI 指標が重要な理由",
+        "bannerSubtitle": "正確な ROI 指標は、期待 ROI と実績 ROI の算出に役立ちます。",
+        "businessOutcomeTitle": "ビジネス成果",
+        "expectedOutcome": "期待されるビジネス成果 *",
+        "expectedOutcomePlaceholder": "例: インサイト取得までの時間を日単位から分単位へ短縮",
+        "problemBeingSolved": "解決する課題 *",
+        "problemBeingSolvedPlaceholder": "例: マーケ担当が顧客データ分析に2日以上かかっている",
+        "valueMetricsTitle": "価値指標",
+        "timeSavedMinutes": "1回あたりの削減時間（分）*",
+        "timeSavedPlaceholder": "例: 45",
+        "costPerExecution": "1回あたりのコスト ($) *",
+        "costPerExecutionPlaceholder": "例: 12.50",
+        "executionsPerMonth": "月あたりの実行回数 *",
+        "executionsPerMonthPlaceholder": "例: 150",
+        "currentBaselineTitle": "現状のベースライン",
+        "monthlyManualEffortHours": "月次の手作業工数（時間）*",
+        "monthlyManualEffortPlaceholder": "例: 480",
+        "monthlyManualCost": "月次の手作業コスト ($) *",
+        "monthlyManualCostPlaceholder": "例: 28800",
+        "preview": {
+          "title": "推定 ROI プレビュー",
+          "estimatedRoi": "推定 ROI",
+          "estimatedTimeSaved": "推定削減時間/月",
+          "estimatedNetValue": "推定純価値/月",
+          "footnote": "* 入力した指標に基づく推定です。実際の ROI は利用データから算出されます。"
+        },
+        "errors": {
+          "expectedOutcomeRequired": "期待されるビジネス成果は必須です。",
+          "expectedOutcomeMin": "期待されるビジネス成果は10文字以上で入力してください。",
+          "problemRequired": "解決する課題は必須です。",
+          "problemMin": "解決する課題は10文字以上で入力してください。",
+          "timeSavedRequired": "削減時間は必須です。",
+          "costRequired": "コストは必須です。",
+          "executionsRequired": "実行回数は必須です。",
+          "manualEffortRequired": "手作業工数は必須です。",
+          "manualCostRequired": "手作業コストは必須です。",
+          "tabError": "ROI と価値のエラーを修正してください。",
+          "toastTitle": "ROI と価値に検証エラーがあります"
+        }
+      },
+      "validation": {
+        "complianceChecks": "コンプライアンスチェック",
+        "mandatoryCount": "{{count}} 必須",
+        "a2aLabel": "A2A プロトコル準拠",
+        "mcpLabel": "MCP 準拠",
+        "selectStatus": "ステータスを選択",
+        "status": {
+          "compliant": "準拠",
+          "non_compliant": "非準拠"
+        },
+        "errors": {
+          "audienceRequired": "少なくとも1つの対象ユーザーを選択してください。",
+          "a2aRequired": "A2A プロトコル準拠は必須です。",
+          "mcpRequired": "MCP 準拠は必須です。",
+          "tabError": "検証のエラーを修正してください。",
+          "toastTitle": "検証タブに検証エラーがあります"
+        }
+      },
+      "source": {
+        "repoUrl": "リポジトリ URL",
+        "noRepoUrl": "リポジトリ URL なし",
+        "branch": "ブランチ"
+      },
+      "save": {
+        "failedTitle": "保存に失敗しました",
+        "failedDesc": "提供内容を保存できませんでした。"
+      },
+      "review": {
+        "failedTitle": "レビューに失敗しました",
+        "missingAgentDesc": "レビュー送信対象のエージェントを特定できません。",
+        "submittedTitle": "レビューを送信しました",
+        "submittedDesc": "レビューに送信しました。",
+        "failedDesc": "レビューを送信できませんでした。",
+        "submitting": "送信中...",
+        "submit": "レビューを送信"
+      },
+      "reset": {
+        "toastTitle": "レビューに送信しました",
+        "toastDesc": "提供内容を検証に送信しました。"
+      },
+      "validationResults": {
+        "title": "検証結果",
+        "summaryLine": "{{passed}} 合格 · {{warnings}} 警告 · {{failed}} 不合格 — {{status}}",
+        "fixErrorsFirst": "送信前にエラーを修正してください",
+        "readyToSubmit": "送信準備完了",
+        "loading": "検証結果を読み込み中...",
+        "failedLabel": "不合格",
+        "updatedAt": "{{value}} に更新",
+        "inProgress": "検証中",
+        "category": {
+          "validations": "検証"
+        },
+        "passedOfTotal": "{{passed}}/{{total}} 合格",
+        "autoFixable": "自動修正可能",
+        "suggestedFix": "推奨修正",
+        "fieldSuffixValidation": " 検証",
+        "status": {
+          "not_started": "未開始",
+          "in_progress": "進行中",
+          "passed": "合格",
+          "failed": "不合格"
+        }
+      },
+      "finalManifest": {
+        "title": "最終マニフェスト",
+        "subtitle": "検証を実行する前に最終マニフェストを確認してください。",
+        "processing": "処理中...",
+        "proceed": "続行"
+      },
+      "dashboard": {
+        "stats": {
+          "total": "合計"
+        },
+        "departmentSummary": {
+          "stable": "安定",
+          "totalContributions": "総提供数",
+          "approvalRate": "承認率"
+        },
+        "departmentOverview": {
+          "title": "部門別概要",
+          "subtitle": "部門別の提供状況",
+          "export": "エクスポート"
+        },
+        "contributionStatus": {
+          "title": "提供状況",
+          "count": "{{count}} 件",
+          "inDepartment": "（{{department}}）"
+        },
+        "empty": {
+          "title": "提供が見つかりません",
+          "subtitle": "フィルターを調整してください。"
+        },
+        "table": {
+          "loading": "提供を読み込み中...",
+          "failedToFetchReport": "レポートを取得できませんでした"
+        },
+        "filters": {
+          "searchPlaceholder": "エージェントを検索...",
+          "clear": "クリア",
+          "department": {
+            "all": "すべての部門"
+          },
+          "status": {
+            "all": "すべてのステータス"
+          },
+          "failure": {
+            "all": "すべての失敗タイプ",
+            "placeholder": "失敗タイプ"
+          }
+        },
+        "actions": {
+          "viewFix": "修正を見る",
+          "resubmit": "再送信",
+          "requestReview": "レビューを依頼",
+          "approving": "承認中..."
+        },
+        "genAiFix": {
+          "title": "GenAI 修正提案",
+          "subtitle": "AI による分析と提案",
+          "body": "ここに検証結果が表示されます",
+          "loadingReport": "レポート読み込み中...",
+          "fallbackReportName": "レポート",
+          "summaryLabel": "概要",
+          "noSummary": "概要はありません。",
+          "checksLabel": "チェック"
+        },
+        "activateModal": {
+          "fallbackContribution": "この提供"
+        },
+        "contributionTypes": {
+          "manifest": "マニフェスト",
+          "deployed": "デプロイ済み",
+          "source": "ソースベース",
+          "source_code": "ソースベース",
+          "packaged_agent": "パッケージエージェント"
+        },
+        "status": {
+          "submitted": "送信済み",
+          "validating": "検証中",
+          "in_review": "レビュー中",
+          "validated": "検証済み",
+          "approved": "承認済み",
+          "failed": "失敗",
+          "not_started": "未開始",
+          "in_progress": "進行中",
+          "stuck": "停止中"
+        },
+        "failureTypes": {
+          "a2a_non_compliance": "A2A 非準拠",
+          "mcp_non_compliance": "MCP 非準拠",
+          "security_vulnerability": "セキュリティ脆弱性",
+          "responsible_ai_violation": "責任ある AI 違反",
+          "build_failure": "ビルド失敗",
+          "deployment_failure": "デプロイ失敗"
+        },
+        "toasts": {
+          "exporting": "エクスポート中...",
+          "openValidationFailed": {
+            "title": "検証を開けません",
+            "desc": "提供 ID がありません。"
+          },
+          "approved": {
+            "title": "提供を承認しました",
+            "desc": "承認しました。"
+          },
+          "approvalFailed": {
+            "title": "承認に失敗しました",
+            "desc": "提供を承認できませんでした。"
+          },
+          "activating": {
+            "title": "{{name}} を有効化中",
+            "desc": "{{runtime}} にデプロイしています。",
+            "fallbackName": "提供",
+            "fallbackRuntime": "選択されたランタイム"
+          },
+          "viewingFix": "{{name}} の修正を表示中",
+          "resubmitting": "{{name}} を再送信中"
+        }
+      }
+    },
+    "legacyHeader": {
+      "title": "AI エージェントマーケットプレイス",
+      "searchPlaceholder": "エージェント、ワークフローを検索..."
+    },
+    "legacySidebar": {
+      "brandTitle": "PPL Electric AI ハブ",
+      "sections": {
+        "functions": "機能",
+        "enterpriseSystems": "基幹システム",
+        "serviceAreas": "サービス領域"
+      },
+      "functions": {
+        "customerService": "カスタマーサービス",
+        "engineering": "エンジニアリング",
+        "fieldServices": "フィールドサービス",
+        "finance": "財務",
+        "gridOperations": "系統運用",
+        "hr": "人事",
+        "it": "IT",
+        "safetyCompliance": "安全・コンプライアンス"
+      },
+      "systems": {
+        "gis": "GIS",
+        "oms": "OMS",
+        "sap": "SAP",
+        "scada": "SCADA",
+        "weatherApi": "天気API",
+        "serviceNow": "ServiceNow"
+      },
+      "serviceAreas": {
+        "distribution": "配電",
+        "meteringAmi": "計量（AMI）",
+        "stormResponse": "暴風対応",
+        "substations": "変電所",
+        "transmission": "送電",
+        "vegetationMgmt": "植生管理"
+      }
+    },
+    "external": {
+      "utilities": "公益事業",
+      "nav": {
+        "services": "サービス",
+        "saveEnergy": "省エネ",
+        "outages": "停電情報",
+        "contactUs": "お問い合わせ",
+        "myAccount": "マイアカウント",
+        "chatWithUs": "チャット"
+      },
+      "hero": {
+        "badge": "AI 搭載カスタマーサービス",
+        "titlePrefix": "どのように",
+        "titleHighlight": "お手伝いできますか？",
+        "subtitle": "請求の支払い、停電の報告、省エネの検索、アカウント管理 — すべて AI エージェントで。",
+        "browseServices": "サービスを見る",
+        "reportOutage": "停電を報告"
+      },
+      "trust": {
+        "pucApproved": "PUC により規制・承認",
+        "secureEncrypted": "安全・暗号化",
+        "available247": "24/7 対応",
+        "liveSupport": "ライブサポート: {{phone}}"
+      },
+      "servicesHeading": "何をお手伝いしましょうか？",
+      "servicesAvailableSingular": "{{count}} 件のサービスがあります",
+      "servicesAvailablePlural": "{{count}} 件のサービスがあります",
+      "allServices": "すべてのサービス",
+      "conversationsCount": "{{value}}+ 件の会話",
+      "cta": {
+        "payNow": "今すぐ支払う",
+        "reportNow": "今すぐ報告",
+        "getSavings": "節約を探す",
+        "open": "開く",
+        "getStarted": "開始",
+        "startConversation": "会話を開始"
+      },
+      "footer": {
+        "rights": "© 2026 PPL Electric Utilities. 無断転載を禁じます。",
+        "privacy": "プライバシーポリシー",
+        "terms": "利用規約",
+        "accessibility": "アクセシビリティ",
+        "spanish": "スペイン語"
+      }
+    },
+    "validation": {
+      "title": "検証ダッシュボード",
+      "subtitle": "投稿されたアセットをレビューして検証",
+      "summary": {
+        "pending": "保留",
+        "approved": "承認済み",
+        "needsChanges": "要修正",
+        "rejected": "却下",
+        "score": "スコア"
+      },
+      "reviewQueue": {
+        "title": "レビューキュー",
+        "itemsToReview": "レビュー対象 {{count}} 件"
+      },
+      "searchPlaceholder": "検索...",
+      "statusFilter": {
+        "all": "すべてのステータス"
+      },
+      "reviewStatus": {
+        "pending": "レビュー待ち",
+        "approved": "承認済み",
+        "rejected": "却下",
+        "needs_changes": "要修正"
+      },
+      "deploymentStatus": {
+        "pending": "保留",
+        "deploying": "デプロイ中",
+        "completed": "デプロイ済み",
+        "failed": "失敗"
+      },
+      "deployment": {
+        "notDeployed": "未デプロイ"
+      },
+      "activateModal": {
+        "title": "有効化",
+        "subtitle": "\"{{name}}\" をデプロイするランタイムを選択",
+        "availableRuntimes": "利用可能なランタイム登録（統合ハブ）"
+      },
+      "toasts": {
+        "deploying": "{{agent}} を {{runtime}} にデプロイ中",
+        "deployed": "{{agent}} が正常にデプロイされました！",
+        "rejected": "却下: {{agent}}"
+      },
+      "reviewDetail": {
+        "byline": "{{contributor}} · {{department}} · {{type}}",
+        "fixErrorsFirst": "先にエラーを修正してください"
+      },
+      "categories": {
+        "metadata": "メタデータ",
+        "endpoint": "エンドポイント",
+        "protocol": "プロトコル",
+        "security": "セキュリティ",
+        "catalog": "カタログ"
+      },
+      "checkStatus": {
+        "passed": "合格",
+        "warning": "警告",
+        "failed": "失敗"
+      },
+      "fixBadge": "修正",
+      "fixPrefix": "修正:",
+      "emptyState": "フィルターに一致する項目はありません"
+    },
+    "filters": {
+      "category": {
+        "skill": "スキル",
+        "function": "機能",
+        "system": "システム",
+        "tool": "ツール",
+        "area": "領域"
+      }
+    },
+    "hub": {
+      "overviewTitle": "統合ハブ — 概要",
+      "successRate": "成功率",
+      "p95Duration": "P95 所要時間",
+      "activeNow": "現在アクティブ",
+      "runVolume24h": "実行ボリューム（24 時間）",
+      "agentRuntimeTitle": "エージェント実行 — リアルタイム指標",
+      "cpuMemoryAvgTitle": "CPU とメモリ（エージェント平均）",
+      "memoryPct": "メモリ %",
+      "cacheHitAndVolumeTitle": "キャッシュヒット率とリクエスト量",
+      "volumeKReq": "ボリューム（K req）",
+      "cacheHitPct": "キャッシュヒット %",
+      "directConnections": "直接接続",
+      "proxiedAgents": "プロキシ経由エージェント",
+      "avgProxyLatency": "平均プロキシレイテンシ",
+      "cacheSavings": "キャッシュ削減",
+      "recentRuns": "最近の実行",
+      "runNotFound": "実行が見つかりません",
+      "stepTimeline": "ステップタイムライン",
+      "runEvents": "実行イベント",
+      "flags": {
+        "policyDenied": "ポリシー拒否",
+        "budgetExceeded": "予算超過"
+      },
+      "status": {
+        "queued": "待機中",
+        "awaiting_input": "入力待ち",
+        "running": "実行中",
+        "succeeded": "成功",
+        "failed": "失敗",
+        "cancelled": "キャンセル",
+        "timed_out": "タイムアウト",
+        "completed": "完了",
+        "retrying": "再試行中",
+        "pending": "保留"
+      },
+      "agentStatus": {
+        "running": "実行中",
+        "idle": "待機中",
+        "scaling": "スケーリング中"
+      }
+    },
+    "tower": {
+      "overviewTitle": "コントロールタワー — プラットフォーム概要",
+      "health": {
+        "healthy": "正常",
+        "degraded": "低下",
+        "incident": "障害"
+      },
+      "connectorCalls": "コネクタ呼び出し",
+      "toolInvocations": "ツール呼び出し",
+      "policyDenials": "ポリシー拒否",
+      "residencyDenials": "レジデンシー拒否",
+      "activeAnomalies": "アクティブな異常",
+      "connectorPosture": "コネクタ状態",
+      "connectorFailureRates": "コネクタ失敗率",
+      "recentConnectorDenials": "最近のコネクタ拒否",
+      "toolPosture": "ツール状態",
+      "toolErrorRates": "ツールエラー率",
+      "exportDeniedTrend7d": "エクスポート拒否の推移（7 日）",
+      "topFailingTools": "失敗の多いツール",
+      "memoryPosture": "メモリ状態",
+      "memoryDenyRate7d": "メモリ拒否率（7 日）",
+      "recentMemoryDenials": "最近のメモリ拒否",
+      "recentFailedRuns": "最近の失敗した実行",
+      "connectorNotFound": "コネクタが見つかりません",
+      "toolNotFound": "ツールが見つかりません",
+      "anomalyNotFound": "異常が見つかりません",
+      "runNotFound": "実行が見つかりません",
+      "crossProductTimeline": "製品横断イベントタイムライン",
+      "recentDenials": "最近の拒否",
+      "relatedAnomalies": "関連する異常",
+      "relatedConnector": "関連するコネクタ",
+      "relatedTool": "関連するツール",
+      "denialReason": {
+        "residency_denied": "レジデンシー拒否",
+        "policy_denied": "ポリシー拒否"
+      }
+    },
+    "agentDetails": {
+      "fallbackTitle": "エージェントの詳細",
+      "noDescription": "説明はありません",
+      "aboutThisAgent": "このエージェントについて",
+      "quickFacts": "概要",
+      "noIntegrationsListed": "統合はありません",
+      "noDetailsAvailable": "詳細はありません",
+      "noAboutProvided": "このエージェントの説明は提供されていません。",
+      "executionPreview": "実行プレビュー",
+      "simulatedRunPipelineFor": "{{name}} のシミュレーション実行パイプライン",
+      "estimatedTotalDuration": "推定合計時間",
+      "noUseCasesAvailable": "ユースケースはありません",
+      "noUseCasesProvided": "このエージェントのユースケース情報は提供されていません。",
+      "pricingModelTitle": "価格モデル",
+      "pricingModel": "価格モデル",
+      "basePrice": "基本料金",
+      "perRun": "実行あたり",
+      "estimatedMonthlyCost": "推定月額コスト",
+      "enterpriseTier": "エンタープライズ",
+      "costBreakdown": "コスト内訳",
+      "noCostBreakdownAvailable": "コスト内訳はありません",
+      "noPricingAvailable": "価格情報はありません",
+      "noPricingProvided": "このエージェントの価格情報は提供されていません。",
+      "noRoiDataAvailable": "ROI データはありません",
+      "noRoiProvided": "このエージェントの ROI 情報は提供されていません。",
+      "agentWiki": "エージェント Wiki",
+      "knowledgeBaseFor": "{{name}} のナレッジベース",
+      "versionHistory": "バージョン履歴",
+      "allReleasesFor": "{{name}} のすべてのリリース",
+      "noVersionHistoryAvailable": "バージョン履歴はありません",
+      "noVersionInfoProvided": "このエージェントのバージョン情報は提供されていません。",
+      "noComplianceDataAvailable": "コンプライアンスデータはありません",
+      "noComplianceProvided": "このエージェントのコンプライアンス情報は提供されていません。",
+      "sections": {
+        "about": "概要",
+        "preview": "実行プレビュー",
+        "offers": "提供内容",
+        "pricing": "価格",
+        "roi": "ROI",
+        "wiki": "Wiki",
+        "techdocs": "技術ドキュメント",
+        "versions": "バージョン",
+        "compliance": "コンプライアンス"
+      },
+      "exec": {
+        "initialize": "初期化",
+        "authenticate": "認証",
+        "connect": "接続",
+        "process": "処理",
+        "validate": "検証",
+        "output": "出力"
+      },
+      "techDocs": {
+        "apiReference": "API リファレンス",
+        "apiReferenceDesc": "REST および A2A エンドポイント仕様",
+        "integrationGuide": "統合ガイド",
+        "integrationGuideDesc": "{{system}} に接続",
+        "systems": "システム",
+        "configurationSchema": "設定スキーマ",
+        "configurationSchemaDesc": "YAML/JSON 設定パラメータ",
+        "runbook": "ランブック",
+        "runbookDesc": "運用手順とトラブルシューティング",
+        "dataDictionary": "データ辞書",
+        "dataDictionaryDesc": "入出力フィールド定義",
+        "releaseNotes": "リリースノート",
+        "releaseNotesDesc": "変更履歴と移行ガイド"
+      },
+      "roi": {
+        "monthlySavings": "月間削減額",
+        "hoursSavedPerMonth": "月あたり削減時間",
+        "errorReduction": "エラー削減",
+        "paybackPeriod": "回収期間",
+        "adoptionRate": "採用率",
+        "satisfaction": "満足度",
+        "impactSummary": "ROI 影響サマリー",
+        "noSummaryAvailable": "サマリーはありません。"
+      },
+      "versionStatus": {
+        "current": "現在",
+        "stable": "安定",
+        "deprecated": "非推奨"
+      },
+      "complianceStatus": {
+        "passed": "合格",
+        "warning": "警告",
+        "failed": "不合格"
+      }
+    },
+    "chat": {
+      "suggestedQuestions": "おすすめの質問",
+      "typeAnswerOrClickOption": "回答を入力するか、選択肢をクリックしてください...",
+      "askAnything": "{{name}} に何でも質問してください..."
+    },
+    "mcp": {
+      "title": "Catalog MCP サーバー",
+      "subtitle": "IDE や AI アシスタントを PPL エージェントカタログに接続します",
+      "whatIsTitle": "Catalog MCP とは？",
+      "serverEndpoint": "サーバーエンドポイント",
+      "clientConfigurations": "クライアント設定",
+      "availableTools": "利用可能なツール",
+      "securityAccess": "セキュリティとアクセス"
+    }
+  },
+  "settings": {
+    "tabs": {
+      "catalog": "カタログ",
+      "department": "部門",
+      "iamRbac": "IAM と RBAC",
+      "validation": "検証",
+      "branding": "ブランディング",
+      "integration": "統合",
+      "navigation": "ナビゲーション",
+      "notifications": "通知",
+      "runtime": "ランタイム"
+    },
+    "orgSettings": {
+      "title": "組織設定",
+      "subtitle": "組織の設定と環境設定を構成します",
+      "orgAdmin": "組織管理",
+      "save": "組織設定を保存"
+    },
+    "departments": {
+      "title": "部門設定",
+      "subtitle": "部門を定義し、各部門がアクセスできるカタログセクションを制御します",
+      "defaultDept": "既定の部門",
+      "selectDept": "部門を選択",
+      "activeDepts": "有効な部門",
+      "deleteDept": "部門を削除",
+      "enterDeptName": "部門名を入力...",
+      "addDept": "部門を追加",
+      "save": "部門設定を保存",
+      "catalogAccessTitle": "部門別カタログアクセス",
+      "catalogAccessSubtitle": "マーケットプレイスで各部門に表示するカタログセクションを制御します",
+      "catalogAccessCount": "{{enabled}} / {{total}} セクションにアクセス",
+      "workflowTitle": "ワークフロー設定",
+      "workflowSubtitle": "部門の承認・検証ワークフローを設定します",
+      "requireApproval": {
+        "label": "新規アセットに承認を必須にする",
+        "help": "新規投稿はすべて手動承認が必要です"
+      },
+      "autoValidation": {
+        "label": "自動検証",
+        "help": "投稿時に自動検証を実行します"
+      },
+      "enforceCompliance": {
+        "label": "コンプライアンスを強制",
+        "help": "コンプライアンスチェックに失敗したアセットをブロックします"
+      }
+    },
+    "iam": {
+      "title": "組織 IAM と RBAC",
+      "subtitle": "組織レベルのアクセス制御とロールマッピングを設定します",
+      "identityProvider": "ID プロバイダー",
+      "selectProvider": "プロバイダーを選択",
+      "roleMappings": "組織ロールマッピング",
+      "addRole": "ロールを追加",
+      "save": "IAM 設定を保存",
+      "providers": {
+        "azureAd": "Azure AD",
+        "okta": "Okta",
+        "googleWorkspace": "Google Workspace"
+      },
+      "roles": {
+        "engineering": "エンジニアリング",
+        "business": "ビジネス",
+        "reviewer": "レビュアー",
+        "admin": "管理者"
+      },
+      "roleDesc": {
+        "admin": "組織全体へのフルアクセス",
+        "reviewer": "アセットのレビューと承認",
+        "engineering": "アセットの作成と利用",
+        "business": "アセットの利用のみ"
+      }
+    },
+    "notifications": {
+      "title": "通知設定",
+      "subtitle": "組織が通知を受け取る方法を設定します",
+      "email": {
+        "label": "メール通知",
+        "help": "メールで更新を受け取る"
+      },
+      "teams": {
+        "label": "Microsoft Teams",
+        "help": "Teams チャンネルに投稿"
+      },
+      "slack": {
+        "label": "Slack",
+        "help": "Slack チャンネルに投稿",
+        "webhookLabel": "Slack Webhook URL",
+        "webhookPlaceholder": "https://hooks.slack.com/..."
+      },
+      "actions": {
+        "save": "通知設定を保存"
+      }
+    },
+    "navigation": {
+      "title": "ナビゲーション設定",
+      "subtitle": "{{tenant}} マーケットプレイスのサイドバーに表示するセクションとリンクを制御します",
+      "items": {
+        "marketplace": {
+          "label": "マーケットプレイス",
+          "help": "マーケットプレイスのメインページ"
+        },
+        "my-agents": {
+          "label": "マイエージェント",
+          "help": "ユーザーのデプロイ済みエージェントのダッシュボード"
+        },
+        "functions": {
+          "label": "機能セクション",
+          "help": "部門フィルター用のサイドバーセクション"
+        },
+        "systems": {
+          "label": "システムセクション",
+          "help": "基幹システムのフィルターセクション"
+        },
+        "service-areas": {
+          "label": "サービス領域セクション",
+          "help": "サービス領域フィルターセクション"
+        }
+      },
+      "alwaysVisible": "常に表示",
+      "actions": {
+        "addPane": "ペインを追加",
+        "save": "ナビゲーション設定を保存"
+      },
+      "dialog": {
+        "addTitle": "ナビゲーションペインを追加",
+        "addDescription": "マーケットプレイスのサイドバーに新しいナビゲーションペインを作成します",
+        "paneNameLabel": "ペイン名 *",
+        "paneNamePlaceholder": "例: testnavigation",
+        "paneDescriptionPlaceholder": "ナビゲーションペインの説明を入力",
+        "activeLabel": "有効"
+      },
+      "loading": "ナビゲーションペインを読み込み中...",
+      "errors": {
+        "failedToLoad": "ナビゲーションペインの読み込みに失敗しました",
+        "noResponseSave": "ナビゲーションペイン設定の保存 API から応答がありません",
+        "failedToSave": "ナビゲーションペイン設定の保存に失敗しました",
+        "paneNameRequired": "ペイン名は必須です。",
+        "noResponseAdd": "ナビゲーションペイン追加 API から応答がありません",
+        "failedToAdd": "ナビゲーションペインの追加に失敗しました"
+      },
+      "messages": {
+        "saved": "ナビゲーションペイン設定を保存しました",
+        "paneAdded": "ナビゲーションペインを追加しました"
+      },
+      "behavior": {
+        "title": "サイドバーの動作",
+        "defaultCollapsed": {
+          "title": "既定で折りたたむ",
+          "help": "サイドバーを最小化した状態で開始"
+        },
+        "showDeptCounts": {
+          "title": "部門数を表示",
+          "help": "部門ごとのエージェント数を表示"
+        },
+        "collapsibleSections": {
+          "title": "折りたたみ可能なセクション",
+          "help": "セクションの展開/折りたたみを許可"
+        },
+        "showBrand": {
+          "title": "ブランドラベルを表示",
+          "help": "サイドバーに組織名を表示"
+        }
+      }
+    },
+    "runtime": {
+      "title": "ランタイム登録",
+      "subtitle": "クラウドプロバイダー間で AI エージェントのランタイムを登録・管理します",
+      "registerRuntime": "ランタイムを登録",
+      "newRegistration": "新しいランタイム登録",
+      "editRegistration": "ランタイム登録を編集",
+      "runtimeName": "ランタイム名",
+      "runtimeNamePlaceholder": "例: Grid LangGraph Prod",
+      "endpointOptional": "エンドポイント URL（任意）",
+      "endpointPlaceholder": "https://...",
+      "descriptionPlaceholder": "ランタイムの説明を入力",
+      "framework": "ランタイムフレームワーク",
+      "cloudProvider": "クラウドプロバイダー",
+      "selectRegion": "リージョンを選択",
+      "registeredRuntimes": "登録済みランタイム（{{value}}）",
+      "runtimeColumn": "ランタイム",
+      "cloudColumn": "クラウド",
+      "registeredColumn": "登録日",
+      "loadingRuntimes": "ランタイムを読み込み中...",
+      "errors": {
+        "requiredFields": "必須項目をすべて入力してください。",
+        "failedToUpdate": "ランタイムの更新に失敗しました。",
+        "updateUnexpected": "ランタイムの更新中に問題が発生しました。",
+        "failedToRegister": "ランタイムの登録に失敗しました。",
+        "registerUnexpected": "ランタイムの登録中に問題が発生しました。",
+        "failedToLoadRuntimes": "ランタイムの読み込みに失敗しました"
+      },
+      "messages": {
+        "noRuntimesFound": "ランタイムが見つかりません"
+      },
+      "frameworks": {
+        "langgraph": {
+          "description": "LangChain オーケストレーション フレームワーク"
+        },
+        "crewai": {
+          "description": "マルチエージェント オーケストレーション"
+        },
+        "autogen": {
+          "description": "Microsoft のマルチエージェント フレームワーク"
+        },
+        "semantic-kernel": {
+          "description": "Microsoft AI オーケストレーション SDK"
+        },
+        "custom": {
+          "description": "独自のランタイムを使用"
+        }
+      },
+      "cloudProviders": {
+        "aws": {
+          "description": "Amazon Web Services（マネージド）"
+        },
+        "azure": {
+          "description": "Microsoft Azure（マネージド）"
+        },
+        "gcp": {
+          "description": "Google Cloud Platform（マネージド）"
+        },
+        "aws-native": {
+          "description": "AWS Bedrock + Lambda ネイティブ"
+        },
+        "azure-native": {
+          "description": "Azure AI + Functions ネイティブ"
+        },
+        "gcp-native": {
+          "description": "Vertex AI + Cloud Run ネイティブ"
+        }
+      },
+      "status": {
+        "active": "有効",
+        "inactive": "無効",
+        "provisioning": "プロビジョニング中",
+        "error": "エラー"
+      }
+    },
+    "validation": {
+      "title": "検証設定",
+      "subtitle": "ソースコードエージェント登録のための部門ごとの検証チェックを設定します。各部門は独自の検証ルールを持てます。",
+      "selectDept": "部門を選択",
+      "loadingDepts": "部門を読み込み中...",
+      "failedToLoadDepts": "部門の読み込みに失敗しました",
+      "showingRulesFor": "検証ルールを表示中:"
+    },
+    "integrations": {
+      "tabs": {
+        "llm": "LLM",
+        "scm": "SCM",
+        "vectorStore": "ベクトルストア",
+        "dbStore": "DB ストア",
+        "secretStore": "シークレットストア",
+        "objectStore": "オブジェクトストア"
+      },
+      "llm": {
+        "subtitle": "LLM プロバイダーとモデルを設定",
+        "aria": {
+          "configurationForm": "LLM 設定フォーム",
+          "descriptionSection": "LLM の説明"
+        },
+        "pageTitle": {
+          "add": "LLM を設定",
+          "edit": "LLM 設定を編集"
+        },
+        "pageSubtitle": {
+          "add": "ワークフローで使用する LLM サービスを設定・管理します。",
+          "edit": "既存の LLM 設定が見つかりました。プロバイダー、エンドポイント、モデルは読み取り専用です。"
+        },
+        "loadingExisting": "既存の LLM 設定を読み込み中...",
+        "labels": {
+          "provider": "プロバイダー",
+          "endpointUrl": "エンドポイント URL",
+          "modelName": "モデル名",
+          "token": "トークン"
+        },
+        "placeholders": {
+          "selectProvider": "プロバイダーを選択",
+          "endpointUrl": "エンドポイント URL を入力",
+          "modelName": "モデル名を入力",
+          "token": "トークンを入力",
+          "newToken": "新しいトークンを入力",
+          "modelDescription": "モデルの説明を入力"
+        },
+        "descriptionSubtitle": "設定したモデルの短い説明を追加します。",
+        "fieldErrors": {
+          "providerRequired": "プロバイダーは必須です。",
+          "endpointRequired": "エンドポイント URL は必須です。",
+          "modelRequired": "モデルは必須です。",
+          "tokenRequired": "トークンは必須です。"
+        },
+        "errors": {
+          "invalidLlmId": "無効な LLM ID",
+          "failedToUpdate": "LLM 設定の更新に失敗しました",
+          "failedToCreate": "LLM 設定の作成に失敗しました"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "LLM を更新しました",
+            "description": "LLM 設定が正常に更新されました。"
+          },
+          "added": {
+            "title": "LLM を追加しました",
+            "description": "LLM 設定が正常に作成されました。"
+          }
+        }
+      },
+      "scm": {
+        "subtitle": "ソース管理システムを設定",
+        "pageTitle": {
+          "add": "SCM を設定",
+          "edit": "SCM 設定を更新"
+        },
+        "pageSubtitle": "ワークフローで使用される SCM サービスを設定・管理します。",
+        "loadingExisting": "既存の SCM 設定を読み込み中...",
+        "aria": {
+          "connectionDetails": "接続の詳細",
+          "predefinedChecks": "事前定義チェック"
+        },
+        "sectionTitles": {
+          "configurationDetails": "設定の詳細",
+          "predefinedChecks": "事前定義チェック"
+        },
+        "detailsSubtitle": {
+          "add": "SCM に接続するために必要な情報を入力してください。",
+          "edit": "既存の詳細は以下に表示されます。編集できるのはトークンのみです。"
+        },
+        "labels": {
+          "scmType": "SCM タイプ",
+          "url": "URL",
+          "server": "サーバー",
+          "group": "グループ",
+          "organization": "組織",
+          "token": "トークン"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "group": "グループを入力",
+          "organization": "組織を入力",
+          "token": "新しいトークンを入力"
+        },
+        "buttons": {
+          "validate": "検証",
+          "validating": "検証中..."
+        },
+        "tooltips": {
+          "runValidationToEnableSaving": "保存するには、検証を正常に完了してください"
+        },
+        "fieldErrors": {
+          "scmTypeRequired": "SCM タイプは必須です。",
+          "serverRequired": "サーバーは必須です。",
+          "urlRequired": "URL は必須です。",
+          "urlInvalid": "URL は有効な URL である必要があります。",
+          "urlMustStartWithHttps": "URL は https:// で始まる必要があります",
+          "organizationRequired": "組織 / グループは必須です。",
+          "tokenRequired": "トークンは必須です。"
+        },
+        "errors": {
+          "userNotAvailable": "ユーザーはまだ利用できません。更新するか再ログインしてから、もう一度お試しください。",
+          "validationFailed": "検証に失敗しました。",
+          "validationNoResponse": "検証に失敗しました: サーバーから応答がありません。",
+          "validateBeforeSaving": "保存する前に、設定を正常に検証してください。",
+          "noResponseFromServer": "サーバーから応答がありません",
+          "failedToSaveScmConfiguration": "SCM 設定を保存できませんでした"
+        },
+        "messages": {
+          "validationSucceeded": "{{scmType}} の検証に成功しました。"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "SCM を更新しました",
+            "description": "SCM 設定が正常に更新されました。"
+          },
+          "added": {
+            "title": "SCM を追加しました",
+            "description": "SCM 設定が正常に作成されました。"
+          }
+        },
+        "validation": {
+          "steps": {
+            "connection": {
+              "label": "接続"
+            },
+            "repoProvision": {
+              "label": "ユーザーでリポジトリを作成"
+            },
+            "downloadRepo": {
+              "label": "リポジトリを ZIP でダウンロード"
+            },
+            "deprovisionRevoke": {
+              "label": "リポジトリを削除してアクセスを取り消し"
+            }
+          },
+          "status": {
+            "pending": "保留",
+            "inProgress": "進行中",
+            "completed": "完了",
+            "failed": "失敗"
+          }
+        }
+      },
+      "vectorStore": {
+        "subtitle": "ベクトルストア接続を設定・検証",
+        "list": {
+          "ariaLabel": "ベクトルストア設定",
+          "title": "ベクトルストア",
+          "subtitle": "ベクトルストアは埋め込みを保存し、類似度ベースの高速な検索と取得を可能にします。",
+          "emptyNoConfigs": "ベクトルストア設定はまだありません。\"{{action}}\" をクリックして追加してください。"
+        },
+        "pageTitle": {
+          "add": "ベクトルストアを追加",
+          "edit": "ベクトルストアを編集"
+        },
+        "pageSubtitle": {
+          "add": "ワークフローで使用されるベクトルストアサービスを設定・管理します。",
+          "edit": "既存のベクトルストアが見つかりました。変更できるのはパスワードのみです。"
+        },
+        "detailsSubtitle": {
+          "add": "ベクトルストアに接続するために必要な情報を入力してください。",
+          "edit": "既存の詳細は以下に表示されます。編集できるのはパスワードのみです。"
+        },
+        "loadingExisting": "既存のベクトルストアを読み込み中...",
+        "validationApiLabel": "検証 API",
+        "aria": {
+          "connectionDetails": "接続の詳細",
+          "connectionChecks": "接続チェック",
+          "editVectorConfig": "ベクトル設定を編集",
+          "deleteVectorConfig": "ベクトル設定を削除"
+        },
+        "sectionTitles": {
+          "configurationDetails": "設定の詳細",
+          "connectionChecks": "接続チェック"
+        },
+        "labels": {
+          "vectorType": "ベクトル タイプ",
+          "url": "URL",
+          "port": "ポート",
+          "username": "ユーザー名",
+          "password": "パスワード"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "newPassword": "新しいパスワードを入力"
+        },
+        "buttons": {
+          "addVectorConfig": "ベクトル設定を追加",
+          "validate": "検証",
+          "validateNewPassword": "新しいパスワードを検証",
+          "validating": "検証中..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "{{action}} を有効にするには、検証を正常に完了してください。"
+        },
+        "fieldErrors": {
+          "urlRequired": "URL は必須です。",
+          "portRequired": "ポートは必須です。",
+          "usernameRequired": "ユーザー名は必須です。",
+          "passwordRequired": "パスワードは必須です。"
+        },
+        "errors": {
+          "failedToLoadConfigs": "ベクトルストア設定を読み込めませんでした。",
+          "validationFailed": "検証に失敗しました。",
+          "noResponseForStep": "このステップの応答がありません。",
+          "missingConfigId": "ベクトル設定 ID がありません。",
+          "failedToUpdate": "ベクトルストア設定を更新できませんでした。",
+          "failedToSave": "ベクトルストア設定を保存できませんでした。"
+        },
+        "actions": {
+          "delete": "削除"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "ベクトルストアを更新しました",
+            "description": "ベクトルストア設定が正常に更新されました。"
+          },
+          "added": {
+            "title": "ベクトルストアを追加しました",
+            "description": "ベクトルストア設定が正常に作成されました。"
+          }
+        },
+        "checks": {
+          "steps": {
+            "validate": {
+              "label": "接続を検証"
+            },
+            "create": {
+              "label": "作成の検証"
+            },
+            "insert": {
+              "label": "挿入の検証"
+            },
+            "list": {
+              "label": "一覧の検証"
+            },
+            "drop": {
+              "label": "削除の検証"
+            }
+          },
+          "status": {
+            "passed": "合格",
+            "failed": "失敗",
+            "inProgress": "進行中",
+            "idle": "待機中"
+          }
+        }
+      },
+      "dbStore": {
+        "subtitle": "データベースシステムを設定",
+        "pageTitle": {
+          "add": "DB ストアを追加",
+          "edit": "DB ストアを編集"
+        },
+        "pageSubtitle": {
+          "add": "ワークフローで使用されるデータベースサービスを設定・管理します。",
+          "edit": "既存の DB 設定が見つかりました。変更できるのはパスワードのみです。"
+        },
+        "detailsSubtitle": {
+          "add": "データベースに接続するために必要な情報を入力してください。",
+          "edit": "既存の詳細は以下に表示されます。編集できるのはパスワードのみです。"
+        },
+        "loadingExisting": "既存の DB ストアを読み込み中...",
+        "aria": {
+          "connectionDetails": "接続の詳細",
+          "connectionChecks": "接続チェック"
+        },
+        "sectionTitles": {
+          "configurationDetails": "設定の詳細",
+          "connectionChecks": "接続チェック"
+        },
+        "labels": {
+          "dbType": "DB タイプ",
+          "url": "URL",
+          "port": "ポート",
+          "username": "ユーザー名",
+          "password": "パスワード"
+        },
+        "placeholders": {
+          "url": "postgresql-ha-pgpool / host / url",
+          "newPassword": "新しいパスワードを入力"
+        },
+        "buttons": {
+          "validate": "検証",
+          "validateNewPassword": "新しいパスワードを検証",
+          "validating": "検証中...",
+          "updating": "更新中..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "{{action}} を有効にするには、検証を正常に完了してください。"
+        },
+        "fieldErrors": {
+          "urlRequired": "URL は必須です。",
+          "portRequired": "ポートは必須です。",
+          "usernameRequired": "ユーザー名は必須です。",
+          "passwordRequired": "パスワードは必須です。",
+          "portValidNumber": "ポートは有効な数値である必要があります。"
+        },
+        "errors": {
+          "validation": {
+            "emptyResponse": "検証 API から空の応答が返されました。",
+            "failed": "検証に失敗しました。",
+            "noValidationsReturned": "バックエンドから検証結果が返されませんでした。",
+            "noMatchingValidation": "バックエンドから一致する検証結果が返されませんでした。",
+            "someStepsMissing": "一部の検証ステップがバックエンドから返されませんでした。",
+            "overallNotSuccess": "検証は完了しましたが、全体ステータスが成功ではありません。",
+            "oneOrMoreFailed": "1 つ以上の検証チェックが失敗しました。"
+          },
+          "save": {
+            "updateEmptyResponse": "更新に失敗しました: サーバーから空の応答が返されました。",
+            "failedToUpdate": "DB ストア設定を更新できませんでした。",
+            "saveEmptyResponse": "保存に失敗しました: サーバーから空の応答が返されました。",
+            "failedToSave": "DB ストア設定を保存できませんでした。"
+          }
+        },
+        "messages": {
+          "validationCompleted": "検証が完了しました。",
+          "updatedSuccessfully": "更新しました。",
+          "savedSuccessfully": "保存しました。"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "DB ストアを更新しました",
+            "description": "DB ストア設定が正常に更新されました。"
+          },
+          "added": {
+            "title": "DB ストアを追加しました",
+            "description": "DB ストア設定が正常に作成されました。"
+          }
+        },
+        "checks": {
+          "steps": {
+            "test": {
+              "label": "DB 接続をテスト"
+            },
+            "insert": {
+              "label": "挿入の検証"
+            },
+            "get": {
+              "label": "取得の検証"
+            },
+            "update": {
+              "label": "更新の検証"
+            },
+            "delete": {
+              "label": "削除の検証"
+            }
+          },
+          "status": {
+            "passed": "合格",
+            "failed": "失敗",
+            "inProgress": "進行中",
+            "idle": "待機中"
+          }
+        }
+      },
+      "secretStore": {
+        "subtitle": "シークレットシステムを設定",
+        "errors": {
+          "failedToLoadConfigs": "シークレットストア設定を読み込めませんでした。"
+        },
+        "sectionTitles": {
+          "secretStoreConfiguration": "シークレットストア設定",
+          "configurationDetails": "設定の詳細",
+          "validationResults": "検証結果"
+        },
+        "sectionDescriptions": {
+          "secretStoreConfiguration": "安全なアプリ運用のために、シークレット管理プロバイダーを設定・検証します。",
+          "configuredReadOnly": "設定済みの詳細は以下に表示されます。フィールドは読み取り専用です",
+          "configurationDetails": "シークレットストアの安全な操作を有効化するために、シークレット管理の詳細を入力してください",
+          "validationResults": "シークレットストアの詳細を保存する前に検証結果を確認してください"
+        },
+        "labels": {
+          "providerType": "シークレットプロバイダータイプ",
+          "region": "リージョン",
+          "accessKeyId": "アクセスキー ID",
+          "secretAccessKey": "シークレットアクセスキー",
+          "encryptionKey": "暗号化キー",
+          "namespace": "ネームスペース"
+        },
+        "placeholders": {
+          "selectProviderType": "プロバイダータイプを選択",
+          "selectAwsRegion": "AWS リージョンを選択",
+          "searchRegion": "リージョンを検索...",
+          "namespace": "ネームスペースまたはプレフィックスを入力"
+        },
+        "buttons": {
+          "validate": "検証",
+          "validating": "検証中…"
+        },
+        "fieldErrors": {
+          "providerTypeRequired": "シークレットプロバイダータイプは必須です",
+          "regionRequired": "リージョンは必須です",
+          "accessKeyRequired": "アクセスキーは必須です",
+          "secretKeyRequired": "シークレットキーは必須です",
+          "encryptionKeyRequired": "暗号化キーは必須です",
+          "namespaceRequired": "ネームスペースは必須です"
+        },
+        "alerts": {
+          "saveSuccess": "シークレットストア設定を保存しました！",
+          "saveError": "シークレットストア設定の保存中にエラーが発生しました: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "createSecret": {
+              "label": "接続と作成権限を検証"
+            },
+            "getSecret": {
+              "label": "シークレット取得権限を検証"
+            },
+            "updateSecret": {
+              "label": "シークレット更新権限を検証"
+            },
+            "deleteSecret": {
+              "label": "シークレット削除権限を検証"
+            }
+          },
+          "stepMessages": {
+            "createSecret": {
+              "success": "接続を検証し、シークレット作成権限を確認しました。",
+              "error": "接続を検証できませんでした。資格情報とアクセス権限を確認してください。"
+            },
+            "getSecret": {
+              "success": "シークレット取得権限を確認しました。",
+              "error": "シークレットを取得できませんでした。アクセス権限を確認してください。"
+            },
+            "updateSecret": {
+              "success": "シークレット更新権限を確認しました。",
+              "error": "シークレットを更新できませんでした。アクセス権限を確認してください。"
+            },
+            "deleteSecret": {
+              "success": "シークレット削除権限を確認しました。",
+              "error": "シークレットを削除できませんでした。アクセス権限を確認してください。"
+            }
+          },
+          "status": {
+            "pending": "保留",
+            "inProgress": "進行中",
+            "pass": "合格",
+            "error": "エラー"
+          }
+        }
+      },
+      "objectStore": {
+        "subtitle": "オブジェクトストアシステムを設定",
+        "sectionTitles": {
+          "objectStoreConfiguration": "オブジェクトストア設定",
+          "updateObjectStoreConfiguration": "オブジェクトストア設定を更新",
+          "configurationDetails": "設定の詳細",
+          "validationResults": "検証結果"
+        },
+        "sectionDescriptions": {
+          "objectStoreConfiguration": "オブジェクトストア接続の詳細を設定・検証します",
+          "configurationDetails": "オブジェクトストアに接続するために必要な情報を入力してください",
+          "validationResults": "保存する前に検証結果を確認してください"
+        },
+        "labels": {
+          "storeType": "ストレージタイプ",
+          "region": "リージョン",
+          "bucket": "バケット",
+          "accessKeyId": "アクセスキー ID",
+          "secretAccessKey": "シークレットアクセスキー"
+        },
+        "placeholders": {
+          "selectStorageType": "ストレージタイプを選択",
+          "bucketName": "バケット名を入力",
+          "newPassword": "新しいパスワードを入力"
+        },
+        "buttons": {
+          "validate": "検証",
+          "validating": "検証中…",
+          "updating": "更新中..."
+        },
+        "fieldErrors": {
+          "storageTypeRequired": "ストレージタイプは必須です",
+          "bucketNameRequired": "バケット名は必須です",
+          "regionRequired": "リージョンは必須です",
+          "accessKeyRequired": "アクセスキーは必須です",
+          "secretKeyRequired": "シークレットキーは必須です"
+        },
+        "errors": {
+          "failedToLoadConfigs": "オブジェクトストア設定を読み込めませんでした。"
+        },
+        "alerts": {
+          "storeAlreadyExists": "同じバケット名とリージョンのストアが既に存在します。既存のストアを編集するか、別の詳細を入力してください。",
+          "saveSuccess": "ストアの詳細を保存しました！",
+          "saveFailed": "ストアの詳細を保存できませんでした。",
+          "saveError": "ストレージの保存中にエラーが発生しました: {{message}}",
+          "updateSuccess": "ストアの詳細を更新しました！",
+          "updateFailed": "ストアの詳細を更新できませんでした。",
+          "updateError": "ストレージの更新中にエラーが発生しました: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "checkConnection": {
+              "label": "接続を確認",
+              "message": "バケットとの接続を確認中"
+            },
+            "createFile": {
+              "label": "ファイルを作成",
+              "message": "バケットにファイルを作成中"
+            },
+            "readFile": {
+              "label": "ファイルを読み取り",
+              "message": "バケットからファイルを読み取り中"
+            },
+            "deleteFile": {
+              "label": "ファイルを削除",
+              "message": "バケットからファイルを削除中"
+            }
+          },
+          "status": {
+            "pending": "保留",
+            "inProgress": "進行中",
+            "pass": "合格",
+            "error": "エラー"
+          }
+        }
+      }
+    },
+    "catalog": {
+      "loadingCatalogs": "カタログを読み込み中...",
+      "visibilityTitle": "カタログ表示ポリシー",
+      "visibilitySubtitle": "マーケットプレイスのサイドバーに表示するナビゲーションセクションと項目を制御します",
+      "newSectionTitle": "新しいカタログセクション",
+      "sectionName": "セクション名",
+      "sectionNamePlaceholder": "例: クラウドプロバイダー",
+      "sectionDescPlaceholder": "例: クラウドプロバイダーカテゴリ",
+      "createSection": "セクションを作成",
+      "addNewSection": "新しいセクションを追加",
+      "displayCardPolicyTitle": "カード表示ポリシー",
+      "displayCardPolicySubtitle": "マーケットプレイス UI の各エージェントカードに表示する情報を制御します",
+      "previewNoteLabel": "プレビュー注記:",
+      "previewNoteText": "有効なフィールドは、すべてのマーケットプレイス表示でエージェントカードに表示されます。",
+      "policyAgentTitle": "カタログポリシーエージェント",
+      "policyAgentActiveCount": "{{active}}/{{total}} 有効",
+      "addRequirement": "要件を追加",
+      "saveSettings": "カタログ設定を保存",
+      "refreshHint": "閉じるをクリックして更新し、更新されたデータを読み込みます。",
+      "defaultSectionDescription": "カスタムナビゲーションセクション",
+      "policy": {
+        "defaultRequirementDescription": "カスタム要件"
+      },
+      "displayCard": {
+        "loadingItems": "カード項目を読み込み中...",
+        "failedToLoadItems": "カード項目の読み込みに失敗しました",
+        "comingSoonLabel": "近日公開：",
+        "comingSoonText": "表示カードポリシーのコントロールは現在利用できません。",
+        "fields": {
+          "one_liner": {
+            "label": "一行説明",
+            "description": "カード上の短い要約テキスト"
+          },
+          "compliance_badge": {
+            "label": "コンプライアンスバッジ",
+            "description": "コンプライアンス状態を表示"
+          },
+          "a2a_badge": {
+            "label": "A2A プロトコル",
+            "description": "エージェント間プロトコルのインジケーター"
+          },
+          "mcp_badge": {
+            "label": "MCP プロトコル",
+            "description": "Model Context Protocol のインジケーター"
+          },
+          "roi_metrics": {
+            "label": "ROI 指標",
+            "description": "投資対効果の表示"
+          },
+          "price": {
+            "label": "価格 / コスト",
+            "description": "価格または利用単価の情報"
+          },
+          "rating": {
+            "label": "星評価",
+            "description": "ユーザー評価とレビューのスコア"
+          },
+          "usage_count": {
+            "label": "利用回数",
+            "description": "呼び出し回数"
+          },
+          "department_tag": {
+            "label": "部門タグ",
+            "description": "部門バッジ"
+          },
+          "owner_avatar": {
+            "label": "オーナーアバター",
+            "description": "貢献者またはチームのアバター"
+          },
+          "version_badge": {
+            "label": "バージョンバッジ",
+            "description": "現在のバージョン番号"
+          },
+          "last_updated": {
+            "label": "最終更新",
+            "description": "最終更新日時"
+          },
+          "sla_indicator": {
+            "label": "SLA インジケーター",
+            "description": "サービスレベル合意の状態"
+          },
+          "tags": {
+            "label": "タグとキーワード",
+            "description": "カード上の検索可能なタグ"
+          }
+        }
+      },
+      "errors": {
+        "noResponseAddCatalog": "カタログ追加 API から応答がありません",
+        "failedToAddCatalog": "カタログの追加に失敗しました",
+        "addCatalogGeneric": "カタログの追加中に問題が発生しました",
+        "catalogNotFound": "カタログが見つかりません",
+        "catalogIdMissing": "このセクションのカタログ ID がありません",
+        "noResponseAddCatalogItem": "カタログ項目追加 API から応答がありません",
+        "failedToAddCatalogItem": "カタログ項目の追加に失敗しました",
+        "addCatalogItemGeneric": "カタログ項目の追加中に問題が発生しました",
+        "noResponseSaveCatalogData": "カタログデータ保存 API から応答がありません",
+        "failedToSaveCatalogSettings": "カタログ設定の保存に失敗しました",
+        "failedToSaveDisplayCardSettings": "カード表示設定の保存に失敗しました",
+        "saveGeneric": "カタログ設定の保存中に問題が発生しました"
+      },
+      "messages": {
+        "catalogAdded": "カタログを追加しました",
+        "catalogItemAdded": "カタログデータを追加しました",
+        "settingsSaved": "カタログ設定とカード表示設定を保存しました"
+      }
+    },
+    "branding": {
+      "unsaved": {
+        "title": "未保存の変更",
+        "desc": "未公開の変更があります。下書きとして保存するか、公開して適用してください。"
+      },
+      "theme": {
+        "title": "テーマ設定",
+        "subtitle": "マーケットプレイスの見た目を設定します",
+        "colorMode": "カラーモード",
+        "brandColors": "ブランドカラー",
+        "primaryColor": "プライマリカラー",
+        "secondaryColor": "セカンダリカラー",
+        "customHsl": "カスタム HSL:",
+        "applyTheme": "テーマを適用",
+        "scope": {
+          "global": "全体",
+          "globalHelp": "すべてのユーザーと部門に適用",
+          "department": "部門ごと",
+          "departmentHelp": "特定の部門のみに適用"
+        },
+        "selectDepartment": "部門を選択",
+        "chooseDepartment": "部門を選択",
+        "departments": {
+          "engineering": "エンジニアリング",
+          "operations": "運用",
+          "marketing": "マーケティング",
+          "finance": "財務",
+          "sales": "営業",
+          "support": "サポート"
+        }
+      },
+      "assets": {
+        "title": "ブランディング設定",
+        "subtitle": "ロゴをアップロードしてブランディング資産を設定します",
+        "headerLogo": "ポータルヘッダーロゴ",
+        "headerLogoHelp": "推奨サイズ: 200×50px。PNG/JPG/SVG 対応。",
+        "noLogo": "ロゴ未アップロード",
+        "favicon": "ファビコン",
+        "faviconHelp": "推奨サイズ: 32×32px または 64×64px。ICO/PNG/SVG 対応。",
+        "noFavicon": "ファビコンなし",
+        "footerLogo": "フッターロゴ",
+        "footerLogoHelp": "推奨サイズ: 150×40px。PNG/JPG/SVG 対応。"
+      },
+      "actions": {
+        "resetToDefault": "既定に戻す",
+        "discardChanges": "変更を破棄",
+        "saveDraft": "下書きを保存",
+        "saveBrandingSettings": "ブランディング設定を保存"
+      },
+      "resetDialog": {
+        "title": "テーマとブランディングをリセットしますか？",
+        "desc": "すべてのテーマ/ブランディング設定が既定値に戻ります。この操作は元に戻せません。"
+      },
+      "toasts": {
+        "invalidFileType": {
+          "title": "無効なファイル形式",
+          "desc": "画像ファイル（PNG, JPG, SVG）をアップロードしてください"
+        },
+        "fileTooLarge": {
+          "title": "ファイルが大きすぎます",
+          "desc": "2MB 未満の画像をアップロードしてください"
+        },
+        "imageUploaded": {
+          "title": "画像をアップロードしました",
+          "desc": "下で変更内容をプレビューできます。公開して適用してください。"
+        },
+        "resetComplete": {
+          "title": "リセット完了",
+          "desc": "すべての設定が既定に戻りました。"
+        },
+        "draftSaved": {
+          "title": "下書きを保存しました",
+          "desc": "変更が下書きとして保存されました。"
+        },
+        "published": {
+          "title": "変更を公開しました",
+          "desc": "テーマ/ブランディングの変更が反映されました。"
+        }
+      }
+    },
+    "validationConfig": {
+      "title": "検証チェックの設定",
+      "titleWithDept": "{{department}} — 検証チェック",
+      "description": "アセットの登録時に適用される検証チェックを定義・管理します",
+      "descriptionWithDept": "{{department}} のアセット登録に適用される検証チェックを定義します",
+      "loadingValidations": "検証を読み込み中...",
+      "summary": {
+        "internalChecks": "内部チェック",
+        "consumerChecks": "コンシューマーチェック",
+        "blockers": "ブロッカー",
+        "blockersHelp": "デプロイを防止します"
+      },
+      "actions": {
+        "addCheck": "チェックを追加",
+        "updateCheck": "チェックを更新"
+      },
+      "errors": {
+        "failedToLoadValidations": "検証の読み込みに失敗しました",
+        "departmentAndCheckNameRequired": "部門とチェック名は必須です。",
+        "failedToUpdateValidation": "検証の更新に失敗しました",
+        "failedToAddValidation": "検証の追加に失敗しました",
+        "failedToSaveValidationSettings": "検証設定の保存に失敗しました",
+        "failedToLoadAgents": "エージェントの読み込みに失敗しました",
+        "assetTypeAgentOrMcpRequired": "アセット種類で「エージェント」または「MCP」を選択してください。"
+      },
+      "table": {
+        "checkName": "チェック名",
+        "audience": "対象",
+        "assetTypes": "アセット種類",
+        "severity": "重大度"
+      },
+      "assetTypes": {
+        "agent": "エージェント",
+        "mcp": "MCP",
+        "skill": "スキル",
+        "product": "プロダクト",
+        "method": "メソッド"
+      },
+      "categories": {
+        "security": "セキュリティ",
+        "privacy": "プライバシー",
+        "safety": "安全性",
+        "protocol": "プロトコル",
+        "regulatory": "規制",
+        "accessibility": "アクセシビリティ"
+      },
+      "audience": {
+        "internal": "内部",
+        "consumer": "従業員"
+      },
+      "severity": {
+        "blocker": "ブロッカー",
+        "warning": "警告",
+        "advisory": "参考"
+      },
+      "severityHelp": {
+        "blocker": "チェックに失敗するとデプロイできません。",
+        "warning": "警告を表示しますがデプロイは可能です。",
+        "advisory": "チェックは推奨事項のみです。"
+      },
+      "defaults": {
+        "a2a": {
+          "name": "A2A プロトコル",
+          "description": "エージェント間通信プロトコルの準拠",
+          "fixSuggestion": "A2A プロトコルのインターフェースを実装し、すべてのエージェント間メッセージが標準スキーマに従うことを確認してください。"
+        }
+      },
+      "save": "検証設定を保存",
+      "dialog": {
+        "editTitle": "検証チェックを編集",
+        "addTitle": "カスタム検証チェックを追加",
+        "subtitle": "チェック内容を設定し、適用条件を定義します",
+        "loadingAgents": "エージェントを読み込み中...",
+        "selectAgent": "エージェントを選択",
+        "noAgentsFound": "エージェントが見つかりません",
+        "checkNamePlaceholder": "例: SSL 有効",
+        "selectCategory": "カテゴリを選択",
+        "descriptionPlaceholder": "このチェックは何を検証しますか？",
+        "fixSuggestion": "修正案",
+        "fixSuggestionPlaceholder": "失敗の解決方法...",
+        "docsUrl": "ドキュメント URL",
+        "docsUrlPlaceholder": "https://docs...",
+        "mandatoryCheckLabel": "必須チェック"
+      }
+    }
+  }
+}
+

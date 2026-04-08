@@ -1,0 +1,126 @@
+﻿{
+  "assetType": "", // Asset family, e.g. Agent
+  "contributionType": "", // Contribution mode, e.g. SourceCode
+  "stepName": "", // Asset display name/title
+  "description": "", // Detailed description
+  "version": "", // Semantic version x.y.z
+  "publisher": "", // Publisher/owner user id
+  "license": "", // License string
+  "lastUpdated": "", // ISO timestamp
+  "domain": [], // Domain names
+  "department": "", // Department name
+  "capabilities": [], // Capability tags
+  "integration": [], // Integrated systems
+  "category": [ // Catalog category mapping
+    {
+      "name": "", // Category name
+      "values": [] // Selected category values
+    }
+  ],
+  "usecases": [ // Business use-cases
+    {
+      "title": "", // Use-case title
+      "description": "" // Use-case description
+    }
+  ],
+  "roiAndValue": { // ROI and value block
+    "businessOutcomes": {
+      "expectedBusinessOutcome": "", // Expected business outcome
+      "problemBeingSolved": "" // Problem being solved
+    },
+    "currentBaseline": {
+      "monthlyManualCost": "0", // Current manual cost per month
+      "monthlyManualHours": "0" // Current manual hours per month
+    },
+    "pricing": {
+      "pricingModel": "", // Pricing model name
+      "basePrice": 0, // Base price
+      "pricePerRun": "0", // Price per run
+      "timeSavedPerRun": "0", // Minutes saved per run
+      "estimatedRunsPerMonth": "0", // Estimated runs per month
+      "estimatedMonthlyPrice": "0", // Estimated monthly price
+      "benefits": {
+        "label": "", // Benefit label
+        "value": [] // Benefit list
+      },
+      "costBreakdown": {
+        "compute": "35%", // Compute cost split
+        "apiCalls": "27%", // API cost split
+        "storage": "20%", // Storage cost split
+        "support": "18%" // Support cost split
+      }
+    },
+    "roi": {
+      "roiImpactSummary": "", // ROI impact summary text
+      "monthlyCostSaved": "", // Monthly cost saved
+      "hoursSavedPerMonth": "", // Hours saved per month
+      "calculatedRoi": "", // ROI %
+      "errorReduction": "0", // Error reduction metric
+      "paybackPeriod": "0.0", // Payback period metric
+      "adoptionRate": "0", // Adoption rate metric
+      "satisfaction": "0" // Satisfaction metric
+    }
+  },
+  "validations": {
+    "audience": [], // Target audience values
+    "complianceChecks": [] // Compliance check list
+  },
+  "catalogPolicies": { // Catalog policy assets
+    "media": {
+      "coverImage": "", // Cover image path/reference
+      "galleryImages": [ "", "" ], // Gallery images
+      "demoVideo": "", // Demo video path/reference
+      "architecturalDiagram": "" // Architecture diagram path/reference
+    },
+    "documentation": {
+      "wiki": "", // Wiki file path/reference
+      "userGuide": "", // User guide path/reference
+      "apiDocumentation": "" // API docs path/reference
+    },
+    "metricsandAnalytics": {
+      "roiMetrics": "", // ROI metrics asset reference
+      "usageMetrics": "", // Usage metrics asset reference
+      "slaDefinitions": "", // SLA definition reference
+      "costModel": "" // Cost model reference
+    },
+    "metaData": {
+      "tagsAndkeywords": "", // Tags/keywords
+      "ownerContact": "", // Owner contact
+      "supportChannel": "" // Support channel
+    }
+  },
+  "performance_stats": [
+    {
+      "label": "Accuracy", // Metric label
+      "value": "97%" // Metric value
+    }
+  ],
+  "usage": {
+    "rating": "4.3/5.0", // Rating string
+    "total_runs": 0 // Total successful runs
+  },
+  "source": {
+    "repoUrl": "", // Repository URL
+    "branch": "", // Branch name
+    "commit": "", // Commit SHA
+    "artifactPath": "" // Artifact path/reference
+  },
+  "dependencies": {
+    "agents": [
+      {
+        "name": "", // Dependent agent name
+        "version": "" // Dependent agent version
+      }
+    ],
+    "tools": [
+      {
+        "name": "", // Dependent tool name
+        "provider": "", // Tool provider
+        "version": "" // Tool version
+      }
+    ],
+    "packages": {
+      "python": [ "" ] // Python package names
+    }
+  }
+}

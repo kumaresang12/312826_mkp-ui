@@ -1,0 +1,13 @@
+global:
+  marketplaceui:
+    image: "###marketplaceui###"
+  dns:
+    enabled: false
+  ### All environment variables used must be declared here and must be defined in required templates ###
+  config:
+    MYWD_KEY: "###MYWD_KEY###"
+    MYWD_IV: "###MYWD_IV###"
+    CDN_URL: "###CDN_URL###"
+    HOST: "###HOST###"
+    AUTH_BASE_PATH: "###AUTH_BASE_PATH###"
+    

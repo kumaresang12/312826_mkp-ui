@@ -1,0 +1,2144 @@
+{
+  "common": {
+    "language": "언어",
+    "changeLanguage": "언어 변경",
+    "details": "상세",
+    "runAgent": "에이전트 실행",
+    "addToFavorites": "즐겨찾기에 추가",
+    "removeFromFavorites": "즐겨찾기에서 제거",
+    "search": "검색",
+    "searching": "검색 중...",
+    "downloadJson": "JSON 다운로드",
+    "noDataFound": "데이터가 없습니다",
+    "agent": "에이전트",
+    "agents": "에이전트",
+    "mcp": "MCP",
+    "mcps": "MCP",
+    "department": "부서",
+    "status": "상태",
+    "lastRun": "마지막 실행",
+    "risk": "위험",
+    "favorites": "즐겨찾기",
+    "recentlyUsed": "최근 사용",
+    "totalRuns": "총 실행 수",
+    "avgRating": "평균 평점",
+    "activeRuns": "활성 실행",
+    "recommendedForYou": "추천 항목",
+    "unknownAgent": "알 수 없는 에이전트",
+    "unknownError": "알 수 없는 오류",
+    "error": {
+      "generic": "데이터를 불러오지 못했습니다"
+    },
+    "noDescriptionProvided": "설명이 제공되지 않았습니다.",
+    "target": "목표",
+    "live": "실시간",
+    "cpuPct": "CPU %",
+    "memory": "메모리",
+    "volume": "볼륨",
+    "cacheHit": "캐시 적중",
+    "agentProxy": "에이전트 프록시",
+    "latency": "지연 시간",
+    "backToOverview": "개요로 돌아가기",
+    "prev": "이전",
+    "next": "다음",
+    "pagination": {
+      "ariaLabel": "페이지네이션",
+      "previous": "이전",
+      "next": "다음",
+      "goToPreviousPage": "이전 페이지로 이동",
+      "goToNextPage": "다음 페이지로 이동",
+      "morePages": "더 많은 페이지"
+    },
+    "updated": "업데이트됨",
+    "runId": "실행 ID",
+    "workflow": "워크플로",
+    "tenant": "테넌트",
+    "region": "지역",
+    "started": "시작됨",
+    "duration": "소요 시간",
+    "created": "생성됨",
+    "completed": "완료됨",
+    "step": "단계",
+    "type": "유형",
+    "flags": "플래그",
+    "event": "이벤트",
+    "events": "이벤트",
+    "timestamp": "타임스탬프",
+    "traceId": "추적 ID",
+    "connector": "커넥터",
+    "version": "버전",
+    "invocations": "호출",
+    "failures": "실패",
+    "failureRate": "실패율",
+    "rate": "비율",
+    "ratePct": "비율 %",
+    "http429s": "429",
+    "throttles429": "429 제한",
+    "lastError": "마지막 오류",
+    "none": "없음",
+    "operation": "작업",
+    "reason": "사유",
+    "tool": "도구",
+    "errors": "오류",
+    "errorRate": "오류율",
+    "errorRatePct": "오류율 %",
+    "exportDenials": "내보내기 거부",
+    "artifact": "아티팩트",
+    "failedAt": "실패 시각",
+    "trace": "추적",
+    "calls": "호출",
+    "perMonth": "월당",
+    "fail": "실패",
+    "rule": "규칙",
+    "detected": "감지됨",
+    "section": "섹션",
+    "id": "ID",
+    "na": "해당 없음",
+    "runs": "실행",
+    "category": "카테고리",
+    "rating": "평점",
+    "integrations": "통합",
+    "currentVersion": "현재 버전",
+    "lastUpdated": "마지막 업데이트",
+    "owner": "소유자",
+    "view": "보기",
+    "download": "다운로드",
+    "releaseDate": "릴리스 날짜",
+    "changes": "변경 사항",
+    "author": "작성자",
+    "passed": "통과",
+    "warnings": "경고",
+    "check": "검사",
+    "standardVersion": "표준/버전",
+    "lastAudit": "마지막 감사",
+    "pageNotFound": "페이지를 찾을 수 없습니다",
+    "returnToHome": "홈으로 돌아가기",
+    "email": "이메일",
+    "password": "비밀번호",
+    "signIn": "로그인",
+    "toggleTheme": "테마 전환",
+    "notifications": "알림",
+    "menu": "메뉴",
+    "comingSoon": "준비 중",
+    "cancel": "취소",
+    "deploy": "배포",
+    "close": "닫기",
+    "closeMessage": "메시지 닫기",
+    "reject": "거절",
+    "activate": "활성화",
+    "asset": "자산",
+    "contributor": "기여자",
+    "deployment": "배포",
+    "actions": "작업",
+    "tryAgain": "다시 시도",
+    "add": "추가",
+    "adding": "추가 중...",
+    "edit": "편집",
+    "creating": "생성 중...",
+    "register": "등록",
+    "registering": "등록 중...",
+    "update": "업데이트",
+    "name": "이름",
+    "remove": "제거",
+    "upload": "업로드",
+    "reset": "재설정",
+    "publish": "게시",
+    "light": "라이트",
+    "dark": "다크",
+    "system": "시스템",
+    "toggleAll": "모두 전환",
+    "removeItem": "항목 제거",
+    "enterItemName": "항목 이름 입력...",
+    "addItem": "항목 추가",
+    "required": "필수",
+    "mandatory": "의무",
+    "enabled": "활성화됨",
+    "loading": "로딩 중...",
+    "save": "저장",
+    "saving": "저장 중...",
+    "networkErrorOccurred": "네트워크 오류가 발생했습니다",
+    "description": "설명",
+    "back": "뒤로",
+    "continue": "계속",
+    "select": "선택",
+    "selected": "선택됨",
+    "approve": "승인",
+    "optional": "선택 사항",
+    "skip": "건너뛰기",
+    "load": "불러오기"
+  },
+  "ppl": {
+    "brand": {
+      "title": "PPL 일렉트릭",
+      "subtitle": "재발명"
+    },
+    "searchPlaceholder": "에이전트, 실행, 커넥터 검색…",
+    "persona": {
+      "label": "페르소나",
+      "employee": "직원",
+      "consumer": "소비자",
+      "orgadmin": "조직 관리자",
+      "engineering": "엔지니어링"
+    },
+    "consumerMarketplace": {
+      "title": "소비자 카탈로그",
+      "emptyState": "소비자 접근용 에이전트 카탈로그가 아직 없습니다. 나중에 다시 확인해 주세요."
+    },
+    "hero": {
+      "badge": "Accenture - 통합 AI 플랫폼",
+      "welcomeBackPrefix": "다시 오신 것을 환영합니다,",
+      "tagline": "에이전트 마켓플레이스 · 통합 허브 · 컨트롤 타워 — 한 곳에서 모두"
+    },
+    "landing": {
+      "header": {
+        "title": "Reinvention",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "하나의 큐레이션된 마켓플레이스에서 엔터프라이즈 AI 에이전트를 발견하고, 비교하고, 실행하세요.",
+        "subtitle": "페르소나별 진입점, 검증된 에이전트, 그리고 전체 마켓플레이스 경험으로 이어지는 더 명확한 경로를 통해 Reinvention 카탈로그에 접근할 수 있습니다.",
+        "primaryCta": "전체 카탈로그 탐색",
+        "secondaryCta": "미리보기 보기"
+      },
+      "stats": {
+        "departments": "부서",
+        "personas": "페르소나",
+        "governance": "거버넌스"
+      },
+      "overview": {
+        "title": "왜 랜딩 페이지에서 시작해야 하나요",
+        "subtitle": "이 페이지는 동일한 Reinvention 경험으로 들어가는 안내형 진입점입니다. 메인 작업 공간에 들어가기 전에 무엇이 उपलब्ध한지, 어떤 페르소나를 선택해야 하는지, 다음에 어디로 가야 하는지를 팀이 빠르게 파악할 수 있게 해줍니다."
+      },
+      "features": {
+        "catalog": {
+          "title": "큐레이션된 AI 마켓플레이스",
+          "description": "소유권, 메타데이터, 배포 맥락이 명확한 엔터프라이즈용 에이전트를 살펴보세요."
+        },
+        "governance": {
+          "title": "기본 내장 거버넌스",
+          "description": "컴플라이언스, 검증, 페르소나별 접근은 카탈로그 경험의 기본 요소입니다."
+        },
+        "visibility": {
+          "title": "운영 가시성",
+          "description": "팀이 에이전트를 도입하기 전에 사용량, 평점, 통합, 가치 신호를 검토하세요."
+        }
+      },
+      "preview": {
+        "title": "마켓플레이스 미리보기",
+        "subtitle": "부서와 샘플 에이전트의 간단한 미리보기를 확인한 다음 `/ppl-reinv` 의 전체 카탈로그로 이동하세요.",
+        "open": "열기"
+      },
+      "routes": {
+        "title": "다음에 이동할 위치를 선택하세요",
+        "subtitle": "아래 각 진입점은 해당 Reinvention 작업 공간으로 리디렉션됩니다. 직원 보기는 `/ppl-reinv` 를 직접 열고, 다른 페르소나는 각자의 전용 경로로 이동합니다."
+      },
+      "finalCta": {
+        "title": "마켓플레이스에 들어갈 준비가 되었나요?",
+        "subtitle": "랜딩 페이지에서 시작해 직원용 전체 마켓플레이스 경험으로 계속 진행하세요.",
+        "button": "마켓플레이스 열기"
+      }
+    },
+    "tabs": {
+      "marketplace": "에이전트 마켓플레이스",
+      "hub": "통합 허브",
+      "tower": "컨트롤 타워"
+    },
+    "sidebar": {
+      "main": "메인",
+      "marketplace": "마켓플레이스",
+      "myAgents": "내 에이전트",
+      "registerActivate": "등록 및 활성화",
+      "reviewActivate": "검토 및 활성화",
+      "validation": "검증",
+      "settings": "설정"
+    },
+    "marketplace": {
+      "stats": {
+        "agentsAvailable": "사용 가능한 에이전트",
+        "runsThisMonth": "이번 달 실행 수",
+        "nercCompliance": "NERC 준수",
+        "deliveryVelocity": "제공 속도"
+      },
+      "title": {
+        "allAgents": "모든 에이전트",
+        "search": "검색: {{query}}"
+      },
+      "view": {
+        "mcpServers": "MCP 서버"
+      },
+      "catalogMcp": "카탈로그 MCP",
+      "noAgentsFound": "\"{{query}}\"에 대한 에이전트를 찾을 수 없습니다",
+      "noMcpsFound": "\"{{query}}\"에 대한 MCP를 찾을 수 없습니다",
+      "activeAgentRuns": "활성 에이전트 실행"
+    },
+    "myAgents": {
+      "subtitle": "그리드 운영, 현장 서비스, 컴플라이언스를 위한 즐겨찾는 에이전트.",
+      "recommendedSubtitle": "역할 및 사용 패턴을 기반으로 함",
+      "risk": {
+        "low": "낮음",
+        "medium": "중간",
+        "high": "높음"
+      }
+    },
+    "login": {
+      "subtitle": "AI 플랫폼에 로그인",
+      "errorMissingCredentials": "자격 증명을 입력하세요.",
+      "demoLabel": "데모:",
+      "demoHint": "어떤 이메일과 비밀번호로도 로그인할 수 있습니다"
+    },
+    "registerActivate": {
+      "page": {
+        "subtitle": "에이전트, MCP, 제품, 스킬, 메서드 등록 및 활성화",
+        "dashboardAccess": "대시보드 액세스"
+      },
+      "topTabs": {
+        "contribute": "자산 기여",
+        "dashboard": "대시보드"
+      },
+      "assetTypeSelector": {
+        "title": "자산 유형 선택",
+        "subtitle": "기여할 자산 유형을 선택하세요",
+        "typesAvailable": "{{value}}개 유형 사용 가능",
+        "error": "자산 유형을 가져올 수 없습니다.",
+        "empty": "사용 가능한 자산 유형이 없습니다.",
+        "defaultDescription": "이 자산 유형에 기여"
+      },
+      "catalogDestination": {
+        "title": "이 기여는 어디로 가나요?",
+        "subtitle": "마켓플레이스에서 자산이 표시될 카탈로그 섹션과 카테고리를 선택하세요.",
+        "loading": "카탈로그 대상 로딩 중...",
+        "error": "카탈로그 대상을 가져올 수 없습니다.",
+        "empty": "사용 가능한 카탈로그 대상이 없습니다."
+      },
+      "audienceSelector": {
+        "title": "대상 사용자 *",
+        "subtitle": "이 자산을 사용할 대상을 선택하세요. 소비자 대상 자산은 추가 컴플라이언스 검사가 필요합니다.",
+        "mandatoryCount": "{{count}}개 필수",
+        "internal": {
+          "title": "내부 비즈니스 사용자",
+          "description": "직원, 내부 팀 및 기업 워크플로용",
+          "standardChecks": "표준 검사"
+        },
+        "consumer": {
+          "title": "소비자 대상",
+          "description": "일반 고객, 공개 사용자 및 외부 대상",
+          "enhancedChecks": "강화 검사"
+        }
+      },
+      "complianceChecks": {
+        "title": "컴플라이언스 검사",
+        "passedCount": "{{count}}개 통과",
+        "failedCount": "{{count}}개 실패",
+        "consumerBanner": {
+          "title": "소비자 대상 자산",
+          "subtitle": "배포 전에 강화된 컴플라이언스 및 안전 검사가 필요합니다."
+        },
+        "mandatory": {
+          "title": "필수 검사",
+          "badge": "차단"
+        },
+        "optional": {
+          "title": "선택 검사",
+          "badge": "권장"
+        },
+        "status": {
+          "not_started": "검토 대기",
+          "pending": "진행 중",
+          "passed": "통과",
+          "failed": "실패"
+        },
+        "howToFix": "해결 방법",
+        "viewDocumentation": "문서 보기"
+      },
+      "steps": {
+        "selectAssetType": "자산 유형 선택",
+        "selectCatalogDestination": "카탈로그 대상 선택",
+        "provideAssetDetails": "자산 세부정보 입력",
+        "selectContributionMode": "기여 방식 선택",
+        "provideAgentDetails": "에이전트 세부정보 및 ROI 지표 입력",
+        "reviewValidationResults": "검증 결과 확인"
+      },
+      "bulkUpload": {
+        "title": "대량 업로드",
+        "subtitle": "여러 자산 매니페스트를 한 번에 업로드",
+        "button": "여러 매니페스트 업로드"
+      },
+      "buttons": {
+        "backToAssetTypes": "자산 유형으로 돌아가기",
+        "saveContribution": "기여 저장",
+        "validating": "검증 중...",
+        "validateContinue": "검증 후 계속",
+        "validatingAgent": "에이전트 검증 중..."
+      },
+      "modes": {
+        "bannerTitle": "에이전트 기여",
+        "bannerSubtitle": "에이전트를 기여할 방법을 선택하세요",
+        "comingSoon": "준비 중...",
+        "packagedagent": {
+          "title": "패키지 에이전트",
+          "description": "등록을 위해 패키지된 에이전트 아티팩트를 업로드"
+        },
+        "deployed": {
+          "title": "배포된 에이전트",
+          "description": "엔드포인트 검증과 함께 배포된 에이전트를 등록"
+        },
+        "sourcecode": {
+          "title": "소스 코드",
+          "description": "플랫폼 관리 빌드/배포를 위해 소스 코드를 업로드"
+        }
+      },
+      "step4": {
+        "title": {
+          "packagedagent": "에이전트 매니페스트 업로드",
+          "deployed": "배포된 에이전트 등록",
+          "sourcecode": "소스 코드 업로드"
+        },
+        "subtitle": "에이전트를 등록하는 데 필요한 정보를 입력하세요"
+      },
+      "formTabs": {
+        "technical": "기술",
+        "basic": "기본 정보",
+        "roi": "ROI 및 가치",
+        "validation": "오디언스",
+        "catalogPolicy": "카탈로그 정책",
+        "source": "소스"
+      },
+      "technical": {
+        "uploadManifest": "매니페스트 파일 업로드",
+        "downloadTemplate": "매니페스트 템플릿 다운로드",
+        "dropHere": "manifest.json을 여기에 드롭",
+        "browseFile": "파일 찾아보기",
+        "cancelFile": "파일 취소",
+        "loadedFile": "로드된 파일: {{file}}"
+      },
+      "manifest": {
+        "errors": {
+          "noFileSelected": "불러오기 전에 매니페스트 파일을 선택하세요.",
+          "parseFailed": "매니페스트 JSON 파일을 파싱할 수 없습니다.",
+          "invalidSubset": "업로드한 매니페스트가 템플릿의 유효한 부분집합이 아닙니다."
+        }
+      },
+      "basic": {
+        "agentName": "에이전트 이름 *",
+        "agentNamePlaceholder": "예: 고객 인사이트 분석기",
+        "version": "버전 *",
+        "versionPlaceholder": "예: 1.0.0",
+        "descriptionPlaceholder": "에이전트가 하는 일을 설명하세요...",
+        "domain": "도메인 *",
+        "domainPlaceholder": "도메인 선택",
+        "departmentPlaceholder": "부서 선택",
+        "capabilities": "기능",
+        "capabilityPlaceholder": "기능 입력",
+        "errors": {
+          "nameRequired": "에이전트 이름은 필수입니다.",
+          "versionRequired": "버전은 필수입니다.",
+          "versionFormat": "버전 형식은 1.0.0이어야 합니다.",
+          "descriptionRequired": "설명은 필수입니다.",
+          "descriptionMin": "설명은 최소 10자 이상이어야 합니다.",
+          "domainRequired": "최소 하나의 도메인을 선택하세요.",
+          "departmentRequired": "부서는 필수입니다.",
+          "capabilitiesRequired": "최소 하나의 기능을 추가하세요.",
+          "tabError": "기본 정보에서 강조 표시된 오류를 수정하세요.",
+          "toastTitle": "기본 정보에 검증 오류가 있습니다"
+        }
+      },
+      "common": {
+        "validationToastDesc": "필드별 메시지를 확인한 후 다시 시도하세요.",
+        "errors": {
+          "positiveNumber": "유효한 양수를 입력하세요."
+        }
+      },
+      "catalogPolicy": {
+        "title": "카탈로그 정책 요구사항",
+        "subtitlePrefix": "조직 정책에 따라 모든 자산에 다음 정보가 필요합니다.",
+        "subtitleSuffix": "는 제출 전에 반드시 제공해야 합니다.",
+        "addLink": "링크 추가",
+        "provide": "제공",
+        "categories": {
+          "media": { "label": "미디어 및 시각자료" },
+          "documentation": { "label": "문서" },
+          "metrics": { "label": "지표 및 분석" },
+          "metadata": { "label": "메타데이터" }
+        },
+        "items": {
+          "cover_image": {
+            "label": "커버 이미지",
+            "description": "자산의 대표 이미지 또는 스크린샷"
+          },
+          "gallery_images": {
+            "label": "갤러리 이미지",
+            "description": "추가 스크린샷 또는 미리보기"
+          },
+          "demo_video": {
+            "label": "데모 비디오",
+            "description": "비디오 안내 또는 데모"
+          },
+          "architecture_diagram": {
+            "label": "아키텍처 다이어그램",
+            "description": "기술 아키텍처 또는 흐름도"
+          },
+          "wiki": {
+            "label": "위키/문서",
+            "description": "상세 문서 또는 위키 링크"
+          },
+          "how_to_use": {
+            "label": "사용 가이드",
+            "description": "단계별 사용 방법"
+          },
+          "api_reference": {
+            "label": "API 레퍼런스",
+            "description": "API 엔드포인트 및 파라미터 문서"
+          },
+          "changelog": {
+            "label": "변경 로그",
+            "description": "버전 기록 및 릴리스 노트"
+          },
+          "faq": {
+            "label": "FAQ",
+            "description": "자주 묻는 질문"
+          },
+          "roi_metrics": {
+            "label": "ROI 지표",
+            "description": "예상 ROI 계산"
+          },
+          "usage_analytics": {
+            "label": "사용 분석 설정",
+            "description": "분석 추적 및 사용 보고 설정"
+          },
+          "sla_definition": {
+            "label": "SLA 정의",
+            "description": "서비스 수준 계약 및 가동률 약속"
+          },
+          "cost_model": {
+            "label": "비용 모델",
+            "description": "가격 및 호출당 비용 세부정보"
+          },
+          "tags": {
+            "label": "태그 및 키워드",
+            "description": "검색 및 발견을 위한 태그"
+          },
+          "owner_contact": {
+            "label": "담당자 연락처",
+            "description": "유지관리자 또는 팀 연락처"
+          },
+          "support_channel": {
+            "label": "지원 채널",
+            "description": "Slack 채널, 이메일 또는 티켓 링크"
+          },
+          "related_assets": {
+            "label": "관련 자산",
+            "description": "관련 에이전트, MCP 또는 도구 링크"
+          }
+        }
+      },
+      "roi": {
+        "bannerTitle": "ROI 지표가 중요한 이유",
+        "bannerSubtitle": "정확한 ROI 지표는 예상 ROI와 실제 ROI 계산에 도움이 됩니다.",
+        "businessOutcomeTitle": "비즈니스 성과",
+        "expectedOutcome": "예상 비즈니스 성과 *",
+        "expectedOutcomePlaceholder": "예: 인사이트 도출 시간을 며칠에서 몇 분으로 단축",
+        "problemBeingSolved": "해결하려는 문제 *",
+        "problemBeingSolvedPlaceholder": "예: 마케팅 팀이 고객 데이터를 수작업으로 분석하는 데 2일 이상 소요",
+        "valueMetricsTitle": "가치 지표",
+        "timeSavedMinutes": "실행당 절감 시간(분) *",
+        "timeSavedPlaceholder": "예: 45",
+        "costPerExecution": "실행당 비용($) *",
+        "costPerExecutionPlaceholder": "예: 12.50",
+        "executionsPerMonth": "월 실행 횟수 *",
+        "executionsPerMonthPlaceholder": "예: 150",
+        "currentBaselineTitle": "현재 기준선",
+        "monthlyManualEffortHours": "월 수작업 노력(시간) *",
+        "monthlyManualEffortPlaceholder": "예: 480",
+        "monthlyManualCost": "월 수작업 비용($) *",
+        "monthlyManualCostPlaceholder": "예: 28800",
+        "preview": {
+          "title": "예상 ROI 미리보기",
+          "estimatedRoi": "예상 ROI",
+          "estimatedTimeSaved": "월 예상 절감 시간",
+          "estimatedNetValue": "월 예상 순가치",
+          "footnote": "* 제공된 지표를 기반으로 한 추정치입니다. 실제 ROI는 실제 사용 데이터로 계산됩니다."
+        },
+        "errors": {
+          "expectedOutcomeRequired": "예상 비즈니스 성과는 필수입니다.",
+          "expectedOutcomeMin": "예상 비즈니스 성과는 최소 10자 이상이어야 합니다.",
+          "problemRequired": "해결하려는 문제는 필수입니다.",
+          "problemMin": "해결하려는 문제는 최소 10자 이상이어야 합니다.",
+          "timeSavedRequired": "실행당 절감 시간은 필수입니다.",
+          "costRequired": "실행당 비용은 필수입니다.",
+          "executionsRequired": "월 실행 횟수는 필수입니다.",
+          "manualEffortRequired": "월 수작업 노력은 필수입니다.",
+          "manualCostRequired": "월 수작업 비용은 필수입니다.",
+          "tabError": "ROI 및 가치의 오류를 수정하세요.",
+          "toastTitle": "ROI 및 가치에 검증 오류가 있습니다"
+        }
+      },
+      "validation": {
+        "complianceChecks": "컴플라이언스 검사",
+        "mandatoryCount": "{{count}}개 필수",
+        "a2aLabel": "A2A 프로토콜 준수",
+        "mcpLabel": "MCP 준수",
+        "selectStatus": "상태 선택",
+        "status": {
+          "compliant": "준수",
+          "non_compliant": "미준수"
+        },
+        "errors": {
+          "audienceRequired": "최소 하나의 대상 사용자를 선택하세요.",
+          "a2aRequired": "A2A 프로토콜 준수는 필수입니다.",
+          "mcpRequired": "MCP 준수는 필수입니다.",
+          "tabError": "검증에서 강조 표시된 오류를 수정하세요.",
+          "toastTitle": "검증 탭에 검증 오류가 있습니다"
+        }
+      },
+      "source": {
+        "repoUrl": "리포지토리 URL",
+        "noRepoUrl": "리포지토리 URL 없음",
+        "branch": "브랜치"
+      },
+      "save": {
+        "failedTitle": "저장 실패",
+        "failedDesc": "기여를 저장할 수 없습니다."
+      },
+      "review": {
+        "failedTitle": "리뷰 실패",
+        "missingAgentDesc": "리뷰 제출을 위한 에이전트를 식별할 수 없습니다.",
+        "submittedTitle": "리뷰 제출됨",
+        "submittedDesc": "리뷰로 제출되었습니다.",
+        "failedDesc": "리뷰를 제출할 수 없습니다.",
+        "submitting": "제출 중...",
+        "submit": "리뷰 제출"
+      },
+      "reset": {
+        "toastTitle": "리뷰로 제출됨",
+        "toastDesc": "기여가 검증에 제출되었습니다."
+      },
+      "validationResults": {
+        "title": "검증 결과",
+        "summaryLine": "{{passed}}개 통과 · {{warnings}}개 경고 · {{failed}}개 실패 — {{status}}",
+        "fixErrorsFirst": "제출 전에 오류를 수정하세요",
+        "readyToSubmit": "제출 준비 완료",
+        "loading": "검증 결과 로딩 중...",
+        "failedLabel": "실패",
+        "updatedAt": "{{value}}에 업데이트됨",
+        "inProgress": "검증 진행 중",
+        "category": {
+          "validations": "검증"
+        },
+        "passedOfTotal": "{{passed}}/{{total}}개 통과",
+        "autoFixable": "자동 수정 가능",
+        "suggestedFix": "권장 수정",
+        "fieldSuffixValidation": " 검증",
+        "status": {
+          "not_started": "미시작",
+          "in_progress": "진행 중",
+          "passed": "통과",
+          "failed": "실패"
+        }
+      },
+      "finalManifest": {
+        "title": "최종 매니페스트",
+        "subtitle": "검증을 실행하기 전에 최종 매니페스트를 확인하세요.",
+        "processing": "처리 중...",
+        "proceed": "계속"
+      },
+      "dashboard": {
+        "stats": {
+          "total": "전체"
+        },
+        "departmentSummary": {
+          "stable": "안정",
+          "totalContributions": "총 기여",
+          "approvalRate": "승인율"
+        },
+        "departmentOverview": {
+          "title": "부서별 개요",
+          "subtitle": "부서별 기여 상태",
+          "export": "내보내기"
+        },
+        "contributionStatus": {
+          "title": "기여 상태",
+          "count": "{{count}}건 기여",
+          "inDepartment": " ({{department}})"
+        },
+        "empty": {
+          "title": "기여를 찾을 수 없습니다",
+          "subtitle": "필터를 조정해 보세요."
+        },
+        "table": {
+          "loading": "기여 로딩 중...",
+          "failedToFetchReport": "리포트를 가져오지 못했습니다"
+        },
+        "filters": {
+          "searchPlaceholder": "에이전트 검색...",
+          "clear": "지우기",
+          "department": {
+            "all": "모든 부서"
+          },
+          "status": {
+            "all": "모든 상태"
+          },
+          "failure": {
+            "all": "모든 실패 유형",
+            "placeholder": "실패 유형"
+          }
+        },
+        "actions": {
+          "viewFix": "수정 보기",
+          "resubmit": "재제출",
+          "requestReview": "리뷰 요청",
+          "approving": "승인 중..."
+        },
+        "genAiFix": {
+          "title": "GenAI 수정 추천",
+          "subtitle": "AI 기반 분석 및 권장 수정",
+          "body": "여기에 검증 결과가 표시됩니다",
+          "loadingReport": "리포트 로딩 중...",
+          "fallbackReportName": "리포트",
+          "summaryLabel": "요약",
+          "noSummary": "요약이 없습니다.",
+          "checksLabel": "검사"
+        },
+        "activateModal": {
+          "fallbackContribution": "이 기여"
+        },
+        "contributionTypes": {
+          "manifest": "매니페스트",
+          "deployed": "배포됨",
+          "source": "소스 기반",
+          "source_code": "소스 기반",
+          "packaged_agent": "패키지 에이전트"
+        },
+        "status": {
+          "submitted": "제출됨",
+          "validating": "검증 중",
+          "in_review": "리뷰 중",
+          "validated": "검증됨",
+          "approved": "승인됨",
+          "failed": "실패",
+          "not_started": "미시작",
+          "in_progress": "진행 중",
+          "stuck": "멈춤"
+        },
+        "failureTypes": {
+          "a2a_non_compliance": "A2A 미준수",
+          "mcp_non_compliance": "MCP 미준수",
+          "security_vulnerability": "보안 취약점",
+          "responsible_ai_violation": "책임 있는 AI 위반",
+          "build_failure": "빌드 실패",
+          "deployment_failure": "배포 실패"
+        },
+        "toasts": {
+          "exporting": "내보내는 중...",
+          "openValidationFailed": {
+            "title": "검증을 열 수 없습니다",
+            "desc": "기여 ID가 없습니다."
+          },
+          "approved": {
+            "title": "기여가 승인되었습니다",
+            "desc": "성공적으로 승인되었습니다."
+          },
+          "approvalFailed": {
+            "title": "승인 실패",
+            "desc": "기여를 승인할 수 없습니다."
+          },
+          "activating": {
+            "title": "{{name}} 활성화 중",
+            "desc": "{{runtime}}에 배포 중입니다.",
+            "fallbackName": "기여",
+            "fallbackRuntime": "선택된 런타임"
+          },
+          "viewingFix": "{{name}}의 수정 보기",
+          "resubmitting": "{{name}} 재제출 중"
+        }
+      }
+    },
+    "legacyHeader": {
+      "title": "AI 에이전트 마켓플레이스",
+      "searchPlaceholder": "에이전트, 워크플로 검색..."
+    },
+    "legacySidebar": {
+      "brandTitle": "PPL Electric AI 허브",
+      "sections": {
+        "functions": "기능",
+        "enterpriseSystems": "기업 시스템",
+        "serviceAreas": "서비스 영역"
+      },
+      "functions": {
+        "customerService": "고객 서비스",
+        "engineering": "엔지니어링",
+        "fieldServices": "현장 서비스",
+        "finance": "재무",
+        "gridOperations": "그리드 운영",
+        "hr": "인사",
+        "it": "IT",
+        "safetyCompliance": "안전 및 컴플라이언스"
+      },
+      "systems": {
+        "gis": "GIS",
+        "oms": "OMS",
+        "sap": "SAP",
+        "scada": "SCADA",
+        "weatherApi": "날씨 API",
+        "serviceNow": "ServiceNow"
+      },
+      "serviceAreas": {
+        "distribution": "배전",
+        "meteringAmi": "계량(AMI)",
+        "stormResponse": "폭풍 대응",
+        "substations": "변전소",
+        "transmission": "송전",
+        "vegetationMgmt": "식생 관리"
+      }
+    },
+    "external": {
+      "utilities": "유틸리티",
+      "nav": {
+        "services": "서비스",
+        "saveEnergy": "에너지 절약",
+        "outages": "정전",
+        "contactUs": "문의하기",
+        "myAccount": "내 계정",
+        "chatWithUs": "채팅"
+      },
+      "hero": {
+        "badge": "AI 기반 고객 서비스",
+        "titlePrefix": "오늘",
+        "titleHighlight": "무엇을 도와드릴까요?",
+        "subtitle": "요금 납부, 정전 신고, 에너지 절약 찾기, 계정 관리 — 모두 AI 에이전트로 가능합니다.",
+        "browseServices": "서비스 보기",
+        "reportOutage": "정전 신고"
+      },
+      "trust": {
+        "pucApproved": "PUC 규제 및 승인",
+        "secureEncrypted": "안전 및 암호화",
+        "available247": "24/7 이용 가능",
+        "liveSupport": "실시간 지원: {{phone}}"
+      },
+      "servicesHeading": "무엇을 도와드릴까요?",
+      "servicesAvailableSingular": "사용 가능한 서비스 {{count}}개",
+      "servicesAvailablePlural": "사용 가능한 서비스 {{count}}개",
+      "allServices": "모든 서비스",
+      "conversationsCount": "{{value}}+ 대화",
+      "cta": {
+        "payNow": "지금 결제",
+        "reportNow": "지금 신고",
+        "getSavings": "절약 찾기",
+        "open": "열기",
+        "getStarted": "시작하기",
+        "startConversation": "대화 시작"
+      },
+      "footer": {
+        "rights": "© 2026 PPL Electric Utilities. 모든 권리 보유.",
+        "privacy": "개인정보 처리방침",
+        "terms": "서비스 약관",
+        "accessibility": "접근성",
+        "spanish": "스페인어"
+      }
+    },
+    "validation": {
+      "title": "검증 대시보드",
+      "subtitle": "제출된 자산을 검토하고 검증",
+      "summary": {
+        "pending": "대기",
+        "approved": "승인됨",
+        "needsChanges": "수정 필요",
+        "rejected": "거절됨",
+        "score": "점수"
+      },
+      "reviewQueue": {
+        "title": "검토 대기열",
+        "itemsToReview": "검토할 항목 {{count}}개"
+      },
+      "searchPlaceholder": "검색...",
+      "statusFilter": {
+        "all": "모든 상태"
+      },
+      "reviewStatus": {
+        "pending": "검토 대기",
+        "approved": "승인됨",
+        "rejected": "거절됨",
+        "needs_changes": "수정 필요"
+      },
+      "deploymentStatus": {
+        "pending": "대기",
+        "deploying": "배포 중",
+        "completed": "배포됨",
+        "failed": "실패"
+      },
+      "deployment": {
+        "notDeployed": "미배포"
+      },
+      "activateModal": {
+        "title": "활성화",
+        "subtitle": "\"{{name}}\"을(를) 배포할 런타임을 선택하세요",
+        "availableRuntimes": "사용 가능한 런타임 등록(통합 허브)"
+      },
+      "toasts": {
+        "deploying": "{{agent}}을(를) {{runtime}}에 배포 중",
+        "deployed": "{{agent}}이(가) 성공적으로 배포되었습니다!",
+        "rejected": "거절됨: {{agent}}"
+      },
+      "reviewDetail": {
+        "byline": "{{contributor}} · {{department}} · {{type}}",
+        "fixErrorsFirst": "먼저 오류를 수정하세요"
+      },
+      "categories": {
+        "metadata": "메타데이터",
+        "endpoint": "엔드포인트",
+        "protocol": "프로토콜",
+        "security": "보안",
+        "catalog": "카탈로그"
+      },
+      "checkStatus": {
+        "passed": "통과",
+        "warning": "경고",
+        "failed": "실패"
+      },
+      "fixBadge": "수정",
+      "fixPrefix": "수정:",
+      "emptyState": "필터에 일치하는 항목이 없습니다"
+    },
+    "filters": {
+      "category": {
+        "skill": "스킬",
+        "function": "기능",
+        "system": "시스템",
+        "tool": "도구",
+        "area": "영역"
+      }
+    },
+    "hub": {
+      "overviewTitle": "통합 허브 — 개요",
+      "successRate": "성공률",
+      "p95Duration": "P95 소요 시간",
+      "activeNow": "현재 활성",
+      "runVolume24h": "실행 볼륨(24시간)",
+      "agentRuntimeTitle": "에이전트 런타임 — 실시간 지표",
+      "cpuMemoryAvgTitle": "CPU 및 메모리(에이전트 평균)",
+      "memoryPct": "메모리 %",
+      "cacheHitAndVolumeTitle": "캐시 적중률 및 요청 볼륨",
+      "volumeKReq": "볼륨(K req)",
+      "cacheHitPct": "캐시 적중 %",
+      "directConnections": "직접 연결",
+      "proxiedAgents": "프록시 에이전트",
+      "avgProxyLatency": "평균 프록시 지연",
+      "cacheSavings": "캐시 절감",
+      "recentRuns": "최근 실행",
+      "runNotFound": "실행을 찾을 수 없습니다",
+      "stepTimeline": "단계 타임라인",
+      "runEvents": "실행 이벤트",
+      "flags": {
+        "policyDenied": "정책 거부",
+        "budgetExceeded": "예산 초과"
+      },
+      "status": {
+        "queued": "대기열",
+        "awaiting_input": "입력 대기",
+        "running": "실행 중",
+        "succeeded": "성공",
+        "failed": "실패",
+        "cancelled": "취소됨",
+        "timed_out": "시간 초과",
+        "completed": "완료",
+        "retrying": "재시도 중",
+        "pending": "보류"
+      },
+      "agentStatus": {
+        "running": "실행 중",
+        "idle": "유휴",
+        "scaling": "확장 중"
+      }
+    },
+    "tower": {
+      "overviewTitle": "컨트롤 타워 — 플랫폼 개요",
+      "health": {
+        "healthy": "정상",
+        "degraded": "저하",
+        "incident": "사고"
+      },
+      "connectorCalls": "커넥터 호출",
+      "toolInvocations": "도구 호출",
+      "policyDenials": "정책 거부",
+      "residencyDenials": "레지던시 거부",
+      "activeAnomalies": "활성 이상 징후",
+      "connectorPosture": "커넥터 상태",
+      "connectorFailureRates": "커넥터 실패율",
+      "recentConnectorDenials": "최근 커넥터 거부",
+      "toolPosture": "도구 상태",
+      "toolErrorRates": "도구 오류율",
+      "exportDeniedTrend7d": "내보내기 거부 추이(7일)",
+      "topFailingTools": "실패가 많은 도구",
+      "memoryPosture": "메모리 상태",
+      "memoryDenyRate7d": "메모리 거부율(7일)",
+      "recentMemoryDenials": "최근 메모리 거부",
+      "recentFailedRuns": "최근 실패 실행",
+      "connectorNotFound": "커넥터를 찾을 수 없습니다",
+      "toolNotFound": "도구를 찾을 수 없습니다",
+      "anomalyNotFound": "이상 징후를 찾을 수 없습니다",
+      "runNotFound": "실행을 찾을 수 없습니다",
+      "crossProductTimeline": "제품 간 이벤트 타임라인",
+      "recentDenials": "최근 거부",
+      "relatedAnomalies": "관련 이상 징후",
+      "relatedConnector": "관련 커넥터",
+      "relatedTool": "관련 도구",
+      "denialReason": {
+        "residency_denied": "레지던시 거부",
+        "policy_denied": "정책 거부"
+      }
+    },
+    "agentDetails": {
+      "fallbackTitle": "에이전트 세부정보",
+      "noDescription": "설명이 없습니다",
+      "aboutThisAgent": "이 에이전트 소개",
+      "quickFacts": "요약",
+      "noIntegrationsListed": "통합이 없습니다",
+      "noDetailsAvailable": "세부정보가 없습니다",
+      "noAboutProvided": "이 에이전트에 대한 소개 정보가 제공되지 않았습니다.",
+      "executionPreview": "실행 미리보기",
+      "simulatedRunPipelineFor": "{{name}}에 대한 시뮬레이션 실행 파이프라인",
+      "estimatedTotalDuration": "예상 총 소요 시간",
+      "noUseCasesAvailable": "사용 사례가 없습니다",
+      "noUseCasesProvided": "이 에이전트에 대한 사용 사례 정보가 제공되지 않았습니다.",
+      "pricingModelTitle": "가격 모델",
+      "pricingModel": "가격 모델",
+      "basePrice": "기본 가격",
+      "perRun": "실행당",
+      "estimatedMonthlyCost": "예상 월간 비용",
+      "enterpriseTier": "엔터프라이즈 티어",
+      "costBreakdown": "비용 구성",
+      "noCostBreakdownAvailable": "비용 구성이 없습니다",
+      "noPricingAvailable": "가격 정보가 없습니다",
+      "noPricingProvided": "이 에이전트에 대한 가격 정보가 제공되지 않았습니다.",
+      "noRoiDataAvailable": "ROI 데이터가 없습니다",
+      "noRoiProvided": "이 에이전트에 대한 ROI 정보가 제공되지 않았습니다.",
+      "agentWiki": "에이전트 위키",
+      "knowledgeBaseFor": "{{name}}의 지식 베이스",
+      "versionHistory": "버전 기록",
+      "allReleasesFor": "{{name}}의 모든 릴리스",
+      "noVersionHistoryAvailable": "버전 기록이 없습니다",
+      "noVersionInfoProvided": "이 에이전트에 대한 버전 정보가 제공되지 않았습니다.",
+      "noComplianceDataAvailable": "컴플라이언스 데이터가 없습니다",
+      "noComplianceProvided": "이 에이전트에 대한 컴플라이언스 정보가 제공되지 않았습니다.",
+      "sections": {
+        "about": "소개",
+        "preview": "실행 미리보기",
+        "offers": "제공 기능",
+        "pricing": "가격",
+        "roi": "ROI",
+        "wiki": "위키",
+        "techdocs": "기술 문서",
+        "versions": "버전",
+        "compliance": "컴플라이언스"
+      },
+      "exec": {
+        "initialize": "초기화",
+        "authenticate": "인증",
+        "connect": "연결",
+        "process": "처리",
+        "validate": "검증",
+        "output": "출력"
+      },
+      "techDocs": {
+        "apiReference": "API 레퍼런스",
+        "apiReferenceDesc": "REST 및 A2A 엔드포인트 사양",
+        "integrationGuide": "통합 가이드",
+        "integrationGuideDesc": "{{system}}에 연결",
+        "systems": "시스템",
+        "configurationSchema": "구성 스키마",
+        "configurationSchemaDesc": "YAML/JSON 구성 매개변수",
+        "runbook": "런북",
+        "runbookDesc": "운영 절차 및 문제 해결",
+        "dataDictionary": "데이터 사전",
+        "dataDictionaryDesc": "입/출력 필드 정의",
+        "releaseNotes": "릴리스 노트",
+        "releaseNotesDesc": "변경 로그 및 마이그레이션 가이드"
+      },
+      "roi": {
+        "monthlySavings": "월간 절감액",
+        "hoursSavedPerMonth": "월간 절감 시간",
+        "errorReduction": "오류 감소",
+        "paybackPeriod": "회수 기간",
+        "adoptionRate": "도입률",
+        "satisfaction": "만족도",
+        "impactSummary": "ROI 영향 요약",
+        "noSummaryAvailable": "요약이 없습니다."
+      },
+      "versionStatus": {
+        "current": "현재",
+        "stable": "안정",
+        "deprecated": "사용 중단"
+      },
+      "complianceStatus": {
+        "passed": "통과",
+        "warning": "경고",
+        "failed": "실패"
+      }
+    },
+    "chat": {
+      "suggestedQuestions": "추천 질문",
+      "typeAnswerOrClickOption": "답변을 입력하거나 옵션을 클릭하세요...",
+      "askAnything": "{{name}}에게 무엇이든 물어보세요..."
+    },
+    "mcp": {
+      "title": "카탈로그 MCP 서버",
+      "subtitle": "IDE 또는 AI 어시스턴트를 PPL 에이전트 카탈로그에 연결합니다",
+      "whatIsTitle": "카탈로그 MCP란?",
+      "serverEndpoint": "서버 엔드포인트",
+      "clientConfigurations": "클라이언트 구성",
+      "availableTools": "사용 가능한 도구",
+      "securityAccess": "보안 및 액세스"
+    }
+  },
+  "settings": {
+    "tabs": {
+      "catalog": "카탈로그",
+      "department": "부서",
+      "iamRbac": "IAM 및 RBAC",
+      "validation": "검증",
+      "branding": "브랜딩",
+      "integration": "통합",
+      "navigation": "내비게이션",
+      "notifications": "알림",
+      "runtime": "런타임"
+    },
+    "orgSettings": {
+      "title": "조직 설정",
+      "subtitle": "조직 설정 및 기본 설정을 구성합니다",
+      "orgAdmin": "조직 관리자",
+      "save": "조직 설정 저장"
+    },
+    "departments": {
+      "title": "부서 구성",
+      "subtitle": "부서를 정의하고 각 부서가 접근할 수 있는 카탈로그 섹션을 제어합니다",
+      "defaultDept": "기본 부서",
+      "selectDept": "부서 선택",
+      "activeDepts": "활성 부서",
+      "deleteDept": "부서 삭제",
+      "enterDeptName": "부서 이름 입력...",
+      "addDept": "부서 추가",
+      "save": "부서 설정 저장",
+      "catalogAccessTitle": "부서별 카탈로그 접근",
+      "catalogAccessSubtitle": "마켓플레이스에서 각 부서에 보이는 카탈로그 섹션을 제어합니다",
+      "catalogAccessCount": "카탈로그 섹션 {{total}}개 중 {{enabled}}개 접근",
+      "workflowTitle": "워크플로 설정",
+      "workflowSubtitle": "부서의 승인 및 검증 워크플로를 구성합니다",
+      "requireApproval": {
+        "label": "새 자산에 승인 필요",
+        "help": "모든 신규 제출은 수동 승인이 필요합니다"
+      },
+      "autoValidation": {
+        "label": "자동 검증",
+        "help": "제출 시 자동 검증 실행"
+      },
+      "enforceCompliance": {
+        "label": "컴플라이언스 적용",
+        "help": "컴플라이언스 검사에 실패한 자산 차단"
+      }
+    },
+    "iam": {
+      "title": "조직 IAM 및 RBAC",
+      "subtitle": "조직 수준 접근 제어 및 역할 매핑을 구성합니다",
+      "identityProvider": "ID 제공자",
+      "selectProvider": "제공자 선택",
+      "roleMappings": "조직 역할 매핑",
+      "addRole": "역할 추가",
+      "save": "IAM 설정 저장",
+      "providers": {
+        "azureAd": "Azure AD",
+        "okta": "Okta",
+        "googleWorkspace": "Google Workspace"
+      },
+      "roles": {
+        "engineering": "엔지니어링",
+        "business": "비즈니스",
+        "reviewer": "검토자",
+        "admin": "관리자"
+      },
+      "roleDesc": {
+        "admin": "조직 전체 접근",
+        "reviewer": "자산 검토 및 승인",
+        "engineering": "자산 기여 및 사용",
+        "business": "자산 사용만"
+      }
+    },
+    "notifications": {
+      "title": "알림 환경설정",
+      "subtitle": "조직이 알림을 받는 방식을 구성합니다",
+      "email": {
+        "label": "이메일 알림",
+        "help": "이메일로 업데이트 수신"
+      },
+      "teams": {
+        "label": "Microsoft Teams",
+        "help": "Teams 채널에 게시"
+      },
+      "slack": {
+        "label": "Slack",
+        "help": "Slack 채널에 게시",
+        "webhookLabel": "Slack Webhook URL",
+        "webhookPlaceholder": "https://hooks.slack.com/..."
+      },
+      "actions": {
+        "save": "알림 설정 저장"
+      }
+    },
+    "navigation": {
+      "title": "내비게이션 패널 구성",
+      "subtitle": "{{tenant}} 마켓플레이스 사이드바에 표시될 섹션과 링크를 제어합니다",
+      "items": {
+        "marketplace": {
+          "label": "마켓플레이스",
+          "help": "마켓플레이스 메인 랜딩 페이지"
+        },
+        "my-agents": {
+          "label": "내 에이전트",
+          "help": "사용자의 배포된 에이전트 대시보드"
+        },
+        "functions": {
+          "label": "기능 섹션",
+          "help": "부서 필터 사이드바 섹션"
+        },
+        "systems": {
+          "label": "시스템 섹션",
+          "help": "기업 시스템 필터 섹션"
+        },
+        "service-areas": {
+          "label": "서비스 영역 섹션",
+          "help": "서비스 영역 필터 섹션"
+        }
+      },
+      "alwaysVisible": "항상 표시",
+      "actions": {
+        "addPane": "패널 추가",
+        "save": "내비게이션 구성 저장"
+      },
+      "dialog": {
+        "addTitle": "내비게이션 패널 추가",
+        "addDescription": "마켓플레이스 사이드바에 새 내비게이션 패널을 생성합니다",
+        "paneNameLabel": "패널 이름 *",
+        "paneNamePlaceholder": "예: testnavigation",
+        "paneDescriptionPlaceholder": "내비게이션 패널 설명을 입력하세요",
+        "activeLabel": "활성"
+      },
+      "loading": "내비게이션 패널을 불러오는 중...",
+      "errors": {
+        "failedToLoad": "내비게이션 패널을 불러오지 못했습니다",
+        "noResponseSave": "내비게이션 패널 구성 저장 API에서 응답을 받지 못했습니다",
+        "failedToSave": "내비게이션 패널 구성을 저장하지 못했습니다",
+        "paneNameRequired": "패널 이름은 필수입니다.",
+        "noResponseAdd": "내비게이션 패널 추가 API에서 응답을 받지 못했습니다",
+        "failedToAdd": "내비게이션 패널을 추가하지 못했습니다"
+      },
+      "messages": {
+        "saved": "내비게이션 패널 구성이 저장되었습니다",
+        "paneAdded": "내비게이션 패널이 추가되었습니다"
+      },
+      "behavior": {
+        "title": "사이드바 동작",
+        "defaultCollapsed": {
+          "title": "기본 접힘",
+          "help": "사이드바를 최소화한 상태로 시작"
+        },
+        "showDeptCounts": {
+          "title": "부서별 개수 표시",
+          "help": "부서별 에이전트 수 표시"
+        },
+        "collapsibleSections": {
+          "title": "접을 수 있는 섹션",
+          "help": "섹션 펼치기/접기 허용"
+        },
+        "showBrand": {
+          "title": "브랜드 라벨 표시",
+          "help": "사이드바에 조직명 표시"
+        }
+      }
+    },
+    "runtime": {
+      "title": "런타임 등록",
+      "subtitle": "클라우드 제공자 전반에서 AI 에이전트 런타임을 등록 및 관리합니다",
+      "registerRuntime": "런타임 등록",
+      "newRegistration": "새 런타임 등록",
+      "editRegistration": "런타임 등록 편집",
+      "runtimeName": "런타임 이름",
+      "runtimeNamePlaceholder": "예: Grid LangGraph Prod",
+      "endpointOptional": "엔드포인트 URL(선택)",
+      "endpointPlaceholder": "https://...",
+      "descriptionPlaceholder": "런타임 설명을 입력하세요",
+      "framework": "런타임 프레임워크",
+      "cloudProvider": "클라우드 제공자",
+      "selectRegion": "리전 선택",
+      "registeredRuntimes": "등록된 런타임 ({{value}})",
+      "runtimeColumn": "런타임",
+      "cloudColumn": "클라우드",
+      "registeredColumn": "등록됨",
+      "loadingRuntimes": "런타임 로딩 중...",
+      "errors": {
+        "requiredFields": "필수 항목을 모두 입력해 주세요.",
+        "failedToUpdate": "런타임을 업데이트하지 못했습니다.",
+        "updateUnexpected": "런타임 업데이트 중 문제가 발생했습니다.",
+        "failedToRegister": "런타임을 등록하지 못했습니다.",
+        "registerUnexpected": "런타임 등록 중 문제가 발생했습니다.",
+        "failedToLoadRuntimes": "런타임을 불러오지 못했습니다"
+      },
+      "messages": {
+        "noRuntimesFound": "런타임을 찾을 수 없습니다"
+      },
+      "frameworks": {
+        "langgraph": {
+          "description": "LangChain 오케스트레이션 프레임워크"
+        },
+        "crewai": {
+          "description": "멀티 에이전트 오케스트레이션"
+        },
+        "autogen": {
+          "description": "Microsoft 멀티 에이전트 프레임워크"
+        },
+        "semantic-kernel": {
+          "description": "Microsoft AI 오케스트레이션 SDK"
+        },
+        "custom": {
+          "description": "자체 런타임 사용"
+        }
+      },
+      "cloudProviders": {
+        "aws": {
+          "description": "Amazon Web Services(관리형)"
+        },
+        "azure": {
+          "description": "Microsoft Azure(관리형)"
+        },
+        "gcp": {
+          "description": "Google Cloud Platform(관리형)"
+        },
+        "aws-native": {
+          "description": "AWS Bedrock + Lambda 네이티브"
+        },
+        "azure-native": {
+          "description": "Azure AI + Functions 네이티브"
+        },
+        "gcp-native": {
+          "description": "Vertex AI + Cloud Run 네이티브"
+        }
+      },
+      "status": {
+        "active": "활성",
+        "inactive": "비활성",
+        "provisioning": "프로비저닝 중",
+        "error": "오류"
+      }
+    },
+    "validation": {
+      "title": "검증 구성",
+      "subtitle": "소스 코드 에이전트 등록을 위한 부서별 검증 체크를 구성합니다. 각 부서는 자체 검증 규칙을 가질 수 있습니다.",
+      "selectDept": "부서 선택",
+      "loadingDepts": "부서 로딩 중...",
+      "failedToLoadDepts": "부서를 불러오지 못했습니다",
+      "showingRulesFor": "검증 규칙 표시 대상:"
+    },
+    "integrations": {
+      "tabs": {
+        "llm": "LLM",
+        "scm": "SCM",
+        "vectorStore": "벡터 스토어",
+        "dbStore": "DB 스토어",
+        "secretStore": "시크릿 스토어",
+        "objectStore": "오브젝트 스토어"
+      },
+      "llm": {
+        "subtitle": "LLM 제공자와 모델 구성",
+        "aria": {
+          "configurationForm": "LLM 구성 양식",
+          "descriptionSection": "LLM 설명"
+        },
+        "pageTitle": {
+          "add": "LLM 구성",
+          "edit": "LLM 구성 편집"
+        },
+        "pageSubtitle": {
+          "add": "워크플로 전반에서 사용되는 LLM 서비스를 구성하고 관리합니다.",
+          "edit": "기존 LLM 구성이 있습니다. 제공자, 엔드포인트 및 모델은 읽기 전용입니다."
+        },
+        "loadingExisting": "기존 LLM 구성 불러오는 중...",
+        "labels": {
+          "provider": "제공자",
+          "endpointUrl": "엔드포인트 URL",
+          "modelName": "모델 이름",
+          "token": "토큰"
+        },
+        "placeholders": {
+          "selectProvider": "제공자 선택",
+          "endpointUrl": "엔드포인트 URL 입력",
+          "modelName": "모델 이름 입력",
+          "token": "토큰 입력",
+          "newToken": "새 토큰 입력",
+          "modelDescription": "모델 설명 입력"
+        },
+        "descriptionSubtitle": "구성된 모델에 대한 짧은 설명을 추가합니다.",
+        "fieldErrors": {
+          "providerRequired": "제공자는 필수입니다.",
+          "endpointRequired": "엔드포인트는 필수입니다.",
+          "modelRequired": "모델은 필수입니다.",
+          "tokenRequired": "토큰은 필수입니다."
+        },
+        "errors": {
+          "invalidLlmId": "잘못된 LLM ID",
+          "failedToUpdate": "LLM 구성을 업데이트하지 못했습니다",
+          "failedToCreate": "LLM 구성을 생성하지 못했습니다"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "LLM이 성공적으로 업데이트되었습니다",
+            "description": "LLM 구성이 성공적으로 업데이트되었습니다."
+          },
+          "added": {
+            "title": "LLM이 성공적으로 추가되었습니다",
+            "description": "LLM 구성이 성공적으로 생성되었습니다."
+          }
+        }
+      },
+      "scm": {
+        "subtitle": "소스 제어 관리 시스템 구성",
+        "pageTitle": {
+          "add": "SCM 구성",
+          "edit": "SCM 구성 업데이트"
+        },
+        "pageSubtitle": "워크플로 전반에서 사용되는 SCM 서비스를 구성하고 관리합니다.",
+        "loadingExisting": "기존 SCM 구성을 불러오는 중...",
+        "aria": {
+          "connectionDetails": "연결 세부 정보",
+          "predefinedChecks": "사전 정의된 검사"
+        },
+        "sectionTitles": {
+          "configurationDetails": "구성 세부 정보",
+          "predefinedChecks": "사전 정의된 검사"
+        },
+        "detailsSubtitle": {
+          "add": "SCM에 연결하기 위한 필수 정보를 입력하세요.",
+          "edit": "기존 정보가 아래에 표시됩니다. 토큰만 편집할 수 있습니다."
+        },
+        "labels": {
+          "scmType": "SCM 유형",
+          "url": "URL",
+          "server": "서버",
+          "group": "그룹",
+          "organization": "조직",
+          "token": "토큰"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "group": "그룹 입력",
+          "organization": "조직 입력",
+          "token": "새 토큰 입력"
+        },
+        "buttons": {
+          "validate": "검증",
+          "validating": "검증 중..."
+        },
+        "tooltips": {
+          "runValidationToEnableSaving": "저장하려면 검증을 성공적으로 완료하세요"
+        },
+        "fieldErrors": {
+          "scmTypeRequired": "SCM 유형은 필수입니다.",
+          "serverRequired": "서버는 필수입니다.",
+          "urlRequired": "URL은 필수입니다.",
+          "urlInvalid": "URL은 유효한 URL이어야 합니다.",
+          "urlMustStartWithHttps": "URL은 https://로 시작해야 합니다",
+          "organizationRequired": "조직 / 그룹은 필수입니다.",
+          "tokenRequired": "토큰은 필수입니다."
+        },
+        "errors": {
+          "userNotAvailable": "사용자를 아직 사용할 수 없습니다. 새로고침하거나 다시 로그인한 후 다시 시도하세요.",
+          "validationFailed": "검증에 실패했습니다.",
+          "validationNoResponse": "검증에 실패했습니다: 서버 응답이 없습니다.",
+          "validateBeforeSaving": "저장하기 전에 구성을 성공적으로 검증하세요.",
+          "noResponseFromServer": "서버 응답이 없습니다",
+          "failedToSaveScmConfiguration": "SCM 구성을 저장하지 못했습니다"
+        },
+        "messages": {
+          "validationSucceeded": "{{scmType}} 검증이 성공했습니다."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "SCM이 성공적으로 업데이트되었습니다",
+            "description": "SCM 구성이 성공적으로 업데이트되었습니다."
+          },
+          "added": {
+            "title": "SCM이 성공적으로 추가되었습니다",
+            "description": "SCM 구성이 성공적으로 생성되었습니다."
+          }
+        },
+        "validation": {
+          "steps": {
+            "connection": {
+              "label": "연결"
+            },
+            "repoProvision": {
+              "label": "사용자와 함께 리포지토리 생성"
+            },
+            "downloadRepo": {
+              "label": "리포지토리를 ZIP으로 다운로드"
+            },
+            "deprovisionRevoke": {
+              "label": "리포지토리 삭제 및 액세스 철회"
+            }
+          },
+          "status": {
+            "pending": "대기",
+            "inProgress": "진행 중",
+            "completed": "완료",
+            "failed": "실패"
+          }
+        }
+      },
+      "vectorStore": {
+        "subtitle": "벡터 스토어 연결 구성 및 검증",
+        "list": {
+          "ariaLabel": "벡터 스토어 구성",
+          "title": "벡터 스토어",
+          "subtitle": "벡터 스토어는 임베딩을 저장하고 유사도 기반의 빠른 검색 및 조회를 가능하게 합니다.",
+          "emptyNoConfigs": "아직 벡터 스토어 구성이 없습니다. \"{{action}}\"을(를) 클릭하여 추가하세요."
+        },
+        "pageTitle": {
+          "add": "벡터 스토어 추가",
+          "edit": "벡터 스토어 편집"
+        },
+        "pageSubtitle": {
+          "add": "워크플로 전반에서 사용되는 벡터 스토어 서비스를 구성하고 관리합니다.",
+          "edit": "기존 벡터 스토어가 발견되었습니다. 비밀번호만 변경할 수 있습니다."
+        },
+        "detailsSubtitle": {
+          "add": "벡터 스토어에 연결하기 위한 필수 정보를 입력하세요.",
+          "edit": "기존 정보가 아래에 표시됩니다. 비밀번호만 편집할 수 있습니다."
+        },
+        "loadingExisting": "기존 벡터 스토어를 불러오는 중...",
+        "validationApiLabel": "검증 API",
+        "aria": {
+          "connectionDetails": "연결 세부 정보",
+          "connectionChecks": "연결 검사",
+          "editVectorConfig": "벡터 구성 편집",
+          "deleteVectorConfig": "벡터 구성 삭제"
+        },
+        "sectionTitles": {
+          "configurationDetails": "구성 세부 정보",
+          "connectionChecks": "연결 검사"
+        },
+        "labels": {
+          "vectorType": "벡터 유형",
+          "url": "URL",
+          "port": "포트",
+          "username": "사용자 이름",
+          "password": "비밀번호"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "newPassword": "새 비밀번호 입력"
+        },
+        "buttons": {
+          "addVectorConfig": "벡터 구성 추가",
+          "validate": "검증",
+          "validateNewPassword": "새 비밀번호 검증",
+          "validating": "검증 중..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "검증을 성공적으로 완료하여 {{action}}을(를) 활성화하세요."
+        },
+        "fieldErrors": {
+          "urlRequired": "URL은 필수입니다.",
+          "portRequired": "포트는 필수입니다.",
+          "usernameRequired": "사용자 이름은 필수입니다.",
+          "passwordRequired": "비밀번호는 필수입니다."
+        },
+        "errors": {
+          "failedToLoadConfigs": "벡터 스토어 구성을 불러오지 못했습니다.",
+          "validationFailed": "검증에 실패했습니다.",
+          "noResponseForStep": "이 단계에 대한 응답이 없습니다.",
+          "missingConfigId": "벡터 스토어 구성 ID가 누락되었습니다.",
+          "failedToUpdate": "벡터 스토어 구성을 업데이트하지 못했습니다.",
+          "failedToSave": "벡터 스토어 구성을 저장하지 못했습니다."
+        },
+        "actions": {
+          "delete": "삭제"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "벡터 스토어가 성공적으로 업데이트되었습니다",
+            "description": "벡터 스토어 구성이 성공적으로 업데이트되었습니다."
+          },
+          "added": {
+            "title": "벡터 스토어가 성공적으로 추가되었습니다",
+            "description": "벡터 스토어 구성이 성공적으로 생성되었습니다."
+          }
+        },
+        "checks": {
+          "steps": {
+            "validate": {
+              "label": "연결 검증"
+            },
+            "create": {
+              "label": "생성 검증"
+            },
+            "insert": {
+              "label": "삽입 검증"
+            },
+            "list": {
+              "label": "목록 검증"
+            },
+            "drop": {
+              "label": "삭제 검증"
+            }
+          },
+          "status": {
+            "passed": "통과",
+            "failed": "실패",
+            "inProgress": "진행 중",
+            "idle": "대기"
+          }
+        }
+      },
+      "dbStore": {
+        "subtitle": "데이터베이스 시스템 구성",
+        "pageTitle": {
+          "add": "DB 스토어 추가",
+          "edit": "DB 스토어 편집"
+        },
+        "pageSubtitle": {
+          "add": "워크플로 전반에서 사용되는 데이터베이스 서비스를 구성하고 관리합니다.",
+          "edit": "기존 DB 구성이 발견되었습니다. 비밀번호만 변경할 수 있습니다."
+        },
+        "detailsSubtitle": {
+          "add": "데이터베이스에 연결하기 위한 필수 정보를 입력하세요.",
+          "edit": "기존 정보가 아래에 표시됩니다. 비밀번호만 편집할 수 있습니다."
+        },
+        "loadingExisting": "기존 DB 스토어를 불러오는 중...",
+        "aria": {
+          "connectionDetails": "연결 세부 정보",
+          "connectionChecks": "연결 검사"
+        },
+        "sectionTitles": {
+          "configurationDetails": "구성 세부 정보",
+          "connectionChecks": "연결 검사"
+        },
+        "labels": {
+          "dbType": "DB 유형",
+          "url": "URL",
+          "port": "포트",
+          "username": "사용자 이름",
+          "password": "비밀번호"
+        },
+        "placeholders": {
+          "url": "postgresql-ha-pgpool / host / url",
+          "newPassword": "새 비밀번호 입력"
+        },
+        "buttons": {
+          "validate": "검증",
+          "validateNewPassword": "새 비밀번호 검증",
+          "validating": "검증 중...",
+          "updating": "업데이트 중..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "검증을 성공적으로 완료하여 {{action}}을(를) 활성화하세요."
+        },
+        "fieldErrors": {
+          "urlRequired": "URL은 필수입니다.",
+          "portRequired": "포트는 필수입니다.",
+          "usernameRequired": "사용자 이름은 필수입니다.",
+          "passwordRequired": "비밀번호는 필수입니다.",
+          "portValidNumber": "포트는 유효한 숫자여야 합니다."
+        },
+        "errors": {
+          "validation": {
+            "emptyResponse": "검증 API에서 빈 응답이 반환되었습니다.",
+            "failed": "검증에 실패했습니다.",
+            "noValidationsReturned": "백엔드에서 검증 결과가 반환되지 않았습니다.",
+            "noMatchingValidation": "백엔드에서 일치하는 검증 결과가 반환되지 않았습니다.",
+            "someStepsMissing": "일부 검증 단계가 백엔드에서 반환되지 않았습니다.",
+            "overallNotSuccess": "검증이 완료되었지만 전체 상태가 성공이 아닙니다.",
+            "oneOrMoreFailed": "하나 이상의 검증 검사가 실패했습니다."
+          },
+          "save": {
+            "updateEmptyResponse": "업데이트 실패: 서버에서 빈 응답이 반환되었습니다.",
+            "failedToUpdate": "DB 스토어 구성을 업데이트하지 못했습니다.",
+            "saveEmptyResponse": "저장 실패: 서버에서 빈 응답이 반환되었습니다.",
+            "failedToSave": "DB 스토어 구성을 저장하지 못했습니다."
+          }
+        },
+        "messages": {
+          "validationCompleted": "검증이 완료되었습니다.",
+          "updatedSuccessfully": "성공적으로 업데이트되었습니다.",
+          "savedSuccessfully": "성공적으로 저장되었습니다."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "DB 스토어가 성공적으로 업데이트되었습니다",
+            "description": "DB 스토어 구성이 성공적으로 업데이트되었습니다."
+          },
+          "added": {
+            "title": "DB 스토어가 성공적으로 추가되었습니다",
+            "description": "DB 스토어 구성이 성공적으로 생성되었습니다."
+          }
+        },
+        "checks": {
+          "steps": {
+            "test": {
+              "label": "DB 연결 테스트"
+            },
+            "insert": {
+              "label": "삽입 검증"
+            },
+            "get": {
+              "label": "조회 검증"
+            },
+            "update": {
+              "label": "업데이트 검증"
+            },
+            "delete": {
+              "label": "삭제 검증"
+            }
+          },
+          "status": {
+            "passed": "통과",
+            "failed": "실패",
+            "inProgress": "진행 중",
+            "idle": "대기"
+          }
+        }
+      },
+      "secretStore": {
+        "subtitle": "시크릿 시스템 구성",
+        "errors": {
+          "failedToLoadConfigs": "시크릿 스토어 구성을 불러오지 못했습니다."
+        },
+        "sectionTitles": {
+          "secretStoreConfiguration": "시크릿 스토어 구성",
+          "configurationDetails": "구성 세부 정보",
+          "validationResults": "검증 결과"
+        },
+        "sectionDescriptions": {
+          "secretStoreConfiguration": "안전한 애플리케이션 운영을 위해 시크릿 관리 제공자를 구성하고 검증합니다.",
+          "configuredReadOnly": "구성된 세부 정보가 아래에 표시됩니다. 필드는 읽기 전용입니다",
+          "configurationDetails": "안전한 시크릿 스토어 작업을 검증하고 활성화하기 위해 시크릿 관리 세부 정보를 입력하세요",
+          "validationResults": "시크릿 스토어 세부 정보를 저장하기 전에 검증 결과를 확인하세요"
+        },
+        "labels": {
+          "providerType": "시크릿 제공자 유형",
+          "region": "리전",
+          "accessKeyId": "액세스 키 ID",
+          "secretAccessKey": "시크릿 액세스 키",
+          "encryptionKey": "암호화 키",
+          "namespace": "네임스페이스"
+        },
+        "placeholders": {
+          "selectProviderType": "제공자 유형 선택",
+          "selectAwsRegion": "AWS 리전 선택",
+          "searchRegion": "리전 검색...",
+          "namespace": "네임스페이스 또는 접두사 입력"
+        },
+        "buttons": {
+          "validate": "검증",
+          "validating": "검증 중…"
+        },
+        "fieldErrors": {
+          "providerTypeRequired": "시크릿 제공자 유형은 필수입니다",
+          "regionRequired": "리전은 필수입니다",
+          "accessKeyRequired": "액세스 키는 필수입니다",
+          "secretKeyRequired": "시크릿 키는 필수입니다",
+          "encryptionKeyRequired": "암호화 키는 필수입니다",
+          "namespaceRequired": "네임스페이스는 필수입니다"
+        },
+        "alerts": {
+          "saveSuccess": "시크릿 스토어 구성이 성공적으로 저장되었습니다!",
+          "saveError": "시크릿 스토어 구성을 저장하는 중 오류가 발생했습니다: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "createSecret": {
+              "label": "연결 검증 및 생성 권한 확인"
+            },
+            "getSecret": {
+              "label": "시크릿 조회 권한 확인"
+            },
+            "updateSecret": {
+              "label": "시크릿 업데이트 권한 확인"
+            },
+            "deleteSecret": {
+              "label": "시크릿 삭제 권한 확인"
+            }
+          },
+          "stepMessages": {
+            "createSecret": {
+              "success": "연결이 검증되었고 시크릿 생성 권한이 확인되었습니다.",
+              "error": "연결을 검증할 수 없습니다. 자격 증명과 액세스 권한을 확인하세요."
+            },
+            "getSecret": {
+              "success": "시크릿 조회 권한이 성공적으로 확인되었습니다.",
+              "error": "시크릿을 조회할 수 없습니다. 액세스 권한을 확인하세요."
+            },
+            "updateSecret": {
+              "success": "시크릿 업데이트 권한이 성공적으로 확인되었습니다.",
+              "error": "시크릿을 업데이트할 수 없습니다. 액세스 권한을 확인하세요."
+            },
+            "deleteSecret": {
+              "success": "시크릿 삭제 권한이 성공적으로 확인되었습니다.",
+              "error": "시크릿을 삭제할 수 없습니다. 액세스 권한을 확인하세요."
+            }
+          },
+          "status": {
+            "pending": "대기",
+            "inProgress": "진행 중",
+            "pass": "통과",
+            "error": "오류"
+          }
+        }
+      },
+      "objectStore": {
+        "subtitle": "오브젝트 스토어 시스템 구성",
+        "sectionTitles": {
+          "objectStoreConfiguration": "오브젝트 스토어 구성",
+          "updateObjectStoreConfiguration": "오브젝트 스토어 구성 업데이트",
+          "configurationDetails": "구성 세부 정보",
+          "validationResults": "검증 결과"
+        },
+        "sectionDescriptions": {
+          "objectStoreConfiguration": "오브젝트 스토어 연결 세부 정보를 구성하고 검증합니다",
+          "configurationDetails": "오브젝트 스토어에 연결하기 위한 필수 정보를 입력하세요",
+          "validationResults": "저장하기 전에 검증 결과를 확인하세요"
+        },
+        "labels": {
+          "storeType": "스토어 유형",
+          "region": "리전",
+          "bucket": "버킷",
+          "accessKeyId": "액세스 키 ID",
+          "secretAccessKey": "시크릿 액세스 키"
+        },
+        "placeholders": {
+          "selectStorageType": "저장소 유형 선택",
+          "bucketName": "버킷 이름 입력",
+          "newPassword": "새 비밀번호 입력"
+        },
+        "buttons": {
+          "validate": "검증",
+          "validating": "검증 중…",
+          "updating": "업데이트 중..."
+        },
+        "fieldErrors": {
+          "storageTypeRequired": "스토어 유형은 필수입니다",
+          "bucketNameRequired": "버킷 이름은 필수입니다",
+          "regionRequired": "리전은 필수입니다",
+          "accessKeyRequired": "액세스 키는 필수입니다",
+          "secretKeyRequired": "시크릿 키는 필수입니다"
+        },
+        "errors": {
+          "failedToLoadConfigs": "오브젝트 스토어 구성을 불러오지 못했습니다."
+        },
+        "alerts": {
+          "storeAlreadyExists": "동일한 버킷 이름과 리전을 가진 스토어가 이미 존재합니다. 기존 스토어를 편집하거나 다른 정보를 입력하세요.",
+          "saveSuccess": "스토어 세부 정보가 성공적으로 저장되었습니다!",
+          "saveFailed": "스토어 세부 정보를 저장하지 못했습니다.",
+          "saveError": "스토리지를 저장하는 중 오류가 발생했습니다: {{message}}",
+          "updateSuccess": "스토어 세부 정보가 성공적으로 업데이트되었습니다!",
+          "updateFailed": "스토어 세부 정보를 업데이트하지 못했습니다.",
+          "updateError": "스토리지를 업데이트하는 중 오류가 발생했습니다: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "checkConnection": {
+              "label": "연결 확인",
+              "message": "버킷과의 연결을 확인하는 중"
+            },
+            "createFile": {
+              "label": "파일 생성",
+              "message": "버킷에 파일을 생성하는 중"
+            },
+            "readFile": {
+              "label": "파일 읽기",
+              "message": "버킷에서 파일을 읽는 중"
+            },
+            "deleteFile": {
+              "label": "파일 삭제",
+              "message": "버킷에서 파일을 삭제하는 중"
+            }
+          },
+          "status": {
+            "pending": "대기",
+            "inProgress": "진행 중",
+            "pass": "통과",
+            "error": "오류"
+          }
+        }
+      }
+    },
+    "catalog": {
+      "loadingCatalogs": "카탈로그를 불러오는 중...",
+      "visibilityTitle": "카탈로그 표시 정책",
+      "visibilitySubtitle": "마켓플레이스 사이드바에 표시될 내비게이션 섹션과 항목을 제어합니다",
+      "newSectionTitle": "새 카탈로그 섹션",
+      "sectionName": "섹션 이름",
+      "sectionNamePlaceholder": "예: 클라우드 제공자",
+      "sectionDescPlaceholder": "예: 클라우드 제공자 카테고리",
+      "createSection": "섹션 생성",
+      "addNewSection": "새 섹션 추가",
+      "displayCardPolicyTitle": "카드 표시 정책",
+      "displayCardPolicySubtitle": "마켓플레이스 UI에서 각 에이전트 카드에 표시될 정보를 제어합니다",
+      "previewNoteLabel": "미리보기 노트:",
+      "previewNoteText": "활성화된 필드는 모든 마켓플레이스 보기에서 에이전트 카드에 표시됩니다.",
+      "policyAgentTitle": "카탈로그 정책 에이전트",
+      "policyAgentActiveCount": "{{active}}/{{total}} 활성",
+      "addRequirement": "요건 추가",
+      "saveSettings": "카탈로그 설정 저장",
+      "refreshHint": "닫기를 클릭하여 새로고침하고 업데이트된 데이터를 불러오세요.",
+      "defaultSectionDescription": "사용자 지정 내비게이션 섹션",
+      "policy": {
+        "defaultRequirementDescription": "사용자 지정 요구 사항"
+      },
+      "displayCard": {
+        "loadingItems": "카드 항목을 불러오는 중...",
+        "failedToLoadItems": "카드 항목을 불러오지 못했습니다",
+        "comingSoonLabel": "준비 중:",
+        "comingSoonText": "표시 카드 정책 컨트롤은 현재 사용할 수 없습니다.",
+        "fields": {
+          "one_liner": {
+            "label": "한 줄 설명",
+            "description": "카드의 짧은 요약 텍스트"
+          },
+          "compliance_badge": {
+            "label": "컴플라이언스 배지",
+            "description": "컴플라이언스 상태 표시"
+          },
+          "a2a_badge": {
+            "label": "A2A 프로토콜",
+            "description": "에이전트 간 프로토콜 표시"
+          },
+          "mcp_badge": {
+            "label": "MCP 프로토콜",
+            "description": "Model Context Protocol 표시"
+          },
+          "roi_metrics": {
+            "label": "ROI 지표",
+            "description": "투자 대비 효과 표시"
+          },
+          "price": {
+            "label": "가격 / 비용",
+            "description": "가격 또는 사용당 비용 정보"
+          },
+          "rating": {
+            "label": "별점",
+            "description": "사용자 평점 및 리뷰 점수"
+          },
+          "usage_count": {
+            "label": "사용 횟수",
+            "description": "호출 횟수"
+          },
+          "department_tag": {
+            "label": "부서 태그",
+            "description": "기능 부서 배지"
+          },
+          "owner_avatar": {
+            "label": "소유자 아바타",
+            "description": "기여자 또는 팀 아바타"
+          },
+          "version_badge": {
+            "label": "버전 배지",
+            "description": "현재 버전 번호"
+          },
+          "last_updated": {
+            "label": "마지막 업데이트",
+            "description": "마지막 수정 시각"
+          },
+          "sla_indicator": {
+            "label": "SLA 표시",
+            "description": "서비스 수준 계약 상태"
+          },
+          "tags": {
+            "label": "태그 및 키워드",
+            "description": "카드의 검색 가능한 태그"
+          }
+        }
+      },
+      "errors": {
+        "noResponseAddCatalog": "카탈로그 추가 API에서 응답을 받지 못했습니다",
+        "failedToAddCatalog": "카탈로그를 추가하지 못했습니다",
+        "addCatalogGeneric": "카탈로그를 추가하는 동안 문제가 발생했습니다",
+        "catalogNotFound": "카탈로그를 찾을 수 없습니다",
+        "catalogIdMissing": "이 섹션에 대한 카탈로그 ID가 없습니다",
+        "noResponseAddCatalogItem": "카탈로그 항목 추가 API에서 응답을 받지 못했습니다",
+        "failedToAddCatalogItem": "카탈로그 항목을 추가하지 못했습니다",
+        "addCatalogItemGeneric": "카탈로그 항목을 추가하는 동안 문제가 발생했습니다",
+        "noResponseSaveCatalogData": "카탈로그 데이터 저장 API에서 응답을 받지 못했습니다",
+        "failedToSaveCatalogSettings": "카탈로그 설정을 저장하지 못했습니다",
+        "failedToSaveDisplayCardSettings": "카드 표시 설정을 저장하지 못했습니다",
+        "saveGeneric": "카탈로그 설정을 저장하는 동안 문제가 발생했습니다"
+      },
+      "messages": {
+        "catalogAdded": "카탈로그가 추가되었습니다",
+        "catalogItemAdded": "카탈로그 데이터가 추가되었습니다",
+        "settingsSaved": "카탈로그 및 카드 표시 설정이 저장되었습니다"
+      }
+    },
+    "branding": {
+      "unsaved": {
+        "title": "저장되지 않은 변경 사항",
+        "desc": "게시되지 않은 변경 사항이 있습니다. 초안으로 저장하거나 게시하여 적용하세요."
+      },
+      "theme": {
+        "title": "테마 설정",
+        "subtitle": "마켓플레이스의 시각적 모양을 구성합니다",
+        "colorMode": "색상 모드",
+        "brandColors": "브랜드 색상",
+        "primaryColor": "기본 색상",
+        "secondaryColor": "보조 색상",
+        "customHsl": "사용자 지정 HSL:",
+        "applyTheme": "테마 적용",
+        "scope": {
+          "global": "전체",
+          "globalHelp": "모든 사용자와 부서에 적용",
+          "department": "부서별",
+          "departmentHelp": "특정 부서에만 적용"
+        },
+        "selectDepartment": "부서 선택",
+        "chooseDepartment": "부서 선택",
+        "departments": {
+          "engineering": "엔지니어링",
+          "operations": "운영",
+          "marketing": "마케팅",
+          "finance": "재무",
+          "sales": "영업",
+          "support": "지원"
+        }
+      },
+      "assets": {
+        "title": "브랜딩 설정",
+        "subtitle": "로고 업로드 및 브랜딩 자산을 구성합니다",
+        "headerLogo": "포털 헤더 로고",
+        "headerLogoHelp": "권장 크기: 200×50px. PNG, JPG, SVG 지원.",
+        "noLogo": "업로드된 로고 없음",
+        "favicon": "파비콘",
+        "faviconHelp": "권장 크기: 32×32px 또는 64×64px. ICO, PNG, SVG 지원.",
+        "noFavicon": "파비콘 없음",
+        "footerLogo": "푸터 로고",
+        "footerLogoHelp": "권장 크기: 150×40px. PNG, JPG, SVG 지원."
+      },
+      "actions": {
+        "resetToDefault": "기본값으로 재설정",
+        "discardChanges": "변경 사항 폐기",
+        "saveDraft": "초안 저장",
+        "saveBrandingSettings": "브랜딩 설정 저장"
+      },
+      "resetDialog": {
+        "title": "테마 및 브랜딩을 재설정할까요?",
+        "desc": "모든 테마 및 브랜딩 설정이 기본값으로 재설정됩니다. 이 작업은 되돌릴 수 없습니다."
+      },
+      "toasts": {
+        "invalidFileType": {
+          "title": "유효하지 않은 파일 형식",
+          "desc": "이미지 파일(PNG, JPG, SVG)을 업로드하세요"
+        },
+        "fileTooLarge": {
+          "title": "파일이 너무 큽니다",
+          "desc": "2MB 미만의 이미지를 업로드하세요"
+        },
+        "imageUploaded": {
+          "title": "이미지 업로드됨",
+          "desc": "아래에서 변경 사항을 미리보세요. 적용하려면 게시하세요."
+        },
+        "resetComplete": {
+          "title": "재설정 완료",
+          "desc": "모든 설정이 기본값으로 재설정되었습니다."
+        },
+        "draftSaved": {
+          "title": "초안 저장됨",
+          "desc": "변경 사항이 초안으로 저장되었습니다."
+        },
+        "published": {
+          "title": "변경 사항 게시됨",
+          "desc": "테마 및 브랜딩 변경 사항이 적용되었습니다."
+        }
+      }
+    },
+    "validationConfig": {
+      "title": "검증 체크 구성",
+      "titleWithDept": "{{department}} — 검증 체크",
+      "description": "에셋 기여 과정에 적용되는 검증 체크를 정의하고 관리합니다",
+      "descriptionWithDept": "{{department}} 에셋 기여에 적용되는 검증 체크를 정의합니다",
+      "loadingValidations": "검증을 불러오는 중...",
+      "summary": {
+        "internalChecks": "내부 검사",
+        "consumerChecks": "소비자 검사",
+        "blockers": "차단",
+        "blockersHelp": "배포를 방지합니다"
+      },
+      "actions": {
+        "addCheck": "체크 추가",
+        "updateCheck": "체크 업데이트"
+      },
+      "errors": {
+        "failedToLoadValidations": "검증을 불러오지 못했습니다",
+        "departmentAndCheckNameRequired": "부서와 체크 이름은 필수입니다.",
+        "failedToUpdateValidation": "검증을 업데이트하지 못했습니다",
+        "failedToAddValidation": "검증을 추가하지 못했습니다",
+        "failedToSaveValidationSettings": "검증 설정을 저장하지 못했습니다",
+        "failedToLoadAgents": "에이전트를 불러오지 못했습니다",
+        "assetTypeAgentOrMcpRequired": "자산 유형에서 에이전트 또는 MCP를 선택하세요."
+      },
+      "table": {
+        "checkName": "검사 이름",
+        "audience": "대상",
+        "assetTypes": "자산 유형",
+        "severity": "심각도"
+      },
+      "assetTypes": {
+        "agent": "에이전트",
+        "mcp": "MCP",
+        "skill": "스킬",
+        "product": "제품",
+        "method": "메서드"
+      },
+      "categories": {
+        "security": "보안",
+        "privacy": "프라이버시",
+        "safety": "안전",
+        "protocol": "프로토콜",
+        "regulatory": "규정",
+        "accessibility": "접근성"
+      },
+      "audience": {
+        "internal": "내부",
+        "consumer": "직원"
+      },
+      "severity": {
+        "blocker": "차단",
+        "warning": "경고",
+        "advisory": "권고"
+      },
+      "severityHelp": {
+        "blocker": "검사가 실패하면 배포를 막습니다.",
+        "warning": "검사는 경고를 표시하지만 배포는 허용합니다.",
+        "advisory": "검사는 권장 사항일 뿐입니다."
+      },
+      "defaults": {
+        "a2a": {
+          "name": "A2A 프로토콜",
+          "description": "에이전트 간 통신 프로토콜 준수",
+          "fixSuggestion": "A2A 프로토콜 인터페이스를 구현하고 모든 에이전트 간 메시지가 표준 스키마를 따르도록 하세요."
+        }
+      },
+      "save": "검증 구성 저장",
+      "dialog": {
+        "editTitle": "검증 검사 편집",
+        "addTitle": "사용자 지정 검증 검사 추가",
+        "subtitle": "검사 세부 정보를 구성하고 적용 시점을 정의합니다",
+        "loadingAgents": "에이전트를 불러오는 중...",
+        "selectAgent": "에이전트 선택",
+        "noAgentsFound": "에이전트를 찾을 수 없습니다",
+        "checkNamePlaceholder": "예: SSL 활성화",
+        "selectCategory": "카테고리 선택",
+        "descriptionPlaceholder": "이 체크는 무엇을 검증하나요?",
+        "fixSuggestion": "수정 제안",
+        "fixSuggestionPlaceholder": "실패 해결 방법...",
+        "docsUrl": "문서 URL",
+        "docsUrlPlaceholder": "https://docs...",
+        "mandatoryCheckLabel": "필수 체크"
+      }
+    }
+  }
+}
+

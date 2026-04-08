@@ -1,0 +1,107 @@
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+
+import ar from "./locales/ar/translation.json";
+import de from "./locales/de/translation.json";
+import en from "./locales/en/translation.json";
+import es from "./locales/es/translation.json";
+import fr from "./locales/fr/translation.json";
+import it from "./locales/it/translation.json";
+import ja from "./locales/ja/translation.json";
+import ko from "./locales/ko/translation.json";
+import pt from "./locales/pt/translation.json";
+
+export const SUPPORTED_LANGS = /** @type {const} */ (["en", "es", "fr", "de", "pt", "it", "ar", "ja", "ko"]);
+export const FALLBACK_LANG = "en";
+export const LANGUAGE_STORAGE_KEY = "mp-lang";
+
+/**
+ * @param {unknown} lng
+ * @returns {string | null}
+ */
+export function normalizeLanguage(lng) {
+  if (typeof lng !== "string") return null;
+  const cleaned = lng.trim().replace("_", "-").toLowerCase();
+  if (!cleaned) return null;
+  const base = cleaned.split("-")[0];
+  return base || null;
+}
+
+/**
+ * @param {unknown} lng
+ * @returns {lng is (typeof SUPPORTED_LANGS)[number]}
+ */
+export function isSupportedLanguage(lng) {
+  const normalized = normalizeLanguage(lng);
+  return normalized ? SUPPORTED_LANGS.includes(normalized) : false;
+}
+
+export function getBestInitialLanguage() {
+  if (typeof window === "undefined") return FALLBACK_LANG;
+
+  try {
+    const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    const fromStorage = normalizeLanguage(stored);
+    if (fromStorage && SUPPORTED_LANGS.includes(fromStorage)) return fromStorage;
+  } catch {
+    // ignore storage failures
+  }
+
+  try {
+    const candidates = window.navigator?.languages?.length
+      ? window.navigator.languages
+      : [window.navigator?.language].filter(Boolean);
+
+    for (const cand of candidates) {
+      const normalized = normalizeLanguage(cand);
+      if (normalized && SUPPORTED_LANGS.includes(normalized)) return normalized;
+    }
+  } catch {
+    // ignore navigator failures
+  }
+
+  return FALLBACK_LANG;
+}
+
+export const INITIAL_LANGUAGE = getBestInitialLanguage();
+
+i18n.use(initReactI18next).init({
+  resources: {
+    en: { translation: en },
+    es: { translation: es },
+    fr: { translation: fr },
+    de: { translation: de },
+    pt: { translation: pt },
+    it: { translation: it },
+    ar: { translation: ar },
+    ja: { translation: ja },
+    ko: { translation: ko },
+  },
+  lng: INITIAL_LANGUAGE,
+  fallbackLng: FALLBACK_LANG,
+  supportedLngs: SUPPORTED_LANGS,
+  interpolation: {
+    escapeValue: false,
+  },
+  react: {
+    useSuspense: false,
+  },
+  returnNull: false,
+});
+
+if (typeof window !== "undefined") {
+  i18n.on("languageChanged", (lng) => {
+    const normalized = normalizeLanguage(lng) || FALLBACK_LANG;
+    try {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, normalized);
+    } catch {
+      // ignore storage failures
+    }
+
+    document.documentElement.lang = normalized;
+    document.documentElement.dir = normalized === "ar" ? "rtl" : "ltr";
+  });
+}
+
+export default i18n;
+
