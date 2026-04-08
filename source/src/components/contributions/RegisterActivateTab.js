@@ -730,6 +730,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const packageRouteMatch = normalizedPath.match(/\/asset\/agent\/catalog\/sourcecode\/package:(.+)$/);
   const encryptedContributionIdFromPath = validationRouteMatch?.[1] ? decodeURIComponent(validationRouteMatch[1]) : "";
   const encryptedContributionIdFromPackagePath = packageRouteMatch?.[1] ? decodeURIComponent(packageRouteMatch[1]) : "";
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const currentStep = validationRouteMatch
     ? 5
     : packageRouteMatch
@@ -992,7 +993,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setValidationErrors,
   });
   const normalizedContributionId = String(contributionId || "").trim();
-  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
+ 
   const { data: validatorStatusResponse, loading: validatorStatusLoading, refetch: refetchValidatorStatus } = useQuery(fetchValidatorStatusQuery, {
     variables: { contributionId: normalizedContributionId,lang:selectedLanguage },
     fetchPolicy: "no-cache",
