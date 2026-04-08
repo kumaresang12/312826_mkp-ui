@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import {
   Dialog,
   DialogContent,
@@ -24,7 +26,7 @@ function getDefaultAgentOrchestratorName() {
 }
 
 function getErrorMessage(err) {
-  if (!err) return "Unknown error";
+  if (!err) return i18n.t("common.unknownError", { defaultValue: "Unknown error" });
   const gqlMsg = err?.graphQLErrors?.[0]?.message;
   if (gqlMsg) return String(gqlMsg);
   const netMsg = err?.networkError?.message;
@@ -33,11 +35,12 @@ function getErrorMessage(err) {
   try {
     return JSON.stringify(err);
   } catch {
-    return "Unknown error";
+    return i18n.t("common.unknownError", { defaultValue: "Unknown error" });
   }
 }
 
 export default function AddEditLLm({ onBack, onSaved }) {
+  const { t: tr } = useTranslation();
   const [provider, setProvider] = useState("");
   const [endpoint, setEndpoint] = useState("");
   const [model, setModel] = useState("");
@@ -97,10 +100,26 @@ export default function AddEditLLm({ onBack, onSaved }) {
   const validateFields = () => {
     const next = {};
 
-    if (!provider) next.provider = "Provider is required";
-    if (!String(endpoint || "").trim()) next.endpoint = "Endpoint is required";
-    if (!String(model || "").trim()) next.model = "Model is required";
-    if (!String(token || "").trim()) next.token = "Token is required";
+    if (!provider) {
+      next.provider = tr("settings.integrations.llm.fieldErrors.providerRequired", {
+        defaultValue: "Provider is required",
+      });
+    }
+    if (!String(endpoint || "").trim()) {
+      next.endpoint = tr("settings.integrations.llm.fieldErrors.endpointRequired", {
+        defaultValue: "Endpoint is required",
+      });
+    }
+    if (!String(model || "").trim()) {
+      next.model = tr("settings.integrations.llm.fieldErrors.modelRequired", {
+        defaultValue: "Model is required",
+      });
+    }
+    if (!String(token || "").trim()) {
+      next.token = tr("settings.integrations.llm.fieldErrors.tokenRequired", {
+        defaultValue: "Token is required",
+      });
+    }
 
     setFieldError(next);
     return Object.keys(next).length === 0;
@@ -141,7 +160,11 @@ export default function AddEditLLm({ onBack, onSaved }) {
         const llmIdToUpdate = Number(existingConfig?.llmId);
 
         if (!Number.isFinite(llmIdToUpdate)) {
-          throw new Error("Invalid LLM ID");
+          throw new Error(
+            tr("settings.integrations.llm.errors.invalidLlmId", {
+              defaultValue: "Invalid LLM ID",
+            })
+          );
         }
 
         const res = await updateLLMConfigurationAPI({
@@ -155,7 +178,12 @@ export default function AddEditLLm({ onBack, onSaved }) {
         const statusCode = out?.statusCode;
 
         if (statusCode == null || Number(statusCode) !== 200) {
-          throw new Error(out?.statusMessage || "Failed to update LLM configuration");
+          throw new Error(
+            out?.statusMessage ||
+              tr("settings.integrations.llm.errors.failedToUpdate", {
+                defaultValue: "Failed to update LLM configuration",
+              })
+          );
         }
       } else {
         const res = await createLLMConfigurationAPI({
@@ -166,7 +194,12 @@ export default function AddEditLLm({ onBack, onSaved }) {
         const statusCode = out?.statusCode;
 
         if (statusCode == null || Number(statusCode) !== 200) {
-          throw new Error(out?.statusMessage || "Failed to create LLM configuration");
+          throw new Error(
+            out?.statusMessage ||
+              tr("settings.integrations.llm.errors.failedToCreate", {
+                defaultValue: "Failed to create LLM configuration",
+              })
+          );
         }
       }
 
@@ -181,21 +214,32 @@ export default function AddEditLLm({ onBack, onSaved }) {
     }
   };
 
+  const pageTitle = isUpdate
+    ? tr("settings.integrations.llm.pageTitle.edit", { defaultValue: "Edit LLM Configuration" })
+    : tr("settings.integrations.llm.pageTitle.add", { defaultValue: "Configure LLM" });
+  const pageSubtitle = isUpdate
+    ? tr("settings.integrations.llm.pageSubtitle.edit", {
+        defaultValue: "Existing LLM configuration found. Provider, endpoint, and model are read-only.",
+      })
+    : tr("settings.integrations.llm.pageSubtitle.add", {
+        defaultValue: "Configure and manage LLM services used across workflows.",
+      });
+
   return (
     <div className="settings-llm-model-detail-page">
       <section
         className="settings-llm-configuration-card"
-        aria-label="LLM Configuration Form"
+        aria-label={tr("settings.integrations.llm.aria.configurationForm", {
+          defaultValue: "LLM Configuration Form",
+        })}
       >
         <div className="settings-llm-configuration-head">
           <div>
             <div className="settings-llm-configuration-title">
-              {isUpdate ? "Edit LLM Configuration" : "Configure LLM"}
+              {pageTitle}
             </div>
             <div className="settings-llm-configuration-subtitle">
-              {isUpdate
-                ? "Existing LLM configuration found. Provider, endpoint, and model are read-only."
-                : "Configure and manage LLM services used across workflows."}
+              {pageSubtitle}
             </div>
           </div>
         </div>
@@ -203,7 +247,9 @@ export default function AddEditLLm({ onBack, onSaved }) {
         <div className="settings-llm-configuration-body">
           {listLoading ? (
             <div className="settings-llm-configuration-subtitle">
-              Loading existing LLM configuration...
+              {tr("settings.integrations.llm.loadingExisting", {
+                defaultValue: "Loading existing LLM configuration...",
+              })}
             </div>
           ) : null}
 
@@ -216,7 +262,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
           <div className="settings-llm-configuration-grid-2">
             <div className="settings-llm-configuration-field">
               <label className="settings-llm-configuration-label" htmlFor="mdProvider">
-                Provider
+                {tr("settings.integrations.llm.labels.provider", { defaultValue: "Provider" })}
               </label>
 
               <div className="settings-llm-configuration-selectWrap">
@@ -232,7 +278,9 @@ export default function AddEditLLm({ onBack, onSaved }) {
                   disabled={isSaving || isUpdate}
                 >
                   <option value="" disabled>
-                    Select provider
+                    {tr("settings.integrations.llm.placeholders.selectProvider", {
+                      defaultValue: "Select provider",
+                    })}
                   </option>
 
                   {PROVIDER_OPTIONS.map((opt) => (
@@ -252,7 +300,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
 
             <div className="settings-llm-configuration-field">
               <label className="settings-llm-configuration-label" htmlFor="mdEndpointUrl">
-                Endpoint URL
+                {tr("settings.integrations.llm.labels.endpointUrl", { defaultValue: "Endpoint URL" })}
               </label>
 
               <input
@@ -265,7 +313,9 @@ export default function AddEditLLm({ onBack, onSaved }) {
                   setFieldError((prev) => ({ ...prev, endpoint: "" }));
                   clearTopError();
                 }}
-                placeholder="Enter endpoint URL"
+                placeholder={tr("settings.integrations.llm.placeholders.endpointUrl", {
+                  defaultValue: "Enter endpoint URL",
+                })}
                 autoComplete="off"
                 disabled={isSaving || isUpdate}
               />
@@ -281,7 +331,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
           <div className="settings-llm-configuration-grid-2">
             <div className="settings-llm-configuration-field">
               <label className="settings-llm-configuration-label" htmlFor="mdModelName">
-                Model Name
+                {tr("settings.integrations.llm.labels.modelName", { defaultValue: "Model Name" })}
               </label>
 
               <input
@@ -293,7 +343,9 @@ export default function AddEditLLm({ onBack, onSaved }) {
                   setFieldError((prev) => ({ ...prev, model: "" }));
                   clearTopError();
                 }}
-                placeholder="Enter model name"
+                placeholder={tr("settings.integrations.llm.placeholders.modelName", {
+                  defaultValue: "Enter model name",
+                })}
                 autoComplete="off"
                 disabled={isSaving || isUpdate}
               />
@@ -307,7 +359,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
 
             <div className="settings-llm-configuration-field">
               <label className="settings-llm-configuration-label" htmlFor="mdToken">
-                Token
+                {tr("settings.integrations.llm.labels.token", { defaultValue: "Token" })}
               </label>
 
               <input
@@ -319,7 +371,15 @@ export default function AddEditLLm({ onBack, onSaved }) {
                   setFieldError((prev) => ({ ...prev, token: "" }));
                   clearTopError();
                 }}
-                placeholder={isUpdate ? "Enter new token" : "Enter token"}
+                placeholder={
+                  isUpdate
+                    ? tr("settings.integrations.llm.placeholders.newToken", {
+                        defaultValue: "Enter new token",
+                      })
+                    : tr("settings.integrations.llm.placeholders.token", {
+                        defaultValue: "Enter token",
+                      })
+                }
                 type="password"
                 autoComplete="off"
                 disabled={isSaving}
@@ -337,13 +397,19 @@ export default function AddEditLLm({ onBack, onSaved }) {
 
       <section
         className="settings-llm-configuration-card"
-        aria-label="LLM Description"
+        aria-label={tr("settings.integrations.llm.aria.descriptionSection", {
+          defaultValue: "LLM Description",
+        })}
       >
         <div className="settings-llm-configuration-head">
           <div>
-            <div className="settings-llm-configuration-title">Description</div>
+            <div className="settings-llm-configuration-title">
+              {tr("common.description", { defaultValue: "Description" })}
+            </div>
             <div className="settings-llm-configuration-subtitle">
-              Add a short description for the configured model.
+              {tr("settings.integrations.llm.descriptionSubtitle", {
+                defaultValue: "Add a short description for the configured model.",
+              })}
             </div>
           </div>
         </div>
@@ -351,7 +417,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
         <div className="settings-llm-configuration-body">
           <div className="settings-llm-configuration-field">
             <label className="settings-llm-configuration-label" htmlFor="mdDesc">
-              Description
+              {tr("common.description", { defaultValue: "Description" })}
             </label>
 
             <textarea
@@ -362,7 +428,9 @@ export default function AddEditLLm({ onBack, onSaved }) {
                 setModelDescription(e.target.value);
                 clearTopError();
               }}
-              placeholder="Enter model description"
+              placeholder={tr("settings.integrations.llm.placeholders.modelDescription", {
+                defaultValue: "Enter model description",
+              })}
               rows={4}
               disabled={isSaving}
             />
@@ -381,7 +449,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
               onClick={() => onBack?.()}
               disabled={isSaving}
             >
-              Close
+              {tr("common.close", { defaultValue: "Close" })}
             </button>
 
             <button
@@ -390,7 +458,11 @@ export default function AddEditLLm({ onBack, onSaved }) {
               onClick={handleSave}
               disabled={isSaving}
             >
-              {isSaving ? "Saving..." : isUpdate ? "Update" : "Save"}
+              {isSaving
+                ? tr("common.saving", { defaultValue: "Saving..." })
+                : isUpdate
+                ? tr("common.update", { defaultValue: "Update" })
+                : tr("common.save", { defaultValue: "Save" })}
             </button>
           </div>
         </div>
@@ -400,12 +472,22 @@ export default function AddEditLLm({ onBack, onSaved }) {
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>
-              {isUpdate ? "LLM Updated Successfully" : "LLM Added Successfully"}
+              {isUpdate
+                ? tr("settings.integrations.llm.successDialog.updated.title", {
+                    defaultValue: "LLM Updated Successfully",
+                  })
+                : tr("settings.integrations.llm.successDialog.added.title", {
+                    defaultValue: "LLM Added Successfully",
+                  })}
             </DialogTitle>
             <DialogDescription>
               {isUpdate
-                ? "Your LLM configuration has been updated successfully."
-                : "Your LLM configuration has been created successfully."}
+                ? tr("settings.integrations.llm.successDialog.updated.description", {
+                    defaultValue: "Your LLM configuration has been updated successfully.",
+                  })
+                : tr("settings.integrations.llm.successDialog.added.description", {
+                    defaultValue: "Your LLM configuration has been created successfully.",
+                  })}
             </DialogDescription>
           </DialogHeader>
         </DialogContent>

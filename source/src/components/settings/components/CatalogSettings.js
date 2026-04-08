@@ -57,20 +57,118 @@ import {
 } from '../../../store/actions/common.action';
 
 const DISPLAY_CARD_FIELDS = [
-  { key: 'one_liner', label: 'One-Liner Description', description: 'Short summary text on the card', icon: Type },
-  { key: 'compliance_badge', label: 'Compliance Badge', description: 'Show compliance status', icon: BadgeCheck },
-  { key: 'a2a_badge', label: 'A2A Protocol', description: 'Agent-to-Agent protocol indicator', icon: ArrowRightLeft },
-  { key: 'mcp_badge', label: 'MCP Protocol', description: 'Model Context Protocol indicator', icon: Link2 },
-  { key: 'roi_metrics', label: 'ROI Metrics', description: 'Return on investment display', icon: BarChart3 },
-  { key: 'price', label: 'Price / Cost', description: 'Pricing or cost-per-use info', icon: CreditCard },
-  { key: 'rating', label: 'Star Rating', description: 'User rating and review score', icon: Star },
-  { key: 'usage_count', label: 'Usage Count', description: 'Number of invocations', icon: Hash },
-  { key: 'department_tag', label: 'Department Tag', description: 'Functional department badge', icon: Briefcase },
-  { key: 'owner_avatar', label: 'Owner Avatar', description: 'Contributor or team avatar', icon: Users },
-  { key: 'version_badge', label: 'Version Badge', description: 'Current version number', icon: Hash },
-  { key: 'last_updated', label: 'Last Updated', description: 'Timestamp of last modification', icon: FileText },
-  { key: 'sla_indicator', label: 'SLA Indicator', description: 'Service level agreement status', icon: Shield },
-  { key: 'tags', label: 'Tags & Keywords', description: 'Searchable tags on the card', icon: Tag },
+  {
+    key: 'one_liner',
+    labelKey: 'settings.catalog.displayCard.fields.one_liner.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.one_liner.description',
+    defaultLabel: 'One-Liner Description',
+    defaultDescription: 'Short summary text on the card',
+    icon: Type,
+  },
+  {
+    key: 'compliance_badge',
+    labelKey: 'settings.catalog.displayCard.fields.compliance_badge.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.compliance_badge.description',
+    defaultLabel: 'Compliance Badge',
+    defaultDescription: 'Show compliance status',
+    icon: BadgeCheck,
+  },
+  {
+    key: 'a2a_badge',
+    labelKey: 'settings.catalog.displayCard.fields.a2a_badge.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.a2a_badge.description',
+    defaultLabel: 'A2A Protocol',
+    defaultDescription: 'Agent-to-Agent protocol indicator',
+    icon: ArrowRightLeft,
+  },
+  {
+    key: 'mcp_badge',
+    labelKey: 'settings.catalog.displayCard.fields.mcp_badge.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.mcp_badge.description',
+    defaultLabel: 'MCP Protocol',
+    defaultDescription: 'Model Context Protocol indicator',
+    icon: Link2,
+  },
+  {
+    key: 'roi_metrics',
+    labelKey: 'settings.catalog.displayCard.fields.roi_metrics.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.roi_metrics.description',
+    defaultLabel: 'ROI Metrics',
+    defaultDescription: 'Return on investment display',
+    icon: BarChart3,
+  },
+  {
+    key: 'price',
+    labelKey: 'settings.catalog.displayCard.fields.price.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.price.description',
+    defaultLabel: 'Price / Cost',
+    defaultDescription: 'Pricing or cost-per-use info',
+    icon: CreditCard,
+  },
+  {
+    key: 'rating',
+    labelKey: 'settings.catalog.displayCard.fields.rating.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.rating.description',
+    defaultLabel: 'Star Rating',
+    defaultDescription: 'User rating and review score',
+    icon: Star,
+  },
+  {
+    key: 'usage_count',
+    labelKey: 'settings.catalog.displayCard.fields.usage_count.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.usage_count.description',
+    defaultLabel: 'Usage Count',
+    defaultDescription: 'Number of invocations',
+    icon: Hash,
+  },
+  {
+    key: 'department_tag',
+    labelKey: 'settings.catalog.displayCard.fields.department_tag.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.department_tag.description',
+    defaultLabel: 'Department Tag',
+    defaultDescription: 'Functional department badge',
+    icon: Briefcase,
+  },
+  {
+    key: 'owner_avatar',
+    labelKey: 'settings.catalog.displayCard.fields.owner_avatar.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.owner_avatar.description',
+    defaultLabel: 'Owner Avatar',
+    defaultDescription: 'Contributor or team avatar',
+    icon: Users,
+  },
+  {
+    key: 'version_badge',
+    labelKey: 'settings.catalog.displayCard.fields.version_badge.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.version_badge.description',
+    defaultLabel: 'Version Badge',
+    defaultDescription: 'Current version number',
+    icon: Hash,
+  },
+  {
+    key: 'last_updated',
+    labelKey: 'settings.catalog.displayCard.fields.last_updated.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.last_updated.description',
+    defaultLabel: 'Last Updated',
+    defaultDescription: 'Timestamp of last modification',
+    icon: FileText,
+  },
+  {
+    key: 'sla_indicator',
+    labelKey: 'settings.catalog.displayCard.fields.sla_indicator.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.sla_indicator.description',
+    defaultLabel: 'SLA Indicator',
+    defaultDescription: 'Service level agreement status',
+    icon: Shield,
+  },
+  {
+    key: 'tags',
+    labelKey: 'settings.catalog.displayCard.fields.tags.label',
+    descriptionKey: 'settings.catalog.displayCard.fields.tags.description',
+    defaultLabel: 'Tags & Keywords',
+    defaultDescription: 'Searchable tags on the card',
+    icon: Tag,
+  },
 ];
 
 const policyIconMap = {
@@ -988,8 +1086,12 @@ export function CatalogSettings({
                   <div className="flex items-center gap-2.5">
                     <FieldIcon className="h-4 w-4 text-muted-foreground" />
                     <div>
-                      <p className="text-xs font-medium text-foreground">{field.label}</p>
-                      <p className="text-[10px] text-muted-foreground">{field.description}</p>
+                      <p className="text-xs font-medium text-foreground">
+                        {tr(field.labelKey, { defaultValue: field.defaultLabel })}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {tr(field.descriptionKey, { defaultValue: field.defaultDescription })}
+                      </p>
                     </div>
                   </div>
 
@@ -1005,8 +1107,12 @@ export function CatalogSettings({
 
           <div className="rounded-lg bg-muted/30 border border-border p-3 mt-4">
             <p className="text-[11px] text-muted-foreground">
-              <span className="font-medium text-foreground">Coming soon:</span>{' '}
-              Display card policy controls are currently unavailable.
+              <span className="font-medium text-foreground">
+                {tr('settings.catalog.displayCard.comingSoonLabel', { defaultValue: 'Coming soon:' })}
+              </span>{' '}
+              {tr('settings.catalog.displayCard.comingSoonText', {
+                defaultValue: 'Display card policy controls are currently unavailable.',
+              })}
             </p>
           </div>
         </CardContent>

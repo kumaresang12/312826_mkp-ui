@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useLazyQuery, useMutation, useQuery } from '@apollo/client/react';
 import {
   Building2,
@@ -48,11 +49,11 @@ export function DepartmentSettings({
   const [editableCatalogs, setEditableCatalogs] = useState([]);
   const [deptMessage, setDeptMessage] = useState('');
   const [deptMessageType, setDeptMessageType] = useState('');
-
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
   const { t: tr } = useTranslation();
 
 
-  const {data: departmentsResponse,loading: departmentsLoading,refetch: refetchDepartments,} = useQuery(fetchDepartmentsQuery, {fetchPolicy: 'network-only',});
+  const {data: departmentsResponse,loading: departmentsLoading,refetch: refetchDepartments,} = useQuery(fetchDepartmentsQuery, {variables: {lang: selectedLanguage}, fetchPolicy: 'network-only',});
 
   const [
     getDepartmentCatalog,

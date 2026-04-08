@@ -111,9 +111,11 @@
     "toggleTheme": "テーマ切り替え",
     "notifications": "通知",
     "menu": "メニュー",
+    "comingSoon": "近日公開",
     "cancel": "キャンセル",
     "deploy": "デプロイ",
     "close": "閉じる",
+    "closeMessage": "メッセージを閉じる",
     "reject": "却下",
     "activate": "有効化",
     "asset": "アセット",
@@ -144,6 +146,7 @@
     "mandatory": "必須",
     "enabled": "有効",
     "loading": "読み込み中...",
+    "save": "保存",
     "saving": "保存中...",
     "networkErrorOccurred": "ネットワークエラーが発生しました",
     "description": "説明",
@@ -237,6 +240,7 @@
       "marketplace": "マーケットプレイス",
       "myAgents": "マイエージェント",
       "registerActivate": "登録と有効化",
+      "reviewActivate": "レビューと有効化",
       "validation": "検証",
       "settings": "設定"
     },
@@ -1333,13 +1337,255 @@
         "objectStore": "オブジェクトストア"
       },
       "llm": {
-        "subtitle": "LLM プロバイダーとモデルを設定"
+        "subtitle": "LLM プロバイダーとモデルを設定",
+        "aria": {
+          "configurationForm": "LLM 設定フォーム",
+          "descriptionSection": "LLM の説明"
+        },
+        "pageTitle": {
+          "add": "LLM を設定",
+          "edit": "LLM 設定を編集"
+        },
+        "pageSubtitle": {
+          "add": "ワークフローで使用する LLM サービスを設定・管理します。",
+          "edit": "既存の LLM 設定が見つかりました。プロバイダー、エンドポイント、モデルは読み取り専用です。"
+        },
+        "loadingExisting": "既存の LLM 設定を読み込み中...",
+        "labels": {
+          "provider": "プロバイダー",
+          "endpointUrl": "エンドポイント URL",
+          "modelName": "モデル名",
+          "token": "トークン"
+        },
+        "placeholders": {
+          "selectProvider": "プロバイダーを選択",
+          "endpointUrl": "エンドポイント URL を入力",
+          "modelName": "モデル名を入力",
+          "token": "トークンを入力",
+          "newToken": "新しいトークンを入力",
+          "modelDescription": "モデルの説明を入力"
+        },
+        "descriptionSubtitle": "設定したモデルの短い説明を追加します。",
+        "fieldErrors": {
+          "providerRequired": "プロバイダーは必須です。",
+          "endpointRequired": "エンドポイント URL は必須です。",
+          "modelRequired": "モデルは必須です。",
+          "tokenRequired": "トークンは必須です。"
+        },
+        "errors": {
+          "invalidLlmId": "無効な LLM ID",
+          "failedToUpdate": "LLM 設定の更新に失敗しました",
+          "failedToCreate": "LLM 設定の作成に失敗しました"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "LLM を更新しました",
+            "description": "LLM 設定が正常に更新されました。"
+          },
+          "added": {
+            "title": "LLM を追加しました",
+            "description": "LLM 設定が正常に作成されました。"
+          }
+        }
       },
       "scm": {
-        "subtitle": "ソース管理システムを設定"
+        "subtitle": "ソース管理システムを設定",
+        "pageTitle": {
+          "add": "SCM を設定",
+          "edit": "SCM 設定を更新"
+        },
+        "pageSubtitle": "ワークフローで使用される SCM サービスを設定・管理します。",
+        "loadingExisting": "既存の SCM 設定を読み込み中...",
+        "aria": {
+          "connectionDetails": "接続の詳細",
+          "predefinedChecks": "事前定義チェック"
+        },
+        "sectionTitles": {
+          "configurationDetails": "設定の詳細",
+          "predefinedChecks": "事前定義チェック"
+        },
+        "detailsSubtitle": {
+          "add": "SCM に接続するために必要な情報を入力してください。",
+          "edit": "既存の詳細は以下に表示されます。編集できるのはトークンのみです。"
+        },
+        "labels": {
+          "scmType": "SCM タイプ",
+          "url": "URL",
+          "server": "サーバー",
+          "group": "グループ",
+          "organization": "組織",
+          "token": "トークン"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "group": "グループを入力",
+          "organization": "組織を入力",
+          "token": "新しいトークンを入力"
+        },
+        "buttons": {
+          "validate": "検証",
+          "validating": "検証中..."
+        },
+        "tooltips": {
+          "runValidationToEnableSaving": "保存するには、検証を正常に完了してください"
+        },
+        "fieldErrors": {
+          "scmTypeRequired": "SCM タイプは必須です。",
+          "serverRequired": "サーバーは必須です。",
+          "urlRequired": "URL は必須です。",
+          "urlInvalid": "URL は有効な URL である必要があります。",
+          "urlMustStartWithHttps": "URL は https:// で始まる必要があります",
+          "organizationRequired": "組織 / グループは必須です。",
+          "tokenRequired": "トークンは必須です。"
+        },
+        "errors": {
+          "userNotAvailable": "ユーザーはまだ利用できません。更新するか再ログインしてから、もう一度お試しください。",
+          "validationFailed": "検証に失敗しました。",
+          "validationNoResponse": "検証に失敗しました: サーバーから応答がありません。",
+          "validateBeforeSaving": "保存する前に、設定を正常に検証してください。",
+          "noResponseFromServer": "サーバーから応答がありません",
+          "failedToSaveScmConfiguration": "SCM 設定を保存できませんでした"
+        },
+        "messages": {
+          "validationSucceeded": "{{scmType}} の検証に成功しました。"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "SCM を更新しました",
+            "description": "SCM 設定が正常に更新されました。"
+          },
+          "added": {
+            "title": "SCM を追加しました",
+            "description": "SCM 設定が正常に作成されました。"
+          }
+        },
+        "validation": {
+          "steps": {
+            "connection": {
+              "label": "接続"
+            },
+            "repoProvision": {
+              "label": "ユーザーでリポジトリを作成"
+            },
+            "downloadRepo": {
+              "label": "リポジトリを ZIP でダウンロード"
+            },
+            "deprovisionRevoke": {
+              "label": "リポジトリを削除してアクセスを取り消し"
+            }
+          },
+          "status": {
+            "pending": "保留",
+            "inProgress": "進行中",
+            "completed": "完了",
+            "failed": "失敗"
+          }
+        }
       },
       "vectorStore": {
-        "subtitle": "ベクトルストア接続を設定・検証"
+        "subtitle": "ベクトルストア接続を設定・検証",
+        "list": {
+          "ariaLabel": "ベクトルストア設定",
+          "title": "ベクトルストア",
+          "subtitle": "ベクトルストアは埋め込みを保存し、類似度ベースの高速な検索と取得を可能にします。",
+          "emptyNoConfigs": "ベクトルストア設定はまだありません。\"{{action}}\" をクリックして追加してください。"
+        },
+        "pageTitle": {
+          "add": "ベクトルストアを追加",
+          "edit": "ベクトルストアを編集"
+        },
+        "pageSubtitle": {
+          "add": "ワークフローで使用されるベクトルストアサービスを設定・管理します。",
+          "edit": "既存のベクトルストアが見つかりました。変更できるのはパスワードのみです。"
+        },
+        "detailsSubtitle": {
+          "add": "ベクトルストアに接続するために必要な情報を入力してください。",
+          "edit": "既存の詳細は以下に表示されます。編集できるのはパスワードのみです。"
+        },
+        "loadingExisting": "既存のベクトルストアを読み込み中...",
+        "validationApiLabel": "検証 API",
+        "aria": {
+          "connectionDetails": "接続の詳細",
+          "connectionChecks": "接続チェック",
+          "editVectorConfig": "ベクトル設定を編集",
+          "deleteVectorConfig": "ベクトル設定を削除"
+        },
+        "sectionTitles": {
+          "configurationDetails": "設定の詳細",
+          "connectionChecks": "接続チェック"
+        },
+        "labels": {
+          "vectorType": "ベクトル タイプ",
+          "url": "URL",
+          "port": "ポート",
+          "username": "ユーザー名",
+          "password": "パスワード"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "newPassword": "新しいパスワードを入力"
+        },
+        "buttons": {
+          "addVectorConfig": "ベクトル設定を追加",
+          "validate": "検証",
+          "validateNewPassword": "新しいパスワードを検証",
+          "validating": "検証中..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "{{action}} を有効にするには、検証を正常に完了してください。"
+        },
+        "fieldErrors": {
+          "urlRequired": "URL は必須です。",
+          "portRequired": "ポートは必須です。",
+          "usernameRequired": "ユーザー名は必須です。",
+          "passwordRequired": "パスワードは必須です。"
+        },
+        "errors": {
+          "failedToLoadConfigs": "ベクトルストア設定を読み込めませんでした。",
+          "validationFailed": "検証に失敗しました。",
+          "noResponseForStep": "このステップの応答がありません。",
+          "missingConfigId": "ベクトル設定 ID がありません。",
+          "failedToUpdate": "ベクトルストア設定を更新できませんでした。",
+          "failedToSave": "ベクトルストア設定を保存できませんでした。"
+        },
+        "actions": {
+          "delete": "削除"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "ベクトルストアを更新しました",
+            "description": "ベクトルストア設定が正常に更新されました。"
+          },
+          "added": {
+            "title": "ベクトルストアを追加しました",
+            "description": "ベクトルストア設定が正常に作成されました。"
+          }
+        },
+        "checks": {
+          "steps": {
+            "validate": {
+              "label": "接続を検証"
+            },
+            "create": {
+              "label": "作成の検証"
+            },
+            "insert": {
+              "label": "挿入の検証"
+            },
+            "list": {
+              "label": "一覧の検証"
+            },
+            "drop": {
+              "label": "削除の検証"
+            }
+          },
+          "status": {
+            "passed": "合格",
+            "failed": "失敗",
+            "inProgress": "進行中",
+            "idle": "待機中"
+          }
+        }
       },
       "dbStore": {
         "subtitle": "データベースシステムを設定",
@@ -1450,10 +1696,167 @@
         }
       },
       "secretStore": {
-        "subtitle": "シークレットシステムを設定"
+        "subtitle": "シークレットシステムを設定",
+        "errors": {
+          "failedToLoadConfigs": "シークレットストア設定を読み込めませんでした。"
+        },
+        "sectionTitles": {
+          "secretStoreConfiguration": "シークレットストア設定",
+          "configurationDetails": "設定の詳細",
+          "validationResults": "検証結果"
+        },
+        "sectionDescriptions": {
+          "secretStoreConfiguration": "安全なアプリ運用のために、シークレット管理プロバイダーを設定・検証します。",
+          "configuredReadOnly": "設定済みの詳細は以下に表示されます。フィールドは読み取り専用です",
+          "configurationDetails": "シークレットストアの安全な操作を有効化するために、シークレット管理の詳細を入力してください",
+          "validationResults": "シークレットストアの詳細を保存する前に検証結果を確認してください"
+        },
+        "labels": {
+          "providerType": "シークレットプロバイダータイプ",
+          "region": "リージョン",
+          "accessKeyId": "アクセスキー ID",
+          "secretAccessKey": "シークレットアクセスキー",
+          "encryptionKey": "暗号化キー",
+          "namespace": "ネームスペース"
+        },
+        "placeholders": {
+          "selectProviderType": "プロバイダータイプを選択",
+          "selectAwsRegion": "AWS リージョンを選択",
+          "searchRegion": "リージョンを検索...",
+          "namespace": "ネームスペースまたはプレフィックスを入力"
+        },
+        "buttons": {
+          "validate": "検証",
+          "validating": "検証中…"
+        },
+        "fieldErrors": {
+          "providerTypeRequired": "シークレットプロバイダータイプは必須です",
+          "regionRequired": "リージョンは必須です",
+          "accessKeyRequired": "アクセスキーは必須です",
+          "secretKeyRequired": "シークレットキーは必須です",
+          "encryptionKeyRequired": "暗号化キーは必須です",
+          "namespaceRequired": "ネームスペースは必須です"
+        },
+        "alerts": {
+          "saveSuccess": "シークレットストア設定を保存しました！",
+          "saveError": "シークレットストア設定の保存中にエラーが発生しました: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "createSecret": {
+              "label": "接続と作成権限を検証"
+            },
+            "getSecret": {
+              "label": "シークレット取得権限を検証"
+            },
+            "updateSecret": {
+              "label": "シークレット更新権限を検証"
+            },
+            "deleteSecret": {
+              "label": "シークレット削除権限を検証"
+            }
+          },
+          "stepMessages": {
+            "createSecret": {
+              "success": "接続を検証し、シークレット作成権限を確認しました。",
+              "error": "接続を検証できませんでした。資格情報とアクセス権限を確認してください。"
+            },
+            "getSecret": {
+              "success": "シークレット取得権限を確認しました。",
+              "error": "シークレットを取得できませんでした。アクセス権限を確認してください。"
+            },
+            "updateSecret": {
+              "success": "シークレット更新権限を確認しました。",
+              "error": "シークレットを更新できませんでした。アクセス権限を確認してください。"
+            },
+            "deleteSecret": {
+              "success": "シークレット削除権限を確認しました。",
+              "error": "シークレットを削除できませんでした。アクセス権限を確認してください。"
+            }
+          },
+          "status": {
+            "pending": "保留",
+            "inProgress": "進行中",
+            "pass": "合格",
+            "error": "エラー"
+          }
+        }
       },
       "objectStore": {
-        "subtitle": "オブジェクトストアシステムを設定"
+        "subtitle": "オブジェクトストアシステムを設定",
+        "sectionTitles": {
+          "objectStoreConfiguration": "オブジェクトストア設定",
+          "updateObjectStoreConfiguration": "オブジェクトストア設定を更新",
+          "configurationDetails": "設定の詳細",
+          "validationResults": "検証結果"
+        },
+        "sectionDescriptions": {
+          "objectStoreConfiguration": "オブジェクトストア接続の詳細を設定・検証します",
+          "configurationDetails": "オブジェクトストアに接続するために必要な情報を入力してください",
+          "validationResults": "保存する前に検証結果を確認してください"
+        },
+        "labels": {
+          "storeType": "ストレージタイプ",
+          "region": "リージョン",
+          "bucket": "バケット",
+          "accessKeyId": "アクセスキー ID",
+          "secretAccessKey": "シークレットアクセスキー"
+        },
+        "placeholders": {
+          "selectStorageType": "ストレージタイプを選択",
+          "bucketName": "バケット名を入力",
+          "newPassword": "新しいパスワードを入力"
+        },
+        "buttons": {
+          "validate": "検証",
+          "validating": "検証中…",
+          "updating": "更新中..."
+        },
+        "fieldErrors": {
+          "storageTypeRequired": "ストレージタイプは必須です",
+          "bucketNameRequired": "バケット名は必須です",
+          "regionRequired": "リージョンは必須です",
+          "accessKeyRequired": "アクセスキーは必須です",
+          "secretKeyRequired": "シークレットキーは必須です"
+        },
+        "errors": {
+          "failedToLoadConfigs": "オブジェクトストア設定を読み込めませんでした。"
+        },
+        "alerts": {
+          "storeAlreadyExists": "同じバケット名とリージョンのストアが既に存在します。既存のストアを編集するか、別の詳細を入力してください。",
+          "saveSuccess": "ストアの詳細を保存しました！",
+          "saveFailed": "ストアの詳細を保存できませんでした。",
+          "saveError": "ストレージの保存中にエラーが発生しました: {{message}}",
+          "updateSuccess": "ストアの詳細を更新しました！",
+          "updateFailed": "ストアの詳細を更新できませんでした。",
+          "updateError": "ストレージの更新中にエラーが発生しました: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "checkConnection": {
+              "label": "接続を確認",
+              "message": "バケットとの接続を確認中"
+            },
+            "createFile": {
+              "label": "ファイルを作成",
+              "message": "バケットにファイルを作成中"
+            },
+            "readFile": {
+              "label": "ファイルを読み取り",
+              "message": "バケットからファイルを読み取り中"
+            },
+            "deleteFile": {
+              "label": "ファイルを削除",
+              "message": "バケットからファイルを削除中"
+            }
+          },
+          "status": {
+            "pending": "保留",
+            "inProgress": "進行中",
+            "pass": "合格",
+            "error": "エラー"
+          }
+        }
       }
     },
     "catalog": {
@@ -1482,6 +1885,8 @@
       "displayCard": {
         "loadingItems": "カード項目を読み込み中...",
         "failedToLoadItems": "カード項目の読み込みに失敗しました",
+        "comingSoonLabel": "近日公開：",
+        "comingSoonText": "表示カードポリシーのコントロールは現在利用できません。",
         "fields": {
           "one_liner": {
             "label": "一行説明",
@@ -1663,7 +2068,8 @@
         "failedToUpdateValidation": "検証の更新に失敗しました",
         "failedToAddValidation": "検証の追加に失敗しました",
         "failedToSaveValidationSettings": "検証設定の保存に失敗しました",
-        "failedToLoadAgents": "エージェントの読み込みに失敗しました"
+        "failedToLoadAgents": "エージェントの読み込みに失敗しました",
+        "assetTypeAgentOrMcpRequired": "アセット種類で「エージェント」または「MCP」を選択してください。"
       },
       "table": {
         "checkName": "チェック名",
@@ -1699,6 +2105,13 @@
         "blocker": "チェックに失敗するとデプロイできません。",
         "warning": "警告を表示しますがデプロイは可能です。",
         "advisory": "チェックは推奨事項のみです。"
+      },
+      "defaults": {
+        "a2a": {
+          "name": "A2A プロトコル",
+          "description": "エージェント間通信プロトコルの準拠",
+          "fixSuggestion": "A2A プロトコルのインターフェースを実装し、すべてのエージェント間メッセージが標準スキーマに従うことを確認してください。"
+        }
       },
       "save": "検証設定を保存",
       "dialog": {
