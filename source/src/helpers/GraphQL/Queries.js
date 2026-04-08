@@ -122,7 +122,7 @@ query FetchDepartments($lang: String) {
 
 export const fetchDomainsQuery = gql`
 query FetchDomains($lang: String) {
-    fetchDomains($lang: String) {
+    fetchDomains(lang: $String) {
         statusCode
         statusMessage
         data {
