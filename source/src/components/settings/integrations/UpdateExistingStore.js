@@ -1,16 +1,50 @@
 import "@/styles/settings_css/objectstore.css";
 import React,{ useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation } from "@apollo/client/react";
 import { SAVE_OBJECT_STORAGE,OBJECT_STORAGE_VALIDATION } from "../../../helpers/GraphQL/Mutations";
 const createInitialSteps = () => [
-  { stepName: "check_connection", label: "Check Connection", status: "pending", message: "check connection with bucket" },
-  { stepName: "create_file", label: "Create File", status: "pending", message: "creating file in bucket" },
-  { stepName: "read_file", label: "Read File", status: "pending", message: "reading file from bucket" },
-  { stepName: "delete_file", label: "Delete File", status: "pending", message: "deleting file from bucket" },
+  {
+    stepName: "check_connection",
+    labelKey: "settings.integrations.objectStore.validation.steps.checkConnection.label",
+    defaultLabel: "Check Connection",
+    status: "pending",
+    messageKey: "settings.integrations.objectStore.validation.steps.checkConnection.message",
+    defaultMessage: "check connection with bucket",
+    message: "",
+  },
+  {
+    stepName: "create_file",
+    labelKey: "settings.integrations.objectStore.validation.steps.createFile.label",
+    defaultLabel: "Create File",
+    status: "pending",
+    messageKey: "settings.integrations.objectStore.validation.steps.createFile.message",
+    defaultMessage: "creating file in bucket",
+    message: "",
+  },
+  {
+    stepName: "read_file",
+    labelKey: "settings.integrations.objectStore.validation.steps.readFile.label",
+    defaultLabel: "Read File",
+    status: "pending",
+    messageKey: "settings.integrations.objectStore.validation.steps.readFile.message",
+    defaultMessage: "reading file from bucket",
+    message: "",
+  },
+  {
+    stepName: "delete_file",
+    labelKey: "settings.integrations.objectStore.validation.steps.deleteFile.label",
+    defaultLabel: "Delete File",
+    status: "pending",
+    messageKey: "settings.integrations.objectStore.validation.steps.deleteFile.message",
+    defaultMessage: "deleting file from bucket",
+    message: "",
+  },
 ];
 
 const UpdateObjectStore = (props) => {
     const {onClose, existingData, onSubmit} = props;
+    const { t: tr } = useTranslation();
 
     console.log("existingData",existingData)
 
@@ -47,8 +81,18 @@ const UpdateObjectStore = (props) => {
   const validateForm = () => {
     const newErrors = {};
 
-    if (!formData.accessKey) newErrors.accessKey = "Access Key is required";
-    if (!formData.secretKey) newErrors.secretKey = "Secret Key is required";
+    if (!formData.accessKey) {
+      newErrors.accessKey = tr(
+        "settings.integrations.objectStore.fieldErrors.accessKeyRequired",
+        { defaultValue: "Access Key is required" }
+      );
+    }
+    if (!formData.secretKey) {
+      newErrors.secretKey = tr(
+        "settings.integrations.objectStore.fieldErrors.secretKeyRequired",
+        { defaultValue: "Secret Key is required" }
+      );
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -171,16 +215,30 @@ const handleUpdate = async () => {
       data?.ObjectStoreConfiguration?.objectStorageConfigOutput?.[0];
 
     if (Number(response?.statusCode) === 200) {
-      alert("Store details updated successfully!");
+      alert(
+        tr("settings.integrations.objectStore.alerts.updateSuccess", {
+          defaultValue: "Store details updated successfully!",
+        })
+      );
     setIsValidated(false)
     setIsValidating(false)
     setHasValidated(false)
       setTimeout(() => {onSubmit();}, 1000);
     } else {
-      alert(response?.data || "Failed to update store details.");
+      alert(
+        response?.data ||
+          tr("settings.integrations.objectStore.alerts.updateFailed", {
+            defaultValue: "Failed to update store details.",
+          })
+      );
     }
   } catch (error) {
-    alert("Error updating storage: " + error.message);
+    alert(
+      tr("settings.integrations.objectStore.alerts.updateError", {
+        defaultValue: "Error updating storage: {{message}}",
+        message: error.message,
+      })
+    );
   }
 };
 
@@ -188,10 +246,20 @@ const handleUpdate = async () => {
     <div className="objectstorage-page">
       {/* Object Storage Type */}
       <Section
-        title="Update Object Store Configuration"
-        desc="Configure and validate your object store connection details"
+        title={tr("settings.integrations.objectStore.sectionTitles.updateObjectStoreConfiguration", {
+          defaultValue: "Update Object Store Configuration",
+        })}
+        desc={tr("settings.integrations.objectStore.sectionDescriptions.objectStoreConfiguration", {
+          defaultValue:
+            "Configure and validate your object store connection details",
+        })}
       >
-        <Field label="Store type" error={errors.storageType}>
+        <Field
+          label={tr("settings.integrations.objectStore.labels.storeType", {
+            defaultValue: "Store type",
+          })}
+          error={errors.storageType}
+        >
           <Input
             value={existingData.storageType}
             readOnly
@@ -202,11 +270,21 @@ const handleUpdate = async () => {
 
       {/* Storage Details */}
       <Section
-        title="Configuration Details"
-        desc="Provide the necessary details to connect to your object store"
+        title={tr("settings.integrations.objectStore.sectionTitles.configurationDetails", {
+          defaultValue: "Configuration Details",
+        })}
+        desc={tr("settings.integrations.objectStore.sectionDescriptions.configurationDetails", {
+          defaultValue:
+            "Provide the necessary details to connect to your object store",
+        })}
       >
         <div className="objectstorage-grid-2">
-          <Field label="Region" error={errors.region}>
+          <Field
+            label={tr("settings.integrations.objectStore.labels.region", {
+              defaultValue: "Region",
+            })}
+            error={errors.region}
+          >
             <Input
               value={existingData.region}
               readOnly
@@ -214,7 +292,12 @@ const handleUpdate = async () => {
             />
           </Field>
 
-          <Field label="Bucket" error={errors.bucketName}>
+          <Field
+            label={tr("settings.integrations.objectStore.labels.bucket", {
+              defaultValue: "Bucket",
+            })}
+            error={errors.bucketName}
+          >
             <Input
               value={existingData.bucketName}
               readOnly
@@ -224,21 +307,35 @@ const handleUpdate = async () => {
         </div>
 
         <div className="objectstorage-grid-2">
-          <Field label="Access Key ID" error={errors.accessKey}>
+          <Field
+            label={tr("settings.integrations.objectStore.labels.accessKeyId", {
+              defaultValue: "Access Key ID",
+            })}
+            error={errors.accessKey}
+          >
             <Input
               type="password"
               value={formData.accessKey}
               onChange={(e) => handleChange("accessKey", e.target.value)}
-              placeholder="Enter New Password"
+              placeholder={tr("settings.integrations.objectStore.placeholders.newPassword", {
+                defaultValue: "Enter New Password",
+              })}
             />
           </Field>
 
-          <Field label="Secret Access Key" error={errors.secretKey}>
+          <Field
+            label={tr("settings.integrations.objectStore.labels.secretAccessKey", {
+              defaultValue: "Secret Access Key",
+            })}
+            error={errors.secretKey}
+          >
             <Input
               type="password"
               value={formData.secretKey}
               onChange={(e) => handleChange("secretKey", e.target.value)}
-              placeholder="Enter New Password"
+              placeholder={tr("settings.integrations.objectStore.placeholders.newPassword", {
+                defaultValue: "Enter New Password",
+              })}
             />
           </Field>
         </div>
@@ -249,15 +346,26 @@ const handleUpdate = async () => {
               onClick={handleValidate}
               disabled={ isValidating}
             >
-              {isValidating ? "Validating…" : "Validate"}
+              {isValidating
+                ? tr("settings.integrations.objectStore.buttons.validating", {
+                    defaultValue: "Validating…",
+                  })
+                : tr("settings.integrations.objectStore.buttons.validate", {
+                    defaultValue: "Validate",
+                  })}
             </button>
           </div>
       </Section>
 
       {/* Validation Section */}
       {hasValidated && <><Section
-        title="Validation Results"
-        desc="Review the validation results before saving storage details"
+        title={tr("settings.integrations.objectStore.sectionTitles.validationResults", {
+          defaultValue: "Validation Results",
+        })}
+        desc={tr("settings.integrations.objectStore.sectionDescriptions.validationResults", {
+          defaultValue:
+            "Review the validation results before saving storage details",
+        })}
       >
         <ValidationList items={validationItems} />
       </Section>
@@ -271,8 +379,8 @@ const handleUpdate = async () => {
   disabled={!isValidated || isValidating || saveLoading}
 >
   {saveLoading
-    ? "Updating..."
-    : "Update"}
+    ? tr("settings.integrations.objectStore.buttons.updating", { defaultValue: "Updating..." })
+    : tr("common.update", { defaultValue: "Update" })}
 </button>
       </div></>}
     </div>
@@ -343,6 +451,7 @@ const Select = ({ value, onChange }) => (
 );
 
 function ValidationList({ items }) {
+  const { t: tr } = useTranslation();
   return (
     <div className="objectstorage-validation-list">
       {items.map((item) => (
@@ -352,17 +461,31 @@ function ValidationList({ items }) {
         >
           <div className="objectstorage-validation-text">
             <div className="objectstorage-validation-label">
-              {item.label}
+              {tr(item.labelKey, { defaultValue: item.defaultLabel })}
             </div>
             <div className="objectstorage-validation-note">
-              {item.message}
+              {item.message ||
+                tr(item.messageKey, { defaultValue: item.defaultMessage })}
             </div>
           </div>
           <span className={`objectstorage-pill ${item.status}`}>
-            {item.status === "pending" && "Pending"}
-            {item.status === "in_progress" && "In Progress"}
-            {item.status === "pass" && "Pass"}
-            {item.status === "error" && "Error"}
+            {item.status === "pending" &&
+              tr("settings.integrations.objectStore.validation.status.pending", {
+                defaultValue: "Pending",
+              })}
+            {item.status === "in_progress" &&
+              tr(
+                "settings.integrations.objectStore.validation.status.inProgress",
+                { defaultValue: "In Progress" }
+              )}
+            {item.status === "pass" &&
+              tr("settings.integrations.objectStore.validation.status.pass", {
+                defaultValue: "Pass",
+              })}
+            {item.status === "error" &&
+              tr("settings.integrations.objectStore.validation.status.error", {
+                defaultValue: "Error",
+              })}
           </span>
         </div>
       ))}
