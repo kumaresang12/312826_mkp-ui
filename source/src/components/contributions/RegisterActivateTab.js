@@ -809,7 +809,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const { data: catalogDataResponse, loading: catalogDataLoading, error: catalogDataError } = useQuery(fetchDepartmentCatalogQuery, {
     fetchPolicy: "no-cache",
     skip: !shouldFetchCatalogData,
-    variables: { departmentId: parsedCatalogDepartmentId },
+    variables: { departmentId: parsedCatalogDepartmentId, lang: selectedLanguage },
   });
   const fetchedCatalogData = useMemo(() => {
     const payload = catalogDataResponse?.fetchDepartmentCatalog?.data;

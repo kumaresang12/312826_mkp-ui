@@ -697,8 +697,8 @@ export const FETCH_RUNTIMES = gql`
 `;
 
 export const fetchDepartmentCatalogQuery = gql`
-  query FetchDepartmentCatalog($departmentId: Int!) {
-    fetchDepartmentCatalog(departmentId: $departmentId) {
+  query FetchDepartmentCatalog($departmentId: Int!,$lang: String) {
+    fetchDepartmentCatalog(departmentId: $departmentId,lang: $lang) {
       statusCode
       statusMessage
       data {
