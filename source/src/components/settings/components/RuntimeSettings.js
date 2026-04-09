@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { useQuery, useMutation } from '@apollo/client/react';
+import { useSelector } from 'react-redux';
 import { Server, Plus, Cloud, Save, Edit2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -234,8 +235,10 @@ export function RuntimeSettings() {
   const [submitError, setSubmitError] = useState('');
   const [uploadedJson, setUploadedJson] = useState(null);
   const { t: tr } = useTranslation();
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const { data, loading, error, refetch } = useQuery(FETCH_RUNTIMES, {
+    variables: {lang: selectedLanguage},
     fetchPolicy: 'network-only',
   });
 
