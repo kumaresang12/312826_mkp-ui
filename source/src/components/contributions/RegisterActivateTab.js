@@ -828,7 +828,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
     fetchPolicy: "no-cache",
     skip: !(currentStep === 2 || currentStep === 4),
-    variables: { lang: i18n?.language || "en" },
+    variables: { lang: "en" },
   });
   const { data: runtimesResponse } = useQuery(fetchRuntimesQuery, {
     fetchPolicy: "no-cache",
