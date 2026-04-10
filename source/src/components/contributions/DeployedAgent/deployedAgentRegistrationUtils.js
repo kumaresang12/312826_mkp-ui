@@ -13,6 +13,21 @@ export const combineDeployedAgentEndpoint = (baseUrl, route) => {
   return `${base}${path.startsWith("/") ? path : `/${path}`}`;
 };
 
+/**
+ * Join base URL with an invocation route (shared shape with packaged flow; duplicated here so Deployed Agent UI does not depend on Packaged modules).
+ */
+export function joinAppUrlAndInvocationRoute(appUrlRaw, routeRaw) {
+  const base = String(appUrlRaw ?? "").trim().replace(/\/+$/, "");
+  let r = String(routeRaw ?? "").trim();
+  if (!base) {
+    if (!r) return "";
+    return r.startsWith("/") ? r : `/${r.replace(/^\/+/, "")}`;
+  }
+  if (!r) return base;
+  const path = r.startsWith("/") ? r : `/${r.replace(/^\/+/, "")}`;
+  return `${base}${path}`;
+}
+
 /** Split a full agent URL from the Basic Info field into baseUrl + route for validateAgent payload. */
 export const parseDeployedEditableEndpoint = (combined) => {
   const s = String(combined || "").trim();

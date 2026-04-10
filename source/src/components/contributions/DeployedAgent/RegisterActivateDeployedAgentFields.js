@@ -9,7 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import mcpAgentTemplate from "@/helpers/asset/files/mcp_agent_template.json";
 import { DEPLOYED_AGENT_MCP_AUTH_TYPES, isDeployedAgentInvalidNoUiNoMcp } from "./registerActivateDeployedAgentHelpers";
-import { joinAppUrlAndInvocationRoute } from "../PackagedAgent/packagedAgentEndpointUtils";
+import { joinAppUrlAndInvocationRoute } from "./deployedAgentRegistrationUtils";
 
 const MCP_JSON_INPUT_ID = "deployed-mcp-agent-json-upload";
 

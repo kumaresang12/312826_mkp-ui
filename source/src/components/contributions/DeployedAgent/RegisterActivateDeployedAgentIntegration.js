@@ -20,6 +20,10 @@ import {
   roundToOneDecimal,
 } from "./deployedAgentRegistrationUtils";
 import {
+  buildHostedManifestJsonForObjectStore,
+  enrichDeployedManifestWithRoiValidation,
+} from "../hostedAgentManifestForObjectStore";
+import {
   addAgentBooleanFromBasicInfo,
   buildDeployedValidationMcpConfig,
   DEPLOYED_AGENT_MCP_AUTH_TYPES,
@@ -29,6 +33,7 @@ import {
 } from "./registerActivateDeployedAgentHelpers";
 import { FETCH_RUNTIMES, VALIDATE_DEPLOYED_AGENT_QUERY } from "../../../helpers/GraphQL/Queries";
 import { useSelector } from "react-redux";
+import { audienceUiSelectionToApi } from "../agentAudienceTypes";
 
 export const DeployedAgentRegistrationContext = createContext(null);
 
@@ -967,7 +972,7 @@ export function useDeployedAgentRegistration({
         toast({
           title: tr("ppl.registerActivate.deployedAddAgent.noDepartmentTitle", { defaultValue: "Department required" }),
           description: tr("ppl.registerActivate.deployedAddAgent.noDepartmentDesc", {
-            defaultValue: "Select a department that matches an entry from the directory.",
+            defaultValue: "Choose a department in Catalog Destination before continuing.",
           }),
           variant: "destructive",
         });
@@ -1029,7 +1034,7 @@ export function useDeployedAgentRegistration({
         contributionId: contributionIdForInput,
         name: String(basicInfo.name || "").trim() || "Untitled",
         description: String(basicInfo.description || "").trim(),
-        audience: [...validationForm.audience],
+        audience: audienceUiSelectionToApi(validationForm.audience),
         version: String(basicInfo.version || "1.0.0").trim(),
         capabilities: capabilitiesForAdd,
         domainIds,
@@ -1091,33 +1096,53 @@ export function useDeployedAgentRegistration({
             );
             return;
           }
-          let manifestJsonString;
-          try {
-            manifestJsonString = JSON.stringify(manifestData);
-          } catch {
+          const deployedMerged = buildDeployedValidateAgentManifest(manifestData, basicInfo);
+          if (!deployedMerged.manifest) {
             toast({
               title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
                 defaultValue: "Manifest storage failed",
               }),
-              description: tr("ppl.registerActivate.deployedAgent.manifestSerializeFailed", {
-                defaultValue: "Could not serialize manifest data.",
+              description: tr("ppl.registerActivate.deployedAgent.manifestMergeFailed", {
+                defaultValue: "Could not merge manifest data for storage.",
               }),
               variant: "destructive",
             });
             return;
           }
-          if (!String(manifestJsonString ?? "").trim()) {
+          const enrichedManifest = enrichDeployedManifestWithRoiValidation(
+            deployedMerged.manifest,
+            roiValue,
+            validationForm
+          );
+          if (!enrichedManifest) {
             toast({
               title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
                 defaultValue: "Manifest storage failed",
               }),
-              description: tr("ppl.registerActivate.deployedAgent.manifestEmpty", {
-                defaultValue: "Manifest data is empty.",
+              description: tr("ppl.registerActivate.deployedAgent.manifestEnrichFailed", {
+                defaultValue: "Could not prepare manifest data for storage.",
               }),
               variant: "destructive",
             });
             return;
           }
+          const hostedForStore = buildHostedManifestJsonForObjectStore(enrichedManifest, {
+            assetType: String(enrichedManifest.assetType || "Agent").trim() || "Agent",
+            contributionType: String(enrichedManifest.contributionType || "Deployed").trim() || "Deployed",
+          });
+          if (!hostedForStore.ok) {
+            toast({
+              title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
+                defaultValue: "Manifest storage failed",
+              }),
+              description: tr("ppl.registerActivate.deployedAgent.hostedManifestBuildFailed", {
+                defaultValue: "Could not build hosted manifest format for storage.",
+              }),
+              variant: "destructive",
+            });
+            return;
+          }
+          const manifestJsonString = hostedForStore.manifestJson;
           try {
             const osResponse = await addManifestToObjectStore({
               variables: {

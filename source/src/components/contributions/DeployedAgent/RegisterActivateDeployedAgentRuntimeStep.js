@@ -2,7 +2,15 @@ import React from "react";
 import { Loader2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RUNTIME_OPTIONS } from "./registerActivateRuntimeConstants";
+
+/** Dummy runtime targets when API list is not used (Deployed Agent registration). */
+const RUNTIME_OPTIONS = [
+  { value: "default", label: "Default" },
+  { value: "kubernetes", label: "Kubernetes" },
+  { value: "amazon_bedrock", label: "Amazon Bedrock" },
+  { value: "azure_ai_agent_service", label: "Azure AI Agent Service" },
+  { value: "vertex_ai_agent_builder", label: "Vertex AI Agent Builder" },
+];
 
 /**
  * Runtime tab: runtime selector; compliance loads automatically when runtime + department are set (parent hook).
