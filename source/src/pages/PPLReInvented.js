@@ -41,7 +41,6 @@ import { useTranslation } from "react-i18next";
 import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { setCurrentLanguage } from "../store/actions/common.action";
-import { clearSession } from "../helpers/auth/sessionManager";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <moty
 const _motion = motion;
@@ -181,13 +180,21 @@ const handleLogout = (dispatch) => {
 
     // Clear local app state
     dispatch(setUser(null));
-    clearSession();
+    //keycloak.clearToken();
+    // clearSession();
 
     // Trigger SSO logout via Keycloak
+    /*https://<keycloak-server>/auth/realms/<realm>/protocol/openid-connect/logout
+    ?client_id =...
+    & post_logout_redirect_uri=<appurl>
+    & id_token_hint=...*/
+
     keycloak.logout({
-        redirectUri: "https://fullstackdecdev.gvsmb.com/riai/marketplace-ui#/ppl-reinv"
+        redirectUri: "https://fullstackdecdev.gvsmb.com/riai/marketplace-ui#/ppl-reinv",
+        idTokenHint: keycloak.idToken
     });
 };
+
 const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
     variables: { lang: selectedLanguage },
     skip: isConsumerPersona,

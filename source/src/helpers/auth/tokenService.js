@@ -1,17 +1,10 @@
 import keycloak from "./keycloak";
-import { isSessionValid } from "./sessionManager";
 
 let refreshPromise = null;
 
 const getToken = async () => {
   // Check if user is authenticated
   if (!keycloak.authenticated) {
-    return null;
-  }
-
-  // Validate session before returning token
-  if (!isSessionValid()) {
-    console.error("Session expired in tokenService");
     return null;
   }
 

@@ -5,47 +5,12 @@ import { setUser } from "../../store/actions/common.action";
 
 const LOGIN_HASH_ROUTE = "#/ppl-reinv/login?expired=true";
 
-const SESSION_DURATION = 60 * 60 * 1000; // 1 hour in milliseconds
-//const SESSION_DURATION = 60 * 1000;
-const SESSION_START_KEY = "session_start_time";
+let isPopupShown = false;
 
 const navigateToLoginPage = () => {
     window.location.replace(
         `${window.location.pathname}${window.location.search}${LOGIN_HASH_ROUTE}`
     );
-};
-
-const getSessionStartTime = () => {
-    try {
-        const startTime = sessionStorage.getItem(SESSION_START_KEY);
-        return startTime ? parseInt(startTime, 10) : null;
-    } catch {
-        return null;
-    }
-};
-
-const setSessionStartTime = () => {
-    try {
-        sessionStorage.setItem(SESSION_START_KEY, Date.now().toString());
-    } catch (e) {
-        console.error("Failed to set session start time:", e);
-    }
-};
-
-const clearSessionStartTime = () => {
-    try {
-        sessionStorage.removeItem(SESSION_START_KEY);
-    } catch (e) {
-        console.error("Failed to clear session start time:", e);
-    }
-};
-
-const isSessionValid = () => {
-    const startTime = getSessionStartTime();
-    if (!startTime) return false;
-
-    const elapsed = Date.now() - startTime;
-    return elapsed < SESSION_DURATION;
 };
 
 const extractUserData = (tokenParsed) => {
@@ -74,7 +39,7 @@ const cleanupOAuthParams = () => {
             window.history.replaceState({}, document.title, url.toString());
         }
     } catch (e) {
-        // URL parsing can fail in some browsers for malformed URLs, ignore safely
+        // safe fallback
     }
 };
 
@@ -86,11 +51,9 @@ const AuthProvider = ({ children }) => {
     useEffect(() => {
         let cancelled = false;
         let tokenRefreshInterval;
-        let sessionCheckInterval;
 
         const handleSessionExpiry = () => {
-            console.error("Session expired or token refresh failed, logging out...");
-            clearSessionStartTime();
+            //console.error("Session expired, redirecting to login;
             keycloak.clearToken();
             dispatch(setUser(null));
             navigateToLoginPage();
@@ -99,6 +62,7 @@ const AuthProvider = ({ children }) => {
         const initKeycloak = async () => {
             try {
                 const isLoginRoute = window.location.hash.startsWith("#/ppl-reinv/login");
+
                 const authenticated = await keycloak.init({
                     onLoad: "check-sso",
                     pkceMethod: "S256",
@@ -114,74 +78,41 @@ const AuthProvider = ({ children }) => {
                     return;
                 }
 
-                // Extract and store user data
+                // Set user data
                 const userData = extractUserData(keycloak.tokenParsed);
                 dispatch(setUser(userData));
 
-                // Set session start if not present
-                if (!getSessionStartTime()) {
-                    setSessionStartTime();
-                    console.log(
-                        `Session started - will expire in ${SESSION_DURATION / 1000 / 60} minutes`
-                    );
-                }
-
-                // Token expired event: force refresh or logout if session expired
+                // Handle token expiry
                 keycloak.onTokenExpired = async () => {
-                    console.warn("Token expired, attempting forced refresh...");
-                    if (!isSessionValid()) {
-                        handleSessionExpiry();
-                        return;
-                    }
+                    console.warn("Token expired, attempting refresh...");
 
                     try {
-                        const refreshed = await keycloak.updateToken(-1); // force refresh
+                        const refreshed = await keycloak.updateToken(0);
                         if (refreshed) {
-                            console.log("Token refreshed successfully after expiration");
+                            console.log("Token refreshed successfully");
                         }
                     } catch (err) {
-                        console.error("Forced token refresh failed:", err);
+                        console.error("Token refresh failed:", err);
                         handleSessionExpiry();
                     }
                 };
 
-                // Proactive token refresh interval (every 60s)
+                //Proactive token refresh
                 tokenRefreshInterval = setInterval(() => {
-                    if (!isSessionValid()) {
-                        handleSessionExpiry();
-                        return;
-                    }
-
                     keycloak
-                        .updateToken(70) // refresh if token expires in less than 70 seconds
+                        .updateToken(70)
                         .then((refreshed) => {
                             if (refreshed) {
                                 console.log("Token refreshed proactively");
                             }
                         })
                         .catch((err) => {
-                            console.error("Proactive token refresh failed:", err);
+                            console.error("Token refresh failed:", err);
                             handleSessionExpiry();
                         });
                 }, 60000);
 
-                // Session validity check interval (every 10s)
-                sessionCheckInterval = setInterval(() => {
-                    if (!isSessionValid()) {
-                        handleSessionExpiry();
-                    } else {
-                        // Optionally, log time remaining or warnings
-                        const startTime = getSessionStartTime();
-                        const elapsed = Date.now() - startTime;
-                        const remaining = SESSION_DURATION - elapsed;
-                        const remainingSeconds = Math.floor(remaining / 1000);
-                        if (remainingSeconds <= 30 && remainingSeconds > 0) {
-                            console.warn(`Session expires in ${remainingSeconds} seconds`);
-                        }
-                    }
-                }, 10000);
-
-                // Clean OAuth params from URL after login redirect
+                //Clean OAuth params
                 cleanupOAuthParams();
 
                 if (!cancelled) setInitialized(true);
@@ -199,7 +130,6 @@ const AuthProvider = ({ children }) => {
         return () => {
             cancelled = true;
             if (tokenRefreshInterval) clearInterval(tokenRefreshInterval);
-            if (sessionCheckInterval) clearInterval(sessionCheckInterval);
         };
     }, [dispatch]);
 
@@ -224,8 +154,6 @@ const AuthProvider = ({ children }) => {
             </div>
         );
     }
-
-    // If user is not authenticated, navigation to login is handled by init logic
 
     return <>{children}</>;
 };
