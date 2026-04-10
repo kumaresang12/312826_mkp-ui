@@ -43,22 +43,24 @@ import { setContext } from "@apollo/client/link/context";
 /**
  * Auto-redirects to Keycloak/ADO login page immediately.
  */
+
+console.log("App initialized, checking authentication..."); ")
 function PPLLoginPage() {
-  React.useEffect(() => {
-    if (!keycloak.authenticated) {
-      console.log('Not authenticated, redirecting to Keycloak/ADO login page...');
+    React.useEffect(() => {
+        if (!keycloak.authenticated) {
+            console.log('Not authenticated, redirecting to Keycloak/ADO login page...');
 
-      // Check if this is due to session expiry
-      const urlParams = new URLSearchParams(window.location.hash.split('?')[1]);
-      const isExpired = urlParams.get('expired') === 'true';
+            // Check if this is due to session expiry
+            const urlParams = new URLSearchParams(window.location.hash.split('?')[1]);
+            const isExpired = urlParams.get('expired') === 'true';
 
-      void keycloak.login({
-        redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
-        // Force re-authentication if session expired (bypass SSO)
-        prompt: isExpired ? 'login' : undefined,
-      });
-    }
-  }, []);
+            void keycloak.login({
+                redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
+                // Force re-authentication if session expired (bypass SSO)
+                prompt: isExpired ? 'login' : undefined,
+            });
+        }
+    }, []);
 
   if (keycloak.authenticated) {
     return <Navigate to="/ppl-reinv" replace />;
@@ -159,7 +161,9 @@ export default function App() {
                 if (status === "valid") {
                     // Token is still valid but backend rejected request → force logout
                     window.alert("Invalid request or unauthorized. Redirecting to login...");
-                    keycloak.logout({ redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv` });
+                    keycloak.logout({
+                        redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`
+                    });
                     observer.error(networkError);
                     return;
                 }
@@ -167,7 +171,9 @@ export default function App() {
                 if (status === "expired") {
                     // Session fully expired → alert and logout
                     window.alert("Session expired. Please login again.");
-                    keycloak.logout({ redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv` });
+                    keycloak.logout({
+                        redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`
+                    });
                     observer.error(networkError);
                 }
             });

@@ -7,31 +7,84 @@ const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  useEffect(() => {
-    // Add no-scroll classes for login page
-    document.documentElement.classList.add('login-no-scroll');
-    document.body.classList.add('login-no-scroll');
+  //useEffect(() => {
+  //  // Add no-scroll classes for login page
+  //  document.documentElement.classList.add('login-no-scroll');
+  //  document.body.classList.add('login-no-scroll');
 
-    // Check if already authenticated
-    if (keycloak.authenticated) {
-      setIsAuthenticated(true);
-      setIsLoading(false);
-    } else {
-      setIsLoading(false);
-    }
+  //  // Check if already authenticated
+  //  if (keycloak.authenticated) {
+  //    setIsAuthenticated(true);
+  //    setIsLoading(false);
+  //  } else {
+  //    setIsLoading(false);
+  //  }
 
-    return () => {
-      document.documentElement.classList.remove('login-no-scroll');
-      document.body.classList.remove('login-no-scroll');
+  //  return () => {
+  //    document.documentElement.classList.remove('login-no-scroll');
+  //    document.body.classList.remove('login-no-scroll');
+  //  };
+    //}, []);
+
+    useEffect(() => {
+        document.documentElement.classList.add('login-no-scroll');
+        document.body.classList.add('login-no-scroll');
+
+        let cancelled = false;
+
+        const checkAuth = async () => {
+            try {
+                const urlParams = new URLSearchParams(window.location.hash.split('?')[1]);
+                const isExpired = urlParams.get('expired') === 'true';
+
+                // 👉 If already authenticated (AuthProvider already did init)
+                if (keycloak.authenticated) {
+                    console.log("Already authenticated → redirecting");
+                    if (!cancelled) setIsAuthenticated(true);
+                    return;
+                }
+
+                // 👉 If session expired → force login immediately
+                if (isExpired) {
+                    console.log("Session expired → forcing login");
+
+                    keycloak.login({
+                        redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
+                        prompt: 'login',
+                    });
+
+                    return;
+                }
+
+            } catch (err) {
+                console.error("Login check failed:", err);
+            } finally {
+                if (!cancelled) setIsLoading(false);
+            }
+        };
+
+        checkAuth();
+
+        return () => {
+            cancelled = true;
+            document.documentElement.classList.remove('login-no-scroll');
+            document.body.classList.remove('login-no-scroll');
+        };
+    }, []);
+  //const handleLogin = () => {
+  //  console.log('Initiating Keycloak login...');
+  //  keycloak.login({
+  //    redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
+  //  });
+    //};
+
+    const handleLogin = () => {
+        console.log('Initiating Keycloak login...');
+
+        keycloak.login({
+            redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
+        });
     };
-  }, []);
-
-  const handleLogin = () => {
-    console.log('Initiating Keycloak login...');
-    keycloak.login({
-      redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
-    });
-  };
 
   if (isLoading) {
     return (

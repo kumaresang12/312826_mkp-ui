@@ -3,13 +3,14 @@ import { useDispatch } from "react-redux";
 import keycloak from "./keycloak";
 import { setUser } from "../../store/actions/common.action";
 
-const LOGIN_HASH_ROUTE = "#/ppl-reinv/login?expired=true";
+const LOGIN_HASH_ROUTE = "#/ppl-reinv/login";
 
 let isPopupShown = false;
 
-const navigateToLoginPage = () => {
+const navigateToLoginPage = (expired = false) => {
+    const suffix = expired ? "?expired=true" : "";
     window.location.replace(
-        `${window.location.pathname}${window.location.search}${LOGIN_HASH_ROUTE}`
+        `${window.location.pathname}${window.location.search}${LOGIN_HASH_ROUTE}${suffix}`
     );
 };
 
@@ -24,6 +25,8 @@ const extractUserData = (tokenParsed) => {
         roles,
     };
 };
+
+console.log("AuthProvider loaded - Keycloak instance:", keycloak);
 
 const cleanupOAuthParams = () => {
     try {
@@ -53,51 +56,152 @@ const AuthProvider = ({ children }) => {
         let tokenRefreshInterval;
 
         const handleSessionExpiry = () => {
-            //console.error("Session expired, redirecting to login;
+            console.error("Session expired → redirecting to custom login");
+
             keycloak.clearToken();
             dispatch(setUser(null));
-            navigateToLoginPage();
+
+            navigateToLoginPage(true); // 👈 always your custom page
         };
+
+        //const initKeycloak = async () => {
+        //    try {
+        //        const isLoginRoute = window.location.hash.startsWith("#/ppl-reinv/login");
+
+        //        const authenticated = await keycloak.init({
+        //            onLoad: "check-sso",
+        //            pkceMethod: "S256",
+        //            checkLoginIframe: false,
+        //        });
+
+        //        if (!authenticated) {
+        //            dispatch(setUser(null));
+        //            if (!isLoginRoute) {
+        //                navigateToLoginPage();
+        //            }
+        //            if (!cancelled) setInitialized(true);
+        //            return;
+        //        }
+
+        //        // Set user data
+        //        const userData = extractUserData(keycloak.tokenParsed);
+        //        dispatch(setUser(userData));
+
+        //        // Handle token expiry
+        //        keycloak.onTokenExpired = async () => {
+        //            console.warn("Token expired, attempting refresh...");
+
+        //            try {
+        //                const refreshed = await keycloak.updateToken(0);
+        //                if (refreshed) {
+        //                    console.log("Token refreshed successfully");
+        //                }
+        //            } catch (err) {
+        //                console.error("Token refresh failed:", err);
+        //                handleSessionExpiry();
+        //            }
+        //        };
+
+        //        //Proactive token refresh
+        //        tokenRefreshInterval = setInterval(() => {
+        //            keycloak
+        //                .updateToken(70)
+        //                .then((refreshed) => {
+        //                    if (refreshed) {
+        //                        console.log("Token refreshed proactively");
+        //                    }
+        //                })
+        //                .catch((err) => {
+        //                    console.error("Token refresh failed:", err);
+        //                    handleSessionExpiry();
+        //                });
+        //        }, 60000);
+
+        //        //Clean OAuth params
+        //        cleanupOAuthParams();
+
+        //        if (!cancelled) setInitialized(true);
+        //    } catch (err) {
+        //        console.error("Keycloak init failed:", err);
+        //        if (!cancelled) {
+        //            setError(err);
+        //            setInitialized(true);
+        //        }
+        //    }
+        //};
 
         const initKeycloak = async () => {
             try {
                 const isLoginRoute = window.location.hash.startsWith("#/ppl-reinv/login");
 
+                // 👉 Always init Keycloak (needed to detect session)
                 const authenticated = await keycloak.init({
                     onLoad: "check-sso",
                     pkceMethod: "S256",
                     checkLoginIframe: false,
                 });
 
-                if (!authenticated) {
-                    dispatch(setUser(null));
-                    if (!isLoginRoute) {
-                        navigateToLoginPage();
+                // ================================
+                // 🟡 CASE 1: USER ON LOGIN PAGE
+                // ================================
+                if (isLoginRoute) {
+                    if (authenticated) {
+                        console.log("User already logged in → redirecting to app");
+                        window.location.replace(
+                            `${window.location.pathname}${window.location.search}#/ppl-reinv`
+                        );
+                        return;
                     }
+
+                    console.log("User not logged in → show custom login page");
                     if (!cancelled) setInitialized(true);
                     return;
                 }
 
-                // Set user data
+                // ================================
+                // 🔴 CASE 2: NOT AUTHENTICATED
+                // ================================
+                if (!authenticated) {
+                    console.log("No session → redirect to custom login page");
+
+                    dispatch(setUser(null));
+                    navigateToLoginPage(false);
+
+                    if (!cancelled) setInitialized(true);
+                    return;
+                }
+
+                // ================================
+                // 🟢 CASE 3: AUTHENTICATED
+                // ================================
                 const userData = extractUserData(keycloak.tokenParsed);
                 dispatch(setUser(userData));
 
-                // Handle token expiry
+                // ================================
+                // 🔁 TOKEN EXPIRY HANDLING
+                // ================================
                 keycloak.onTokenExpired = async () => {
-                    console.warn("Token expired, attempting refresh...");
+                    console.warn("Token expired → trying refresh");
 
                     try {
                         const refreshed = await keycloak.updateToken(0);
+
                         if (refreshed) {
                             console.log("Token refreshed successfully");
+                        } else {
+                            console.warn("Token still valid (edge case)");
                         }
                     } catch (err) {
-                        console.error("Token refresh failed:", err);
+                        console.error("Refresh failed → session expired", err);
+
+                        // ❌ SESSION EXPIRED
                         handleSessionExpiry();
                     }
                 };
 
-                //Proactive token refresh
+                // ================================
+                // 🔁 PROACTIVE REFRESH
+                // ================================
                 tokenRefreshInterval = setInterval(() => {
                     keycloak
                         .updateToken(70)
@@ -107,15 +211,15 @@ const AuthProvider = ({ children }) => {
                             }
                         })
                         .catch((err) => {
-                            console.error("Token refresh failed:", err);
+                            console.error("Proactive refresh failed → logout", err);
                             handleSessionExpiry();
                         });
                 }, 60000);
 
-                //Clean OAuth params
                 cleanupOAuthParams();
 
                 if (!cancelled) setInitialized(true);
+
             } catch (err) {
                 console.error("Keycloak init failed:", err);
                 if (!cancelled) {
