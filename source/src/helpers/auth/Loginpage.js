@@ -5,26 +5,7 @@ import '../../styles/LoginPage.css';
 
 const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  //useEffect(() => {
-  //  // Add no-scroll classes for login page
-  //  document.documentElement.classList.add('login-no-scroll');
-  //  document.body.classList.add('login-no-scroll');
-
-  //  // Check if already authenticated
-  //  if (keycloak.authenticated) {
-  //    setIsAuthenticated(true);
-  //    setIsLoading(false);
-  //  } else {
-  //    setIsLoading(false);
-  //  }
-
-  //  return () => {
-  //    document.documentElement.classList.remove('login-no-scroll');
-  //    document.body.classList.remove('login-no-scroll');
-  //  };
-    //}, []);
 
     useEffect(() => {
         document.documentElement.classList.add('login-no-scroll');
@@ -37,12 +18,7 @@ const LoginPage = () => {
             document.body.classList.remove('login-no-scroll');
         };
     }, []);
-  //const handleLogin = () => {
-  //  console.log('Initiating Keycloak login...');
-  //  keycloak.login({
-  //    redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
-  //  });
-    //};
+
 
     const handleLogin = () => {
         console.log('Initiating Keycloak login...');
@@ -79,7 +55,7 @@ const LoginPage = () => {
       <div className="login-content">
         <div className="login-content-wrapper">
 
-          {/* Left Side - Hero */}
+          {/* Left Side */}
           <div className="login-hero">
             <div className="login-badge">
               <span className="login-badge-pulse" />

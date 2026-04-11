@@ -134,7 +134,7 @@ export default function App() {
                             redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
                            
                         });
-                    }, 60000);
+                    }, 10000);
 
                     observer.error(new Error("Unauthorized"));
                 })
@@ -145,7 +145,7 @@ export default function App() {
                         keycloak.logout({
                             redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
                         });
-                    }, 60000);
+                    }, 10000);
 
                     observer.error(err);
                 });

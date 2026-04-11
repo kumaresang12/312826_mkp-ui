@@ -5,8 +5,6 @@ import { setUser } from "../../store/actions/common.action";
 
 const LOGIN_HASH_ROUTE = "#/ppl-reinv/login";
 
-let isPopupShown = false;
-
 const navigateToLoginPage = (expired = false) => {
     const suffix = expired ? "?expired=true" : "";
     window.location.replace(
@@ -69,7 +67,7 @@ const AuthProvider = ({ children }) => {
             try {
                 const isLoginRoute = window.location.hash.startsWith("#/ppl-reinv/login");
 
-                // ✅ ALWAYS init Keycloak (needed for keycloak.login() to work)
+                // init Keycloak (needed for keycloak.login() to work)
                 const authenticated = await keycloak.init({
                     onLoad: "check-sso",
                     pkceMethod: "S256",
