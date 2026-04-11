@@ -4,6 +4,8 @@
 
 #below are global variables declared in the same way for most of the tools
 
+### All env values required must be defined under config ###
+
 global:
   image:
     repository: ""
@@ -11,8 +13,6 @@ global:
     enabled: false
   tls:
     secret: ""
-  ingress:
-    host: ""
   storageClass: ""
   config:
     enable: true
@@ -28,16 +28,15 @@ deployment:
   # Annotations to add to deployment
   annotations: {}
   replicaCount: 1
-#aiindevops.azurecr.io/aiindevops/development/neumpui:v1.0.0
 image:
-  registry: aiindevops.azurecr.io/aiindevops/
-  repository: development/
-  name: neumpui
-  tag: v1.0.0
+  registry: 
+  repository:
+  name: 
+  tag: 
   pullPolicy: IfNotPresent
 # Overrides the image tag whose default is the chart appVersion.
 
-ui_base_path: "/neump(/|$)(.*)"
+ui_base_path: "/riai/marketplace-ui(/|$)(.*)"
 approotingress_base_path: "/"
 
 imagePullSecrets:
@@ -70,11 +69,11 @@ resources:
   # resources, such as Minikube. If you do want to specify resources, uncomment the following
   # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
   requests:
-    cpu: 50m
-    memory: 100Mi
+    cpu: 500m
+    memory: 512Mi
   limits:
-    cpu: 300m
-    memory: 300Mi
+    cpu: 1000m
+    memory: 1Gi
 
 Probes:
   enable: false
@@ -100,11 +99,11 @@ configmap:
   configmapFromValues:
     enabled: true
   configmapContents:
-    APP_URL: "https://{{- .Values.global.ingress.host }}"
+    APP_URL: "{{- .Values.global.config.HOST }}"
     MYWD_IV: "{{- .Values.global.config.MYWD_IV }}"
     MYWD_KEY: "{{- .Values.global.config.MYWD_KEY }}"
-    API_URL: "https://{{- .Values.global.ingress.host }}/riai/marketplace-api"
-    WEBSOCKET_URL: "wss://{{- .Values.global.ingress.host }}"
+    API_URL: "{{- .Values.global.config.HOST }}/riai/marketplace-api"
+    WEBSOCKET_URL: 'wss://{{ .Values.global.config.HOST | trimPrefix "https://" | trimPrefix "http://" }}/riai/marketplace-api'
     CDN_URL: "{{- .Values.global.config.CDN_URL }}"
     KEYCLOAK_URL: "{{- .Values.global.config.KEYCLOAK_URL }}"
     KEYCLOAK_REALM: "{{- .Values.global.config.KEYCLOAK_REALM }}"
@@ -137,6 +136,7 @@ servicePorts:
 
 ingress:
   enabled: true
+  ingressClassName: nginx
   servicePort: 5001
   annotations:
     kubernetes.io/ingress.class: nginx
@@ -150,31 +150,18 @@ ingress:
     nginx.ingress.kubernetes.io/proxy-connect-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/rewrite-target: /$2
-    nginx.ingress.kubernetes.io/configuration-snippet: |
-      more_set_headers "X-Xss-Protection: 1; mode=block";
-      more_set_headers "Permissions-Policy: picture-in-picture=self, geolocation=self, camera=(), accelerometer=(), ambient-light-sensor=(), autoplay=self, battery=(), display-capture=(), hid=()";
-      more_set_headers "Strict-Transport-Security: max-age=31536000; includeSubDomains; preload" always;
-      more_set_headers "Content-Security-Policy: frame-src 'self'; frame-ancestors 'self'; object-src 'none'";
-      more_set_headers "X-Content-Type-Options: nosniff";
-      more_set_headers "X-Frame-Options: DENY";
-      more_set_headers "Cache-Control: no-store";
-      more_set_headers "Referrer-Policy: no-referrer";
-  path: "/neump(/|$)(.*)"
+  path: "/riai/marketplace-ui(/|$)(.*)"
   hosts:
-    - host: "{{- .Values.global.ingress.host }}"
+    - host: '{{ .Values.global.config.HOST | trimPrefix "https://" | trimPrefix "http://" }}'
       paths:
-        - "{{- default `/neump(/|$)(.*)` .Values.ui_base_path }}" #/neump(/|$)(.*)
-  tls:
-    - secretName: "{{- .Values.global.tls.secret }}"
-      hosts:
-        - "{{- .Values.global.ingress.host }}"
+        - "{{- default .Values.ui_base_path }}" 
 
 approotingress:
   enabled: false
   servicePort: 5001
   annotations:
     kubernetes.io/ingress.class: nginx
-    nginx.ingress.kubernetes.io/app-root: /neump/
+    nginx.ingress.kubernetes.io/app-root: /riai/marketplace-ui
     nginx.ingress.kubernetes.io/proxy-body-size: 100m
     nginx.ingress.kubernetes.io/proxy-connect-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
@@ -184,7 +171,7 @@ approotingress:
       more_set_headers "Content-Security-Policy: frame-src 'self'; frame-ancestors 'self'; object-src 'none'";
   path: "{{- default `/` .Values.approotingress_base_path }}"
   hosts: []
-          #- host: "{{- .Values.global.ingress.host }}"
+          #- host: "{{- .Values.global.config.host }}"
           #    - paths:
           #        - "{{- default `/` .Values.approotingress_base_path }}" #/
 

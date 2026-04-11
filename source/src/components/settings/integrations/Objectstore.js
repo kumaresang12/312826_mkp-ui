@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "@/styles/settings_css/ObjectStoreStyle.css";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@apollo/client/react";
 import UpdateObjectStore from "./UpdateExistingStore";
 import NewStoreConfig from "./NewStoreConfig";
@@ -13,6 +14,7 @@ function truncateUrl(url, maxLen = 46) {
 }
 
 const ObjectStoreConfiguration = () => {
+  const { t: tr } = useTranslation();
   const [selectedId, setSelectedId] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
@@ -35,13 +37,20 @@ const ObjectStoreConfiguration = () => {
   let objectStoreList = [];
 
   if (ObjectStoreDataError) {
-    loadError = ObjectStoreDataError.message || "Failed to load object store configs.";
+    loadError =
+      ObjectStoreDataError.message ||
+      tr("settings.integrations.objectStore.errors.failedToLoadConfigs", {
+        defaultValue: "Failed to load object store configs.",
+      });
   } else {
     const response = ObjectStoreData?.fetchObjectStoredata;
     if (response) {
       if (Number(response.statusCode) !== 200) {
         loadError =
-          response.statusMessage || "Failed to load object store configs.";
+          response.statusMessage ||
+          tr("settings.integrations.objectStore.errors.failedToLoadConfigs", {
+            defaultValue: "Failed to load object store configs.",
+          });
       } else {
         objectStoreList = Array.isArray(response.data) ? response.data : [];
         // if (objectStoreList?.length>0){

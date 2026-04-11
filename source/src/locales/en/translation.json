@@ -12,6 +12,8 @@
     "noDataFound": "No data found",
     "agent": "Agent",
     "agents": "Agents",
+    "mcp": "MCP",
+    "mcps": "MCPs",
     "department": "Department",
     "status": "Status",
     "lastRun": "Last Run",
@@ -24,6 +26,9 @@
     "recommendedForYou": "Recommended for You",
     "unknownAgent": "Unknown Agent",
     "unknownError": "Unknown error",
+    "error": {
+      "generic": "Failed to load data"
+    },
     "noDescriptionProvided": "No description provided.",
     "target": "Target",
     "live": "Live",
@@ -36,6 +41,14 @@
     "backToOverview": "Back to overview",
     "prev": "Prev",
     "next": "Next",
+    "pagination": {
+      "ariaLabel": "Pagination",
+      "previous": "Previous",
+      "next": "Next",
+      "goToPreviousPage": "Go to previous page",
+      "goToNextPage": "Go to next page",
+      "morePages": "More pages"
+    },
     "updated": "Updated",
     "runId": "Run ID",
     "workflow": "Workflow",
@@ -106,9 +119,11 @@
     "toggleTheme": "Toggle theme",
     "notifications": "Notifications",
     "menu": "Menu",
+    "comingSoon": "Coming soon",
     "cancel": "Cancel",
     "deploy": "Deploy",
     "close": "Close",
+    "closeMessage": "Close message",
     "reject": "Reject",
     "activate": "Activate",
     "asset": "Asset",
@@ -139,6 +154,7 @@
     "mandatory": "Mandatory",
     "enabled": "Enabled",
     "loading": "Loading...",
+    "save": "Save",
     "saving": "Saving...",
     "networkErrorOccurred": "Network error occurred",
     "description": "Description",
@@ -247,8 +263,12 @@
         "allAgents": "All Agents",
         "search": "Search: {{query}}"
       },
+      "view": {
+        "mcpServers": "MCP Servers"
+      },
       "catalogMcp": "Catalog MCP",
       "noAgentsFound": "No agents found for \"{{query}}\"",
+      "noMcpsFound": "No MCPs found for \"{{query}}\"",
       "activeAgentRuns": "Active Agent Runs"
     },
     "myAgents": {
@@ -1332,13 +1352,255 @@
         "objectStore": "Object Store"
       },
       "llm": {
-        "subtitle": "Configure LLM providers and models"
+        "subtitle": "Configure LLM providers and models",
+        "aria": {
+          "configurationForm": "LLM Configuration Form",
+          "descriptionSection": "LLM Description"
+        },
+        "pageTitle": {
+          "add": "Configure LLM",
+          "edit": "Edit LLM Configuration"
+        },
+        "pageSubtitle": {
+          "add": "Configure and manage LLM services used across workflows.",
+          "edit": "Existing LLM configuration found. Provider, endpoint, and model are read-only."
+        },
+        "loadingExisting": "Loading existing LLM configuration...",
+        "labels": {
+          "provider": "Provider",
+          "endpointUrl": "Endpoint URL",
+          "modelName": "Model Name",
+          "token": "Token"
+        },
+        "placeholders": {
+          "selectProvider": "Select provider",
+          "endpointUrl": "Enter endpoint URL",
+          "modelName": "Enter model name",
+          "token": "Enter token",
+          "newToken": "Enter new token",
+          "modelDescription": "Enter model description"
+        },
+        "descriptionSubtitle": "Add a short description for the configured model.",
+        "fieldErrors": {
+          "providerRequired": "Provider is required",
+          "endpointRequired": "Endpoint is required",
+          "modelRequired": "Model is required",
+          "tokenRequired": "Token is required"
+        },
+        "errors": {
+          "invalidLlmId": "Invalid LLM ID",
+          "failedToUpdate": "Failed to update LLM configuration",
+          "failedToCreate": "Failed to create LLM configuration"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "LLM Updated Successfully",
+            "description": "Your LLM configuration has been updated successfully."
+          },
+          "added": {
+            "title": "LLM Added Successfully",
+            "description": "Your LLM configuration has been created successfully."
+          }
+        }
       },
       "scm": {
-        "subtitle": "Configure Source Control Management systems"
+        "subtitle": "Configure Source Control Management systems",
+        "pageTitle": {
+          "add": "Configure SCM",
+          "edit": "Update SCM Configuration"
+        },
+        "pageSubtitle": "Configure and manage SCM services used across workflows.",
+        "loadingExisting": "Loading existing SCM configuration...",
+        "aria": {
+          "connectionDetails": "Connection details",
+          "predefinedChecks": "Predefined checks"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Configuration Details",
+          "predefinedChecks": "Predefined Checks"
+        },
+        "detailsSubtitle": {
+          "add": "Provide the necessary details to connect to your SCM.",
+          "edit": "Existing details are shown below. Only Token is editable."
+        },
+        "labels": {
+          "scmType": "SCM Type",
+          "url": "URL",
+          "server": "Server",
+          "group": "Group",
+          "organization": "Organization",
+          "token": "Token"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "group": "Enter Group",
+          "organization": "Enter Organization",
+          "token": "Enter new token"
+        },
+        "buttons": {
+          "validate": "Validate",
+          "validating": "Validating..."
+        },
+        "tooltips": {
+          "runValidationToEnableSaving": "Run validation successfully to enable saving"
+        },
+        "fieldErrors": {
+          "scmTypeRequired": "SCM Type is required.",
+          "serverRequired": "Server is required.",
+          "urlRequired": "URL is required.",
+          "urlInvalid": "URL must be a valid URL.",
+          "urlMustStartWithHttps": "URL must start with https://",
+          "organizationRequired": "Organization / Group is required.",
+          "tokenRequired": "Token is required."
+        },
+        "errors": {
+          "userNotAvailable": "User is not available yet. Please refresh or re-login and try again.",
+          "validationFailed": "Validation failed.",
+          "validationNoResponse": "Validation failed: no response from server.",
+          "validateBeforeSaving": "Please validate the configuration successfully before saving.",
+          "noResponseFromServer": "No response from server",
+          "failedToSaveScmConfiguration": "Failed to save SCM configuration"
+        },
+        "messages": {
+          "validationSucceeded": "{{scmType}} validation succeeded."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "SCM Updated Successfully",
+            "description": "Your SCM configuration has been updated successfully."
+          },
+          "added": {
+            "title": "SCM Added Successfully",
+            "description": "Your SCM configuration has been created successfully."
+          }
+        },
+        "validation": {
+          "steps": {
+            "connection": {
+              "label": "Connection"
+            },
+            "repoProvision": {
+              "label": "Create Repo with User"
+            },
+            "downloadRepo": {
+              "label": "Download Repo as Zip"
+            },
+            "deprovisionRevoke": {
+              "label": "Delete Repo and Revoke Access"
+            }
+          },
+          "status": {
+            "pending": "Pending",
+            "inProgress": "In Progress",
+            "completed": "Completed",
+            "failed": "Failed"
+          }
+        }
       },
       "vectorStore": {
-        "subtitle": "Configure and validate your Vector store connection"
+        "subtitle": "Configure and validate your Vector store connection",
+        "list": {
+          "ariaLabel": "Vector Store Configuration",
+          "title": "Vector Store",
+          "subtitle": "A vector store stores embeddings and enables fast similarity-based search and retrieval.",
+          "emptyNoConfigs": "No vector configs yet. Click \"{{action}}\" to add one."
+        },
+        "pageTitle": {
+          "add": "Add Vector Store",
+          "edit": "Edit Vector Store"
+        },
+        "pageSubtitle": {
+          "add": "Configure and manage vector store services used across workflows.",
+          "edit": "Existing vector store found. Only password can be changed."
+        },
+        "detailsSubtitle": {
+          "add": "Provide the necessary details to connect to your vector store.",
+          "edit": "Existing details are shown below. Only password is editable."
+        },
+        "loadingExisting": "Loading existing vector store...",
+        "validationApiLabel": "Validation API",
+        "aria": {
+          "connectionDetails": "Connection details",
+          "connectionChecks": "Connection checks",
+          "editVectorConfig": "Edit vector config",
+          "deleteVectorConfig": "Delete vector config"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Configuration Details",
+          "connectionChecks": "Connection Checks"
+        },
+        "labels": {
+          "vectorType": "Vector Type",
+          "url": "URL",
+          "port": "Port",
+          "username": "Username",
+          "password": "Password"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "newPassword": "Enter new password"
+        },
+        "buttons": {
+          "addVectorConfig": "Add Vector Config",
+          "validate": "Validate",
+          "validateNewPassword": "Validate New Password",
+          "validating": "Validating..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "Complete validation successfully to enable {{action}}."
+        },
+        "fieldErrors": {
+          "urlRequired": "URL is required.",
+          "portRequired": "Port is required.",
+          "usernameRequired": "Username is required.",
+          "passwordRequired": "Password is required."
+        },
+        "errors": {
+          "failedToLoadConfigs": "Failed to load vector configs.",
+          "validationFailed": "Validation failed.",
+          "noResponseForStep": "No response for this step.",
+          "missingConfigId": "Vector configuration ID is missing.",
+          "failedToUpdate": "Failed to update the vector configuration.",
+          "failedToSave": "Failed to save the vector configuration."
+        },
+        "actions": {
+          "delete": "Delete"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "Vector Store Updated Successfully",
+            "description": "Your vector store configuration has been updated successfully."
+          },
+          "added": {
+            "title": "Vector Store Added Successfully",
+            "description": "Your vector store configuration has been created successfully."
+          }
+        },
+        "checks": {
+          "steps": {
+            "validate": {
+              "label": "Validate Connection"
+            },
+            "create": {
+              "label": "Create Validation"
+            },
+            "insert": {
+              "label": "Insert Validation"
+            },
+            "list": {
+              "label": "List Validation"
+            },
+            "drop": {
+              "label": "Drop Validation"
+            }
+          },
+          "status": {
+            "passed": "Passed",
+            "failed": "Failed",
+            "inProgress": "In Progress",
+            "idle": "Idle"
+          }
+        }
       },
       "dbStore": {
         "subtitle": "Configure Database systems",
@@ -1449,10 +1711,167 @@
         }
       },
       "secretStore": {
-        "subtitle": "Configure Secret systems"
+        "subtitle": "Configure Secret systems",
+        "errors": {
+          "failedToLoadConfigs": "Failed to load secret store configs."
+        },
+        "sectionTitles": {
+          "secretStoreConfiguration": "Secret Store Configuration",
+          "configurationDetails": "Configuration Details",
+          "validationResults": "Validation Results"
+        },
+        "sectionDescriptions": {
+          "secretStoreConfiguration": "Configure and validate your secret management provider for secure application operations.",
+          "configuredReadOnly": "Configured details are shown below, fields are read only",
+          "configurationDetails": "Provide secret management details to validate and enable secure secret store operations",
+          "validationResults": "Review the validation results before saving secret store details"
+        },
+        "labels": {
+          "providerType": "Secret Provider Type",
+          "region": "Region",
+          "accessKeyId": "Access Key ID",
+          "secretAccessKey": "Secret Access Key",
+          "encryptionKey": "Encryption Key",
+          "namespace": "Namespace"
+        },
+        "placeholders": {
+          "selectProviderType": "Select Provider Type",
+          "selectAwsRegion": "Select AWS Region",
+          "searchRegion": "Search region...",
+          "namespace": "Enter namespace or prefix"
+        },
+        "buttons": {
+          "validate": "Validate",
+          "validating": "Validating…"
+        },
+        "fieldErrors": {
+          "providerTypeRequired": "Secret provider type is required",
+          "regionRequired": "Region is required",
+          "accessKeyRequired": "Access key is required",
+          "secretKeyRequired": "Secret key is required",
+          "encryptionKeyRequired": "Encryption key is required",
+          "namespaceRequired": "Namespace is required"
+        },
+        "alerts": {
+          "saveSuccess": "Secret store configuration saved successfully!",
+          "saveError": "Error saving secret store configuration: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "createSecret": {
+              "label": "Validate Connection and Create Permission"
+            },
+            "getSecret": {
+              "label": "Verify Secret Retrieval Permission"
+            },
+            "updateSecret": {
+              "label": "Verify Secret Update Permission"
+            },
+            "deleteSecret": {
+              "label": "Verify Secret Deletion Permission"
+            }
+          },
+          "stepMessages": {
+            "createSecret": {
+              "success": "Connection validated and secret creation permission verified.",
+              "error": "Unable to validate connection. Please verify your credentials and access permissions."
+            },
+            "getSecret": {
+              "success": "Secret retrieval permission verified successfully.",
+              "error": "Unable to retrieve secrets. Please verify your access permissions."
+            },
+            "updateSecret": {
+              "success": "Secret update permission verified successfully.",
+              "error": "Unable to update secrets. Please verify your access permissions."
+            },
+            "deleteSecret": {
+              "success": "Secret deletion permission verified successfully.",
+              "error": "Unable to delete secrets. Please verify your access permissions."
+            }
+          },
+          "status": {
+            "pending": "Pending",
+            "inProgress": "In Progress",
+            "pass": "Pass",
+            "error": "Error"
+          }
+        }
       },
       "objectStore": {
-        "subtitle": "Configure Object Store systems"
+        "subtitle": "Configure Object Store systems",
+        "sectionTitles": {
+          "objectStoreConfiguration": "Object Store Configuration",
+          "updateObjectStoreConfiguration": "Update Object Store Configuration",
+          "configurationDetails": "Configuration Details",
+          "validationResults": "Validation Results"
+        },
+        "sectionDescriptions": {
+          "objectStoreConfiguration": "Configure and validate your object store connection details",
+          "configurationDetails": "Provide the necessary details to connect to your object store",
+          "validationResults": "Review the validation results before saving storage details"
+        },
+        "labels": {
+          "storeType": "Store type",
+          "region": "Region",
+          "bucket": "Bucket",
+          "accessKeyId": "Access Key ID",
+          "secretAccessKey": "Secret Access Key"
+        },
+        "placeholders": {
+          "selectStorageType": "Select storage type",
+          "bucketName": "Enter Bucket Name",
+          "newPassword": "Enter New Password"
+        },
+        "buttons": {
+          "validate": "Validate",
+          "validating": "Validating…",
+          "updating": "Updating..."
+        },
+        "fieldErrors": {
+          "storageTypeRequired": "Storage type is required",
+          "bucketNameRequired": "Bucket name is required",
+          "regionRequired": "Region is required",
+          "accessKeyRequired": "Access Key is required",
+          "secretKeyRequired": "Secret Key is required"
+        },
+        "errors": {
+          "failedToLoadConfigs": "Failed to load object store configs."
+        },
+        "alerts": {
+          "storeAlreadyExists": "A store with the same bucket name and region already exists. Please edit the existing store or provide different details.",
+          "saveSuccess": "Store details saved successfully!",
+          "saveFailed": "Failed to save store details.",
+          "saveError": "Error saving storage: {{message}}",
+          "updateSuccess": "Store details updated successfully!",
+          "updateFailed": "Failed to update store details.",
+          "updateError": "Error updating storage: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "checkConnection": {
+              "label": "Check Connection",
+              "message": "check connection with bucket"
+            },
+            "createFile": {
+              "label": "Create File",
+              "message": "creating file in bucket"
+            },
+            "readFile": {
+              "label": "Read File",
+              "message": "reading file from bucket"
+            },
+            "deleteFile": {
+              "label": "Delete File",
+              "message": "deleting file from bucket"
+            }
+          },
+          "status": {
+            "pending": "Pending",
+            "inProgress": "In Progress",
+            "pass": "Pass",
+            "error": "Error"
+          }
+        }
       }
     },
     "catalog": {
@@ -1481,6 +1900,8 @@
       "displayCard": {
         "loadingItems": "Loading display card items...",
         "failedToLoadItems": "Failed to load display card items",
+        "comingSoonLabel": "Coming soon:",
+        "comingSoonText": "Display card policy controls are currently unavailable.",
         "fields": {
           "one_liner": {
             "label": "One-Liner Description",
@@ -1662,7 +2083,8 @@
         "failedToUpdateValidation": "Failed to update validation",
         "failedToAddValidation": "Failed to add validation",
         "failedToSaveValidationSettings": "Failed to save validation settings",
-        "failedToLoadAgents": "Failed to load agents"
+        "failedToLoadAgents": "Failed to load agents",
+        "assetTypeAgentOrMcpRequired": "Please select either Agent or MCP for the asset type."
       },
       "table": {
         "checkName": "Check Name",
@@ -1698,6 +2120,13 @@
         "blocker": "checks prevent deployment if failed.",
         "warning": "checks show alerts but allow deployment.",
         "advisory": "checks are recommendations only."
+      },
+      "defaults": {
+        "a2a": {
+          "name": "A2A Protocol",
+          "description": "Agent-to-Agent communication protocol compliance",
+          "fixSuggestion": "Implement the A2A protocol interface and ensure all inter-agent messages follow the standard schema."
+        }
       },
       "save": "Save Validation Configuration",
       "dialog": {

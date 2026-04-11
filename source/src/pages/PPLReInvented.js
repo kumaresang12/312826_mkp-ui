@@ -89,6 +89,8 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
   const [runningAgent, setRunningAgent] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [filtered, setFiltered] = useState([]);
+  const AGENT_PAGE_SIZE = 9;
+  const [agentPage, setAgentPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchData, setSearchData] = useState([]);
   const [searchTriggered, setSearchTriggered] = useState(false);
@@ -118,139 +120,62 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
   const isConsumerPersona = persona === "consumer";
   dispatch(setCurrentLanguage(selectedLanguage));
 
-  const onChangeLanguage = (lng) => {
-    i18n.changeLanguage(lng);
-    try {
-      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lng);
-    } catch {
-      // ignore storage failures
-    }
-    };
-
-
-
-//const handleLogout = async () => {
-//    console.log("Logout initiated - clearing tokens and redirecting...");
-//    dispatch(setUser(null));
-
-//    try {
-//        await client.clearStore();
-//    } catch (e) {
-//        console.error("Error clearing Apollo cache:", e);
-//    }
-
-//    // Clear all storage (including session start time)
-//    localStorage.clear();
-//    sessionStorage.clear();
-
-//    // Clear Keycloak token locally (same as session expiry - no keycloak.logout() to avoid prompts)
-//    keycloak.clearToken();
-
-//    // Redirect to login page with expired parameter to force re-authentication
-//    const loginUrl = `${window.location.pathname}${window.location.search}#/ppl-reinv/login?expired=true`;
-//    window.location.replace(loginUrl);
-    //};
-
-
-//latest updated
-
-//const handleLogout = async () => {
-//    console.log("Logout initiated...");
-
-//    try {
-//        await client.clearStore();
-//    } catch (e) {
-//        console.error("Error clearing Apollo cache:", e);
-//    }
-
-//    //clear app state
-//    dispatch(setUser(null));
-
-//    // clear custom session tracking
-//    clearSession();
-
-//    keycloak.logout({
-//        redirectUri: `${window.location.origin}/#/ppl-reinv/login?expired=true`
-//    });
-//};
-
-
-const handleLogout = (dispatch) => {
-    console.log("Logout initiated...");
-
-    // Clear local app state
-    dispatch(setUser(null));
-    //keycloak.clearToken();
-    // clearSession();
-
-    // Trigger SSO logout via Keycloak
-    /*https://<keycloak-server>/auth/realms/<realm>/protocol/openid-connect/logout
-    ?client_id =...
-    & post_logout_redirect_uri=<appurl>
-    & id_token_hint=...*/
-
-    keycloak.logout({
-        redirectUri: "https://fullstackdecdev.gvsmb.com/riai/marketplace-ui#/ppl-reinv",
-        idTokenHint: keycloak.idToken
-    });
-};
-
-const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
-    variables: { lang: selectedLanguage },
-    skip: isConsumerPersona,
-  });
+  //const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
+  //  variables: { lang: selectedLanguage },
+  //  skip: isConsumerPersona,
+  //});
   const [fetchSearch, { data: SearchAgentData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
   const audience = useMemo(() => {
     if (persona === "consumer") return ["external"];
     if (persona === "employee" || persona === "orgadmin" || persona === "engineering") return ["internal"];
     return [];
   }, [persona]);
+
+  const hasSidebarCatalogFilter = sidebarFilter?.category != null && sidebarFilter?.catalogDataId != null;
+  const fetchAgentsVariables = useMemo(() => {
+    return {
+      lang: selectedLanguage,
+      page: agentPage,
+      limit: AGENT_PAGE_SIZE,
+      catalogId: hasSidebarCatalogFilter ? Number(sidebarFilter.category) : null,
+      catalogDataId: hasSidebarCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+      audience,
+    };
+  }, [AGENT_PAGE_SIZE, agentPage, audience, hasSidebarCatalogFilter, selectedLanguage, sidebarFilter.category, sidebarFilter.catalogDataId]);
+
+  const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
+    variables: fetchAgentsVariables,
+    skip: isConsumerPersona,
+  });
+
   const totalAgentCount = useMemo(() => {
-  const allAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
-    return allAgents.filter(
-      (agent) =>
-        Array.isArray(agent.audience) &&
-        agent.audience.some((val) => audience.includes(val)),
-    ).length;
-  }, [FetchAgentData, audience]);
+    const c = FetchAgentData?.fetchAgents?.totalCount;
+    return typeof c === "number" ? c : 0;
+  }, [FetchAgentData]);
 
   const outletKey = persona;
   useEffect(() => {
     setSidebarFilter({ category: null, value: null, catalogDataId: null });
     setRunningAgent(null);
     setFiltered([]);
+    setAgentPage(1);
     setSearchText("");
     setSearchData([]);
     setSearchTriggered(false);
   }, [persona]);
 
   useEffect(() => {
-    if (FetchAgentData?.fetchAgents?.statusCode === 200) {
-      const allAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
-      const audienceFilteredAgents = allAgents.filter(
-        (agent) =>
-          Array.isArray(agent.audience) &&
-          agent.audience.some((val) => audience.includes(val)),
-      );
-      dispatch(setAllAssetsDetails(allAgents));
-      const assetsData = audienceFilteredAgents.filter(agent => {
-        if (!sidebarFilter.category || !sidebarFilter.value) return true;
-        const catalogIds = Array.isArray(agent?.catalog_id) ? agent.catalog_id : [];
-        const catalogDataIds = Array.isArray(agent?.catalog_data_id)
-          ? agent.catalog_data_id
-          : [];
-        // const integration = Array.isArray(agent?.integration) ? agent.integration : [];
+    // Reset to first page when filters/lang/persona change.
+    setAgentPage(1);
+  }, [persona, selectedLanguage, sidebarFilter.category, sidebarFilter.catalogDataId]);
 
-        if (sidebarFilter.category === 1) return catalogIds.includes(1) && catalogDataIds.includes(sidebarFilter.catalogDataId);
-        if (sidebarFilter.category === 2) return catalogIds.includes(2) && catalogDataIds.includes(sidebarFilter.catalogDataId);
-        if (sidebarFilter.category === 4) return catalogIds.includes(4) && catalogDataIds.includes(sidebarFilter.catalogDataId);      // return integration.some(i => i === sidebarFilter.value);
-        if (sidebarFilter.category === 5) return catalogIds.includes(5) && catalogDataIds.includes(sidebarFilter.catalogDataId);
-        if (sidebarFilter.category === 3) return catalogIds.includes(3) && catalogDataIds.includes(sidebarFilter.catalogDataId);
-        return true;
-      });
-      setFiltered(assetsData);
+  useEffect(() => {
+    if (FetchAgentData?.fetchAgents?.statusCode === 200) {
+      const pageAgents = normalizeAgentsData(FetchAgentData?.fetchAgents?.data);
+      dispatch(setAllAssetsDetails(pageAgents));
+      setFiltered(pageAgents);
     }
-  }, [FetchAgentData, dispatch, sidebarFilter, audience]);
+  }, [FetchAgentData, dispatch]);
 
   useEffect(() => {
     if (SearchAgentData?.catalogSearch?.statusCode === 0) {
@@ -294,16 +219,44 @@ const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError
   const showHero = !isSettingsRoute;
 
   useEffect(() => {
+    // This page uses an internal scroll container (`mainScrollRef`).
+    // Prevent the browser/document from also scrolling (double scrollbar).
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
     if (isDetailsRoute) {
       mainScrollRef.current?.scrollTo({ top: 0 });
     }
   }, [isDetailsRoute]);
 
+  
+const handleLogout = (dispatch) => {
+    console.log("Logout initiated...");
+
+    // Clear local app state
+    dispatch(setUser(null));
+
+    // Trigger SSO logout via Keycloak
+    keycloak.logout({
+        redirectUri: "https://fullstackdecdev.gvsmb.com/riai/marketplace-ui#/ppl-reinv",
+        idpHint:"oidc"
+    });
+};
+
   return (
     <>
       <div
         data-ppl-theme={theme}
-        className={`min-h-screen ${t.pageBg} transition-colors duration-300 flex font-sans`}
+        className={`h-screen overflow-hidden ${t.pageBg} transition-colors duration-300 flex font-sans`}
       >
         {/* Fixed Sidebar */}
         <ReInventedSidebar
@@ -318,7 +271,7 @@ const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError
         {/* Main scrollable area */}
         <div
           ref={mainScrollRef}
-          className={`ppl-scrollbar flex-1 overflow-auto h-screen transition-all duration-300 ${sidebarCollapsed ? "ml-[68px]" : "ml-60"}`}
+          className={`ppl-scrollbar flex-1 min-h-0 overflow-auto transition-all duration-300 ${sidebarCollapsed ? "ml-[68px]" : "ml-60"}`}
         >
           {/* Header */}
           <header className={`sticky top-0 z-50 ${t.headerBg} backdrop-blur-xl border-b ${t.border}`}>
@@ -416,7 +369,7 @@ const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError
                 </DropdownMenu>
                 <button className="relative flex h-9 w-9 items-center justify-center rounded-full text-[hsl(192_26%_33%)] transition-colors hover:bg-[hsl(180_39%_96%)]" style={{pointerEvents: "none"}} title="Coming soon!" type="button">
                   <Bell className="h-[18px] w-[18px]" />
-                  <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[hsl(358_85%_61%)]" />
+                  {/* <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[hsl(358_85%_61%)]" /> */}
                 </button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -446,11 +399,11 @@ const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError
                       <DropdownMenuItem
                         key={p.id}
                         onClick={() => navigate(p.route)}
-                        className={`cursor-pointer ${persona === p.id ? "font-semibold" : ""}`}
+                        className={`cursor-pointer data-[highlighted]:bg-[hsl(174_33%_49%)] data-[highlighted]:text-white data-[highlighted]:[&_[data-persona-check]]:text-white focus:bg-[hsl(174_33%_49%)] focus:text-white ${persona === p.id ? "font-semibold" : ""}`}
                       >
                         <p.icon className="mr-2 h-4 w-4" />
-                        {tr(p.labelKey, { defaultValue: p.defaultLabel })}
-                        {persona === p.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: accentColor }} />}
+                        <span className="truncate whitespace-nowrap overflow-hidden" title={tr(p.labelKey, { defaultValue: p.defaultLabel })}>{tr(p.labelKey, { defaultValue: p.defaultLabel })}</span>
+                        {persona === p.id && <CheckCircle2 data-persona-check className="ml-auto h-3.5 w-3.5 text-[hsl(174_33%_49%)]" />}
                       </DropdownMenuItem>
                     ))}
                     <DropdownMenuSeparator />
@@ -486,7 +439,7 @@ const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError
           )}
 
           {/* Tab Content */}
-          <div className="px-6 md:px-12 lg:px-16 pb-12" style={{paddingRight: "2rem", paddingLeft: "2rem"}}>
+          <div className="px-6 md:px-12 lg:px-16 pb-12" style={{paddingRight: "1.25rem", paddingLeft: "1.25rem"}}>
             <div className="max-w-[1440px] mx-auto">
               <Outlet
                 key={outletKey}
@@ -494,6 +447,9 @@ const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError
                   t,
                   filtered,
                   totalAgentCount,
+                  agentPage,
+                  agentPageSize: AGENT_PAGE_SIZE,
+                  setAgentPage,
                   setRunningAgent,
                   light,
                   activeFilter: sidebarFilter,

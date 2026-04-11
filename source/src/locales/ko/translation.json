@@ -12,6 +12,8 @@
     "noDataFound": "데이터가 없습니다",
     "agent": "에이전트",
     "agents": "에이전트",
+    "mcp": "MCP",
+    "mcps": "MCP",
     "department": "부서",
     "status": "상태",
     "lastRun": "마지막 실행",
@@ -24,6 +26,9 @@
     "recommendedForYou": "추천 항목",
     "unknownAgent": "알 수 없는 에이전트",
     "unknownError": "알 수 없는 오류",
+    "error": {
+      "generic": "데이터를 불러오지 못했습니다"
+    },
     "noDescriptionProvided": "설명이 제공되지 않았습니다.",
     "target": "목표",
     "live": "실시간",
@@ -36,6 +41,14 @@
     "backToOverview": "개요로 돌아가기",
     "prev": "이전",
     "next": "다음",
+    "pagination": {
+      "ariaLabel": "페이지네이션",
+      "previous": "이전",
+      "next": "다음",
+      "goToPreviousPage": "이전 페이지로 이동",
+      "goToNextPage": "다음 페이지로 이동",
+      "morePages": "더 많은 페이지"
+    },
     "updated": "업데이트됨",
     "runId": "실행 ID",
     "workflow": "워크플로",
@@ -106,9 +119,11 @@
     "toggleTheme": "테마 전환",
     "notifications": "알림",
     "menu": "메뉴",
+    "comingSoon": "준비 중",
     "cancel": "취소",
     "deploy": "배포",
     "close": "닫기",
+    "closeMessage": "메시지 닫기",
     "reject": "거절",
     "activate": "활성화",
     "asset": "자산",
@@ -139,6 +154,7 @@
     "mandatory": "의무",
     "enabled": "활성화됨",
     "loading": "로딩 중...",
+    "save": "저장",
     "saving": "저장 중...",
     "networkErrorOccurred": "네트워크 오류가 발생했습니다",
     "description": "설명",
@@ -232,6 +248,7 @@
       "marketplace": "마켓플레이스",
       "myAgents": "내 에이전트",
       "registerActivate": "등록 및 활성화",
+      "reviewActivate": "검토 및 활성화",
       "validation": "검증",
       "settings": "설정"
     },
@@ -246,8 +263,12 @@
         "allAgents": "모든 에이전트",
         "search": "검색: {{query}}"
       },
+      "view": {
+        "mcpServers": "MCP 서버"
+      },
       "catalogMcp": "카탈로그 MCP",
       "noAgentsFound": "\"{{query}}\"에 대한 에이전트를 찾을 수 없습니다",
+      "noMcpsFound": "\"{{query}}\"에 대한 MCP를 찾을 수 없습니다",
       "activeAgentRuns": "활성 에이전트 실행"
     },
     "myAgents": {
@@ -1324,13 +1345,255 @@
         "objectStore": "오브젝트 스토어"
       },
       "llm": {
-        "subtitle": "LLM 제공자와 모델 구성"
+        "subtitle": "LLM 제공자와 모델 구성",
+        "aria": {
+          "configurationForm": "LLM 구성 양식",
+          "descriptionSection": "LLM 설명"
+        },
+        "pageTitle": {
+          "add": "LLM 구성",
+          "edit": "LLM 구성 편집"
+        },
+        "pageSubtitle": {
+          "add": "워크플로 전반에서 사용되는 LLM 서비스를 구성하고 관리합니다.",
+          "edit": "기존 LLM 구성이 있습니다. 제공자, 엔드포인트 및 모델은 읽기 전용입니다."
+        },
+        "loadingExisting": "기존 LLM 구성 불러오는 중...",
+        "labels": {
+          "provider": "제공자",
+          "endpointUrl": "엔드포인트 URL",
+          "modelName": "모델 이름",
+          "token": "토큰"
+        },
+        "placeholders": {
+          "selectProvider": "제공자 선택",
+          "endpointUrl": "엔드포인트 URL 입력",
+          "modelName": "모델 이름 입력",
+          "token": "토큰 입력",
+          "newToken": "새 토큰 입력",
+          "modelDescription": "모델 설명 입력"
+        },
+        "descriptionSubtitle": "구성된 모델에 대한 짧은 설명을 추가합니다.",
+        "fieldErrors": {
+          "providerRequired": "제공자는 필수입니다.",
+          "endpointRequired": "엔드포인트는 필수입니다.",
+          "modelRequired": "모델은 필수입니다.",
+          "tokenRequired": "토큰은 필수입니다."
+        },
+        "errors": {
+          "invalidLlmId": "잘못된 LLM ID",
+          "failedToUpdate": "LLM 구성을 업데이트하지 못했습니다",
+          "failedToCreate": "LLM 구성을 생성하지 못했습니다"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "LLM이 성공적으로 업데이트되었습니다",
+            "description": "LLM 구성이 성공적으로 업데이트되었습니다."
+          },
+          "added": {
+            "title": "LLM이 성공적으로 추가되었습니다",
+            "description": "LLM 구성이 성공적으로 생성되었습니다."
+          }
+        }
       },
       "scm": {
-        "subtitle": "소스 제어 관리 시스템 구성"
+        "subtitle": "소스 제어 관리 시스템 구성",
+        "pageTitle": {
+          "add": "SCM 구성",
+          "edit": "SCM 구성 업데이트"
+        },
+        "pageSubtitle": "워크플로 전반에서 사용되는 SCM 서비스를 구성하고 관리합니다.",
+        "loadingExisting": "기존 SCM 구성을 불러오는 중...",
+        "aria": {
+          "connectionDetails": "연결 세부 정보",
+          "predefinedChecks": "사전 정의된 검사"
+        },
+        "sectionTitles": {
+          "configurationDetails": "구성 세부 정보",
+          "predefinedChecks": "사전 정의된 검사"
+        },
+        "detailsSubtitle": {
+          "add": "SCM에 연결하기 위한 필수 정보를 입력하세요.",
+          "edit": "기존 정보가 아래에 표시됩니다. 토큰만 편집할 수 있습니다."
+        },
+        "labels": {
+          "scmType": "SCM 유형",
+          "url": "URL",
+          "server": "서버",
+          "group": "그룹",
+          "organization": "조직",
+          "token": "토큰"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "group": "그룹 입력",
+          "organization": "조직 입력",
+          "token": "새 토큰 입력"
+        },
+        "buttons": {
+          "validate": "검증",
+          "validating": "검증 중..."
+        },
+        "tooltips": {
+          "runValidationToEnableSaving": "저장하려면 검증을 성공적으로 완료하세요"
+        },
+        "fieldErrors": {
+          "scmTypeRequired": "SCM 유형은 필수입니다.",
+          "serverRequired": "서버는 필수입니다.",
+          "urlRequired": "URL은 필수입니다.",
+          "urlInvalid": "URL은 유효한 URL이어야 합니다.",
+          "urlMustStartWithHttps": "URL은 https://로 시작해야 합니다",
+          "organizationRequired": "조직 / 그룹은 필수입니다.",
+          "tokenRequired": "토큰은 필수입니다."
+        },
+        "errors": {
+          "userNotAvailable": "사용자를 아직 사용할 수 없습니다. 새로고침하거나 다시 로그인한 후 다시 시도하세요.",
+          "validationFailed": "검증에 실패했습니다.",
+          "validationNoResponse": "검증에 실패했습니다: 서버 응답이 없습니다.",
+          "validateBeforeSaving": "저장하기 전에 구성을 성공적으로 검증하세요.",
+          "noResponseFromServer": "서버 응답이 없습니다",
+          "failedToSaveScmConfiguration": "SCM 구성을 저장하지 못했습니다"
+        },
+        "messages": {
+          "validationSucceeded": "{{scmType}} 검증이 성공했습니다."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "SCM이 성공적으로 업데이트되었습니다",
+            "description": "SCM 구성이 성공적으로 업데이트되었습니다."
+          },
+          "added": {
+            "title": "SCM이 성공적으로 추가되었습니다",
+            "description": "SCM 구성이 성공적으로 생성되었습니다."
+          }
+        },
+        "validation": {
+          "steps": {
+            "connection": {
+              "label": "연결"
+            },
+            "repoProvision": {
+              "label": "사용자와 함께 리포지토리 생성"
+            },
+            "downloadRepo": {
+              "label": "리포지토리를 ZIP으로 다운로드"
+            },
+            "deprovisionRevoke": {
+              "label": "리포지토리 삭제 및 액세스 철회"
+            }
+          },
+          "status": {
+            "pending": "대기",
+            "inProgress": "진행 중",
+            "completed": "완료",
+            "failed": "실패"
+          }
+        }
       },
       "vectorStore": {
-        "subtitle": "벡터 스토어 연결 구성 및 검증"
+        "subtitle": "벡터 스토어 연결 구성 및 검증",
+        "list": {
+          "ariaLabel": "벡터 스토어 구성",
+          "title": "벡터 스토어",
+          "subtitle": "벡터 스토어는 임베딩을 저장하고 유사도 기반의 빠른 검색 및 조회를 가능하게 합니다.",
+          "emptyNoConfigs": "아직 벡터 스토어 구성이 없습니다. \"{{action}}\"을(를) 클릭하여 추가하세요."
+        },
+        "pageTitle": {
+          "add": "벡터 스토어 추가",
+          "edit": "벡터 스토어 편집"
+        },
+        "pageSubtitle": {
+          "add": "워크플로 전반에서 사용되는 벡터 스토어 서비스를 구성하고 관리합니다.",
+          "edit": "기존 벡터 스토어가 발견되었습니다. 비밀번호만 변경할 수 있습니다."
+        },
+        "detailsSubtitle": {
+          "add": "벡터 스토어에 연결하기 위한 필수 정보를 입력하세요.",
+          "edit": "기존 정보가 아래에 표시됩니다. 비밀번호만 편집할 수 있습니다."
+        },
+        "loadingExisting": "기존 벡터 스토어를 불러오는 중...",
+        "validationApiLabel": "검증 API",
+        "aria": {
+          "connectionDetails": "연결 세부 정보",
+          "connectionChecks": "연결 검사",
+          "editVectorConfig": "벡터 구성 편집",
+          "deleteVectorConfig": "벡터 구성 삭제"
+        },
+        "sectionTitles": {
+          "configurationDetails": "구성 세부 정보",
+          "connectionChecks": "연결 검사"
+        },
+        "labels": {
+          "vectorType": "벡터 유형",
+          "url": "URL",
+          "port": "포트",
+          "username": "사용자 이름",
+          "password": "비밀번호"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "newPassword": "새 비밀번호 입력"
+        },
+        "buttons": {
+          "addVectorConfig": "벡터 구성 추가",
+          "validate": "검증",
+          "validateNewPassword": "새 비밀번호 검증",
+          "validating": "검증 중..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "검증을 성공적으로 완료하여 {{action}}을(를) 활성화하세요."
+        },
+        "fieldErrors": {
+          "urlRequired": "URL은 필수입니다.",
+          "portRequired": "포트는 필수입니다.",
+          "usernameRequired": "사용자 이름은 필수입니다.",
+          "passwordRequired": "비밀번호는 필수입니다."
+        },
+        "errors": {
+          "failedToLoadConfigs": "벡터 스토어 구성을 불러오지 못했습니다.",
+          "validationFailed": "검증에 실패했습니다.",
+          "noResponseForStep": "이 단계에 대한 응답이 없습니다.",
+          "missingConfigId": "벡터 스토어 구성 ID가 누락되었습니다.",
+          "failedToUpdate": "벡터 스토어 구성을 업데이트하지 못했습니다.",
+          "failedToSave": "벡터 스토어 구성을 저장하지 못했습니다."
+        },
+        "actions": {
+          "delete": "삭제"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "벡터 스토어가 성공적으로 업데이트되었습니다",
+            "description": "벡터 스토어 구성이 성공적으로 업데이트되었습니다."
+          },
+          "added": {
+            "title": "벡터 스토어가 성공적으로 추가되었습니다",
+            "description": "벡터 스토어 구성이 성공적으로 생성되었습니다."
+          }
+        },
+        "checks": {
+          "steps": {
+            "validate": {
+              "label": "연결 검증"
+            },
+            "create": {
+              "label": "생성 검증"
+            },
+            "insert": {
+              "label": "삽입 검증"
+            },
+            "list": {
+              "label": "목록 검증"
+            },
+            "drop": {
+              "label": "삭제 검증"
+            }
+          },
+          "status": {
+            "passed": "통과",
+            "failed": "실패",
+            "inProgress": "진행 중",
+            "idle": "대기"
+          }
+        }
       },
       "dbStore": {
         "subtitle": "데이터베이스 시스템 구성",
@@ -1441,10 +1704,167 @@
         }
       },
       "secretStore": {
-        "subtitle": "시크릿 시스템 구성"
+        "subtitle": "시크릿 시스템 구성",
+        "errors": {
+          "failedToLoadConfigs": "시크릿 스토어 구성을 불러오지 못했습니다."
+        },
+        "sectionTitles": {
+          "secretStoreConfiguration": "시크릿 스토어 구성",
+          "configurationDetails": "구성 세부 정보",
+          "validationResults": "검증 결과"
+        },
+        "sectionDescriptions": {
+          "secretStoreConfiguration": "안전한 애플리케이션 운영을 위해 시크릿 관리 제공자를 구성하고 검증합니다.",
+          "configuredReadOnly": "구성된 세부 정보가 아래에 표시됩니다. 필드는 읽기 전용입니다",
+          "configurationDetails": "안전한 시크릿 스토어 작업을 검증하고 활성화하기 위해 시크릿 관리 세부 정보를 입력하세요",
+          "validationResults": "시크릿 스토어 세부 정보를 저장하기 전에 검증 결과를 확인하세요"
+        },
+        "labels": {
+          "providerType": "시크릿 제공자 유형",
+          "region": "리전",
+          "accessKeyId": "액세스 키 ID",
+          "secretAccessKey": "시크릿 액세스 키",
+          "encryptionKey": "암호화 키",
+          "namespace": "네임스페이스"
+        },
+        "placeholders": {
+          "selectProviderType": "제공자 유형 선택",
+          "selectAwsRegion": "AWS 리전 선택",
+          "searchRegion": "리전 검색...",
+          "namespace": "네임스페이스 또는 접두사 입력"
+        },
+        "buttons": {
+          "validate": "검증",
+          "validating": "검증 중…"
+        },
+        "fieldErrors": {
+          "providerTypeRequired": "시크릿 제공자 유형은 필수입니다",
+          "regionRequired": "리전은 필수입니다",
+          "accessKeyRequired": "액세스 키는 필수입니다",
+          "secretKeyRequired": "시크릿 키는 필수입니다",
+          "encryptionKeyRequired": "암호화 키는 필수입니다",
+          "namespaceRequired": "네임스페이스는 필수입니다"
+        },
+        "alerts": {
+          "saveSuccess": "시크릿 스토어 구성이 성공적으로 저장되었습니다!",
+          "saveError": "시크릿 스토어 구성을 저장하는 중 오류가 발생했습니다: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "createSecret": {
+              "label": "연결 검증 및 생성 권한 확인"
+            },
+            "getSecret": {
+              "label": "시크릿 조회 권한 확인"
+            },
+            "updateSecret": {
+              "label": "시크릿 업데이트 권한 확인"
+            },
+            "deleteSecret": {
+              "label": "시크릿 삭제 권한 확인"
+            }
+          },
+          "stepMessages": {
+            "createSecret": {
+              "success": "연결이 검증되었고 시크릿 생성 권한이 확인되었습니다.",
+              "error": "연결을 검증할 수 없습니다. 자격 증명과 액세스 권한을 확인하세요."
+            },
+            "getSecret": {
+              "success": "시크릿 조회 권한이 성공적으로 확인되었습니다.",
+              "error": "시크릿을 조회할 수 없습니다. 액세스 권한을 확인하세요."
+            },
+            "updateSecret": {
+              "success": "시크릿 업데이트 권한이 성공적으로 확인되었습니다.",
+              "error": "시크릿을 업데이트할 수 없습니다. 액세스 권한을 확인하세요."
+            },
+            "deleteSecret": {
+              "success": "시크릿 삭제 권한이 성공적으로 확인되었습니다.",
+              "error": "시크릿을 삭제할 수 없습니다. 액세스 권한을 확인하세요."
+            }
+          },
+          "status": {
+            "pending": "대기",
+            "inProgress": "진행 중",
+            "pass": "통과",
+            "error": "오류"
+          }
+        }
       },
       "objectStore": {
-        "subtitle": "오브젝트 스토어 시스템 구성"
+        "subtitle": "오브젝트 스토어 시스템 구성",
+        "sectionTitles": {
+          "objectStoreConfiguration": "오브젝트 스토어 구성",
+          "updateObjectStoreConfiguration": "오브젝트 스토어 구성 업데이트",
+          "configurationDetails": "구성 세부 정보",
+          "validationResults": "검증 결과"
+        },
+        "sectionDescriptions": {
+          "objectStoreConfiguration": "오브젝트 스토어 연결 세부 정보를 구성하고 검증합니다",
+          "configurationDetails": "오브젝트 스토어에 연결하기 위한 필수 정보를 입력하세요",
+          "validationResults": "저장하기 전에 검증 결과를 확인하세요"
+        },
+        "labels": {
+          "storeType": "스토어 유형",
+          "region": "리전",
+          "bucket": "버킷",
+          "accessKeyId": "액세스 키 ID",
+          "secretAccessKey": "시크릿 액세스 키"
+        },
+        "placeholders": {
+          "selectStorageType": "저장소 유형 선택",
+          "bucketName": "버킷 이름 입력",
+          "newPassword": "새 비밀번호 입력"
+        },
+        "buttons": {
+          "validate": "검증",
+          "validating": "검증 중…",
+          "updating": "업데이트 중..."
+        },
+        "fieldErrors": {
+          "storageTypeRequired": "스토어 유형은 필수입니다",
+          "bucketNameRequired": "버킷 이름은 필수입니다",
+          "regionRequired": "리전은 필수입니다",
+          "accessKeyRequired": "액세스 키는 필수입니다",
+          "secretKeyRequired": "시크릿 키는 필수입니다"
+        },
+        "errors": {
+          "failedToLoadConfigs": "오브젝트 스토어 구성을 불러오지 못했습니다."
+        },
+        "alerts": {
+          "storeAlreadyExists": "동일한 버킷 이름과 리전을 가진 스토어가 이미 존재합니다. 기존 스토어를 편집하거나 다른 정보를 입력하세요.",
+          "saveSuccess": "스토어 세부 정보가 성공적으로 저장되었습니다!",
+          "saveFailed": "스토어 세부 정보를 저장하지 못했습니다.",
+          "saveError": "스토리지를 저장하는 중 오류가 발생했습니다: {{message}}",
+          "updateSuccess": "스토어 세부 정보가 성공적으로 업데이트되었습니다!",
+          "updateFailed": "스토어 세부 정보를 업데이트하지 못했습니다.",
+          "updateError": "스토리지를 업데이트하는 중 오류가 발생했습니다: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "checkConnection": {
+              "label": "연결 확인",
+              "message": "버킷과의 연결을 확인하는 중"
+            },
+            "createFile": {
+              "label": "파일 생성",
+              "message": "버킷에 파일을 생성하는 중"
+            },
+            "readFile": {
+              "label": "파일 읽기",
+              "message": "버킷에서 파일을 읽는 중"
+            },
+            "deleteFile": {
+              "label": "파일 삭제",
+              "message": "버킷에서 파일을 삭제하는 중"
+            }
+          },
+          "status": {
+            "pending": "대기",
+            "inProgress": "진행 중",
+            "pass": "통과",
+            "error": "오류"
+          }
+        }
       }
     },
     "catalog": {
@@ -1473,6 +1893,8 @@
       "displayCard": {
         "loadingItems": "카드 항목을 불러오는 중...",
         "failedToLoadItems": "카드 항목을 불러오지 못했습니다",
+        "comingSoonLabel": "준비 중:",
+        "comingSoonText": "표시 카드 정책 컨트롤은 현재 사용할 수 없습니다.",
         "fields": {
           "one_liner": {
             "label": "한 줄 설명",
@@ -1654,7 +2076,8 @@
         "failedToUpdateValidation": "검증을 업데이트하지 못했습니다",
         "failedToAddValidation": "검증을 추가하지 못했습니다",
         "failedToSaveValidationSettings": "검증 설정을 저장하지 못했습니다",
-        "failedToLoadAgents": "에이전트를 불러오지 못했습니다"
+        "failedToLoadAgents": "에이전트를 불러오지 못했습니다",
+        "assetTypeAgentOrMcpRequired": "자산 유형에서 에이전트 또는 MCP를 선택하세요."
       },
       "table": {
         "checkName": "검사 이름",
@@ -1690,6 +2113,13 @@
         "blocker": "검사가 실패하면 배포를 막습니다.",
         "warning": "검사는 경고를 표시하지만 배포는 허용합니다.",
         "advisory": "검사는 권장 사항일 뿐입니다."
+      },
+      "defaults": {
+        "a2a": {
+          "name": "A2A 프로토콜",
+          "description": "에이전트 간 통신 프로토콜 준수",
+          "fixSuggestion": "A2A 프로토콜 인터페이스를 구현하고 모든 에이전트 간 메시지가 표준 스키마를 따르도록 하세요."
+        }
       },
       "save": "검증 구성 저장",
       "dialog": {

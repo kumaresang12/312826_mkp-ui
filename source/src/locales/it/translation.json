@@ -12,6 +12,8 @@
     "noDataFound": "Nessun dato trovato",
     "agent": "Agente",
     "agents": "Agenti",
+    "mcp": "MCP",
+    "mcps": "MCP",
     "department": "Dipartimento",
     "status": "Stato",
     "lastRun": "Ultima esecuzione",
@@ -24,6 +26,9 @@
     "recommendedForYou": "Consigliato per te",
     "unknownAgent": "Agente sconosciuto",
     "unknownError": "Errore sconosciuto",
+    "error": {
+      "generic": "Impossibile caricare i dati"
+    },
     "noDescriptionProvided": "Nessuna descrizione fornita.",
     "target": "Obiettivo",
     "live": "In diretta",
@@ -36,6 +41,14 @@
     "backToOverview": "Torna alla panoramica",
     "prev": "Precedente",
     "next": "Successivo",
+    "pagination": {
+      "ariaLabel": "Paginazione",
+      "previous": "Precedente",
+      "next": "Successivo",
+      "goToPreviousPage": "Vai alla pagina precedente",
+      "goToNextPage": "Vai alla pagina successiva",
+      "morePages": "Altre pagine"
+    },
     "updated": "Aggiornato",
     "runId": "ID esecuzione",
     "workflow": "Workflow",
@@ -106,9 +119,11 @@
     "toggleTheme": "Cambia tema",
     "notifications": "Notifiche",
     "menu": "Menu",
+    "comingSoon": "In arrivo",
     "cancel": "Annulla",
     "deploy": "Distribuisci",
     "close": "Chiudi",
+    "closeMessage": "Chiudi messaggio",
     "reject": "Rifiuta",
     "activate": "Attiva",
     "asset": "Asset",
@@ -139,6 +154,7 @@
     "mandatory": "Obbligatorio",
     "enabled": "Abilitato",
     "loading": "Caricamento...",
+    "save": "Salva",
     "saving": "Salvataggio...",
     "networkErrorOccurred": "Si è verificato un errore di rete",
     "description": "Descrizione",
@@ -161,7 +177,7 @@
       "label": "Persona",
       "employee": "Dipendente",
       "consumer": "Consumatore",
-      "orgadmin": "Admin org.",
+      "orgadmin": "Amministratore dell'organizzazione",
       "engineering": "Ingegneria"
     },
     "consumerMarketplace": {
@@ -232,6 +248,7 @@
       "marketplace": "Marketplace",
       "myAgents": "I miei agenti",
       "registerActivate": "Registra e attiva",
+      "reviewActivate": "Rivedi e attiva",
       "validation": "Validazione",
       "settings": "Impostazioni"
     },
@@ -246,8 +263,12 @@
         "allAgents": "Tutti gli agenti",
         "search": "Cerca: {{query}}"
       },
+      "view": {
+        "mcpServers": "Server MCP"
+      },
       "catalogMcp": "MCP del catalogo",
       "noAgentsFound": "Nessun agente trovato per \"{{query}}\"",
+      "noMcpsFound": "Nessun MCP trovato per \"{{query}}\"",
       "activeAgentRuns": "Esecuzioni attive degli agenti"
     },
     "myAgents": {
@@ -1324,13 +1345,255 @@
         "objectStore": "Archivio oggetti"
       },
       "llm": {
-        "subtitle": "Configura provider e modelli LLM"
+        "subtitle": "Configura provider e modelli LLM",
+        "aria": {
+          "configurationForm": "Modulo di configurazione LLM",
+          "descriptionSection": "Descrizione LLM"
+        },
+        "pageTitle": {
+          "add": "Configura LLM",
+          "edit": "Modifica configurazione LLM"
+        },
+        "pageSubtitle": {
+          "add": "Configura e gestisci i servizi LLM usati nei flussi di lavoro.",
+          "edit": "Configurazione LLM esistente trovata. Provider, endpoint e modello sono in sola lettura."
+        },
+        "loadingExisting": "Caricamento configurazione LLM esistente...",
+        "labels": {
+          "provider": "Provider",
+          "endpointUrl": "URL dell'endpoint",
+          "modelName": "Nome modello",
+          "token": "Token"
+        },
+        "placeholders": {
+          "selectProvider": "Seleziona provider",
+          "endpointUrl": "Inserisci URL dell'endpoint",
+          "modelName": "Inserisci nome modello",
+          "token": "Inserisci token",
+          "newToken": "Inserisci nuovo token",
+          "modelDescription": "Inserisci descrizione del modello"
+        },
+        "descriptionSubtitle": "Aggiungi una breve descrizione per il modello configurato.",
+        "fieldErrors": {
+          "providerRequired": "Il provider è obbligatorio.",
+          "endpointRequired": "L’URL dell'endpoint è obbligatorio.",
+          "modelRequired": "Il modello è obbligatorio.",
+          "tokenRequired": "Il token è obbligatorio."
+        },
+        "errors": {
+          "invalidLlmId": "ID LLM non valido",
+          "failedToUpdate": "Impossibile aggiornare la configurazione LLM",
+          "failedToCreate": "Impossibile creare la configurazione LLM"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "LLM aggiornato correttamente",
+            "description": "La configurazione LLM è stata aggiornata correttamente."
+          },
+          "added": {
+            "title": "LLM aggiunto correttamente",
+            "description": "La configurazione LLM è stata creata correttamente."
+          }
+        }
       },
       "scm": {
-        "subtitle": "Configura sistemi di gestione del controllo sorgente"
+        "subtitle": "Configura sistemi di gestione del controllo sorgente",
+        "pageTitle": {
+          "add": "Configura SCM",
+          "edit": "Aggiorna configurazione SCM"
+        },
+        "pageSubtitle": "Configura e gestisci i servizi SCM usati nei workflow.",
+        "loadingExisting": "Caricamento configurazione SCM esistente...",
+        "aria": {
+          "connectionDetails": "Dettagli di connessione",
+          "predefinedChecks": "Controlli predefiniti"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Dettagli di configurazione",
+          "predefinedChecks": "Controlli predefiniti"
+        },
+        "detailsSubtitle": {
+          "add": "Fornisci i dettagli necessari per connetterti al tuo SCM.",
+          "edit": "I dettagli esistenti sono mostrati sotto. Solo il token è modificabile."
+        },
+        "labels": {
+          "scmType": "Tipo di SCM",
+          "url": "URL",
+          "server": "Server",
+          "group": "Gruppo",
+          "organization": "Organizzazione",
+          "token": "Token"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "group": "Inserisci il gruppo",
+          "organization": "Inserisci l’organizzazione",
+          "token": "Inserisci un nuovo token"
+        },
+        "buttons": {
+          "validate": "Convalida",
+          "validating": "Convalida..."
+        },
+        "tooltips": {
+          "runValidationToEnableSaving": "Completa la convalida con esito positivo per abilitare il salvataggio"
+        },
+        "fieldErrors": {
+          "scmTypeRequired": "Il tipo di SCM è obbligatorio.",
+          "serverRequired": "Il server è obbligatorio.",
+          "urlRequired": "L’URL è obbligatorio.",
+          "urlInvalid": "L’URL deve essere un URL valido.",
+          "urlMustStartWithHttps": "L’URL deve iniziare con https://",
+          "organizationRequired": "Organizzazione / Gruppo è obbligatorio.",
+          "tokenRequired": "Token è obbligatorio."
+        },
+        "errors": {
+          "userNotAvailable": "L’utente non è ancora disponibile. Aggiorna o accedi di nuovo e riprova.",
+          "validationFailed": "Convalida non riuscita.",
+          "validationNoResponse": "Convalida non riuscita: nessuna risposta dal server.",
+          "validateBeforeSaving": "Convalida la configurazione con esito positivo prima di salvare.",
+          "noResponseFromServer": "Nessuna risposta dal server",
+          "failedToSaveScmConfiguration": "Impossibile salvare la configurazione SCM"
+        },
+        "messages": {
+          "validationSucceeded": "La convalida di {{scmType}} è riuscita."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "SCM aggiornato correttamente",
+            "description": "La configurazione SCM è stata aggiornata correttamente."
+          },
+          "added": {
+            "title": "SCM aggiunto correttamente",
+            "description": "La configurazione SCM è stata creata correttamente."
+          }
+        },
+        "validation": {
+          "steps": {
+            "connection": {
+              "label": "Connessione"
+            },
+            "repoProvision": {
+              "label": "Crea repository con utente"
+            },
+            "downloadRepo": {
+              "label": "Scarica repository come ZIP"
+            },
+            "deprovisionRevoke": {
+              "label": "Elimina repository e revoca l’accesso"
+            }
+          },
+          "status": {
+            "pending": "In attesa",
+            "inProgress": "In corso",
+            "completed": "Completato",
+            "failed": "Non riuscito"
+          }
+        }
       },
       "vectorStore": {
-        "subtitle": "Configura e valida la connessione al tuo vector store"
+        "subtitle": "Configura e valida la connessione al tuo vector store",
+        "list": {
+          "ariaLabel": "Configurazione del vector store",
+          "title": "Vector store",
+          "subtitle": "Un vector store archivia embeddings e consente una ricerca e un recupero rapidi basati sulla similarità.",
+          "emptyNoConfigs": "Non ci sono ancora configurazioni di vector store. Fai clic su \"{{action}}\" per aggiungerne una."
+        },
+        "pageTitle": {
+          "add": "Aggiungi vector store",
+          "edit": "Modifica vector store"
+        },
+        "pageSubtitle": {
+          "add": "Configura e gestisci i servizi di vector store usati nei workflow.",
+          "edit": "Trovato un vector store esistente. È possibile modificare solo la password."
+        },
+        "detailsSubtitle": {
+          "add": "Fornisci i dettagli necessari per connetterti al tuo vector store.",
+          "edit": "I dettagli esistenti sono mostrati sotto. Solo la password è modificabile."
+        },
+        "loadingExisting": "Caricamento vector store esistente...",
+        "validationApiLabel": "API di convalida",
+        "aria": {
+          "connectionDetails": "Dettagli di connessione",
+          "connectionChecks": "Controlli di connessione",
+          "editVectorConfig": "Modifica configurazione del vector store",
+          "deleteVectorConfig": "Elimina configurazione del vector store"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Dettagli di configurazione",
+          "connectionChecks": "Controlli di connessione"
+        },
+        "labels": {
+          "vectorType": "Tipo di vettore",
+          "url": "URL",
+          "port": "Porta",
+          "username": "Nome utente",
+          "password": "Password"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "newPassword": "Inserisci nuova password"
+        },
+        "buttons": {
+          "addVectorConfig": "Aggiungi configurazione del vector store",
+          "validate": "Convalida",
+          "validateNewPassword": "Convalida nuova password",
+          "validating": "Convalida..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "Completa la convalida con esito positivo per abilitare {{action}}."
+        },
+        "fieldErrors": {
+          "urlRequired": "L’URL è obbligatorio.",
+          "portRequired": "La porta è obbligatoria.",
+          "usernameRequired": "Il nome utente è obbligatorio.",
+          "passwordRequired": "La password è obbligatoria."
+        },
+        "errors": {
+          "failedToLoadConfigs": "Impossibile caricare le configurazioni del vector store.",
+          "validationFailed": "Convalida non riuscita.",
+          "noResponseForStep": "Nessuna risposta per questo passaggio.",
+          "missingConfigId": "ID di configurazione del vector store mancante.",
+          "failedToUpdate": "Impossibile aggiornare la configurazione del vector store.",
+          "failedToSave": "Impossibile salvare la configurazione del vector store."
+        },
+        "actions": {
+          "delete": "Elimina"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "Vector store aggiornato correttamente",
+            "description": "La configurazione del vector store è stata aggiornata correttamente."
+          },
+          "added": {
+            "title": "Vector store aggiunto correttamente",
+            "description": "La configurazione del vector store è stata creata correttamente."
+          }
+        },
+        "checks": {
+          "steps": {
+            "validate": {
+              "label": "Convalida connessione"
+            },
+            "create": {
+              "label": "Convalida creazione"
+            },
+            "insert": {
+              "label": "Convalida inserimento"
+            },
+            "list": {
+              "label": "Convalida elenco"
+            },
+            "drop": {
+              "label": "Convalida eliminazione"
+            }
+          },
+          "status": {
+            "passed": "Superato",
+            "failed": "Non riuscito",
+            "inProgress": "In corso",
+            "idle": "Inattivo"
+          }
+        }
       },
       "dbStore": {
         "subtitle": "Configura sistemi database",
@@ -1441,10 +1704,167 @@
         }
       },
       "secretStore": {
-        "subtitle": "Configura sistemi di segreti"
+        "subtitle": "Configura sistemi di segreti",
+        "errors": {
+          "failedToLoadConfigs": "Impossibile caricare le configurazioni del secret store."
+        },
+        "sectionTitles": {
+          "secretStoreConfiguration": "Configurazione del secret store",
+          "configurationDetails": "Dettagli di configurazione",
+          "validationResults": "Risultati di convalida"
+        },
+        "sectionDescriptions": {
+          "secretStoreConfiguration": "Configura e convalida il tuo provider di gestione dei segreti per operazioni applicative sicure.",
+          "configuredReadOnly": "I dettagli configurati sono mostrati sotto; i campi sono di sola lettura",
+          "configurationDetails": "Fornisci i dettagli di gestione dei segreti per convalidare e abilitare operazioni sicure del secret store",
+          "validationResults": "Rivedi i risultati di convalida prima di salvare i dettagli del secret store"
+        },
+        "labels": {
+          "providerType": "Tipo di provider di segreti",
+          "region": "Regione",
+          "accessKeyId": "ID chiave di accesso",
+          "secretAccessKey": "Chiave di accesso segreta",
+          "encryptionKey": "Chiave di crittografia",
+          "namespace": "Namespace"
+        },
+        "placeholders": {
+          "selectProviderType": "Seleziona il tipo di provider",
+          "selectAwsRegion": "Seleziona la regione AWS",
+          "searchRegion": "Cerca regione...",
+          "namespace": "Inserisci namespace o prefisso"
+        },
+        "buttons": {
+          "validate": "Convalida",
+          "validating": "Convalida…"
+        },
+        "fieldErrors": {
+          "providerTypeRequired": "Il tipo di provider di segreti è obbligatorio",
+          "regionRequired": "La regione è obbligatoria",
+          "accessKeyRequired": "La chiave di accesso è obbligatoria",
+          "secretKeyRequired": "La chiave segreta è obbligatoria",
+          "encryptionKeyRequired": "La chiave di crittografia è obbligatoria",
+          "namespaceRequired": "Il namespace è obbligatorio"
+        },
+        "alerts": {
+          "saveSuccess": "Configurazione del secret store salvata correttamente!",
+          "saveError": "Errore durante il salvataggio della configurazione del secret store: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "createSecret": {
+              "label": "Convalida connessione e permesso di creazione"
+            },
+            "getSecret": {
+              "label": "Verifica permesso di recupero dei segreti"
+            },
+            "updateSecret": {
+              "label": "Verifica permesso di aggiornamento dei segreti"
+            },
+            "deleteSecret": {
+              "label": "Verifica permesso di eliminazione dei segreti"
+            }
+          },
+          "stepMessages": {
+            "createSecret": {
+              "success": "Connessione convalidata e permesso di creazione dei segreti verificato.",
+              "error": "Impossibile convalidare la connessione. Verifica le credenziali e i permessi di accesso."
+            },
+            "getSecret": {
+              "success": "Permesso di recupero dei segreti verificato correttamente.",
+              "error": "Impossibile recuperare i segreti. Verifica i permessi di accesso."
+            },
+            "updateSecret": {
+              "success": "Permesso di aggiornamento dei segreti verificato correttamente.",
+              "error": "Impossibile aggiornare i segreti. Verifica i permessi di accesso."
+            },
+            "deleteSecret": {
+              "success": "Permesso di eliminazione dei segreti verificato correttamente.",
+              "error": "Impossibile eliminare i segreti. Verifica i permessi di accesso."
+            }
+          },
+          "status": {
+            "pending": "In attesa",
+            "inProgress": "In corso",
+            "pass": "Superato",
+            "error": "Errore"
+          }
+        }
       },
       "objectStore": {
-        "subtitle": "Configura sistemi di archiviazione oggetti"
+        "subtitle": "Configura sistemi di archiviazione oggetti",
+        "sectionTitles": {
+          "objectStoreConfiguration": "Configurazione dell’archivio oggetti",
+          "updateObjectStoreConfiguration": "Aggiorna configurazione dell’archivio oggetti",
+          "configurationDetails": "Dettagli di configurazione",
+          "validationResults": "Risultati di convalida"
+        },
+        "sectionDescriptions": {
+          "objectStoreConfiguration": "Configura e convalida i dettagli di connessione del tuo archivio oggetti",
+          "configurationDetails": "Fornisci i dettagli necessari per connetterti al tuo archivio oggetti",
+          "validationResults": "Rivedi i risultati di convalida prima di salvare i dettagli dell’archivio"
+        },
+        "labels": {
+          "storeType": "Tipo di archivio",
+          "region": "Regione",
+          "bucket": "Bucket",
+          "accessKeyId": "ID chiave di accesso",
+          "secretAccessKey": "Chiave di accesso segreta"
+        },
+        "placeholders": {
+          "selectStorageType": "Seleziona il tipo di archivio",
+          "bucketName": "Inserisci il nome del bucket",
+          "newPassword": "Inserisci nuova password"
+        },
+        "buttons": {
+          "validate": "Convalida",
+          "validating": "Convalida…",
+          "updating": "Aggiornamento..."
+        },
+        "fieldErrors": {
+          "storageTypeRequired": "Il tipo di archivio è obbligatorio",
+          "bucketNameRequired": "Il nome del bucket è obbligatorio",
+          "regionRequired": "La regione è obbligatoria",
+          "accessKeyRequired": "La chiave di accesso è obbligatoria",
+          "secretKeyRequired": "La chiave segreta è obbligatoria"
+        },
+        "errors": {
+          "failedToLoadConfigs": "Impossibile caricare le configurazioni dell’archivio oggetti."
+        },
+        "alerts": {
+          "storeAlreadyExists": "Esiste già un archivio con lo stesso nome bucket e la stessa regione. Modifica l’archivio esistente o fornisci dettagli diversi.",
+          "saveSuccess": "Dettagli dell’archivio salvati correttamente!",
+          "saveFailed": "Impossibile salvare i dettagli dell’archivio.",
+          "saveError": "Errore durante il salvataggio dell’archivio: {{message}}",
+          "updateSuccess": "Dettagli dell’archivio aggiornati correttamente!",
+          "updateFailed": "Impossibile aggiornare i dettagli dell’archivio.",
+          "updateError": "Errore durante l’aggiornamento dell’archivio: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "checkConnection": {
+              "label": "Verifica connessione",
+              "message": "verifica della connessione con il bucket"
+            },
+            "createFile": {
+              "label": "Crea file",
+              "message": "creazione del file nel bucket"
+            },
+            "readFile": {
+              "label": "Leggi file",
+              "message": "lettura del file dal bucket"
+            },
+            "deleteFile": {
+              "label": "Elimina file",
+              "message": "eliminazione del file dal bucket"
+            }
+          },
+          "status": {
+            "pending": "In attesa",
+            "inProgress": "In corso",
+            "pass": "Superato",
+            "error": "Errore"
+          }
+        }
       }
     },
     "catalog": {
@@ -1473,6 +1893,8 @@
       "displayCard": {
         "loadingItems": "Caricamento elementi della card...",
         "failedToLoadItems": "Impossibile caricare gli elementi della card",
+        "comingSoonLabel": "In arrivo:",
+        "comingSoonText": "I controlli della policy delle schede di visualizzazione non sono attualmente disponibili.",
         "fields": {
           "one_liner": {
             "label": "Descrizione in una riga",
@@ -1654,7 +2076,8 @@
         "failedToUpdateValidation": "Impossibile aggiornare la validazione",
         "failedToAddValidation": "Impossibile aggiungere la validazione",
         "failedToSaveValidationSettings": "Impossibile salvare le impostazioni di validazione",
-        "failedToLoadAgents": "Impossibile caricare gli agenti"
+        "failedToLoadAgents": "Impossibile caricare gli agenti",
+        "assetTypeAgentOrMcpRequired": "Per il tipo di asset seleziona Agente o MCP."
       },
       "table": {
         "checkName": "Nome controllo",
@@ -1690,6 +2113,13 @@
         "blocker": "i controlli impediscono la distribuzione se falliscono.",
         "warning": "i controlli mostrano avvisi ma consentono la distribuzione.",
         "advisory": "i controlli sono solo raccomandazioni."
+      },
+      "defaults": {
+        "a2a": {
+          "name": "Protocollo A2A",
+          "description": "Conformità al protocollo di comunicazione agente-a-agente",
+          "fixSuggestion": "Implementa l’interfaccia del protocollo A2A e assicurati che tutti i messaggi tra agenti seguano lo schema standard."
+        }
       },
       "save": "Salva configurazione di validazione",
       "dialog": {

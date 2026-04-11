@@ -51,6 +51,7 @@ const LoginPage = () => {
                     keycloak.login({
                         redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
                         prompt: 'login',
+                        idpHint: 'oidc' //use IdP alias
                     });
 
                     return;
@@ -83,6 +84,7 @@ const LoginPage = () => {
 
         keycloak.login({
             redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
+            idpHint: 'oidc'
         });
     };
 
@@ -180,19 +182,19 @@ const LoginPage = () => {
                     </button>
 
                     {/* Help Text */}
-                    <p className="login-help-text">
-                      Having trouble signing in?{' '}
-                      <a 
-                        href="#" 
-                        className="login-help-link"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          console.log('Contact IT Support');
-                        }}
-                      >
-                        Contact IT Support
-                      </a>
-                    </p>
+                    {/*<p className="login-help-text">*/}
+                    {/*  Having trouble signing in?{' '}*/}
+                    {/*  <a */}
+                    {/*    href="#" */}
+                    {/*    className="login-help-link"*/}
+                    {/*    onClick={(e) => {*/}
+                    {/*      e.preventDefault();*/}
+                    {/*      console.log('Contact IT Support');*/}
+                    {/*    }}*/}
+                    {/*  >*/}
+                    {/*    Contact IT Support*/}
+                    {/*  </a>*/}
+                    {/*</p>*/}
 
                     {/* Security Badge */}
                     <div className="login-security-badge">

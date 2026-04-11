@@ -12,6 +12,8 @@
     "noDataFound": "Nenhum dado encontrado",
     "agent": "Agente",
     "agents": "Agentes",
+    "mcp": "MCP",
+    "mcps": "MCPs",
     "department": "Departamento",
     "status": "Status",
     "lastRun": "Última execução",
@@ -24,6 +26,9 @@
     "recommendedForYou": "Recomendado para você",
     "unknownAgent": "Agente desconhecido",
     "unknownError": "Erro desconhecido",
+    "error": {
+      "generic": "Falha ao carregar os dados"
+    },
     "noDescriptionProvided": "Nenhuma descrição fornecida.",
     "target": "Meta",
     "live": "Ao vivo",
@@ -36,6 +41,14 @@
     "backToOverview": "Voltar para a visão geral",
     "prev": "Anterior",
     "next": "Próximo",
+    "pagination": {
+      "ariaLabel": "Paginação",
+      "previous": "Anterior",
+      "next": "Próximo",
+      "goToPreviousPage": "Ir para a página anterior",
+      "goToNextPage": "Ir para a próxima página",
+      "morePages": "Mais páginas"
+    },
     "updated": "Atualizado",
     "runId": "ID da execução",
     "workflow": "Fluxo de trabalho",
@@ -106,9 +119,11 @@
     "toggleTheme": "Alternar tema",
     "notifications": "Notificações",
     "menu": "Menu",
+    "comingSoon": "Em breve",
     "cancel": "Cancelar",
     "deploy": "Implantar",
     "close": "Fechar",
+    "closeMessage": "Fechar mensagem",
     "reject": "Rejeitar",
     "activate": "Ativar",
     "asset": "Ativo",
@@ -139,6 +154,7 @@
     "mandatory": "Mandatório",
     "enabled": "Ativado",
     "loading": "Carregando...",
+    "save": "Salvar",
     "saving": "Salvando...",
     "networkErrorOccurred": "Ocorreu um erro de rede",
     "description": "Descrição",
@@ -161,7 +177,7 @@
       "label": "Persona",
       "employee": "Funcionario",
       "consumer": "Consumidor",
-      "orgadmin": "Admin da organização",
+      "orgadmin": "Administrador da organização",
       "engineering": "Engenharia"
     },
     "consumerMarketplace": {
@@ -232,6 +248,7 @@
       "marketplace": "Marketplace",
       "myAgents": "Meus agentes",
       "registerActivate": "Registrar e ativar",
+      "reviewActivate": "Revisar e ativar",
       "validation": "Validação",
       "settings": "Configurações"
     },
@@ -246,8 +263,12 @@
         "allAgents": "Todos os agentes",
         "search": "Pesquisar: {{query}}"
       },
+      "view": {
+        "mcpServers": "Servidores MCP"
+      },
       "catalogMcp": "MCP do catálogo",
       "noAgentsFound": "Nenhum agente encontrado para \"{{query}}\"",
+      "noMcpsFound": "Nenhum MCP encontrado para \"{{query}}\"",
       "activeAgentRuns": "Execuções ativas de agentes"
     },
     "myAgents": {
@@ -1324,13 +1345,255 @@
         "objectStore": "Armazenamento de objetos"
       },
       "llm": {
-        "subtitle": "Configure provedores e modelos de LLM"
+        "subtitle": "Configure provedores e modelos de LLM",
+        "aria": {
+          "configurationForm": "Formulário de configuração de LLM",
+          "descriptionSection": "Descrição de LLM"
+        },
+        "pageTitle": {
+          "add": "Configurar LLM",
+          "edit": "Editar configuração de LLM"
+        },
+        "pageSubtitle": {
+          "add": "Configure e gerencie serviços de LLM usados em fluxos de trabalho.",
+          "edit": "Configuração de LLM existente encontrada. Provedor, endpoint e modelo são somente leitura."
+        },
+        "loadingExisting": "Carregando configuração de LLM existente...",
+        "labels": {
+          "provider": "Provedor",
+          "endpointUrl": "URL do endpoint",
+          "modelName": "Nome do modelo",
+          "token": "Token"
+        },
+        "placeholders": {
+          "selectProvider": "Selecionar provedor",
+          "endpointUrl": "Digite a URL do endpoint",
+          "modelName": "Digite o nome do modelo",
+          "token": "Digite o token",
+          "newToken": "Digite um novo token",
+          "modelDescription": "Digite a descrição do modelo"
+        },
+        "descriptionSubtitle": "Adicione uma breve descrição para o modelo configurado.",
+        "fieldErrors": {
+          "providerRequired": "O provedor é obrigatório.",
+          "endpointRequired": "A URL do endpoint é obrigatória.",
+          "modelRequired": "O modelo é obrigatório.",
+          "tokenRequired": "O token é obrigatório."
+        },
+        "errors": {
+          "invalidLlmId": "ID de LLM inválido",
+          "failedToUpdate": "Falha ao atualizar a configuração de LLM",
+          "failedToCreate": "Falha ao criar a configuração de LLM"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "LLM atualizado com sucesso",
+            "description": "Sua configuração de LLM foi atualizada com sucesso."
+          },
+          "added": {
+            "title": "LLM adicionado com sucesso",
+            "description": "Sua configuração de LLM foi criada com sucesso."
+          }
+        }
       },
       "scm": {
-        "subtitle": "Configure sistemas de gerenciamento de controle de código-fonte"
+        "subtitle": "Configure sistemas de gerenciamento de controle de código-fonte",
+        "pageTitle": {
+          "add": "Configurar SCM",
+          "edit": "Atualizar configuração de SCM"
+        },
+        "pageSubtitle": "Configure e gerencie serviços de SCM usados em fluxos de trabalho.",
+        "loadingExisting": "Carregando configuração de SCM existente...",
+        "aria": {
+          "connectionDetails": "Detalhes de conexão",
+          "predefinedChecks": "Verificações predefinidas"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Detalhes de configuração",
+          "predefinedChecks": "Verificações predefinidas"
+        },
+        "detailsSubtitle": {
+          "add": "Forneça os detalhes necessários para conectar ao seu SCM.",
+          "edit": "Os detalhes existentes são mostrados abaixo. Apenas o token é editável."
+        },
+        "labels": {
+          "scmType": "Tipo de SCM",
+          "url": "URL",
+          "server": "Servidor",
+          "group": "Grupo",
+          "organization": "Organização",
+          "token": "Token"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "group": "Digite o grupo",
+          "organization": "Digite a organização",
+          "token": "Digite um novo token"
+        },
+        "buttons": {
+          "validate": "Validar",
+          "validating": "Validando..."
+        },
+        "tooltips": {
+          "runValidationToEnableSaving": "Conclua a validação com sucesso para habilitar o salvamento"
+        },
+        "fieldErrors": {
+          "scmTypeRequired": "O tipo de SCM é obrigatório.",
+          "serverRequired": "O servidor é obrigatório.",
+          "urlRequired": "URL é obrigatória.",
+          "urlInvalid": "URL deve ser uma URL válida.",
+          "urlMustStartWithHttps": "URL deve começar com https://",
+          "organizationRequired": "Organização / Grupo é obrigatório.",
+          "tokenRequired": "Token é obrigatório."
+        },
+        "errors": {
+          "userNotAvailable": "O usuário ainda não está disponível. Atualize ou faça login novamente e tente de novo.",
+          "validationFailed": "Falha na validação.",
+          "validationNoResponse": "Falha na validação: nenhuma resposta do servidor.",
+          "validateBeforeSaving": "Valide a configuração com sucesso antes de salvar.",
+          "noResponseFromServer": "Nenhuma resposta do servidor",
+          "failedToSaveScmConfiguration": "Falha ao salvar a configuração de SCM"
+        },
+        "messages": {
+          "validationSucceeded": "A validação de {{scmType}} foi bem-sucedida."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "SCM atualizado com sucesso",
+            "description": "Sua configuração de SCM foi atualizada com sucesso."
+          },
+          "added": {
+            "title": "SCM adicionado com sucesso",
+            "description": "Sua configuração de SCM foi criada com sucesso."
+          }
+        },
+        "validation": {
+          "steps": {
+            "connection": {
+              "label": "Conexão"
+            },
+            "repoProvision": {
+              "label": "Criar repositório com usuário"
+            },
+            "downloadRepo": {
+              "label": "Baixar repositório como ZIP"
+            },
+            "deprovisionRevoke": {
+              "label": "Excluir repositório e revogar acesso"
+            }
+          },
+          "status": {
+            "pending": "Pendente",
+            "inProgress": "Em andamento",
+            "completed": "Concluído",
+            "failed": "Falhou"
+          }
+        }
       },
       "vectorStore": {
-        "subtitle": "Configure e valide sua conexão com o armazenamento vetorial"
+        "subtitle": "Configure e valide sua conexão com o armazenamento vetorial",
+        "list": {
+          "ariaLabel": "Configuração do armazenamento vetorial",
+          "title": "Armazenamento vetorial",
+          "subtitle": "Um armazenamento vetorial armazena embeddings e permite busca e recuperação rápidas baseadas em similaridade.",
+          "emptyNoConfigs": "Ainda não há configurações de armazenamento vetorial. Clique em \"{{action}}\" para adicionar uma."
+        },
+        "pageTitle": {
+          "add": "Adicionar armazenamento vetorial",
+          "edit": "Editar armazenamento vetorial"
+        },
+        "pageSubtitle": {
+          "add": "Configure e gerencie serviços de armazenamento vetorial usados em fluxos de trabalho.",
+          "edit": "Configuração de armazenamento vetorial existente encontrada. Apenas a senha pode ser alterada."
+        },
+        "detailsSubtitle": {
+          "add": "Forneça os detalhes necessários para conectar ao seu armazenamento vetorial.",
+          "edit": "Os detalhes existentes são mostrados abaixo. Apenas a senha é editável."
+        },
+        "loadingExisting": "Carregando armazenamento vetorial existente...",
+        "validationApiLabel": "API de validação",
+        "aria": {
+          "connectionDetails": "Detalhes de conexão",
+          "connectionChecks": "Verificações de conexão",
+          "editVectorConfig": "Editar configuração de vetor",
+          "deleteVectorConfig": "Excluir configuração de vetor"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Detalhes de configuração",
+          "connectionChecks": "Verificações de conexão"
+        },
+        "labels": {
+          "vectorType": "Tipo de vetor",
+          "url": "URL",
+          "port": "Porta",
+          "username": "Usuário",
+          "password": "Senha"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "newPassword": "Digite a nova senha"
+        },
+        "buttons": {
+          "addVectorConfig": "Adicionar configuração de vetor",
+          "validate": "Validar",
+          "validateNewPassword": "Validar nova senha",
+          "validating": "Validando..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "Conclua a validação com sucesso para habilitar {{action}}."
+        },
+        "fieldErrors": {
+          "urlRequired": "URL é obrigatória.",
+          "portRequired": "A porta é obrigatória.",
+          "usernameRequired": "O usuário é obrigatório.",
+          "passwordRequired": "A senha é obrigatória."
+        },
+        "errors": {
+          "failedToLoadConfigs": "Falha ao carregar as configurações do armazenamento vetorial.",
+          "validationFailed": "Falha na validação.",
+          "noResponseForStep": "Nenhuma resposta para esta etapa.",
+          "missingConfigId": "O ID de configuração do armazenamento vetorial está ausente.",
+          "failedToUpdate": "Falha ao atualizar a configuração do armazenamento vetorial.",
+          "failedToSave": "Falha ao salvar a configuração do armazenamento vetorial."
+        },
+        "actions": {
+          "delete": "Excluir"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "Armazenamento vetorial atualizado com sucesso",
+            "description": "Sua configuração do armazenamento vetorial foi atualizada com sucesso."
+          },
+          "added": {
+            "title": "Armazenamento vetorial adicionado com sucesso",
+            "description": "Sua configuração do armazenamento vetorial foi criada com sucesso."
+          }
+        },
+        "checks": {
+          "steps": {
+            "validate": {
+              "label": "Validar conexão"
+            },
+            "create": {
+              "label": "Validação de criação"
+            },
+            "insert": {
+              "label": "Validação de inserção"
+            },
+            "list": {
+              "label": "Validação de listagem"
+            },
+            "drop": {
+              "label": "Validação de exclusão"
+            }
+          },
+          "status": {
+            "passed": "Aprovado",
+            "failed": "Falhou",
+            "inProgress": "Em andamento",
+            "idle": "Inativo"
+          }
+        }
       },
       "dbStore": {
         "subtitle": "Configure sistemas de banco de dados",
@@ -1441,10 +1704,167 @@
         }
       },
       "secretStore": {
-        "subtitle": "Configure sistemas de segredos"
+        "subtitle": "Configure sistemas de segredos",
+        "errors": {
+          "failedToLoadConfigs": "Falha ao carregar as configurações do armazenamento de segredos."
+        },
+        "sectionTitles": {
+          "secretStoreConfiguration": "Configuração do armazenamento de segredos",
+          "configurationDetails": "Detalhes de configuração",
+          "validationResults": "Resultados da validação"
+        },
+        "sectionDescriptions": {
+          "secretStoreConfiguration": "Configure e valide seu provedor de gerenciamento de segredos para operações seguras do aplicativo.",
+          "configuredReadOnly": "Os detalhes configurados são mostrados abaixo; os campos são somente leitura",
+          "configurationDetails": "Forneça detalhes de gerenciamento de segredos para validar e habilitar operações seguras do armazenamento de segredos",
+          "validationResults": "Revise os resultados da validação antes de salvar os detalhes do armazenamento de segredos"
+        },
+        "labels": {
+          "providerType": "Tipo de provedor de segredos",
+          "region": "Região",
+          "accessKeyId": "ID da chave de acesso",
+          "secretAccessKey": "Chave de acesso secreta",
+          "encryptionKey": "Chave de criptografia",
+          "namespace": "Namespace"
+        },
+        "placeholders": {
+          "selectProviderType": "Selecione o tipo de provedor",
+          "selectAwsRegion": "Selecione a região da AWS",
+          "searchRegion": "Pesquisar região...",
+          "namespace": "Digite o namespace ou prefixo"
+        },
+        "buttons": {
+          "validate": "Validar",
+          "validating": "Validando…"
+        },
+        "fieldErrors": {
+          "providerTypeRequired": "O tipo de provedor de segredos é obrigatório",
+          "regionRequired": "A região é obrigatória",
+          "accessKeyRequired": "A chave de acesso é obrigatória",
+          "secretKeyRequired": "A chave secreta é obrigatória",
+          "encryptionKeyRequired": "A chave de criptografia é obrigatória",
+          "namespaceRequired": "O namespace é obrigatório"
+        },
+        "alerts": {
+          "saveSuccess": "Configuração do armazenamento de segredos salva com sucesso!",
+          "saveError": "Erro ao salvar a configuração do armazenamento de segredos: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "createSecret": {
+              "label": "Validar conexão e permissão de criação"
+            },
+            "getSecret": {
+              "label": "Verificar permissão de recuperação de segredos"
+            },
+            "updateSecret": {
+              "label": "Verificar permissão de atualização de segredos"
+            },
+            "deleteSecret": {
+              "label": "Verificar permissão de exclusão de segredos"
+            }
+          },
+          "stepMessages": {
+            "createSecret": {
+              "success": "Conexão validada e permissão de criação de segredos verificada.",
+              "error": "Não foi possível validar a conexão. Verifique suas credenciais e permissões de acesso."
+            },
+            "getSecret": {
+              "success": "Permissão de recuperação de segredos verificada com sucesso.",
+              "error": "Não foi possível recuperar segredos. Verifique suas permissões de acesso."
+            },
+            "updateSecret": {
+              "success": "Permissão de atualização de segredos verificada com sucesso.",
+              "error": "Não foi possível atualizar segredos. Verifique suas permissões de acesso."
+            },
+            "deleteSecret": {
+              "success": "Permissão de exclusão de segredos verificada com sucesso.",
+              "error": "Não foi possível excluir segredos. Verifique suas permissões de acesso."
+            }
+          },
+          "status": {
+            "pending": "Pendente",
+            "inProgress": "Em andamento",
+            "pass": "Aprovado",
+            "error": "Erro"
+          }
+        }
       },
       "objectStore": {
-        "subtitle": "Configure sistemas de armazenamento de objetos"
+        "subtitle": "Configure sistemas de armazenamento de objetos",
+        "sectionTitles": {
+          "objectStoreConfiguration": "Configuração do armazenamento de objetos",
+          "updateObjectStoreConfiguration": "Atualizar configuração do armazenamento de objetos",
+          "configurationDetails": "Detalhes de configuração",
+          "validationResults": "Resultados da validação"
+        },
+        "sectionDescriptions": {
+          "objectStoreConfiguration": "Configure e valide os detalhes de conexão do seu armazenamento de objetos",
+          "configurationDetails": "Forneça os detalhes necessários para se conectar ao seu armazenamento de objetos",
+          "validationResults": "Revise os resultados da validação antes de salvar os detalhes do armazenamento"
+        },
+        "labels": {
+          "storeType": "Tipo de armazenamento",
+          "region": "Região",
+          "bucket": "Bucket",
+          "accessKeyId": "ID da chave de acesso",
+          "secretAccessKey": "Chave de acesso secreta"
+        },
+        "placeholders": {
+          "selectStorageType": "Selecione o tipo de armazenamento",
+          "bucketName": "Digite o nome do bucket",
+          "newPassword": "Digite a nova senha"
+        },
+        "buttons": {
+          "validate": "Validar",
+          "validating": "Validando…",
+          "updating": "Atualizando..."
+        },
+        "fieldErrors": {
+          "storageTypeRequired": "O tipo de armazenamento é obrigatório",
+          "bucketNameRequired": "O nome do bucket é obrigatório",
+          "regionRequired": "A região é obrigatória",
+          "accessKeyRequired": "A chave de acesso é obrigatória",
+          "secretKeyRequired": "A chave secreta é obrigatória"
+        },
+        "errors": {
+          "failedToLoadConfigs": "Falha ao carregar as configurações do armazenamento de objetos."
+        },
+        "alerts": {
+          "storeAlreadyExists": "Já existe um armazenamento com o mesmo nome de bucket e região. Edite o armazenamento existente ou forneça detalhes diferentes.",
+          "saveSuccess": "Detalhes do armazenamento salvos com sucesso!",
+          "saveFailed": "Falha ao salvar os detalhes do armazenamento.",
+          "saveError": "Erro ao salvar o armazenamento: {{message}}",
+          "updateSuccess": "Detalhes do armazenamento atualizados com sucesso!",
+          "updateFailed": "Falha ao atualizar os detalhes do armazenamento.",
+          "updateError": "Erro ao atualizar o armazenamento: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "checkConnection": {
+              "label": "Verificar conexão",
+              "message": "verificando conexão com o bucket"
+            },
+            "createFile": {
+              "label": "Criar arquivo",
+              "message": "criando arquivo no bucket"
+            },
+            "readFile": {
+              "label": "Ler arquivo",
+              "message": "lendo arquivo do bucket"
+            },
+            "deleteFile": {
+              "label": "Excluir arquivo",
+              "message": "excluindo arquivo do bucket"
+            }
+          },
+          "status": {
+            "pending": "Pendente",
+            "inProgress": "Em andamento",
+            "pass": "Aprovado",
+            "error": "Erro"
+          }
+        }
       }
     },
     "catalog": {
@@ -1473,6 +1893,8 @@
       "displayCard": {
         "loadingItems": "Carregando itens do card...",
         "failedToLoadItems": "Falha ao carregar itens do card",
+        "comingSoonLabel": "Em breve:",
+        "comingSoonText": "Os controles da política do cartão de exibição não estão disponíveis no momento.",
         "fields": {
           "one_liner": {
             "label": "Descrição em uma linha",
@@ -1654,7 +2076,8 @@
         "failedToUpdateValidation": "Não foi possível atualizar a validação",
         "failedToAddValidation": "Não foi possível adicionar a validação",
         "failedToSaveValidationSettings": "Não foi possível salvar as configurações de validação",
-        "failedToLoadAgents": "Não foi possível carregar os agentes"
+        "failedToLoadAgents": "Não foi possível carregar os agentes",
+        "assetTypeAgentOrMcpRequired": "Por favor, selecione Agente ou MCP como tipo de ativo."
       },
       "table": {
         "checkName": "Nome da verificação",
@@ -1690,6 +2113,13 @@
         "blocker": "verificações impedem a implantação se falharem.",
         "warning": "verificações exibem alertas, mas permitem implantação.",
         "advisory": "verificações são apenas recomendações."
+      },
+      "defaults": {
+        "a2a": {
+          "name": "Protocolo A2A",
+          "description": "Conformidade do protocolo de comunicação agente a agente",
+          "fixSuggestion": "Implemente a interface do protocolo A2A e garanta que todas as mensagens entre agentes sigam o esquema padrão."
+        }
       },
       "save": "Salvar configuração de validação",
       "dialog": {

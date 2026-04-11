@@ -134,6 +134,50 @@ export const getImage = (imagename) => {
     return src;
 };
 
+const showInvalidPopup = (message) => {
+    let timeLeft = 60;
+
+    const el = document.createElement("div");
+
+    Object.assign(el.style, {
+        position: "fixed",
+        top: "20px",
+        left: "35rem",
+        background: "#e53935",
+        color: "#fff",
+        padding: "12px 16px",
+        borderRadius: "6px",
+        zIndex: 9999,
+        fontSize: "14px",
+        boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+        minWidth: "220px"
+    });
+
+    const updateText = () => {
+        el.innerHTML = `
+    <div>${message}</div>
+    <div style="margin-top:6px;font-size:12px;opacity:0.9;">
+        Redirecting in ${timeLeft}s
+    </div>
+`;
+    };
+
+    updateText();
+    document.body.appendChild(el);
+
+    const interval = setInterval(() => {
+        timeLeft -= 1;
+        updateText();
+
+        if (timeLeft <= 0) {
+            clearInterval(interval);
+            el.remove();
+        }
+    }, 1000);
+};
+
+
+
 export {
     encryptByotCreds,
     getTwoInitials,
@@ -141,5 +185,6 @@ export {
     cacheManagerLocalStorage,
     encryptWithKeyIvAES,
     decryptWithKeyIvAES,
-    allImagesArray
+    allImagesArray,
+    showInvalidPopup
 };

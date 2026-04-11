@@ -631,7 +631,9 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
     : tr("settings.integrations.dbStore.detailsSubtitle.add", {
         defaultValue: "Provide the necessary details to connect to your database.",
       });
-  const actionButtonText = isEditMode ? tr("common.update", { defaultValue: "Update" }) : "Save";
+  const actionButtonText = isEditMode
+    ? tr("common.update", { defaultValue: "Update" })
+    : tr("common.save", { defaultValue: "Save" });
   const validateButtonText = isValidating
     ? tr("settings.integrations.dbStore.buttons.validating", {
         defaultValue: "Validating...",
@@ -896,10 +898,12 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
                     : ""
                 }
               >
-                {isSaving ? (isEditMode 
-                  ? tr("settings.integrations.dbStore.buttons.updating", {
-                      defaultValue: "Updating...",
-                    })  : "Saving...")
+                {isSaving
+                  ? isEditMode
+                    ? tr("settings.integrations.dbStore.buttons.updating", {
+                        defaultValue: "Updating...",
+                      })
+                    : tr("common.saving", { defaultValue: "Saving..." })
                   : actionButtonText}
               </button>
             </div>

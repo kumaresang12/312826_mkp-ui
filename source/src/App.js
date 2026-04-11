@@ -29,7 +29,7 @@ import LoginPage from "./helpers/auth/Loginpage";
 import "./index.css"
 import "./styles/hub-theme.css"
 import "./styles/tower-theme.css"
-import { encryptWithKeyIvAES } from "./helpers/util-common";
+import { encryptWithKeyIvAES, showInvalidPopup } from "./helpers/util-common";
 import AuthProvider from "./helpers/auth/AuthProvider";
 // import { setEnterpriseId, setValidatorStatusMap } from "./store/actions/common.action";
 // import AuthProvider from "./auth/AuthProvider";
@@ -40,38 +40,9 @@ import getToken from "@/helpers/auth/tokenService";
 import keycloak from "@/helpers/auth/keycloak";
 import { SetContextLink } from "@apollo/client/link/context";
 import { setContext } from "@apollo/client/link/context";
-/**
- * Auto-redirects to Keycloak/ADO login page immediately.
- */
-
-console.log("App initialized, checking authentication..."); ")
-function PPLLoginPage() {
-    React.useEffect(() => {
-        if (!keycloak.authenticated) {
-            console.log('Not authenticated, redirecting to Keycloak/ADO login page...');
-
-            // Check if this is due to session expiry
-            const urlParams = new URLSearchParams(window.location.hash.split('?')[1]);
-            const isExpired = urlParams.get('expired') === 'true';
-
-            void keycloak.login({
-                redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
-                // Force re-authentication if session expired (bypass SSO)
-                prompt: isExpired ? 'login' : undefined,
-            });
-        }
-    }, []);
-
-  if (keycloak.authenticated) {
-    return <Navigate to="/ppl-reinv" replace />;
-  }
-
-  // Show minimal loading state while redirecting to Keycloak
-  return null;
-}
-
 
 export default function App() {
+    //removed sso login page changes
 
     const email = useSelector((state) => state.UserReducer?.email ?? "");
     const user = email?.split('@')[0]
@@ -79,7 +50,9 @@ export default function App() {
     const dispatch = useDispatch();
     const bufferRef = useRef([]);
     const { cookiesAndSessionCommonKey = "" } = cookiesSection || {};
-    let isPopupShown = false;
+    const isHandling401Ref = useRef(false);
+
+   
 
     useEffect(() => {
     if (enterpriseId && dispatch) {
@@ -101,24 +74,14 @@ export default function App() {
             return { headers }; // send request anyway, let errorLink handle 401
         }
     });
-    const customFetch = async (uri, options) => {
-        const response = await fetch(uri, options);
-
-        if (!response.ok) {
-            const error = new Error(`HTTP error! status: ${response.status}`);
-            error.statusCode = response.status;
-            error.response = response;
-            throw error; // 🔥 THIS is the key
-        }
-
-        return response;
-    };
-
-
-    const httpLink = new HttpLink({
-        uri: `${process.env.API_URL}/graphql/`, credentials: 'same-origin', fetch: customFetch, // ✅ plug it here
-    });
     
+    const httpLink = new HttpLink({
+        uri: `${process.env.API_URL}/graphql/`,
+        fetch: async (uri, options) => {
+            const response = await fetch(uri, options);
+            return response;
+        }
+    });
 
 
     //shared refresh promise (prevents multiple calls)
@@ -141,42 +104,50 @@ export default function App() {
     };
 
     const errorLink = onError(({ networkError, operation, forward }) => {
-        console.log("GraphQL Network Error:", networkError);
-        if (!networkError) return;
-
         const statusCode =
-            networkError?.status || networkError?.statusCode || (networkError?.response && networkError.response.status);
+            networkError?.status ||
+            networkError?.statusCode ||
+            networkError?.response?.status ||
+            operation.getContext()?.response?.status;
 
         if (statusCode !== 401) return;
 
-        // Use Observable to handle async refresh
+        if (isHandling401Ref.current) return;
+        isHandling401Ref.current = true;
+
         return new Observable((observer) => {
-            refreshToken().then((status) => {
-                if (status === "refreshed") {
-                    // Token was refreshed → retry the original request
-                    forward(operation).subscribe(observer);
-                    return;
-                }
+            refreshToken()
+                .then((status) => {
+                    if (status === "refreshed") {
+                        forward(operation).subscribe(observer);
+                        return;
+                    }
 
-                if (status === "valid") {
-                    // Token is still valid but backend rejected request → force logout
-                    window.alert("Invalid request or unauthorized. Redirecting to login...");
-                    keycloak.logout({
-                        redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`
-                    });
-                    observer.error(networkError);
-                    return;
-                }
+                    showInvalidPopup(
+                        status === "expired"
+                            ? "Session expired. Please login again."
+                            : "Invalid request or unauthorized."
+                    );
 
-                if (status === "expired") {
-                    // Session fully expired → alert and logout
-                    window.alert("Session expired. Please login again.");
-                    keycloak.logout({
-                        redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`
-                    });
-                    observer.error(networkError);
-                }
-            });
+                    setTimeout(() => {
+                        keycloak.logout({
+                            redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
+                        });
+                    }, 60000);
+
+                    observer.error(new Error("Unauthorized"));
+                })
+                .catch((err) => {
+                    showInvalidPopup("Authentication error. Redirecting...");
+
+                    setTimeout(() => {
+                        keycloak.logout({
+                            redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
+                        });
+                    }, 60000);
+
+                    observer.error(err);
+                });
         });
     });
 
