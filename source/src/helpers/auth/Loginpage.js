@@ -5,7 +5,15 @@ import '../../styles/LoginPage.css';
 
 const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+    useEffect(() => {
+        keycloak.init({
+            onLoad: "check-sso",
+            checkLoginIframe: false,
+            pkceMethod: "S256",
+        }).catch(() => { });
+    }, []);
 
   //useEffect(() => {
   //  // Add no-scroll classes for login page

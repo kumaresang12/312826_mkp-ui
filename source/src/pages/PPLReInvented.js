@@ -247,7 +247,7 @@ const handleLogout = (dispatch) => {
 
     // Trigger SSO logout via Keycloak
     keycloak.logout({
-        redirectUri: "https://fullstackdecdev.gvsmb.com/riai/marketplace-ui#/ppl-reinv",
+        redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
         idpHint:"oidc"
     });
 };

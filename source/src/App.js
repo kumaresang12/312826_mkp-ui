@@ -126,12 +126,13 @@ export default function App() {
                     showInvalidPopup(
                         status === "expired"
                             ? "Session expired. Please login again."
-                            : "Invalid request or unauthorized."
+                            : "Invalid request or unauthorized. Please login again."
                     );
 
                     setTimeout(() => {
                         keycloak.logout({
                             redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
+                           
                         });
                     }, 60000);
 
