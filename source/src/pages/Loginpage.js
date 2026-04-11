@@ -1,36 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import keycloak from './keycloak';
-import '../../styles/LoginPage.css';
+import keycloak from '../helpers/auth/keycloak';
+import '../styles/LoginPage.css';
 
 const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(true);
 
+  useEffect(() => {
+    document.documentElement.classList.add('login-no-scroll');
+    document.body.classList.add('login-no-scroll');
 
-    useEffect(() => {
-        document.documentElement.classList.add('login-no-scroll');
-        document.body.classList.add('login-no-scroll');
+    setIsLoading(false);
 
-        setIsLoading(false);
-
-        return () => {
-            document.documentElement.classList.remove('login-no-scroll');
-            document.body.classList.remove('login-no-scroll');
-        };
-    }, []);
-
-
-    const handleLogin = () => {
-        console.log('Initiating Keycloak login...');
-        if (keycloak?.login) {
-            return keycloak.login({
-                redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
-                idpHint: 'oidc'
-            });
-        }
-
-        window.location.reload();
+    return () => {
+      document.documentElement.classList.remove('login-no-scroll');
+      document.body.classList.remove('login-no-scroll');
     };
+  }, []);
+
+  const handleLogin = () => {
+    console.log('Initiating Keycloak login...');
+    if (keycloak?.login) {
+      return keycloak.login({
+        redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
+        idpHint: 'oidc'
+      });
+    }
+
+    window.location.reload();
+  };
 
   if (isLoading) {
     return (
@@ -40,7 +38,6 @@ const LoginPage = () => {
       </div>
     );
   }
-
 
   return (
     <div className="login-page">

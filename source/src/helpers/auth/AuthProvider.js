@@ -59,9 +59,8 @@ const AuthProvider = ({ children }) => {
             keycloak.clearToken();
             dispatch(setUser(null));
 
-            navigateToLoginPage(true); // always your custom page
+            navigateToLoginPage(true); //  custom page
         };
-
 
         const initKeycloak = async () => {
             try {
@@ -74,9 +73,7 @@ const AuthProvider = ({ children }) => {
                     checkLoginIframe: false,
                 });
 
-               
-                // USER ON LOGIN PAGE
-              
+                // USER ON LOGIN PAGE             
                 if (isLoginRoute) {
                     if (authenticated) {
                         console.log("User already logged in → redirecting to app");
@@ -91,27 +88,20 @@ const AuthProvider = ({ children }) => {
                     return;
                 }
 
-                // NOT AUTHENTICATED
-               
+                // NOT AUTHENTICATED    
                 if (!authenticated) {
                     console.log("No session → redirect to custom login page");
-
                     dispatch(setUser(null));
                     navigateToLoginPage(false);
-
                     if (!cancelled) setInitialized(true);
                     return;
                 }
 
-           
-                //  AUTHENTICATED
-                
+                //  AUTHENTICATED              
                 const userData = extractUserData(keycloak.tokenParsed);
                 dispatch(setUser(userData));
 
-              
-                //  TOKEN EXPIRY HANDLING
-              
+                //  TOKEN EXPIRY HANDLING             
                 keycloak.onTokenExpired = async () => {
                     console.warn("Token expired → trying refresh");
 
@@ -125,14 +115,12 @@ const AuthProvider = ({ children }) => {
                         }
                     } catch (err) {
                         console.error("Refresh failed → session expired", err);
-
-                        // ❌ SESSION EXPIRED
+                        // SESSION EXPIRED
                         handleSessionExpiry();
                     }
                 };
 
-                // PROACTIVE REFRESH
-               
+                // PROACTIVE REFRESH           
                 tokenRefreshInterval = setInterval(() => {
                     keycloak
                         .updateToken(70)

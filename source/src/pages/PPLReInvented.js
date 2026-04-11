@@ -85,7 +85,7 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
   const dispatch = useDispatch();
   const { theme, setTheme } = usePPLTheme();
   const light = theme === "light";
-  const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null ,catalogDataId:null});
+  const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null, catalogDataId: null });
   const [runningAgent, setRunningAgent] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [filtered, setFiltered] = useState([]);
@@ -97,7 +97,6 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
   const t = p(theme);
   const a = accent(theme);
   const { username, roles = [] } = useSelector((state) => state.UserReducer);
-  console.log("User roles from Redux:", roles, "Username:", username); 
   const nameInitials = username ? getTwoInitials(username) : "";
   const { t: tr, i18n } = useTranslation();
   const fullName = username ? String(username).trim() : tr("ppl.hero.userFallback", { defaultValue: "there" });
@@ -238,8 +237,8 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
     }
   }, [isDetailsRoute]);
 
-  
-const handleLogout = (dispatch) => {
+
+  const handleLogout = (dispatch) => {
     console.log("Logout initiated...");
 
     // Clear local app state
@@ -247,10 +246,10 @@ const handleLogout = (dispatch) => {
 
     // Trigger SSO logout via Keycloak
     keycloak.logout({
-        redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
-        idpHint:"oidc"
+      redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
+      idpHint: "oidc"
     });
-};
+  };
 
   return (
     <>
@@ -367,7 +366,7 @@ const handleLogout = (dispatch) => {
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <button className="relative flex h-9 w-9 items-center justify-center rounded-full text-[hsl(192_26%_33%)] transition-colors hover:bg-[hsl(180_39%_96%)]" style={{pointerEvents: "none"}} title="Coming soon!" type="button">
+                <button className="relative flex h-9 w-9 items-center justify-center rounded-full text-[hsl(192_26%_33%)] transition-colors hover:bg-[hsl(180_39%_96%)]" style={{ pointerEvents: "none" }} title="Coming soon!" type="button">
                   <Bell className="h-[18px] w-[18px]" />
                   {/* <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[hsl(358_85%_61%)]" /> */}
                 </button>
@@ -439,7 +438,7 @@ const handleLogout = (dispatch) => {
           )}
 
           {/* Tab Content */}
-          <div className="px-6 md:px-12 lg:px-16 pb-12" style={{paddingRight: "1.25rem", paddingLeft: "1.25rem"}}>
+          <div className="px-6 md:px-12 lg:px-16 pb-12" style={{ paddingRight: "1.25rem", paddingLeft: "1.25rem" }}>
             <div className="max-w-[1440px] mx-auto">
               <Outlet
                 key={outletKey}

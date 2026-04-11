@@ -25,7 +25,7 @@ import PPLReInventedRegisterActivate from "./pages/PPLReInventedRegisterActivate
 import PPLReInventedValidation from "./pages/PPLReInventedValidation";
 import PPLReInventedAssetDetails from "./pages/PPLReInventedAssetDetails";
 import NotFound from "./pages/NotFound";
-import LoginPage from "./helpers/auth/Loginpage";
+import LoginPage from "./pages/Loginpage";
 import "./index.css"
 import "./styles/hub-theme.css"
 import "./styles/tower-theme.css"
@@ -42,119 +42,108 @@ import { SetContextLink } from "@apollo/client/link/context";
 import { setContext } from "@apollo/client/link/context";
 
 export default function App() {
-    //removed sso login page changes
+  const email = useSelector((state) => state.UserReducer?.email ?? "");
+  const user = email?.split('@')[0]
+  const enterpriseId = encryptWithKeyIvAES(user);
+  const dispatch = useDispatch();
+  const bufferRef = useRef([]);
+  const { cookiesAndSessionCommonKey = "" } = cookiesSection || {};
+  const isHandling401Ref = useRef(false);
 
-    const email = useSelector((state) => state.UserReducer?.email ?? "");
-    const user = email?.split('@')[0]
-    const enterpriseId = encryptWithKeyIvAES(user);
-    const dispatch = useDispatch();
-    const bufferRef = useRef([]);
-    const { cookiesAndSessionCommonKey = "" } = cookiesSection || {};
-    const isHandling401Ref = useRef(false);
-
-   
-
-    useEffect(() => {
+  useEffect(() => {
     if (enterpriseId && dispatch) {
-        dispatch(setEnterpriseId(enterpriseId));
+      dispatch(setEnterpriseId(enterpriseId));
     }
-    }, [dispatch, enterpriseId]);
+  }, [dispatch, enterpriseId]);
 
-    const authLink = setContext(async (_, { headers }) => {
-        try {
-            await keycloak.updateToken(5);
-            return {
-                headers: {
-                    ...headers,
-                    Authorization: keycloak.token ? `Bearer ${keycloak.token}` : "",
-                },
-            };
-        } catch (err) {
-            console.error("Token refresh failed", err);
-            return { headers }; // send request anyway, let errorLink handle 401
-        }
-    });
-    
-    const httpLink = new HttpLink({
-        uri: `${process.env.API_URL}/graphql/`,
-        fetch: async (uri, options) => {
-            const response = await fetch(uri, options);
-            return response;
-        }
-    });
+  const authLink = setContext(async (_, { headers }) => {
+    try {
+      await keycloak.updateToken(5);
+      return {
+        headers: {
+          ...headers,
+          Authorization: keycloak.token ? `Bearer ${keycloak.token}` : "",
+        },
+      };
+    } catch (err) {
+      console.error("Token refresh failed", err);
+      return { headers }; // send request anyway, let errorLink handle 401
+    }
+  });
 
+  const httpLink = new HttpLink({
+    uri: `${process.env.API_URL}/graphql/`,
+    fetch: async (uri, options) => {
+      const response = await fetch(uri, options);
+      return response;
+    }
+  });
 
-    //shared refresh promise (prevents multiple calls)
-    let refreshPromise = null;
+  //shared refresh promise (prevents multiple calls)
+  let refreshPromise = null;
 
-    const refreshToken = () => {
-        if (!refreshPromise) {
-            refreshPromise = keycloak
-                .updateToken(0)
-                .then((refreshed) => {
-                    return refreshed ? "refreshed" : "valid";
-                })
-                .catch(() => "expired")
-                .finally(() => {
-                    refreshPromise = null; // reset after done
-                });
-        }
+  const refreshToken = () => {
+    if (!refreshPromise) {
+      refreshPromise = keycloak
+        .updateToken(0)
+        .then((refreshed) => {
+          return refreshed ? "refreshed" : "valid";
+        })
+        .catch(() => "expired")
+        .finally(() => {
+          refreshPromise = null; // reset after done
+        });
+    }
 
-        return refreshPromise;
-    };
+    return refreshPromise;
+  };
 
-    const errorLink = onError(({ networkError, operation, forward }) => {
-        const statusCode =
-            networkError?.status ||
-            networkError?.statusCode ||
-            networkError?.response?.status ||
-            operation.getContext()?.response?.status;
+  const errorLink = onError(({ networkError, operation, forward }) => {
+    const statusCode =
+      networkError?.status ||
+      networkError?.statusCode ||
+      networkError?.response?.status ||
+      operation.getContext()?.response?.status;
 
-        if (statusCode !== 401) return;
+    if (statusCode !== 401) return;
 
-        if (isHandling401Ref.current) return;
-        isHandling401Ref.current = true;
+    if (isHandling401Ref.current) return;
+    isHandling401Ref.current = true;
 
-        return new Observable((observer) => {
-            refreshToken()
-                .then((status) => {
-                    if (status === "refreshed") {
-                        forward(operation).subscribe(observer);
-                        return;
-                    }
+    return new Observable((observer) => {
+      refreshToken()
+        .then((status) => {
+          if (status === "refreshed") {
+            forward(operation).subscribe(observer);
+            return;
+          }
+          showInvalidPopup(
+            status === "expired"
+              ? "Session expired. Please login again."
+              : "Invalid request or unauthorized. Please login again."
+          );
+          setTimeout(() => {
+            keycloak.logout({
+              redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
 
-                    showInvalidPopup(
-                        status === "expired"
-                            ? "Session expired. Please login again."
-                            : "Invalid request or unauthorized. Please login again."
-                    );
-
-                    setTimeout(() => {
-                        keycloak.logout({
-                            redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
-                           
-                        });
-                    }, 10000);
-
-                    observer.error(new Error("Unauthorized"));
-                })
-                .catch((err) => {
-                    showInvalidPopup("Authentication error. Redirecting...");
-
-                    setTimeout(() => {
-                        keycloak.logout({
-                            redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
-                        });
-                    }, 10000);
-
-                    observer.error(err);
-                });
+            });
+          }, 10000);
+          observer.error(new Error("Unauthorized"));
+        })
+        .catch((err) => {
+          showInvalidPopup("Authentication error. Redirecting...");
+          setTimeout(() => {
+            keycloak.logout({
+              redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
+            });
+          }, 10000);
+          observer.error(err);
         });
     });
+  });
 
   const apiBaseUrl = process.env.API_URL.replace(/\/+$/, "");
   const wsBaseUrl = process.env.WEBSOCKET_URL.replace(/\/+$/, "");
-
 
   useEffect(() => {
     let cancelled = false;
@@ -165,7 +154,6 @@ export default function App() {
         if (cancelled || !token) {
           return;
         }
-
         const resp = await fetch(`${apiBaseUrl}/getcookies`, {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -323,8 +311,8 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Navigate to="/ppl-reinv" replace />} />
               <Route path="/newdashboard" element={<Navigate to="/ppl-reinv" replace />} />
-                          <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
-                          <Route path="/ppl-reinv/login" element={<LoginPage />} />
+              <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
+              <Route path="/ppl-reinv/login" element={<LoginPage />} />
               <Route path="/ppl-reinv-landing" element={<PPLReInventedLanding />} />
               <Route path="/ppl-reinv" element={<PPLReInvented client={client} />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
                 <Route index element={<Navigate to="marketplace" replace />} />
