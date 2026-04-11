@@ -142,7 +142,7 @@ const showInvalidPopup = (message) => {
     Object.assign(el.style, {
         position: "fixed",
         top: "20px",
-        left: "35rem",
+        left: "30rem",
         background: "#e53935",
         color: "#fff",
         padding: "12px 16px",
@@ -157,7 +157,7 @@ const showInvalidPopup = (message) => {
         el.innerHTML = `
     <div>${message}</div>
     <div style="margin-top:6px;font-size:12px;opacity:0.9;">
-        Redirecting in ${timeLeft}s
+        Redirecting in ${timeLeft}s ...
     </div>
 `;
     };
@@ -175,6 +175,53 @@ const showInvalidPopup = (message) => {
         }
     }, 1000);
 };
+
+
+//const showInvalidPopup = (message) => {
+//    let timeLeft = 60;
+//    let dotCount = 1;
+
+//    const el = document.createElement("div");
+
+//    Object.assign(el.style, {
+//        position: "fixed",
+//        top: "20px",
+//        left: "30rem",
+//        background: "#e53935",
+//        color: "#fff",
+//        padding: "12px 16px",
+//        borderRadius: "6px",
+//        zIndex: 9999,
+//        fontSize: "14px",
+//        boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+//        minWidth: "220px"
+//    });
+
+//    const updateText = () => {
+//        const dots = ".".repeat(dotCount);
+
+//        el.innerHTML = `
+//    <div>${message}</div>
+//    <div style="margin-top:6px;font-size:12px;opacity:0.9;">
+//        Redirecting in ${timeLeft}s ${dots}
+//    </div>
+//`;
+//    };
+
+//    updateText();
+//    document.body.appendChild(el);
+
+//    const interval = setInterval(() => {
+//        timeLeft -= 1;
+//        dotCount = dotCount === 3 ? 1 : dotCount + 1;
+//        updateText();
+
+//        if (timeLeft <= 0) {
+//            clearInterval(interval);
+//            el.remove();
+//        }
+//    }, 1000);
+//};
 
 
 

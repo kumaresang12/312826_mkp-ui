@@ -61,31 +61,24 @@ const AuthProvider = ({ children }) => {
             keycloak.clearToken();
             dispatch(setUser(null));
 
-            navigateToLoginPage(true); // 👈 always your custom page
+            navigateToLoginPage(true); // always your custom page
         };
+
 
         const initKeycloak = async () => {
             try {
                 const isLoginRoute = window.location.hash.startsWith("#/ppl-reinv/login");
 
-                if (isLoginRoute) {
-                    console.log("Login page → skipping Keycloak init");
-                    dispatch(setUser(null));
-                    setInitialized(true);
-                    cleanupOAuthParams();
-                    return;
-                }
-
-                // 👉 Always init Keycloak (needed to detect session)
+                // ✅ ALWAYS init Keycloak (needed for keycloak.login() to work)
                 const authenticated = await keycloak.init({
                     onLoad: "check-sso",
                     pkceMethod: "S256",
                     checkLoginIframe: false,
                 });
 
-                // ================================
-                // 🟡 CASE 1: USER ON LOGIN PAGE
-                // ================================
+               
+                // USER ON LOGIN PAGE
+              
                 if (isLoginRoute) {
                     if (authenticated) {
                         console.log("User already logged in → redirecting to app");
@@ -100,9 +93,8 @@ const AuthProvider = ({ children }) => {
                     return;
                 }
 
-                // ================================
-                // 🔴 CASE 2: NOT AUTHENTICATED
-                // ================================
+                // NOT AUTHENTICATED
+               
                 if (!authenticated) {
                     console.log("No session → redirect to custom login page");
 
@@ -113,15 +105,15 @@ const AuthProvider = ({ children }) => {
                     return;
                 }
 
-                // ================================
-                // 🟢 CASE 3: AUTHENTICATED
-                // ================================
+           
+                //  AUTHENTICATED
+                
                 const userData = extractUserData(keycloak.tokenParsed);
                 dispatch(setUser(userData));
 
-                // ================================
-                // 🔁 TOKEN EXPIRY HANDLING
-                // ================================
+              
+                //  TOKEN EXPIRY HANDLING
+              
                 keycloak.onTokenExpired = async () => {
                     console.warn("Token expired → trying refresh");
 
@@ -141,9 +133,8 @@ const AuthProvider = ({ children }) => {
                     }
                 };
 
-                // ================================
-                // 🔁 PROACTIVE REFRESH
-                // ================================
+                // PROACTIVE REFRESH
+               
                 tokenRefreshInterval = setInterval(() => {
                     keycloak
                         .updateToken(70)

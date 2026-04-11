@@ -5,15 +5,7 @@ import '../../styles/LoginPage.css';
 
 const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(true);
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-    useEffect(() => {
-        keycloak.init({
-            onLoad: "check-sso",
-            checkLoginIframe: false,
-            pkceMethod: "S256",
-        }).catch(() => { });
-    }, []);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   //useEffect(() => {
   //  // Add no-scroll classes for login page
@@ -38,44 +30,9 @@ const LoginPage = () => {
         document.documentElement.classList.add('login-no-scroll');
         document.body.classList.add('login-no-scroll');
 
-        let cancelled = false;
-
-        const checkAuth = async () => {
-            try {
-                const urlParams = new URLSearchParams(window.location.hash.split('?')[1]);
-                const isExpired = urlParams.get('expired') === 'true';
-
-                // 👉 If already authenticated (AuthProvider already did init)
-                if (keycloak.authenticated) {
-                    console.log("Already authenticated → redirecting");
-                    if (!cancelled) setIsAuthenticated(true);
-                    return;
-                }
-
-                // 👉 If session expired → force login immediately
-                if (isExpired) {
-                    console.log("Session expired → forcing login");
-
-                    keycloak.login({
-                        redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
-                        prompt: 'login',
-                        idpHint: 'oidc' //use IdP alias
-                    });
-
-                    return;
-                }
-
-            } catch (err) {
-                console.error("Login check failed:", err);
-            } finally {
-                if (!cancelled) setIsLoading(false);
-            }
-        };
-
-        checkAuth();
+        setIsLoading(false);
 
         return () => {
-            cancelled = true;
             document.documentElement.classList.remove('login-no-scroll');
             document.body.classList.remove('login-no-scroll');
         };
@@ -89,11 +46,14 @@ const LoginPage = () => {
 
     const handleLogin = () => {
         console.log('Initiating Keycloak login...');
+        if (keycloak?.login) {
+            return keycloak.login({
+                redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
+                idpHint: 'oidc'
+            });
+        }
 
-        keycloak.login({
-            redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
-            idpHint: 'oidc'
-        });
+        window.location.reload();
     };
 
   if (isLoading) {
@@ -105,9 +65,6 @@ const LoginPage = () => {
     );
   }
 
-  if (isAuthenticated) {
-    return <Navigate to="/ppl-reinv" replace />;
-  }
 
   return (
     <div className="login-page">
