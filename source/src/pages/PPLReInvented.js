@@ -119,10 +119,6 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
   const isConsumerPersona = persona === "consumer";
   dispatch(setCurrentLanguage(selectedLanguage));
 
-  //const { data: FetchAgentData, loading: fetchAgentLoading, error: FetchAgentError } = useQuery(fetchAgentQuery, {
-  //  variables: { lang: selectedLanguage },
-  //  skip: isConsumerPersona,
-  //});
   const [fetchSearch, { data: SearchAgentData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
   const audience = useMemo(() => {
     if (persona === "consumer") return ["external"];
