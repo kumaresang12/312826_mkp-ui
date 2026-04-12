@@ -134,81 +134,6 @@ export const getImage = (imagename) => {
     return src;
 };
 
-
-const showInvalidPopup = (message) => {
-    let timeLeft = 10;
-    let dotCount = 0;
-
-    const el = document.createElement("div");
-
-    Object.assign(el.style, {
-        position: "fixed",
-        top: "70px",
-        left: "56rem",
-        background: "#e53935",
-        color: "#fff",
-        padding: "12px 16px",
-        borderRadius: "6px",
-        zIndex: 30,
-        fontSize: "14px",
-        boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
-        minWidth: "220px",
-        textAlign: "center",
-    });
-
-    const updateText = () => {
-        const dots = ".".repeat(dotCount % 4);
-
-        el.innerHTML = `
-            <div>${message}</div>
-            <div style="
-                margin-top:6px;
-                font-size:12px;
-                opacity:0.9;
-                display:flex;
-                justify-content:center;
-                align-items:center;
-            ">
-                <span style="white-space:nowrap;">
-                    Redirecting in ${timeLeft}s
-                </span>
-
-                <span style="
-                    width:20px;
-                     margin-left:4px;
-                    text-align:left;
-                ">
-                    ${dots}
-                </span>
-            </div>
-        `;
-    };
-
-    updateText();
-    document.body.appendChild(el);
-
-    // countdown timer (1 second)
-    const interval = setInterval(() => {
-        timeLeft -= 1;
-
-        if (timeLeft <= 0) {
-            clearInterval(interval);
-            clearInterval(dotInterval);
-            el.remove();
-            return;
-        }
-
-        updateText();
-    }, 1000);
-
-    //  dots animation (300ms)
-    const dotInterval = setInterval(() => {
-        dotCount++;
-        updateText();
-    }, 300);
-};
-
-
 export {
     encryptByotCreds,
     getTwoInitials,
@@ -217,5 +142,4 @@ export {
     encryptWithKeyIvAES,
     decryptWithKeyIvAES,
     allImagesArray,
-    showInvalidPopup
 };

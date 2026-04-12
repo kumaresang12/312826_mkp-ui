@@ -29,7 +29,7 @@ import LoginPage from "./pages/Loginpage";
 import "./index.css"
 import "./styles/hub-theme.css"
 import "./styles/tower-theme.css"
-import { encryptWithKeyIvAES, showInvalidPopup } from "./helpers/util-common";
+import { encryptWithKeyIvAES } from "./helpers/util-common";
 import AuthProvider from "./helpers/auth/AuthProvider";
 // import { setEnterpriseId, setValidatorStatusMap } from "./store/actions/common.action";
 // import AuthProvider from "./auth/AuthProvider";
@@ -40,6 +40,7 @@ import getToken from "@/helpers/auth/tokenService";
 import keycloak from "@/helpers/auth/keycloak";
 import { SetContextLink } from "@apollo/client/link/context";
 import { setContext } from "@apollo/client/link/context";
+import ToastController from "./shared-components/GlobalToastAlert/ToastController";
 
 export default function App() {
   const email = useSelector((state) => state.UserReducer?.email ?? "");
@@ -117,26 +118,26 @@ export default function App() {
             forward(operation).subscribe(observer);
             return;
           }
-          showInvalidPopup(
-            status === "expired"
-              ? "Session expired. Please login again."
-              : "Invalid request or unauthorized. Please login again."
-          );
-          setTimeout(() => {
-            keycloak.logout({
-              redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
 
-            });
-          }, 10000);
+            ToastController.show(status === "expired"
+              ? "Session expired. Please login again."
+              : "Invalid request or unauthorized. Please login again.", {
+            onFinish: () => {
+              keycloak.logout({
+                redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`
+              });
+            }
+          });
           observer.error(new Error("Unauthorized"));
         })
         .catch((err) => {
-          showInvalidPopup("Authentication error. Redirecting...");
-          setTimeout(() => {
-            keycloak.logout({
-              redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
-            });
-          }, 10000);
+          ToastController.show("Authentication error", {
+            onFinish: () => {
+              keycloak.logout({
+                redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`
+              });
+            }
+          });
           observer.error(err);
         });
     });

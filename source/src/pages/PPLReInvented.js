@@ -33,7 +33,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
-import { useApolloClient, useLazyQuery, useQuery } from "@apollo/client/react";
+import {  useLazyQuery, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { setAllAssetsDetails, setUser } from "@/store/actions/common.action";
 import { getTwoInitials } from "@/helpers/util-common";
@@ -49,11 +49,11 @@ const _motion = motion;
 /** @typedef {{ category: (string|null), value: (string|null) }} ReInventedFilter */
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
-const tabs = [
-  { id: "marketplace", label: "Agent & MCP Marketplace", icon: LayoutDashboard, description: "Browse and deploy AI agents" },
-  { id: "hub", label: "Integration Hub", icon: Activity, description: "Orchestration & runs" },
-  { id: "tower", label: "Control Tower", icon: Shield, description: "Governance & compliance" },
-];
+// const tabs = [
+//   { id: "marketplace", label: "Agent & MCP Marketplace", icon: LayoutDashboard, description: "Browse and deploy AI agents" },
+//   { id: "hub", label: "Integration Hub", icon: Activity, description: "Orchestration & runs" },
+//   { id: "tower", label: "Control Tower", icon: Shield, description: "Governance & compliance" },
+// ];
 
 const languageOptions = [
   { id: "en", label: "English", shortLabel: "EN" },

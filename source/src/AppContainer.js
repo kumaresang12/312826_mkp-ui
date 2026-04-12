@@ -1,22 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Provider } from "react-redux";
 import App from "./App";
-import setupAxiosInterceptor from "./helpers/auth/axiosInterceptor";
 import { store } from "./store/store";
+import { ToastProvider } from "./shared-components/GlobalToastAlert/ToastProvider";
 
 export default function AppContainer(props) {
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    setupAxiosInterceptor();
-    setReady(true);
-  }, []);
-
-  if (!ready) return <div>Loading...</div>;
 
   return (
     <Provider store={store}>
-      <App {...props} />
+      <ToastProvider>
+        <App {...props} />
+      </ToastProvider>
     </Provider>
   );
 }
