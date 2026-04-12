@@ -20,7 +20,6 @@ export const ToastProvider = ({ children }) => {
     <>
       {children}
 
-      {/* ✅ FIXED: TOP CENTER POSITION */}
       <div
         style={{
           position: "fixed",

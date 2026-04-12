@@ -48,15 +48,12 @@ const ToastView = ({ message, duration = 10000, onDone }) => {
         overflow: "hidden",
         fontFamily: "system-ui",
 
-        /* 🧊 GLASS (light theme version) */
+        /*  GLASS (light theme version) */
         background: "rgba(255, 255, 255, 0.75)",
         backdropFilter: "blur(14px)",
         WebkitBackdropFilter: "blur(14px)",
         border: "1px solid rgba(148, 163, 184, 0.3)",
-
         boxShadow: "0 10px 35px rgba(0,0,0,0.15)",
-
-        /* ✅ FIXED TEXT COLOR */
         color: "#0f172a"
       }}
     >
@@ -72,7 +69,6 @@ const ToastView = ({ message, duration = 10000, onDone }) => {
             color: "#0f172a"
           }}
         >
-          {/* ⚠ ICON */}
           <span style={{ color: "#ff4d4f", fontSize: "16px" }}>
             ⚠️
           </span>
@@ -92,7 +88,7 @@ const ToastView = ({ message, duration = 10000, onDone }) => {
         </div>
       </div>
 
-      {/* PROGRESS BAR (ONLY BOTTOM) */}
+      {/* PROGRESS BAR */}
       <div
         style={{
           height: "3px",
