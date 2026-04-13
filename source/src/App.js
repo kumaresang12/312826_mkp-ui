@@ -194,10 +194,9 @@ export default function App() {
     let ws;
 
     const connect = async () => {
-      const token = await getToken();
-
+    
       ws = new WebSocket(
-        `${wsBaseUrl}/ws_contribution?token=${token}`
+        `${wsBaseUrl}/ws_contribution?user=${encodeURIComponent(user)}`
       );
 
       ws.onerror = (event) => {

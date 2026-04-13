@@ -12,9 +12,22 @@ const navigateToLoginPage = (expired = false) => {
     );
 };
 
-const extractUserData = (tokenParsed) => {
-    const { preferred_username: username, email, realm_access } = tokenParsed || {};
-    const roles = realm_access?.roles || [];
+
+const extractUserData = (keycloak) => {
+    const tokenParsed = keycloak.tokenParsed;
+
+    const username = tokenParsed?.preferred_username;
+    const email = tokenParsed?.email;
+
+    const roles = [
+        ...new Set([
+            ...(keycloak.realmAccess?.roles || []),
+            ...Object.values(keycloak.resourceAccess || {}).flatMap(
+                (client) => client.roles || []
+            )
+        ])
+    ];
+
     const enterpriseId = username ? username.split("@")[0] : "";
 
     return {
@@ -23,8 +36,6 @@ const extractUserData = (tokenParsed) => {
         roles,
     };
 };
-
-console.log("AuthProvider loaded - Keycloak instance:", keycloak);
 
 const cleanupOAuthParams = () => {
     try {
@@ -97,8 +108,8 @@ const AuthProvider = ({ children }) => {
                     return;
                 }
 
-                //  AUTHENTICATED              
-                const userData = extractUserData(keycloak.tokenParsed);
+                //  AUTHENTICATED   
+                const userData = extractUserData(keycloak);
                 dispatch(setUser(userData));
 
                 //  TOKEN EXPIRY HANDLING             
