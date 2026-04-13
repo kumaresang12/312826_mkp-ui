@@ -88,6 +88,15 @@ const cloneJsonDeep = (value) => {
   }
 };
 
+/** MCP client block in validate manifest; mirrors Deployed helpers without circular imports. */
+function isDeployedValidateManifestMcpPath(basicInfo) {
+  if (basicInfo?.hasUI !== "no") return false;
+  const p = String(basicInfo?.communicationProtocol ?? "").trim().toLowerCase();
+  if (p === "mcp") return true;
+  if (p === "a2a") return false;
+  return String(basicInfo?.isMcpAgent ?? "").trim().toLowerCase() === "yes";
+}
+
 /**
  * Full contribution manifest for validateAgent (deployed flow only).
  * Matches backend shape: assetType, contributionType "Deployed", flat agent fields + deployment (snake_case).
@@ -173,7 +182,7 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
     hasUI.enabled = false;
   }
 
-  if (basicInfo?.hasUI === "no" && basicInfo?.isMcpAgent === "yes") {
+  if (isDeployedValidateManifestMcpPath(basicInfo)) {
     const authType = String(basicInfo.mcpAuthenticationType || "").trim();
     if (authType) {
       const mcpClient =

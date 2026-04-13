@@ -6,6 +6,7 @@
 import {
   deployedMoneyToNumber,
   getPackagedManifestInvocationRoute,
+  getPackagedManifestServicePort,
   joinAppUrlAndInvocationRoute,
 } from "./packagedAgentRegistrationUtils";
 import { normalizeAudienceToInternalExternal } from "../agentAudienceTypes";
@@ -368,6 +369,9 @@ export function applyPackagedManifestToFormState(parsedManifest, ctx) {
 
     const nextPackagedRoute = invRoute !== "" ? invRoute : prev.packagedInvocationRoute;
 
+    const manifestPort = getPackagedManifestServicePort(parsedManifest);
+    const nextPort = manifestPort !== "" ? manifestPort : prev.port;
+
     let nextDeployed = prev.deployedAgentEndpoint;
     if (nextHasUI === "yes") {
       nextDeployed =
@@ -385,6 +389,7 @@ export function applyPackagedManifestToFormState(parsedManifest, ctx) {
       departmentId: catalogDepartmentIdStr || prev.departmentId,
       capabilities: manifestCapabilities != null ? manifestCapabilities : prev.capabilities,
       packagedInvocationRoute: nextPackagedRoute,
+      port: nextPort,
       hasUI: nextHasUI,
       mcpAuthenticationType: nextMcpAuthType,
       deployedAgentEndpoint: nextDeployed,

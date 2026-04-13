@@ -42,7 +42,7 @@ import {
   applyDeployedAgentSaveManifestPatch,
   getDeployedAgentEndpointFieldForManifestForm,
   getDeployedAgentRoiFieldErrors,
-  isDeployedAgentInvalidNoUiNoMcp,
+  isDeployedAgentBasicInfoNextBlocked,
   isDeployedAgentMode,
   parseManifestJsonForAgentMode,
   removeManifestCommentKeys,
@@ -4388,7 +4388,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                   <Button onClick={handleNextFormTab} disabled={saveLoading||
                                     (isDeployedAgentMode(selectedMode) &&
                                       activeFormTab === "basic" &&
-                                      isDeployedAgentInvalidNoUiNoMcp(basicInfo))}>
+                                      isDeployedAgentBasicInfoNextBlocked(basicInfo))}>
                                     {activeFormTab === "catalog-policy"
                                       ? (saveLoading
                                         ? tr("common.saving", { defaultValue: "Saving..." })

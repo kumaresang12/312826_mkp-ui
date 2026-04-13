@@ -178,6 +178,29 @@ function DeployedAgentBasicFields({
   return (
     <>
       <div className="space-y-2">
+        <Label htmlFor="packaged-agent-basic-port">
+          {tr("ppl.registerActivate.packagedAgent.port", { defaultValue: "Port" })}
+        </Label>
+        <Input
+          id="packaged-agent-basic-port"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+          value={String(basicInfo.port ?? "")}
+          onChange={(e) => {
+            const digitsOnly = e.target.value.replace(/\D/g, "");
+            setBasicInfo((prev) => ({ ...prev, port: digitsOnly }));
+            setBasicErrors((prev) => ({ ...prev, port: "" }));
+          }}
+          placeholder={tr("ppl.registerActivate.packagedAgent.portPlaceholder", {
+            defaultValue: "e.g. 8080 (optional)",
+          })}
+          maxLength={5}
+        />
+        {basicErrors.port && <p className="text-xs text-destructive">{basicErrors.port}</p>}
+      </div>
+      <div className="space-y-2">
         <Label>{tr("ppl.registerActivate.basic.hasUI", { defaultValue: "Has UI *" })}</Label>
         <Select
           value={basicInfo.hasUI}
@@ -845,6 +868,15 @@ export function RegisterActivatePackagedAgentValidationSummary({ basicInfo, tr }
             </span>
             {": "}
             {name}
+          </p>
+        ) : null}
+        {String(basicInfo.port ?? "").trim() ? (
+          <p>
+            <span className="font-medium text-foreground">
+              {tr("ppl.registerActivate.packagedAgent.port", { defaultValue: "Port" })}
+            </span>
+            {": "}
+            <span className="font-mono">{String(basicInfo.port).trim()}</span>
           </p>
         ) : null}
         <p>

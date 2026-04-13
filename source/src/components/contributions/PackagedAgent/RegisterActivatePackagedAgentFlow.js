@@ -36,6 +36,7 @@ import {
   parsePackagedManifestJsonString,
 } from "./packagedAgentManifestCore";
 import {
+  applyPackagedDeploymentServiceEndpointPort,
   buildPackagedValidateAgentManifest,
   deployedMoneyToNumber,
   deployedTimeSavedToMinutes,
@@ -43,6 +44,7 @@ import {
   joinAppUrlAndInvocationRoute,
   newUuid,
   roundToOneDecimal,
+  tryParsePackagedPortInput,
 } from "./packagedAgentRegistrationUtils";
 import { RegisterActivatePackagedAgentFields } from "./PackagedAgentFormFields";
 import { RegisterActivatePackagedAgentRuntimeStep } from "./PackagedAgentRuntimeStep";
@@ -243,15 +245,20 @@ function mergePackagedManifestWithUiState(
   if (Array.isArray(out.capabilities)) out.capabilities = capabilities;
 
   const route = String(basicInfo.packagedInvocationRoute ?? "").trim();
+  const portParse = tryParsePackagedPortInput(basicInfo.port);
   const needsDeployment =
     route !== "" ||
     basicInfo.hasUI === "yes" ||
     basicInfo.hasUI === "no" ||
+    (portParse.ok && portParse.port != null) ||
+    String(basicInfo.port ?? "").trim() !== "" ||
     (out.deployment && typeof out.deployment === "object");
 
   if (needsDeployment) {
     if (!out.deployment || typeof out.deployment !== "object") out.deployment = {};
     const dep = out.deployment;
+
+    applyPackagedDeploymentServiceEndpointPort(dep, basicInfo.port);
 
     if (route || (dep.invocation_endpoint && typeof dep.invocation_endpoint === "object")) {
       if (!dep.invocation_endpoint || typeof dep.invocation_endpoint !== "object") {
@@ -1108,6 +1115,7 @@ export function RegisterActivatePackagedAgentFlow({
     setBasicInfo((prev) => ({
       ...prev,
       packagedInvocationRoute: "",
+      port: "",
       deployedAgentEndpoint:
         prev.hasUI === "yes"
           ? joinAppUrlAndInvocationRoute(packagedAppUrl, "")
@@ -1749,9 +1757,30 @@ export function RegisterActivatePackagedAgentFlow({
           return;
         }
 
+        const mergeForGenerate = mergePackagedManifestWithUiState(
+          manifestData,
+          basicInfo,
+          roiValue,
+          validationForm,
+          domainApiOptions,
+          basicInfoDepartmentName
+        );
+        if (!mergeForGenerate.ok || mergeForGenerate.manifest == null) {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", {
+              defaultValue: "Manifest generation failed",
+            }),
+            description: tr("ppl.registerActivate.packagedAgent.manifestSerializeFailed", {
+              defaultValue: "Could not serialize manifest data.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+
         let manifestJson = "";
         try {
-          manifestJson = JSON.stringify(manifestData);
+          manifestJson = JSON.stringify(mergeForGenerate.manifest);
         } catch {
           toast({
             title: tr("ppl.registerActivate.packagedAgent.generateManifestFailed", {

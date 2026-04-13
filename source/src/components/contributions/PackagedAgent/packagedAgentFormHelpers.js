@@ -1,5 +1,10 @@
 import { useEffect } from "react";
-import { deployedMoneyToNumber, deployedTimeSavedToMinutes, roundToOneDecimal } from "./packagedAgentRegistrationUtils";
+import {
+  deployedMoneyToNumber,
+  deployedTimeSavedToMinutes,
+  roundToOneDecimal,
+  tryParsePackagedPortInput,
+} from "./packagedAgentRegistrationUtils";
 
 export const PACKAGED_AGENT_MODE_ID = "packagedagent";
 
@@ -21,6 +26,8 @@ export function addAgentBooleanFromBasicInfo(value) {
 }
 
 export const PACKAGED_BASIC_INFO_EXTRA_FIELDS = {
+  /** Service port for `deployment.service_endpoint.port` (string in UI; validated 1–65535 or empty) */
+  port: "",
   deployedAgentEndpoint: "",
   isMcpAgent: "",
   mcpAgentJsonFileName: "",
@@ -62,6 +69,12 @@ export function isPackagedMcpBasicConfigIncomplete(basicInfo) {
 
 /** Mirrors deployed helper behavior when `selectedMode` is Packaged (see `applyDeployedAgentBasicTabValidation`). */
 export function applyPackagedBasicTabValidation(errors, { basicInfo, tr }) {
+  const portCheck = tryParsePackagedPortInput(basicInfo?.port);
+  if (!portCheck.ok) {
+    errors.port = tr("ppl.registerActivate.packagedAgent.errors.portInvalid", {
+      defaultValue: "Enter a valid port from 1 to 65535, or leave empty.",
+    });
+  }
   if (!basicInfo.hasUI) {
     errors.hasUI = tr("ppl.registerActivate.basic.errors.hasUIRequired", { defaultValue: "Has UI is required." });
   }

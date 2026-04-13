@@ -137,6 +137,40 @@ export const DEPLOYED_AGENT_MCP_AUTH_TYPES = {
   BASIC: "basic",
 };
 
+/** Deployed Agent Basic Info: `Communication Protocol` select values */
+export const DEPLOYED_AGENT_COMMUNICATION_PROTOCOL = {
+  A2A: "a2a",
+  MCP: "mcp",
+};
+
+/**
+ * Resolves protocol from `communicationProtocol`, with legacy `isMcpAgent` yes/no fallback.
+ */
+export function getDeployedCommunicationProtocol(basicInfo) {
+  const p = String(basicInfo?.communicationProtocol ?? "").trim().toLowerCase();
+  if (p === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A || p === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP) {
+    return p;
+  }
+  const legacy = String(basicInfo?.isMcpAgent ?? "").trim().toLowerCase();
+  if (legacy === "yes") return DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP;
+  if (legacy === "no") return DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A;
+  return "";
+}
+
+export function isDeployedAgentMcpProtocol(basicInfo) {
+  return getDeployedCommunicationProtocol(basicInfo) === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP;
+}
+
+export function isDeployedAgentA2aProtocol(basicInfo) {
+  return getDeployedCommunicationProtocol(basicInfo) === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A;
+}
+
+/** Yes/No for A2A compliance (`isA2ACompliant` or legacy `isAgentCompliantWithA2A`). */
+export function getDeployedIsA2aCompliant(basicInfo) {
+  const v = basicInfo?.isA2ACompliant ?? basicInfo?.isAgentCompliantWithA2A;
+  return String(v ?? "").trim().toLowerCase();
+}
+
 /**
  * Maps Basic Info yes/no (or loose boolean/string) to a boolean for addAgent payloads.
  * Missing or unknown values default to false.
@@ -151,7 +185,10 @@ export function addAgentBooleanFromBasicInfo(value) {
 
 export const DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS = {
   deployedAgentEndpoint: "",
-  isMcpAgent: "",
+  /** Deployed: `a2a` | `mcp` when Has UI = No */
+  communicationProtocol: "",
+  /** Deployed: `yes` | `no` when Communication Protocol = A2A */
+  isA2ACompliant: "",
   mcpAgentJsonFileName: "",
   mcpAgentJsonData: null,
   mcpAuthenticationType: "",
@@ -164,13 +201,30 @@ export const DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS = {
   mcpOAuthTokenUrl: "",
 };
 
+/** True when Has UI = No, Communication Protocol = A2A, and A2A compliance = No (invalid). */
 export function isDeployedAgentInvalidNoUiNoMcp(basicInfo) {
-  return basicInfo?.hasUI === "no" && basicInfo?.isMcpAgent === "no";
+  return (
+    basicInfo?.hasUI === "no" &&
+    isDeployedAgentA2aProtocol(basicInfo) &&
+    getDeployedIsA2aCompliant(basicInfo) === "no"
+  );
+}
+
+/** True when Protocol = A2A but compliance is not chosen (Yes/No). */
+export function isDeployedAgentRequiresA2aSelection(basicInfo) {
+  if (basicInfo?.hasUI !== "no" || !isDeployedAgentA2aProtocol(basicInfo)) return false;
+  const a = getDeployedIsA2aCompliant(basicInfo);
+  return a !== "yes" && a !== "no";
+}
+
+/** Blocks Basic tab "Next" when the no-UI path is invalid or A2A must be selected. */
+export function isDeployedAgentBasicInfoNextBlocked(basicInfo) {
+  return isDeployedAgentInvalidNoUiNoMcp(basicInfo) || isDeployedAgentRequiresA2aSelection(basicInfo);
 }
 
 /** True when deployed Basic Info (MCP branch) is incomplete for validate/submit. */
 export function isDeployedAgentMcpBasicConfigIncomplete(basicInfo) {
-  if (basicInfo?.hasUI !== "no" || basicInfo?.isMcpAgent !== "yes") return false;
+  if (basicInfo?.hasUI !== "no" || !isDeployedAgentMcpProtocol(basicInfo)) return false;
   if (basicInfo.mcpAgentJsonData == null) return true;
   const t = basicInfo.mcpAuthenticationType;
   if (!t) return true;
@@ -198,7 +252,7 @@ export function isDeployedAgentMcpBasicConfigIncomplete(basicInfo) {
  * Clones uploaded MCP JSON and merges JWT into authentication.headers.Authorization when auth type is JWT.
  */
 export function buildDeployedValidationMcpConfig(basicInfo) {
-  if (basicInfo?.hasUI !== "no" || basicInfo?.isMcpAgent !== "yes") {
+  if (basicInfo?.hasUI !== "no" || !isDeployedAgentMcpProtocol(basicInfo)) {
     return { ok: false, reason: "skip" };
   }
 
@@ -267,7 +321,7 @@ export function buildDeployedValidationMcpConfig(basicInfo) {
 }
 
 export function buildDeployedAgentMcpConfigurationPayload(basicInfo) {
-  if (basicInfo?.hasUI !== "no" || basicInfo?.isMcpAgent !== "yes") {
+  if (basicInfo?.hasUI !== "no" || !isDeployedAgentMcpProtocol(basicInfo)) {
     return null;
   }
   const t = basicInfo.mcpAuthenticationType;
@@ -462,21 +516,23 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
     const isPackaged = isPackagedAgentMode(selectedMode);
     if (!isPackaged) {
       if (isDeployedAgentInvalidNoUiNoMcp(basicInfo)) {
-        errors.deployedAgentNoUiNoMcp = tr("ppl.registerActivate.basic.errors.deployedNoUiNoMcpInvalid", {
+        const msg = tr("ppl.registerActivate.basic.errors.deployedNoUiNoMcpInvalid", {
           defaultValue:
-            "This configuration is not valid: without a UI you must register as an MCP agent, or enable Has UI. Choose “Yes” for “Is the agent an MCP?” or change Has UI.",
+            'If Has UI is set to No, then the agent must either use MCP or be compliant with A2A. Select "MCP" as the Communication Protocol, or set "Is the Agent compliant with A2A" to "Yes", or change Has UI to "Yes".',
         });
-        errors.isMcpAgent = tr("ppl.registerActivate.basic.errors.deployedNoUiNoMcpInvalidShort", {
-          defaultValue: "Select “Yes” for MCP or enable Has UI.",
+        errors.deployedAgentNoUiNoMcp = msg;
+      } else if (!getDeployedCommunicationProtocol(basicInfo)) {
+        errors.communicationProtocol = tr("ppl.registerActivate.basic.errors.communicationProtocolRequired", {
+          defaultValue: "Please select a communication protocol.",
         });
-      } else if (!basicInfo.isMcpAgent) {
-        errors.isMcpAgent = tr("ppl.registerActivate.basic.errors.isMcpRequired", {
-          defaultValue: "Please indicate whether the agent is an MCP.",
+      } else if (isDeployedAgentRequiresA2aSelection(basicInfo)) {
+        errors.isA2ACompliant = tr("ppl.registerActivate.basic.errors.a2aSelectionRequired", {
+          defaultValue: "Please select whether the agent is compliant with A2A.",
         });
       }
     }
-    const requireMcpAgentJson = !isPackaged && basicInfo.isMcpAgent === "yes";
-    const requireNoUiAuth = isPackaged || basicInfo.isMcpAgent === "yes";
+    const requireMcpAgentJson = !isPackaged && isDeployedAgentMcpProtocol(basicInfo);
+    const requireNoUiAuth = isPackaged || isDeployedAgentMcpProtocol(basicInfo);
     if (requireNoUiAuth) {
       if (requireMcpAgentJson && basicInfo.mcpAgentJsonData == null) {
         errors.mcpAgentJson = tr("ppl.registerActivate.basic.errors.mcpJsonRequired", {
@@ -654,7 +710,7 @@ export function applyDeployedAgentSaveManifestPatch(manifestPayload, { baseManif
               : {}),
           },
         }
-      : basicInfo.hasUI === "no" && basicInfo.isMcpAgent === "no"
+      : basicInfo.hasUI === "no" && !isDeployedAgentMcpProtocol(basicInfo)
         ? { mcp_registration: { is_mcp_agent: false } }
         : {}),
   };

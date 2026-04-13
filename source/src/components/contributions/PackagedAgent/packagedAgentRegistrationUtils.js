@@ -4,6 +4,55 @@ import {
   isPlaceholderManifestPath,
 } from "../../../helpers/deployedManifestMap";
 
+/**
+ * Parses Basic Info port for Packaged Agent. Empty input clears (null). Valid range 1–65535.
+ * @returns {{ ok: true, port: number | null } | { ok: false }}
+ */
+export function tryParsePackagedPortInput(value) {
+  const s = String(value ?? "").trim();
+  if (s === "") return { ok: true, port: null };
+  if (!/^\d{1,5}$/.test(s)) return { ok: false };
+  const n = Number.parseInt(s, 10);
+  if (!Number.isFinite(n) || n < 1 || n > 65535) return { ok: false };
+  return { ok: true, port: n };
+}
+
+/**
+ * Writes `deployment.service_endpoint.port` from Basic Info, or removes it when port is cleared.
+ * Does not change `dep` when input is invalid (validate before merge).
+ */
+/** Reads `deployment.service_endpoint.port` (snake or camel) as a display string, or "". */
+export function getPackagedManifestServicePort(manifestData) {
+  if (!manifestData || typeof manifestData !== "object") return "";
+  const dep = manifestData.deployment && typeof manifestData.deployment === "object" ? manifestData.deployment : {};
+  const se = dep.service_endpoint || dep.serviceEndpoint;
+  if (!se || typeof se !== "object" || Array.isArray(se)) return "";
+  const p = se.port;
+  if (p == null || p === "") return "";
+  const n = typeof p === "number" ? p : Number.parseInt(String(p).trim(), 10);
+  if (!Number.isFinite(n) || n < 1 || n > 65535) return "";
+  return String(n);
+}
+
+export function applyPackagedDeploymentServiceEndpointPort(dep, basicInfoPortRaw) {
+  if (!dep || typeof dep !== "object" || Array.isArray(dep)) return;
+  const parsed = tryParsePackagedPortInput(basicInfoPortRaw);
+  if (!parsed.ok) return;
+  if (!dep.service_endpoint || typeof dep.service_endpoint !== "object" || Array.isArray(dep.service_endpoint)) {
+    dep.service_endpoint = {};
+  }
+  const se = dep.service_endpoint;
+  if (parsed.port != null) {
+    se.port = parsed.port;
+  } else {
+    delete se.port;
+  }
+  if (dep.serviceEndpoint && typeof dep.serviceEndpoint === "object" && !Array.isArray(dep.serviceEndpoint)) {
+    if (parsed.port != null) dep.serviceEndpoint.port = parsed.port;
+    else delete dep.serviceEndpoint.port;
+  }
+}
+
 /** Reads `deployment.invocation_endpoint.route` (snake or camel). */
 export function getPackagedManifestInvocationRoute(manifestData) {
   if (!manifestData || typeof manifestData !== "object") return "";
@@ -136,6 +185,17 @@ export const buildPackagedValidateAgentManifest = (manifestData, basicInfo) => {
   if (!se.base_url && dep.serviceEndpoint && typeof dep.serviceEndpoint === "object") {
     const c = dep.serviceEndpoint;
     se.base_url = String(c.base_url ?? c.baseUrl ?? "").trim() || se.base_url;
+  }
+
+  const portRes = tryParsePackagedPortInput(basicInfo?.port);
+  if (portRes.ok) {
+    if (portRes.port != null) {
+      se.port = portRes.port;
+      if (dep.serviceEndpoint && typeof dep.serviceEndpoint === "object") dep.serviceEndpoint.port = portRes.port;
+    } else {
+      delete se.port;
+      if (dep.serviceEndpoint && typeof dep.serviceEndpoint === "object") delete dep.serviceEndpoint.port;
+    }
   }
 
   const ie =

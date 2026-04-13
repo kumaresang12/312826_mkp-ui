@@ -29,6 +29,8 @@ import {
   DEPLOYED_AGENT_MCP_AUTH_TYPES,
   isDeployedAgentInvalidNoUiNoMcp,
   isDeployedAgentMcpBasicConfigIncomplete,
+  isDeployedAgentMcpProtocol,
+  isDeployedAgentRequiresA2aSelection,
   isDeployedAgentMode,
 } from "./registerActivateDeployedAgentHelpers";
 import { FETCH_RUNTIMES, VALIDATE_DEPLOYED_AGENT_QUERY } from "../../../helpers/GraphQL/Queries";
@@ -459,7 +461,7 @@ export function useDeployedAgentRegistration({
     if (ctx.selectedMode !== "deployed") return;
     if (!validateBasicTab()) return;
     const { basicInfo, setActiveFormTab, agentId } = ctx;
-    const needsAuthSave = basicInfo?.hasUI === "no" && basicInfo?.isMcpAgent === "yes";
+    const needsAuthSave = basicInfo?.hasUI === "no" && isDeployedAgentMcpProtocol(basicInfo);
     if (!needsAuthSave) {
       setActiveFormTab("roi");
       return;
@@ -556,7 +558,7 @@ export function useDeployedAgentRegistration({
   const handleDeployedMcpValidate = useCallback(async () => {
     const ctxPre = getContext();
     if (ctxPre.selectedMode !== "deployed") return;
-    if (ctxPre.basicInfo?.hasUI !== "no" || ctxPre.basicInfo?.isMcpAgent !== "yes") return;
+    if (ctxPre.basicInfo?.hasUI !== "no" || !isDeployedAgentMcpProtocol(ctxPre.basicInfo)) return;
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
 
@@ -921,7 +923,7 @@ export function useDeployedAgentRegistration({
       if (ctx0.selectedMode !== "deployed") return;
       const hasUi = ctx0.basicInfo?.hasUI === "yes";
       if (hasUi && !deployedUiValidatePassed) return;
-      if (!hasUi && ctx0.basicInfo?.isMcpAgent === "yes" && !deployedAgentValidatePassed) return;
+      if (!hasUi && isDeployedAgentMcpProtocol(ctx0.basicInfo) && !deployedAgentValidatePassed) return;
       if (!validateBasicTab()) return;
       if (!validateRoiTab()) return;
       if (!validateValidationTab()) return;
@@ -1058,7 +1060,7 @@ export function useDeployedAgentRegistration({
         runtime: "external",
         deployed: false,
         hasUi: addAgentBooleanFromBasicInfo(basicInfo?.hasUI),
-        agentasmcp: addAgentBooleanFromBasicInfo(basicInfo?.isMcpAgent),
+        agentasmcp: addAgentBooleanFromBasicInfo(isDeployedAgentMcpProtocol(basicInfo) ? "yes" : "no"),
       };
       try {
         const response = await runAddAgent({ variables: { input } });
@@ -1246,7 +1248,7 @@ export function useDeployedAgentRegistration({
       void handleDeployedUiValidate();
       return;
     }
-    if (ctx.basicInfo?.isMcpAgent === "yes") {
+    if (isDeployedAgentMcpProtocol(ctx.basicInfo)) {
       void handleDeployedMcpValidate();
     }
   }, [getContext, handleDeployedMcpValidate, handleDeployedUiValidate, validateBasicTab, validateValidationTab]);
@@ -1358,9 +1360,11 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
   const ctx = useContext(DeployedAgentRegistrationContext);
   const validationTabBlocked =
     Boolean(basicInfo) &&
-    (isDeployedAgentInvalidNoUiNoMcp(basicInfo) || isDeployedAgentMcpBasicConfigIncomplete(basicInfo));
+    (isDeployedAgentInvalidNoUiNoMcp(basicInfo) ||
+      isDeployedAgentRequiresA2aSelection(basicInfo) ||
+      isDeployedAgentMcpBasicConfigIncomplete(basicInfo));
   const hasUi = basicInfo?.hasUI === "yes";
-  const isMcpAgent = basicInfo?.isMcpAgent === "yes";
+  const isMcpProtocol = isDeployedAgentMcpProtocol(basicInfo);
   if (isDeployedAgentMode(selectedMode) && activeFormTab === "basic" && ctx?.runDeployedBasicNextStep) {
     if (React.isValidElement(fallback) && typeof fallback.props.onClick === "function") {
       return React.cloneElement(fallback, {
@@ -1375,7 +1379,7 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
     return fallback;
   }
   const needsUiValidateFirst = hasUi && !ctx.deployedUiValidatePassed;
-  const needsMcpValidateFirst = !hasUi && isMcpAgent && !ctx.deployedAgentValidatePassed;
+  const needsMcpValidateFirst = !hasUi && isMcpProtocol && !ctx.deployedAgentValidatePassed;
   const showValidateFirst = needsUiValidateFirst || needsMcpValidateFirst;
   const validating =
     (needsUiValidateFirst && ctx.validateDeployedAgentLoading) ||
