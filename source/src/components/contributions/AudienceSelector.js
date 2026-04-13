@@ -82,7 +82,7 @@ export function AudienceSelector({
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <h4 className="font-semibold text-foreground">
-                  {tr("ppl.registerActivate.audienceSelector.internal.title", { defaultValue: "Internal Business User" })}
+                  {tr("ppl.registerActivate.audienceSelector.internal.title", { defaultValue: "Internal" })}
                 </h4>
                 {selected.includes('Internal') && <CheckCircle2 className="h-4 w-4 text-primary" />}
               </div>
