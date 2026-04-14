@@ -41,6 +41,14 @@
     "backToOverview": "Retour à la vue d’ensemble",
     "prev": "Préc.",
     "next": "Suiv.",
+    "pagination": {
+      "ariaLabel": "Pagination",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "goToPreviousPage": "Aller à la page précédente",
+      "goToNextPage": "Aller à la page suivante",
+      "morePages": "Plus de pages"
+    },
     "updated": "Mis à jour",
     "runId": "ID d’exécution",
     "workflow": "Workflow",
@@ -111,9 +119,11 @@
     "toggleTheme": "Basculer le thème",
     "notifications": "Notifications",
     "menu": "Menu",
+    "comingSoon": "Bientôt disponible",
     "cancel": "Annuler",
     "deploy": "Déployer",
     "close": "Fermer",
+    "closeMessage": "Fermer le message",
     "reject": "Rejeter",
     "activate": "Activer",
     "asset": "Actif",
@@ -144,6 +154,7 @@
     "mandatory": "Obligatoire",
     "enabled": "Activé",
     "loading": "Chargement...",
+    "save": "Enregistrer",
     "saving": "Enregistrement...",
     "networkErrorOccurred": "Une erreur réseau est survenue",
     "description": "Description",
@@ -166,7 +177,7 @@
       "label": "Persona",
       "employee": "Employe",
       "consumer": "Consommateur",
-      "orgadmin": "Admin org.",
+      "orgadmin": "Administrateur d’organisation",
       "engineering": "Ingénierie"
     },
     "consumerMarketplace": {
@@ -237,6 +248,7 @@
       "marketplace": "Marketplace",
       "myAgents": "Mes agents",
       "registerActivate": "Enregistrer et activer",
+      "reviewActivate": "Examiner et activer",
       "validation": "Validation",
       "settings": "Paramètres"
     },
@@ -1333,13 +1345,255 @@
         "objectStore": "Stockage d’objets"
       },
       "llm": {
-        "subtitle": "Configurer les fournisseurs et modèles LLM"
+        "subtitle": "Configurer les fournisseurs et modèles LLM",
+        "aria": {
+          "configurationForm": "Formulaire de configuration LLM",
+          "descriptionSection": "Description LLM"
+        },
+        "pageTitle": {
+          "add": "Configurer LLM",
+          "edit": "Modifier la configuration LLM"
+        },
+        "pageSubtitle": {
+          "add": "Configurez et gérez les services LLM utilisés dans les workflows.",
+          "edit": "Configuration LLM existante trouvée. Le fournisseur, l’endpoint et le modèle sont en lecture seule."
+        },
+        "loadingExisting": "Chargement de la configuration LLM existante...",
+        "labels": {
+          "provider": "Fournisseur",
+          "endpointUrl": "URL de l’endpoint",
+          "modelName": "Nom du modèle",
+          "token": "Jeton"
+        },
+        "placeholders": {
+          "selectProvider": "Sélectionner un fournisseur",
+          "endpointUrl": "Saisir l’URL de l’endpoint",
+          "modelName": "Saisir le nom du modèle",
+          "token": "Saisir le jeton",
+          "newToken": "Saisir un nouveau jeton",
+          "modelDescription": "Saisir la description du modèle"
+        },
+        "descriptionSubtitle": "Ajoutez une courte description pour le modèle configuré.",
+        "fieldErrors": {
+          "providerRequired": "Le fournisseur est obligatoire.",
+          "endpointRequired": "L’URL de l’endpoint est obligatoire.",
+          "modelRequired": "Le modèle est obligatoire.",
+          "tokenRequired": "Le jeton est obligatoire."
+        },
+        "errors": {
+          "invalidLlmId": "ID LLM invalide",
+          "failedToUpdate": "Impossible de mettre à jour la configuration LLM",
+          "failedToCreate": "Impossible de créer la configuration LLM"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "LLM mis à jour avec succès",
+            "description": "La configuration LLM a été mise à jour avec succès."
+          },
+          "added": {
+            "title": "LLM ajouté avec succès",
+            "description": "La configuration LLM a été créée avec succès."
+          }
+        }
       },
       "scm": {
-        "subtitle": "Configurer les systèmes de gestion du code source"
+        "subtitle": "Configurer les systèmes de gestion du code source",
+        "pageTitle": {
+          "add": "Configurer SCM",
+          "edit": "Mettre à jour la configuration SCM"
+        },
+        "pageSubtitle": "Configurez et gérez les services SCM utilisés dans les workflows.",
+        "loadingExisting": "Chargement de la configuration SCM existante...",
+        "aria": {
+          "connectionDetails": "Détails de connexion",
+          "predefinedChecks": "Vérifications prédéfinies"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Détails de configuration",
+          "predefinedChecks": "Vérifications prédéfinies"
+        },
+        "detailsSubtitle": {
+          "add": "Fournissez les informations nécessaires pour vous connecter à votre SCM.",
+          "edit": "Les informations existantes sont affichées ci‑dessous. Seul le jeton est modifiable."
+        },
+        "labels": {
+          "scmType": "Type de SCM",
+          "url": "URL",
+          "server": "Serveur",
+          "group": "Groupe",
+          "organization": "Organisation",
+          "token": "Jeton"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "group": "Saisissez le groupe",
+          "organization": "Saisissez l’organisation",
+          "token": "Saisissez un nouveau jeton"
+        },
+        "buttons": {
+          "validate": "Valider",
+          "validating": "Validation..."
+        },
+        "tooltips": {
+          "runValidationToEnableSaving": "Terminez la validation avec succès pour activer l’enregistrement"
+        },
+        "fieldErrors": {
+          "scmTypeRequired": "Le type de SCM est obligatoire.",
+          "serverRequired": "Le serveur est obligatoire.",
+          "urlRequired": "L’URL est obligatoire.",
+          "urlInvalid": "L’URL doit être une URL valide.",
+          "urlMustStartWithHttps": "L’URL doit commencer par https://",
+          "organizationRequired": "L’organisation / le groupe est obligatoire.",
+          "tokenRequired": "Le jeton est obligatoire."
+        },
+        "errors": {
+          "userNotAvailable": "L’utilisateur n’est pas encore disponible. Veuillez actualiser ou vous reconnecter puis réessayer.",
+          "validationFailed": "Échec de la validation.",
+          "validationNoResponse": "Échec de la validation : aucune réponse du serveur.",
+          "validateBeforeSaving": "Veuillez valider la configuration avec succès avant d’enregistrer.",
+          "noResponseFromServer": "Aucune réponse du serveur",
+          "failedToSaveScmConfiguration": "Impossible d’enregistrer la configuration SCM"
+        },
+        "messages": {
+          "validationSucceeded": "La validation de {{scmType}} a réussi."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "SCM mis à jour avec succès",
+            "description": "Votre configuration SCM a été mise à jour avec succès."
+          },
+          "added": {
+            "title": "SCM ajouté avec succès",
+            "description": "Votre configuration SCM a été créée avec succès."
+          }
+        },
+        "validation": {
+          "steps": {
+            "connection": {
+              "label": "Connexion"
+            },
+            "repoProvision": {
+              "label": "Créer le dépôt avec l’utilisateur"
+            },
+            "downloadRepo": {
+              "label": "Télécharger le dépôt en ZIP"
+            },
+            "deprovisionRevoke": {
+              "label": "Supprimer le dépôt et révoquer l’accès"
+            }
+          },
+          "status": {
+            "pending": "En attente",
+            "inProgress": "En cours",
+            "completed": "Terminé",
+            "failed": "Échoué"
+          }
+        }
       },
       "vectorStore": {
-        "subtitle": "Configurer et valider la connexion au stockage vectoriel"
+        "subtitle": "Configurer et valider la connexion au stockage vectoriel",
+        "list": {
+          "ariaLabel": "Configuration du stockage vectoriel",
+          "title": "Stockage vectoriel",
+          "subtitle": "Un stockage vectoriel conserve des embeddings et permet une recherche et une récupération rapides basées sur la similarité.",
+          "emptyNoConfigs": "Aucune configuration de stockage vectoriel pour le moment. Cliquez sur \"{{action}}\" pour en ajouter une."
+        },
+        "pageTitle": {
+          "add": "Ajouter un stockage vectoriel",
+          "edit": "Modifier le stockage vectoriel"
+        },
+        "pageSubtitle": {
+          "add": "Configurez et gérez les services de stockage vectoriel utilisés dans les workflows.",
+          "edit": "Une configuration de stockage vectoriel existante a été trouvée. Seul le mot de passe peut être modifié."
+        },
+        "detailsSubtitle": {
+          "add": "Fournissez les informations nécessaires pour vous connecter à votre stockage vectoriel.",
+          "edit": "Les informations existantes sont affichées ci‑dessous. Seul le mot de passe est modifiable."
+        },
+        "loadingExisting": "Chargement du stockage vectoriel existant...",
+        "validationApiLabel": "API de validation",
+        "aria": {
+          "connectionDetails": "Détails de connexion",
+          "connectionChecks": "Vérifications de connexion",
+          "editVectorConfig": "Modifier la configuration de vecteur",
+          "deleteVectorConfig": "Supprimer la configuration de vecteur"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Détails de configuration",
+          "connectionChecks": "Vérifications de connexion"
+        },
+        "labels": {
+          "vectorType": "Type de vecteur",
+          "url": "URL",
+          "port": "Port",
+          "username": "Nom d’utilisateur",
+          "password": "Mot de passe"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "newPassword": "Saisissez le nouveau mot de passe"
+        },
+        "buttons": {
+          "addVectorConfig": "Ajouter une configuration de vecteur",
+          "validate": "Valider",
+          "validateNewPassword": "Valider le nouveau mot de passe",
+          "validating": "Validation..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "Terminez la validation avec succès pour activer {{action}}."
+        },
+        "fieldErrors": {
+          "urlRequired": "L’URL est obligatoire.",
+          "portRequired": "Le port est obligatoire.",
+          "usernameRequired": "Le nom d’utilisateur est obligatoire.",
+          "passwordRequired": "Le mot de passe est obligatoire."
+        },
+        "errors": {
+          "failedToLoadConfigs": "Impossible de charger les configurations du stockage vectoriel.",
+          "validationFailed": "Échec de la validation.",
+          "noResponseForStep": "Aucune réponse pour cette étape.",
+          "missingConfigId": "L’ID de configuration du stockage vectoriel est manquant.",
+          "failedToUpdate": "Impossible de mettre à jour la configuration du stockage vectoriel.",
+          "failedToSave": "Impossible d’enregistrer la configuration du stockage vectoriel."
+        },
+        "actions": {
+          "delete": "Supprimer"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "Stockage vectoriel mis à jour avec succès",
+            "description": "La configuration du stockage vectoriel a été mise à jour avec succès."
+          },
+          "added": {
+            "title": "Stockage vectoriel ajouté avec succès",
+            "description": "La configuration du stockage vectoriel a été créée avec succès."
+          }
+        },
+        "checks": {
+          "steps": {
+            "validate": {
+              "label": "Valider la connexion"
+            },
+            "create": {
+              "label": "Validation de création"
+            },
+            "insert": {
+              "label": "Validation d’insertion"
+            },
+            "list": {
+              "label": "Validation de liste"
+            },
+            "drop": {
+              "label": "Validation de suppression"
+            }
+          },
+          "status": {
+            "passed": "Réussi",
+            "failed": "Échoué",
+            "inProgress": "En cours",
+            "idle": "Inactif"
+          }
+        }
       },
       "dbStore": {
         "subtitle": "Configurer les systèmes de base de données",
@@ -1450,10 +1704,167 @@
         }
       },
       "secretStore": {
-        "subtitle": "Configurer les systèmes de secrets"
+        "subtitle": "Configurer les systèmes de secrets",
+        "errors": {
+          "failedToLoadConfigs": "Impossible de charger les configurations du stockage de secrets."
+        },
+        "sectionTitles": {
+          "secretStoreConfiguration": "Configuration du stockage de secrets",
+          "configurationDetails": "Détails de configuration",
+          "validationResults": "Résultats de validation"
+        },
+        "sectionDescriptions": {
+          "secretStoreConfiguration": "Configurez et validez votre fournisseur de gestion des secrets pour des opérations applicatives sécurisées.",
+          "configuredReadOnly": "Les détails configurés sont affichés ci‑dessous ; les champs sont en lecture seule",
+          "configurationDetails": "Fournissez les détails de gestion des secrets pour valider et activer les opérations sécurisées du stockage de secrets",
+          "validationResults": "Examinez les résultats de validation avant d’enregistrer les détails du stockage de secrets"
+        },
+        "labels": {
+          "providerType": "Type de fournisseur de secrets",
+          "region": "Région",
+          "accessKeyId": "ID de clé d’accès",
+          "secretAccessKey": "Clé d’accès secrète",
+          "encryptionKey": "Clé de chiffrement",
+          "namespace": "Espace de noms"
+        },
+        "placeholders": {
+          "selectProviderType": "Sélectionnez le type de fournisseur",
+          "selectAwsRegion": "Sélectionnez la région AWS",
+          "searchRegion": "Rechercher une région...",
+          "namespace": "Saisissez le namespace ou le préfixe"
+        },
+        "buttons": {
+          "validate": "Valider",
+          "validating": "Validation…"
+        },
+        "fieldErrors": {
+          "providerTypeRequired": "Le type de fournisseur de secrets est obligatoire",
+          "regionRequired": "La région est obligatoire",
+          "accessKeyRequired": "La clé d’accès est obligatoire",
+          "secretKeyRequired": "La clé secrète est obligatoire",
+          "encryptionKeyRequired": "La clé de chiffrement est obligatoire",
+          "namespaceRequired": "L’espace de noms est obligatoire"
+        },
+        "alerts": {
+          "saveSuccess": "La configuration du stockage de secrets a été enregistrée avec succès !",
+          "saveError": "Erreur lors de l’enregistrement de la configuration du stockage de secrets : {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "createSecret": {
+              "label": "Valider la connexion et l’autorisation de création"
+            },
+            "getSecret": {
+              "label": "Vérifier l’autorisation de récupération de secrets"
+            },
+            "updateSecret": {
+              "label": "Vérifier l’autorisation de mise à jour de secrets"
+            },
+            "deleteSecret": {
+              "label": "Vérifier l’autorisation de suppression de secrets"
+            }
+          },
+          "stepMessages": {
+            "createSecret": {
+              "success": "Connexion validée et autorisation de création de secrets vérifiée.",
+              "error": "Impossible de valider la connexion. Veuillez vérifier vos identifiants et vos autorisations d’accès."
+            },
+            "getSecret": {
+              "success": "Autorisation de récupération de secrets vérifiée avec succès.",
+              "error": "Impossible de récupérer les secrets. Veuillez vérifier vos autorisations d’accès."
+            },
+            "updateSecret": {
+              "success": "Autorisation de mise à jour de secrets vérifiée avec succès.",
+              "error": "Impossible de mettre à jour les secrets. Veuillez vérifier vos autorisations d’accès."
+            },
+            "deleteSecret": {
+              "success": "Autorisation de suppression de secrets vérifiée avec succès.",
+              "error": "Impossible de supprimer les secrets. Veuillez vérifier vos autorisations d’accès."
+            }
+          },
+          "status": {
+            "pending": "En attente",
+            "inProgress": "En cours",
+            "pass": "Réussi",
+            "error": "Erreur"
+          }
+        }
       },
       "objectStore": {
-        "subtitle": "Configurer les systèmes de stockage d’objets"
+        "subtitle": "Configurer les systèmes de stockage d’objets",
+        "sectionTitles": {
+          "objectStoreConfiguration": "Configuration du stockage d’objets",
+          "updateObjectStoreConfiguration": "Mettre à jour la configuration du stockage d’objets",
+          "configurationDetails": "Détails de configuration",
+          "validationResults": "Résultats de validation"
+        },
+        "sectionDescriptions": {
+          "objectStoreConfiguration": "Configurez et validez les détails de connexion de votre stockage d’objets",
+          "configurationDetails": "Fournissez les informations nécessaires pour vous connecter à votre stockage d’objets",
+          "validationResults": "Examinez les résultats de validation avant d’enregistrer les détails du stockage"
+        },
+        "labels": {
+          "storeType": "Type de stockage",
+          "region": "Région",
+          "bucket": "Bucket",
+          "accessKeyId": "ID de clé d’accès",
+          "secretAccessKey": "Clé d’accès secrète"
+        },
+        "placeholders": {
+          "selectStorageType": "Sélectionnez le type de stockage",
+          "bucketName": "Saisissez le nom du bucket",
+          "newPassword": "Saisissez le nouveau mot de passe"
+        },
+        "buttons": {
+          "validate": "Valider",
+          "validating": "Validation…",
+          "updating": "Mise à jour..."
+        },
+        "fieldErrors": {
+          "storageTypeRequired": "Le type de stockage est obligatoire",
+          "bucketNameRequired": "Le nom du bucket est obligatoire",
+          "regionRequired": "La région est obligatoire",
+          "accessKeyRequired": "La clé d’accès est obligatoire",
+          "secretKeyRequired": "La clé secrète est obligatoire"
+        },
+        "errors": {
+          "failedToLoadConfigs": "Impossible de charger les configurations du stockage d’objets."
+        },
+        "alerts": {
+          "storeAlreadyExists": "Un stockage avec le même nom de bucket et la même région existe déjà. Modifiez le stockage existant ou fournissez d’autres détails.",
+          "saveSuccess": "Les détails du stockage ont été enregistrés avec succès !",
+          "saveFailed": "Impossible d’enregistrer les détails du stockage.",
+          "saveError": "Erreur lors de l’enregistrement du stockage : {{message}}",
+          "updateSuccess": "Les détails du stockage ont été mis à jour avec succès !",
+          "updateFailed": "Impossible de mettre à jour les détails du stockage.",
+          "updateError": "Erreur lors de la mise à jour du stockage : {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "checkConnection": {
+              "label": "Vérifier la connexion",
+              "message": "vérification de la connexion avec le bucket"
+            },
+            "createFile": {
+              "label": "Créer un fichier",
+              "message": "création du fichier dans le bucket"
+            },
+            "readFile": {
+              "label": "Lire le fichier",
+              "message": "lecture du fichier depuis le bucket"
+            },
+            "deleteFile": {
+              "label": "Supprimer le fichier",
+              "message": "suppression du fichier du bucket"
+            }
+          },
+          "status": {
+            "pending": "En attente",
+            "inProgress": "En cours",
+            "pass": "Réussi",
+            "error": "Erreur"
+          }
+        }
       }
     },
     "catalog": {
@@ -1482,6 +1893,8 @@
       "displayCard": {
         "loadingItems": "Chargement des éléments de carte...",
         "failedToLoadItems": "Impossible de charger les éléments de carte",
+        "comingSoonLabel": "Bientôt disponible :",
+        "comingSoonText": "Les contrôles de la politique d’affichage des cartes ne sont pas disponibles pour le moment.",
         "fields": {
           "one_liner": {
             "label": "Description en une ligne",
@@ -1663,7 +2076,8 @@
         "failedToUpdateValidation": "Impossible de mettre à jour la validation",
         "failedToAddValidation": "Impossible d’ajouter la validation",
         "failedToSaveValidationSettings": "Impossible d’enregistrer la configuration de validation",
-        "failedToLoadAgents": "Impossible de charger les agents"
+        "failedToLoadAgents": "Impossible de charger les agents",
+        "assetTypeAgentOrMcpRequired": "Veuillez sélectionner Agent ou MCP pour le type d’actif."
       },
       "table": {
         "checkName": "Nom du contrôle",
@@ -1699,6 +2113,13 @@
         "blocker": "les contrôles empêchent le déploiement en cas d’échec.",
         "warning": "les contrôles affichent des alertes mais autorisent le déploiement.",
         "advisory": "les contrôles sont des recommandations uniquement."
+      },
+      "defaults": {
+        "a2a": {
+          "name": "Protocole A2A",
+          "description": "Conformité au protocole de communication agent-à-agent",
+          "fixSuggestion": "Implémentez l’interface du protocole A2A et assurez-vous que tous les messages inter-agents respectent le schéma standard."
+        }
       },
       "save": "Enregistrer la configuration de validation",
       "dialog": {

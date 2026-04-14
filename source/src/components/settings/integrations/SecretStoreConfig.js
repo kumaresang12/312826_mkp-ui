@@ -1,61 +1,81 @@
 // import "../../../../../helpers/asset/css/settings.css";
 import "@/styles/settings_css/objectstore.css";
 import React,{ useState, useRef, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { AWS_REGION_GROUPS } from "../../../helpers/common-modal";
 import { FETCH_SECRET_STORE_CONFIGURATIONS } from "../../../helpers/GraphQL/Queries";
 import { SaveSecretStoreConfiguration,SecretStoreValidation } from "../../../helpers/GraphQL/Mutations";
-const stepMessages = {
+
+const STEP_MESSAGE_DEFS = {
   create_secret: {
-    success: "Connection validated and secret creation permission verified.",
-    error:
-      "Unable to validate connection. Please verify your credentials and access permissions."
+    successKey:
+      "settings.integrations.secretStore.validation.stepMessages.createSecret.success",
+    defaultSuccess: "Connection validated and secret creation permission verified.",
+    errorKey:
+      "settings.integrations.secretStore.validation.stepMessages.createSecret.error",
+    defaultError:
+      "Unable to validate connection. Please verify your credentials and access permissions.",
   },
   get_secret: {
-    success: "Secret retrieval permission verified successfully.",
-    error:
-      "Unable to retrieve secrets. Please verify your access permissions."
+    successKey:
+      "settings.integrations.secretStore.validation.stepMessages.getSecret.success",
+    defaultSuccess: "Secret retrieval permission verified successfully.",
+    errorKey:
+      "settings.integrations.secretStore.validation.stepMessages.getSecret.error",
+    defaultError: "Unable to retrieve secrets. Please verify your access permissions.",
   },
   update_secret: {
-    success: "Secret update permission verified successfully.",
-    error:
-      "Unable to update secrets. Please verify your access permissions."
+    successKey:
+      "settings.integrations.secretStore.validation.stepMessages.updateSecret.success",
+    defaultSuccess: "Secret update permission verified successfully.",
+    errorKey:
+      "settings.integrations.secretStore.validation.stepMessages.updateSecret.error",
+    defaultError: "Unable to update secrets. Please verify your access permissions.",
   },
   delete_secret: {
-    success: "Secret deletion permission verified successfully.",
-    error:
-      "Unable to delete secrets. Please verify your access permissions."
-  }
+    successKey:
+      "settings.integrations.secretStore.validation.stepMessages.deleteSecret.success",
+    defaultSuccess: "Secret deletion permission verified successfully.",
+    errorKey:
+      "settings.integrations.secretStore.validation.stepMessages.deleteSecret.error",
+    defaultError: "Unable to delete secrets. Please verify your access permissions.",
+  },
 };
 
 const createInitialSteps = () => [
   {
     stepName: "create_secret",
-    label: "Validate Connection and Create Permission",
+    labelKey: "settings.integrations.secretStore.validation.steps.createSecret.label",
+    defaultLabel: "Validate Connection and Create Permission",
     status: "pending",
     message: ""
   },
   {
     stepName: "get_secret",
-    label: "Verify Secret Retrieval Permission",
+    labelKey: "settings.integrations.secretStore.validation.steps.getSecret.label",
+    defaultLabel: "Verify Secret Retrieval Permission",
     status: "pending",
     message: ""
   },
   {
     stepName: "update_secret",
-    label: "Verify Secret Update Permission",
+    labelKey: "settings.integrations.secretStore.validation.steps.updateSecret.label",
+    defaultLabel: "Verify Secret Update Permission",
     status: "pending",
     message: ""
   },
   {
     stepName: "delete_secret",
-    label: "Verify Secret Deletion Permission",
+    labelKey: "settings.integrations.secretStore.validation.steps.deleteSecret.label",
+    defaultLabel: "Verify Secret Deletion Permission",
     status: "pending",
     message: ""
   }
 ];
 
 const ConfigureNewSecretStore = ({ onClose}) => {
+  const { t: tr } = useTranslation();
 
   const [formData, setFormData] = useState({
     secretProviderType: "",
@@ -93,7 +113,12 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
   useEffect(() => {
     if (secretStoreDataError) {
-      setLoadError(secretStoreDataError?.message || "Failed to load secret store configs.");
+      setLoadError(
+        secretStoreDataError?.message ||
+          tr("settings.integrations.secretStore.errors.failedToLoadConfigs", {
+            defaultValue: "Failed to load secret store configs.",
+          })
+      );
       setSecretStoreList([]);
       return;
     }
@@ -103,7 +128,11 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
     const statusCode = res?.statusCode;
     if (statusCode != null && Number(statusCode) !== 200) {
-      setLoadError("Failed to load secret store configs.");
+      setLoadError(
+        tr("settings.integrations.secretStore.errors.failedToLoadConfigs", {
+          defaultValue: "Failed to load secret store configs.",
+        })
+      );
       setSecretStoreList([]);
       return;
     }
@@ -145,23 +174,43 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
     const newErrors = {};
 
-    if (!formData.secretProviderType)
-      newErrors.secretProviderType = "Secret provider type is required";
+    if (!formData.secretProviderType) {
+      newErrors.secretProviderType = tr(
+        "settings.integrations.secretStore.fieldErrors.providerTypeRequired",
+        { defaultValue: "Secret provider type is required" }
+      );
+    }
 
-    if (!formData.region)
-      newErrors.region = "Region is required";
+    if (!formData.region) {
+      newErrors.region = tr("settings.integrations.secretStore.fieldErrors.regionRequired", {
+        defaultValue: "Region is required",
+      });
+    }
 
-    if (!formData.accessKey)
-      newErrors.accessKey = "Access key is required";
+    if (!formData.accessKey) {
+      newErrors.accessKey = tr("settings.integrations.secretStore.fieldErrors.accessKeyRequired", {
+        defaultValue: "Access key is required",
+      });
+    }
 
-    if (!formData.secretKey)
-      newErrors.secretKey = "Secret key is required";
+    if (!formData.secretKey) {
+      newErrors.secretKey = tr("settings.integrations.secretStore.fieldErrors.secretKeyRequired", {
+        defaultValue: "Secret key is required",
+      });
+    }
 
-    if (!formData.kmsEncryptionKey)
-      newErrors.kmsEncryptionKey = "Encryption key is required";
+    if (!formData.kmsEncryptionKey) {
+      newErrors.kmsEncryptionKey = tr(
+        "settings.integrations.secretStore.fieldErrors.encryptionKeyRequired",
+        { defaultValue: "Encryption key is required" }
+      );
+    }
 
-    if (!formData.namespace)
-      newErrors.namespace = "Namespace is required";
+    if (!formData.namespace) {
+      newErrors.namespace = tr("settings.integrations.secretStore.fieldErrors.namespaceRequired", {
+        defaultValue: "Namespace is required",
+      });
+    }
 
     setErrors(newErrors);
 
@@ -175,7 +224,13 @@ const ConfigureNewSecretStore = ({ onClose}) => {
     setValidationItems((prev) =>
       prev.map((step) =>
         step.stepName === stepName
-          ? { ...step, status: "in_progress", message: "Validating..." }
+          ? {
+              ...step,
+              status: "in_progress",
+              message: tr("settings.integrations.secretStore.buttons.validating", {
+                defaultValue: "Validating…",
+              }),
+            }
           : step
       )
     );
@@ -201,9 +256,10 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
       const success = result?.status === "passed";
 
+      const def = STEP_MESSAGE_DEFS?.[stepName];
       const message = success
-        ? stepMessages[stepName].success
-        : stepMessages[stepName].error;
+        ? tr(def?.successKey, { defaultValue: def?.defaultSuccess })
+        : tr(def?.errorKey, { defaultValue: def?.defaultError });
 
       setValidationItems((prev) =>
         prev.map((step) =>
@@ -220,7 +276,8 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
     } catch {
 
-      const message = stepMessages[stepName].error;
+      const def = STEP_MESSAGE_DEFS?.[stepName];
+      const message = tr(def?.errorKey, { defaultValue: def?.defaultError });
 
       setValidationItems((prev) =>
         prev.map((step) =>
@@ -297,7 +354,11 @@ const ConfigureNewSecretStore = ({ onClose}) => {
       const response = data?.SaveSecretStoreDetails;
 
       if (response?.statusCode === 200) {
-        alert("Secret store configuration saved successfully!");
+        alert(
+          tr("settings.integrations.secretStore.alerts.saveSuccess", {
+            defaultValue: "Secret store configuration saved successfully!",
+          })
+        );
         setIsValidating(false)
         setIsValidated(false)
         setValidationItems(createInitialSteps());
@@ -306,7 +367,12 @@ const ConfigureNewSecretStore = ({ onClose}) => {
       }
 
     } catch (error) {
-      alert("Error saving secret store configuration: " + error.message);
+      alert(
+        tr("settings.integrations.secretStore.alerts.saveError", {
+          defaultValue: "Error saving secret store configuration: {{message}}",
+          message: error.message,
+        })
+      );
     }
   };
 
@@ -316,16 +382,36 @@ const ConfigureNewSecretStore = ({ onClose}) => {
     <div className="objectstorage-page">
 
       {hasExistingData? <Section
-        title="Secret Store Configuration"
-        desc={hasExistingData?"Configured details are shown below, fields are read only":"Configure and validate your secret management provider for secure application operations."}
+        title={tr("settings.integrations.secretStore.sectionTitles.secretStoreConfiguration", {
+          defaultValue: "Secret Store Configuration",
+        })}
+        desc={
+          hasExistingData
+            ? tr("settings.integrations.secretStore.sectionDescriptions.configuredReadOnly", {
+                defaultValue:
+                  "Configured details are shown below, fields are read only",
+              })
+            : tr("settings.integrations.secretStore.sectionDescriptions.secretStoreConfiguration", {
+                defaultValue:
+                  "Configure and validate your secret management provider for secure application operations.",
+              })
+        }
       >
-        <Field label="Secret Provider Type" error={errors.storageType}>
+        <Field
+          label={tr("settings.integrations.secretStore.labels.providerType", {
+            defaultValue: "Secret Provider Type",
+          })}
+          error={errors.secretProviderType}
+        >
           <Input
             value={formData.secretProviderType}
             disabled={hasExistingData}
           />
         </Field>
-        <Field label="Region" error={errors.region}>
+        <Field
+          label={tr("settings.integrations.secretStore.labels.region", { defaultValue: "Region" })}
+          error={errors.region}
+        >
             <Input
               value={formData.region}
               disabled={hasExistingData}
@@ -337,25 +423,48 @@ const ConfigureNewSecretStore = ({ onClose}) => {
       <>
 
       <Section
-        title="Secret Store Configuration"
-        desc={"Configure and validate your secret management provider for secure application operations."}
+        title={tr("settings.integrations.secretStore.sectionTitles.secretStoreConfiguration", {
+          defaultValue: "Secret Store Configuration",
+        })}
+        desc={tr("settings.integrations.secretStore.sectionDescriptions.secretStoreConfiguration", {
+          defaultValue:
+            "Configure and validate your secret management provider for secure application operations.",
+        })}
       >
-        <Field label="Secret Provider Type" error={errors.storageType}>
+        <Field
+          label={tr("settings.integrations.secretStore.labels.providerType", {
+            defaultValue: "Secret Provider Type",
+          })}
+          error={errors.secretProviderType}
+        >
           <ProviderSelect
             value={formData.secretProviderType}
             onChange={(e) => handleChange("secretProviderType", e.target.value)}
             disabled={hasExistingData}
+            placeholder={tr("settings.integrations.secretStore.placeholders.selectProviderType", {
+              defaultValue: "Select Provider Type",
+            })}
           />
         </Field>
       </Section>
 
       <Section
-        title="Configuration Details"
-        desc="Provide secret management details to validate and enable secure secret store operations"
+        title={tr("settings.integrations.secretStore.sectionTitles.configurationDetails", {
+          defaultValue: "Configuration Details",
+        })}
+        desc={tr("settings.integrations.secretStore.sectionDescriptions.configurationDetails", {
+          defaultValue:
+            "Provide secret management details to validate and enable secure secret store operations",
+        })}
       >
         { !hasExistingData && <div className="objectstorage-grid-2">
 
-          <Field label="Access Key ID" error={errors.accessKey}>
+          <Field
+            label={tr("settings.integrations.secretStore.labels.accessKeyId", {
+              defaultValue: "Access Key ID",
+            })}
+            error={errors.accessKey}
+          >
             <Input
               type="password"
               value={formData.accessKey}
@@ -365,7 +474,12 @@ const ConfigureNewSecretStore = ({ onClose}) => {
             />
           </Field> 
 
-        <Field label="Secret Access Key" error={errors.secretKey}>
+        <Field
+          label={tr("settings.integrations.secretStore.labels.secretAccessKey", {
+            defaultValue: "Secret Access Key",
+          })}
+          error={errors.secretKey}
+        >
             <Input
               type="password"
               value={formData.secretKey}
@@ -379,7 +493,12 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
         <div className="objectstorage-grid-2">
 
-          { !hasExistingData &&  <Field label="Encryption Key" error={errors.kmsEncryptionKey}>
+          { !hasExistingData &&  <Field
+            label={tr("settings.integrations.secretStore.labels.encryptionKey", {
+              defaultValue: "Encryption Key",
+            })}
+            error={errors.kmsEncryptionKey}
+          >
             <Input
               type="password"
               value={formData.kmsEncryptionKey}
@@ -391,7 +510,10 @@ const ConfigureNewSecretStore = ({ onClose}) => {
           </Field>
 }
 
-          <Field label="Region" error={errors.region}>
+          <Field
+            label={tr("settings.integrations.secretStore.labels.region", { defaultValue: "Region" })}
+            error={errors.region}
+          >
             <RegionSelect
               value={formData.region}
               onChange={(e) => handleChange("region", e.target.value)}
@@ -401,11 +523,18 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
         </div>
 
-         { !hasExistingData && <><Field label="Namespace" error={errors.namespace}>
+         { !hasExistingData && <><Field
+          label={tr("settings.integrations.secretStore.labels.namespace", {
+            defaultValue: "Namespace",
+          })}
+          error={errors.namespace}
+        >
           <Input
             value={formData.namespace}
             onChange={(e) => handleChange("namespace", e.target.value)}
-            placeholder="Enter namespace or prefix"
+            placeholder={tr("settings.integrations.secretStore.placeholders.namespace", {
+              defaultValue: "Enter namespace or prefix",
+            })}
           />
         </Field>
 
@@ -415,7 +544,13 @@ const ConfigureNewSecretStore = ({ onClose}) => {
             onClick={handleValidate}
             disabled={isValidating}
           >
-            {isValidating ? "Validating…" : "Validate"}
+            {isValidating
+              ? tr("settings.integrations.secretStore.buttons.validating", {
+                  defaultValue: "Validating…",
+                })
+              : tr("settings.integrations.secretStore.buttons.validate", {
+                  defaultValue: "Validate",
+                })}
           </button>
         </div>
         </>}
@@ -425,8 +560,13 @@ const ConfigureNewSecretStore = ({ onClose}) => {
       {(isValidating || validationItems.some(i => i.status !== "pending")) && (
 
         <Section
-          title="Validation Results"
-          desc="Review the validation results before saving secret store details"
+          title={tr("settings.integrations.secretStore.sectionTitles.validationResults", {
+            defaultValue: "Validation Results",
+          })}
+          desc={tr("settings.integrations.secretStore.sectionDescriptions.validationResults", {
+            defaultValue:
+              "Review the validation results before saving secret store details",
+          })}
         >
           <ValidationList items={validationItems} />
 
@@ -438,7 +578,9 @@ const ConfigureNewSecretStore = ({ onClose}) => {
               onClick={handleSave}
               disabled={!isValidated || isValidating || saveLoading}
             >
-              {saveLoading ? "Saving..." : "Save"}
+              {saveLoading
+                ? tr("common.saving", { defaultValue: "Saving..." })
+                : tr("common.save", { defaultValue: "Save" })}
             </button>
 
           </div>
@@ -453,6 +595,7 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 };
 
 function RegionSelect({ value, onChange ,disabled}) {
+  const { t: tr } = useTranslation();
 
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -483,7 +626,10 @@ function RegionSelect({ value, onChange ,disabled}) {
         className="objectstorage-control ss-region-display"
         onClick={() => setOpen(!open)}
       >
-        {value || "Select AWS Region"}
+        {value ||
+          tr("settings.integrations.secretStore.placeholders.selectAwsRegion", {
+            defaultValue: "Select AWS Region",
+          })}
         <span className="ss-region-arrow">▾</span>
       </div>
 
@@ -493,7 +639,9 @@ function RegionSelect({ value, onChange ,disabled}) {
 
           <input
             className="ss-region-search"
-            placeholder="Search region..."
+            placeholder={tr("settings.integrations.secretStore.placeholders.searchRegion", {
+              defaultValue: "Search region...",
+            })}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -575,14 +723,14 @@ function Input({ type = "text", value, onChange, placeholder }) {
   );
 }
 
-const ProviderSelect = ({ value, onChange }) => (
+const ProviderSelect = ({ value, onChange, placeholder = "Select Provider Type" }) => (
   <select
     className="objectstorage-control"
     value={value}
     onChange={onChange}
   >
     <option value="" disabled>
-      Select Provider Type
+      {placeholder}
     </option>
     <option value="AWS Secret Manager">
       AWS Secret Manager
@@ -591,6 +739,7 @@ const ProviderSelect = ({ value, onChange }) => (
 );
 
 function ValidationList({ items }) {
+  const { t: tr } = useTranslation();
 
   return (
     <div className="objectstorage-validation-list">
@@ -604,7 +753,7 @@ function ValidationList({ items }) {
           <div className="objectstorage-validation-text">
 
             <div className="objectstorage-validation-label">
-              {item.label}
+              {tr(item.labelKey, { defaultValue: item.defaultLabel })}
             </div>
 
             <div className="objectstorage-validation-note">
@@ -614,10 +763,22 @@ function ValidationList({ items }) {
           </div>
 
           <span className={`objectstorage-pill ${item.status}`}>
-            {item.status === "pending" && "Pending"}
-            {item.status === "in_progress" && "In Progress"}
-            {item.status === "pass" && "Pass"}
-            {item.status === "error" && "Error"}
+            {item.status === "pending" &&
+              tr("settings.integrations.secretStore.validation.status.pending", {
+                defaultValue: "Pending",
+              })}
+            {item.status === "in_progress" &&
+              tr("settings.integrations.secretStore.validation.status.inProgress", {
+                defaultValue: "In Progress",
+              })}
+            {item.status === "pass" &&
+              tr("settings.integrations.secretStore.validation.status.pass", {
+                defaultValue: "Pass",
+              })}
+            {item.status === "error" &&
+              tr("settings.integrations.secretStore.validation.status.error", {
+                defaultValue: "Error",
+              })}
           </span>
         </div>
       ))}

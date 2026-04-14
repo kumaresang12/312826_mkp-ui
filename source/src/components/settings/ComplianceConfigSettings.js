@@ -229,14 +229,18 @@ const parseAssetsFromResponse = (raw) => {
 };
 
 /** ---------------- Default UI data ---------------- */
-const defaultChecks = [
+const getDefaultChecks = (tr) => [
   {
     id: "a2a",
     departmentId: null,
-    name: "A2A Protocol",
-    description: "Agent-to-Agent communication protocol compliance",
-    fixSuggestion:
-      "Implement the A2A protocol interface and ensure all inter-agent messages follow the standard schema.",
+    name: tr("settings.validationConfig.defaults.a2a.name", { defaultValue: "A2A Protocol" }),
+    description: tr("settings.validationConfig.defaults.a2a.description", {
+      defaultValue: "Agent-to-Agent communication protocol compliance",
+    }),
+    fixSuggestion: tr("settings.validationConfig.defaults.a2a.fixSuggestion", {
+      defaultValue:
+        "Implement the A2A protocol interface and ensure all inter-agent messages follow the standard schema.",
+    }),
     docsUrl: "/docs/a2a-protocol",
     mandatory: true,
     enabled: true,
@@ -262,7 +266,7 @@ const assetTypeLabels = {
 /** ---------------- Component ---------------- */
 export function ComplianceConfigSettings({ department, departmentId }) {
   const { t: tr } = useTranslation();
-  const [checks, setChecks] = useState(defaultChecks);
+  const [checks, setChecks] = useState(() => getDefaultChecks(tr));
   const [editingCheck, setEditingCheck] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [loadError, setLoadError] = useState(null);
@@ -396,7 +400,11 @@ export function ComplianceConfigSettings({ department, departmentId }) {
       }
 
       if (!hasValidAssetType) {
-        setLoadError("Please select either Agent or MCP for the asset type.");
+        setLoadError(
+          tr("settings.validationConfig.errors.assetTypeAgentOrMcpRequired", {
+            defaultValue: "Please select either Agent or MCP for the asset type.",
+          })
+        );
         return;
       }
 
@@ -812,7 +820,9 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                           <div className="flex flex-wrap gap-1">
                             {(check.assetTypes || []).slice(0, 2).map((type) => (
                               <Badge key={type} variant="outline" className="text-xs">
-                                {assetTypeLabels[type] || type}
+                                {tr(`settings.validationConfig.assetTypes.${type}`, {
+                                  defaultValue: assetTypeLabels[type] || type,
+                                })}
                               </Badge>
                             ))}
                             {(check.assetTypes || []).length > 2 && (
@@ -870,7 +880,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                                   size="icon"
                                   className="h-8 w-8 opacity-50 cursor-not-allowed"
                                   disabled
-                                  aria-label="Edit coming soon"
+                                  aria-label={tr("common.edit", { defaultValue: "Edit" })}
                                 >
                                   <Edit2 className="h-4 w-4" />
                                 </Button>
@@ -949,7 +959,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
               <p>{successMessage || loadError}</p>
               {!!successMessage && pendingRefresh && (
                 <p className="mt-1 text-xs opacity-80">
-                  {tr("settings.validationConfig.refreshHint", {
+                  {tr("settings.catalog.refreshHint", {
                     defaultValue: "Click close to refresh and load the updated data.",
                   })}
                 </p>
@@ -1157,7 +1167,9 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
 
           {!isAssetTypeValid ? (
             <p className="text-xs text-destructive">
-              Please select either Agent or MCP for the asset type.
+              {tr("settings.validationConfig.errors.assetTypeAgentOrMcpRequired", {
+                defaultValue: "Please select either Agent or MCP for the asset type.",
+              })}
             </p>
           ) : null}
         </div>

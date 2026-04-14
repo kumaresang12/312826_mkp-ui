@@ -498,7 +498,8 @@ export function ValidationTab() {
   const [packagedApprovedRowIds, setPackagedApprovedRowIds] = useState({});
   const [isDeployingFromModal, setIsDeployingFromModal] = useState(false);
   const { toast } = useToast();
-  const { t: tr, i18n } = useTranslation();
+  const { t: tr } = useTranslation();
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
   const effectiveRoles = useMemo(() => {
     const normalizedUserRole = Array.isArray(userrole) ? userrole : [userrole];
     return normalizedUserRole.filter(Boolean);
@@ -664,10 +665,10 @@ export function ValidationTab() {
     if (!activateItem || selectedAssetType !== "agent") return;
     fetchRuntimesForActivate({
       variables: {
-        lang: String(i18n?.language || "en").trim() || "en",
+        lang: selectedLanguage,
       },
     });
-  }, [activateItem, selectedAssetType, fetchRuntimesForActivate, i18n]);
+  }, [activateItem, selectedAssetType, fetchRuntimesForActivate, selectedLanguage]);
 
   const filtered = reviewItems.filter(item => {
     if (statusFilter !== '_all' && item.status !== statusFilter) return false;
