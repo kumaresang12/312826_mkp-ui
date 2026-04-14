@@ -293,7 +293,19 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
 
       // adjust this path based on your API response shape
       const agentResponse = data?.invokeAgentRuntime?.data?.agentResponse || "No response received";
-      const { content: responseText, expectedFormat: nextExpectedFormat, requiredFields: nextRequiredFields } = parseRuntimeResponse(agentResponse);
+      const { content: responseText, requiredFields: nextRequiredFields } = parseRuntimeResponse(agentResponse);
+
+      // Read expectedFormat from its own sibling field; parse if it arrives as a JSON string
+      const rawExpectedFormat = data?.invokeAgentRuntime?.data?.expectedFormat;
+      let nextExpectedFormat = null;
+      if (rawExpectedFormat) {
+        const parsed = typeof rawExpectedFormat === "string" ? tryParseJson(rawExpectedFormat) : rawExpectedFormat;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          nextExpectedFormat = parsed;
+        } else if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          nextExpectedFormat = parsed; // fallback: legacy object shape
+        }
+      }
 
       const newNextPrompts =
         data?.invokeAgentRuntime?.data?.nextPrompt || []; // if available
@@ -301,7 +313,16 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
       setNextPrompts(newNextPrompts);
       if (nextExpectedFormat) {
         setExpectedFormat(nextExpectedFormat);
-        setExpectedFormatValues((prev) => buildHostedFormValues(nextExpectedFormat, prev));
+        if (Array.isArray(nextExpectedFormat)) {
+          setExpectedFormatValues((prev) =>
+            nextExpectedFormat.reduce((acc, field) => {
+              acc[field.name] = prev[field.name] || "";
+              return acc;
+            }, {})
+          );
+        } else {
+          setExpectedFormatValues((prev) => buildHostedFormValues(nextExpectedFormat, prev));
+        }
       }
       if (nextRequiredFields) {
         setRequiredFields(nextRequiredFields);
@@ -479,31 +500,62 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                   Enter the required details
                 </p>
                 <form onSubmit={handleExpectedFormatSubmit} className="space-y-3">
-                  {expectedFormat && Object.entries(expectedFormat).map(([key, placeholder]) => (
-                    <div key={`ef-${key}`} className="space-y-1.5">
-                      <label className={`block text-xs font-medium ${textSecondary}`}>
-                        {key}
-                      </label>
-                      <div className="relative">
-                        <input
-                          type={visibleFields[`ef-${key}`] ? "text" : "password"}
-                          value={expectedFormatValues[key] || ""}
-                          onChange={(e) => handleExpectedFormatChange(key, e.target.value)}
-                          placeholder={placeholder}
-                          className={`w-full h-10 px-3 pr-10 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
-                          disabled={isTyping}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setVisibleFields(prev => ({ ...prev, [`ef-${key}`]: !prev[`ef-${key}`] }))}
-                          className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded ${textMuted} hover:opacity-70`}
-                          aria-label={visibleFields[`ef-${key}`] ? "Hide value" : "Show value"}
-                        >
-                          {visibleFields[`ef-${key}`] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                  {expectedFormat && (
+                    Array.isArray(expectedFormat)
+                      ? expectedFormat.map((field) => (
+                          <div key={`ef-${field.name}`} className="space-y-1.5">
+                            <label className={`block text-xs font-medium ${textSecondary}`}>
+                              {field.name}{field.required ? " *" : ""}
+                            </label>
+                            {field.description && (
+                              <p className={`text-[11px] ${textMuted}`}>{field.description}</p>
+                            )}
+                            <div className="relative">
+                              <input
+                                type={visibleFields[`ef-${field.name}`] ? "text" : "password"}
+                                value={expectedFormatValues[field.name] || ""}
+                                onChange={(e) => handleExpectedFormatChange(field.name, e.target.value)}
+                                placeholder={field.description || field.name}
+                                className={`w-full h-10 px-3 pr-10 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
+                                disabled={isTyping}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setVisibleFields(prev => ({ ...prev, [`ef-${field.name}`]: !prev[`ef-${field.name}`] }))}
+                                className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded ${textMuted} hover:opacity-70`}
+                                aria-label={visibleFields[`ef-${field.name}`] ? "Hide value" : "Show value"}
+                              >
+                                {visibleFields[`ef-${field.name}`] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      : Object.entries(expectedFormat).map(([key, placeholder]) => (
+                          <div key={`ef-${key}`} className="space-y-1.5">
+                            <label className={`block text-xs font-medium ${textSecondary}`}>
+                              {key}
+                            </label>
+                            <div className="relative">
+                              <input
+                                type={visibleFields[`ef-${key}`] ? "text" : "password"}
+                                value={expectedFormatValues[key] || ""}
+                                onChange={(e) => handleExpectedFormatChange(key, e.target.value)}
+                                placeholder={placeholder}
+                                className={`w-full h-10 px-3 pr-10 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
+                                disabled={isTyping}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setVisibleFields(prev => ({ ...prev, [`ef-${key}`]: !prev[`ef-${key}`] }))}
+                                className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded ${textMuted} hover:opacity-70`}
+                                aria-label={visibleFields[`ef-${key}`] ? "Hide value" : "Show value"}
+                              >
+                                {visibleFields[`ef-${key}`] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                  )}
                   {requiredFields && Object.entries(requiredFields).map(([key, placeholder]) => (
                     <div key={`rf-${key}`} className="space-y-1.5">
                       <label className={`block text-xs font-medium ${textSecondary}`}>
