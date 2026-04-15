@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import mcpAgentTemplate from "../../../helpers/asset/files/mcp_agent_template.json";
 import { getDeployedManifestEndpoints } from "../../../helpers/deployedManifestMap";
 import {
   combineDeployedAgentEndpoint,
@@ -127,14 +128,13 @@ export function usesDeployedStyleRoiEstimates(selectedMode) {
 
 export const DEPLOYED_AGENT_FORM_TAB_ORDER = ["technical", "basic", "roi", "validation", "runtime"];
 
-/** DB `authentication_type` values for MCP when Has UI = No */
+/** DB `authentication_type` values for MCP when Has UI = No (Deployed Agent; Basic auth removed from UI). */
 export const DEPLOYED_AGENT_MCP_AUTH_TYPES = {
   OAUTH: "oauth",
   API_KEY: "api_key",
   /** HTTP Bearer scheme; distinct from API_KEY for APIs expecting `authenticationType: "bearer"`. */
   BEARER: "bearer",
   JWT: "jwt",
-  BASIC: "basic",
 };
 
 /** Deployed Agent Basic Info: `Communication Protocol` select values */
@@ -201,25 +201,38 @@ export const DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS = {
   mcpOAuthTokenUrl: "",
 };
 
-/** True when Has UI = No, Communication Protocol = A2A, and A2A compliance = No (invalid). */
-export function isDeployedAgentInvalidNoUiNoMcp(basicInfo) {
-  return (
-    basicInfo?.hasUI === "no" &&
-    isDeployedAgentA2aProtocol(basicInfo) &&
-    getDeployedIsA2aCompliant(basicInfo) === "no"
-  );
+/** Legacy helper; Deployed Agent now uses Communication Protocol + Authentication Type instead of this rule. */
+export function isDeployedAgentInvalidNoUiNoMcp() {
+  return false;
 }
 
-/** True when Protocol = A2A but compliance is not chosen (Yes/No). */
-export function isDeployedAgentRequiresA2aSelection(basicInfo) {
+/** Legacy helper; compliance dropdown removed when A2A is selected as protocol. */
+export function isDeployedAgentRequiresA2aSelection() {
+  return false;
+}
+
+/** True when Has UI = No, Communication Protocol = A2A, and auth fields are incomplete (Deployed only). */
+export function isDeployedAgentA2aBasicConfigIncomplete(basicInfo) {
   if (basicInfo?.hasUI !== "no" || !isDeployedAgentA2aProtocol(basicInfo)) return false;
-  const a = getDeployedIsA2aCompliant(basicInfo);
-  return a !== "yes" && a !== "no";
+  const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
+  if (t === "basic") return true;
+  if (!t) return true;
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) return !String(basicInfo.mcpBearerToken ?? "").trim();
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) return !String(basicInfo.mcpBearerToken ?? "").trim();
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) return !String(basicInfo.mcpJwtToken ?? "").trim();
+  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+    return (
+      !String(basicInfo.mcpOAuthClientId ?? "").trim() ||
+      !String(basicInfo.mcpOAuthClientSecret ?? "").trim() ||
+      !String(basicInfo.mcpOAuthTokenUrl ?? "").trim()
+    );
+  }
+  return true;
 }
 
-/** Blocks Basic tab "Next" when the no-UI path is invalid or A2A must be selected. */
+/** Blocks Basic tab "Next" when the no-UI path is invalid or auth is incomplete. */
 export function isDeployedAgentBasicInfoNextBlocked(basicInfo) {
-  return isDeployedAgentInvalidNoUiNoMcp(basicInfo) || isDeployedAgentRequiresA2aSelection(basicInfo);
+  return isDeployedAgentMcpBasicConfigIncomplete(basicInfo) || isDeployedAgentA2aBasicConfigIncomplete(basicInfo);
 }
 
 /** True when deployed Basic Info (MCP branch) is incomplete for validate/submit. */
@@ -238,18 +251,41 @@ export function isDeployedAgentMcpBasicConfigIncomplete(basicInfo) {
       !String(basicInfo.mcpOAuthTokenUrl ?? "").trim()
     );
   }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
-    return !String(basicInfo.mcpUsername ?? "").trim() || !String(basicInfo.mcpPassword ?? "").trim();
-  }
+  if (t === "basic") return true;
   return true;
 }
 
-/**
- * Structured payload for validate/submit APIs (MCP + auth). Secrets included only for selected type.
- */
+function cloneJsonDeep(value) {
+  try {
+    return JSON.parse(JSON.stringify(value));
+  } catch {
+    return null;
+  }
+}
+
+/** Deep-merge JSON-like objects; arrays and primitives from `overlay` replace. */
+function deepMergeDeployed(base, overlay) {
+  if (overlay == null) return base;
+  if (base == null) return cloneJsonDeep(overlay);
+  if (Array.isArray(base) || Array.isArray(overlay)) return cloneJsonDeep(overlay);
+  if (typeof base !== "object" || typeof overlay !== "object") return cloneJsonDeep(overlay);
+  const out = { ...base };
+  for (const key of Object.keys(overlay)) {
+    const ov = overlay[key];
+    if (ov === undefined) continue;
+    const bv = out[key];
+    if (ov !== null && typeof ov === "object" && !Array.isArray(ov) && bv !== null && typeof bv === "object" && !Array.isArray(bv)) {
+      out[key] = deepMergeDeployed(bv, ov);
+    } else {
+      out[key] = ov;
+    }
+  }
+  return out;
+}
+
 /**
  * Builds `mcpConfig` for validateAgent (Deployed, Has UI = No, MCP).
- * Clones uploaded MCP JSON and merges JWT into authentication.headers.Authorization when auth type is JWT.
+ * Merges the MCP template with uploaded JSON, then applies Authentication Type + credentials from Basic Info.
  */
 export function buildDeployedValidationMcpConfig(basicInfo) {
   if (basicInfo?.hasUI !== "no" || !isDeployedAgentMcpProtocol(basicInfo)) {
@@ -261,12 +297,24 @@ export function buildDeployedValidationMcpConfig(basicInfo) {
     return { ok: false, reason: "missing_mcp_json" };
   }
 
-  let mcpConfig;
+  let templateRoot;
   try {
-    mcpConfig = JSON.parse(JSON.stringify(raw));
+    templateRoot = cloneJsonDeep(mcpAgentTemplate);
   } catch {
     return { ok: false, reason: "invalid_mcp_json" };
   }
+  if (!templateRoot || typeof templateRoot !== "object") {
+    return { ok: false, reason: "invalid_mcp_json" };
+  }
+
+  let uploadedRoot;
+  try {
+    uploadedRoot = JSON.parse(JSON.stringify(raw));
+  } catch {
+    return { ok: false, reason: "invalid_mcp_json" };
+  }
+
+  const mcpConfig = deepMergeDeployed(templateRoot, uploadedRoot);
 
   const dep = mcpConfig.deployment;
   if (!dep || typeof dep !== "object" || Array.isArray(dep)) {
@@ -294,31 +342,69 @@ export function buildDeployedValidationMcpConfig(basicInfo) {
   }
 
   const authType = String(basicInfo.mcpAuthenticationType || "").trim();
+  if (authType === "basic") {
+    return { ok: false, reason: "unsupported_auth" };
+  }
 
   if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
     const token = String(basicInfo.mcpJwtToken ?? "").trim();
     if (!token) {
       return { ok: false, reason: "missing_jwt" };
     }
-
+    authentication.enabled = true;
     authentication.type = "jwt";
     authentication.auth_ref_id = 6;
     delete authentication.headers;
-  }
-
-  if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+  } else if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
     const token = String(basicInfo.mcpBearerToken ?? "").trim();
     if (!token) {
       return { ok: false, reason: "missing_bearer" };
     }
-
+    authentication.enabled = true;
     authentication.type = "bearer";
     authentication.auth_ref_id = 6;
     delete authentication.headers;
+  } else if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
+    const token = String(basicInfo.mcpBearerToken ?? "").trim();
+    if (!token) {
+      return { ok: false, reason: "missing_api_key" };
+    }
+    authentication.enabled = true;
+    authentication.type = "api_key";
+    authentication.auth_ref_id = 6;
+    delete authentication.headers;
+  } else if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+    if (
+      !String(basicInfo.mcpOAuthClientId ?? "").trim() ||
+      !String(basicInfo.mcpOAuthClientSecret ?? "").trim() ||
+      !String(basicInfo.mcpOAuthTokenUrl ?? "").trim()
+    ) {
+      return { ok: false, reason: "missing_oauth" };
+    }
+    authentication.enabled = true;
+    authentication.type = "oauth";
+    authentication.auth_ref_id = 6;
+    delete authentication.headers;
+  } else {
+    return { ok: false, reason: "invalid_mcp_structure" };
   }
+
+  if (agentAsMCP.enabled === "" || agentAsMCP.enabled == null) {
+    agentAsMCP.enabled = true;
+  } else if (typeof agentAsMCP.enabled === "string") {
+    const lc = agentAsMCP.enabled.trim().toLowerCase();
+    agentAsMCP.enabled = lc === "true" || lc === "1" || lc === "yes";
+  }
+
+  const cs = Number(timeout.connect_seconds);
+  const rs = Number(timeout.read_seconds);
+  if (!Number.isFinite(cs) || cs <= 0) timeout.connect_seconds = 5;
+  if (!Number.isFinite(rs) || rs <= 0) timeout.read_seconds = 30;
 
   return { ok: true, mcpConfig };
 }
+
+export { mergeDeployedValidationManifestWithMcpConfig } from "./deployedAgentRegistrationUtils";
 
 export function buildDeployedAgentMcpConfigurationPayload(basicInfo) {
   if (basicInfo?.hasUI !== "no" || !isDeployedAgentMcpProtocol(basicInfo)) {
@@ -343,11 +429,6 @@ export function buildDeployedAgentMcpConfigurationPayload(basicInfo) {
       clientId: String(basicInfo.mcpOAuthClientId ?? "").trim(),
       clientSecret: String(basicInfo.mcpOAuthClientSecret ?? "").trim(),
       tokenUrl: String(basicInfo.mcpOAuthTokenUrl ?? "").trim(),
-    };
-  } else if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
-    payload.credentials = {
-      username: String(basicInfo.mcpUsername ?? "").trim(),
-      password: String(basicInfo.mcpPassword ?? "").trim(),
     };
   }
   return payload;
@@ -515,24 +596,15 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
   if (basicInfo.hasUI === "no") {
     const isPackaged = isPackagedAgentMode(selectedMode);
     if (!isPackaged) {
-      if (isDeployedAgentInvalidNoUiNoMcp(basicInfo)) {
-        const msg = tr("ppl.registerActivate.basic.errors.deployedNoUiNoMcpInvalid", {
-          defaultValue:
-            'If Has UI is set to No, then the agent must either use MCP or be compliant with A2A. Select "MCP" as the Communication Protocol, or set "Is the Agent compliant with A2A" to "Yes", or change Has UI to "Yes".',
-        });
-        errors.deployedAgentNoUiNoMcp = msg;
-      } else if (!getDeployedCommunicationProtocol(basicInfo)) {
+      if (!getDeployedCommunicationProtocol(basicInfo)) {
         errors.communicationProtocol = tr("ppl.registerActivate.basic.errors.communicationProtocolRequired", {
           defaultValue: "Please select a communication protocol.",
-        });
-      } else if (isDeployedAgentRequiresA2aSelection(basicInfo)) {
-        errors.isA2ACompliant = tr("ppl.registerActivate.basic.errors.a2aSelectionRequired", {
-          defaultValue: "Please select whether the agent is compliant with A2A.",
         });
       }
     }
     const requireMcpAgentJson = !isPackaged && isDeployedAgentMcpProtocol(basicInfo);
-    const requireNoUiAuth = isPackaged || isDeployedAgentMcpProtocol(basicInfo);
+    const requireNoUiAuth =
+      isPackaged || isDeployedAgentMcpProtocol(basicInfo) || (!isPackaged && isDeployedAgentA2aProtocol(basicInfo));
     if (requireNoUiAuth) {
       if (requireMcpAgentJson && basicInfo.mcpAgentJsonData == null) {
         errors.mcpAgentJson = tr("ppl.registerActivate.basic.errors.mcpJsonRequired", {
@@ -542,6 +614,10 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
       if (!basicInfo.mcpAuthenticationType) {
         errors.mcpAuthenticationType = tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeRequired", {
           defaultValue: "Authentication type is required.",
+        });
+      } else if (!isPackaged && basicInfo.mcpAuthenticationType === "basic") {
+        errors.mcpAuthenticationType = tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeUnsupported", {
+          defaultValue: "Select a supported authentication type.",
         });
       } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
         if (!String(basicInfo.mcpBearerToken ?? "").trim()) {
@@ -577,7 +653,7 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
             defaultValue: "Token URL is required.",
           });
         }
-      } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
+      } else if (isPackaged && basicInfo.mcpAuthenticationType === "basic") {
         if (!String(basicInfo.mcpUsername ?? "").trim()) {
           errors.mcpUsername = tr("ppl.registerActivate.basic.errors.mcpUsernameRequired", {
             defaultValue: "Username is required.",
@@ -588,6 +664,10 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
             defaultValue: "Password is required.",
           });
         }
+      } else if (!isPackaged) {
+        errors.mcpAuthenticationType = tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeUnsupported", {
+          defaultValue: "Select a supported authentication type.",
+        });
       }
     }
   }
@@ -700,12 +780,6 @@ export function applyDeployedAgentSaveManifestPatch(manifestPayload, { baseManif
                   oauth_client_id: mcpConfig.credentials.clientId,
                   oauth_client_secret: mcpConfig.credentials.clientSecret,
                   oauth_token_url: mcpConfig.credentials.tokenUrl,
-                }
-              : {}),
-            ...(mcpConfig.authenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC
-              ? {
-                  username: mcpConfig.credentials.username,
-                  password: mcpConfig.credentials.password,
                 }
               : {}),
           },

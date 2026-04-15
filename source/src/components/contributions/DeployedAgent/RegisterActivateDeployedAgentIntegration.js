@@ -27,10 +27,10 @@ import {
   addAgentBooleanFromBasicInfo,
   buildDeployedValidationMcpConfig,
   DEPLOYED_AGENT_MCP_AUTH_TYPES,
-  isDeployedAgentInvalidNoUiNoMcp,
+  isDeployedAgentA2aBasicConfigIncomplete,
+  isDeployedAgentA2aProtocol,
   isDeployedAgentMcpBasicConfigIncomplete,
   isDeployedAgentMcpProtocol,
-  isDeployedAgentRequiresA2aSelection,
   isDeployedAgentMode,
 } from "./registerActivateDeployedAgentHelpers";
 import { FETCH_RUNTIMES, VALIDATE_DEPLOYED_AGENT_QUERY } from "../../../helpers/GraphQL/Queries";
@@ -130,6 +130,30 @@ function deployedValidationMcpPrecheckDialog(reason, tr) {
         }),
         bullets: [],
       };
+    case "missing_api_key":
+      return {
+        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.deployedNoUiValidate.missingApiKey", {
+          defaultValue: "Enter the API key when API Key authentication is selected.",
+        }),
+        bullets: [],
+      };
+    case "missing_oauth":
+      return {
+        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.deployedNoUiValidate.missingOauth", {
+          defaultValue: "Complete OAuth client ID, secret, and token URL.",
+        }),
+        bullets: [],
+      };
+    case "unsupported_auth":
+      return {
+        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.deployedNoUiValidate.unsupportedAuth", {
+          defaultValue: "Select a supported authentication type in Basic Info.",
+        }),
+        bullets: [],
+      };
     default:
       return {
         title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
@@ -149,8 +173,6 @@ function deployedAuthTypeSuccessLabel(mcpType) {
       return "API Key";
     case DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER:
       return "Bearer Token";
-    case DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC:
-      return "Basic";
     case DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH:
       return "OAuth";
     default:
@@ -207,20 +229,13 @@ function deployedCreateAgentAuthenticationPrecheck(basicInfo, tr) {
     }
     return { mode: "call" };
   }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
-    if (!String(basicInfo.mcpUsername ?? "").trim()) {
-      return {
-        mode: "error",
-        description: tr("ppl.registerActivate.basic.errors.mcpUsernameRequired", { defaultValue: "Username is required." }),
-      };
-    }
-    if (!String(basicInfo.mcpPassword ?? "").trim()) {
-      return {
-        mode: "error",
-        description: tr("ppl.registerActivate.basic.errors.mcpPasswordRequired", { defaultValue: "Password is required." }),
-      };
-    }
-    return { mode: "call" };
+  if (t === "basic") {
+    return {
+      mode: "error",
+      description: tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeUnsupported", {
+        defaultValue: "Select a supported authentication type.",
+      }),
+    };
   }
   return {
     mode: "error",
@@ -304,19 +319,6 @@ function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr) {
         ...empty,
         authType: "bearer",
         token: enc.value,
-      },
-    };
-  }
-  if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC) {
-    const enc = encryptDeployedAuthSecret(basicInfo.mcpPassword, tr);
-    if (!enc.ok) return { ok: false, message: enc.message };
-    return {
-      ok: true,
-      input: {
-        ...empty,
-        authType: "basic",
-        username: String(basicInfo.mcpUsername ?? "").trim(),
-        password: enc.value,
       },
     };
   }
@@ -461,7 +463,9 @@ export function useDeployedAgentRegistration({
     if (ctx.selectedMode !== "deployed") return;
     if (!validateBasicTab()) return;
     const { basicInfo, setActiveFormTab, agentId } = ctx;
-    const needsAuthSave = basicInfo?.hasUI === "no" && isDeployedAgentMcpProtocol(basicInfo);
+    const needsAuthSave =
+      basicInfo?.hasUI === "no" &&
+      (isDeployedAgentMcpProtocol(basicInfo) || isDeployedAgentA2aProtocol(basicInfo));
     if (!needsAuthSave) {
       setActiveFormTab("roi");
       return;
@@ -583,7 +587,9 @@ export function useDeployedAgentRegistration({
     }
 
     const { manifestData, basicInfo } = ctxPre;
-    const { manifest, missing } = buildDeployedValidateAgentManifest(manifestData, basicInfo);
+    const { manifest, missing } = buildDeployedValidateAgentManifest(manifestData, basicInfo, {
+      mcpConfig: mcpBuild.mcpConfig,
+    });
     if (!manifest) {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
@@ -605,14 +611,16 @@ export function useDeployedAgentRegistration({
     }
     if (missing?.length) {
       setDeployedAgentValidatePassed(false);
-      const desc = tr("ppl.registerActivate.deployedUiValidate.incompleteManifest", {
-        defaultValue: "Manifest is missing required fields for validation.",
+      const detail = missing.join("; ");
+      const desc = tr("ppl.registerActivate.deployedUiValidate.incompleteManifestDetail", {
+        defaultValue: "Manifest is missing required fields for validation: {{fields}}",
+        fields: detail,
       });
       setDeployedValidateDialog({
         variant: "destructive",
         title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
         description: desc,
-        bullets: [],
+        bullets: missing.map((m) => String(m)),
       });
       setDeployedValidateDialogOpen(true);
       toast({
@@ -621,6 +629,12 @@ export function useDeployedAgentRegistration({
         variant: "destructive",
       });
       return;
+    }
+    if (typeof process !== "undefined" && process.env && process.env.NODE_ENV === "development") {
+      console.debug("[validateDeployedAgent] manifest + mcpConfig", {
+        manifest,
+        mcpConfig: mcpBuild.mcpConfig,
+      });
     }
     try {
       void JSON.stringify(manifest);
@@ -1045,7 +1059,7 @@ export function useDeployedAgentRegistration({
         ecrUrl: "",
         branch: "",
         agentEndpoint,
-        validationStatus: "approved",
+        validationStatus: "in_review",
         isPublish: false,
         isActive: true,
         a2aCompliant: validationForm.a2aCompliant === "compliant",
@@ -1360,9 +1374,7 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
   const ctx = useContext(DeployedAgentRegistrationContext);
   const validationTabBlocked =
     Boolean(basicInfo) &&
-    (isDeployedAgentInvalidNoUiNoMcp(basicInfo) ||
-      isDeployedAgentRequiresA2aSelection(basicInfo) ||
-      isDeployedAgentMcpBasicConfigIncomplete(basicInfo));
+    (isDeployedAgentMcpBasicConfigIncomplete(basicInfo) || isDeployedAgentA2aBasicConfigIncomplete(basicInfo));
   const hasUi = basicInfo?.hasUI === "yes";
   const isMcpProtocol = isDeployedAgentMcpProtocol(basicInfo);
   if (isDeployedAgentMode(selectedMode) && activeFormTab === "basic" && ctx?.runDeployedBasicNextStep) {

@@ -88,6 +88,87 @@ const cloneJsonDeep = (value) => {
   }
 };
 
+/**
+ * Deep-merge preferring non-empty overlay values (empty string / null do not wipe manifest data).
+ * Used for merging MCP deployment extras into the validate manifest. Kept here to avoid circular imports with helpers.
+ */
+function deepMergeDeployedPreferNonEmpty(base, overlay) {
+  if (overlay == null) return base;
+  if (base == null) return cloneJsonDeep(overlay);
+  if (Array.isArray(base) || Array.isArray(overlay)) return cloneJsonDeep(overlay);
+  if (typeof base !== "object" || typeof overlay !== "object") return cloneJsonDeep(overlay);
+  const out = { ...base };
+  for (const key of Object.keys(overlay)) {
+    const ov = overlay[key];
+    if (ov === undefined) continue;
+    if (ov === null) continue;
+    if (ov === "") continue;
+    const bv = out[key];
+    if (ov !== null && typeof ov === "object" && !Array.isArray(ov) && bv !== null && typeof bv === "object" && !Array.isArray(bv)) {
+      out[key] = deepMergeDeployedPreferNonEmpty(bv, ov);
+    } else {
+      out[key] = ov;
+    }
+  }
+  return out;
+}
+
+/**
+ * Merges non-agentAsMCP keys from `mcpConfig.deployment` into `manifest.deployment` for validateAgent.
+ */
+export function mergeDeployedValidationManifestWithMcpConfig(manifest, mcpConfig) {
+  if (!manifest || typeof manifest !== "object" || !mcpConfig?.deployment || typeof mcpConfig.deployment !== "object") {
+    return manifest;
+  }
+  const depRest = { ...mcpConfig.deployment };
+  delete depRest.agentAsMCP;
+  if (!depRest || Object.keys(depRest).length === 0) return manifest;
+  let out;
+  try {
+    out = JSON.parse(JSON.stringify(manifest));
+  } catch {
+    return manifest;
+  }
+  out.deployment = deepMergeDeployedPreferNonEmpty(
+    out.deployment && typeof out.deployment === "object" ? out.deployment : {},
+    depRest
+  );
+  return out;
+}
+
+function readServiceBaseUrlFromDep(dep) {
+  if (!dep || typeof dep !== "object") return "";
+  const se = dep.service_endpoint || dep.serviceEndpoint;
+  if (!se || typeof se !== "object") return "";
+  return String(se.base_url ?? se.baseUrl ?? "").trim();
+}
+
+function readInvocationRouteFromDep(dep) {
+  if (!dep || typeof dep !== "object") return "";
+  if (typeof dep.invocation_endpoint === "string") {
+    return String(dep.invocation_endpoint).trim();
+  }
+  if (typeof dep.invocationEndpoint === "string") {
+    return String(dep.invocationEndpoint).trim();
+  }
+  const ie = dep.invocation_endpoint || dep.invocationEndpoint;
+  if (!ie || typeof ie !== "object") return "";
+  return String(ie.route ?? ie.path ?? "").trim();
+}
+
+/** When Basic Info does not force hasUI, coerce string booleans on the manifest (e.g. "false" → false). */
+function coerceHasUiEnabledStringBooleans(dep, basicInfo) {
+  if (basicInfo?.hasUI === "yes" || basicInfo?.hasUI === "no") return;
+  const hasUI = dep.hasUI && typeof dep.hasUI === "object" ? dep.hasUI : null;
+  if (!hasUI) return;
+  const v = hasUI.enabled;
+  if (typeof v === "string") {
+    const s = v.trim().toLowerCase();
+    if (s === "true" || s === "1" || s === "yes") hasUI.enabled = true;
+    else if (s === "false" || s === "0" || s === "no") hasUI.enabled = false;
+  }
+}
+
 /** MCP client block in validate manifest; mirrors Deployed helpers without circular imports. */
 function isDeployedValidateManifestMcpPath(basicInfo) {
   if (basicInfo?.hasUI !== "no") return false;
@@ -98,10 +179,76 @@ function isDeployedValidateManifestMcpPath(basicInfo) {
 }
 
 /**
+ * Split `deployment.agentAsMCP.server.url` (full URL) into service base URL + invocation route
+ * for `deployment.service_endpoint.base_url` and `deployment.invocation_endpoint.route`.
+ * Uses URL origin as base and pathname (incl. multi-segment) as route.
+ */
+export function splitMcpServerUrlForValidate(fullUrl) {
+  const s = String(fullUrl ?? "").trim();
+  if (!s) return { baseUrl: "", route: "" };
+  const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  try {
+    const u = new URL(withProto);
+    let path = u.pathname || "";
+    if (path.length > 1 && path.endsWith("/")) path = path.replace(/\/+$/, "");
+    const route = path && path !== "/" ? (path.startsWith("/") ? path : `/${path}`) : "";
+    return { baseUrl: u.origin, route };
+  } catch {
+    return { baseUrl: "", route: "" };
+  }
+}
+
+function isNonEmptyString(v) {
+  return String(v ?? "").trim() !== "";
+}
+
+/**
+ * When Has UI = No + MCP, fill manifest deployment endpoints from merged MCP config if the technical
+ * manifest did not supply `service_endpoint` / `invocation_endpoint` (common when URLs live only in MCP JSON).
+ */
+function hydrateDeployedValidateManifestDeploymentFromMcp(dep, mcpConfig) {
+  if (!dep || typeof dep !== "object" || !mcpConfig || typeof mcpConfig !== "object") return;
+  const mcpDep = mcpConfig.deployment && typeof mcpConfig.deployment === "object" ? mcpConfig.deployment : null;
+  if (!mcpDep) return;
+
+  const se =
+    dep.service_endpoint && typeof dep.service_endpoint === "object"
+      ? dep.service_endpoint
+      : (dep.service_endpoint = {});
+  const ie =
+    dep.invocation_endpoint && typeof dep.invocation_endpoint === "object"
+      ? dep.invocation_endpoint
+      : (dep.invocation_endpoint = {});
+
+  const server = mcpDep.agentAsMCP?.server;
+  const serverUrl = server && typeof server === "object" ? String(server.url ?? server.base_url ?? "").trim() : "";
+
+  if (serverUrl && (!isNonEmptyString(se.base_url) || !isNonEmptyString(ie.route))) {
+    const { baseUrl, route } = splitMcpServerUrlForValidate(serverUrl);
+    if (baseUrl && !isNonEmptyString(se.base_url)) se.base_url = baseUrl;
+    if (route && !isNonEmptyString(ie.route)) ie.route = route;
+  }
+
+  const extSe = mcpDep.service_endpoint;
+  if (extSe && typeof extSe === "object") {
+    const bu = String(extSe.base_url ?? extSe.baseUrl ?? "").trim();
+    if (bu && !isNonEmptyString(se.base_url)) se.base_url = bu;
+  }
+  const extIe = mcpDep.invocation_endpoint;
+  if (extIe && typeof extIe === "object") {
+    const r = String(extIe.route ?? extIe.path ?? "").trim();
+    if (r && !isNonEmptyString(ie.route)) ie.route = r.startsWith("/") ? r : `/${r}`;
+  }
+}
+
+/**
  * Full contribution manifest for validateAgent (deployed flow only).
  * Matches backend shape: assetType, contributionType "Deployed", flat agent fields + deployment (snake_case).
+ *
+ * @param {object} [options]
+ * @param {object} [options.mcpConfig] — merged MCP template + upload; used to hydrate deployment URLs when Has UI = No + MCP.
  */
-export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
+export const buildDeployedValidateAgentManifest = (manifestData, basicInfo, options = {}) => {
   if (!manifestData || typeof manifestData !== "object") {
     return { manifest: null, missing: ["manifest"] };
   }
@@ -137,11 +284,18 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
     se.base_url = String(c.base_url ?? c.baseUrl ?? "").trim() || se.base_url;
   }
 
-  const ie =
-    dep.invocation_endpoint && typeof dep.invocation_endpoint === "object"
-      ? dep.invocation_endpoint
-      : (dep.invocation_endpoint = {});
-  if (!ie.route && dep.invocationEndpoint && typeof dep.invocationEndpoint === "object") {
+  let ie;
+  if (typeof dep.invocation_endpoint === "string") {
+    ie = { route: String(dep.invocation_endpoint).trim() };
+    dep.invocation_endpoint = ie;
+  } else if (dep.invocation_endpoint && typeof dep.invocation_endpoint === "object") {
+    ie = dep.invocation_endpoint;
+  } else {
+    ie = dep.invocation_endpoint = {};
+  }
+  if (typeof dep.invocationEndpoint === "string" && !String(ie.route || "").trim()) {
+    ie.route = String(dep.invocationEndpoint).trim();
+  } else if (!String(ie.route || "").trim() && dep.invocationEndpoint && typeof dep.invocationEndpoint === "object") {
     ie.route = String(dep.invocationEndpoint.route ?? dep.invocationEndpoint.path ?? "").trim() || ie.route;
   }
 
@@ -152,43 +306,109 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
     if (parsed.baseUrl) se.base_url = parsed.baseUrl;
     if (parsed.route) ie.route = parsed.route;
   } else {
-    const ep = getDeployedManifestEndpoints(manifestData);
+    const ep = getDeployedManifestEndpoints(root);
     if (ep.baseUrl && !String(se.base_url || "").trim()) se.base_url = ep.baseUrl;
     const r = String(ep.route || "").trim();
     if (r && !String(ie.route || "").trim()) ie.route = r;
   }
 
-  const health = dep.health && typeof dep.health === "object" ? dep.health : (dep.health = {});
+  if (options.mcpConfig && isDeployedValidateManifestMcpPath(basicInfo)) {
+    hydrateDeployedValidateManifestDeploymentFromMcp(dep, options.mcpConfig);
+  }
+
+  /** Final manifest for validateAgent: merged MCP deployment extras before required-field checks (Has UI = No + MCP only). */
+  let working = root;
+  if (options.mcpConfig && isDeployedValidateManifestMcpPath(basicInfo)) {
+    const merged = mergeDeployedValidationManifestWithMcpConfig(root, options.mcpConfig);
+    if (merged && typeof merged === "object") {
+      working = merged;
+    }
+  }
+
+  const depFinal =
+    working.deployment && typeof working.deployment === "object"
+      ? working.deployment
+      : (working.deployment = {});
+  const seFinal =
+    depFinal.service_endpoint && typeof depFinal.service_endpoint === "object"
+      ? depFinal.service_endpoint
+      : (depFinal.service_endpoint = {});
+  if (!String(seFinal.base_url || "").trim() && depFinal.serviceEndpoint && typeof depFinal.serviceEndpoint === "object") {
+    const c = depFinal.serviceEndpoint;
+    seFinal.base_url = String(c.base_url ?? c.baseUrl ?? "").trim() || seFinal.base_url;
+  }
+  let ieFinal;
+  if (typeof depFinal.invocation_endpoint === "string") {
+    ieFinal = { route: String(depFinal.invocation_endpoint).trim() };
+    depFinal.invocation_endpoint = ieFinal;
+  } else if (depFinal.invocation_endpoint && typeof depFinal.invocation_endpoint === "object") {
+    ieFinal = depFinal.invocation_endpoint;
+  } else {
+    ieFinal = depFinal.invocation_endpoint = {};
+  }
+  if (typeof depFinal.invocationEndpoint === "string" && !String(ieFinal.route || "").trim()) {
+    ieFinal.route = String(depFinal.invocationEndpoint).trim();
+  } else if (
+    !String(ieFinal.route || "").trim() &&
+    depFinal.invocationEndpoint &&
+    typeof depFinal.invocationEndpoint === "object"
+  ) {
+    ieFinal.route =
+      String(depFinal.invocationEndpoint.route ?? depFinal.invocationEndpoint.path ?? "").trim() || ieFinal.route;
+  }
+
+  const combinedOverrideFinal =
+    basicInfo?.hasUI === "yes" ? String(basicInfo?.deployedAgentEndpoint ?? "").trim() : "";
+  if (combinedOverrideFinal) {
+    const parsed = parseDeployedEditableEndpoint(combinedOverrideFinal);
+    if (parsed.baseUrl) seFinal.base_url = parsed.baseUrl;
+    if (parsed.route) ieFinal.route = parsed.route;
+  } else {
+    const ep = getDeployedManifestEndpoints(working);
+    if (ep.baseUrl && !String(seFinal.base_url || "").trim()) seFinal.base_url = ep.baseUrl;
+    const r = String(ep.route || "").trim();
+    if (r && !String(ieFinal.route || "").trim()) ieFinal.route = r;
+  }
+
+  if (options.mcpConfig && isDeployedValidateManifestMcpPath(basicInfo)) {
+    hydrateDeployedValidateManifestDeploymentFromMcp(depFinal, options.mcpConfig);
+  }
+
+  const baseUrlEff = readServiceBaseUrlFromDep(depFinal) || String(seFinal.base_url || "").trim();
+  const routeEff = readInvocationRouteFromDep(depFinal) || String(ieFinal.route || "").trim();
+
+  const health = depFinal.health && typeof depFinal.health === "object" ? depFinal.health : (depFinal.health = {});
   const readiness =
     health.readiness && typeof health.readiness === "object"
       ? health.readiness
       : (health.readiness = {});
   const pathRaw = String(readiness.path ?? "").trim();
   let effectiveReadinessPath =
-    pathRaw && !isPlaceholderManifestPath(pathRaw) ? pathRaw : getDeployedHealthReadinessPath(root);
-  const baseUrlEff = String(se.base_url || "").trim();
-  const routeEff = String(ie.route || "").trim();
-  if (!effectiveReadinessPath && baseUrlEff && routeEff) {
+    pathRaw && !isPlaceholderManifestPath(pathRaw) ? pathRaw : getDeployedHealthReadinessPath(working);
+  /** Default readiness when manifest only has placeholders (e.g. "Readiness path") but service URL is known. */
+  if (!effectiveReadinessPath && baseUrlEff) {
     effectiveReadinessPath = "/health";
   }
   if (effectiveReadinessPath) {
     readiness.path = effectiveReadinessPath;
   }
 
-  const hasUI = dep.hasUI && typeof dep.hasUI === "object" ? dep.hasUI : (dep.hasUI = {});
+  const hasUI = depFinal.hasUI && typeof depFinal.hasUI === "object" ? depFinal.hasUI : (depFinal.hasUI = {});
   if (basicInfo?.hasUI === "yes") {
     hasUI.enabled = "True";
   } else if (basicInfo?.hasUI === "no") {
     hasUI.enabled = false;
+  } else {
+    coerceHasUiEnabledStringBooleans(depFinal, basicInfo);
   }
 
   if (isDeployedValidateManifestMcpPath(basicInfo)) {
     const authType = String(basicInfo.mcpAuthenticationType || "").trim();
     if (authType) {
       const mcpClient =
-        dep.mcp_client_config && typeof dep.mcp_client_config === "object"
-          ? dep.mcp_client_config
-          : (dep.mcp_client_config = {});
+        depFinal.mcp_client_config && typeof depFinal.mcp_client_config === "object"
+          ? depFinal.mcp_client_config
+          : (depFinal.mcp_client_config = {});
       mcpClient.authentication_type = authType;
       delete mcpClient.authorization_type;
       delete mcpClient.bearer_token;
@@ -210,21 +430,18 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
         mcpClient.oauth_client_id = String(basicInfo.mcpOAuthClientId ?? "").trim();
         mcpClient.oauth_client_secret = String(basicInfo.mcpOAuthClientSecret ?? "").trim();
         mcpClient.oauth_token_url = String(basicInfo.mcpOAuthTokenUrl ?? "").trim();
-      } else if (authType === "basic") {
-        mcpClient.username = String(basicInfo.mcpUsername ?? "").trim();
-        mcpClient.password = String(basicInfo.mcpPassword ?? "").trim();
       }
     }
   }
 
-  const stepName = String(root.stepName || "").trim();
+  const stepName = String(working.stepName || "").trim();
   const missing = [];
   if (!stepName) missing.push("stepName");
   if (!baseUrlEff) missing.push("deployment.service_endpoint.base_url");
   if (!routeEff) missing.push("deployment.invocation_endpoint.route");
   if (!String(readiness.path || "").trim()) missing.push("deployment.health.readiness.path");
 
-  return { manifest: root, missing };
+  return { manifest: working, missing };
 };
 
 export const deployedValidateAsStringList = (arr) => {

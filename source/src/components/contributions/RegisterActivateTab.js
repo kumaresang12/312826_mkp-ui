@@ -2652,6 +2652,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
   };
   const handleFormTabChange = (nextTab) => {
+    if (isDeployedAgentMode(selectedMode)) {
+      return;
+    }
     if (isRuntimePackageMode) {
       if (nextTab === "runtime") {
         setTabErrorMessage("");
@@ -3450,16 +3453,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                               : "grid-cols-7"
                         )}
                       >
-                        <TabsTrigger disabled={isRuntimePackageMode} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
-                        <TabsTrigger disabled={isRuntimePackageMode} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
-                        <TabsTrigger disabled={isRuntimePackageMode} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
-                        <TabsTrigger disabled={isRuntimePackageMode} value="validation">
+                        <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
+                        <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
+                        <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
+                        <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="validation">
                           {isDeployedAgentMode(selectedMode)
                             ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
                             : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
                         </TabsTrigger>
                         {isDeployedAgentMode(selectedMode) ? (
-                          <TabsTrigger disabled={isRuntimePackageMode} value="runtime">
+                          <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="runtime">
                             {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
                           </TabsTrigger>
                         ) : null}

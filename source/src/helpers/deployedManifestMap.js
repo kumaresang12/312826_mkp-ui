@@ -21,8 +21,21 @@ function parseTimeToMinutes(value) {
   return n;
 }
 
+function readInputPromptMap(manifest) {
+  if (!manifest || typeof manifest !== "object") return null;
+  const rootIo = manifest.input_output && typeof manifest.input_output === "object" ? manifest.input_output : null;
+  const fromRoot = rootIo?.input?.input_prompt;
+  if (fromRoot && typeof fromRoot === "object") return fromRoot;
+  const usage = manifest.usage && typeof manifest.usage === "object" ? manifest.usage : null;
+  const usageIo = usage && (usage.input_output || usage.inputOutput);
+  const usageIoObj = usageIo && typeof usageIo === "object" ? usageIo : null;
+  const fromUsage = usageIoObj?.input?.input_prompt;
+  if (fromUsage && typeof fromUsage === "object") return fromUsage;
+  return null;
+}
+
 export function extractFirstInputPromptEndpoint(manifest) {
-  const prompts = manifest?.input_output?.input?.input_prompt;
+  const prompts = readInputPromptMap(manifest);
   if (!prompts || typeof prompts !== "object") return "";
   for (const key of Object.keys(prompts)) {
     const block = prompts[key];

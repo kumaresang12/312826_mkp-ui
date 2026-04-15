@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Trash2, DollarSign, Clock, FileUp, Download, AlertTriangle } from "lucide-react";
+import { Trash2, DollarSign, Clock, FileUp, Download } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -12,9 +12,7 @@ import {
   DEPLOYED_AGENT_COMMUNICATION_PROTOCOL,
   DEPLOYED_AGENT_MCP_AUTH_TYPES,
   getDeployedCommunicationProtocol,
-  getDeployedIsA2aCompliant,
   isDeployedAgentA2aProtocol,
-  isDeployedAgentInvalidNoUiNoMcp,
   isDeployedAgentMcpProtocol,
 } from "./registerActivateDeployedAgentHelpers";
 import { joinAppUrlAndInvocationRoute } from "./deployedAgentRegistrationUtils";
@@ -58,6 +56,24 @@ function DeployedAgentBasicFields({
       setBasicInfo((prev) => ({ ...prev, communicationProtocol: DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP }));
     }
   }, [packagedEndpointSplit, basicInfo.hasUI, basicInfo.communicationProtocol, setBasicInfo]);
+
+  /** Deployed Agent: legacy "basic" auth type removed — clear stale state. */
+  useEffect(() => {
+    if (packagedEndpointSplit) return;
+    if (basicInfo.mcpAuthenticationType !== "basic") return;
+    setBasicInfo((prev) => ({
+      ...prev,
+      mcpAuthenticationType: "",
+      mcpUsername: "",
+      mcpPassword: "",
+    }));
+    setBasicErrors((prev) => ({
+      ...prev,
+      mcpAuthenticationType: "",
+      mcpUsername: "",
+      mcpPassword: "",
+    }));
+  }, [packagedEndpointSplit, basicInfo.mcpAuthenticationType, setBasicInfo, setBasicErrors]);
 
   const clearMcpAuthenticationFields = () => ({
     mcpAuthenticationType: "",
@@ -187,10 +203,16 @@ function DeployedAgentBasicFields({
     }
   };
 
-  /** Packaged Agent: show Authentication Type (and credentials) when Has UI is Yes or No + MCP path; Deployed: No + MCP only. */
+  /**
+   * Packaged: auth when Has UI Yes, or No + MCP.
+   * Deployed: No + MCP or No + A2A (authentication only; no MCP JSON for A2A).
+   */
   const showMcpAuthenticationSection =
     (packagedEndpointSplit && basicInfo.hasUI === "yes") ||
-    (basicInfo.hasUI === "no" && (packagedEndpointSplit || isDeployedAgentMcpProtocol(basicInfo)));
+    (basicInfo.hasUI === "no" &&
+      (packagedEndpointSplit ||
+        isDeployedAgentMcpProtocol(basicInfo) ||
+        (!packagedEndpointSplit && isDeployedAgentA2aProtocol(basicInfo))));
 
   return (
     <>
@@ -401,9 +423,7 @@ function DeployedAgentBasicFields({
                     />
                   </SelectTrigger>
                   <SelectContent className="bg-card">
-                    <SelectItem value={DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A} disabled>
-                      A2A
-                    </SelectItem>
+                    <SelectItem value={DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A}>A2A</SelectItem>
                     <SelectItem value={DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP}>MCP</SelectItem>
                   </SelectContent>
                 </Select>
@@ -411,56 +431,6 @@ function DeployedAgentBasicFields({
                   <p className="text-xs text-destructive">{basicErrors.communicationProtocol}</p>
                 )}
               </div>
-              {basicInfo.hasUI === "no" && !packagedEndpointSplit && isDeployedAgentA2aProtocol(basicInfo) && (
-                <div className="space-y-2">
-                  <Label>
-                    {tr("ppl.registerActivate.basic.isAgentCompliantWithA2A", {
-                      defaultValue: "Is the Agent compliant with A2A",
-                    })}
-                  </Label>
-                  <Select
-                    value={basicInfo.isA2ACompliant || undefined}
-                    onValueChange={(value) => {
-                      setBasicInfo((prev) => ({ ...prev, isA2ACompliant: value }));
-                      setBasicErrors((prev) => ({
-                        ...prev,
-                        isA2ACompliant: "",
-                        deployedAgentNoUiNoMcp: "",
-                      }));
-                    }}
-                  >
-                    <SelectTrigger className="bg-background w-full">
-                      <SelectValue
-                        placeholder={tr("ppl.registerActivate.basic.isAgentCompliantWithA2APlaceholder", {
-                          defaultValue: "Select",
-                        })}
-                      />
-                    </SelectTrigger>
-                    <SelectContent className="bg-card">
-                      <SelectItem value="yes">{tr("ppl.registerActivate.basic.hasUI.yes", { defaultValue: "Yes" })}</SelectItem>
-                      <SelectItem value="no">{tr("ppl.registerActivate.basic.hasUI.no", { defaultValue: "No" })}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {basicErrors.isA2ACompliant && !isDeployedAgentInvalidNoUiNoMcp(basicInfo) && (
-                    <p className="text-xs text-destructive">{basicErrors.isA2ACompliant}</p>
-                  )}
-                </div>
-              )}
-              {isDeployedAgentInvalidNoUiNoMcp(basicInfo) && (
-                <Alert variant="destructive">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertTitle>
-                    {tr("ppl.registerActivate.basic.deployedInvalidConfigTitle", { defaultValue: "Invalid configuration" })}
-                  </AlertTitle>
-                  <AlertDescription>
-                    {basicErrors.deployedAgentNoUiNoMcp ||
-                      tr("ppl.registerActivate.basic.errors.deployedNoUiNoMcpInvalid", {
-                        defaultValue:
-                          'If Has UI is set to No, then the agent must either use MCP or be compliant with A2A. Select "MCP" as the Communication Protocol, or set "Is the Agent compliant with A2A" to "Yes", or change Has UI to "Yes".',
-                      })}
-                  </AlertDescription>
-                </Alert>
-              )}
             </>
           )}
           {basicInfo.hasUI === "no" && !packagedEndpointSplit && isDeployedAgentMcpProtocol(basicInfo) && (
@@ -571,9 +541,9 @@ function DeployedAgentBasicFields({
                 <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH}>
                   {tr("ppl.registerActivate.basic.mcpAuth.oauth", { defaultValue: "OAuth" })}
                 </SelectItem>
-                <SelectItem value={DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC}>
-                  {tr("ppl.registerActivate.basic.mcpAuth.basic", { defaultValue: "Basic" })}
-                </SelectItem>
+                {packagedEndpointSplit ? (
+                  <SelectItem value="basic">{tr("ppl.registerActivate.basic.mcpAuth.basic", { defaultValue: "Basic" })}</SelectItem>
+                ) : null}
               </SelectContent>
             </Select>
             {basicErrors.mcpAuthenticationType && (
@@ -680,7 +650,7 @@ function DeployedAgentBasicFields({
               </div>
             </div>
           )}
-          {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC && (
+          {packagedEndpointSplit && basicInfo.mcpAuthenticationType === "basic" && (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>{tr("ppl.registerActivate.basic.mcpUsername", { defaultValue: "Username *" })}</Label>
@@ -898,7 +868,6 @@ export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr }
       : protocol === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A
         ? "A2A"
         : "—";
-  const a2aCompliance = getDeployedIsA2aCompliant(basicInfo);
   const authType = String(basicInfo.mcpAuthenticationType || "").trim();
 
   const yes = tr("ppl.registerActivate.basic.hasUI.yes", { defaultValue: "Yes" });
@@ -946,15 +915,13 @@ export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr }
             {protocolSummary}
           </p>
         ) : null}
-        {hasUiNo && isDeployedAgentA2aProtocol(basicInfo) ? (
+        {hasUiNo && isDeployedAgentA2aProtocol(basicInfo) && authType ? (
           <p>
             <span className="font-medium text-foreground">
-              {tr("ppl.registerActivate.basic.isAgentCompliantWithA2A", {
-                defaultValue: "Is the Agent compliant with A2A",
-              })}
+              {tr("ppl.registerActivate.basic.mcpAuthenticationType", { defaultValue: "Authentication Type" })}
             </span>
             {": "}
-            {a2aCompliance === "yes" ? yes : a2aCompliance === "no" ? no : "—"}
+            {authType.replace(/_/g, " ")}
           </p>
         ) : null}
         {hasUiNo && isDeployedAgentMcpProtocol(basicInfo) && authType ? (
@@ -966,7 +933,7 @@ export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr }
             {authType.replace(/_/g, " ")}
           </p>
         ) : null}
-        {hasUiNo && mcpYes && basicInfo.mcpAgentJsonFileName ? (
+        {hasUiNo && isDeployedAgentMcpProtocol(basicInfo) && basicInfo.mcpAgentJsonFileName ? (
           <p>
             <span className="font-medium text-foreground">
               {tr("ppl.registerActivate.basic.mcpJsonFile", { defaultValue: "MCP JSON" })}
