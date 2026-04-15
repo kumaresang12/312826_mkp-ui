@@ -12,20 +12,16 @@ export function AudienceSelector({
   /** When true, show only audience choice cards (no subtitle or compliance badge counts). */
   selectionOnly = false,
   /**
-   * `consumerFacing` — Internal + Consumer-Facing (legacy source-code flow).
-   * `internalExternal` — Internal + External (Deployed + Packaged agent flows).
+   * `consumerFacing` — Internal + Consumer-Facing (source-code flow).
+   * `internalExternal` — same UI labels (Deployed + Packaged agent flows); API values remain internal/external.
    */
   audienceVariant = "consumerFacing",
 }) {
   const { t: tr } = useTranslation();
   const selected = Array.isArray(audience) ? audience : [];
-  const secondKey = audienceVariant === "internalExternal" ? "External" : "Consumer-Facing";
-  const secondTitleKey =
-    audienceVariant === "internalExternal"
-      ? "ppl.registerActivate.audienceSelector.external.title"
-      : "ppl.registerActivate.audienceSelector.consumer.title";
-  const secondTitleDefault =
-    audienceVariant === "internalExternal" ? "External" : "Consumer-Facing";
+  const secondKey = "Consumer-Facing";
+  const secondTitleKey = "ppl.registerActivate.audienceSelector.consumer.title";
+  const secondTitleDefault = "Consumer-Facing";
   const secondDescKey =
     audienceVariant === "internalExternal"
       ? "ppl.registerActivate.audienceSelector.external.description"
@@ -38,7 +34,7 @@ export function AudienceSelector({
     audienceVariant === "internalExternal"
       ? "ppl.registerActivate.audienceSelector.external.enhancedChecks"
       : "ppl.registerActivate.audienceSelector.consumer.enhancedChecks";
-  const secondChecksDefault = audienceVariant === "internalExternal" ? "External checks" : "Enhanced checks";
+  const secondChecksDefault = "Enhanced checks";
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
@@ -56,7 +52,7 @@ export function AudienceSelector({
             {
               defaultValue:
                 audienceVariant === "internalExternal"
-                  ? "Select who will use this asset. External audiences may require additional compliance checks."
+                  ? "Select who will use this asset. Consumer-facing audiences may require additional compliance checks."
                   : "Select who will use this asset. Consumer-facing assets require additional compliance checks.",
             }
           )}

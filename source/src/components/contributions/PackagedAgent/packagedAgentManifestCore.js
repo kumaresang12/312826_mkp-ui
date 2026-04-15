@@ -459,7 +459,7 @@ export function applyPackagedManifestToFormState(parsedManifest, ctx) {
     arr.forEach((a) => {
       const n = String(a || "").trim().toLowerCase();
       if (n === "both") {
-        out.push("Internal", "External");
+        out.push("Internal", "Consumer-Facing");
       } else {
         const v = normalizeAudienceToInternalExternal(a);
         if (v) out.push(v);

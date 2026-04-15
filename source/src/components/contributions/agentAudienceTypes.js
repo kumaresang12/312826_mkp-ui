@@ -1,16 +1,17 @@
 /**
  * Deployed Agent + Packaged Agent: audience UI labels and API mapping.
- * UI: "Internal" | "External" — API: "internal" | "external" (lowercase).
+ * UI: "Internal" | "Consumer-Facing" — API: "internal" | "external" (lowercase).
  */
 
-export const AGENT_AUDIENCE_UI_OPTIONS = ["Internal", "External"];
+export const AGENT_AUDIENCE_UI_OPTIONS = ["Internal", "Consumer-Facing"];
 
 /**
- * Map manifest/API/freeform strings to UI labels. Legacy "Consumer-Facing" → External.
+ * Map manifest/API/freeform strings to UI labels. Legacy UI label "External" maps here too.
  */
 export function normalizeAudienceToInternalExternal(value) {
   if (value == null || value === "") return "";
   const raw = String(value).trim();
+  if (!raw) return "";
   const normalized = raw.toLowerCase().replace(/\s+/g, " ");
   if (normalized === "internal") return "Internal";
   if (
@@ -22,9 +23,8 @@ export function normalizeAudienceToInternalExternal(value) {
     normalized === "consumer" ||
     normalized === "consumer facing asset"
   ) {
-    return "External";
+    return "Consumer-Facing";
   }
-  if (raw === "Consumer-Facing") return "External";
   return "";
 }
 
@@ -39,17 +39,13 @@ export function audienceUiSelectionToApi(values) {
       out.push("internal");
       return;
     }
-    if (v === "External") {
-      out.push("external");
-      return;
-    }
-    if (v === "Consumer-Facing") {
+    if (v === "External" || v === "Consumer-Facing") {
       out.push("external");
       return;
     }
     const s = String(v ?? "").trim().toLowerCase();
     if (s === "internal") out.push("internal");
-    else if (s === "external") out.push("external");
+    else if (s === "external" || s === "consumer-facing" || s === "consumer facing") out.push("external");
   });
   return [...new Set(out)];
 }

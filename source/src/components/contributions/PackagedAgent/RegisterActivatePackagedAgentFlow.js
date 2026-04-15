@@ -656,10 +656,10 @@ export function RegisterActivatePackagedAgentFlow({
   useEffect(() => {
     setValidationForm((prev) => {
       const a = prev.audience;
-      if (!Array.isArray(a) || !a.some((x) => x === "Consumer-Facing")) return prev;
+      if (!Array.isArray(a) || !a.some((x) => x === "External")) return prev;
       return {
         ...prev,
-        audience: [...new Set(a.map((x) => (x === "Consumer-Facing" ? "External" : x)))],
+        audience: [...new Set(a.map((x) => (x === "External" ? "Consumer-Facing" : x)))],
       };
     });
   }, []);

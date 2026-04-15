@@ -1574,10 +1574,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (!isDeployedAgentMode(selectedMode)) return;
     setValidationForm((prev) => {
       const a = prev.audience;
-      if (!Array.isArray(a) || !a.some((x) => x === "Consumer-Facing")) return prev;
+      if (!Array.isArray(a) || !a.some((x) => x === "External")) return prev;
       return {
         ...prev,
-        audience: [...new Set(a.map((x) => (x === "Consumer-Facing" ? "External" : x)))],
+        audience: [...new Set(a.map((x) => (x === "External" ? "Consumer-Facing" : x)))],
       };
     });
   }, [selectedMode]);
@@ -1884,7 +1884,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       arr.forEach((a) => {
         const n = String(a || "").trim().toLowerCase();
         if (n === "both") {
-          out.push("Internal", deployed ? "External" : "Consumer-Facing");
+          out.push("Internal", "Consumer-Facing");
         } else {
           const v = deployed ? normalizeAudienceToInternalExternal(a) : normalizeAudienceValue(a);
           if (v) out.push(v);
