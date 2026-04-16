@@ -96,7 +96,9 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
   const [searchTriggered, setSearchTriggered] = useState(false);
   const t = p(theme);
   const a = accent(theme);
-  const { username, roles = [] } = useSelector((state) => state.UserReducer);
+    const { username, roles = [] } = useSelector((state) => state.UserReducer);
+    console.log(roles,"roles from keycloak-----------------------------------")
+
   const nameInitials = username ? getTwoInitials(username) : "";
   const { t: tr, i18n } = useTranslation();
   const fullName = username ? String(username).trim() : tr("ppl.hero.userFallback", { defaultValue: "there" });
@@ -386,9 +388,10 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
                       { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/ppl-reinv-engineering" },
                       { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
                     ]).filter(p => {
-                      if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
-                      if (roles.includes("312826-RIAI-marketplace-N-contributor")) return p.id === "employee" || p.id === "engineering";
-                      if (roles.includes("312826-RIAI-marketplace-N-user")) return p.id === "employee";
+                      if (roles.includes("admin")) return true;
+                      if (roles.includes("contributor")) return p.id === "employee" || p.id === "engineering";
+                      if (roles.includes("viwer")) return p.id === "employee";
+
                       return p.id === "employee";
                     }).map(p => (
                       <DropdownMenuItem

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import keycloak from '../helpers/auth/keycloak';
-import '../styles/LoginPage.css';
+import '../styles/ThemeLogin.css';
 
 const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(true);

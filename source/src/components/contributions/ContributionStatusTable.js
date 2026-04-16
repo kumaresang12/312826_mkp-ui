@@ -134,11 +134,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     }
     return "";
   };
-  const hasMarketplaceScopedRole = (role, suffix) => {
+  const hasSimpleRole = (role, roleName) => {
     const normalized = normalizeRoleValue(role);
-    if (!normalized) return false;
-    const matcher = new RegExp(`riai-marketplace-n-${suffix}(?:$|\\b)`);
-    return matcher.test(normalized);
+    return normalized === roleName;
   };
   const effectiveRoles = useMemo(() => {
     const normalizedUserRole = Array.isArray(userrole) ? userrole : [userrole];
@@ -146,11 +144,23 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   }, [userrole]);
 
   const hasContributorRole = useMemo(() => {
+    const check = (role) => hasSimpleRole(role, "contributor") || hasSimpleRole(role, "admin");
     if (Array.isArray(effectiveRoles)) {
-      return effectiveRoles.some((role) => hasMarketplaceScopedRole(role, "contributor"));
+      // An admin is also considered a contributor for these actions.
+      return effectiveRoles.some(check);
     }
     if (typeof effectiveRoles === 'string') {
-      return hasMarketplaceScopedRole(effectiveRoles, "contributor");
+      return check(effectiveRoles);
+    }
+    return false;
+  }, [effectiveRoles]);
+
+  const hasAdminRole = useMemo(() => {
+    if (Array.isArray(effectiveRoles)) {
+      return effectiveRoles.some((role) => hasSimpleRole(role, "admin"));
+    }
+    if (typeof effectiveRoles === 'string') {
+      return hasSimpleRole(effectiveRoles, "admin");
     }
     return false;
   }, [effectiveRoles]);
@@ -170,6 +180,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   const isOwnerMatch = (owner) => {
     const normalizedOwner = normalizeIdentity(owner);
     if (!normalizedOwner || !currentUser) return false;
+    // Admins can operate on any contribution.
+    if (hasAdminRole) return true;
     return normalizedOwner === currentUser;
   };
   const handleReportDisplay = async (contributionId, validationId) => {

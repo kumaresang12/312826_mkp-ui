@@ -124,11 +124,9 @@ const normalizeRoleValue = (role) => {
   }
   return "";
 };
-const hasMarketplaceScopedRole = (role, suffix) => {
+const hasSimpleRole = (role, roleName) => {
   const normalized = normalizeRoleValue(role);
-  if (!normalized) return false;
-  const matcher = new RegExp(`riai-marketplace-n-${suffix}(?:$|\\b)`);
-  return matcher.test(normalized);
+  return normalized === roleName;
 };
 const getValidationBadgeClass = (status) => {
   if (status === "passed") {
@@ -506,15 +504,15 @@ export function ValidationTab() {
   }, [userrole]);
   const hasAdminRole = useMemo(() => {
     if (Array.isArray(effectiveRoles)) {
-      return effectiveRoles.some((role) => hasMarketplaceScopedRole(role, "admin"));
+      return effectiveRoles.some((role) => hasSimpleRole(role, "admin"));
     }
-    return hasMarketplaceScopedRole(effectiveRoles, "admin");
+    return hasSimpleRole(effectiveRoles, "admin");
   }, [effectiveRoles]);
   const hasReviewerRole = useMemo(() => {
     if (Array.isArray(effectiveRoles)) {
-      return effectiveRoles.some((role) => hasMarketplaceScopedRole(role, "reviewer"));
+      return effectiveRoles.some((role) => hasSimpleRole(role, "reviewer"));
     }
-    return hasMarketplaceScopedRole(effectiveRoles, "reviewer");
+    return hasSimpleRole(effectiveRoles, "reviewer");
   }, [effectiveRoles]);
   const hasAdminOrReviewerRole = hasAdminRole || hasReviewerRole;
   const contributionStatuses = useMemo(() => getStatusesForFetchContributions(statusFilter), [statusFilter]);

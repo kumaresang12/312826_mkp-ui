@@ -19,14 +19,19 @@ const extractUserData = (keycloak) => {
     const username = tokenParsed?.preferred_username;
     const email = tokenParsed?.email;
 
+    // Get roles only from the 'marketplace-web-core' client as requested.
+    const roles = keycloak.resourceAccess?.['marketplace-web-core']?.roles || [];
+
+    /* gathered roles from all clients.
     const roles = [
         ...new Set([
-            ...(keycloak.realmAccess?.roles || []),
+            //...(keycloak.realmAccess?.roles || []),
             ...Object.values(keycloak.resourceAccess || {}).flatMap(
                 (client) => client.roles || []
             )
         ])
     ];
+    */
 
     const enterpriseId = username ? username.split("@")[0] : "";
 
