@@ -627,6 +627,7 @@ export const InvokeAgentRuntime = gql`
       data {
         agentResponse
         nextPrompt
+        expectedFormat
       }
     }
   }
