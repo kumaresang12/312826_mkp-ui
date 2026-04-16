@@ -101,9 +101,9 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel }) => {
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full ${theme === "light" ? "bg-[hsl(35_100%_96%)]" : "bg-[hsl(42_40%_18%)]"}`}>
-            <Star className="h-3 w-3 text-[hsl(42_70%_57%)] fill-[hsl(42_70%_57%)]" />
-            <span className={`text-sm font-semibold ${theme === "light" ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{rating.toFixed(1)}</span>
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/12 text-warning">
+            <Star className="h-3 w-3 text-warning fill-[hsl(var(--warning))]" />
+            <span className="text-sm font-semibold text-foreground">{rating.toFixed(1)}</span>
           </div>
         </div>
       </div>
@@ -124,7 +124,7 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel }) => {
       <div className={`relative flex items-center gap-1.5 text-xs ${tk.textMuted} mb-3`}>
         <Activity className="h-3.5 w-3.5" />
         <span className="font-medium">{usageCount == null ? "—" : Number(usageCount).toLocaleString()}</span>
-        <span className={theme === "light" ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>•</span>
+        <span className="text-border">•</span>
         <span className="truncate">{integrationsLabel}</span>
       </div>
 

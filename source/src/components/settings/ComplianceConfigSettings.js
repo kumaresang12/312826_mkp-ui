@@ -551,7 +551,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
       <style>{`
         .custom-scrollbar {
           scrollbar-width: thin;
-          scrollbar-color: #334155 transparent;
+          scrollbar-color: hsl(var(--muted-foreground)) transparent;
         }
         .custom-scrollbar::-webkit-scrollbar {
           width: 8px;
@@ -561,13 +561,13 @@ export function ComplianceConfigSettings({ department, departmentId }) {
           background: transparent;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-          background-color: #334155;
+          background-color: hsl(var(--muted-foreground));
           border-radius: 9999px;
           border: 2px solid transparent;
           background-clip: content-box;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background-color: #1e293b;
+          background-color: hsl(var(--foreground) / 0.75);
         }
       `}</style>
 

@@ -21,39 +21,48 @@ const badgeIcons = {
   "OSHA Compliant": ShieldCheck,
 };
 
+const semanticBadgeColors = {
+  primary: "bg-primary/12 text-primary",
+  info: "bg-info/12 text-info",
+  success: "bg-success/12 text-success",
+  warning: "bg-warning/12 text-warning",
+  danger: "bg-destructive/12 text-destructive",
+  muted: "bg-muted text-muted-foreground",
+};
+
 const departmentColors = {
-  "Grid Operations": { dark: "bg-[hsl(25_60%_20%)] text-[hsl(25_80%_75%)]", light: "bg-[hsl(25_70%_93%)] text-[hsl(25_80%_40%)]" },
-  "Customer Service": { dark: "bg-[hsl(187_50%_15%)] text-[hsl(187_70%_72%)]", light: "bg-[hsl(187_50%_92%)] text-[hsl(187_70%_30%)]" },
-  "Field Services": { dark: "bg-[hsl(152_40%_15%)] text-[hsl(152_60%_72%)]", light: "bg-[hsl(152_40%_92%)] text-[hsl(152_60%_30%)]" },
-  "Engineering": { dark: "bg-[hsl(210_40%_18%)] text-[hsl(210_60%_78%)]", light: "bg-[hsl(210_40%_93%)] text-[hsl(210_60%_35%)]" },
-  "Safety & Compliance": { dark: "bg-[hsl(0_50%_18%)] text-[hsl(0_60%_78%)]", light: "bg-[hsl(0_50%_93%)] text-[hsl(0_60%_35%)]" },
-  "IT": { dark: "bg-[hsl(260_40%_18%)] text-[hsl(260_60%_78%)]", light: "bg-[hsl(260_40%_93%)] text-[hsl(260_60%_35%)]" },
-  "Finance": { dark: "bg-[hsl(38_50%_18%)] text-[hsl(38_70%_78%)]", light: "bg-[hsl(38_50%_92%)] text-[hsl(38_70%_35%)]" },
-  "HR": { dark: "bg-[hsl(320_40%_18%)] text-[hsl(320_60%_78%)]", light: "bg-[hsl(320_40%_93%)] text-[hsl(320_60%_35%)]" },
-  "Strategy & Consulting": { dark: "bg-[hsl(270_40%_18%)] text-[hsl(270_60%_78%)]", light: "bg-[hsl(270_40%_93%)] text-[hsl(270_60%_35%)]" },
-  "Experience Design": { dark: "bg-[hsl(340_40%_18%)] text-[hsl(340_60%_78%)]", light: "bg-[hsl(340_40%_93%)] text-[hsl(340_60%_35%)]" },
-  "Technology & Engineering": { dark: "bg-[hsl(200_40%_18%)] text-[hsl(200_60%_78%)]", light: "bg-[hsl(200_40%_93%)] text-[hsl(200_60%_35%)]" },
-  "Delivery & Operations": { dark: "bg-[hsl(170_40%_18%)] text-[hsl(170_60%_78%)]", light: "bg-[hsl(170_40%_93%)] text-[hsl(170_60%_35%)]" },
-  "Change & Transformation": { dark: "bg-[hsl(50_40%_18%)] text-[hsl(50_60%_78%)]", light: "bg-[hsl(50_40%_93%)] text-[hsl(50_60%_35%)]" },
+  "Grid Operations": semanticBadgeColors.warning,
+  "Customer Service": semanticBadgeColors.info,
+  "Field Services": semanticBadgeColors.success,
+  "Engineering": semanticBadgeColors.primary,
+  "Safety & Compliance": semanticBadgeColors.danger,
+  "IT": semanticBadgeColors.primary,
+  "Finance": semanticBadgeColors.warning,
+  "HR": semanticBadgeColors.info,
+  "Strategy & Consulting": semanticBadgeColors.primary,
+  "Experience Design": semanticBadgeColors.info,
+  "Technology & Engineering": semanticBadgeColors.primary,
+  "Delivery & Operations": semanticBadgeColors.success,
+  "Change & Transformation": semanticBadgeColors.warning,
 };
 
 const statusColors = {
-  installed: { dark: "bg-[hsl(152_50%_15%)] text-[hsl(152_60%_70%)]", light: "bg-[hsl(152_50%_92%)] text-[hsl(152_60%_30%)]" },
-  available: { dark: "bg-[hsl(210_50%_15%)] text-[hsl(210_60%_75%)]", light: "bg-[hsl(210_50%_92%)] text-[hsl(210_60%_35%)]" },
-  beta: { dark: "bg-[hsl(38_50%_15%)] text-[hsl(38_70%_75%)]", light: "bg-[hsl(38_50%_92%)] text-[hsl(38_70%_35%)]" },
-  certified: { dark: "bg-[hsl(187_50%_15%)] text-[hsl(187_70%_70%)]", light: "bg-[hsl(187_50%_92%)] text-[hsl(187_70%_30%)]" },
+  installed: semanticBadgeColors.success,
+  available: semanticBadgeColors.info,
+  beta: semanticBadgeColors.warning,
+  certified: semanticBadgeColors.primary,
 };
 
 const headerDepartmentColors = {
-  light: "bg-[hsl(28_53%_90%)] text-[hsl(25_74%_39%)]",
-  dark: "bg-[hsl(25_32%_18%)] text-[hsl(28_80%_76%)]",
+  light: semanticBadgeColors.warning,
+  dark: semanticBadgeColors.warning,
 };
 
 const headerStatusColors = {
-  installed: { light: "bg-[hsl(145_37%_89%)] text-[hsl(151_54%_33%)]", dark: "bg-[hsl(151_34%_18%)] text-[hsl(145_50%_74%)]" },
-  available: { light: "bg-[hsl(206_45%_92%)] text-[hsl(210_60%_38%)]", dark: "bg-[hsl(210_40%_18%)] text-[hsl(210_60%_75%)]" },
-  beta: { light: "bg-[hsl(42_72%_90%)] text-[hsl(42_78%_34%)]", dark: "bg-[hsl(42_44%_18%)] text-[hsl(42_70%_72%)]" },
-  certified: { light: "bg-[hsl(187_50%_92%)] text-[hsl(187_70%_30%)]", dark: "bg-[hsl(187_50%_15%)] text-[hsl(187_70%_70%)]" },
+  installed: { light: semanticBadgeColors.success, dark: semanticBadgeColors.success },
+  available: { light: semanticBadgeColors.info, dark: semanticBadgeColors.info },
+  beta: { light: semanticBadgeColors.warning, dark: semanticBadgeColors.warning },
+  certified: { light: semanticBadgeColors.primary, dark: semanticBadgeColors.primary },
 };
 
 function isAccPPLAgent(agent) {
@@ -67,14 +76,13 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
   const tk = p(theme);
   const a = accent(theme);
   const visualMode = theme === "dark" ? "dark" : "light";
-  const light = visualMode === "light";
   const comingSoonLabel = tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }).replace(/\.\.\.$/, "");
   const titleColorClass = tk.textPrimary;
-  const deptColor = departmentColors[agent?.catalog_data_name]?.[visualMode] || (light ? "bg-[hsl(200_30%_93%)] text-[hsl(200_40%_35%)]" : "bg-[hsl(200_30%_16%)] text-[hsl(200_40%_65%)]");
+  const deptColor = departmentColors[agent?.catalog_data_name] || semanticBadgeColors.muted;
 
   const accAgent = isAccPPLAgent(agent) ? agent : { ...agent, catalog_id: 1 };
   const enriched = enrichAgent(accAgent, index);
-  const stColor = statusColors[enriched.status || "available"]?.[visualMode] || statusColors.available[visualMode];
+  const stColor = statusColors[enriched.status || "available"] || statusColors.available;
   const headerStatus = headerStatusColors[enriched.status || "available"]?.[visualMode] || headerStatusColors.available[visualMode];
   const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite);
   const { enterpriseId } = useSelector((state) => state?.UserReducer);
@@ -178,7 +186,7 @@ const catalogLabel = sortedNames.join(", ");
           <span
           title={catalogLabel}
           className={`inline-block max-w-full px-3.5 py-1.5 rounded-[18px] text-[11px] font-semibold tracking-[0.08em] uppercase truncate whitespace-nowrap overflow-hidden ${
-            light ? headerDepartmentColors.light : headerDepartmentColors.dark
+            headerDepartmentColors[visualMode]
           }`}
         >
           {catalogLabel}
@@ -198,17 +206,17 @@ const catalogLabel = sortedNames.join(", ");
               event.stopPropagation();
               handleAddAndRemoveFavorite(agent.asset_id);
             }}
-            className={`h-8 w-8 rounded-full flex items-center justify-center transition-colors ${light ? "hover:bg-[hsl(0_80%_97%)]" : tk.detailBtnHover}`}
+            className={`h-8 w-8 rounded-full flex items-center justify-center transition-colors ${tk.detailBtnHover}`}
           >
             <Heart
-              className={`h-[18px] w-[18px] flex-shrink-0 ${isFavorite ? "fill-[hsl(0_72%_55%)] text-[hsl(0_72%_55%)]" : tk.textMuted
+              className={`h-[18px] w-[18px] flex-shrink-0 ${isFavorite ? "fill-[hsl(var(--destructive))] text-destructive" : tk.textMuted
                 }`}
             />
           </button>
 
-          <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full ${light ? "bg-[hsl(35_100%_96%)]" : "bg-[hsl(42_40%_18%)]"}`}>
-            <Star className="h-3 w-3 text-[hsl(42_70%_57%)] fill-[hsl(42_70%_57%)]" />
-            <span className={`text-sm font-semibold ${light ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{usageData?.rating}</span>
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/12 text-warning">
+            <Star className="h-3 w-3 text-warning fill-[hsl(var(--warning))]" />
+            <span className="text-sm font-semibold text-foreground">{usageData?.rating}</span>
           </div>
         </div>
       </div>
@@ -222,7 +230,7 @@ const catalogLabel = sortedNames.join(", ");
       {/* Provider / Model / Cost row 
       <div className={`relative flex items-center gap-3 text-[11px] ${tk.textMuted} mb-3`}>
         <span className="flex items-center gap-1"><Cpu className="h-3 w-3" />{enriched.provider} · {enriched.model}</span>
-        <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>|</span>
+        <span className={tk.textMuted}>|</span>
         <span className="flex items-center gap-1">
           <DollarSign className="h-3 w-3" />
           {`${agent.est_net_val_per_month || 0} ${tr("common.perMonth", { defaultValue: "per month" })}`}
@@ -243,7 +251,7 @@ const catalogLabel = sortedNames.join(", ");
       <div className={`relative flex items-center gap-1.5 text-xs ${tk.textMuted} mb-3`}>
         <Activity className="h-3.5 w-3.5" />
         <span className="font-medium">{usageData?.total_runs}</span>
-        <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>•</span>
+        <span className="text-border">•</span>
         <span className="truncate">
            {Array.isArray(agent?.integration)
     ? agent.integration
@@ -284,7 +292,7 @@ const catalogLabel = sortedNames.join(", ");
       <div className={`relative flex flex-nowrap items-center justify-start gap-3 pt-4 border-t ${tk.border}`}>
         {!hideRun && (
           <button type="button" onClick={handleRunAgent}
-            className="flex-1 h-9 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all duration-200 shadow-[0_1px_8px_hsl(187_100%_27%/0.3)]">
+            className={`flex-1 h-9 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 text-primary-foreground active:scale-[0.98] transition-all duration-200 ${a.solidBg} ${a.solidHover} ${a.runAgentShadow}`}>
             <Play className="h-3.5 w-3.5" />{tr("common.runAgent", { defaultValue: "Run Agent" })}
           </button>
         )}

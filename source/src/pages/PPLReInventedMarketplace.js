@@ -76,6 +76,16 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
   const dispatch = useDispatch();
   const {enterpriseId} = useSelector((state) => state?.UserReducer);
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
+  const statusBadgeClass = (status) => {
+    if (status === "Running") return `${a.softBg} ${a.softText}`;
+    if (status === "Completed") return "bg-success/12 text-success";
+    return "bg-warning/12 text-warning";
+  };
+  const riskTextClass = (riskLevel) => {
+    if (riskLevel === "Low") return "text-success";
+    if (riskLevel === "Medium") return "text-warning";
+    return "text-destructive";
+  };
 
   const { data: fetchFavoriteAgentsData, refetch:refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId, lang: selectedLanguage }, skip: !enterpriseId });
   const isSearching = searchText && searchText.trim().length > 0;
@@ -416,12 +426,12 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
           </div>
           <div className="flex flex-col items-start gap-5 md:items-end md:self-stretch md:justify-end">
             <Select value={activeView} onValueChange={setActiveView}>
-              <SelectTrigger className={`h-10 w-[160px] px-3.5 text-sm font-medium ${isDarkTheme ? "rounded-[24px] border-[hsl(230_55%_34%)] bg-[hsl(183_34%_12%)] text-white shadow-none [&_svg]:text-[hsl(180_16%_72%)]" : `rounded-full border shadow-sm ${t.cardBg} ${t.border} ${t.textPrimary}`}`}>
-                <SelectValue className={isDarkTheme ? "text-white" : ""} />
+              <SelectTrigger className={`h-10 w-[160px] rounded-full border px-3.5 text-sm font-medium shadow-sm ${t.cardBg} ${t.border} ${t.textPrimary} [&_svg]:text-muted-foreground`}>
+                <SelectValue className="text-foreground" />
               </SelectTrigger>
-              <SelectContent className={`${isDarkTheme ? "rounded-none border-[hsl(183_20%_40%)] bg-[hsl(183_31%_14%)] p-0 text-white shadow-none" : `${t.cardBg} ${t.border}`}`}>
+              <SelectContent className="rounded-2xl border border-border bg-popover p-1 text-popover-foreground shadow-lg">
                 {viewOptions.map((viewOption) => (
-                  <SelectItem key={viewOption.id} value={viewOption.id} className={`${isDarkTheme ? "rounded-none bg-transparent py-2 pl-8 pr-4 text-sm text-white focus:bg-[hsl(215_65%_49%)] focus:text-white data-[state=checked]:bg-[hsl(215_65%_49%)] data-[state=checked]:text-white data-[state=checked]:font-semibold [&_[data-radix-select-item-indicator]]:text-white" : "text-sm"}`}>
+                  <SelectItem key={viewOption.id} value={viewOption.id} className="rounded-xl py-2 pl-8 pr-4 text-sm focus:bg-accent focus:text-accent-foreground data-[state=checked]:bg-accent data-[state=checked]:text-accent-foreground data-[state=checked]:font-semibold [&_[data-radix-select-item-indicator]]:text-accent-foreground">
                     {viewOption.label}
                   </SelectItem>
                 ))}
@@ -641,25 +651,13 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                     <td className={`px-5 py-4 ${t.textSecondary}`}>{activeAgent.department}</td>
                     <td className="px-5 py-4">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-xs font-medium ${activeAgent.status === "Running"
-                          ? `${a.softBg} ${a.softText}`
-                          : activeAgent.status === "Completed"
-                            ? "bg-[hsl(103_30%_58%/0.14)] text-[hsl(103_40%_38%)]"
-                            : "bg-[hsl(42_70%_57%/0.14)] text-[hsl(42_70%_45%)]"
-                          }`}
+                        className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusBadgeClass(activeAgent.status)}`}
                       >
                         {activeAgent.status}
                       </span>
                     </td>
                     <td className={`px-5 py-4 ${t.textSecondary}`}>{activeAgent.lastRun}</td>
-                    <td
-                      className={`px-5 py-4 font-medium ${activeAgent.riskLevel === "Low"
-                        ? "text-[hsl(103_40%_38%)]"
-                        : activeAgent.riskLevel === "Medium"
-                          ? "text-[hsl(42_70%_45%)]"
-                          : "text-[hsl(0_72%_55%)]"
-                        }`}
-                    >
+                    <td className={`px-5 py-4 font-medium ${riskTextClass(activeAgent.riskLevel)}`}>
                       {activeAgent.riskLevel}
                     </td>
                   </tr>

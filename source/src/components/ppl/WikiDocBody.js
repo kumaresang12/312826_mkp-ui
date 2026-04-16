@@ -98,8 +98,8 @@ export default function WikiDocBody({ src, content, t, light, expandedWiki, setE
 
   if (error) {
     return (
-      <div className={`flex items-start gap-3 p-5 rounded-xl ${light ? "bg-[hsl(0_72%_50%/0.06)]" : "bg-[hsl(0_72%_50%/0.1)]"}`}>
-        <AlertTriangle className="h-5 w-5 text-[hsl(0_72%_55%)] mt-0.5 shrink-0" />
+      <div className="flex items-start gap-3 rounded-xl bg-destructive/10 p-5">
+        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
         <div>
           <p className={`text-sm font-medium ${t.textPrimary}`}>Failed to load wiki content</p>
           <p className={`text-xs ${t.textMuted} mt-1`}>{error}</p>
@@ -118,7 +118,7 @@ export default function WikiDocBody({ src, content, t, light, expandedWiki, setE
   }
 
   return (
-    <div className="divide-y divide-[hsl(200_15%_90%)]">
+    <div className="divide-y divide-border/80">
       {sections.map((ws, i) => (
         <div key={i} className="px-6">
           <button onClick={() => setExpandedWiki(expandedWiki === i ? -1 : i)}

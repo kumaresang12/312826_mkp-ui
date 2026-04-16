@@ -21,6 +21,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import AgentChatCanvas from "@/components/ppl/AgentChatCanvas";
 import ReInventedSidebar from "@/components/ppl/PPLReInventedSidebar";
 import { PPLThemeProvider, usePPLTheme, p, accent } from "@/components/ppl/PPLThemeContext";
+import { useBranding } from "@/branding/BrandingProvider";
 
 import {
   DropdownMenu,
@@ -46,6 +47,31 @@ const _motion = motion;
 /** @typedef {'marketplace'|'myagents'|'hub'|'tower'|'settings'|'register'|'review'} Tab */
 /** @typedef {{ category: (string|null), value: (string|null) }} ReInventedFilter */
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
+
+/**
+ * Redirects to an internal persona route.
+ * @param {{ route?: string }} destination
+ * @param {(path: string) => void} navigateFn
+ * @returns {void}
+ */
+function navigateToPersonaDestination(destination, navigateFn) {
+  if (typeof destination.route === "string" && destination.route) {
+    navigateFn(destination.route);
+  }
+}
+
+/**
+ * Controls which personas are visible in the UI based on assigned roles.
+ * @param {{ id: string }} option
+ * @param {string[]} roles
+ * @returns {boolean}
+ */
+function isPersonaVisible(option, roles) {
+  if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
+  if (roles.includes("312826-RIAI-marketplace-N-contributor")) return option.id === "employee" || option.id === "engineering";
+  if (roles.includes("312826-RIAI-marketplace-N-user")) return option.id === "employee";
+  return option.id === "employee";
+}
 
 const tabs = [
   { id: "marketplace", label: "Agent & MCP Marketplace", icon: LayoutDashboard, description: "Browse and deploy AI agents" },
@@ -94,6 +120,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [searchTriggered, setSearchTriggered] = useState(false);
   const t = p(theme);
   const a = accent(theme);
+  const { branding } = useBranding();
   const { username, roles = [] } = useSelector((state) => state.UserReducer);
   const nameInitials = username ? getTwoInitials(username) : "";
   const { t: tr, i18n } = useTranslation();
@@ -345,9 +372,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <button className="relative flex h-9 w-9 items-center justify-center rounded-full text-[hsl(192_26%_33%)] transition-colors hover:bg-[hsl(180_39%_96%)]" style={{pointerEvents: "none"}} title="Coming soon!" type="button">
+                <button className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors ${t.textSecondary} ${a.softHover}`} style={{pointerEvents: "none"}} title="Coming soon!" type="button">
                   <Bell className="h-[18px] w-[18px]" />
-                  {/* <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[hsl(358_85%_61%)]" /> */}
                 </button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -366,20 +392,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       { id: "employee", labelKey: "ppl.persona.employee", defaultLabel: "Employee", icon: Users, route: "/ppl-reinv" },
                       { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/ppl-reinv-engineering" },
                       { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
-                    ]).filter(p => {
-                      if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
-                      if (roles.includes("312826-RIAI-marketplace-N-contributor")) return p.id === "employee" || p.id === "engineering";
-                      if (roles.includes("312826-RIAI-marketplace-N-user")) return p.id === "employee";
-                      return p.id === "employee";
-                    }).map(p => (
+                    ]).filter(p => isPersonaVisible(p, roles)).map(p => (
                       <DropdownMenuItem
                         key={p.id}
-                        onClick={() => navigate(p.route)}
-                        className={`cursor-pointer data-[highlighted]:bg-[hsl(174_33%_49%)] data-[highlighted]:text-white data-[highlighted]:[&_[data-persona-check]]:text-white focus:bg-[hsl(174_33%_49%)] focus:text-white ${persona === p.id ? "font-semibold" : ""}`}
+                        onClick={() => navigateToPersonaDestination(p, navigate)}
+                        className={`cursor-pointer data-[highlighted]:bg-primary data-[highlighted]:text-primary-foreground data-[highlighted]:[&_[data-persona-check]]:text-primary-foreground focus:bg-primary focus:text-primary-foreground ${persona === p.id ? "font-semibold" : ""}`}
                       >
                         <p.icon className="mr-2 h-4 w-4" />
                         <span className="truncate whitespace-nowrap overflow-hidden" title={tr(p.labelKey, { defaultValue: p.defaultLabel })}>{tr(p.labelKey, { defaultValue: p.defaultLabel })}</span>
-                        {persona === p.id && <CheckCircle2 data-persona-check className="ml-auto h-3.5 w-3.5 text-[hsl(174_33%_49%)]" />}
+                        {persona === p.id && <CheckCircle2 data-persona-check className="ml-auto h-3.5 w-3.5 text-primary" />}
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
@@ -394,8 +415,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               <div className="max-w-3xl mx-auto text-center">
                 <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
                   className={`inline-flex items-center gap-2 px-3 py-1 rounded-full ${t.pillBg} border ${t.pillBorder} ${a.softText} text-xs font-medium mb-4`}>
-                  <span className="h-1.5 w-1.5 rounded-full bg-[hsl(25_95%_53%)] animate-pulse" />
-                  {tr("ppl.hero.badge", { defaultValue: "Accenture - Unified AI Platform" })}
+                  <span className="h-1.5 w-1.5 rounded-full bg-warning animate-pulse" />
+                  {branding.heroBadge}
                 </motion.div>
                 <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
                   className={`text-3xl md:text-4xl font-bold ${t.textPrimary} leading-tight`}>

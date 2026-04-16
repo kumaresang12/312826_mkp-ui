@@ -11,14 +11,14 @@ import { accent, usePPLTheme } from "./PPLThemeContext";
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
 
-const tk = (light) => ({
-  cardBg: light ? "bg-white" : "bg-[hsl(200_25%_10%)]",
-  border: light ? "border-[hsl(200_15%_90%)]" : "border-[hsl(200_30%_15%)]",
-  textPrimary: light ? "text-[hsl(200_30%_15%)]" : "text-white",
-  textSecondary: light ? "text-[hsl(200_15%_40%)]" : "text-[hsl(200_15%_55%)]",
-  textMuted: light ? "text-[hsl(200_10%_55%)]" : "text-[hsl(200_10%_45%)]",
-  codeBg: light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_30%_6%)]",
-  codeBorder: light ? "border-[hsl(200_15%_88%)]" : "border-[hsl(200_30%_18%)]",
+const tk = () => ({
+  cardBg: "bg-card",
+  border: "border-border",
+  textPrimary: "text-foreground",
+  textSecondary: "text-foreground/85",
+  textMuted: "text-muted-foreground",
+  codeBg: "bg-muted/50",
+  codeBorder: "border-input",
 });
 
 const SERVER_URL = "https://ppl-catalog-mcp.lovable.app/mcp";
@@ -99,7 +99,7 @@ const availableTools = [
 
 export default function CatalogMCPPanel({ light, onClose }) {
   const { t: tr } = useTranslation();
-  const t = tk(light);
+  const t = tk();
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const [copiedKey, setCopiedKey] = useState(null);
@@ -248,7 +248,7 @@ export default function CatalogMCPPanel({ light, onClose }) {
 
           {/* Security Note */}
           <div className={`rounded-xl border ${t.border} p-4 flex items-start gap-3`}>
-            <Shield className="h-5 w-5 text-[hsl(25_95%_53%)] mt-0.5 flex-shrink-0" />
+            <Shield className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />
             <div>
               <p className={`text-sm font-medium ${t.textPrimary} mb-1`}>{tr("ppl.mcp.securityAccess", { defaultValue: "Security & Access" })}</p>
               <p className={`text-xs ${t.textSecondary} leading-relaxed`}>

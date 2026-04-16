@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 
 import { PPLThemeProvider, usePPLTheme, p, accent } from "@/components/ppl/PPLThemeContext";
+import { useBranding } from "@/branding/BrandingProvider";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -81,9 +82,40 @@ const featureCards = [
   },
 ];
 
+/**
+ * Redirects to an internal persona route.
+ * @param {{ route?: string } | string} destination
+ * @param {(path: string) => void} navigateFn
+ * @returns {void}
+ */
+function navigateToPersonaDestination(destination, navigateFn) {
+  if (typeof destination === "string" && destination) {
+    navigateFn(destination);
+    return;
+  }
+
+  if (typeof destination.route === "string" && destination.route) {
+    navigateFn(destination.route);
+  }
+}
+
+/**
+ * Controls which personas are visible in the UI based on assigned roles.
+ * @param {{ id: string }} option
+ * @param {string[]} roles
+ * @returns {boolean}
+ */
+function isPersonaVisible(option, roles) {
+  if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
+  if (roles.includes("312826-RIAI-marketplace-N-contributor")) return option.id === "employee" || option.id === "engineering";
+  if (roles.includes("312826-RIAI-marketplace-N-user")) return option.id === "employee";
+  return option.id === "employee";
+}
+
 function LandingInner() {
   const navigate = useNavigate();
   const { theme, setTheme } = usePPLTheme();
+  const { branding } = useBranding();
   const tokens = p(theme);
   const themeAccent = accent(theme);
   const { t: tr, i18n } = useTranslation();
@@ -91,9 +123,14 @@ function LandingInner() {
   const initials = username ? getTwoInitials(username) : "MK";
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("All");
+  const [hasLogoLoadError, setHasLogoLoadError] = useState(false);
   const { data: fetchAgentData } = useQuery(fetchAgentQuery);
   const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language) || "en";
   const currentLanguageOption = languageOptions.find((option) => option.id === currentLanguage) || languageOptions[0];
+
+  useEffect(() => {
+    setHasLogoLoadError(false);
+  }, [branding.logoImageUrl]);
 
   const catalogAgents = useMemo(() => {
     if (fetchAgentData?.fetchAgents?.statusCode === 200) {
@@ -145,7 +182,7 @@ function LandingInner() {
     { label: tr("ppl.landing.stats.governance", { defaultValue: "Governance" }), value: "24/7", icon: Shield },
   ];
 
-  const handleExplore = (route = "/ppl-reinv") => navigate(route);
+  const handleExplore = (destination = { route: "/ppl-reinv" }) => navigateToPersonaDestination(destination, navigate);
 
   return (
     <div className={`min-h-screen ${tokens.pageBg} transition-colors duration-300`}>
@@ -157,8 +194,25 @@ function LandingInner() {
       <header className={`sticky top-0 z-50 ${tokens.headerBg} backdrop-blur-xl border-b ${tokens.border}`}>
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-6 md:px-12 lg:px-16">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[hsl(174_33%_49%)] to-[hsl(42_70%_57%)]">
-              <span className="text-sm font-bold text-white">&gt;</span>
+            <div className={`flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border shadow-sm ${tokens.cardBg} ${tokens.border} ${tokens.pillBg}`}>
+              {branding.logoImageUrl && !hasLogoLoadError ? (
+                <img
+                  src={branding.logoImageUrl}
+                  alt=""
+                  className="h-5 w-5 object-contain"
+                  onError={() => setHasLogoLoadError(true)}
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="relative inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-[0.95rem] bg-[linear-gradient(135deg,#b45cff_0%,#8b7dff_62%,#88a3ff_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                >
+                  <span className="absolute right-[-1px] top-[-1px] h-2.5 w-2.5 rounded-full bg-[radial-gradient(circle,rgba(110,231,183,0.42)_0%,rgba(110,231,183,0.18)_48%,rgba(110,231,183,0)_78%)] blur-[0.5px]" />
+                  <span className="text-[1rem] font-extrabold leading-none text-white drop-shadow-[0_1px_1px_rgba(67,56,202,0.18)]">
+                    {branding.logoGlyph || ">"}
+                  </span>
+                </span>
+              )}
             </div>
             <div className="flex flex-col leading-none">
               <span className={`text-sm font-bold ${tokens.textPrimary}`}>{tr("ppl.landing.header.title", { defaultValue: "Reinvention" })}</span>
@@ -252,14 +306,14 @@ function LandingInner() {
             </DropdownMenu>
 
             <button
-              className="relative flex h-9 w-9 items-center justify-center rounded-full text-[hsl(192_26%_33%)] transition-colors hover:bg-[hsl(180_39%_96%)]"
+              className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors ${tokens.textSecondary} ${tokens.filterInactiveHover}`}
               style={{ pointerEvents: "none" }}
               title={tr("common.notifications", { defaultValue: "Notifications" })}
               aria-label={tr("common.notifications", { defaultValue: "Notifications" })}
               type="button"
             >
               <Bell className="h-[18px] w-[18px]" />
-              <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[hsl(358_85%_61%)]" />
+              <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-destructive" />
             </button>
 
             <DropdownMenu>
@@ -279,13 +333,8 @@ function LandingInner() {
                   { id: "consumer", label: tr("ppl.persona.consumer", { defaultValue: "Consumer" }), icon: Globe, route: "/ppl-reinv-consumer" },
                   { id: "orgadmin", label: tr("ppl.persona.orgadmin", { defaultValue: "Org Admin" }), icon: Shield, route: "/ppl-reinv-orgadmin" },
                   { id: "engineering", label: tr("ppl.persona.engineering", { defaultValue: "Engineering" }), icon: HardHat, route: "/ppl-reinv-engineering" },
-                ].filter((option) => {
-                  if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
-                  if (roles.includes("312826-RIAI-marketplace-N-contributor")) return option.id === "employee" || option.id === "engineering";
-                  if (roles.includes("312826-RIAI-marketplace-N-user")) return option.id === "employee";
-                  return option.id === "employee";
-                }).map((option) => (
-                  <DropdownMenuItem key={option.id} onClick={() => navigate(option.route)} className="cursor-pointer">
+                ].filter((option) => isPersonaVisible(option, roles)).map((option) => (
+                  <DropdownMenuItem key={option.id} onClick={() => handleExplore(option)} className="cursor-pointer">
                     <option.icon className="mr-2 h-4 w-4" />
                     {option.label}
                   </DropdownMenuItem>
@@ -301,7 +350,7 @@ function LandingInner() {
           <div className="mx-auto max-w-[1200px]">
             <motion.div {...fadeUp(0)} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${tokens.pillBg} ${tokens.pillBorder} ${themeAccent.softText}`}>
               <Sparkles className="h-3.5 w-3.5" />
-              {tr("ppl.hero.badge", { defaultValue: "Accenture - Unified AI Platform" })}
+              {branding.heroBadge}
             </motion.div>
 
             <motion.h1
@@ -318,7 +367,7 @@ function LandingInner() {
             <motion.div {...fadeUp(0.15)} className="mt-8 flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => handleExplore("/ppl-reinv")}
+                onClick={() => handleExplore({ route: "/ppl-reinv" })}
                 className={`inline-flex h-11 items-center gap-2 rounded-xl px-6 text-sm font-semibold text-white transition-all active:scale-[0.97] ${themeAccent.solidBg} ${themeAccent.solidHover} ${themeAccent.solidShadow}`}
               >
                 {tr("ppl.landing.hero.primaryCta", { defaultValue: "Explore Full Catalog" })}
@@ -373,9 +422,9 @@ function LandingInner() {
               <div className={`overflow-hidden rounded-[28px] border shadow-lg ${tokens.cardBg} ${tokens.border}`}>
                 <div className={`flex items-center gap-2 border-b px-5 py-4 ${tokens.border} ${tokens.headerBg}`}>
                   <div className="flex gap-1.5">
-                    <span className="h-3 w-3 rounded-full bg-[hsl(0_70%_60%)]" />
-                    <span className="h-3 w-3 rounded-full bg-[hsl(45_80%_58%)]" />
-                    <span className="h-3 w-3 rounded-full bg-[hsl(140_45%_48%)]" />
+                    <span className="h-3 w-3 rounded-full bg-destructive" />
+                    <span className="h-3 w-3 rounded-full bg-warning" />
+                    <span className="h-3 w-3 rounded-full bg-success" />
                   </div>
                   <div className={`ml-3 rounded-full px-3 py-1 text-[11px] ${tokens.pillBg} ${tokens.textMuted}`}>
                     /ppl-reinv
@@ -391,11 +440,11 @@ function LandingInner() {
                         <div className={`truncate text-sm font-semibold ${tokens.textPrimary}`}>{agent.name}</div>
                         <div className={`truncate text-xs ${tokens.textMuted}`}>{agent.department}</div>
                       </div>
-                      <div className="flex items-center gap-1 text-amber-500">
+                      <div className="flex items-center gap-1 text-warning">
                         <Star className="h-3.5 w-3.5 fill-current" />
                         <span className="text-xs font-semibold">{Number(agent.rating || 4.8).toFixed(1)}</span>
                       </div>
-                      <CheckCircle2 className="h-4 w-4 text-[hsl(140_45%_48%)]" />
+                      <CheckCircle2 className="h-4 w-4 text-success" />
                     </div>
                   ))}
                 </div>
@@ -466,25 +515,20 @@ function LandingInner() {
                 <div>
                   <h2 className={`text-3xl font-bold ${tokens.textPrimary}`}>{tr("ppl.landing.routes.title", { defaultValue: "Choose where you want to go next" })}</h2>
                   <p className={`mt-3 max-w-2xl text-sm leading-relaxed ${tokens.textMuted}`}>
-                    {tr("ppl.landing.routes.subtitle", { defaultValue: "Every entry below redirects into the corresponding Reinvention workspace. Employee view opens `/ppl-reinv` directly, and the other personas land on their dedicated routes." })}
+                    {tr("ppl.landing.routes.subtitle", { defaultValue: "Every entry below redirects into the corresponding destination. Employee view opens `/ppl-reinv` directly, and the other personas land on their dedicated routes." })}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3 lg:justify-end">
                   {[
-                    { id: "employee", label: "Employee", route: "/ppl-reinv", icon: Users },
-                    { id: "consumer", label: "Consumer", route: "/ppl-reinv-consumer", icon: Globe },
-                    { id: "orgadmin", label: "Org Admin", route: "/ppl-reinv-orgadmin", icon: Shield },
-                    { id: "engineering", label: "Engineering", route: "/ppl-reinv-engineering", icon: HardHat },
-                  ].filter((option) => {
-                    if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
-                    if (roles.includes("312826-RIAI-marketplace-N-contributor")) return option.id === "employee" || option.id === "engineering";
-                    if (roles.includes("312826-RIAI-marketplace-N-user")) return option.id === "employee";
-                    return option.id === "employee";
-                  }).map((option) => (
+                    { id: "employee", label: tr("ppl.persona.employee", { defaultValue: "Employee" }), route: "/ppl-reinv", icon: Users },
+                    { id: "consumer", label: tr("ppl.persona.consumer", { defaultValue: "Consumer" }), route: "/ppl-reinv-consumer", icon: Globe },
+                    { id: "orgadmin", label: tr("ppl.persona.orgadmin", { defaultValue: "Org Admin" }), route: "/ppl-reinv-orgadmin", icon: Shield },
+                    { id: "engineering", label: tr("ppl.persona.engineering", { defaultValue: "Engineering" }), route: "/ppl-reinv-engineering", icon: HardHat },
+                  ].filter((option) => isPersonaVisible(option, roles)).map((option) => (
                     <button
                       key={option.label}
                       type="button"
-                      onClick={() => handleExplore(option.route)}
+                      onClick={() => handleExplore(option)}
                       className={`inline-flex h-11 items-center gap-2 rounded-xl border px-5 text-sm font-semibold transition-all ${tokens.filterInactiveBg} ${tokens.filterInactiveBorder} ${tokens.filterInactiveText} ${tokens.filterInactiveHover}`}
                     >
                       <option.icon className="h-4 w-4" />

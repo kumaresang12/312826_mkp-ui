@@ -17,7 +17,7 @@ const PPLTrustBar = () => {
   const { t: tr } = useTranslation();
 
   return (
-    <section className="py-10 px-6 border-t border-[hsl(200_15%_92%)]">
+    <section className="py-10 px-6 border-t border-[hsl(var(--brand-external-border-soft))]">
       <div className="max-w-[1440px] mx-auto">
         <motion.div
           initial={{ opacity: 0 }}
@@ -29,8 +29,8 @@ const PPLTrustBar = () => {
             const Icon = item.icon;
             const label = tr(item.labelKey, { defaultValue: item.defaultLabel, ...(item.values ?? {}) });
             return (
-              <div key={item.labelKey} className="flex items-center gap-2.5 text-[hsl(200_15%_45%)]">
-                <Icon className="h-5 w-5 text-[hsl(187_100%_30%)]" />
+              <div key={item.labelKey} className="flex items-center gap-2.5 text-[hsl(var(--brand-external-text))]">
+                <Icon className="h-5 w-5 text-[hsl(var(--brand-external-primary))]" />
                 <span className="text-sm font-medium">{label}</span>
               </div>
             );

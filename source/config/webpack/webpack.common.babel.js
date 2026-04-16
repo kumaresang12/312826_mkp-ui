@@ -50,13 +50,13 @@ module.exports = {
     new CopyWebpackPlugin({
       patterns: [
         {
-          from: path.resolve(paths.root, "public/config.json"),
+          from: path.resolve(paths.root, "config.json"),
           to: "config.json",
           noErrorOnMissing: true,
         },
         {
-          from: path.resolve(paths.root, "src/assets/favicon.ico"),
-          to: "assets/favicon.ico",
+          from: path.resolve(paths.root, "src/assets"),
+          to: "assets",
           noErrorOnMissing: true,
         },
       ],

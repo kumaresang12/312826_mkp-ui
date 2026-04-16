@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@apollo/client/react";
 import { useSelector } from "react-redux";
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
+import { useBranding } from "@/branding/BrandingProvider";
 import {
   Activity,
   BarChart3,
@@ -216,6 +217,8 @@ function CollapsibleNavLinkSection({ label, collapsed, t: themeTokens, items, ac
 export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilter, onFilterChange, t: themeTokens, persona = "employee" }) {
   const { theme } = usePPLTheme();
   const a = accent(theme);
+  const { branding } = useBranding();
+  const [hasLogoLoadError, setHasLogoLoadError] = useState(false);
   const isConsumer = persona === "consumer";
   const isOrgAdmin = persona === "orgadmin";
   const isEngineering = persona === "engineering";
@@ -232,6 +235,10 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
       : isConsumer
         ? tr("ppl.persona.consumer", { defaultValue: "Consumer" })
         : tr("ppl.persona.employee", { defaultValue: "Employee" });
+
+  useEffect(() => {
+    setHasLogoLoadError(false);
+  }, [branding.logoImageUrl]);
 
   const { data: fetchSectionsData } = useQuery(FETCH_LEFT_NAV_CATALOG_DATA_QUERY, {
     variables: { lang: selectedLanguage },
@@ -304,8 +311,25 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
       className={`fixed top-0 left-0 h-screen z-40 ${themeTokens.sidebarBg} border-r ${themeTokens.border} flex flex-col transition-all duration-300 shrink-0 ${collapsed ? "w-[68px]" : "w-60"}`}
     >
       <div className={`flex items-center gap-3 h-20 px-4 border-b ${themeTokens.border}`} style={{height: "56.5px"}}>
-        <div className="flex h-11 w-11 items-center justify-center rounded-[18px] bg-[linear-gradient(135deg,hsl(271_89%_60%),hsl(195_39%_70%))] flex-shrink-0 shadow-[0_10px_24px_rgba(139,92,246,0.22)]">
-          <span className="text-white text-lg font-bold leading-none">{">"}</span>
+        <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-[18px] flex-shrink-0 shadow-enterprise-md">
+          {branding.logoImageUrl && !hasLogoLoadError ? (
+            <img
+              src={branding.logoImageUrl}
+              alt=""
+              className="h-7 w-7 object-contain"
+              onError={() => setHasLogoLoadError(true)}
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="relative inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-[1.15rem] bg-[linear-gradient(135deg,#b45cff_0%,#8b7dff_62%,#88a3ff_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+            >
+              <span className="absolute right-[-1px] top-[-1px] h-3.5 w-3.5 rounded-full bg-[radial-gradient(circle,rgba(110,231,183,0.42)_0%,rgba(110,231,183,0.18)_48%,rgba(110,231,183,0)_78%)] blur-[0.5px]" />
+              <span className="text-[1.35rem] font-extrabold leading-none text-white drop-shadow-[0_1px_1px_rgba(67,56,202,0.18)]">
+                {branding.logoGlyph || ">"}
+              </span>
+            </span>
+          )}
         </div>
         {!collapsed && (
           <div className="flex flex-col min-w-0">

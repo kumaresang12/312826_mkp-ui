@@ -33,12 +33,12 @@ import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
 const _motion = motion;
 
 const hubStatusConfig = {
-  queued:    { hex: "#6b7a90", icon: Clock },
-  running:   { hex: "#3b82f6", icon: Timer },
-  succeeded: { hex: "#22a55e", icon: CheckCircle2 },
-  failed:    { hex: "#ef4444", icon: XCircle },
-  cancelled: { hex: "#6b7a90", icon: Pause },
-  timed_out: { hex: "#f59e0b", icon: AlertTriangle },
+  queued: { color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted-foreground) / 0.12)", icon: Clock },
+  running: { color: "hsl(var(--info))", bg: "hsl(var(--info) / 0.12)", icon: Timer },
+  succeeded: { color: "hsl(var(--success))", bg: "hsl(var(--success) / 0.12)", icon: CheckCircle2 },
+  failed: { color: "hsl(var(--destructive))", bg: "hsl(var(--destructive) / 0.12)", icon: XCircle },
+  cancelled: { color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted-foreground) / 0.12)", icon: Pause },
+  timed_out: { color: "hsl(var(--warning))", bg: "hsl(var(--warning) / 0.12)", icon: AlertTriangle },
 };
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -170,6 +170,17 @@ function evolveSlos(previousSlos, tick) {
 export default function HubTab({ light }) {
   const s = (v) => `hsl(var(${v}))`;
   const sm = (v) => `hsl(var(${v}-muted))`;
+  const gridStroke = s("--hub-border");
+  const tickFill = s("--hub-text-muted");
+  const tooltipBg = s("--hub-bg-surface");
+  const tooltipBorder = s("--hub-border");
+  const tooltipColor = s("--hub-text");
+  const liveBadgeBg = "hsl(var(--success) / 0.12)";
+  const warningBadgeBg = "hsl(var(--warning) / 0.12)";
+  const neutralBadgeBg = s("--hub-border");
+  const rowBorder = sm("--hub-border");
+  const rowHover = s("--hub-bg-elevated");
+  const progressTrack = s("--hub-border");
   const { t: tr } = useTranslation();
   const [selectedRunId, setSelectedRunId] = useState(null);
   const [allAssets, setAllAssets] = useState([]);
@@ -229,7 +240,7 @@ export default function HubTab({ light }) {
           {tr("ppl.hub.overviewTitle", { defaultValue: "Integration Hub — Overview" })}
         </h2>
         <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5 text-[10px] font-medium px-2.5 py-1 rounded-full" style={{ backgroundColor: "hsl(152 50% 40% / 0.12)", color: s("--hub-success") }}>
+          <span className="flex items-center gap-1.5 text-[10px] font-medium px-2.5 py-1 rounded-full" style={{ backgroundColor: liveBadgeBg, color: s("--hub-success") }}>
             <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" /> {tr("common.liveUpdates", { defaultValue: "Live updates" })}
           </span>
           <span className="text-[11px]" style={{ color: s("--hub-text-muted") }}>
@@ -245,12 +256,12 @@ export default function HubTab({ light }) {
           return (
             <div key={status} className="rounded-lg p-4" style={{ backgroundColor: s("--hub-bg-surface"), border: `1px solid ${s("--hub-border")}` }}>
               <div className="flex items-center gap-2 mb-1">
-                <Icon className="h-4 w-4" style={{ color: cfg.hex }} />
+                <Icon className="h-4 w-4" style={{ color: cfg.color }} />
                 <span className="text-xs capitalize" style={{ color: s("--hub-text-muted") }}>
                   {tr(`ppl.hub.status.${status}`, { defaultValue: status.replaceAll("_", " ") })}
                 </span>
               </div>
-              <div className="text-2xl font-bold font-mono" style={{ color: cfg.hex }}>{counts[status]}</div>
+              <div className="text-2xl font-bold font-mono" style={{ color: cfg.color }}>{counts[status]}</div>
             </div>
           );
         })}
@@ -278,14 +289,14 @@ export default function HubTab({ light }) {
         </h3>
         <ResponsiveContainer width="100%" height={240}>
           <BarChart data={liveRunVolume} barGap={1}>
-            <CartesianGrid strokeDasharray="3 3" stroke={light ? "hsl(215 18% 88%)" : "hsl(215 20% 18%)"} />
-            <XAxis dataKey="hour" tick={{ fill: light ? "hsl(215, 12%, 55%)" : "hsl(215, 12%, 42%)", fontSize: 10 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill: light ? "hsl(215, 12%, 55%)" : "hsl(215, 12%, 42%)", fontSize: 10 }} axisLine={false} tickLine={false} />
-            <Tooltip contentStyle={{ backgroundColor: light ? "#fff" : "hsl(216, 22%, 11%)", border: `1px solid ${light ? "hsl(215, 18%, 86%)" : "hsl(215, 20%, 18%)"}`, borderRadius: 8, fontSize: 12, color: light ? "hsl(216, 28%, 12%)" : "hsl(210, 25%, 90%)" }} />
+            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+            <XAxis dataKey="hour" tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
+            <Tooltip contentStyle={{ backgroundColor: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 8, fontSize: 12, color: tooltipColor }} />
             <Legend wrapperStyle={{ fontSize: 11 }} />
-            <Bar dataKey="succeeded" stackId="a" fill="#22a55e" name={tr("ppl.hub.status.succeeded", { defaultValue: "Succeeded" })} />
-            <Bar dataKey="failed" stackId="a" fill="#ef4444" name={tr("ppl.hub.status.failed", { defaultValue: "Failed" })} />
-            <Bar dataKey="cancelled" stackId="a" fill="#6b7a90" radius={[2, 2, 0, 0]} name={tr("ppl.hub.status.cancelled", { defaultValue: "Cancelled" })} />
+            <Bar dataKey="succeeded" stackId="a" fill="hsl(var(--success))" name={tr("ppl.hub.status.succeeded", { defaultValue: "Succeeded" })} />
+            <Bar dataKey="failed" stackId="a" fill="hsl(var(--destructive))" name={tr("ppl.hub.status.failed", { defaultValue: "Failed" })} />
+            <Bar dataKey="cancelled" stackId="a" fill="hsl(var(--muted-foreground))" radius={[2, 2, 0, 0]} name={tr("ppl.hub.status.cancelled", { defaultValue: "Cancelled" })} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -313,7 +324,7 @@ export default function HubTab({ light }) {
           <h3 className="text-sm font-medium" style={{ color: s("--hub-text-secondary") }}>
             {tr("ppl.hub.agentRuntimeTitle", { defaultValue: "Agent Runtime — Real-time Metrics" })}
           </h3>
-          <span className="flex items-center gap-1.5 text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: "hsl(152 50% 40% / 0.12)", color: s("--hub-success") }}>
+          <span className="flex items-center gap-1.5 text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: liveBadgeBg, color: s("--hub-success") }}>
             <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" /> {tr("common.live", { defaultValue: "Live" })}
           </span>
         </div>
@@ -351,17 +362,20 @@ export default function HubTab({ light }) {
                 const latency = runtimeMetric.latency || 30;
                 const agentStatus = runtimeMetric.agentStatus || "Idle";
                 const statusStyle = agentStatus === "Running"
-                  ? { bg: "hsl(152 50% 40% / 0.12)", color: s("--hub-success") }
+                  ? { bg: liveBadgeBg, color: s("--hub-success") }
                   : agentStatus === "Scaling"
-                  ? { bg: "hsl(38 70% 50% / 0.12)", color: s("--hub-warning") }
-                  : { bg: light ? "hsl(215 18% 90%)" : "hsl(215 20% 18%)", color: s("--hub-text-muted") };
+                  ? { bg: warningBadgeBg, color: s("--hub-warning") }
+                  : { bg: neutralBadgeBg, color: s("--hub-text-muted") };
                 const cpuColor = cpu > 80 ? s("--hub-error") : cpu > 50 ? s("--hub-warning") : s("--hub-success");
                 const cacheColor = cache >= 90 ? s("--hub-success") : cache >= 75 ? s("--hub-warning") : s("--hub-error");
                 const latencyColor = latency > 100 ? s("--hub-error") : latency > 50 ? s("--hub-warning") : s("--hub-success");
+                const proxyStyle = proxy === "direct"
+                  ? { backgroundColor: "hsl(var(--info) / 0.12)", color: s("--hub-info") }
+                  : { backgroundColor: "hsl(var(--accent) / 0.12)", color: "hsl(var(--accent))" };
 
                 return (
-                  <tr key={agent.agent_id} style={{ borderBottom: `1px solid ${light ? "hsl(215 18% 92%)" : "hsl(215 20% 14%)"}` }}
-                    onMouseEnter={e => (e.currentTarget.style.backgroundColor = light ? "hsl(215 18% 96%)" : "hsl(216 22% 12%)")}
+                  <tr key={agent.agent_id} style={{ borderBottom: `1px solid ${rowBorder}` }}
+                    onMouseEnter={e => (e.currentTarget.style.backgroundColor = rowHover)}
                     onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}>
                     <td className="px-4 py-2.5 font-medium max-w-[180px] truncate" style={{ color: s("--hub-text") }}>{agent.name}</td>
                     <td className="px-4 py-2.5" style={{ color: s("--hub-text-secondary") }}>{agent.catalog_data_name}</td>
@@ -372,7 +386,7 @@ export default function HubTab({ light }) {
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono" style={{ color: cpuColor }}>
                       <div className="flex items-center justify-end gap-1.5">
-                        <div className="w-12 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: light ? "hsl(215 18% 90%)" : "hsl(215 20% 16%)" }}>
+                        <div className="w-12 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: progressTrack }}>
                           <div className="h-full rounded-full transition-all" style={{ width: `${cpu}%`, backgroundColor: cpuColor }} />
                         </div>
                         {cpu}%
@@ -382,10 +396,7 @@ export default function HubTab({ light }) {
                     <td className="px-4 py-2.5 text-right font-mono" style={{ color: s("--hub-text") }}>{vol}K req</td>
                     <td className="px-4 py-2.5 text-right font-mono" style={{ color: cacheColor }}>{cache}%</td>
                     <td className="px-4 py-2.5">
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono" style={{
-                        backgroundColor: proxy === "direct" ? (light ? "hsl(187 50% 92%)" : "hsl(187 50% 15%)") : (light ? "hsl(270 40% 93%)" : "hsl(270 40% 15%)"),
-                        color: proxy === "direct" ? s("--hub-info") : "hsl(270 60% 60%)",
-                      }}>{proxy}</span>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono" style={proxyStyle}>{proxy}</span>
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono" style={{ color: latencyColor }}>{latency}ms</td>
                   </tr>
@@ -409,12 +420,12 @@ export default function HubTab({ light }) {
               { t: "16:00", cpu: 74, mem: 72 }, { t: "18:00", cpu: 58, mem: 64 }, { t: "20:00", cpu: 42, mem: 55 },
               { t: "22:00", cpu: 35, mem: 50 }, { t: "Now", cpu: 47, mem: 58 },
             ]}>
-              <CartesianGrid strokeDasharray="3 3" stroke={light ? "hsl(215 18% 88%)" : "hsl(215 20% 18%)"} />
-              <XAxis dataKey="t" tick={{ fill: light ? "hsl(215 12% 55%)" : "hsl(215 12% 42%)", fontSize: 10 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: light ? "hsl(215 12% 55%)" : "hsl(215 12% 42%)", fontSize: 10 }} axisLine={false} tickLine={false} domain={[0, 100]} />
-              <Tooltip contentStyle={{ backgroundColor: light ? "#fff" : "hsl(216 22% 11%)", border: `1px solid ${light ? "hsl(215 18% 86%)" : "hsl(215 20% 18%)"}`, borderRadius: 8, fontSize: 12, color: light ? "hsl(216 28% 12%)" : "hsl(210 25% 90%)" }} />
-              <Line type="monotone" dataKey="cpu" stroke="#009CDE" strokeWidth={2} dot={false} name={tr("common.cpuPct", { defaultValue: "CPU %" })} />
-              <Line type="monotone" dataKey="mem" stroke="#f59e0b" strokeWidth={2} dot={false} name={tr("ppl.hub.memoryPct", { defaultValue: "Memory %" })} />
+              <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+              <XAxis dataKey="t" tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} domain={[0, 100]} />
+              <Tooltip contentStyle={{ backgroundColor: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 8, fontSize: 12, color: tooltipColor }} />
+              <Line type="monotone" dataKey="cpu" stroke="hsl(var(--info))" strokeWidth={2} dot={false} name={tr("common.cpuPct", { defaultValue: "CPU %" })} />
+              <Line type="monotone" dataKey="mem" stroke="hsl(var(--warning))" strokeWidth={2} dot={false} name={tr("ppl.hub.memoryPct", { defaultValue: "Memory %" })} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
             </LineChart>
           </ResponsiveContainer>
@@ -430,13 +441,13 @@ export default function HubTab({ light }) {
               { t: "16:00", cache: 79, vol: 13.1 }, { t: "18:00", cache: 85, vol: 9.6 }, { t: "20:00", cache: 90, vol: 6.3 },
               { t: "22:00", cache: 93, vol: 4.8 }, { t: "Now", cache: 88, vol: 7.2 },
             ]}>
-              <CartesianGrid strokeDasharray="3 3" stroke={light ? "hsl(215 18% 88%)" : "hsl(215 20% 18%)"} />
-              <XAxis dataKey="t" tick={{ fill: light ? "hsl(215 12% 55%)" : "hsl(215 12% 42%)", fontSize: 10 }} axisLine={false} tickLine={false} />
-              <YAxis yAxisId="left" tick={{ fill: light ? "hsl(215 12% 55%)" : "hsl(215 12% 42%)", fontSize: 10 }} axisLine={false} tickLine={false} domain={[0, 100]} />
-              <YAxis yAxisId="right" orientation="right" tick={{ fill: light ? "hsl(215 12% 55%)" : "hsl(215 12% 42%)", fontSize: 10 }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ backgroundColor: light ? "#fff" : "hsl(216 22% 11%)", border: `1px solid ${light ? "hsl(215 18% 86%)" : "hsl(215 20% 18%)"}`, borderRadius: 8, fontSize: 12, color: light ? "hsl(216 28% 12%)" : "hsl(210 25% 90%)" }} />
-              <Bar yAxisId="right" dataKey="vol" fill="#22a55e" radius={[2, 2, 0, 0]} name={tr("ppl.hub.volumeKReq", { defaultValue: "Volume (K req)" })} />
-              <Line yAxisId="left" type="monotone" dataKey="cache" stroke="#a855f7" strokeWidth={2} dot={false} name={tr("ppl.hub.cacheHitPct", { defaultValue: "Cache Hit %" })} />
+              <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+              <XAxis dataKey="t" tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
+              <YAxis yAxisId="left" tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} domain={[0, 100]} />
+              <YAxis yAxisId="right" orientation="right" tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
+              <Tooltip contentStyle={{ backgroundColor: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 8, fontSize: 12, color: tooltipColor }} />
+              <Bar yAxisId="right" dataKey="vol" fill="hsl(var(--success))" radius={[2, 2, 0, 0]} name={tr("ppl.hub.volumeKReq", { defaultValue: "Volume (K req)" })} />
+              <Line yAxisId="left" type="monotone" dataKey="cache" stroke="hsl(var(--accent))" strokeWidth={2} dot={false} name={tr("ppl.hub.cacheHitPct", { defaultValue: "Cache Hit %" })} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
             </BarChart>
           </ResponsiveContainer>
@@ -447,7 +458,7 @@ export default function HubTab({ light }) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: tr("ppl.hub.directConnections", { defaultValue: "Direct Connections" }), value: "7", color: s("--hub-info"), icon: "⚡" },
-          { label: tr("ppl.hub.proxiedAgents", { defaultValue: "Proxied Agents" }), value: "11", color: "hsl(270 60% 60%)", icon: "🔀" },
+          { label: tr("ppl.hub.proxiedAgents", { defaultValue: "Proxied Agents" }), value: "11", color: "hsl(var(--accent))", icon: "🔀" },
           { label: tr("ppl.hub.avgProxyLatency", { defaultValue: "Avg Proxy Latency" }), value: "62ms", color: s("--hub-warning"), icon: "⏱" },
           { label: tr("ppl.hub.cacheSavings", { defaultValue: "Cache Savings" }), value: "34.2 GB", color: s("--hub-success"), icon: "💾" },
         ].map(m => (
@@ -488,13 +499,13 @@ export default function HubTab({ light }) {
                 <tr key={r.run_id} className="transition-colors cursor-pointer"
                   onClick={() => setSelectedRunId(r.run_id)}
                   style={{ borderBottom: `1px solid ${sm("--hub-border")}` }}
-                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = light ? "hsl(215 18% 96%)" : "hsl(216 22% 12%)")}
+                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = rowHover)}
                   onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}>
                   <td className="px-4 py-2.5 font-mono" style={{ color: s("--hub-accent-text") }}>{r.run_id.slice(0, 12)}…</td>
                   <td className="px-4 py-2.5 font-mono" style={{ color: s("--hub-text") }}>{r.workflow_id}</td>
                   <td className="px-4 py-2.5">
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium"
-                      style={{ color: hubStatusConfig[r.status]?.hex, backgroundColor: hubStatusConfig[r.status]?.hex + "18" }}>
+                      style={{ color: hubStatusConfig[r.status]?.color, backgroundColor: hubStatusConfig[r.status]?.bg }}>
                       {tr(`ppl.hub.status.${r.status}`, { defaultValue: r.status.replaceAll("_", " ") })}
                     </span>
                   </td>
@@ -514,9 +525,15 @@ export default function HubTab({ light }) {
 
 /* ── Hub Run Detail (inline) ── */
 const runDetailStatusHex = {
-  queued: "#6b7a90", running: "#3b82f6", succeeded: "#22a55e",
-  failed: "#ef4444", cancelled: "#6b7a90", timed_out: "#f59e0b",
-  completed: "#22a55e", retrying: "#f59e0b", pending: "#6b7a90",
+  queued: { color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted-foreground) / 0.12)" },
+  running: { color: "hsl(var(--info))", bg: "hsl(var(--info) / 0.12)" },
+  succeeded: { color: "hsl(var(--success))", bg: "hsl(var(--success) / 0.12)" },
+  failed: { color: "hsl(var(--destructive))", bg: "hsl(var(--destructive) / 0.12)" },
+  cancelled: { color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted-foreground) / 0.12)" },
+  timed_out: { color: "hsl(var(--warning))", bg: "hsl(var(--warning) / 0.12)" },
+  completed: { color: "hsl(var(--success))", bg: "hsl(var(--success) / 0.12)" },
+  retrying: { color: "hsl(var(--warning))", bg: "hsl(var(--warning) / 0.12)" },
+  pending: { color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted-foreground) / 0.12)" },
 };
 
 /**
@@ -561,7 +578,7 @@ function HubRunDetailInline({ runId, runsData, onBack }) {
             <div className="flex items-center gap-3 mb-3">
               <h1 className="text-lg font-mono" style={{ color: s("--hub-text") }}>{run.run_id}</h1>
               <span className="px-2 py-0.5 rounded text-xs font-medium"
-                style={{ color: runDetailStatusHex[run.status], backgroundColor: runDetailStatusHex[run.status] + "18" }}>
+                style={{ color: runDetailStatusHex[run.status]?.color, backgroundColor: runDetailStatusHex[run.status]?.bg }}>
                 {tr(`ppl.hub.status.${run.status}`, { defaultValue: String(run.status).replaceAll("_", " ") })}
               </span>
             </div>
@@ -612,7 +629,7 @@ function HubRunDetailInline({ runId, runsData, onBack }) {
                 <td className="px-4 py-2.5" style={{ color: s("--hub-text-secondary") }}>{st.step_type}</td>
                 <td className="px-4 py-2.5">
                   <span className="px-1.5 py-0.5 rounded text-[10px] font-medium"
-                    style={{ color: runDetailStatusHex[st.status], backgroundColor: runDetailStatusHex[st.status] + "18" }}>
+                    style={{ color: runDetailStatusHex[st.status]?.color, backgroundColor: runDetailStatusHex[st.status]?.bg }}>
                     {tr(`ppl.hub.status.${st.status}`, { defaultValue: String(st.status).replaceAll("_", " ") })}
                   </span>
                 </td>

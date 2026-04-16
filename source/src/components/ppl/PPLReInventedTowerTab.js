@@ -55,20 +55,25 @@ const _motion = motion;
 
 const towerStatusStyle = (light) => ({
   healthy: {
-    color: light ? "hsl(152 69% 30%)" : "hsl(152 69% 40%)",
-    bg: light ? "hsl(152 69% 40% / 0.08)" : "hsl(152 69% 40% / 0.12)",
+    color: "hsl(var(--success))",
+    bg: `hsl(var(--success) / ${light ? "0.08" : "0.12"})`,
   },
   degraded: {
-    color: light ? "hsl(38 80% 40%)" : "hsl(38 92% 50%)",
-    bg: light ? "hsl(38 92% 50% / 0.08)" : "hsl(38 92% 50% / 0.12)",
+    color: "hsl(var(--warning))",
+    bg: `hsl(var(--warning) / ${light ? "0.08" : "0.12"})`,
   },
   incident: {
-    color: light ? "hsl(0 72% 46%)" : "hsl(0 72% 51%)",
-    bg: light ? "hsl(0 72% 51% / 0.08)" : "hsl(0 72% 51% / 0.12)",
+    color: "hsl(var(--destructive))",
+    bg: `hsl(var(--destructive) / ${light ? "0.08" : "0.12"})`,
   },
 });
 
-const sevColorMap = { critical: "#ef4444", high: "#f59e0b", warning: "#f59e0b", info: "#3b82f6" };
+const sevColorMap = {
+  critical: { color: "hsl(var(--destructive))", bg: "hsl(var(--destructive) / 0.12)" },
+  high: { color: "hsl(var(--warning))", bg: "hsl(var(--warning) / 0.12)" },
+  warning: { color: "hsl(var(--warning))", bg: "hsl(var(--warning) / 0.12)" },
+  info: { color: "hsl(var(--info))", bg: "hsl(var(--info) / 0.12)" },
+};
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const minutesAgoIso = (minutesAgo) => new Date(Date.now() - minutesAgo * 60000).toISOString();
@@ -244,7 +249,7 @@ function evolveTowerRuns(previousRuns, tick) {
  * @param {number[]} props.data
  * @param {string} [props.color]
  */
-function Spark({ data, color = "hsl(198,100%,44%)" }) {
+function Spark({ data, color = "hsl(var(--info))" }) {
   const max = Math.max(...data, 1);
   const h = 20, w = 70;
   const pts = data.map((val, i) => `${(i / (data.length - 1)) * w},${h - (val / max) * h}`).join(" ");
@@ -270,11 +275,13 @@ export default function TowerTab({ light }) {
   const v = (n) => `hsl(var(${n}))`;
   const { t: tr } = useTranslation();
   const ss = towerStatusStyle(light);
-  const gridStroke = light ? "hsl(200 14% 88%)" : "hsl(218,18%,17%)";
-  const tickFill = light ? "hsl(200,10%,52%)" : "hsl(215,12%,42%)";
-  const tooltipBg = light ? "#fff" : "hsl(220,20%,10%)";
-  const tooltipBorder = light ? "hsl(200,14%,88%)" : "hsl(218,18%,17%)";
-  const tooltipColor = light ? "hsl(210,30%,12%)" : "hsl(210,25%,92%)";
+  const gridStroke = "hsl(var(--border))";
+  const tickFill = "hsl(var(--muted-foreground))";
+  const tooltipBg = "hsl(var(--card))";
+  const tooltipBorder = "hsl(var(--border))";
+  const tooltipColor = "hsl(var(--card-foreground))";
+  const liveBadgeBg = "hsl(var(--success) / 0.12)";
+  const rowHover = v("--tw-bg-elevated");
   const [drilldown, setDrilldown] = useState(null);
   const [liveProductHealth, setLiveProductHealth] = useState(() => productHealth.map((item) => ({ ...item })));
   const [liveCtSlos, setLiveCtSlos] = useState(() => ctSLOs.map((item) => ({ ...item })));
@@ -349,7 +356,7 @@ export default function TowerTab({ light }) {
           {tr("ppl.tower.overviewTitle", { defaultValue: "Control Tower — Platform Overview" })}
         </h2>
         <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5 text-[10px] font-medium px-2.5 py-1 rounded-full" style={{ backgroundColor: "hsl(152 50% 40% / 0.12)", color: v("--tw-success") }}>
+          <span className="flex items-center gap-1.5 text-[10px] font-medium px-2.5 py-1 rounded-full" style={{ backgroundColor: liveBadgeBg, color: v("--tw-success") }}>
             <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" /> {tr("common.liveUpdates", { defaultValue: "Live updates" })}
           </span>
           <span className="text-[11px]" style={{ color: v("--tw-text-muted") }}>
@@ -424,16 +431,16 @@ export default function TowerTab({ light }) {
             <div key={a.id} onClick={() => setDrilldown({ type: "anomaly", id: a.id })}
               className="px-5 py-3 flex items-start gap-3 cursor-pointer transition-colors"
               style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}
-              onMouseEnter={e => (e.currentTarget.style.backgroundColor = light ? "hsl(200 14% 96%)" : "hsl(220 20% 12%)")}
+              onMouseEnter={e => (e.currentTarget.style.backgroundColor = rowHover)}
               onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}>
-              {a.severity === "critical" ? <XCircle className="h-4 w-4 mt-0.5 shrink-0" style={{ color: sevColorMap[a.severity] }} /> :
-               a.severity === "high" ? <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" style={{ color: sevColorMap[a.severity] }} /> :
-               <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" style={{ color: sevColorMap[a.severity] }} />}
+              {a.severity === "critical" ? <XCircle className="h-4 w-4 mt-0.5 shrink-0" style={{ color: sevColorMap[a.severity]?.color }} /> :
+               a.severity === "high" ? <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" style={{ color: sevColorMap[a.severity]?.color }} /> :
+               <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" style={{ color: sevColorMap[a.severity]?.color }} />}
               <div className="flex-1 min-w-0">
                 <div className="text-xs" style={{ color: v("--tw-text") }}>{a.summary}</div>
                 <div className="flex gap-3 mt-1 text-[10px]" style={{ color: v("--tw-text-muted") }}>
                   <span className="px-1.5 py-0.5 rounded font-medium"
-                    style={{ backgroundColor: sevColorMap[a.severity] + "20", color: sevColorMap[a.severity] }}>{a.severity}</span>
+                    style={{ backgroundColor: sevColorMap[a.severity]?.bg, color: sevColorMap[a.severity]?.color }}>{a.severity}</span>
                   <span>{new Date(a.detected_at).toLocaleTimeString()}</span>
                 </div>
               </div>
@@ -494,7 +501,7 @@ export default function TowerTab({ light }) {
                 <tr key={c.connector_id} className="cursor-pointer transition-colors"
                   onClick={() => setDrilldown({ type: "connector", id: c.connector_id })}
                   style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}
-                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = light ? "hsl(200 14% 96%)" : "hsl(220 20% 12%)")}
+                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = rowHover)}
                   onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}>
                   <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text") }}>{c.connector_id}</td>
                   <td className="px-4 py-2.5" style={{ color: v("--tw-text-secondary") }}>{c.version}</td>
@@ -579,7 +586,7 @@ export default function TowerTab({ light }) {
                 <tr key={t.tool_id} className="cursor-pointer transition-colors"
                   onClick={() => setDrilldown({ type: "tool", id: t.tool_id })}
                   style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}
-                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = light ? "hsl(200 14% 96%)" : "hsl(220 20% 12%)")}
+                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = rowHover)}
                   onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}>
                   <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text") }}>{t.tool_id}</td>
                   <td className="px-4 py-2.5" style={{ color: v("--tw-text-secondary") }}>{t.version}</td>
@@ -604,7 +611,7 @@ export default function TowerTab({ light }) {
               <XAxis dataKey="day" tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={{ backgroundColor: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 8, fontSize: 12, color: tooltipColor }} />
-              <Line type="monotone" dataKey="count" stroke="#ef4444" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="count" stroke="hsl(var(--destructive))" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -637,7 +644,7 @@ export default function TowerTab({ light }) {
         {liveMemoryLatency.map(m => (
           <div key={m.region} className="rounded-lg p-4" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
             <div className="text-xs font-medium mb-2" style={{ color: v("--tw-text") }}>{m.region}</div>
-            <Spark data={m.sparkline} color={m.p99 > 250 ? "hsl(0,72%,51%)" : "hsl(198,100%,44%)"} />
+            <Spark data={m.sparkline} color={m.p99 > 250 ? "hsl(var(--destructive))" : "hsl(var(--info))"} />
             <div className="flex gap-3 mt-2 text-[10px]" style={{ color: v("--tw-text-muted") }}>
               <span>p50: <span className="font-mono" style={{ color: v("--tw-text") }}>{m.p50}ms</span></span>
               <span>p95: <span className="font-mono" style={{ color: v("--tw-text") }}>{m.p95}ms</span></span>
@@ -658,7 +665,7 @@ export default function TowerTab({ light }) {
               <XAxis dataKey="day" tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: tickFill, fontSize: 10 }} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={{ backgroundColor: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 8, fontSize: 12, color: tooltipColor }} />
-              <Line type="monotone" dataKey="denials" stroke="#f59e0b" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="denials" stroke="hsl(var(--warning))" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -1031,7 +1038,7 @@ export default function TowerTab({ light }) {
                 <tr key={r.run_id} className="cursor-pointer transition-colors"
                   onClick={() => setDrilldown({ type: "run", id: r.run_id })}
                   style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}
-                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = light ? "hsl(200 14% 96%)" : "hsl(220 20% 12%)")}
+                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = rowHover)}
                   onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}>
                   <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-accent-text") }}>{r.run_id.slice(0, 14)}…</td>
                   <td className="px-4 py-2.5 font-mono" style={{ color: v("--tw-text") }}>{r.workflow_id}</td>
@@ -1142,7 +1149,7 @@ function TowerConnectorDetail({ connectorId }) {
             <div key={a.id} className="px-5 py-3" style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}>
               <div className="text-xs" style={{ color: v("--tw-text") }}>{a.summary}</div>
               <div className="flex gap-2 mt-1">
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium" style={{ backgroundColor: sevColorMap[a.severity] + "20", color: sevColorMap[a.severity] }}>{a.severity}</span>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium" style={{ backgroundColor: sevColorMap[a.severity]?.bg, color: sevColorMap[a.severity]?.color }}>{a.severity}</span>
                 <span className="text-[10px]" style={{ color: v("--tw-text-muted") }}>{new Date(a.detected_at).toLocaleString()}</span>
               </div>
             </div>
@@ -1236,7 +1243,7 @@ function TowerToolDetail({ toolId }) {
             <div key={a.id} className="px-5 py-3" style={{ borderBottom: `1px solid ${v("--tw-border-subtle")}` }}>
               <div className="text-xs" style={{ color: v("--tw-text") }}>{a.summary}</div>
               <div className="flex gap-2 mt-1">
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium" style={{ backgroundColor: sevColorMap[a.severity] + "20", color: sevColorMap[a.severity] }}>{a.severity}</span>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium" style={{ backgroundColor: sevColorMap[a.severity]?.bg, color: sevColorMap[a.severity]?.color }}>{a.severity}</span>
                 <span className="text-[10px]" style={{ color: v("--tw-text-muted") }}>{new Date(a.detected_at).toLocaleString()}</span>
               </div>
             </div>
@@ -1268,13 +1275,13 @@ function TowerAnomalyDetail({ anomalyId }) {
     <div className="space-y-6">
       <div className="rounded-lg p-5" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
         <div className="flex items-start gap-3 mb-4">
-          {anomaly.severity === "critical" ? <XCircle className="h-5 w-5 shrink-0" style={{ color: sevColorMap[anomaly.severity] }} /> :
-           anomaly.severity === "high" ? <AlertTriangle className="h-5 w-5 shrink-0" style={{ color: sevColorMap[anomaly.severity] }} /> :
-           <AlertOctagon className="h-5 w-5 shrink-0" style={{ color: sevColorMap[anomaly.severity] }} />}
+          {anomaly.severity === "critical" ? <XCircle className="h-5 w-5 shrink-0" style={{ color: sevColorMap[anomaly.severity]?.color }} /> :
+           anomaly.severity === "high" ? <AlertTriangle className="h-5 w-5 shrink-0" style={{ color: sevColorMap[anomaly.severity]?.color }} /> :
+           <AlertOctagon className="h-5 w-5 shrink-0" style={{ color: sevColorMap[anomaly.severity]?.color }} />}
           <div className="flex-1">
             <h2 className="text-base font-semibold mb-1" style={{ color: v("--tw-text") }}>{anomaly.summary}</h2>
             <div className="flex flex-wrap gap-2 mb-4">
-              <span className="px-2 py-0.5 rounded text-[10px] font-semibold" style={{ backgroundColor: sevColorMap[anomaly.severity] + "20", color: sevColorMap[anomaly.severity] }}>{anomaly.severity.toUpperCase()}</span>
+              <span className="px-2 py-0.5 rounded text-[10px] font-semibold" style={{ backgroundColor: sevColorMap[anomaly.severity]?.bg, color: sevColorMap[anomaly.severity]?.color }}>{anomaly.severity.toUpperCase()}</span>
               <span className="text-[10px] px-2 py-0.5 rounded" style={{ backgroundColor: v("--tw-bg-elevated"), color: v("--tw-text-secondary") }}>{anomaly.type}</span>
               <span className="text-[10px] px-2 py-0.5 rounded" style={{ backgroundColor: v("--tw-bg-elevated"), color: v("--tw-text-secondary") }}>{anomaly.link_section}</span>
             </div>
@@ -1368,15 +1375,26 @@ function TowerRunDetail({ runId, runsData }) {
 
   if (!run) return <div style={{ color: v("--tw-text-muted") }}>{tr("ppl.tower.runNotFound", { defaultValue: "Run not found" })}</div>;
 
-  const statusColor = run.status === "failed" ? "#ef4444" : run.status === "succeeded" ? "#22a55e" : run.status === "running" ? "#3b82f6" : "#6b7a90";
-  const sourceColors = { Hub: "#3b82f6", Tools: "#f59e0b", Connectors: "#8b5cf6", Memory: "#22a55e" };
+  const statusColor = run.status === "failed"
+    ? { color: "hsl(var(--destructive))", bg: "hsl(var(--destructive) / 0.12)" }
+    : run.status === "succeeded"
+      ? { color: "hsl(var(--success))", bg: "hsl(var(--success) / 0.12)" }
+      : run.status === "running"
+        ? { color: "hsl(var(--info))", bg: "hsl(var(--info) / 0.12)" }
+        : { color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted-foreground) / 0.12)" };
+  const sourceColors = {
+    Hub: { color: "hsl(var(--info))", bg: "hsl(var(--info) / 0.12)" },
+    Tools: { color: "hsl(var(--warning))", bg: "hsl(var(--warning) / 0.12)" },
+    Connectors: { color: "hsl(var(--accent))", bg: "hsl(var(--accent) / 0.12)" },
+    Memory: { color: "hsl(var(--success))", bg: "hsl(var(--success) / 0.12)" },
+  };
 
   return (
     <div className="space-y-6">
       <div className="rounded-lg p-5" style={{ backgroundColor: v("--tw-bg-surface"), border: `1px solid ${v("--tw-border")}` }}>
         <div className="flex items-center gap-3 mb-3">
           <h2 className="text-lg font-mono" style={{ color: v("--tw-text") }}>{run.run_id}</h2>
-          <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ color: statusColor, backgroundColor: statusColor + "18" }}>
+          <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ color: statusColor.color, backgroundColor: statusColor.bg }}>
             {tr(`ppl.hub.status.${run.status}`, { defaultValue: String(run.status).replaceAll("_", " ") })}
           </span>
         </div>
@@ -1408,10 +1426,10 @@ function TowerRunDetail({ runId, runsData }) {
         <div className="divide-y" style={{ borderColor: v("--tw-border-subtle") }}>
           {timeline.map((ev, i) => (
             <div key={i} className="px-5 py-3 flex items-start gap-3">
-              <div className="mt-0.5 h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: sourceColors[ev.source] || "#6b7a90" }} />
+              <div className="mt-0.5 h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: sourceColors[ev.source]?.color || "hsl(var(--muted-foreground))" }} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold" style={{ backgroundColor: (sourceColors[ev.source] || "#6b7a90") + "20", color: sourceColors[ev.source] || "#6b7a90" }}>{ev.source}</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold" style={{ backgroundColor: sourceColors[ev.source]?.bg || "hsl(var(--muted-foreground) / 0.12)", color: sourceColors[ev.source]?.color || "hsl(var(--muted-foreground))" }}>{ev.source}</span>
                   <span className="text-xs font-mono" style={{ color: v("--tw-text") }}>{ev.event_type}</span>
                   {ev.step_id && <span className="text-[10px]" style={{ color: v("--tw-text-muted") }}>{tr("common.step", { defaultValue: "step" })}: {ev.step_id}</span>}
                 </div>

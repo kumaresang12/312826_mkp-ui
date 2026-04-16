@@ -1,0 +1,35 @@
+{
+  "branding": {
+    "appName": "PPL Electric",
+    "appSubtitle": "ReInvented",
+    "heroBadge": "Accenture - Unified AI Platform",
+    "brandCode": "ppl-electric",
+    "logoGlyph": ">",
+    "logoImageUrl": "",
+    "faviconUrl": "/assets/favicon.ico",
+    "documentTitle": "RIAI Tenant"
+  },
+  "theme": {
+    "mode": "light",
+    "allowToggle": true,
+    "fonts": {
+      "body": "'Inter', system-ui, -apple-system, sans-serif",
+      "display": "'Inter', system-ui, -apple-system, sans-serif"
+    },
+    "colors": {
+      "primary": "hsl(187 100% 27%)",
+      "secondary": "hsl(183 43% 13%)",
+      "primaryStrong": "hsl(183 43% 13%)",
+      "accent": "hsl(174 33% 49%)"
+    }
+  },
+  "external": {
+    "header": {
+      "subtitle": "Utilities",
+      "phone": "1-800-342-5775"
+    },
+    "footer": {
+      "rightsText": "© 2026 PPL Electric Utilities. All rights reserved."
+    }
+  }
+}

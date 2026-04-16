@@ -392,14 +392,14 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
     : null;
 
   // Theme colors
-  const bg = isLight ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_30%_6%)]";
-  const cardBg = isLight ? "bg-white" : "bg-[hsl(200_25%_10%)]";
-  const border = isLight ? "border-[hsl(200_15%_90%)]" : "border-[hsl(200_30%_15%)]";
-  const textPrimary = isLight ? "text-[hsl(200_30%_15%)]" : "text-white";
-  const textSecondary = isLight ? "text-[hsl(200_15%_40%)]" : "text-[hsl(200_15%_55%)]";
-  const textMuted = isLight ? "text-[hsl(200_10%_55%)]" : "text-[hsl(200_10%_45%)]";
-  const inputBg = isLight ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]";
-  const inputBorder = isLight ? "border-[hsl(200_15%_88%)]" : "border-[hsl(200_30%_18%)]";
+  const bg = "bg-background";
+  const cardBg = "bg-card";
+  const border = "border-border";
+  const textPrimary = "text-foreground";
+  const textSecondary = "text-foreground/80";
+  const textMuted = "text-muted-foreground";
+  const inputBg = "bg-muted/60";
+  const inputBorder = "border-input";
   const accentColor = a.color;
 
   return (
@@ -457,12 +457,12 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                       ? "text-white rounded-br-md"
                       : `${cardBg} border ${border} ${textPrimary} rounded-bl-md`
                   }`}
-                  style={msg.role === "user" ? { background: "teal" } : undefined}
+                  style={msg.role === "user" ? { background: "hsl(var(--primary))" } : undefined}
                   >
                     <RenderMarkdown text={msg.content} isUserMessage={msg.role === "user"} />
                   </div>
                   {msg.role === "user" && (
-                    <div className={`h-8 w-8 rounded-lg flex-shrink-0 flex items-center justify-center mt-1 ${isLight ? "bg-[hsl(200_15%_90%)]" : "bg-[hsl(200_25%_18%)]"}`}>
+                    <div className="h-8 w-8 rounded-lg flex-shrink-0 flex items-center justify-center mt-1 bg-primary/15">
                       <User className="h-4 w-4" style={{ color: accentColor }} />
                     </div>
                   )}
@@ -516,7 +516,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                                 value={expectedFormatValues[field.name] || ""}
                                 onChange={(e) => handleExpectedFormatChange(field.name, e.target.value)}
                                 placeholder={field.description || field.name}
-                                className={`w-full h-10 px-3 pr-10 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
+                                className={`w-full h-10 px-3 pr-10 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 ${a.focusRing} transition-all`}
                                 disabled={isTyping}
                               />
                               <button
@@ -541,7 +541,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                                 value={expectedFormatValues[key] || ""}
                                 onChange={(e) => handleExpectedFormatChange(key, e.target.value)}
                                 placeholder={placeholder}
-                                className={`w-full h-10 px-3 pr-10 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
+                                className={`w-full h-10 px-3 pr-10 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 ${a.focusRing} transition-all`}
                                 disabled={isTyping}
                               />
                               <button
@@ -567,7 +567,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                           value={requiredFieldsValues[key] || ""}
                           onChange={(e) => handleRequiredFieldsChange(key, e.target.value)}
                           placeholder={placeholder}
-                          className={`w-full h-10 px-3 pr-10 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 focus:ring-[hsl(187_100%_27%/0.3)] transition-all`}
+                          className={`w-full h-10 px-3 pr-10 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 ${a.focusRing} transition-all`}
                           disabled={isTyping}
                         />
                         <button
@@ -585,8 +585,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                     <button
                       type="submit"
                       disabled={isTyping}
-                      className="h-10 px-4 rounded-xl text-sm text-white transition-all hover:opacity-90 disabled:opacity-40"
-                      style={{ background: "teal" }}
+                      className={`h-10 px-4 rounded-xl text-sm text-white transition-all hover:opacity-90 disabled:opacity-40 ${a.solidBg}`}
                     >
                       Send details
                     </button>
@@ -612,9 +611,9 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                 <div className="flex flex-wrap gap-2">
                   {nextPrompts.map(q => (
                     <button key={q} onClick={() => addMessage(q)}
-                      className={`px-3.5 py-2 rounded-xl text-xs border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textSecondary} hover:border-[hsl(187_100%_27%/0.5)]`}
+                      className={`px-3.5 py-2 rounded-xl text-xs border transition-all hover:scale-[1.02] ${border} ${cardBg} ${textSecondary} hover:border-primary/50`}
                     >
-                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5" style={{ color: "teal" }} />
+                    <ChevronRight className="h-3.5 w-3.5 inline mr-1.5 text-primary" />
 
                       {q}
                     </button>
@@ -650,7 +649,6 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   );
 }
 
-// Generated by GitHub Copilot
 /** Try to parse a string as JSON; returns the parsed object or null. */
 function tryParseJson(text) {
   if (typeof text !== "string") return null;
@@ -667,7 +665,6 @@ function tryParseJson(text) {
   }
 }
 
-// Generated by GitHub Copilot
 /**
  * Renders a JSON object/array as a formatted key-value display.
  * Keys are displayed in bold black text with values underneath.

@@ -126,23 +126,23 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   ].filter(s => !hiddenForMcp.includes(s.id))), [tr, hiddenForMcp]);
 
   const statusColor = (s) => {
-    if (s === "passed") return light ? "text-[hsl(152_60%_30%)] bg-[hsl(152_60%_40%/0.08)]" : "text-[hsl(152_60%_55%)] bg-[hsl(152_60%_40%/0.12)]";
-    if (s === "warning") return light ? "text-[hsl(38_80%_40%)] bg-[hsl(38_80%_50%/0.08)]" : "text-[hsl(38_80%_55%)] bg-[hsl(38_80%_50%/0.12)]";
-    if (s === "failed") return light ? "text-[hsl(0_72%_45%)] bg-[hsl(0_72%_50%/0.08)]" : "text-[hsl(0_72%_55%)] bg-[hsl(0_72%_50%/0.12)]";
-    return light ? "text-[hsl(200_10%_55%)] bg-[hsl(200_10%_55%/0.08)]" : "text-[hsl(200_10%_45%)] bg-[hsl(200_10%_45%/0.12)]";
+    if (s === "passed") return "text-success bg-success/10";
+    if (s === "warning") return "text-warning bg-warning/10";
+    if (s === "failed") return "text-destructive bg-destructive/10";
+    return "text-muted-foreground bg-muted/60";
   };
 
   const versionStatusColor = (s) => {
     if (s === "current") return `${a.solidBg} text-white`;
-    if (s === "stable") return light ? "bg-[hsl(152_60%_40%/0.1)] text-[hsl(152_60%_30%)]" : "bg-[hsl(152_60%_40%/0.12)] text-[hsl(152_60%_55%)]";
-    if (s === "deprecated") return light ? "bg-[hsl(38_80%_50%/0.1)] text-[hsl(38_80%_40%)]" : "bg-[hsl(38_80%_50%/0.12)] text-[hsl(38_80%_55%)]";
-    return light ? "bg-[hsl(200_10%_90%)] text-[hsl(200_10%_50%)]" : "bg-[hsl(200_25%_15%)] text-[hsl(200_10%_50%)]";
+    if (s === "stable") return "bg-success/10 text-success";
+    if (s === "deprecated") return "bg-warning/10 text-warning";
+    return "bg-muted text-muted-foreground";
   };
 
   const stepStatusIcon = (s) => {
-    if (s === "completed") return <CheckCircle2 className="h-4 w-4 text-[hsl(152_60%_45%)]" />;
+    if (s === "completed") return <CheckCircle2 className="h-4 w-4 text-success" />;
     if (s === "running") return <Activity className={`h-4 w-4 ${a.softText} animate-pulse`} />;
-    return <Clock className="h-4 w-4 text-[hsl(200_10%_50%)]" />;
+    return <Clock className="h-4 w-4 text-muted-foreground" />;
   };
   // const isLoading =
   //   fetchAgentsQueryLoading ||
@@ -195,13 +195,13 @@ const remainingCount = catalogNames.length - visibleNames.length;
         </div>
         <div className="flex items-center gap-3">
           {data.usage?.rating && (
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(25_95%_53%/0.08)]" : "bg-[hsl(25_95%_53%/0.12)]"}`}>
-              <Star className="h-4 w-4 text-[hsl(25_95%_53%)] fill-[hsl(25_95%_53%)]" />
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-warning/10">
+              <Star className="h-4 w-4 text-warning fill-warning" />
               <span className={`text-sm font-bold ${t.textPrimary}`}>{data.usage.rating}</span>
             </div>
           )}
           {data.usage?.total_runs != null && (
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]"}`}>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/60">
                <Users className={`h-4 w-4 ${a.softText}`} />
               <span className={`text-sm font-medium ${t.textPrimary}`}>{Number(data.usage.total_runs).toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
             </div>
@@ -278,7 +278,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                     <h3 className={`text-sm font-semibold ${t.textPrimary} mb-3`}>{tr("common.integrations", { defaultValue: "Integrations" })}</h3>
                     <div className="flex flex-wrap gap-2">
                       {(data.integration || []).length > 0 ? data.integration.map(i => (
-                        <span key={i} className={`px-3 py-1.5 rounded-lg text-xs font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"}`}>
+                        <span key={i} className="px-3 py-1.5 rounded-lg text-xs font-medium bg-muted/60 text-foreground/80">
                           {i}
                         </span>
                       )) : <span className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.noIntegrationsListed", { defaultValue: "No integrations listed" })}</span>}
@@ -304,10 +304,10 @@ const remainingCount = catalogNames.length - visibleNames.length;
                 {executionSteps.map((step, i) => (
                   <motion.div key={step.step} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.1 }}
                     className={`flex items-center gap-4 p-4 rounded-xl border ${
-                      step.status === "running" ? `${a.border} ${a.softBg}` : t.border + " " + (light ? "bg-[hsl(200_15%_98%)]" : "bg-[hsl(200_25%_9%)]")
+                      step.status === "running" ? `${a.border} ${a.softBg}` : `${t.border} bg-background/60`
                     }`}>
                     <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
-                      step.status === "completed" ? "bg-[hsl(152_60%_40%/0.1)]" : step.status === "running" ? a.softBg : (light ? "bg-[hsl(200_15%_94%)]" : "bg-[hsl(200_25%_14%)]")
+                      step.status === "completed" ? "bg-success/10" : step.status === "running" ? a.softBg : "bg-muted/60"
                     }`}>
                       {stepStatusIcon(step.status)}
                     </div>
@@ -326,14 +326,14 @@ const remainingCount = catalogNames.length - visibleNames.length;
                   </motion.div>
                 ))}
               </div>
-              <div className={`mt-6 p-4 rounded-xl ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_9%)]"} border ${t.border}`}>
+              <div className={`mt-6 p-4 rounded-xl bg-muted/60 border ${t.border}`}>
                 <div className="flex items-center justify-between">
                   <span className={`text-sm font-medium ${t.textPrimary}`}>{tr("ppl.agentDetails.estimatedTotalDuration", { defaultValue: "Estimated Total Duration" })}</span>
                   <span className={`text-sm font-bold font-mono ${t.textPrimary}`}>7.3s</span>
                 </div>
-                <div className="mt-2 h-2 rounded-full bg-[hsl(200_15%_90%)] overflow-hidden">
+                <div className="mt-2 h-2 rounded-full bg-muted overflow-hidden">
                   <motion.div initial={{ width: 0 }} animate={{ width: "55%" }} transition={{ duration: 2, ease: "easeInOut" }}
-                    className="h-full rounded-full bg-gradient-to-r from-[hsl(187_100%_27%)] to-[hsl(152_60%_45%)]" />
+                    className="h-full rounded-full bg-gradient-to-r from-primary to-success" />
                 </div>
               </div>
             </div>
@@ -376,7 +376,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                       { label: tr("ppl.agentDetails.perRun", { defaultValue: "Per Run" }), value: data.roiAndValue?.pricing?.pricePerRun },
                       { label: tr("ppl.agentDetails.estimatedMonthlyCost", { defaultValue: "Est. Monthly Cost" }), value: data.roiAndValue?.pricing?.estimatedMonthlyPrice },
                     ].map(p => (
-                      <div key={p.label} className={`p-4 rounded-xl ${light ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_25%_9%)]"} border ${t.border}`}>
+                      <div key={p.label} className={`p-4 rounded-xl bg-background/60 border ${t.border}`}>
                         <span className={`text-xs ${t.textMuted} block mb-1`}>{p.label}</span>
                         <span className={`text-lg font-bold ${t.textPrimary}`}>{p.value || tr("common.na", { defaultValue: "N/A" })}</span>
                       </div>
@@ -391,7 +391,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                       <div className="grid grid-cols-2 gap-2">
                         {data.roiAndValue.pricing.benefits.value.map(inc => (
                           <div key={inc} className="flex items-center gap-2">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-[hsl(152_60%_45%)]" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-success" />
                             <span className={`text-xs ${t.textSecondary}`}>{inc}</span>
                           </div>
                         ))}
@@ -408,7 +408,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                           <span className={`text-xs ${t.textMuted}`}>{key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1')}</span>
                           <span className={`text-xs font-medium ${t.textPrimary}`}>{value}</span>
                         </div>
-                        <div className={`h-1.5 rounded-full ${light ? "bg-[hsl(200_15%_92%)]" : "bg-[hsl(200_25%_15%)]"}`}>
+                        <div className="h-1.5 rounded-full bg-muted">
                           <div className={`h-full rounded-full ${a.solidBg}`} style={{ width: value }} />
                         </div>
                       </div>
@@ -431,12 +431,12 @@ const remainingCount = catalogNames.length - visibleNames.length;
               <div className="space-y-6">
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
                   {[
-                    { label: tr("ppl.agentDetails.roi.monthlySavings", { defaultValue: "Monthly Savings" }), value: data.roiAndValue.roi.monthlyCostSaved, icon: DollarSign, color: "text-[hsl(152_60%_45%)]" },
+                    { label: tr("ppl.agentDetails.roi.monthlySavings", { defaultValue: "Monthly Savings" }), value: data.roiAndValue.roi.monthlyCostSaved, icon: DollarSign, color: "text-success" },
                     { label: tr("ppl.agentDetails.roi.hoursSavedPerMonth", { defaultValue: "Hours Saved/Month" }), value: data.roiAndValue.roi.hoursSavedPerMonth, icon: Clock, color: a.softText },
-                    { label: tr("ppl.agentDetails.roi.errorReduction", { defaultValue: "Error Reduction" }), value: data.roiAndValue.roi.errorReduction, icon: TrendingUp, color: "text-[hsl(25_95%_53%)]" },
-                    { label: tr("ppl.agentDetails.roi.paybackPeriod", { defaultValue: "Payback Period" }), value: data.roiAndValue.roi.paybackPeriod, icon: Activity, color: "text-[hsl(260_60%_60%)]" },
+                    { label: tr("ppl.agentDetails.roi.errorReduction", { defaultValue: "Error Reduction" }), value: data.roiAndValue.roi.errorReduction, icon: TrendingUp, color: "text-warning" },
+                    { label: tr("ppl.agentDetails.roi.paybackPeriod", { defaultValue: "Payback Period" }), value: data.roiAndValue.roi.paybackPeriod, icon: Activity, color: "text-primary" },
                     { label: tr("ppl.agentDetails.roi.adoptionRate", { defaultValue: "Adoption Rate" }), value: data.roiAndValue.roi.adoptionRate, icon: Users, color: a.softText },
-                    { label: tr("ppl.agentDetails.roi.satisfaction", { defaultValue: "Satisfaction" }), value: data.roiAndValue.roi.satisfaction, icon: Star, color: "text-[hsl(25_95%_53%)]" },
+                    { label: tr("ppl.agentDetails.roi.satisfaction", { defaultValue: "Satisfaction" }), value: data.roiAndValue.roi.satisfaction, icon: Star, color: "text-warning" },
                   ].map((m, i) => (
                     <motion.div key={m.label} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.06 }}
                       className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
@@ -487,14 +487,14 @@ const remainingCount = catalogNames.length - visibleNames.length;
                 <motion.div key={doc.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
                   className={`${t.cardBg} rounded-2xl border ${t.border} p-5 transition-colors`}>
                   <div className="flex items-start justify-between mb-3">
-                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_14%)]"}`}>
+                    <div className="h-10 w-10 rounded-xl flex items-center justify-center bg-muted/60">
                       <doc.icon className={`h-5 w-5 ${t.textSecondary}`} />
                     </div>
                   </div>
                   <h3 className={`text-sm font-semibold ${t.textPrimary} mb-1`}>{doc.title}</h3>
                   <p className={`text-xs ${t.textMuted}`}>{doc.description}</p>
                   <div className="flex gap-2 mt-4">
-                    <span className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(38_80%_50%/0.08)] text-[hsl(38_80%_40%)]" : "bg-[hsl(38_80%_50%/0.12)] text-[hsl(38_80%_55%)]"}`}>
+                    <span className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium bg-warning/10 text-warning">
                       <Clock className="h-3 w-3" /> {tr("ppl.agentDetails.comingSoon", { defaultValue: "Coming Soon" })}
                     </span>
                   </div>
@@ -560,9 +560,9 @@ const remainingCount = catalogNames.length - visibleNames.length;
               <div className="space-y-6">
                 <div className="grid grid-cols-3 gap-4">
                   {[
-                    { label: tr("common.passed", { defaultValue: "Passed" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "passed").length, color: "text-[hsl(152_60%_45%)]", bg: light ? "bg-[hsl(152_60%_40%/0.06)]" : "bg-[hsl(152_60%_40%/0.1)]" },
-                    { label: tr("common.warnings", { defaultValue: "Warnings" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "warning").length, color: "text-[hsl(38_80%_50%)]", bg: light ? "bg-[hsl(38_80%_50%/0.06)]" : "bg-[hsl(38_80%_50%/0.1)]" },
-                    { label: tr("common.na", { defaultValue: "N/A" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "not_applicable").length, color: t.textMuted, bg: light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]" },
+                    { label: tr("common.passed", { defaultValue: "Passed" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "passed").length, color: "text-success", bg: "bg-success/10" },
+                    { label: tr("common.warnings", { defaultValue: "Warnings" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "warning").length, color: "text-warning", bg: "bg-warning/10" },
+                    { label: tr("common.na", { defaultValue: "N/A" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "not_applicable").length, color: t.textMuted, bg: "bg-muted/60" },
                   ].map(s => (
                     <div key={s.label} className={`${t.cardBg} rounded-2xl border ${t.border} p-5 text-center`}>
                       <p className={`text-3xl font-bold ${s.color}`}>{s.count}</p>

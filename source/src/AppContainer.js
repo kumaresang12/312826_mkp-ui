@@ -1,12 +1,15 @@
 import React from "react";
 import { Provider } from "react-redux";
 import App from "./App";
+import { BrandingProvider } from "./branding/BrandingProvider";
 import { store } from "./store/store";
 
 export default function AppContainer(props) {
   return (
     <Provider store={store}>
-      <App {...props} />
+      <BrandingProvider>
+        <App {...props} />
+      </BrandingProvider>
     </Provider>
   );
 }
