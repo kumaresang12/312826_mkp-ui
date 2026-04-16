@@ -7,7 +7,7 @@ import AddEditDbStore from "./integrations/AddEditDbStore";
 import AddEditLLm from "./integrations/AddEditLLM";
 import { useTranslation } from "react-i18next";
 import SecretStoreConfiguration from "./integrations/SecretStore";
-import ObjectStoreConfiguration from "./integrations/objectstore";
+import ObjectStoreConfiguration from "./integrations/Objectstore";
 
 export default function IntegrationsPanel() {
   const { t: tr } = useTranslation();
