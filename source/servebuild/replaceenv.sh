@@ -10,6 +10,7 @@ find ./build -type f -exec sed -i 's|###MYWD_KEY###|'${MYWD_KEY}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###WEBSOCKET_URL###|'${WEBSOCKET_URL}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###CDN_URL###|'${CDN_URL}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###AUTH_BASE_PATH###|'${AUTH_BASE_PATH}'|gI' {} \;
+find ./build -type f -exec sed -i 's|###SUPERADMIN_APP_URL###|'${SUPERADMIN_APP_URL}'|gI' {} \;
 
 #Starting the server
 

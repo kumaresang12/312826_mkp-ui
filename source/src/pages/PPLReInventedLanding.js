@@ -10,6 +10,7 @@ import {
   Bell,
   Bot,
   CheckCircle2,
+  Crown,
   Globe,
   HardHat,
   LayoutDashboard,
@@ -36,6 +37,7 @@ import {
 import { fetchAgentQuery } from "@/helpers/GraphQL/Queries";
 import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
 import { accPplAgents } from "@/data/accenturePplAgents";
+import { getSuperAdminAppUrl, hasSuperAdminAccess, openSuperAdminApp } from "@/helpers/personaNavigation";
 import { getTwoInitials } from "@/helpers/util-common";
 import { normalizeLanguage } from "@/i18n";
 
@@ -94,6 +96,8 @@ function LandingInner() {
   const { data: fetchAgentData } = useQuery(fetchAgentQuery);
   const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language) || "en";
   const currentLanguageOption = languageOptions.find((option) => option.id === currentLanguage) || languageOptions[0];
+  const superAdminAppUrl = getSuperAdminAppUrl();
+  const canAccessSuperAdmin = hasSuperAdminAccess(roles) && Boolean(superAdminAppUrl);
 
   const catalogAgents = useMemo(() => {
     if (fetchAgentData?.fetchAgents?.statusCode === 200) {
@@ -141,11 +145,17 @@ function LandingInner() {
   const stats = [
     { label: tr("common.agents", { defaultValue: "Agents" }), value: totalAgentCount, icon: Bot },
     { label: tr("ppl.landing.stats.departments", { defaultValue: "Departments" }), value: departmentGroups.length, icon: Users },
-    { label: tr("ppl.landing.stats.personas", { defaultValue: "Personas" }), value: 4, icon: Globe },
+    { label: tr("ppl.landing.stats.personas", { defaultValue: "Personas" }), value: canAccessSuperAdmin ? 5 : 4, icon: Globe },
     { label: tr("ppl.landing.stats.governance", { defaultValue: "Governance" }), value: "24/7", icon: Shield },
   ];
 
-  const handleExplore = (route = "/ppl-reinv") => navigate(route);
+  const handleExplore = (route = "/ppl-reinv") => {
+    if (route === "superadmin") {
+      openSuperAdminApp();
+      return;
+    }
+    navigate(route);
+  };
 
   return (
     <div className={`min-h-screen ${tokens.pageBg} transition-colors duration-300`}>
@@ -279,13 +289,25 @@ function LandingInner() {
                   { id: "consumer", label: tr("ppl.persona.consumer", { defaultValue: "Consumer" }), icon: Globe, route: "/ppl-reinv-consumer" },
                   { id: "orgadmin", label: tr("ppl.persona.orgadmin", { defaultValue: "Org Admin" }), icon: Shield, route: "/ppl-reinv-orgadmin" },
                   { id: "engineering", label: tr("ppl.persona.engineering", { defaultValue: "Engineering" }), icon: HardHat, route: "/ppl-reinv-engineering" },
+                  { id: "superadmin", label: tr("ppl.persona.superadmin", { defaultValue: "Super Admin" }), icon: Crown, route: "superadmin" },
                 ].filter((option) => {
+                  if (option.id === "superadmin") return canAccessSuperAdmin;
                   if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
                   if (roles.includes("312826-RIAI-marketplace-N-contributor")) return option.id === "employee" || option.id === "engineering";
                   if (roles.includes("312826-RIAI-marketplace-N-user")) return option.id === "employee";
                   return option.id === "employee";
                 }).map((option) => (
-                  <DropdownMenuItem key={option.id} onClick={() => navigate(option.route)} className="cursor-pointer">
+                  <DropdownMenuItem
+                    key={option.id}
+                    onClick={() => {
+                      if (option.id === "superadmin") {
+                        openSuperAdminApp();
+                        return;
+                      }
+                      navigate(option.route);
+                    }}
+                    className="cursor-pointer"
+                  >
                     <option.icon className="mr-2 h-4 w-4" />
                     {option.label}
                   </DropdownMenuItem>
@@ -475,7 +497,9 @@ function LandingInner() {
                     { id: "consumer", label: "Consumer", route: "/ppl-reinv-consumer", icon: Globe },
                     { id: "orgadmin", label: "Org Admin", route: "/ppl-reinv-orgadmin", icon: Shield },
                     { id: "engineering", label: "Engineering", route: "/ppl-reinv-engineering", icon: HardHat },
+                    { id: "superadmin", label: "Super Admin", route: "superadmin", icon: Crown },
                   ].filter((option) => {
+                    if (option.id === "superadmin") return canAccessSuperAdmin;
                     if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
                     if (roles.includes("312826-RIAI-marketplace-N-contributor")) return option.id === "employee" || option.id === "engineering";
                     if (roles.includes("312826-RIAI-marketplace-N-user")) return option.id === "employee";

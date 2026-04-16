@@ -45,6 +45,7 @@ module.exports = {
       WEBSOCKET_URL: "###WEBSOCKET_URL###",
       CDN_URL: "###CDN_URL###",
       AUTH_BASE_PATH: "###AUTH_BASE_PATH###",
+      SUPERADMIN_APP_URL: "###SUPERADMIN_APP_URL###",
     }),
     new webpack.HotModuleReplacementPlugin(),
     new ESLintPlugin({

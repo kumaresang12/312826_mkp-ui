@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Bell,
   CheckCircle2,
+  Crown,
   Globe,
   HardHat,
   LayoutDashboard,
@@ -38,6 +39,7 @@ import { getTwoInitials } from "@/helpers/util-common";
 import { useTranslation } from "react-i18next";
 import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
+import { getSuperAdminAppUrl, hasSuperAdminAccess, openSuperAdminApp } from "@/helpers/personaNavigation";
 import { setCurrentLanguage } from "../store/actions/common.action";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <moty
@@ -45,7 +47,7 @@ const _motion = motion;
 
 /** @typedef {'marketplace'|'myagents'|'hub'|'tower'|'settings'|'register'|'review'} Tab */
 /** @typedef {{ category: (string|null), value: (string|null) }} ReInventedFilter */
-/** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
+/** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'|'superadmin'} Persona */
 
 const tabs = [
   { id: "marketplace", label: "Agent & MCP Marketplace", icon: LayoutDashboard, description: "Browse and deploy AI agents" },
@@ -101,6 +103,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const accentColor = a.color;
   const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language) || "en";
   const currentLanguageOption = languageOptions.find((option) => option.id === currentLanguage) || languageOptions[0];
+  const superAdminAppUrl = getSuperAdminAppUrl();
+  const canAccessSuperAdmin = hasSuperAdminAccess(roles) && Boolean(superAdminAppUrl);
   const langNames = {
     en: "English",
     es: "Español",
@@ -114,7 +118,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   };
   const selectedLanguage = `${currentLanguage}-${langNames[currentLanguage]}`;
   const isConsumerPersona = persona === "consumer";
-  dispatch(setCurrentLanguage(selectedLanguage));
+
+
+  useEffect(() => {
+    dispatch(setCurrentLanguage(selectedLanguage));
+  }, [dispatch, selectedLanguage]);
 
   const [fetchSearch, { data: SearchAgentData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
   const audience = useMemo(() => {
@@ -366,7 +374,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       { id: "employee", labelKey: "ppl.persona.employee", defaultLabel: "Employee", icon: Users, route: "/ppl-reinv" },
                       { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/ppl-reinv-engineering" },
                       { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
+                      { id: "superadmin", labelKey: "ppl.persona.superadmin", defaultLabel: "Super Admin", icon: Crown, route: superAdminAppUrl },
                     ]).filter(p => {
+                      if (p.id === "superadmin") return canAccessSuperAdmin;
                       if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
                       if (roles.includes("312826-RIAI-marketplace-N-contributor")) return p.id === "employee" || p.id === "engineering";
                       if (roles.includes("312826-RIAI-marketplace-N-user")) return p.id === "employee";
@@ -374,7 +384,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     }).map(p => (
                       <DropdownMenuItem
                         key={p.id}
-                        onClick={() => navigate(p.route)}
+                        onClick={() => {
+                          if (p.id === "superadmin") {
+                            openSuperAdminApp();
+                            return;
+                          }
+                          navigate(p.route);
+                        }}
                         className={`cursor-pointer data-[highlighted]:bg-[hsl(174_33%_49%)] data-[highlighted]:text-white data-[highlighted]:[&_[data-persona-check]]:text-white focus:bg-[hsl(174_33%_49%)] focus:text-white ${persona === p.id ? "font-semibold" : ""}`}
                       >
                         <p.icon className="mr-2 h-4 w-4" />
