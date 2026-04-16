@@ -134,7 +134,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     }
     return "";
   };
-  const hasSimpleRole = (role, roleName) => {
+  const hasMarketplaceScopedRole = (role, roleName) => {
     const normalized = normalizeRoleValue(role);
     return normalized === roleName;
   };
@@ -144,7 +144,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   }, [userrole]);
 
   const hasContributorRole = useMemo(() => {
-    const check = (role) => hasSimpleRole(role, "contributor") || hasSimpleRole(role, "admin");
+    const check = (role) => hasMarketplaceScopedRole(role, "contributor") || hasMarketplaceScopedRole(role, "admin");
     if (Array.isArray(effectiveRoles)) {
       // An admin is also considered a contributor for these actions.
       return effectiveRoles.some(check);
@@ -157,10 +157,10 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
 
   const hasAdminRole = useMemo(() => {
     if (Array.isArray(effectiveRoles)) {
-      return effectiveRoles.some((role) => hasSimpleRole(role, "admin"));
+      return effectiveRoles.some((role) => hasMarketplaceScopedRole(role, "admin"));
     }
     if (typeof effectiveRoles === 'string') {
-      return hasSimpleRole(effectiveRoles, "admin");
+      return hasMarketplaceScopedRole(effectiveRoles, "admin");
     }
     return false;
   }, [effectiveRoles]);
