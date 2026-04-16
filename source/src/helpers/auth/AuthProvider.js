@@ -19,8 +19,8 @@ const extractUserData = (keycloak) => {
     const username = tokenParsed?.preferred_username;
     const email = tokenParsed?.email;
 
-    // Get roles only from the 'marketplace-web-core' client as requested.
-    const roles = keycloak.resourceAccess?.['marketplace-web-core']?.roles || [];
+    // Get roles only from the 'marketplace-backend-core' client as requested.
+    const roles = keycloak.resourceAccess?.['marketplace-backend-core']?.roles || [];
 
     /* gathered roles from all clients.
     const roles = [

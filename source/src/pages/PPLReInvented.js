@@ -97,7 +97,6 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
   const t = p(theme);
   const a = accent(theme);
     const { username, roles = [] } = useSelector((state) => state.UserReducer);
-    console.log(roles,"roles from keycloak-----------------------------------")
 
   const nameInitials = username ? getTwoInitials(username) : "";
   const { t: tr, i18n } = useTranslation();
@@ -390,7 +389,7 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
                     ]).filter(p => {
                       if (roles.includes("admin")) return true;
                       if (roles.includes("contributor")) return p.id === "employee" || p.id === "engineering";
-                      if (roles.includes("viwer")) return p.id === "employee";
+                      if (roles.includes("user")) return p.id === "employee";
 
                       return p.id === "employee";
                     }).map(p => (

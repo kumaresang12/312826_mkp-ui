@@ -282,7 +282,7 @@ function LandingInner() {
                 ].filter((option) => {
                   if (roles.includes("admin")) return true;
                   if (roles.includes("contributor")) return option.id === "employee" || option.id === "engineering";
-                  if (roles.includes("viewer")) return option.id === "employee";
+                  if (roles.includes("user")) return option.id === "employee";
                   return option.id === "employee";
                 }).map((option) => (
                   <DropdownMenuItem key={option.id} onClick={() => navigate(option.route)} className="cursor-pointer">
@@ -478,7 +478,7 @@ function LandingInner() {
                   ].filter((option) => {
                     if (roles.includes("admin")) return true;
                     if (roles.includes("contributor")) return option.id === "employee" || option.id === "engineering";
-                    if (roles.includes("viewer")) return option.id === "employee";
+                    if (roles.includes("user")) return option.id === "employee";
                     return option.id === "employee";
                   }).map((option) => (
                     <button
