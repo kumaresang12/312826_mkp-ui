@@ -221,6 +221,14 @@ function deployedCreateAgentAuthenticationPrecheck(basicInfo, tr) {
         }),
       };
     }
+    if (!String(basicInfo.mcpOAuthClientScope ?? "").trim()) {
+      return {
+        mode: "error",
+        description: tr("ppl.registerActivate.basic.errors.mcpOAuthClientScopeRequired", {
+          defaultValue: "Scope is required.",
+        }),
+      };
+    }
     if (!String(basicInfo.mcpOAuthTokenUrl ?? "").trim()) {
       return {
         mode: "error",
@@ -284,6 +292,7 @@ function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr) {
     password: "",
     clientId: "",
     clientSecret: "",
+    clientScope: "",
     tokenEndpoint: "",
   };
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
@@ -330,6 +339,7 @@ function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr) {
         authType: "oauth",
         clientId: String(basicInfo.mcpOAuthClientId ?? "").trim(),
         clientSecret: String(basicInfo.mcpOAuthClientSecret ?? "").trim(),
+        clientScope: String(basicInfo.mcpOAuthClientScope ?? "").trim(),
         tokenEndpoint: String(basicInfo.mcpOAuthTokenUrl ?? "").trim(),
       },
     };

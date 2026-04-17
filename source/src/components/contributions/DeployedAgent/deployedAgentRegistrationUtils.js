@@ -418,6 +418,7 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo, opti
       delete mcpClient.password;
       delete mcpClient.oauth_client_id;
       delete mcpClient.oauth_client_secret;
+      delete mcpClient.oauth_scope;
       delete mcpClient.oauth_authorization_url;
       delete mcpClient.oauth_token_url;
       if (authType === "api_key") {
@@ -429,6 +430,7 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo, opti
       } else if (authType === "oauth") {
         mcpClient.oauth_client_id = String(basicInfo.mcpOAuthClientId ?? "").trim();
         mcpClient.oauth_client_secret = String(basicInfo.mcpOAuthClientSecret ?? "").trim();
+        mcpClient.oauth_scope = String(basicInfo.mcpOAuthScope ?? "").trim();
         mcpClient.oauth_token_url = String(basicInfo.mcpOAuthTokenUrl ?? "").trim();
       }
     }

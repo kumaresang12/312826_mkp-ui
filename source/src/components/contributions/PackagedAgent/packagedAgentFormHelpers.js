@@ -39,6 +39,7 @@ export const PACKAGED_BASIC_INFO_EXTRA_FIELDS = {
   mcpPassword: "",
   mcpOAuthClientId: "",
   mcpOAuthClientSecret: "",
+  mcpOAuthScope: "",
   mcpOAuthTokenUrl: "",
 };
 

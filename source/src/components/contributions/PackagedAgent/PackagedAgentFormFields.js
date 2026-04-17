@@ -50,6 +50,7 @@ function DeployedAgentBasicFields({
     mcpPassword: "",
     mcpOAuthClientId: "",
     mcpOAuthClientSecret: "",
+    mcpOAuthScope: "",
     mcpOAuthTokenUrl: "",
   });
 
@@ -258,6 +259,7 @@ function DeployedAgentBasicFields({
               mcpPassword: "",
               mcpOAuthClientId: "",
               mcpOAuthClientSecret: "",
+              mcpOAuthScope: "",
               mcpOAuthTokenUrl: "",
             }));
           }}
@@ -375,6 +377,7 @@ function DeployedAgentBasicFields({
                         mcpPassword: "",
                         mcpOAuthClientId: "",
                         mcpOAuthClientSecret: "",
+                        mcpOAuthScope: "",
                         mcpOAuthTokenUrl: "",
                       }));
                       if (mcpJsonInputRef.current) {
@@ -493,6 +496,7 @@ function DeployedAgentBasicFields({
                   mcpPassword: "",
                   mcpOAuthClientId: "",
                   mcpOAuthClientSecret: "",
+                  mcpOAuthScope: "",
                   mcpOAuthTokenUrl: "",
                 }));
                 setBasicErrors((prev) => ({
@@ -504,6 +508,7 @@ function DeployedAgentBasicFields({
                   mcpPassword: "",
                   mcpOAuthClientId: "",
                   mcpOAuthClientSecret: "",
+                  mcpOAuthScope: "",
                   mcpOAuthTokenUrl: "",
                 }));
               }}
@@ -617,6 +622,22 @@ function DeployedAgentBasicFields({
                 />
                 {basicErrors.mcpOAuthClientSecret && (
                   <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientSecret}</p>
+                )}
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label>{tr("ppl.registerActivate.basic.mcpOAuthScope", { defaultValue: "Scope" })}</Label>
+                <Input
+                  autoComplete="off"
+                  className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                  value={basicInfo.mcpOAuthScope}
+                  onChange={(e) => {
+                    setBasicInfo((prev) => ({ ...prev, mcpOAuthScope: e.target.value }));
+                    setBasicErrors((prev) => ({ ...prev, mcpOAuthScope: "" }));
+                  }}
+                  placeholder={tr("ppl.registerActivate.basic.mcpOAuthScopePh", { defaultValue: "Scope" })}
+                />
+                {basicErrors.mcpOAuthScope && (
+                  <p className="text-xs text-destructive">{basicErrors.mcpOAuthScope}</p>
                 )}
               </div>
               <div className="space-y-2 sm:col-span-2">

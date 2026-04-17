@@ -198,6 +198,7 @@ export const DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS = {
   mcpPassword: "",
   mcpOAuthClientId: "",
   mcpOAuthClientSecret: "",
+  mcpOAuthScope: "",
   mcpOAuthTokenUrl: "",
 };
 
@@ -428,6 +429,7 @@ export function buildDeployedAgentMcpConfigurationPayload(basicInfo) {
     payload.credentials = {
       clientId: String(basicInfo.mcpOAuthClientId ?? "").trim(),
       clientSecret: String(basicInfo.mcpOAuthClientSecret ?? "").trim(),
+      clientScope: String(basicInfo.mcpOAuthClientScope ?? "").trim(),
       tokenUrl: String(basicInfo.mcpOAuthTokenUrl ?? "").trim(),
     };
   }
@@ -779,6 +781,7 @@ export function applyDeployedAgentSaveManifestPatch(manifestPayload, { baseManif
               ? {
                   oauth_client_id: mcpConfig.credentials.clientId,
                   oauth_client_secret: mcpConfig.credentials.clientSecret,
+                  oauth_scope: mcpConfig.credentials.scope,
                   oauth_token_url: mcpConfig.credentials.tokenUrl,
                 }
               : {}),

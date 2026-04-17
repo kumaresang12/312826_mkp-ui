@@ -90,6 +90,7 @@ function DeployedAgentBasicFields({
     mcpPassword: "",
     mcpOAuthClientId: "",
     mcpOAuthClientSecret: "",
+    mcpOAuthClientScope: "",
     mcpOAuthTokenUrl: "",
   });
 
@@ -285,6 +286,7 @@ function DeployedAgentBasicFields({
               mcpPassword: "",
               mcpOAuthClientId: "",
               mcpOAuthClientSecret: "",
+              mcpOAuthClientScope: "",
               mcpOAuthTokenUrl: "",
             }));
           }}
@@ -385,6 +387,7 @@ function DeployedAgentBasicFields({
                   value={basicInfo.communicationProtocol || undefined}
                   onValueChange={(value) => {
                     const next = value;
+                    const protocolChanged = next !== basicInfo.communicationProtocol;
                     setBasicInfo((prev) => {
                       if (next === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP) {
                         return {
@@ -415,10 +418,14 @@ function DeployedAgentBasicFields({
                       mcpPassword: "",
                       mcpOAuthClientId: "",
                       mcpOAuthClientSecret: "",
+                      mcpOAuthClientScope: "",
                       mcpOAuthTokenUrl: "",
                     }));
                     if (mcpJsonInputRef.current) {
                       mcpJsonInputRef.current.value = "";
+                    }
+                    if (protocolChanged) {
+                      onClearManifest?.();
                     }
                   }}
                 >
@@ -525,6 +532,7 @@ function DeployedAgentBasicFields({
                   mcpPassword: "",
                   mcpOAuthClientId: "",
                   mcpOAuthClientSecret: "",
+                  mcpOAuthClientScope: "",
                   mcpOAuthTokenUrl: "",
                 }));
                 setBasicErrors((prev) => ({
@@ -536,6 +544,7 @@ function DeployedAgentBasicFields({
                   mcpPassword: "",
                   mcpOAuthClientId: "",
                   mcpOAuthClientSecret: "",
+                  mcpOAuthClientScope: "",
                   mcpOAuthTokenUrl: "",
                 }));
               }}
@@ -649,6 +658,22 @@ function DeployedAgentBasicFields({
                 />
                 {basicErrors.mcpOAuthClientSecret && (
                   <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientSecret}</p>
+                )}
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientScope", { defaultValue: "Client Scope *" })}</Label>
+                <Input
+                  autoComplete="off"
+                  className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                  value={basicInfo.mcpOAuthClientScope}
+                  onChange={(e) => {
+                    setBasicInfo((prev) => ({ ...prev, mcpOAuthClientScope: e.target.value }));
+                    setBasicErrors((prev) => ({ ...prev, mcpOAuthClientScope: "" }));
+                  }}
+                  placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientScopePh", { defaultValue: "Client scope" })}
+                />
+                {basicErrors.mcpOAuthClientScope && (
+                  <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientScope}</p>
                 )}
               </div>
               <div className="space-y-2 sm:col-span-2">
