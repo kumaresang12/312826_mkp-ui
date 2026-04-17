@@ -32,6 +32,7 @@ export function DeployedAgentTechnicalManifestPanel({
   manifestInputRef,
   onManifestBrowse,
   onClearManifest,
+  inputId = "manifest-upload",
 }) {
   const handleDownloadTemplate = async () => {
     try {
@@ -92,7 +93,7 @@ export function DeployedAgentTechnicalManifestPanel({
           </p>
           <div className="mt-4 flex items-center justify-center gap-2">
             <input
-              id="manifest-upload"
+              id={inputId}
               ref={manifestInputRef}
               type="file"
               accept=".json,application/json,text/plain"
@@ -104,7 +105,7 @@ export function DeployedAgentTechnicalManifestPanel({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => document.getElementById("manifest-upload")?.click()}
+                onClick={() => document.getElementById(inputId)?.click()}
               >
                 {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
               </Button>

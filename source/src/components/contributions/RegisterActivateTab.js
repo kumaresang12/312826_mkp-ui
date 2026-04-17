@@ -1720,6 +1720,35 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       setManifestData(null);
     }
   };
+  const handleDeployedBasicManifestBrowse = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setManifestFileName(file.name);
+    setManifestErrors([]);
+    try {
+      const text = await file.text();
+      setManifestFileContent(text);
+      const parsedResult = parseManifestJsonForAgentMode(text, selectedMode, tr);
+      if (!parsedResult.ok) {
+        setManifestData(null);
+        setManifestErrors(parsedResult.errors);
+        return;
+      }
+      const parsedManifest = parsedResult.parsed;
+      setManifestData(parsedManifest);
+      setManifestErrors([]);
+      deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
+      applyManifestToFormState(parsedManifest);
+    } catch {
+      setManifestFileContent("");
+      setManifestData(null);
+      setManifestErrors([
+        tr("ppl.registerActivate.manifest.errors.readFailed", {
+          defaultValue: "Could not read the selected manifest file.",
+        }),
+      ]);
+    }
+  };
   const clearManifestFile = () => {
     setManifestFileName("");
     setManifestFileContent("");
@@ -3622,6 +3651,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                           <RegisterActivateDeployedAgentFields
                             variant="basic"
                             tr={tr}
+                            toast={toast}
                             basicInfo={basicInfo}
                             setBasicInfo={setBasicInfo}
                             basicErrors={basicErrors}
@@ -3630,6 +3660,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             setIsCapabilityInputOpen={setIsCapabilityInputOpen}
                             capabilityInput={capabilityInput}
                             setCapabilityInput={setCapabilityInput}
+                            manifestFileName={manifestFileName}
+                            manifestErrors={manifestErrors}
+                            manifestInputRef={manifestInputRef}
+                            onManifestBrowse={handleDeployedBasicManifestBrowse}
+                            onClearManifest={clearManifestFile}
                           />
                         )}
                         {!isDeployedAgentMode(selectedMode) && (

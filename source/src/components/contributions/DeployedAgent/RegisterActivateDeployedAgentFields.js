@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import mcpAgentTemplate from "@/helpers/asset/files/mcp_agent_template.json";
+import { DeployedAgentTechnicalManifestPanel } from "./DeployedAgentTechnicalManifestPanel";
 import {
   DEPLOYED_AGENT_COMMUNICATION_PROTOCOL,
   DEPLOYED_AGENT_MCP_AUTH_TYPES,
@@ -31,6 +32,12 @@ function DeployedAgentBasicFields({
   setCapabilityInput,
   /** Packaged Agent only: APP_URL (readonly) + editable invocation route from manifest */
   packagedEndpointSplit,
+  toast,
+  manifestFileName,
+  manifestErrors,
+  manifestInputRef,
+  onManifestBrowse,
+  onClearManifest,
 }) {
   const mcpJsonInputRef = useRef(null);
   const deployedAgentEndpointBackupRef = useRef("");
@@ -433,6 +440,18 @@ function DeployedAgentBasicFields({
               </div>
             </>
           )}
+            {basicInfo.hasUI === "no" && !packagedEndpointSplit && isDeployedAgentA2aProtocol(basicInfo) && toast ? (
+              <DeployedAgentTechnicalManifestPanel
+                tr={tr}
+                toast={toast}
+                manifestFileName={manifestFileName}
+                manifestErrors={manifestErrors || []}
+                manifestInputRef={manifestInputRef}
+                onManifestBrowse={onManifestBrowse}
+                onClearManifest={onClearManifest}
+                inputId="deployed-basic-manifest-upload"
+              />
+            ) : null}
           {basicInfo.hasUI === "no" && !packagedEndpointSplit && isDeployedAgentMcpProtocol(basicInfo) && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -931,6 +950,15 @@ export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr }
             </span>
             {": "}
             {authType.replace(/_/g, " ")}
+          </p>
+        ) : null}
+        {hasUiNo && isDeployedAgentA2aProtocol(basicInfo) && manifestFileName ? (
+          <p>
+            <span className="font-medium text-foreground">
+              {tr("ppl.registerActivate.technical.uploadManifest", { defaultValue: "Upload Manifest File" })}
+            </span>
+            {": "}
+            <span className="break-all">{manifestFileName}</span>
           </p>
         ) : null}
         {hasUiNo && isDeployedAgentMcpProtocol(basicInfo) && basicInfo.mcpAgentJsonFileName ? (
