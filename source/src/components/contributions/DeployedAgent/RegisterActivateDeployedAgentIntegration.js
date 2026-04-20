@@ -328,7 +328,7 @@ function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, man
   const agentName = String(basicInfo.name ?? "").trim();
   const idNum = agentId != null && Number.isFinite(Number(agentId)) ? Number(agentId) : null;
   const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
-  const agentcard_endpoint = getDeployedAgentcardEndpointForAuthInput(basicInfo, manifestData);
+  const agentcardEndpoint = getDeployedAgentcardEndpointForAuthInput(basicInfo, manifestData);
   const empty = {
     agentType: "deployedagent",
     agentId: idNum,
@@ -341,7 +341,7 @@ function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, man
     clientSecret: "",
     clientScope: "",
     tokenEndpoint: "",
-    agentcard_endpoint,
+    agentcardEndpoint,
   };
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
     const enc = encryptDeployedAuthSecret(basicInfo.mcpJwtToken, tr);
