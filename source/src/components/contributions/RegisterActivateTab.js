@@ -339,111 +339,6 @@ const decodeBase64ConfigmapValue = (value) => {
   return raw;
 };
 
-const cloneJsonDeep = (value) => {
-  try {
-    return JSON.parse(JSON.stringify(value));
-  } catch {
-    return null;
-  }
-};
-
-/**
- * Full contribution manifest for validateAgent (deployed flow only).
- * Matches backend shape: assetType, contributionType "Deployed", flat agent fields + deployment (snake_case).
- */
-const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
-  if (!manifestData || typeof manifestData !== "object") {
-    return { manifest: null, missing: ["manifest"] };
-  }
-  const root = cloneJsonDeep(manifestData);
-  if (!root || typeof root !== "object") {
-    return { manifest: null, missing: ["manifest"] };
-  }
-  root.assetType = String(root.assetType || "Agent").trim() || "Agent";
-  root.contributionType = "Deployed";
-
-  const nameFromForm = String(basicInfo?.name || "").trim();
-  if (nameFromForm) root.stepName = nameFromForm;
-  const descFromForm = String(basicInfo?.description || "").trim();
-  if (descFromForm) root.description = descFromForm;
-  const verFromForm = String(basicInfo?.version || "").trim();
-  if (verFromForm) root.version = verFromForm;
-  if (Array.isArray(basicInfo?.capabilities) && basicInfo.capabilities.length > 0) {
-    const caps = basicInfo.capabilities.map((c) => String(c).trim()).filter(Boolean);
-    if (caps.length) root.capabilities = caps;
-  }
-
-  const dep =
-    root.deployment && typeof root.deployment === "object"
-      ? root.deployment
-      : (root.deployment = {});
-
-  const se =
-    dep.service_endpoint && typeof dep.service_endpoint === "object"
-      ? dep.service_endpoint
-      : (dep.service_endpoint = {});
-  if (!se.base_url && dep.serviceEndpoint && typeof dep.serviceEndpoint === "object") {
-    const c = dep.serviceEndpoint;
-    se.base_url = String(c.base_url ?? c.baseUrl ?? "").trim() || se.base_url;
-  }
-
-  const ie =
-    dep.invocation_endpoint && typeof dep.invocation_endpoint === "object"
-      ? dep.invocation_endpoint
-      : (dep.invocation_endpoint = {});
-  if (!ie.route && dep.invocationEndpoint && typeof dep.invocationEndpoint === "object") {
-    ie.route = String(dep.invocationEndpoint.route ?? dep.invocationEndpoint.path ?? "").trim() || ie.route;
-  }
-
-  const combinedOverride =
-    basicInfo?.hasUI === "yes" ? String(basicInfo?.deployedAgentEndpoint ?? "").trim() : "";
-  if (combinedOverride) {
-    const parsed = parseDeployedEditableEndpoint(combinedOverride);
-    if (parsed.baseUrl) se.base_url = parsed.baseUrl;
-    if (parsed.route) ie.route = parsed.route;
-  } else {
-    const ep = getDeployedManifestEndpoints(manifestData);
-    if (ep.baseUrl && !String(se.base_url || "").trim()) se.base_url = ep.baseUrl;
-    const r = String(ep.route || "").trim();
-    if (r && !String(ie.route || "").trim()) ie.route = r;
-  }
-
-  const health =
-    dep.health && typeof dep.health === "object" ? dep.health : (dep.health = {});
-  const readiness =
-    health.readiness && typeof health.readiness === "object"
-      ? health.readiness
-      : (health.readiness = {});
-  const pathRaw = String(readiness.path ?? "").trim();
-  let effectiveReadinessPath =
-    pathRaw && !isPlaceholderManifestPath(pathRaw) ? pathRaw : getDeployedHealthReadinessPath(root);
-  const baseUrlEff = String(se.base_url || "").trim();
-  const routeEff = String(ie.route || "").trim();
-  if (!effectiveReadinessPath && baseUrlEff && routeEff) {
-    effectiveReadinessPath = "/health";
-  }
-  if (effectiveReadinessPath) {
-    readiness.path = effectiveReadinessPath;
-  }
-
-  const hasUI =
-    dep.hasUI && typeof dep.hasUI === "object" ? dep.hasUI : (dep.hasUI = {});
-  if (basicInfo?.hasUI === "yes") {
-    hasUI.enabled = "True";
-  } else if (basicInfo?.hasUI === "no") {
-    hasUI.enabled = "False";
-  }
-
-  const stepName = String(root.stepName || "").trim();
-  const missing = [];
-  if (!stepName) missing.push("stepName");
-  if (!baseUrlEff) missing.push("deployment.service_endpoint.base_url");
-  if (!routeEff) missing.push("deployment.invocation_endpoint.route");
-  if (!String(readiness.path || "").trim()) missing.push("deployment.health.readiness.path");
-
-  return { manifest: root, missing };
-};
-
 const deployedValidateAsStringList = (arr) => {
   if (!Array.isArray(arr)) return [];
   return arr
@@ -1714,6 +1609,19 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     try {
       const text = await file.text();
       setManifestFileContent(text);
+      if (isDeployedAgentMode(selectedMode)) {
+        const parsedResult = parseManifestJsonForAgentMode(text, selectedMode, tr);
+        if (!parsedResult.ok) {
+          setManifestData(null);
+          setManifestErrors(parsedResult.errors);
+          return;
+        }
+        setManifestData(parsedResult.parsed);
+        setManifestErrors([]);
+        deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
+        applyManifestToFormState(parsedResult.parsed);
+        return;
+      }
       setManifestData(null);
     } catch {
       setManifestFileContent("");

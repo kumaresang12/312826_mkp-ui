@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import mcpAgentTemplate from "../../../helpers/asset/files/mcp_agent_template.json";
-import { getDeployedManifestEndpoints } from "../../../helpers/deployedManifestMap";
+import { extractFirstInputPromptEndpoint, getDeployedManifestEndpoints } from "../../../helpers/deployedManifestMap";
 import {
   combineDeployedAgentEndpoint,
   deployedMoneyToNumber,
@@ -170,6 +170,49 @@ export function isDeployedAgentA2aProtocol(basicInfo) {
  * Parses uploaded manifest / `a2a_config_template.json` shape for A2A validation and authentication.
  * @returns {{ ok: true, server: Record<string, string>, a2aConfig: object } | { ok: false, reason: string }}
  */
+/**
+ * When `deployment.agentAsA2A.server` is absent, build A2A server fields from
+ * `deployment.service_endpoint` + `getDeployedManifestEndpoints` / `input_prompt` (same uploaded manifest).
+ */
+function deriveA2aServerFromManifestEndpoints(manifestData) {
+  const ep = getDeployedManifestEndpoints(manifestData, {
+    skipInputPromptRouteFallback: false,
+    skipPackagingRouteFallback: false,
+  });
+  /** Prefer `input_prompt` chat endpoint (full RPC path); matches ValidateAgent `a2aConfig` reference. */
+  let rpcPath = String(extractFirstInputPromptEndpoint(manifestData) ?? "").trim();
+  if (!rpcPath) rpcPath = String(ep.route ?? "").trim();
+
+  const dep = manifestData.deployment && typeof manifestData.deployment === "object" ? manifestData.deployment : null;
+  const se = dep?.service_endpoint ?? dep?.serviceEndpoint;
+  let baseUrl = String(ep.baseUrl ?? "").trim();
+  if (!baseUrl) {
+    baseUrl = String(se?.base_url ?? se?.baseUrl ?? "").trim();
+  }
+  if (!baseUrl || !rpcPath) return null;
+
+  let originOnly = baseUrl;
+  try {
+    const u = new URL(/^https?:\/\//i.test(baseUrl) ? baseUrl : `https://${baseUrl}`);
+    originOnly = u.origin.replace(/\/+$/, "");
+  } catch {
+    // keep baseUrl as-is
+  }
+
+  const rpcNorm = rpcPath.startsWith("/") ? rpcPath : `/${rpcPath}`;
+  const agentCard = rpcNorm.endsWith("/agent-card")
+    ? rpcNorm
+    : `${rpcNorm.replace(/\/+$/, "")}/agent-card`;
+
+  return {
+    server: {
+      base_url: originOnly,
+      rpc_path: rpcNorm,
+      agent_card_path: agentCard,
+    },
+  };
+}
+
 export function extractDeployedA2aConfigFromManifest(manifestData) {
   if (!manifestData || typeof manifestData !== "object") {
     return { ok: false, reason: "missing_manifest" };
@@ -177,16 +220,32 @@ export function extractDeployedA2aConfigFromManifest(manifestData) {
   const deployment = manifestData.deployment && typeof manifestData.deployment === "object" ? manifestData.deployment : null;
   const agentAsA2A =
     deployment?.agentAsA2A && typeof deployment.agentAsA2A === "object" ? deployment.agentAsA2A : null;
-  const server = agentAsA2A?.server && typeof agentAsA2A.server === "object" ? agentAsA2A.server : null;
+  let server = agentAsA2A?.server && typeof agentAsA2A.server === "object" ? agentAsA2A.server : null;
+  if (!server) {
+    const derived = deriveA2aServerFromManifestEndpoints(manifestData);
+    if (derived) server = derived.server;
+  }
   if (!server) {
     return { ok: false, reason: "invalid_a2a_structure" };
   }
   const base_url = String(server.base_url ?? "").trim();
   const rpc_path = String(server.rpc_path ?? "").trim();
   const agent_card_path = String(server.agent_card_path ?? "").trim();
-  if (!base_url) return { ok: false, reason: "missing_base_url" };
+  const manifestSe = deployment?.service_endpoint ?? deployment?.serviceEndpoint;
+  const manifestBaseRaw = String(manifestSe?.base_url ?? manifestSe?.baseUrl ?? "").trim();
+
   if (!rpc_path) return { ok: false, reason: "missing_rpc_path" };
-  const normalizedServer = { base_url, rpc_path, agent_card_path };
+  if (!base_url && !manifestBaseRaw) return { ok: false, reason: "missing_base_url" };
+
+  let outAgentCard = agent_card_path;
+  if (!outAgentCard && rpc_path) {
+    const rpcNorm = rpc_path.startsWith("/") ? rpc_path : `/${rpc_path}`;
+    outAgentCard = rpcNorm.endsWith("/agent-card")
+      ? rpcNorm
+      : `${rpcNorm.replace(/\/+$/, "")}/agent-card`;
+  }
+
+  const normalizedServer = { base_url, rpc_path, agent_card_path: outAgentCard };
   return {
     ok: true,
     server: normalizedServer,
@@ -200,10 +259,27 @@ export function extractDeployedA2aConfigFromManifest(manifestData) {
   };
 }
 
-/** Combines `deployment.agentAsA2A.server.base_url` and `rpc_path` for `agentcard_endpoint`. */
-export function buildDeployedAgentcardEndpointFromA2aServer(server) {
+function resolveA2aServerBaseUrlForJoin(server, manifestData) {
+  const fromServer = String(server?.base_url ?? "").trim();
+  if (fromServer) return fromServer;
+  if (!manifestData || typeof manifestData !== "object") return "";
+  const dep = manifestData.deployment && typeof manifestData.deployment === "object" ? manifestData.deployment : null;
+  const se = dep?.service_endpoint ?? dep?.serviceEndpoint;
+  const raw = String(se?.base_url ?? se?.baseUrl ?? "").trim();
+  if (!raw) return "";
+  try {
+    const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    return u.origin.replace(/\/+$/, "");
+  } catch {
+    return raw.replace(/\/+$/, "");
+  }
+}
+
+/** Combines `deployment.agentAsA2A.server.base_url` and `rpc_path` for `agentcard_endpoint` (host may come from manifest when server.base_url is empty). */
+export function buildDeployedAgentcardEndpointFromA2aServer(server, manifestData) {
   if (!server || typeof server !== "object") return "";
-  return joinAppUrlAndInvocationRoute(server.base_url, server.rpc_path);
+  const base = resolveA2aServerBaseUrlForJoin(server, manifestData);
+  return joinAppUrlAndInvocationRoute(base, server.rpc_path);
 }
 
 /** Yes/No for A2A compliance (`isA2ACompliant` or legacy `isAgentCompliantWithA2A`). */

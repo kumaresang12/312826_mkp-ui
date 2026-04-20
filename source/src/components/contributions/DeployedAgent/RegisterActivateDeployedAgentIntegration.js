@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { Buffer } from "buffer";
 import { Button } from "@/components/ui/button";
@@ -8,13 +8,14 @@ import {
   AGENT_ADD_MANIFEST_TO_OBJECT_STORE,
   PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION,
 } from "@/helpers/GraphQL/Mutations";
-import { getDeployedManifestEndpoints } from "../../../helpers/deployedManifestMap";
+import { extractFirstInputPromptEndpoint, getDeployedManifestEndpoints } from "../../../helpers/deployedManifestMap";
 import {
   buildDeployedValidateAgentManifest,
   combineDeployedAgentEndpoint,
   deployedMoneyToNumber,
   deployedTimeSavedToMinutes,
   deployedValidateAsStringList,
+  getDeployedUploadedMainManifestInvocationRoute,
   isUuidString,
   newUuid,
   roundToOneDecimal,
@@ -38,8 +39,93 @@ import {
 import { FETCH_RUNTIMES, VALIDATE_DEPLOYED_AGENT_QUERY } from "../../../helpers/GraphQL/Queries";
 import { useSelector } from "react-redux";
 import { audienceUiSelectionToApi } from "../agentAudienceTypes";
+import { PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION } from "../../../helpers/GraphQL/Mutations";
 
 export const DeployedAgentRegistrationContext = createContext(null);
+
+const A2A_VALIDATE_CHAT_TEST_METHOD_DEFAULT = "POST";
+const A2A_VALIDATE_CHAT_TEST_REQUEST_BODY_DEFAULT = { text: "Hello world", target_language: "es" };
+
+function strTrimLoose(v) {
+  return String(v ?? "").trim();
+}
+
+/**
+ * A2A + validateAgent: ensure `manifest.input_output.input.input_prompt.chat_test` is present for VALIDATE_DEPLOYED_AGENT_QUERY.
+ * Merges from uploaded `manifestData`, then fills gaps using `ext.server.rpc_path` / `extractFirstInputPromptEndpoint`.
+ */
+function ensureA2aValidateManifestInputOutputChatTest(manifest, manifestData, ext) {
+  if (!manifest || typeof manifest !== "object") return manifest;
+  let out;
+  try {
+    out = JSON.parse(JSON.stringify(manifest));
+  } catch {
+    return manifest;
+  }
+  const fromData = manifestData && typeof manifestData === "object" ? manifestData : null;
+  if (fromData?.input_output && typeof fromData.input_output === "object") {
+    try {
+      const fromUpload = JSON.parse(JSON.stringify(fromData.input_output));
+      out.input_output = {
+        ...fromUpload,
+        ...(out.input_output && typeof out.input_output === "object" ? out.input_output : {}),
+      };
+    } catch {
+      if (!out.input_output) out.input_output = fromData.input_output;
+    }
+  } else if (!out.input_output || typeof out.input_output !== "object") {
+    out.input_output = {};
+  }
+
+  const inputBlk = out.input_output.input && typeof out.input_output.input === "object" ? out.input_output.input : {};
+  const promptBlk =
+    inputBlk.input_prompt && typeof inputBlk.input_prompt === "object" ? inputBlk.input_prompt : {};
+
+  const existingCt =
+    promptBlk.chat_test && typeof promptBlk.chat_test === "object"
+      ? promptBlk.chat_test
+      : promptBlk.chatTest && typeof promptBlk.chatTest === "object"
+        ? promptBlk.chatTest
+        : {};
+
+  const rpcFromExt = strTrimLoose(ext?.server?.rpc_path);
+  const fromPromptEp = strTrimLoose(extractFirstInputPromptEndpoint(fromData ?? {}));
+  const endpoint =
+    strTrimLoose(existingCt.endpoint) || fromPromptEp || rpcFromExt || "";
+
+  if (!endpoint) {
+    return out;
+  }
+
+  const mergedRb =
+    existingCt.request_body && typeof existingCt.request_body === "object" && !Array.isArray(existingCt.request_body)
+      ? { ...existingCt.request_body }
+      : {};
+  const request_body =
+    Object.keys(mergedRb).length > 0 ? mergedRb : { ...A2A_VALIDATE_CHAT_TEST_REQUEST_BODY_DEFAULT };
+
+  const method = strTrimLoose(existingCt.method) || A2A_VALIDATE_CHAT_TEST_METHOD_DEFAULT;
+
+  const chat_test = {
+    ...existingCt,
+    endpoint,
+    method,
+    request_body,
+  };
+
+  out.input_output = {
+    ...out.input_output,
+    input: {
+      ...inputBlk,
+      input_prompt: {
+        ...promptBlk,
+        chat_test,
+      },
+    },
+  };
+
+  return out;
+}
 
 const INITIAL_DIALOG = {
   variant: "default",
@@ -63,9 +149,17 @@ function deployedAgentApiToastFailed(toast, statusMessage, genericDescription) {
   });
 }
 
-/** Parses numeric agent id from addAgent payload (`data` or `statusMessage`), e.g. "Agent created with ID 123". */
+/** Parses numeric agent id from addAgent payload (`data` object, string, or `statusMessage`). */
 function parseDeployedAddAgentNumericIdFromResponse(addPayload) {
   if (!addPayload || typeof addPayload !== "object") return null;
+  const d = addPayload.data;
+  if (d != null && typeof d === "object" && !Array.isArray(d)) {
+    const raw = d.agentId ?? d.agent_id ?? d.id;
+    if (raw != null && raw !== "") {
+      const n = Number.parseInt(String(raw).trim(), 10);
+      if (Number.isFinite(n)) return n;
+    }
+  }
   const fromData = typeof addPayload.data === "string" ? addPayload.data : "";
   const fromMessage = String(addPayload.statusMessage ?? "").trim();
   const text = `${fromData} ${fromMessage}`.trim();
@@ -73,6 +167,44 @@ function parseDeployedAddAgentNumericIdFromResponse(addPayload) {
   if (!m) return null;
   const n = Number.parseInt(m[1], 10);
   return Number.isFinite(n) ? n : null;
+}
+
+/** Parses auth id from status strings (aligned with Packaged `parseAuthId`). */
+function parseDeployedAuthIdFromMessage(message) {
+  if (typeof message !== "string") return null;
+  const match =
+    message.match(/agent\s+authentication\s+created\s+with\s+id\s+(\d+)/i) ||
+    message.match(/\bid\b[^0-9]*(\d+)/i);
+  if (!match) return null;
+  const value = Number.parseInt(match[1], 10);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** Parses `agentAuthenticationId` from createAgentAuthentication payload (`data` object or message strings). */
+function parseDeployedAgentAuthenticationIdFromResponse(authPayload) {
+  if (!authPayload || typeof authPayload !== "object") return null;
+  const data = authPayload.data;
+  if (data != null && typeof data === "object" && !Array.isArray(data)) {
+    const raw =
+      data.agentAuthenticationId ??
+      data.agent_authentication_id ??
+      data.authenticationId ??
+      data.id;
+    if (raw != null && raw !== "") {
+      const n = Number.parseInt(String(raw).trim(), 10);
+      if (Number.isFinite(n)) return n;
+    }
+  }
+  if (typeof data === "string") {
+    const fromStr = parseDeployedAuthIdFromMessage(data);
+    if (fromStr != null) return fromStr;
+  }
+  const sm = String(authPayload.statusMessage ?? "").trim();
+  if (sm) {
+    const fromSm = parseDeployedAuthIdFromMessage(sm);
+    if (fromSm != null) return fromSm;
+  }
+  return null;
 }
 
 /** Minimal success lines: agent name + UI reachability (health) for Deployed validateAgent success. */
@@ -318,7 +450,7 @@ function getDeployedAgentcardEndpointForAuthInput(basicInfo, manifestData) {
   if (!isDeployedAgentA2aProtocol(basicInfo)) return "";
   const ext = extractDeployedA2aConfigFromManifest(manifestData);
   if (!ext.ok) return "";
-  return buildDeployedAgentcardEndpointFromA2aServer(ext.server);
+  return buildDeployedAgentcardEndpointFromA2aServer(ext.server, manifestData);
 }
 
 /**
@@ -416,6 +548,8 @@ export function useDeployedAgentRegistration({
   const [deployedUiValidatePassed, setDeployedUiValidatePassed] = useState(false);
   const [deployedValidateDialogOpen, setDeployedValidateDialogOpen] = useState(false);
   const [deployedValidateDialog, setDeployedValidateDialog] = useState(INITIAL_DIALOG);
+  /** From successful `createAgentAuthentication` (No-UI MCP/A2A); used to link auth after `addAgent`. */
+  const deployedStoredAgentAuthenticationIdRef = useRef(null);
 
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
@@ -428,6 +562,9 @@ export function useDeployedAgentRegistration({
   const [runAddAgent, { loading: addAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
   const [addManifestToObjectStore, { loading: addManifestToObjectStoreLoading }] = useMutation(
     AGENT_ADD_MANIFEST_TO_OBJECT_STORE
+  );
+  const [updateAgentAuthentication, { loading: updateAgentAuthenticationLoading }] = useMutation(
+    PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION
   );
   const {
     data: fetchRuntimesQueryData,
@@ -514,6 +651,7 @@ export function useDeployedAgentRegistration({
     setDeployedUiValidatePassed(false);
     setDeployedValidateDialogOpen(false);
     setDeployedValidateDialog(INITIAL_DIALOG);
+    deployedStoredAgentAuthenticationIdRef.current = null;
   }, []);
 
   const runDeployedBasicNextStep = useCallback(async () => {
@@ -598,6 +736,11 @@ export function useDeployedAgentRegistration({
         );
         return;
       }
+      const parsedAuthenticationId = parseDeployedAgentAuthenticationIdFromResponse(authPayload);
+      deployedStoredAgentAuthenticationIdRef.current =
+        parsedAuthenticationId != null && Number.isFinite(Number(parsedAuthenticationId))
+          ? parsedAuthenticationId
+          : null;
       deployedAgentApiToastSuccess(
         toast,
         authPayload.statusMessage,
@@ -843,8 +986,8 @@ export function useDeployedAgentRegistration({
       return;
     }
 
-    const { manifest, missing } = buildDeployedValidateAgentManifest(manifestData, basicInfo);
-    if (!manifest) {
+    const { manifest: manifestBuilt, missing } = buildDeployedValidateAgentManifest(manifestData, basicInfo);
+    if (!manifestBuilt) {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
         defaultValue: "Manifest data is missing or invalid. Load a manifest from the Technical tab.",
@@ -884,9 +1027,15 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
+    const manifest = ensureA2aValidateManifestInputOutputChatTest(manifestBuilt, manifestData, ext);
     let a2aConfigForApi;
     try {
       a2aConfigForApi = JSON.parse(JSON.stringify(ext.a2aConfig));
+      /** Align with ValidateAgent contract: host lives under `manifest.deployment.service_endpoint`; `a2aConfig` uses empty `base_url`. */
+      const srvIn = a2aConfigForApi?.deployment?.agentAsA2A?.server;
+      if (srvIn && typeof srvIn === "object") {
+        srvIn.base_url = "";
+      }
       void JSON.stringify(manifest);
     } catch {
       setDeployedAgentValidatePassed(false);
@@ -908,7 +1057,17 @@ export function useDeployedAgentRegistration({
       return;
     }
     if (typeof process !== "undefined" && process.env && process.env.NODE_ENV === "development") {
-      console.debug("[validateDeployedAgent] A2A manifest + a2aConfig", { manifest, a2aConfig: a2aConfigForApi });
+      const prompts = manifest?.input_output?.input?.input_prompt;
+      const chatEp =
+        prompts && typeof prompts === "object"
+          ? String(prompts.chat_test?.endpoint ?? prompts.chatTest?.endpoint ?? "").trim()
+          : "";
+      console.debug("[validateDeployedAgent][A2A] invocation route", {
+        uploadedMainManifestRoute: getDeployedUploadedMainManifestInvocationRoute(manifestData),
+        a2a_rpc_path: String(ext.server?.rpc_path ?? "").trim(),
+        chat_test_endpoint: chatEp,
+        finalPayloadInvocationRoute: String(manifest?.deployment?.invocation_endpoint?.route ?? "").trim(),
+      });
     }
     try {
       const { data, error: gqlErr } = await validateDeployedAgent({
@@ -1184,7 +1343,7 @@ export function useDeployedAgentRegistration({
   }, [getContext, validateBasicTab, validateValidationTab, validateDeployedAgent, tr, toast]);
 
   const handleDeployedSubmitContribution = useCallback(async () => {
-      if (addAgentLoading || addManifestToObjectStoreLoading) return;
+      if (addAgentLoading || addManifestToObjectStoreLoading || updateAgentAuthenticationLoading) return;
       const ctx0 = getContext();
       if (ctx0.selectedMode !== "deployed") return;
       const hasUi = ctx0.basicInfo?.hasUI === "yes";
@@ -1369,6 +1528,71 @@ export function useDeployedAgentRegistration({
             );
             return;
           }
+          const storedAuthId = deployedStoredAgentAuthenticationIdRef.current;
+          if (
+            storedAuthId != null &&
+            Number.isFinite(Number(storedAuthId)) &&
+            Number.isFinite(Number(parsedAgentId))
+          ) {
+            try {
+              const updateAgentAuth = await updateAgentAuthentication({
+                variables: {
+                  agentAuthenticationId: storedAuthId,
+                  input: {
+                    agentId: parsedAgentId,
+                  },
+                },
+              });
+              const updateErrors = updateAgentAuth?.errors;
+              if (Array.isArray(updateErrors) && updateErrors.length > 0) {
+                toast({
+                  title: tr("ppl.registerActivate.packagedAgent.updateAuthFailed", {
+                    defaultValue: "Agent was created, but failed to update agent authentication.",
+                  }),
+                  description: tr("ppl.registerActivate.deployedAgent.updateAuthContinueDesc", {
+                    defaultValue: "Registration will continue; you may need to link authentication separately.",
+                  }),
+                  variant: "default",
+                });
+              } else {
+                const updatePayload = updateAgentAuth?.data?.updateAgentAuthentication;
+                if (updatePayload == null || typeof updatePayload !== "object") {
+                  toast({
+                    title: tr("ppl.registerActivate.packagedAgent.updateAuthFailed", {
+                      defaultValue: "Agent was created, but failed to update agent authentication.",
+                    }),
+                    description: tr("ppl.registerActivate.deployedAgent.updateAuthContinueDesc", {
+                      defaultValue: "Registration will continue; you may need to link authentication separately.",
+                    }),
+                    variant: "default",
+                  });
+                } else if (Number(updatePayload.statusCode) !== 200) {
+                  toast({
+                    title: tr("ppl.registerActivate.packagedAgent.updateAuthFailed", {
+                      defaultValue: "Agent was created, but failed to update agent authentication.",
+                    }),
+                    description: String(updatePayload.statusMessage ?? "").trim() ||
+                      tr("ppl.registerActivate.deployedAgent.updateAuthContinueDesc", {
+                        defaultValue: "Registration will continue; you may need to link authentication separately.",
+                      }),
+                    variant: "default",
+                  });
+                } else {
+                  deployedStoredAgentAuthenticationIdRef.current = null;
+                }
+              }
+            } catch {
+              toast({
+                title: tr("ppl.registerActivate.packagedAgent.updateAuthFailed", {
+                  defaultValue: "Agent was created, but failed to update agent authentication.",
+                }),
+                description: tr("ppl.registerActivate.deployedAgent.updateAuthContinueDesc", {
+                  defaultValue: "Registration will continue; you may need to link authentication separately.",
+                }),
+                variant: "default",
+              });
+            }
+          }
           const deployedMerged = buildDeployedValidateAgentManifest(manifestData, basicInfo);
           if (!deployedMerged.manifest) {
             toast({
@@ -1507,6 +1731,8 @@ export function useDeployedAgentRegistration({
     validateBasicTab,
     validateRoiTab,
     validateValidationTab,
+    updateAgentAuthentication,
+    updateAgentAuthenticationLoading,
   ]
 );
 
@@ -1542,6 +1768,7 @@ export function useDeployedAgentRegistration({
     addAgentLoading,
     addManifestToObjectStoreLoading,
     createAgentAuthenticationLoading,
+    updateAgentAuthenticationLoading,
     deployedValidateDialogOpen,
     setDeployedValidateDialogOpen,
     deployedValidateDialog,
@@ -1597,6 +1824,7 @@ export function RegisterActivateDeployedAgentProvider({
       addAgentLoading: gql.addAgentLoading,
       addManifestToObjectStoreLoading: gql.addManifestToObjectStoreLoading,
       createAgentAuthenticationLoading: gql.createAgentAuthenticationLoading,
+      updateAgentAuthenticationLoading: gql.updateAgentAuthenticationLoading,
       handleDeployedValidateButtonClick: gql.handleDeployedValidateButtonClick,
       handleDeployedSubmitContribution: gql.handleDeployedSubmitContribution,
       runDeployedBasicNextStep: gql.runDeployedBasicNextStep,
@@ -1610,6 +1838,7 @@ export function RegisterActivateDeployedAgentProvider({
       gql.addAgentLoading,
       gql.addManifestToObjectStoreLoading,
       gql.createAgentAuthenticationLoading,
+      gql.updateAgentAuthenticationLoading,
       gql.handleDeployedValidateButtonClick,
       gql.handleDeployedSubmitContribution,
       gql.runDeployedBasicNextStep,
@@ -1674,6 +1903,7 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
         ctx.validateDeployedAgentLoading ||
         ctx.addAgentLoading ||
         ctx.addManifestToObjectStoreLoading ||
+        ctx.updateAgentAuthenticationLoading ||
         (!showValidateFirst && !runtimeComplianceReady)
       }
     >
@@ -1681,7 +1911,7 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
         ? validating
           ? tr("ppl.registerActivate.deployedValidate.validating", { defaultValue: "Validating..." })
           : tr("ppl.registerActivate.buttons.validate", { defaultValue: "Validate" })
-        : ctx.addAgentLoading || ctx.addManifestToObjectStoreLoading
+        : ctx.addAgentLoading || ctx.addManifestToObjectStoreLoading || ctx.updateAgentAuthenticationLoading
           ? tr("ppl.registerActivate.deployedAddAgent.submitting", { defaultValue: "Submitting..." })
           : tr("ppl.registerActivate.buttons.submit", { defaultValue: "Submit" })}
     </Button>
