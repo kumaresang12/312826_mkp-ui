@@ -92,21 +92,18 @@ const AuthProvider = ({ children }) => {
                 // USER ON LOGIN PAGE             
                 if (isLoginRoute) {
                     if (authenticated) {
-                        console.log("User already logged in → redirecting to app");
                         window.location.replace(
                             `${window.location.pathname}${window.location.search}#/ppl-reinv`
                         );
                         return;
                     }
 
-                    console.log("User not logged in → show custom login page");
                     if (!cancelled) setInitialized(true);
                     return;
                 }
 
                 // NOT AUTHENTICATED    
                 if (!authenticated) {
-                    console.log("No session → redirect to custom login page");
                     dispatch(setUser(null));
                     navigateToLoginPage(false);
                     if (!cancelled) setInitialized(true);

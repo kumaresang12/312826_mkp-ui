@@ -45,9 +45,6 @@ const createInitialSteps = () => [
 const UpdateObjectStore = (props) => {
     const {onClose, existingData, onSubmit} = props;
     const { t: tr } = useTranslation();
-
-    console.log("existingData",existingData)
-
     const [formData, setFormData] = useState({
         accessKey: "",
         secretKey: "",
