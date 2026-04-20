@@ -22,6 +22,7 @@ global:
     KEYCLOAK_URL: ""
     KEYCLOAK_REALM: ""
     KEYCLOAK_CLIENT_ID: ""
+    KEYCLOAK_IP_ALIAS: ""
     AUTH_BASE_PATH: ""      # "auth" or "keycloak"
     
 deployment:
@@ -108,6 +109,7 @@ configmap:
     KEYCLOAK_URL: "{{- .Values.global.config.KEYCLOAK_URL }}"
     KEYCLOAK_REALM: "{{- .Values.global.config.KEYCLOAK_REALM }}"
     KEYCLOAK_CLIENT_ID: "{{- .Values.global.config.KEYCLOAK_CLIENT_ID }}"
+    KEYCLOAK_IP_ALIAS: "{{- .Values.global.config.KEYCLOAK_IP_ALIAS }}"
     AUTH_BASE_PATH: "{{- .Values.global.config.AUTH_BASE_PATH }}"
 
 ############HPA (HorizontalPodAutoscaler) Section##############

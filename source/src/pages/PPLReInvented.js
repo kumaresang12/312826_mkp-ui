@@ -236,7 +236,7 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
 
 
   const handleLogout = (dispatch) => {
-    console.log("Logout initiated...");
+    console.log("Logout initiated...", process.env.KEYCLOAK_IP_ALIAS);
 
     // Clear local app state
     dispatch(setUser(null));
@@ -244,7 +244,7 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
     // Trigger SSO logout via Keycloak
     keycloak.logout({
       redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
-      idpHint: "oidc"
+      idpHint: process.env.KEYCLOAK_IP_ALIAS,
     });
   };
 

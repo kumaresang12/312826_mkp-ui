@@ -20,10 +20,11 @@ const LoginPage = () => {
 
   const handleLogin = () => {
     console.log('Initiating Keycloak login...');
+    console.log('Keycloak config:', process.env.KEYCLOAK_IP_ALIAS)
     if (keycloak?.login) {
       return keycloak.login({
         redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
-        idpHint: 'oidc'
+        idpHint: process.env.KEYCLOAK_IP_ALIAS,
       });
     }
 
