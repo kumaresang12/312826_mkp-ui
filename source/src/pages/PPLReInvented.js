@@ -41,6 +41,7 @@ import {
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import AgentChatCanvas from "@/components/ppl/AgentChatCanvas";
+import PPLAssetPreviewCard from "@/components/ppl/PPLAssetPreviewCard";
 import ReInventedSidebar from "@/components/ppl/PPLReInventedSidebar";
 import { PPLThemeProvider, usePPLTheme, p, accent } from "@/components/ppl/PPLThemeContext";
 import {
@@ -220,16 +221,78 @@ function interleavePreviewAssets(agentAssets, mcpAssets) {
   return combined.slice(0, 3);
 }
 
-function BrandMark() {
+function AccentureMark() {
   return (
-    <div className="flex items-center gap-3.5">
-      <span
-        aria-hidden="true"
-        className="relative block h-7 w-7 rounded-full bg-[conic-gradient(from_210deg,#6abec6_0deg,#6abec6_92deg,#8db88f_92deg,#8db88f_188deg,#cfb257_188deg,#cfb257_300deg,#6abec6_300deg,#6abec6_360deg)]"
-      >
-        <span className="absolute inset-[4px] rounded-full bg-white" />
+    <svg viewBox="0 0 64 64" aria-hidden="true" className="h-[18px] w-[22px]">
+      <defs>
+        <linearGradient id="ppl-accenture-mark-top" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#c100ff" />
+          <stop offset="55%" stopColor="#a400ff" />
+          <stop offset="100%" stopColor="#8b1eff" />
+        </linearGradient>
+        <linearGradient id="ppl-accenture-mark-bottom" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ad00ff" />
+          <stop offset="60%" stopColor="#8200d8" />
+          <stop offset="100%" stopColor="#5e0fa9" />
+        </linearGradient>
+      </defs>
+      <polygon points="8,6 8,20 56,39 56,25" fill="url(#ppl-accenture-mark-top)" />
+      <polygon points="8,58 8,44 56,25 56,39" fill="url(#ppl-accenture-mark-bottom)" />
+    </svg>
+  );
+}
+
+function MarketplaceFooter() {
+  return (
+    <footer className="bg-[#f5f5f2] px-6 py-10 md:px-10 lg:px-12">
+      <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
+        <div>
+          <h3 className="whitespace-nowrap bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">About Marketplace</h3>
+          <p className="mt-4 max-w-[275px] text-[12px] leading-6 text-[#6c726f]">
+            Accenture&apos;s AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes.
+          </p>
+        </div>
+
+        {footerColumns.map((column) => (
+          <div key={column.title}>
+            <h4 className="text-[14px] font-medium text-[#3f718a]">{column.title}</h4>
+            <div className="mt-4 space-y-3 text-[13px] text-[#6f706d]">
+              {column.links.map((link) => (
+                <div key={link}>{link}</div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </footer>
+  );
+}
+
+function MarketplaceRingIcon({ centerColor = "#f4f6f7" }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative block h-[22px] w-[22px] rounded-full bg-[conic-gradient(from_210deg,#6abec6_0deg,#6abec6_92deg,#8db88f_92deg,#8db88f_188deg,#cfb257_188deg,#cfb257_300deg,#6abec6_300deg,#6abec6_360deg)]"
+    >
+      <span className="absolute inset-[4px] rounded-full" style={{ backgroundColor: centerColor }} />
+    </span>
+  );
+}
+
+function BrandMark({ sidebarOffset = 60 }) {
+  const dividerLeft = Math.max(48, Number(sidebarOffset) || 60);
+  return (
+    <div className="relative h-full flex-1 min-w-0">
+      <span aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2">
+        <AccentureMark />
       </span>
-      <span className="text-[15px] font-medium uppercase tracking-[0.38em] text-[#32385d]">Marketplace</span>
+
+      <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `${dividerLeft}px` }} />
+
+      <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}>
+        <MarketplaceRingIcon centerColor="#f4f6f7" />
+        <span className="text-[15px] font-medium uppercase tracking-[0.31em] text-[#2f2947]">Marketplace</span>
+      </span>
     </div>
   );
 }
@@ -332,9 +395,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const light = theme === "light";
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null, catalogDataId: null });
+  const [activeFilters, setActiveFilters] = useState([]);
+  const [marketplaceView, setMarketplaceView] = useState("agents");
   const [runningAgent, setRunningAgent] = useState(null);
   const [filtered, setFiltered] = useState([]);
-  const AGENT_PAGE_SIZE = 9;
+  const isExploreRoute = location.pathname.includes("/marketplace/explore");
+  const AGENT_PAGE_SIZE = 6;
   const [agentPage, setAgentPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchData, setSearchData] = useState([]);
@@ -387,22 +453,41 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const hasCatalogFilter = sidebarFilter?.category != null && sidebarFilter?.catalogDataId != null;
   const fetchAgentsVariables = useMemo(() => ({
     lang: selectedLanguage,
-    page: searchTriggered && searchIds.length > 0 ? null : agentPage,
-    limit: searchTriggered && searchIds.length > 0 ? null : AGENT_PAGE_SIZE,
-    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    page: isExploreRoute ? 1 : searchTriggered && searchIds.length > 0 ? null : agentPage,
+    limit: isExploreRoute ? AGENT_PAGE_SIZE : searchTriggered && searchIds.length > 0 ? null : AGENT_PAGE_SIZE,
+    catalogId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.category) : null,
+    catalogDataId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
     audience,
-    assetIds: searchTriggered ? searchIds : null,
-  }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+    assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
+  }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
   const fetchMcpsVariables = useMemo(() => ({
     lang: selectedLanguage,
-    page: searchTriggered && searchIds.length > 0 ? null : 1,
-    limit: searchTriggered && searchIds.length > 0 ? null : 9,
-    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
-    assetIds: searchTriggered ? searchIds : null,
-  }), [hasCatalogFilter, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+    page: 1,
+    limit: isExploreRoute ? 6 : searchTriggered && searchIds.length > 0 ? null : 9,
+    catalogId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.category) : null,
+    catalogDataId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
+  }), [hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+
+  const fetchAllAgentsVariables = useMemo(() => ({
+    lang: selectedLanguage,
+    page: null,
+    limit: null,
+    audience,
+    catalogId: null,
+    catalogDataId: null,
+    assetIds: null,
+  }), [audience, selectedLanguage]);
+
+  const fetchAllMcpsVariables = useMemo(() => ({
+    lang: selectedLanguage,
+    page: null,
+    limit: null,
+    catalogId: null,
+    catalogDataId: null,
+    assetIds: null,
+  }), [selectedLanguage]);
 
   const { data: fetchAgentData, loading: fetchAgentLoading } = useQuery(fetchAgentQuery, {
     variables: fetchAgentsVariables,
@@ -416,6 +501,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const { data: fetchCatalogData } = useQuery(fetchCatalogDataQuery, {
     variables: { lang: selectedLanguage },
+    skip: isConsumerPersona || !selectedLanguage,
+  });
+
+  const { data: fetchAllAgentData } = useQuery(fetchAgentQuery, {
+    variables: fetchAllAgentsVariables,
+    skip: isConsumerPersona || !selectedLanguage,
+  });
+
+  const { data: fetchAllMcpData } = useQuery(fetchMCPsQuery, {
+    variables: fetchAllMcpsVariables,
     skip: isConsumerPersona || !selectedLanguage,
   });
 
@@ -452,6 +547,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
   const onClearFilter = () => setSidebarFilter({ category: null, value: null, catalogDataId: null });
+  const onClearActiveFilters = () => setActiveFilters([]);
 
   const featuredAssets = useMemo(() => {
     const agents = filtered.slice(0, 6);
@@ -472,16 +568,21 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   useEffect(() => {
     if (fetchAgentData?.fetchAgents?.statusCode === 200) {
       const pageAgents = normalizeAgentsData(fetchAgentData?.fetchAgents?.data);
-      dispatch(setAllAssetsDetails(pageAgents));
       setFiltered(pageAgents);
     }
   }, [dispatch, fetchAgentData]);
 
   useEffect(() => {
-    if (fetchMcpData?.fetchMCPs?.statusCode === 200) {
-      dispatch(setAllMcpDetails(featuredMcps));
+    if (fetchAllAgentData?.fetchAgents?.statusCode === 200) {
+      dispatch(setAllAssetsDetails(normalizeAgentsData(fetchAllAgentData?.fetchAgents?.data)));
     }
-  }, [dispatch, featuredMcps, fetchMcpData]);
+  }, [dispatch, fetchAllAgentData]);
+
+  useEffect(() => {
+    if (fetchAllMcpData?.fetchMCPs?.statusCode === 200) {
+      dispatch(setAllMcpDetails(normalizeMcpsData(fetchAllMcpData?.fetchMCPs?.data)));
+    }
+  }, [dispatch, fetchAllMcpData]);
 
   useEffect(() => {
     if (searchCatalogData?.catalogSearch?.statusCode === 0) {
@@ -497,6 +598,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   useEffect(() => {
     setSidebarFilter({ category: null, value: null, catalogDataId: null });
+    setActiveFilters([]);
     setRunningAgent(null);
     setFiltered([]);
     setAgentPage(1);
@@ -505,6 +607,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     setSearchTriggered(false);
     setFeaturedTab("all");
     setAssetType("agents");
+    setMarketplaceView("agents");
   }, [persona]);
 
   useEffect(() => {
@@ -543,6 +646,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const triggerSearch = React.useCallback((query) => {
+    const nextQuery = typeof query === "string" ? query : searchText;
+    const trimmedQuery = nextQuery.trim();
+    setSearchTriggered(Boolean(trimmedQuery));
+    if (trimmedQuery) {
+      fetchSearch({ variables: { query: trimmedQuery } });
+    }
+  }, [fetchSearch, searchText]);
+
   const handleHeroSearch = (event) => {
     if (isConsumerPersona || event.key !== "Enter") return;
     if (assetType === "agents") {
@@ -550,16 +662,19 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     } else {
       setFeaturedTab("mcps");
     }
-    setSearchTriggered(Boolean(searchText.trim()));
-    if (searchText.trim()) {
-      fetchSearch({ variables: { query: searchText } });
-    }
+    triggerSearch(searchText);
     scrollToSection("featured-agents-section");
   };
 
   const handleExploreFullCatalog = () => {
     setFeaturedTab(assetType === "mcps" ? "mcps" : "all");
     scrollToSection("featured-agents-section");
+  };
+
+  const handleExploreMore = () => {
+    const [, routeRoot] = location.pathname.split("/");
+    if (!routeRoot) return;
+    navigate(`/${routeRoot}/marketplace/explore`);
   };
 
   const handleCategoryChip = (item) => {
@@ -609,9 +724,93 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   return (
     <>
       <div data-ppl-theme={theme} className={`relative isolate flex h-screen overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300`}>
+              <header className="fixed inset-x-0 top-0 z-50 border-b border-[#eceff2] bg-[#f4f6f7]">
+                  <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft:0 }}>
+            <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} />
+
+            <div className="ml-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                title={tr("common.search", { defaultValue: "Search" })}
+                className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors hover:bg-white/75 hover:text-[hsl(183_43%_18%)]`}
+              >
+                <Search className="h-[16px] w-[16px]" />
+              </button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors hover:bg-white/75 hover:text-[hsl(183_43%_18%)]`}
+                    title={tr("ppl.theme.label", { defaultValue: "Theme" })}
+                    aria-label={tr("ppl.theme.label", { defaultValue: "Theme" })}
+                    type="button"
+                  >
+                    {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40 rounded-2xl">
+                  {[
+                    { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
+                    { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
+                  ].map((option) => (
+                    <DropdownMenuItem
+                      key={option.id}
+                      onClick={() => setTheme(option.id)}
+                      className={`cursor-pointer ${theme === option.id ? "font-semibold" : "font-normal"}`}
+                    >
+                      <option.icon className="mr-2 h-4 w-4" />
+                      {option.label}
+                      {theme === option.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: themeAccent.color }} />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors hover:bg-white/75 hover:text-[hsl(183_43%_18%)]`}
+                    title={tr("changeLanguage", { defaultValue: "Change language" })}
+                    aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
+                    type="button"
+                  >
+                    <Globe className="h-4 w-4" />
+                    <span className="text-sm font-semibold uppercase">{currentLanguageOption.shortLabel}</span>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52 rounded-2xl p-0 overflow-hidden">
+                  <DropdownMenuLabel className="px-4 py-3 text-sm font-semibold">
+                    {tr("changeLanguage", { defaultValue: "Language" })}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {languageOptions.map((option) => (
+                    <DropdownMenuItem
+                      key={option.id}
+                      onClick={() => i18n.changeLanguage(option.id)}
+                      className={`cursor-pointer px-4 py-2.5 text-sm ${currentLanguage === option.id ? "font-semibold" : "font-normal"}`}
+                    >
+                      <span className={currentLanguage === option.id ? themeAccent.softText : ""}>{option.label}</span>
+                      {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <button
+                className="relative flex h-8 w-8 items-center justify-center rounded-lg text-[hsl(192_26%_33%)] transition-colors hover:bg-white/75"
+                style={{ pointerEvents: "none" }}
+                title="Coming soon!"
+                type="button"
+              >
+                <Bell className="h-[18px] w-[18px]" />
+              </button>
+            </div>
+          </div>
+        </header>
+
         <ReInventedSidebar persona={persona} collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
 
-        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto transition-all duration-300 ${sidebarCollapsed ? "ml-[52px]" : "ml-48"}`}>
+        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
           {light && showMarketplaceLanding && (
             <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.99)_0%,rgba(255,255,255,0.97)_24%,rgba(237,247,249,0.76)_52%,rgba(247,241,227,0.42)_73%,rgba(250,250,249,1)_100%)]" />
@@ -627,90 +826,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-white/82 bg-transparent shadow-[0_0_8px_rgba(255,255,255,0.78),0_0_14px_rgba(255,255,255,0.24)]" />
             </div>
           )}
-
-          <header className="sticky top-0 z-50 border-b border-[rgba(232,238,240,0.7)] bg-white/72 backdrop-blur-sm">
-            <div className="flex h-[54px] items-center justify-between px-4 md:px-6 lg:px-8">
-              <BrandMark />
-
-              <div className="ml-auto flex items-center gap-1.5">
-                <button
-                  type="button"
-                  title={tr("common.search", { defaultValue: "Search" })}
-                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors hover:bg-white/75 hover:text-[hsl(183_43%_18%)]`}
-                >
-                  <Search className="h-[16px] w-[16px]" />
-                </button>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors hover:bg-white/75 hover:text-[hsl(183_43%_18%)]`}
-                      title={tr("ppl.theme.label", { defaultValue: "Theme" })}
-                      aria-label={tr("ppl.theme.label", { defaultValue: "Theme" })}
-                      type="button"
-                    >
-                      {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-40 rounded-2xl">
-                    {[
-                      { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
-                      { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
-                    ].map((option) => (
-                      <DropdownMenuItem
-                        key={option.id}
-                        onClick={() => setTheme(option.id)}
-                        className={`cursor-pointer ${theme === option.id ? "font-semibold" : "font-normal"}`}
-                      >
-                        <option.icon className="mr-2 h-4 w-4" />
-                        {option.label}
-                        {theme === option.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: themeAccent.color }} />}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors hover:bg-white/75 hover:text-[hsl(183_43%_18%)]`}
-                      title={tr("changeLanguage", { defaultValue: "Change language" })}
-                      aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
-                      type="button"
-                    >
-                      <Globe className="h-4 w-4" />
-                      <span className="text-sm font-semibold uppercase">{currentLanguageOption.shortLabel}</span>
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-52 rounded-2xl p-0 overflow-hidden">
-                    <DropdownMenuLabel className="px-4 py-3 text-sm font-semibold">
-                      {tr("changeLanguage", { defaultValue: "Language" })}
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {languageOptions.map((option) => (
-                      <DropdownMenuItem
-                        key={option.id}
-                        onClick={() => i18n.changeLanguage(option.id)}
-                        className={`cursor-pointer px-4 py-2.5 text-sm ${currentLanguage === option.id ? "font-semibold" : "font-normal"}`}
-                      >
-                        <span className={currentLanguage === option.id ? themeAccent.softText : ""}>{option.label}</span>
-                        {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <button
-                  className="relative flex h-8 w-8 items-center justify-center rounded-lg text-[hsl(192_26%_33%)] transition-colors hover:bg-white/75"
-                  style={{ pointerEvents: "none" }}
-                  title="Coming soon!"
-                  type="button"
-                >
-                  <Bell className="h-[18px] w-[18px]" />
-                </button>
-              </div>
-            </div>
-          </header>
 
           {showMarketplaceLanding ? (
             <main className="relative z-10">
@@ -856,7 +971,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   ) : (
                     <div className="mt-10 grid gap-6 lg:grid-cols-3">
                       {featuredAssets.map(({ asset, type }) => (
-                        <AssetPreviewCard
+                        <PPLAssetPreviewCard
                           key={`${type}-${asset.asset_id}`}
                           asset={asset}
                           type={type}
@@ -871,7 +986,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   <div className="mt-12 flex justify-center">
                     <button
                       type="button"
-                      onClick={() => scrollToSection("featured-categories-section")}
+                      onClick={handleExploreMore}
                       className="inline-flex h-[40px] items-center gap-2 rounded-[10px] bg-black px-6 text-[14px] font-medium text-white transition-opacity hover:opacity-86"
                     >
                       Explore More
@@ -969,30 +1084,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 </div>
               </section>
 
-              <footer className="bg-[#f5f5f2] px-6 py-10 md:px-10 lg:px-12">
-                <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
-                  <div>
-                    <h3 className="whitespace-nowrap bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">About Marketplace</h3>
-                    <p className="mt-4 max-w-[275px] text-[12px] leading-6 text-[#6c726f]">
-                      Accenture&apos;s AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes.
-                    </p>
-                  </div>
-
-                  {footerColumns.map((column) => (
-                    <div key={column.title}>
-                      <h4 className="text-[14px] font-medium text-[#3f718a]">{column.title}</h4>
-                      <div className="mt-4 space-y-3 text-[13px] text-[#6f706d]">
-                        {column.links.map((link) => (
-                          <div key={link}>{link}</div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </footer>
             </main>
-          ) : (
-            <div className="px-6 pb-12 pt-8 md:px-10 lg:px-12">
+                  ) : (
+                      <div className="px-6 pb-12 pt-8 md:px-10 lg:px-12" style={{ paddingLeft:"1rem" }}>
               <div className="mx-auto max-w-[1440px]">
                 <Outlet
                   key={outletKey}
@@ -1006,20 +1100,32 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     setRunningAgent,
                     light,
                     activeFilter: sidebarFilter,
+                    setActiveFilter: setSidebarFilter,
+                    activeFilters,
+                    setActiveFilters,
+                    onClearActiveFilters,
                     filterLabel,
                     onClearFilter,
+                    catalogSections,
+                    marketplaceView,
+                    setMarketplaceView,
+                    marketplaceVariant: isExploreRoute ? "preview" : "default",
                     searchText,
+                    setSearchText,
                     searchData,
                     setFiltered,
                     SearcgAgentLoading,
                     fetchAgentLoading,
                     searchTriggered,
+                    triggerSearch,
                     persona,
                   }}
                 />
               </div>
             </div>
           )}
+
+          <MarketplaceFooter />
         </div>
       </div>
 

@@ -2,11 +2,17 @@
 import * as type from "../action-types";
 
 const initialState = {
-    username: "",
-    email: "",
-    roles: [],
-    groups: [],
-    isAuthenticated: false,
+    username: "vibha.pal",
+    email: "vibha.pal@accenture.com",
+    roles: ["312826-RIAI-marketplace-N-admin"],
+    groups: [
+        "/DefaultProject",
+        "/Engineering",
+        "/Finance",
+        "/Global",
+        "/cloveui-group"
+    ],
+    isAuthenticated: true,
     userLoaded: false,
     enterpriseId: "",
     sessionId:""

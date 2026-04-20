@@ -29,27 +29,6 @@ import {
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
-function AccentureMark() {
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className="h-[18px] w-[22px]">
-      <defs>
-        <linearGradient id="accenture-mark-top" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#c100ff" />
-          <stop offset="55%" stopColor="#a400ff" />
-          <stop offset="100%" stopColor="#8b1eff" />
-        </linearGradient>
-        <linearGradient id="accenture-mark-bottom" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#ad00ff" />
-          <stop offset="60%" stopColor="#8200d8" />
-          <stop offset="100%" stopColor="#5e0fa9" />
-        </linearGradient>
-      </defs>
-      <polygon points="8,6 8,20 56,39 56,25" fill="url(#accenture-mark-top)" />
-      <polygon points="8,58 8,44 56,25 56,39" fill="url(#accenture-mark-bottom)" />
-    </svg>
-  );
-}
-
 export default function ReInventedSidebar({ persona = "employee", collapsed = true, setCollapsed = () => {} }) {
   const { theme } = usePPLTheme();
   const tokens = accent(theme);
@@ -123,19 +102,9 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
   );
 
   return (
-    <aside className={`fixed left-0 top-0 z-40 flex h-screen flex-col justify-between border-r border-[#e7edf0] bg-white/88 px-1.5 py-2 shadow-[0_4px_18px_rgba(196,214,222,0.10)] backdrop-blur-md transition-all duration-300 ${collapsed ? "w-[52px]" : "w-48"}`}>
+    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between rounded-tr-[18px] rounded-br-[18px] border-r border-b border-[#e6ebef] bg-[#f4f6f7] px-2 py-4 shadow-[0_8px_18px_rgba(185,203,214,0.08)] transition-all duration-300 ${collapsed ? "w-[60px]" : "w-[210px]"}`}>
       <div className="flex w-full flex-col gap-3">
-        <div className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-11 w-11 items-center justify-center rounded-[18px] bg-white shadow-[0_10px_24px_rgba(200,216,222,0.22)]">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-[0_8px_18px_rgba(214,224,230,0.28)]">
-                <AccentureMark />
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <nav className={`mt-2 flex w-full flex-col gap-2 ${collapsed ? "items-center" : "items-stretch"}`}>
+        <nav className={`mt-1 flex w-full flex-col gap-3 ${collapsed ? "items-center" : "items-stretch"}`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const selected = item.active(location.pathname);
@@ -144,7 +113,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
                 key={item.to}
                 to={item.to}
                 title={item.label}
-                className={`flex items-center transition-all ${collapsed ? "h-8 w-8 justify-center rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3"} ${selected ? `${tokens.softBg} ${tokens.softText}` : "text-[hsl(205_11%_58%)] hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)]"}`}
+                className={`flex items-center transition-all ${collapsed ? "h-10 w-10 justify-center rounded-full" : "h-10 w-full gap-3 rounded-xl px-3"} ${selected ? (collapsed ? "bg-[linear-gradient(135deg,#57bec5_0%,#d3aa4f_100%)] text-white shadow-[0_8px_18px_rgba(179,195,203,0.24)]" : `${tokens.softBg} ${tokens.softText}`) : "text-[hsl(205_11%_58%)] hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)]"}`}
               >
                 <Icon className="h-4 w-4" />
                 {!collapsed && <span className="truncate text-sm font-medium">{item.label}</span>}
@@ -158,7 +127,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className={`flex items-center justify-center text-[hsl(205_11%_58%)] transition-colors hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)] ${collapsed ? "mx-auto h-8 w-8 rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3 py-2"}`}
+          className={`flex items-center justify-center text-[hsl(205_11%_58%)] transition-colors hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)] ${collapsed ? "mx-auto h-10 w-10 rounded-full" : "h-9 w-full gap-3 rounded-xl px-3 py-2"}`}
           title={collapsed ? tr("common.expand", { defaultValue: "Expand" }) : tr("common.collapse", { defaultValue: "Collapse" })}
         >
           <ChevronLeft className={`h-4 w-4 ${collapsed ? "rotate-180" : ""}`} />
