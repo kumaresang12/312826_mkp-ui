@@ -74,6 +74,9 @@ jobs:
       # SSM Parameters (mapped to global.config.{KEY} Helm paths)
       ssm-parameters: |
         HOST=/riai/environment/base_url
+        KEYCLOAK_URL=/riai/keycloak/external_url
+        KEYCLOAK_REALM=/riai/keycloak/realm_name
+        KEYCLOAK_CLIENT_ID=/riai/marketplace/keycloak/client_id
       ssm-fail-on-missing: true
       
     secrets:
