@@ -239,6 +239,108 @@
         "button": "Open Marketplace"
       }
     },
+    "reinventedLanding": {
+      "hero": {
+        "titleLine1": "Discover enterprise-ready",
+        "titleLine2": "Agents, Solutions, MCP's and more",
+        "exploreFullCatalog": "Explore Full Catalog"
+      },
+      "assetTypes": {
+        "agents": "AI Agents",
+        "mcps": "MCP Servers"
+      },
+      "tabs": {
+        "all": "All",
+        "agents": "Agents",
+        "mcps": "MCPs",
+        "skills": "Skills"
+      },
+      "tiles": {
+        "untitled": "Untitled",
+        "viewMcp": "View MCP",
+        "featured": "Featured",
+        "catalog": "Catalog"
+      },
+      "sections": {
+        "featuredAgents": "Featured Agents",
+        "loadingFeaturedAssets": "Loading featured assets...",
+        "noFeaturedAssets": "No featured assets available for the selected view.",
+        "featuredCategoriesIndustries": "Featured categories and industries"
+      },
+      "buttons": {
+        "exploreMore": "Explore More",
+        "seeAll": "See all"
+      },
+      "why": {
+        "title": "Why Marketplace",
+        "subtitle": "Why leading enterprises choose Accenture's AI Agent Marketplace.",
+        "cards": {
+          "speed": {
+            "title": "Speed over scratch",
+            "body": "Quickly deploy ready-made AI agents to accelerate delivery and reduce build effort.",
+            "bullets": {
+              "launch": "Launch solutions without starting from zero",
+              "cost": "Lower development cost and effort",
+              "value": "Speed up time-to-value"
+            }
+          },
+          "mix": {
+            "title": "Mix, match, scale",
+            "body": "Flexibly combine and expand agents to meet evolving business needs at scale.",
+            "bullets": {
+              "tailor": "Tailor solutions for different use cases",
+              "reuse": "Reuse components across teams",
+              "scale": "Scale without reengineering"
+            }
+          },
+          "control": {
+            "title": "One place, full control",
+            "body": "Manage, govern, and monitor all agents centrally for consistency and risk control.",
+            "bullets": {
+              "standards": "Enforce standards and compliance",
+              "visibility": "Gain visibility across deployments",
+              "ops": "Simplify operations and oversight"
+            }
+          }
+        }
+      },
+      "register": {
+        "title": "Want to register Agents & MCPs",
+        "subtitle": "The Marketplace enables onboarding of agents through multiple registration models while ensuring alignment with industry standards for agent orchestration",
+        "buttonTitle": "Register an agent",
+        "buttonBody": "Add custom knowledge, workflows, and skills to the marketplace"
+      },
+      "about": {
+        "title": "About Marketplace",
+        "body": "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes."
+      },
+      "footer": {
+        "columns": {
+          "customers": "For customers",
+          "partners": "For partners",
+          "business": "Business",
+          "company": "Company"
+        },
+        "links": {
+          "aiAgentCatalog": "AI Agent Catalog",
+          "enterpriseSolutions": "Enterprise Solutions",
+          "pricingPlans": "Pricing Plans",
+          "supportCenter": "Support Center",
+          "partnerProgram": "Partner Program",
+          "apiDocumentation": "API Documentation",
+          "integrationHub": "Integration Hub",
+          "developerPortal": "Developer Portal",
+          "caseStudies": "Case Studies",
+          "industryInsights": "Industry Insights",
+          "responsibleAi": "Responsible AI",
+          "securityCompliance": "Security & Compliance",
+          "aboutAccenture": "About Accenture",
+          "careers": "Careers",
+          "newsroom": "Newsroom",
+          "contactUs": "Contact Us"
+        }
+      }
+    },
     "tabs": {
       "marketplace": "Agent Marketplace",
       "hub": "Integration Hub",

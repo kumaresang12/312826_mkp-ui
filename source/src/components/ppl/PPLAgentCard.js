@@ -284,7 +284,7 @@ const catalogLabel = sortedNames.join(", ");
       <div className={`relative flex flex-nowrap items-center justify-start gap-3 pt-4 border-t ${tk.border}`}>
         {!hideRun && (
           <button type="button" onClick={handleRunAgent}
-            className="flex-1 h-9 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all duration-200 shadow-[0_1px_8px_hsl(187_100%_27%/0.3)]">
+            className="flex-1 h-9 rounded-xl bg-[hsl(187_100%_27%)] text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all duration-200 shadow-[0_1px_8px_hsl(187_100%_27%/0.3)] riai-button-color">
             <Play className="h-3.5 w-3.5" />{tr("common.runAgent", { defaultValue: "Run Agent" })}
           </button>
         )}
