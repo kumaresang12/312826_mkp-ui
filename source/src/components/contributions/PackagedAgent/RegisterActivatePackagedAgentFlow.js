@@ -475,6 +475,7 @@ function buildPackagedCreateAgentAuthenticationInput(basicInfo, tr) {
     clientId: "",
     clientSecret: "",
     tokenEndpoint: "",
+    agentcard_endpoint: "",
   };
 
   if (authType === PACKAGED_MCP_AUTH_TYPES.JWT) {

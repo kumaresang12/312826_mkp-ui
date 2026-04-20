@@ -178,6 +178,45 @@ function isDeployedValidateManifestMcpPath(basicInfo) {
   return String(basicInfo?.isMcpAgent ?? "").trim().toLowerCase() === "yes";
 }
 
+function isDeployedValidateManifestA2aPath(basicInfo) {
+  if (basicInfo?.hasUI !== "no") return false;
+  const p = String(basicInfo?.communicationProtocol ?? "").trim().toLowerCase();
+  return p === "a2a";
+}
+
+/**
+ * When Has UI = No + A2A, hydrate `service_endpoint` / `invocation_endpoint` from `deployment.agentAsA2A.server`
+ * (`base_url`, `rpc_path`) when the technical manifest omits the standard deployment endpoints.
+ */
+function hydrateDeployedValidateManifestDeploymentFromA2a(dep, manifestData) {
+  if (!dep || typeof dep !== "object" || !manifestData || typeof manifestData !== "object") return;
+  const a2a =
+    manifestData.deployment?.agentAsA2A && typeof manifestData.deployment.agentAsA2A === "object"
+      ? manifestData.deployment.agentAsA2A
+      : null;
+  const server = a2a?.server && typeof a2a.server === "object" ? a2a.server : null;
+  if (!server) return;
+  const bu = String(server.base_url ?? "").trim();
+  const rpc = String(server.rpc_path ?? "").trim();
+  if (!bu || !rpc) return;
+  const se =
+    dep.service_endpoint && typeof dep.service_endpoint === "object"
+      ? dep.service_endpoint
+      : (dep.service_endpoint = {});
+  let ie;
+  if (typeof dep.invocation_endpoint === "string") {
+    ie = { route: String(dep.invocation_endpoint).trim() };
+    dep.invocation_endpoint = ie;
+  } else if (dep.invocation_endpoint && typeof dep.invocation_endpoint === "object") {
+    ie = dep.invocation_endpoint;
+  } else {
+    ie = dep.invocation_endpoint = {};
+  }
+  if (!String(se.base_url || "").trim()) se.base_url = bu;
+  const routeVal = rpc.startsWith("/") ? rpc : `/${rpc.replace(/^\/+/, "")}`;
+  if (!String(ie.route || "").trim()) ie.route = routeVal;
+}
+
 /**
  * Split `deployment.agentAsMCP.server.url` (full URL) into service base URL + invocation route
  * for `deployment.service_endpoint.base_url` and `deployment.invocation_endpoint.route`.
@@ -372,6 +411,10 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo, opti
 
   if (options.mcpConfig && isDeployedValidateManifestMcpPath(basicInfo)) {
     hydrateDeployedValidateManifestDeploymentFromMcp(depFinal, options.mcpConfig);
+  }
+
+  if (isDeployedValidateManifestA2aPath(basicInfo)) {
+    hydrateDeployedValidateManifestDeploymentFromA2a(depFinal, manifestData);
   }
 
   const baseUrlEff = readServiceBaseUrlFromDep(depFinal) || String(seFinal.base_url || "").trim();

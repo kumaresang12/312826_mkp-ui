@@ -451,6 +451,7 @@ function DeployedAgentBasicFields({
               <DeployedAgentTechnicalManifestPanel
                 tr={tr}
                 toast={toast}
+                protocolBasicInfo={basicInfo}
                 manifestFileName={manifestFileName}
                 manifestErrors={manifestErrors || []}
                 manifestInputRef={manifestInputRef}

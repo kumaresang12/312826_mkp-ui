@@ -2,14 +2,25 @@ import React from "react";
 import { FileUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+  DEPLOYED_AGENT_COMMUNICATION_PROTOCOL,
+  getDeployedCommunicationProtocol,
+} from "./registerActivateDeployedAgentHelpers";
 
-/** Bundled template (comments preserved); single source for Deployed Agent download. */
+/** Bundled template (comments preserved); default Deployed Agent download when protocol is not A2A. */
 const DEPLOYED_MANIFEST_TEMPLATE_TXT_URL = new URL(
   "../../../helpers/asset/files/deployedagentmanifesttemplate.txt",
   import.meta.url
 );
 
+/** A2A protocol template — used only when Communication Protocol resolves to A2A (Deployed Agent). */
+const A2A_CONFIG_TEMPLATE_URL = new URL(
+  "../../../helpers/asset/files/a2a_config_template.json",
+  import.meta.url
+);
+
 export const DEPLOYED_AGENT_MANIFEST_DOWNLOAD_FILENAME = "deployedagentmanifesttemplate.json";
+export const DEPLOYED_AGENT_A2A_CONFIG_DOWNLOAD_FILENAME = "a2a_config_template.json";
 
 function isLikelyJsonManifestFile(file) {
   if (!file) return false;
@@ -23,6 +34,9 @@ function isLikelyJsonManifestFile(file) {
 /**
  * Technical tab: download commented JSON template from `deployedagentmanifesttemplate.txt`, upload manifest, errors.
  * Self-contained Deployed Agent UI; parent owns manifest file state and `onManifestBrowse` / `onClearManifest`.
+ *
+ * Pass `protocolBasicInfo` (same shape as Basic Info / `getDeployedCommunicationProtocol`) so the correct
+ * bundled file is used at click time — A2A → `a2a_config_template.json`; otherwise the default manifest template.
  */
 export function DeployedAgentTechnicalManifestPanel({
   tr,
@@ -33,10 +47,19 @@ export function DeployedAgentTechnicalManifestPanel({
   onManifestBrowse,
   onClearManifest,
   inputId = "manifest-upload",
+  /** Subset of deployed basic info for resolving Communication Protocol at download time (optional). */
+  protocolBasicInfo,
 }) {
   const handleDownloadTemplate = async () => {
+    const resolvedProtocol =
+      protocolBasicInfo != null ? getDeployedCommunicationProtocol(protocolBasicInfo) : "";
+    const useA2aTemplate = resolvedProtocol === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A;
+    const templateUrl = useA2aTemplate ? A2A_CONFIG_TEMPLATE_URL : DEPLOYED_MANIFEST_TEMPLATE_TXT_URL;
+    const downloadFilename = useA2aTemplate
+      ? DEPLOYED_AGENT_A2A_CONFIG_DOWNLOAD_FILENAME
+      : DEPLOYED_AGENT_MANIFEST_DOWNLOAD_FILENAME;
     try {
-      const response = await fetch(DEPLOYED_MANIFEST_TEMPLATE_TXT_URL, { cache: "no-cache" });
+      const response = await fetch(templateUrl, { cache: "no-cache" });
       if (!response.ok) throw new Error(`Template fetch failed (${response.status})`);
       const text = await response.text();
       if (!String(text).trim()) {
@@ -46,16 +69,22 @@ export function DeployedAgentTechnicalManifestPanel({
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = DEPLOYED_AGENT_MANIFEST_DOWNLOAD_FILENAME;
+      anchor.download = downloadFilename;
       anchor.click();
       URL.revokeObjectURL(url);
     } catch {
       toast({
         variant: "destructive",
         title: tr("ppl.registerActivate.deployed.templateDownloadFailedTitle", { defaultValue: "Download failed" }),
-        description: tr("ppl.registerActivate.deployed.templateDownloadFailedDesc", {
-          defaultValue: "Could not load the manifest template file. Verify the app build includes deployedagentmanifesttemplate.txt.",
-        }),
+        description: useA2aTemplate
+          ? tr("ppl.registerActivate.deployed.a2aTemplateDownloadFailedDesc", {
+              defaultValue:
+                "Could not load a2a_config_template.json. Verify the app build includes helpers/asset/files/a2a_config_template.json.",
+            })
+          : tr("ppl.registerActivate.deployed.templateDownloadFailedDesc", {
+              defaultValue:
+                "Could not load the manifest template file. Verify the app build includes deployedagentmanifesttemplate.txt.",
+            }),
       });
     }
   };

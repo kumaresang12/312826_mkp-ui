@@ -5,6 +5,7 @@ import {
   combineDeployedAgentEndpoint,
   deployedMoneyToNumber,
   deployedTimeSavedToMinutes,
+  joinAppUrlAndInvocationRoute,
   roundToOneDecimal,
 } from "./deployedAgentRegistrationUtils";
 
@@ -163,6 +164,46 @@ export function isDeployedAgentMcpProtocol(basicInfo) {
 
 export function isDeployedAgentA2aProtocol(basicInfo) {
   return getDeployedCommunicationProtocol(basicInfo) === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A;
+}
+
+/**
+ * Parses uploaded manifest / `a2a_config_template.json` shape for A2A validation and authentication.
+ * @returns {{ ok: true, server: Record<string, string>, a2aConfig: object } | { ok: false, reason: string }}
+ */
+export function extractDeployedA2aConfigFromManifest(manifestData) {
+  if (!manifestData || typeof manifestData !== "object") {
+    return { ok: false, reason: "missing_manifest" };
+  }
+  const deployment = manifestData.deployment && typeof manifestData.deployment === "object" ? manifestData.deployment : null;
+  const agentAsA2A =
+    deployment?.agentAsA2A && typeof deployment.agentAsA2A === "object" ? deployment.agentAsA2A : null;
+  const server = agentAsA2A?.server && typeof agentAsA2A.server === "object" ? agentAsA2A.server : null;
+  if (!server) {
+    return { ok: false, reason: "invalid_a2a_structure" };
+  }
+  const base_url = String(server.base_url ?? "").trim();
+  const rpc_path = String(server.rpc_path ?? "").trim();
+  const agent_card_path = String(server.agent_card_path ?? "").trim();
+  if (!base_url) return { ok: false, reason: "missing_base_url" };
+  if (!rpc_path) return { ok: false, reason: "missing_rpc_path" };
+  const normalizedServer = { base_url, rpc_path, agent_card_path };
+  return {
+    ok: true,
+    server: normalizedServer,
+    a2aConfig: {
+      deployment: {
+        agentAsA2A: {
+          server: { ...normalizedServer },
+        },
+      },
+    },
+  };
+}
+
+/** Combines `deployment.agentAsA2A.server.base_url` and `rpc_path` for `agentcard_endpoint`. */
+export function buildDeployedAgentcardEndpointFromA2aServer(server) {
+  if (!server || typeof server !== "object") return "";
+  return joinAppUrlAndInvocationRoute(server.base_url, server.rpc_path);
 }
 
 /** Yes/No for A2A compliance (`isA2ACompliant` or legacy `isAgentCompliantWithA2A`). */

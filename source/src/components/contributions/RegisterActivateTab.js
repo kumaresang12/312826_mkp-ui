@@ -3509,6 +3509,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                           <DeployedAgentTechnicalManifestPanel
                             tr={tr}
                             toast={toast}
+                            protocolBasicInfo={basicInfo}
                             manifestFileName={manifestFileName}
                             manifestErrors={manifestErrors}
                             manifestInputRef={manifestInputRef}
