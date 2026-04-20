@@ -77,6 +77,7 @@ jobs:
         KEYCLOAK_URL=/riai/keycloak/external_url
         KEYCLOAK_REALM=/riai/keycloak/realm_name
         KEYCLOAK_CLIENT_ID=/riai/marketplace/keycloak/backend_client_id
+        KEYCLOAK_CLIENT_SECRET=/riai/marketplace/keycloak/backend_client_secret
       ssm-fail-on-missing: true
       
     secrets:
