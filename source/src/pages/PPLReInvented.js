@@ -236,8 +236,6 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
 
 
   const handleLogout = (dispatch) => {
-    console.log("Logout initiated...", process.env.KEYCLOAK_IP_ALIAS);
-
     // Clear local app state
     dispatch(setUser(null));
 
