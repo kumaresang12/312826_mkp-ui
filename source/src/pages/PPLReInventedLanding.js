@@ -280,9 +280,9 @@ function LandingInner() {
                   { id: "orgadmin", label: tr("ppl.persona.orgadmin", { defaultValue: "Org Admin" }), icon: Shield, route: "/ppl-reinv-orgadmin" },
                   { id: "engineering", label: tr("ppl.persona.engineering", { defaultValue: "Engineering" }), icon: HardHat, route: "/ppl-reinv-engineering" },
                 ].filter((option) => {
-                  if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
-                  if (roles.includes("312826-RIAI-marketplace-N-contributor")) return option.id === "employee" || option.id === "engineering";
-                  if (roles.includes("312826-RIAI-marketplace-N-user")) return option.id === "employee";
+                  if (roles.includes("admin")) return true;
+                  if (roles.includes("contributor")) return option.id === "employee" || option.id === "engineering";
+                  if (roles.includes("user")) return option.id === "employee";
                   return option.id === "employee";
                 }).map((option) => (
                   <DropdownMenuItem key={option.id} onClick={() => navigate(option.route)} className="cursor-pointer">
@@ -476,9 +476,9 @@ function LandingInner() {
                     { id: "orgadmin", label: "Org Admin", route: "/ppl-reinv-orgadmin", icon: Shield },
                     { id: "engineering", label: "Engineering", route: "/ppl-reinv-engineering", icon: HardHat },
                   ].filter((option) => {
-                    if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
-                    if (roles.includes("312826-RIAI-marketplace-N-contributor")) return option.id === "employee" || option.id === "engineering";
-                    if (roles.includes("312826-RIAI-marketplace-N-user")) return option.id === "employee";
+                    if (roles.includes("admin")) return true;
+                    if (roles.includes("contributor")) return option.id === "employee" || option.id === "engineering";
+                    if (roles.includes("user")) return option.id === "employee";
                     return option.id === "employee";
                   }).map((option) => (
                     <button

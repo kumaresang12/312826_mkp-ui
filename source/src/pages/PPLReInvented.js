@@ -9,6 +9,7 @@ import {
   Globe,
   HardHat,
   LayoutDashboard,
+  LogOut,
   Moon,
   Search,
   Shield,
@@ -17,6 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import keycloak from "@/helpers/auth/keycloak";
 
 import AgentChatCanvas from "@/components/ppl/AgentChatCanvas";
 import ReInventedSidebar from "@/components/ppl/PPLReInventedSidebar";
@@ -31,9 +33,9 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
-import { useLazyQuery, useQuery } from "@apollo/client/react";
+import {  useLazyQuery, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
-import { setAllAssetsDetails } from "@/store/actions/common.action";
+import { setAllAssetsDetails, setUser } from "@/store/actions/common.action";
 import { getTwoInitials } from "@/helpers/util-common";
 import { useTranslation } from "react-i18next";
 import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
@@ -47,11 +49,11 @@ const _motion = motion;
 /** @typedef {{ category: (string|null), value: (string|null) }} ReInventedFilter */
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
-const tabs = [
-  { id: "marketplace", label: "Agent & MCP Marketplace", icon: LayoutDashboard, description: "Browse and deploy AI agents" },
-  { id: "hub", label: "Integration Hub", icon: Activity, description: "Orchestration & runs" },
-  { id: "tower", label: "Control Tower", icon: Shield, description: "Governance & compliance" },
-];
+// const tabs = [
+//   { id: "marketplace", label: "Agent & MCP Marketplace", icon: LayoutDashboard, description: "Browse and deploy AI agents" },
+//   { id: "hub", label: "Integration Hub", icon: Activity, description: "Orchestration & runs" },
+//   { id: "tower", label: "Control Tower", icon: Shield, description: "Governance & compliance" },
+// ];
 
 const languageOptions = [
   { id: "en", label: "English", shortLabel: "EN" },
@@ -66,24 +68,24 @@ const languageOptions = [
 ];
 
 /**
- * @param {{ persona?: Persona }} [props]
+ * @param {{ persona?: Persona, client?: any }} [props]
  */
-export default function PPLReInvented({ persona = "employee" } = {}) {
+export default function PPLReInvented({ persona = "employee", client } = {}) {
   return (
     <PPLThemeProvider>
-      <PPLReInventedInner persona={persona} />
+      <PPLReInventedInner persona={persona} client={client} />
     </PPLThemeProvider>
   );
 }
 
-function PPLReInventedInner({ persona = "employee" } = {}) {
+function PPLReInventedInner({ persona = "employee", client } = {}) {
   const location = useLocation();
   const navigate = useNavigate();
   const mainScrollRef = useRef(null);
   const dispatch = useDispatch();
   const { theme, setTheme } = usePPLTheme();
   const light = theme === "light";
-  const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null ,catalogDataId:null});
+  const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null, catalogDataId: null });
   const [runningAgent, setRunningAgent] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [filtered, setFiltered] = useState([]);
@@ -94,9 +96,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [searchTriggered, setSearchTriggered] = useState(false);
   const t = p(theme);
   const a = accent(theme);
-  const { username, roles = [] } = useSelector((state) => state.UserReducer);
+    const { username, roles = [] } = useSelector((state) => state.UserReducer);
+
   const nameInitials = username ? getTwoInitials(username) : "";
   const { t: tr, i18n } = useTranslation();
+  const fullName = username ? String(username).trim() : tr("ppl.hero.userFallback", { defaultValue: "there" });
   const firstName = username ? String(username).trim().split(/\s+/)[0] : tr("ppl.hero.userFallback", { defaultValue: "there" });
   const accentColor = a.color;
   const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language) || "en";
@@ -230,6 +234,18 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
   }, [isDetailsRoute]);
 
+
+  const handleLogout = (dispatch) => {
+    
+    dispatch(setUser(null));
+
+    // Trigger SSO logout via Keycloak
+    keycloak.logout({
+      redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
+      idpHint: process.env.KEYCLOAK_IP_ALIAS,
+    });
+  };
+
   return (
     <>
       <div
@@ -345,7 +361,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <button className="relative flex h-9 w-9 items-center justify-center rounded-full text-[hsl(192_26%_33%)] transition-colors hover:bg-[hsl(180_39%_96%)]" style={{pointerEvents: "none"}} title="Coming soon!" type="button">
+                <button className="relative flex h-9 w-9 items-center justify-center rounded-full text-[hsl(192_26%_33%)] transition-colors hover:bg-[hsl(180_39%_96%)]" style={{ pointerEvents: "none" }} title="Coming soon!" type="button">
                   <Bell className="h-[18px] w-[18px]" />
                   {/* <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[hsl(358_85%_61%)]" /> */}
                 </button>
@@ -353,6 +369,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   <DropdownMenuTrigger asChild>
                     <button
                       className={`h-9 w-9 rounded-full ${a.solidBg} flex items-center justify-center text-xs font-semibold text-white ml-1 cursor-pointer transition-all hover:scale-[1.02] ${a.solidShadow}`}
+                      title={fullName}
+                      aria-label={fullName}
                       type="button"
                     >
                       {nameInitials}
@@ -367,9 +385,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/ppl-reinv-engineering" },
                       { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
                     ]).filter(p => {
-                      if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
-                      if (roles.includes("312826-RIAI-marketplace-N-contributor")) return p.id === "employee" || p.id === "engineering";
-                      if (roles.includes("312826-RIAI-marketplace-N-user")) return p.id === "employee";
+                      if (roles.includes("admin")) return true;
+                      if (roles.includes("contributor")) return p.id === "employee" || p.id === "engineering";
+                      if (roles.includes("user")) return p.id === "employee";
+
                       return p.id === "employee";
                     }).map(p => (
                       <DropdownMenuItem
@@ -382,6 +401,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                         {persona === p.id && <CheckCircle2 data-persona-check className="ml-auto h-3.5 w-3.5 text-[hsl(174_33%_49%)]" />}
                       </DropdownMenuItem>
                     ))}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => handleLogout(dispatch)}
+                      className="cursor-pointer text-red-600 focus:text-red-600"
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      {tr("common.logout", { defaultValue: "Logout" })}
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -407,7 +434,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           )}
 
           {/* Tab Content */}
-          <div className="px-6 md:px-12 lg:px-16 pb-12" style={{paddingRight: "1.25rem", paddingLeft: "1.25rem"}}>
+          <div className="px-6 md:px-12 lg:px-16 pb-12" style={{ paddingRight: "1.25rem", paddingLeft: "1.25rem" }}>
             <div className="max-w-[1440px] mx-auto">
               <Outlet
                 key={outletKey}

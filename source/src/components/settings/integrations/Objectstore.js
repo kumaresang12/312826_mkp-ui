@@ -69,7 +69,6 @@ const ObjectStoreConfiguration = () => {
 
     if (list.length > 0) {
       setShowEditForm(true);
-      console.log("list first data",list[0])
       setSelectedId(list[0])
     //   const selectedStore = objectStoreList.find((v) => v.objectStorageId === selectedId);
     }
@@ -89,8 +88,7 @@ const ObjectStoreConfiguration = () => {
     await refetchObjectStoreConfigs();
   };
 
-  
- console.log("selectedId",selectedId)
+
   return !showEditForm ? (
     <NewStoreConfig
       onClose={closeAdd}

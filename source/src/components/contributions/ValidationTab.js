@@ -125,11 +125,9 @@ const normalizeRoleValue = (role) => {
   }
   return "";
 };
-const hasMarketplaceScopedRole = (role, suffix) => {
+const hasMarketplaceScopedRole = (role, roleName) => {
   const normalized = normalizeRoleValue(role);
-  if (!normalized) return false;
-  const matcher = new RegExp(`riai-marketplace-n-${suffix}(?:$|\\b)`);
-  return matcher.test(normalized);
+  return normalized === roleName;
 };
 const getValidationBadgeClass = (status) => {
   if (status === "passed") {
