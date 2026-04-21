@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { CheckCircle2, ChevronDown, Search, XCircle } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
 
@@ -9,16 +10,89 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
 import PPLReInventedMarketplace from "./PPLReInventedMarketplace";
+import AccentureMark from "@/components/ppl/AccentureMark";
+
+// Footer columns copied from landing page
+const footerColumns = [
+  {
+    titleKey: "ppl.reinventedLanding.footer.columns.customers",
+    defaultTitle: "For customers",
+    links: [
+      { key: "ppl.reinventedLanding.footer.links.aiAgentCatalog", defaultText: "AI Agent Catalog" },
+      { key: "ppl.reinventedLanding.footer.links.enterpriseSolutions", defaultText: "Enterprise Solutions" },
+      { key: "ppl.reinventedLanding.footer.links.pricingPlans", defaultText: "Pricing Plans" },
+      { key: "ppl.reinventedLanding.footer.links.supportCenter", defaultText: "Support Center" },
+    ],
+  },
+  {
+    titleKey: "ppl.reinventedLanding.footer.columns.partners",
+    defaultTitle: "For partners",
+    links: [
+      { key: "ppl.reinventedLanding.footer.links.partnerProgram", defaultText: "Partner Program" },
+      { key: "ppl.reinventedLanding.footer.links.apiDocumentation", defaultText: "API Documentation" },
+      { key: "ppl.reinventedLanding.footer.links.integrationHub", defaultText: "Integration Hub" },
+      { key: "ppl.reinventedLanding.footer.links.developerPortal", defaultText: "Developer Portal" },
+    ],
+  },
+  {
+    titleKey: "ppl.reinventedLanding.footer.columns.business",
+    defaultTitle: "Business",
+    links: [
+      { key: "ppl.reinventedLanding.footer.links.caseStudies", defaultText: "Case Studies" },
+      { key: "ppl.reinventedLanding.footer.links.industryInsights", defaultText: "Industry Insights" },
+      { key: "ppl.reinventedLanding.footer.links.responsibleAi", defaultText: "Responsible AI" },
+      { key: "ppl.reinventedLanding.footer.links.securityCompliance", defaultText: "Security & Compliance" },
+    ],
+  },
+  {
+    titleKey: "ppl.reinventedLanding.footer.columns.company",
+    defaultTitle: "Company",
+    links: [
+      { key: "ppl.reinventedLanding.footer.links.aboutAccenture", defaultText: "About Accenture" },
+      { key: "ppl.reinventedLanding.footer.links.careers", defaultText: "Careers" },
+      { key: "ppl.reinventedLanding.footer.links.newsroom", defaultText: "Newsroom" },
+      { key: "ppl.reinventedLanding.footer.links.contactUs", defaultText: "Contact Us" },
+    ],
+  },
+];
+
+function MarketplaceFooter() {
+  return (
+    <footer className="bg-[#f5f5f2] px-6 py-10 md:px-10 lg:px-12">
+      <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
+        <div>
+          <h3 className="whitespace-nowrap bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">About Marketplace</h3>
+          <p className="mt-4 max-w-[275px] text-[12px] leading-6 text-[#6c726f]">
+            Accenture&apos;s AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes.
+          </p>
+        </div>
+
+        {footerColumns.map((column) => (
+          <div key={column.titleKey || column.defaultTitle}>
+            <h4 className="text-[14px] font-medium text-[#3f718a]">{column.defaultTitle}</h4>
+            <div className="mt-4 space-y-3 text-[13px] text-[#6f706d]">
+              {column.links.map((link) => (
+                <div key={link.key || link.defaultText}>{link.defaultText}</div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </footer>
+  );
+}
 
 const assetTypeOptions = [
   { id: "agents", label: "AI Agents" },
   { id: "mcps", label: "MCP Servers" },
 ];
 
+
 export default function PPLReInventedMarketplaceExplore() {
+  const { t: tr } = useTranslation();
   const {
-    t,
     activeFilter,
     setActiveFilter,
     activeFilters = [],
@@ -36,6 +110,24 @@ export default function PPLReInventedMarketplaceExplore() {
   const a = accent(theme);
   const [filterQuery, setFilterQuery] = useState("");
   const [expandedSectionId, setExpandedSectionId] = useState(null);
+
+  // Landing page background style (teal-golden hue)
+  const landingBg = theme === "light"
+    ? {
+        background:
+          "radial-gradient(circle at 18% 18%, rgba(196, 236, 244, 0.34) 0%, rgba(196, 236, 244, 0.12) 18%, rgba(255, 255, 255, 0) 40%), " +
+          "radial-gradient(circle at 82% 20%, rgba(197, 235, 242, 0.2) 0%, rgba(197, 235, 242, 0.08) 18%, rgba(255, 255, 255, 0) 40%), " +
+          "radial-gradient(circle at 78% 78%, rgba(237, 209, 142, 0.18) 0%, rgba(237, 209, 142, 0.08) 20%, rgba(255, 255, 255, 0) 42%), " +
+          "radial-gradient(circle at 24% 82%, rgba(237, 209, 142, 0.12) 0%, rgba(237, 209, 142, 0.05) 18%, rgba(255, 255, 255, 0) 40%), " +
+          "linear-gradient(180deg, rgba(252, 252, 249, 0.92) 0%, rgba(251, 251, 248, 0.98) 100%)",
+      }
+    : {
+        background:
+          "radial-gradient(circle at 18% 18%, rgba(55, 122, 131, 0.28) 0%, rgba(55, 122, 131, 0.12) 18%, rgba(7, 19, 22, 0) 42%), " +
+          "radial-gradient(circle at 82% 20%, rgba(196, 156, 78, 0.14) 0%, rgba(196, 156, 78, 0.05) 18%, rgba(7, 19, 22, 0) 40%), " +
+          "radial-gradient(circle at 78% 78%, rgba(66, 112, 118, 0.18) 0%, rgba(66, 112, 118, 0.06) 20%, rgba(7, 19, 22, 0) 44%), " +
+          "linear-gradient(180deg, rgba(8, 22, 24, 0.96) 0%, rgba(11, 27, 30, 0.98) 100%)",
+      };
 
   const selectedFilters = Array.isArray(activeFilters) ? activeFilters : [];
   const normalizedFilter = activeFilter && typeof activeFilter === "object"
@@ -134,8 +226,9 @@ export default function PPLReInventedMarketplaceExplore() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+    <>
+      <div className="space-y-6 min-h-screen" style={landingBg}>
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <div className="rounded-[12px] bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)] p-px md:w-[210px]">
@@ -171,7 +264,7 @@ export default function PPLReInventedMarketplaceExplore() {
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
             onKeyDown={handleSearchSubmit}
-            placeholder="Search"
+            placeholder={tr("common.search", { defaultValue: "Search" })}
             className="h-[60px] w-full bg-transparent pl-[58px] pr-14 text-[16px] text-[#667085] placeholder:text-[#98a2b3] focus:outline-none"
           />
           {searchText && (
@@ -189,7 +282,7 @@ export default function PPLReInventedMarketplaceExplore() {
       <div className="flex flex-col gap-6 lg:flex-row">
         <aside className={`w-full max-w-[210px] rounded-none border p-4 shadow-sm lg:max-h-[670px] lg:overflow-y-auto ${t.cardBg} ${t.border}`}>
         <div className="flex items-center justify-between">
-          <h3 className={`text-sm font-semibold ${t.textPrimary}`}>Filters</h3>
+          <h3 className="text-sm font-semibold">{tr("common.filters", { defaultValue: "Filters" })}</h3>
           {(selectedFilters.length > 0 || normalizedFilter.value) && (
             <button
               type="button"
@@ -223,7 +316,7 @@ export default function PPLReInventedMarketplaceExplore() {
 
         <div className="mt-5 space-y-5">
           {visibleSections.length === 0 && (
-            <p className={`text-xs ${t.textMuted}`}>No matching filters.</p>
+            <p className="text-xs text-gray-400">{tr("common.noMatchingFilters", { defaultValue: "No matching filters." })}</p>
           )}
           {visibleSections.map((section) => (
             <div key={section.catalogId} className="space-y-2">
@@ -266,9 +359,11 @@ export default function PPLReInventedMarketplaceExplore() {
       </aside>
 
       <section className="min-w-0 flex-1 space-y-6">
-        <PPLReInventedMarketplace />
+        <PPLReInventedMarketplace landingBg={landingBg} />
       </section>
+        </div>
       </div>
-    </div>
+      {/* Footer removed as per request */}
+    </>
   );
 }

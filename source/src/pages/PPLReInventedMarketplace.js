@@ -103,7 +103,8 @@ function matchesCatalogFilter(asset, filter) {
   return nameMatches;
 }
 
-export default function PPLReInventedMarketplace() {
+
+export default function PPLReInventedMarketplace({ landingBg }) {
   const { t, filtered, totalAgentCount, agentPage, agentPageSize, setAgentPage, setRunningAgent, filterLabel, onClearFilter, activeFilter, activeFilters, onClearActiveFilters, marketplaceView, setMarketplaceView, marketplaceVariant, searchText, searchData, searchTriggered, SearcgAgentLoading, fetchAgentLoading, persona = "employee" } = useOutletContext();
   const navigate = useNavigate();
   const location = useLocation();
@@ -113,30 +114,32 @@ export default function PPLReInventedMarketplace() {
   };
 
   return (
-    <MarketplaceTab
-      t={t}
-      filtered={filtered}
-      totalAgentCount={totalAgentCount}
-      agentPage={agentPage}
-      agentPageSize={agentPageSize}
-      setAgentPage={setAgentPage}
-      setRunningAgent={setRunningAgent}
-      onOpenDetails={onOpenDetails}
-      filterLabel={filterLabel}
-      activeFilter={activeFilter}
-      activeFilters={activeFilters}
-      onClearActiveFilters={onClearActiveFilters}
-      marketplaceView={marketplaceView}
-      setMarketplaceView={setMarketplaceView}
-      marketplaceVariant={marketplaceVariant}
-      onClearFilter={onClearFilter}
-      searchText={searchText}
-      searchData={searchData}
-      SearcgAgentLoading={SearcgAgentLoading}
-      fetchAgentLoading={fetchAgentLoading}
-      persona={persona}
-      searchTriggered={searchTriggered}
-    />
+    <div style={landingBg} className="min-h-screen">
+      <MarketplaceTab
+        t={t}
+        filtered={filtered}
+        totalAgentCount={totalAgentCount}
+        agentPage={agentPage}
+        agentPageSize={agentPageSize}
+        setAgentPage={setAgentPage}
+        setRunningAgent={setRunningAgent}
+        onOpenDetails={onOpenDetails}
+        filterLabel={filterLabel}
+        activeFilter={activeFilter}
+        activeFilters={activeFilters}
+        onClearActiveFilters={onClearActiveFilters}
+        marketplaceView={marketplaceView}
+        setMarketplaceView={setMarketplaceView}
+        marketplaceVariant={marketplaceVariant}
+        onClearFilter={onClearFilter}
+        searchText={searchText}
+        searchData={searchData}
+        SearcgAgentLoading={SearcgAgentLoading}
+        fetchAgentLoading={fetchAgentLoading}
+        persona={persona}
+        searchTriggered={searchTriggered}
+      />
+    </div>
   );
 }
 

@@ -238,6 +238,108 @@
         "button": "Ouvrir le marketplace"
       }
     },
+    "reinventedLanding": {
+      "hero": {
+        "titleLine1": "Découvrez des solutions d’entreprise prêtes",
+        "titleLine2": "Agents, solutions, MCP et plus encore",
+        "exploreFullCatalog": "Explorer tout le catalogue"
+      },
+      "assetTypes": {
+        "agents": "Agents IA",
+        "mcps": "Serveurs MCP"
+      },
+      "tabs": {
+        "all": "Tous",
+        "agents": "Agents",
+        "mcps": "MCP",
+        "skills": "Compétences"
+      },
+      "tiles": {
+        "untitled": "Sans titre",
+        "viewMcp": "Voir le MCP",
+        "featured": "En vedette",
+        "catalog": "Catalogue"
+      },
+      "sections": {
+        "featuredAgents": "Agents en vedette",
+        "loadingFeaturedAssets": "Chargement des actifs en vedette...",
+        "noFeaturedAssets": "Aucun actif en vedette disponible pour la vue sélectionnée.",
+        "featuredCategoriesIndustries": "Catégories et secteurs en vedette"
+      },
+      "buttons": {
+        "exploreMore": "Explorer plus",
+        "seeAll": "Voir tout"
+      },
+      "why": {
+        "title": "Pourquoi Marketplace",
+        "subtitle": "Pourquoi les grandes entreprises choisissent l’AI Agent Marketplace d’Accenture.",
+        "cards": {
+          "speed": {
+            "title": "Aller plus vite que repartir de zéro",
+            "body": "Déployez rapidement des agents IA prêts à l’emploi pour accélérer la livraison et réduire l’effort de développement.",
+            "bullets": {
+              "launch": "Lancer des solutions sans partir de zéro",
+              "cost": "Réduire le coût et l’effort de développement",
+              "value": "Accélérer le time-to-value"
+            }
+          },
+          "mix": {
+            "title": "Assembler, adapter, passer à l’échelle",
+            "body": "Combinez et faites évoluer les agents avec flexibilité pour répondre aux besoins métier à grande échelle.",
+            "bullets": {
+              "tailor": "Adapter les solutions à différents cas d’usage",
+              "reuse": "Réutiliser les composants entre les équipes",
+              "scale": "Passer à l’échelle sans réingénierie"
+            }
+          },
+          "control": {
+            "title": "Un seul endroit, un contrôle total",
+            "body": "Gérez, gouvernez et surveillez tous les agents de façon centralisée pour garantir cohérence et maîtrise des risques.",
+            "bullets": {
+              "standards": "Appliquer les standards et la conformité",
+              "visibility": "Gagner en visibilité sur les déploiements",
+              "ops": "Simplifier les opérations et la supervision"
+            }
+          }
+        }
+      },
+      "register": {
+        "title": "Vous souhaitez enregistrer des agents et des MCP ?",
+        "subtitle": "Le Marketplace permet l’intégration des agents via plusieurs modèles d’enregistrement tout en garantissant l’alignement avec les standards du secteur pour l’orchestration des agents.",
+        "buttonTitle": "Enregistrer un agent",
+        "buttonBody": "Ajoutez des connaissances personnalisées, des workflows et des compétences au marketplace"
+      },
+      "about": {
+        "title": "À propos de Marketplace",
+        "body": "L’AI Agent Marketplace d’Accenture met en relation les équipes d’entreprise avec des actifs IA prêts pour la production, afin d’accélérer l’innovation et de générer des résultats mesurables."
+      },
+      "footer": {
+        "columns": {
+          "customers": "Pour les clients",
+          "partners": "Pour les partenaires",
+          "business": "Business",
+          "company": "Entreprise"
+        },
+        "links": {
+          "aiAgentCatalog": "Catalogue d’agents IA",
+          "enterpriseSolutions": "Solutions d’entreprise",
+          "pricingPlans": "Tarifs",
+          "supportCenter": "Centre d’assistance",
+          "partnerProgram": "Programme partenaires",
+          "apiDocumentation": "Documentation API",
+          "integrationHub": "Hub d’intégration",
+          "developerPortal": "Portail développeur",
+          "caseStudies": "Études de cas",
+          "industryInsights": "Analyses sectorielles",
+          "responsibleAi": "IA responsable",
+          "securityCompliance": "Sécurité et conformité",
+          "aboutAccenture": "À propos d’Accenture",
+          "careers": "Carrières",
+          "newsroom": "Salle de presse",
+          "contactUs": "Nous contacter"
+        }
+      }
+    },
     "tabs": {
       "marketplace": "Marketplace des agents",
       "hub": "Hub d’intégration",

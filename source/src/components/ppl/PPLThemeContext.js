@@ -138,7 +138,7 @@ export const accent = (theme) => {
     softHover: acc ? "hover:bg-[hsl(276_100%_50%/0.2)]" : "hover:bg-[hsl(174_33%_49%/0.2)]",
     border: acc ? "border-[hsl(276_100%_50%)]" : "border-[hsl(174_33%_49%)]",
     borderHover: acc ? "hover:border-[hsl(276_100%_50%/0.5)]" : "hover:border-[hsl(174_33%_49%/0.5)]",
-    solidBg: acc ? "bg-[hsl(276_100%_50%)]" : "bg-[hsl(174_33%_49%)]",
+    solidBg: acc ? "bg-[hsl(276_100%_50%)]" : "bg-[#4ebdc7]",
     solidHover: acc ? "hover:bg-[hsl(276_100%_55%)]" : "hover:bg-[hsl(174_33%_44%)]",
     solidShadow: acc ? "shadow-[0_1px_8px_hsl(276_100%_50%/0.3)]" : "shadow-[0_1px_8px_hsl(174_33%_49%/0.25)]",
     gradient: acc ? "from-[hsl(276_100%_50%)] to-[hsl(264_80%_60%)]" : "from-[hsl(174_33%_49%)] to-[hsl(42_70%_57%)]",
