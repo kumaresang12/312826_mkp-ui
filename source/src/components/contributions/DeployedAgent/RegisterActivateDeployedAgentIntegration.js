@@ -28,8 +28,11 @@ import {
   addAgentBooleanFromBasicInfo,
   buildDeployedAgentcardEndpointFromA2aServer,
   buildDeployedValidationMcpConfig,
+  buildMinimalMcpValidateAgentPayload,
+  DEPLOYED_AGENT_COMMUNICATION_PROTOCOL,
   DEPLOYED_AGENT_MCP_AUTH_TYPES,
   extractDeployedA2aConfigFromManifest,
+  getDeployedCommunicationProtocol,
   isDeployedAgentA2aBasicConfigIncomplete,
   isDeployedAgentA2aProtocol,
   isDeployedAgentMcpBasicConfigIncomplete,
@@ -285,6 +288,48 @@ function deployedValidationMcpPrecheckDialog(reason, tr) {
         title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
         description: tr("ppl.registerActivate.deployedNoUiValidate.unsupportedAuth", {
           defaultValue: "Select a supported authentication type in Basic Info.",
+        }),
+        bullets: [],
+      };
+    case "missing_mcp_auth_type_manifest":
+      return {
+        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.deployedNoUiValidate.missingMcpAuthTypeInManifest", {
+          defaultValue:
+            "Set server.authentication.type in the uploaded MCP JSON (apikey, jwt, bearer, or oauth) so validation can run.",
+        }),
+        bullets: [],
+      };
+    case "missing_input_output":
+    case "invalid_input_output":
+      return {
+        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.deployedNoUiValidate.mcpMinimalMissingInputOutput", {
+          defaultValue: "Manifest must include a valid input_output section for MCP validation.",
+        }),
+        bullets: [],
+      };
+    case "missing_base_url":
+      return {
+        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.deployedNoUiValidate.mcpMinimalMissingBaseUrl", {
+          defaultValue: "Service base URL is required (manifest or MCP server URL).",
+        }),
+        bullets: [],
+      };
+    case "missing_route":
+      return {
+        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.deployedNoUiValidate.mcpMinimalMissingRoute", {
+          defaultValue: "Invocation route is required for MCP validation.",
+        }),
+        bullets: [],
+      };
+    case "missing_step_name":
+      return {
+        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.deployedNoUiValidate.mcpMinimalMissingStepName", {
+          defaultValue: "Agent name (stepName) is required.",
         }),
         bullets: [],
       };
@@ -790,6 +835,7 @@ export function useDeployedAgentRegistration({
     const { manifestData, basicInfo } = ctxPre;
     const { manifest, missing } = buildDeployedValidateAgentManifest(manifestData, basicInfo, {
       mcpConfig: mcpBuild.mcpConfig,
+      mcpValidateAgentQuery: true,
     });
     if (!manifest) {
       setDeployedAgentValidatePassed(false);
@@ -831,15 +877,42 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
+
+    const minimalPayload = buildMinimalMcpValidateAgentPayload(
+      manifest,
+      manifestData,
+      basicInfo,
+      mcpBuild.mcpConfig
+    );
+    if (!minimalPayload.ok) {
+      setDeployedAgentValidatePassed(false);
+      const pre = deployedValidationMcpPrecheckDialog(minimalPayload.reason, tr);
+      setDeployedValidateDialog({
+        variant: "destructive",
+        title: pre.title,
+        description: pre.description,
+        bullets: pre.bullets,
+      });
+      setDeployedValidateDialogOpen(true);
+      toast({
+        title: pre.title,
+        description: pre.description,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const { manifest: manifestForApi, mcpConfig: mcpConfigForApi } = minimalPayload;
+
     if (typeof process !== "undefined" && process.env && process.env.NODE_ENV === "development") {
-      console.debug("[validateDeployedAgent] manifest + mcpConfig", {
-        manifest,
-        mcpConfig: mcpBuild.mcpConfig,
+      console.debug("[validateDeployedAgent] MCP minimal manifest + mcpConfig", {
+        manifest: manifestForApi,
+        mcpConfig: mcpConfigForApi,
       });
     }
     try {
-      void JSON.stringify(manifest);
-      void JSON.stringify(mcpBuild.mcpConfig);
+      void JSON.stringify(manifestForApi);
+      void JSON.stringify(mcpConfigForApi);
     } catch {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedNoUiValidate.badPayload", {
@@ -861,7 +934,7 @@ export function useDeployedAgentRegistration({
     }
     try {
       const { data, error: gqlErr } = await validateDeployedAgent({
-        variables: { input: { manifest, mcpConfig: mcpBuild.mcpConfig } },
+        variables: { input: { manifest: manifestForApi, mcpConfig: mcpConfigForApi } },
       });
       if (gqlErr) {
         setDeployedAgentValidatePassed(false);
@@ -1475,6 +1548,16 @@ export function useDeployedAgentRegistration({
         setActiveFormTab("runtime");
         return;
       }
+      const commProtocol = getDeployedCommunicationProtocol(basicInfo);
+      let a2aCompliantFlag = validationForm.a2aCompliant === "compliant";
+      let mcpCompliantFlag = validationForm.mcpCompliant === "compliant";
+      if (commProtocol === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP) {
+        mcpCompliantFlag = true;
+        a2aCompliantFlag = false;
+      } else if (commProtocol === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A) {
+        a2aCompliantFlag = true;
+        mcpCompliantFlag = false;
+      }
       const input = {
         agentType: "deployed",
         contributionId: contributionIdForInput,
@@ -1492,8 +1575,8 @@ export function useDeployedAgentRegistration({
         validationStatus: "in_review",
         isPublish: false,
         isActive: true,
-        a2aCompliant: validationForm.a2aCompliant === "compliant",
-        mcpCompliant: validationForm.mcpCompliant === "compliant",
+        a2aCompliant: a2aCompliantFlag,
+        mcpCompliant: mcpCompliantFlag,
         timeSavedPerExec: deployedTimeSavedToMinutes(roiValue.timeSavedPerRun),
         costPerExec: deployedMoneyToNumber(roiValue.pricePerRun),
         estRoi: roundedEstimatedRoi,
@@ -1919,7 +2002,7 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
         ctx.addAgentLoading ||
         ctx.addManifestToObjectStoreLoading ||
         ctx.updateAgentAuthenticationLoading ||
-        (!showValidateFirst && !runtimeComplianceReady)
+        !runtimeComplianceReady
       }
     >
       {showValidateFirst

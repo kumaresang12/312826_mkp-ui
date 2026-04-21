@@ -471,7 +471,7 @@ export function buildDeployedValidationMcpConfig(basicInfo) {
     }
     authentication.enabled = true;
     authentication.type = "jwt";
-    authentication.auth_ref_id = 6;
+    authentication.auth_ref_id = "";
     delete authentication.headers;
   } else if (authType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
     const token = String(basicInfo.mcpBearerToken ?? "").trim();
@@ -520,6 +520,217 @@ export function buildDeployedValidationMcpConfig(basicInfo) {
   if (!Number.isFinite(rs) || rs <= 0) timeout.read_seconds = 30;
 
   return { ok: true, mcpConfig };
+}
+
+/** Manifest-compatible auth `type` values for `VALIDATE_DEPLOYED_AGENT_QUERY` (MCP / Has UI = No). */
+const MCP_VALIDATE_AUTH_VALUES = new Set(["apikey", "jwt", "bearer", "oauth"]);
+
+/**
+ * Normalize raw auth type strings from manifest / uploaded MCP JSON to apikey | jwt | bearer | oauth.
+ * Maps legacy UI `api_key` → `apikey`. Does not use Basic Info dropdown values directly.
+ */
+export function normalizeMcpAuthTypeForValidate(raw) {
+  const s = String(raw ?? "").trim();
+  if (!s) return "";
+  const lower = s.toLowerCase();
+  const compact = lower.replace(/\s+/g, "");
+  if (compact === "apikey" || lower === "api_key" || lower === "api-key") return "apikey";
+  if (lower === "jwt") return "jwt";
+  if (lower === "bearer") return "bearer";
+  if (lower === "bearer token" || compact === "bearertoken") return "bearer";
+  if (lower === "oauth") return "oauth";
+  if (lower.includes("api") && lower.includes("key")) return "apikey";
+  if (MCP_VALIDATE_AUTH_VALUES.has(lower)) return lower;
+  return "";
+}
+
+/**
+ * Reads authentication `type` from uploaded MCP JSON or main manifest (manifest-first).
+ * If absent, normalizes `type` from merged MCP config (set after template + UI validation) so `api_key` → `apikey`.
+ */
+export function extractMcpAuthenticationTypeFromUploadedMcp(manifestData, uploadedMcp, mcpConfigMerged) {
+  const candidates = [
+    uploadedMcp?.deployment?.agentAsMCP?.server?.authentication?.type,
+    manifestData?.deployment?.agentAsMCP?.server?.authentication?.type,
+  ];
+  for (const c of candidates) {
+    const n = normalizeMcpAuthTypeForValidate(c);
+    if (n) return n;
+  }
+  return normalizeMcpAuthTypeForValidate(mcpConfigMerged?.deployment?.agentAsMCP?.server?.authentication?.type);
+}
+
+/** Normalize snake_case / camelCase and `usage` nesting for input/output blocks (aligned with deployedManifestMap). */
+function pickInputOutputBlock(root) {
+  if (!root || typeof root !== "object" || Array.isArray(root)) return null;
+  const direct = root.input_output ?? root.inputOutput;
+  if (direct && typeof direct === "object" && !Array.isArray(direct)) return direct;
+  const usage = root.usage && typeof root.usage === "object" ? root.usage : null;
+  if (!usage) return null;
+  const u = usage.input_output ?? usage.inputOutput;
+  if (u && typeof u === "object" && !Array.isArray(u)) return u;
+  return null;
+}
+
+/**
+ * When the technical manifest has no `input_output` block (common for MCP-only uploads), build a minimal
+ * structure so validateAgent receives the shape described in the MCP validation contract.
+ */
+function buildFallbackMcpValidateInputOutput(manifest, manifestData) {
+  const routeFromManifest = String(manifest?.deployment?.invocation_endpoint?.route ?? "").trim();
+  let endpoint = routeFromManifest;
+  if (!endpoint && manifestData && typeof manifestData === "object") {
+    endpoint = String(extractFirstInputPromptEndpoint(manifestData) ?? "").trim();
+  }
+  if (!endpoint) return null;
+  const normalized = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  return {
+    input: {
+      methods: ["POST"],
+      content_type: "application/json",
+      input_prompt: {
+        chat_test: {
+          endpoint: normalized,
+          method: "POST",
+          request_body: {},
+        },
+      },
+      input_parameters: {
+        required: [],
+        optional: [],
+      },
+    },
+    output: {
+      output_schema: {
+        type: "object",
+        properties: {},
+        required: [],
+      },
+    },
+  };
+}
+
+/**
+ * Resolves `input_output` for MCP validateAgent: prefers manifest, then raw `manifestData`, then a minimal fallback.
+ */
+export function resolveMcpValidateInputOutput(manifest, manifestData) {
+  const fromMerged = pickInputOutputBlock(manifest);
+  if (fromMerged) {
+    try {
+      return { ok: true, input_output: JSON.parse(JSON.stringify(fromMerged)) };
+    } catch {
+      return { ok: false, reason: "invalid_input_output" };
+    }
+  }
+  const fromUpload = pickInputOutputBlock(manifestData);
+  if (fromUpload) {
+    try {
+      return { ok: true, input_output: JSON.parse(JSON.stringify(fromUpload)) };
+    } catch {
+      return { ok: false, reason: "invalid_input_output" };
+    }
+  }
+  const fallback = buildFallbackMcpValidateInputOutput(manifest, manifestData);
+  if (fallback) {
+    return { ok: true, input_output: fallback };
+  }
+  return { ok: false, reason: "missing_input_output" };
+}
+
+/**
+ * Builds the minimal `{ manifest, mcpConfig }` for MCP-only `validateAgent` — no `auth_ref_id`, no UI credential fields.
+ */
+export function buildMinimalMcpValidateAgentPayload(manifest, manifestData, basicInfo, mcpConfigMerged) {
+  const authType = extractMcpAuthenticationTypeFromUploadedMcp(
+    manifestData,
+    basicInfo?.mcpAgentJsonData,
+    mcpConfigMerged
+  );
+  if (!authType) {
+    return { ok: false, reason: "missing_mcp_auth_type_manifest" };
+  }
+
+  const resolvedIo = resolveMcpValidateInputOutput(manifest, manifestData);
+  if (!resolvedIo.ok) {
+    return { ok: false, reason: resolvedIo.reason };
+  }
+  const inputOutput = resolvedIo.input_output;
+
+  const baseUrl = String(manifest?.deployment?.service_endpoint?.base_url ?? "").trim();
+  let route = String(manifest?.deployment?.invocation_endpoint?.route ?? "").trim();
+  if (!route && inputOutput?.input?.input_prompt && typeof inputOutput.input.input_prompt === "object") {
+    const prompts = inputOutput.input.input_prompt;
+    for (const key of Object.keys(prompts)) {
+      const ep = prompts[key] && typeof prompts[key] === "object" ? prompts[key].endpoint : null;
+      const s = ep != null ? String(ep).trim() : "";
+      if (s) {
+        route = s.startsWith("/") ? s : `/${s}`;
+        break;
+      }
+    }
+  }
+  if (!route && manifestData && typeof manifestData === "object") {
+    const fromPrompt = String(extractFirstInputPromptEndpoint(manifestData) ?? "").trim();
+    if (fromPrompt) {
+      route = fromPrompt.startsWith("/") ? fromPrompt : `/${fromPrompt}`;
+    }
+  }
+  if (!baseUrl) return { ok: false, reason: "missing_base_url" };
+  if (!route) return { ok: false, reason: "missing_route" };
+
+  const stepName = String(manifest?.stepName ?? "").trim();
+  if (!stepName) return { ok: false, reason: "missing_step_name" };
+
+  const agentAsMCP = mcpConfigMerged?.deployment?.agentAsMCP;
+  const server =
+    agentAsMCP?.server && typeof agentAsMCP.server === "object" && !Array.isArray(agentAsMCP.server)
+      ? agentAsMCP.server
+      : {};
+  const timeout =
+    server.timeout && typeof server.timeout === "object" && !Array.isArray(server.timeout) ? server.timeout : {};
+  const cs = Number(timeout.connect_seconds);
+  const rs = Number(timeout.read_seconds);
+
+  let enabled = agentAsMCP?.enabled;
+  if (enabled === "" || enabled === undefined || enabled === null) {
+    enabled = true;
+  } else if (typeof enabled === "string") {
+    const lc = enabled.trim().toLowerCase();
+    enabled = lc === "true" || lc === "1" || lc === "yes";
+  } else {
+    enabled = Boolean(enabled);
+  }
+
+  const minimalManifest = {
+    contributionType: "Deployed",
+    stepName,
+    input_output: inputOutput,
+    deployment: {
+      service_endpoint: { base_url: baseUrl },
+      invocation_endpoint: { route },
+      hasUI: { enabled: false },
+    },
+  };
+
+  const minimalMcpConfig = {
+    deployment: {
+      agentAsMCP: {
+        enabled,
+        server: {
+          authentication: {
+            enabled: true,
+            type: authType,
+          },
+          timeout: {
+            connect_seconds: Number.isFinite(cs) && cs > 0 ? cs : 5,
+            read_seconds: Number.isFinite(rs) && rs > 0 ? rs : 30,
+          },
+        },
+      },
+    },
+  };
+
+  return { ok: true, manifest: minimalManifest, mcpConfig: minimalMcpConfig };
 }
 
 export { mergeDeployedValidationManifestWithMcpConfig } from "./deployedAgentRegistrationUtils";

@@ -665,7 +665,7 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo = {},
     },
   };
 
-  if (isDeployedValidateManifestMcpPath(basicInfo)) {
+  if (isDeployedValidateManifestMcpPath(basicInfo) && !options?.mcpValidateAgentQuery) {
     const authType = str(basicInfo?.mcpAuthenticationType);
     if (authType) {
       manifest.deployment.mcp_client_config = {
@@ -695,7 +695,7 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo = {},
   if (!str(manifest?.deployment?.invocation_endpoint?.route)) {
     missing.push("deployment.invocation_endpoint.route");
   }
-  if (!str(manifest?.deployment?.health?.readiness?.path)) {
+  if (!options?.mcpValidateAgentQuery && !str(manifest?.deployment?.health?.readiness?.path)) {
     missing.push("deployment.health.readiness.path");
   }
 
