@@ -338,8 +338,8 @@ function BrandMark({ sidebarOffset = 60, light }) {
       <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `${dividerLeft}px` }} />
 
       <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}>
-        <MarketplaceRingIcon centerColor="#f4f6f7" />
-        <span className="text-[15px] font-medium uppercase tracking-[0.31em] text-[#2f2947]">Marketplace</span>
+        <MarketplaceRingIcon centerColor={light ? "#f4f6f7" : "hsl(183 30% 12%)"} />
+        <span className={`text-[15px] font-medium uppercase tracking-[0.31em] ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>Marketplace</span>
       </span>
       {/* <span className={`text-[15px] font-medium uppercase tracking-[0.38em] ${light ? "text-[#32385d]" : "text-[hsl(174_22%_78%)]"}`}>
         {tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" })}
@@ -422,7 +422,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             <span className={`inline-flex rounded-full px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.12em] ${typeBadgeClass}`}>
               {typeLabel}
             </span>
-            <h3 className={`mt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] ${titleClass}`} title={title} style={{ ...singleLineClampStyle, width: "17rem" }}>
+            <h3 className={`mt-4 text-[15px] font-medium leading-[1.2] md:text-[17px] ${titleClass}`} title={title} style={{ ...singleLineClampStyle, width: "17rem" }}>
               {title}
             </h3>
           </div>
@@ -436,7 +436,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             >
               <Heart className={`h-[18px] w-[18px] ${favoriteIconClass}`} />
             </button>
-            <div className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${ratingBadgeClass}`}>
+            <div className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium ${ratingBadgeClass}`}>
               <Star className="h-3.5 w-3.5 fill-[#d8a63c] text-[#d8a63c]" />
               <span>{rating}</span>
             </div>
@@ -505,7 +505,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [activeFilters, setActiveFilters] = useState([]);
   const [marketplaceView, setMarketplaceView] = useState("agents");
   const [runningAgent, setRunningAgent] = useState(null);
-  const registerPermissionTimeoutRef = useRef(null);
   const [filtered, setFiltered] = useState([]);
   const isExploreRoute = location.pathname.includes("/marketplace/explore");
   const AGENT_PAGE_SIZE = 6;
@@ -513,7 +512,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [searchText, setSearchText] = useState("");
   const [searchData, setSearchData] = useState([]);
   const [searchTriggered, setSearchTriggered] = useState(false);
-  const [showRegisterPermissionMessage, setShowRegisterPermissionMessage] = useState(false);
   const [featuredTab, setFeaturedTab] = useState("all");
   const [assetType, setAssetType] = useState("agents");
   const [catalogSectionId, setCatalogSectionId] = useState(null);
@@ -643,12 +641,18 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const showMarketplaceLanding = isMarketplaceRoute && !isConsumerPersona;
   const outletKey = persona;
   const registerAssetPath = useMemo(() => {
-    const [, routeRoot] = location.pathname.split("/");
-    return routeRoot ? `/${routeRoot}/register/asset` : "/register/asset";
+    const normalizedPath = location.pathname.replace(/\/+$/, "");
+    if (normalizedPath.includes("/marketplace")) {
+      return normalizedPath.replace(/\/marketplace(?:\/explore)?$/, "/register/asset");
+    }
+    return `${normalizedPath}/register/asset`;
   }, [location.pathname]);
   const exploreMarketplacePath = useMemo(() => {
-    const [, routeRoot] = location.pathname.split("/");
-    return routeRoot ? `/${routeRoot}/marketplace/explore` : "/marketplace/explore";
+    const normalizedPath = location.pathname.replace(/\/+$/, "");
+    if (/\/marketplace(?:\/explore)?$/.test(normalizedPath)) {
+      return normalizedPath.replace(/\/marketplace(?:\/explore)?$/, "/marketplace/explore");
+    }
+    return `${normalizedPath}/marketplace/explore`;
   }, [location.pathname]);
   const landingTheme = light
     ? {
@@ -668,7 +672,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             "radial-gradient(circle at 18% 18%, rgba(196, 236, 244, 0.34) 0%, rgba(196, 236, 244, 0.12) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 82% 20%, rgba(197, 235, 242, 0.2) 0%, rgba(197, 235, 242, 0.08) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 78% 78%, rgba(237, 209, 142, 0.18) 0%, rgba(237, 209, 142, 0.08) 20%, rgba(255, 255, 255, 0) 42%), radial-gradient(circle at 24% 82%, rgba(237, 209, 142, 0.12) 0%, rgba(237, 209, 142, 0.05) 18%, rgba(255, 255, 255, 0) 40%), linear-gradient(180deg, rgba(252, 252, 249, 0.92) 0%, rgba(251, 251, 248, 0.98) 100%)",
         },
         tabsText: "text-[#3d4262]",
-        tabActive: "font-semibold text-[#232946]",
+        tabActive: "font-medium text-[#232946]",
         tabInactive: "font-normal text-[#4b5170] hover:text-[#232946]",
         filterPill: "bg-white/80 text-[hsl(212_10%_38%)] shadow-[0_12px_28px_rgba(217,226,230,0.2)]",
         loadingText: "text-[hsl(214_10%_50%)]",
@@ -713,7 +717,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             "radial-gradient(circle at 18% 18%, rgba(55, 122, 131, 0.28) 0%, rgba(55, 122, 131, 0.12) 18%, rgba(7, 19, 22, 0) 42%), radial-gradient(circle at 82% 20%, rgba(196, 156, 78, 0.14) 0%, rgba(196, 156, 78, 0.05) 18%, rgba(7, 19, 22, 0) 40%), radial-gradient(circle at 78% 78%, rgba(66, 112, 118, 0.18) 0%, rgba(66, 112, 118, 0.06) 20%, rgba(7, 19, 22, 0) 44%), linear-gradient(180deg, rgba(8, 22, 24, 0.96) 0%, rgba(11, 27, 30, 0.98) 100%)",
         },
         tabsText: "text-[hsl(174_12%_66%)]",
-        tabActive: "font-semibold text-[hsl(0_0%_96%)]",
+        tabActive: "font-medium text-[hsl(0_0%_96%)]",
         tabInactive: "font-normal text-[hsl(174_12%_60%)] hover:text-[hsl(0_0%_96%)]",
         filterPill: "bg-[hsl(183_28%_14%/0.92)] text-[hsl(174_12%_74%)] shadow-[0_14px_32px_rgba(4,16,18,0.34)]",
         loadingText: "text-[hsl(174_12%_60%)]",
@@ -758,6 +762,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
   const activeSearchQuery = searchTriggered && searchText.trim() ? searchText.trim() : "";
   const isSearchLoading = Boolean(activeSearchQuery) && SearcgAgentLoading;
+  const isSearchEmpty = Boolean(activeSearchQuery)
+    && searchTriggered
+    && !SearcgAgentLoading
+    && searchCatalogData?.catalogSearch?.statusCode === 0
+    && searchIds.length === 0;
   const isAgentResultsLoading = !isSearchLoading && fetchAgentLoading && featuredTab !== "mcps";
   const onClearFilter = () => setSidebarFilter({ category: null, value: null, catalogDataId: null });
   const onClearActiveFilters = () => setActiveFilters([]);
@@ -814,11 +823,19 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [dispatch, selectedLanguage]);
 
   useEffect(() => {
+    if (isConsumerPersona) {
+      setFiltered([]);
+      return;
+    }
+
     if (fetchAgentData?.fetchAgents?.statusCode === 200) {
       const pageAgents = normalizeAgentsData(fetchAgentData?.fetchAgents?.data);
       setFiltered(pageAgents);
+      return;
     }
-  }, [dispatch, fetchAgentData]);
+
+    setFiltered([]);
+  }, [dispatch, fetchAgentData, isConsumerPersona, persona]);
 
   useEffect(() => {
     if (fetchAllAgentData?.fetchAgents?.statusCode === 200) {
@@ -848,7 +865,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     setSidebarFilter({ category: null, value: null, catalogDataId: null });
     setActiveFilters([]);
     setRunningAgent(null);
-    setFiltered([]);
     setAgentPage(1);
     setSearchText("");
     setSearchData([]);
@@ -890,12 +906,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
   }, [isDetailsRoute]);
 
-  useEffect(() => () => {
-    if (registerPermissionTimeoutRef.current) {
-      window.clearTimeout(registerPermissionTimeoutRef.current);
-    }
-  }, []);
-
   const scrollToSection = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -920,25 +930,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     scrollToSection("featured-agents-section");
   };
 
-  const handleRegisterAsset = () => {
-    if (persona === "engineering") {
-      navigate(registerAssetPath);
-      return;
-    }
-
-    setShowRegisterPermissionMessage(true);
-    if (registerPermissionTimeoutRef.current) {
-      window.clearTimeout(registerPermissionTimeoutRef.current);
-    }
-    registerPermissionTimeoutRef.current = window.setTimeout(() => {
-      setShowRegisterPermissionMessage(false);
-      registerPermissionTimeoutRef.current = null;
-    }, 5000);
-  };
-
   const handleExploreMarketplace = () => {
-    const [, routeRoot] = location.pathname.split("/");
-    if (!routeRoot) return;
     navigate(exploreMarketplacePath);
   };
 
@@ -994,7 +986,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   return (
     <>
       <div data-ppl-theme={theme} className={`relative isolate flex h-screen overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300`}>
-              <header className="fixed inset-x-0 top-0 z-50 border-b border-[#eceff2] bg-[#f4f6f7]">
+              <header className={`fixed inset-x-0 top-0 z-50 backdrop-blur-md ${landingTheme.header}`}>
                   <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft:0 }}>
             <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} />
 
@@ -1002,7 +994,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               <button
                 type="button"
                 title={tr("common.search", { defaultValue: "Search" })}
-                className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors hover:bg-white/75 hover:text-[hsl(183_43%_18%)]`}
+                className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
               >
                 <Search className="h-[16px] w-[16px]" />
               </button>
@@ -1010,7 +1002,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
-                    className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors hover:bg-white/75 hover:text-[hsl(183_43%_18%)]`}
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
                     title={tr("ppl.theme.label", { defaultValue: "Theme" })}
                     aria-label={tr("ppl.theme.label", { defaultValue: "Theme" })}
                     type="button"
@@ -1039,7 +1031,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
-                    className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors hover:bg-white/75 hover:text-[hsl(183_43%_18%)]`}
+                    className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
                     title={tr("changeLanguage", { defaultValue: "Change language" })}
                     aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
                     type="button"
@@ -1067,7 +1059,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </DropdownMenu>
 
               <button
-                className="relative flex h-8 w-8 items-center justify-center rounded-lg text-[hsl(192_26%_33%)] transition-colors hover:bg-white/75"
+                className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
                 style={{ pointerEvents: "none" }}
                 title="Coming soon!"
                 type="button"
@@ -1081,7 +1073,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         <ReInventedSidebar persona={persona} collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
 
         <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
-          {light && showMarketplaceLanding && (
+          {showMarketplaceLanding && (
             <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
               {light ? (
                 <>
@@ -1163,7 +1155,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                               setAssetType(option.id);
                               setFeaturedTab(option.id === "mcps" ? "mcps" : "agents");
                             }}
-                            className={`cursor-pointer ${assetType === option.id ? "font-semibold" : "font-normal"}`}
+                            className={`cursor-pointer ${assetType === option.id ? "font-medium" : "font-normal"}`}
                           >
                             {tr(option.labelKey, { defaultValue: option.defaultLabel })}
                             {assetType === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
@@ -1203,7 +1195,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     <button
                       type="button"
                       onClick={handleExploreMarketplace}
-                      className={`inline-flex h-[42px] items-center gap-2 rounded-[10px] px-6 text-[14px] font-semibold transition-colors ${landingTheme.heroCta}`}
+                      className={`inline-flex h-[42px] items-center gap-2 rounded-[10px] px-6 text-[14px] font-medium transition-colors ${landingTheme.heroCta}`}
                     >
                       {tr("ppl.reinventedLanding.hero.exploreFullCatalog", { defaultValue: "Explore Full Catalog" })}
                       <ArrowRight className="h-4 w-4" />
@@ -1257,7 +1249,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     {filterLabel && (
                       <div className={`mt-4 inline-flex items-center gap-3 rounded-full px-4 py-2 text-[12px] ${landingTheme.filterPill}`}>
                         <span>{filterLabel}</span>
-                        <button type="button" onClick={onClearFilter} className="font-semibold text-[hsl(186_54%_46%)] hover:opacity-80">
+                        <button type="button" onClick={onClearFilter} className="font-medium text-[hsl(186_54%_46%)] hover:opacity-80">
                           {tr("common.clear", { defaultValue: "Clear" })}
                         </button>
                       </div>
@@ -1266,7 +1258,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
                   {activeSearchQuery && (
                     <div className="mt-10 text-left">
-                      <div className={`text-[1.1rem] font-semibold ${light ? "text-[#20353a]" : "text-[hsl(0_0%_96%)]"}`}>
+                      <div className={`text-[1.1rem] font-medium ${light ? "text-[#20353a]" : "text-[hsl(0_0%_96%)]"}`}>
                         {tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: activeSearchQuery })}
                       </div>
                       {isSearchLoading && (
@@ -1277,7 +1269,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     </div>
                   )}
 
-                  {isSearchLoading ? null : isAgentResultsLoading ? (
+                  {isSearchLoading ? null : isSearchEmpty ? (
+                    <div className={`mt-12 rounded-[24px] border px-6 py-10 text-center text-sm ${landingTheme.emptyState}`}>
+                      {tr("ppl.reinventedLanding.sections.noAgentsFoundForQuery", { defaultValue: 'No agents found for "{{query}}"', query: activeSearchQuery })}
+                    </div>
+                  ) : isAgentResultsLoading ? (
                     <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>
                       {tr("common.loading", { defaultValue: "Loading..." })}
                     </div>
@@ -1326,7 +1322,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                         key={section.catalogId}
                         type="button"
                         onClick={() => setCatalogSectionId(section.catalogId)}
-                        className={`relative pb-2 transition-colors ${activeCatalogSection?.catalogId === section.catalogId ? "font-semibold text-white" : "font-normal text-white/78 hover:text-white"}`}
+                        className={`relative pb-2 transition-colors ${activeCatalogSection?.catalogId === section.catalogId ? "font-medium text-white" : "font-normal text-white/78 hover:text-white"}`}
                       >
                         {section.catalogName}
                         {activeCatalogSection?.catalogId === section.catalogId && <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-white" />}
@@ -1356,7 +1352,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     <button
                       type="button"
                       onClick={handleExploreMarketplace}
-                      className={`inline-flex h-[34px] items-center gap-2 rounded-md px-[18px] text-[10px] font-semibold transition-opacity ${landingTheme.categorySeeAll}`}
+                      className={`inline-flex h-[34px] items-center gap-2 rounded-md px-[18px] text-[10px] font-medium transition-opacity ${landingTheme.categorySeeAll}`}
                     >
                       {tr("ppl.reinventedLanding.buttons.seeAll", { defaultValue: "See all" })}
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -1380,36 +1376,31 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   </div>
 
                   <div className="mt-8 flex justify-center">
-                    <button
-                      type="button"
-                      onClick={handleRegisterAsset}
-                      className={[
-                        "group flex w-full max-w-[22rem] items-center gap-3 rounded-[18px] border px-4 py-3 text-left shadow-[0_10px_28px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-[1px]",
-                        light
-                          ? "border-[rgba(221,229,233,0.95)] bg-white hover:border-[rgba(188,218,208,0.95)] hover:shadow-[0_16px_36px_rgba(162,185,176,0.18)]"
-                          : "border-[hsl(183_25%_20%)] bg-[hsl(183_29%_13%)] hover:border-[hsl(174_28%_36%)] hover:shadow-[0_16px_36px_rgba(4,16,18,0.35)]",
-                      ].join(" ")}
-                    >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[linear-gradient(135deg,#7bbd67_0%,#69a95c_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
-                        <Sparkles className="h-[18px] w-[18px]" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        {showRegisterPermissionMessage ? (
-                          <span className={`block text-[14px] font-normal leading-[1.45] ${light ? "text-[#b42318]" : "text-[hsl(7_82%_73%)]"}`}>
-                            {tr("common.noPermission", { defaultValue: "The current user role does not have the required permissions to perform this action." })}
+                    <div title={persona !== "engineering" ? tr("common.noPermission", { defaultValue: "The current user role does not have the required permissions to perform this action." }) : ""}>
+                      <button
+                        type="button"
+                        onClick={() => navigate(registerAssetPath)}
+                        className={[
+                          "group flex w-full max-w-[22rem] items-center gap-3 rounded-[18px] border px-4 py-3 text-left shadow-[0_10px_28px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-[1px]",
+                          light
+                            ? "border-[rgba(221,229,233,0.95)] bg-white hover:border-[rgba(188,218,208,0.95)] hover:shadow-[0_16px_36px_rgba(162,185,176,0.18)]"
+                            : "border-[hsl(183_25%_20%)] bg-[hsl(183_29%_13%)] hover:border-[hsl(174_28%_36%)] hover:shadow-[0_16px_36px_rgba(4,16,18,0.35)]",
+                        ].join(" ")}
+                        style={{pointerEvents: persona !== "engineering" ? "none" : "default"}}
+                      >
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[linear-gradient(135deg,#7bbd67_0%,#69a95c_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
+                          <Sparkles className="h-[18px] w-[18px]" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className={`block text-[14px] font-medium ${light ? "text-[#1f2937]" : "text-[hsl(0_0%_96%)]"}`}>
+                            {tr("ppl.reinventedLanding.register.buttonTitle", { defaultValue: "Register an agent" })}
                           </span>
-                        ) : (
-                          <>
-                            <span className={`block text-[14px] font-semibold ${light ? "text-[#1f2937]" : "text-[hsl(0_0%_96%)]"}`}>
-                              {tr("ppl.reinventedLanding.register.buttonTitle", { defaultValue: "Register an agent" })}
-                            </span>
-                            <span className={`mt-1 block text-[12px] leading-[1.45] ${light ? "text-[#4b5563]" : "text-[hsl(174_12%_68%)]"}`}>
-                              {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add custom knowledge, workflows, and skills to the marketplace" })}
-                            </span>
-                          </>
-                        )}
-                      </span>
-                    </button>
+                          <span className={`mt-1 block text-[12px] leading-[1.45] ${light ? "text-[#4b5563]" : "text-[hsl(174_12%_68%)]"}`}>
+                            {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add custom knowledge, workflows, and skills to the marketplace" })}
+                          </span>
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </section>
@@ -1438,7 +1429,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           <div className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full ${landingTheme.whyCardIcon}`}>
                             <card.icon className="h-[19px] w-[19px]" />
                           </div>
-                          <h3 className={`mt-6 text-[18px] font-semibold tracking-[-0.02em] ${landingTheme.whyCardTitle}`}>{tr(card.titleKey, { defaultValue: card.defaultTitle })}</h3>
+                          <h3 className={`mt-6 text-[18px] font-medium tracking-[-0.02em] ${landingTheme.whyCardTitle}`}>{tr(card.titleKey, { defaultValue: card.defaultTitle })}</h3>
                           <p className={`mt-2 text-[11px] leading-[1.45] ${landingTheme.whyCardBody}`}>{tr(card.bodyKey, { defaultValue: card.defaultBody })}</p>
                           <ul className={`mx-auto mt-5 space-y-1.5 text-left text-[11px] leading-[1.55] ${landingTheme.whyCardBullet}`}>
                           {card.bullets.map((bullet) => (
@@ -1495,8 +1486,27 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </div>
             </div>
           )}
+          <footer className={`px-6 py-10 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
+            <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
+              <div>
+                <h3 className="whitespace-nowrap bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
+                <p className={`mt-4 max-w-[275px] text-[12px] leading-6 ${landingTheme.footerBody}`}>
+                  {tr("ppl.reinventedLanding.about.body", { defaultValue: "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes." })}
+                </p>
+              </div>
 
-          <MarketplaceFooter />
+              {footerColumns.map((column) => (
+                <div key={column.titleKey}>
+                  <h4 className={`text-[14px] font-medium ${landingTheme.footerHeading}`}>{tr(column.titleKey, { defaultValue: column.defaultTitle })}</h4>
+                  <div className={`mt-4 space-y-3 text-[13px] ${landingTheme.footerLink}`}>
+                    {column.links.map((link) => (
+                      <div key={link.key}>{tr(link.key, { defaultValue: link.defaultText })}</div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </footer>
         </div>
       </div>
 

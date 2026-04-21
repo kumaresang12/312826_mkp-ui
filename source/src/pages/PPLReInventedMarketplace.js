@@ -114,31 +114,33 @@ export default function PPLReInventedMarketplace({ landingBg }) {
   };
 
   return (
-    <div style={landingBg} className="min-h-screen">
-      <MarketplaceTab
-        t={t}
-        filtered={filtered}
-        totalAgentCount={totalAgentCount}
-        agentPage={agentPage}
-        agentPageSize={agentPageSize}
-        setAgentPage={setAgentPage}
-        setRunningAgent={setRunningAgent}
-        onOpenDetails={onOpenDetails}
-        filterLabel={filterLabel}
-        activeFilter={activeFilter}
-        activeFilters={activeFilters}
-        onClearActiveFilters={onClearActiveFilters}
-        marketplaceView={marketplaceView}
-        setMarketplaceView={setMarketplaceView}
-        marketplaceVariant={marketplaceVariant}
-        onClearFilter={onClearFilter}
-        searchText={searchText}
-        searchData={searchData}
-        SearcgAgentLoading={SearcgAgentLoading}
-        fetchAgentLoading={fetchAgentLoading}
-        persona={persona}
-        searchTriggered={searchTriggered}
-      />
+    <div style={landingBg} className="min-h-screen flex flex-col">
+      <div className="flex-1">
+        <MarketplaceTab
+          t={t}
+          filtered={filtered}
+          totalAgentCount={totalAgentCount}
+          agentPage={agentPage}
+          agentPageSize={agentPageSize}
+          setAgentPage={setAgentPage}
+          setRunningAgent={setRunningAgent}
+          onOpenDetails={onOpenDetails}
+          filterLabel={filterLabel}
+          activeFilter={activeFilter}
+          activeFilters={activeFilters}
+          onClearActiveFilters={onClearActiveFilters}
+          marketplaceView={marketplaceView}
+          setMarketplaceView={setMarketplaceView}
+          marketplaceVariant={marketplaceVariant}
+          onClearFilter={onClearFilter}
+          searchText={searchText}
+          searchData={searchData}
+          SearcgAgentLoading={SearcgAgentLoading}
+          fetchAgentLoading={fetchAgentLoading}
+          persona={persona}
+          searchTriggered={searchTriggered}
+        />
+      </div>
     </div>
   );
 }
@@ -391,10 +393,11 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
   const sectionSpacing = usePreviewCards
     ? (showHeaderRow ? "space-y-4" : "space-y-0")
     : "space-y-8 md:space-y-8";
+  const hasPagination = showAgentPagination || showMcpPagination;
 
   return (
-    <div className={layoutSpacing}>
-      <div className={sectionSpacing}>
+    <div className={`${layoutSpacing} ${hasPagination ? "flex h-full flex-col" : ""}`}>
+      <div className={`${sectionSpacing} ${hasPagination ? "flex flex-1 flex-col" : ""}`}>
         {showHeaderRow && (
           <div className={usePreviewCards ? "flex flex-col gap-3 md:flex-row md:items-center md:justify-between" : "flex flex-col gap-5 md:min-h-[5.5rem] md:flex-row md:items-end md:justify-between md:gap-10"}>
             <div className={usePreviewCards ? "flex items-center gap-3" : "flex items-center gap-3 md:pb-1"}>
@@ -543,7 +546,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
         </AnimatePresence>
 
         {showAgentPagination && (
-          <div className="pt-4">
+          <div className="mt-auto pb-6 pt-10">
             <Pagination>
               <PaginationContent className="gap-1">
                 <PaginationItem>
@@ -574,12 +577,15 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                         }}
                         style={item === currentPage ? {
                           border: "2px solid transparent",
-                          backgroundImage: "linear-gradient(#ffffff,#ffffff), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)",
+                          backgroundImage: isDarkTheme
+                            ? "linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"
+                            : "linear-gradient(#ffffff,#ffffff), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)",
                           backgroundOrigin: "border-box",
                           backgroundClip: "padding-box, border-box",
+                          color: isDarkTheme ? "hsl(0 0% 96%)" : "#2f2947",
                         } : undefined}
                         className={item === currentPage
-                          ? "mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold text-[#2f2947]"
+                          ? `mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold ${isDarkTheme ? "text-[hsl(0_0%_96%)]" : "text-[#2f2947]"}`
                           : "mx-[1px] h-7 w-7 rounded-full bg-transparent text-[12px] text-[#4a5f6c] hover:bg-transparent"}
                       >
                         {item}
@@ -604,7 +610,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
         )}
 
         {showMcpPagination && (
-          <div className="pt-4">
+          <div className="mt-auto pb-6 pt-10">
             <Pagination>
               <PaginationContent className="gap-1">
                 <PaginationItem>
@@ -634,13 +640,16 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                           if (item !== currentMcpPage) setMcpPage(item);
                         }}
                         style={item === currentMcpPage ? {
-                          border: "1px solid transparent",
-                          backgroundImage: "linear-gradient(#ffffff,#ffffff), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)",
+                          border: "2px solid transparent",
+                          backgroundImage: isDarkTheme
+                            ? "linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"
+                            : "linear-gradient(#ffffff,#ffffff), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)",
                           backgroundOrigin: "border-box",
                           backgroundClip: "padding-box, border-box",
+                          color: isDarkTheme ? "hsl(0 0% 96%)" : "#2f2947",
                         } : undefined}
                         className={item === currentMcpPage
-                          ? "mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold text-[#2f2947]"
+                          ? `mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold ${isDarkTheme ? "text-[hsl(0_0%_96%)]" : "text-[#2f2947]"}`
                           : "mx-[1px] h-7 w-7 rounded-full bg-transparent text-[12px] text-[#4a5f6c] hover:bg-transparent"}
                       >
                         {item}

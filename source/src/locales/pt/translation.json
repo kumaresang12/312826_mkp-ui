@@ -2,12 +2,19 @@
   "common": {
     "language": "Idioma",
     "changeLanguage": "Alterar idioma",
+    "collapse": "Recolher",
+    "expand": "Expandir",
+    "noPermission": "A função do usuário atual não tem as permissões necessárias para executar esta ação.",
     "details": "Detalhes",
     "runAgent": "Executar agente",
     "addToFavorites": "Adicionar aos favoritos",
     "removeFromFavorites": "Remover dos favoritos",
     "search": "Pesquisar",
+    "searchFilters": "Pesquisar filtros",
     "searching": "Pesquisando...",
+    "clear": "Limpar",
+    "filters": "Filtros",
+    "noMatchingFilters": "Nenhum filtro correspondente.",
     "downloadJson": "Baixar JSON",
     "noDataFound": "Nenhum dado encontrado",
     "agent": "Agente",
@@ -262,6 +269,7 @@
       },
       "sections": {
         "featuredAgents": "Agentes em destaque",
+        "noAgentsFoundForQuery": "Nenhum agente encontrado para \"{{query}}\"",
         "loadingFeaturedAssets": "Carregando ativos em destaque...",
         "noFeaturedAssets": "Nenhum ativo em destaque disponível para a visualização selecionada.",
         "featuredCategoriesIndustries": "Categorias e setores em destaque"
@@ -371,7 +379,10 @@
       "catalogMcp": "MCP do catálogo",
       "noAgentsFound": "Nenhum agente encontrado para \"{{query}}\"",
       "noMcpsFound": "Nenhum MCP encontrado para \"{{query}}\"",
-      "activeAgentRuns": "Execuções ativas de agentes"
+      "activeAgentRuns": "Execuções ativas de agentes",
+      "explore": {
+        "heading": "Explorar Marketplace"
+      }
     },
     "myAgents": {
       "subtitle": "Seus agentes favoritos de operações de rede, serviços de campo e conformidade.",
@@ -1006,8 +1017,14 @@
         "function": "Função",
         "system": "Sistema",
         "tool": "Ferramenta",
+        "navigation": "Navegação",
         "area": "Área"
       }
+    },
+    "theme": {
+      "label": "Tema",
+      "light": "Claro",
+      "dark": "Escuro"
     },
     "hub": {
       "overviewTitle": "Hub de Integração — Visão geral",

@@ -420,7 +420,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
               <Bot className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h2 className={`text-sm font-semibold ${textPrimary}`}>{agent.name}</h2>
+              <h2 className={`text-sm font-medium ${textPrimary}`}>{agent.name}</h2>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -716,7 +716,7 @@ function JsonResponseRenderer({ data, depth = 0, isUserMessage = false }) {
         return (
           <div key={key} className={`min-w-0 ${depth === 0 ? "mb-2.5" : "mb-1.5"}`}>
             <div
-              className={`text-sm font-semibold ${labelColor} break-words`}
+              className={`text-sm font-medium ${labelColor} break-words`}
             >
               {label}
             </div>

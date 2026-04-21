@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CheckCircle2, ChevronDown, Search, XCircle } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
 
-import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
+import { accent } from "@/components/ppl/PPLThemeContext";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -85,14 +85,16 @@ function MarketplaceFooter() {
 }
 
 const assetTypeOptions = [
-  { id: "agents", label: "AI Agents" },
-  { id: "mcps", label: "MCP Servers" },
+  { id: "agents", labelKey: "ppl.reinventedLanding.assetTypes.agents", defaultLabel: "AI Agents" },
+  { id: "mcps", labelKey: "ppl.reinventedLanding.assetTypes.mcps", defaultLabel: "MCP Servers" },
 ];
 
 
 export default function PPLReInventedMarketplaceExplore() {
   const { t: tr } = useTranslation();
   const {
+    t,
+    light,
     activeFilter,
     setActiveFilter,
     activeFilters = [],
@@ -106,13 +108,10 @@ export default function PPLReInventedMarketplaceExplore() {
     setSearchText,
     triggerSearch,
   } = useOutletContext();
-  const { theme } = usePPLTheme();
-  const a = accent(theme);
+  const a = accent(light ? "light" : "dark");
   const [filterQuery, setFilterQuery] = useState("");
   const [expandedSectionId, setExpandedSectionId] = useState(null);
-
-  // Landing page background style (teal-golden hue)
-  const landingBg = theme === "light"
+  const landingBg = light
     ? {
         background:
           "radial-gradient(circle at 18% 18%, rgba(196, 236, 244, 0.34) 0%, rgba(196, 236, 244, 0.12) 18%, rgba(255, 255, 255, 0) 40%), " +
@@ -228,16 +227,23 @@ export default function PPLReInventedMarketplaceExplore() {
   return (
     <>
       <div className="space-y-6 min-h-screen" style={landingBg}>
+        <div>
+          <h1 className="riai-header pb-1 text-[2.6rem] font-light leading-[1.16] tracking-[-0.035em] md:text-[2rem]">
+            {tr("ppl.marketplace.explore.heading", { defaultValue: "Explore Marketplace" })}
+          </h1>
+        </div>
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <div className="rounded-[12px] bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)] p-px md:w-[210px]">
               <button
                 type="button"
-                className="inline-flex h-[60px] w-full items-center justify-between rounded-[11px] bg-white/95 px-6 text-[16px] font-medium shadow-[0_8px_22px_rgba(214,227,232,0.18)]"
+                className={`inline-flex h-[60px] w-full items-center justify-between rounded-[11px] px-6 text-[16px] font-medium ${light ? "bg-white/95 text-[hsl(183_43%_18%)] shadow-[0_8px_22px_rgba(214,227,232,0.18)]" : "bg-[hsl(183_30%_12%)] text-[hsl(0_0%_96%)] shadow-[0_10px_28px_rgba(5,18,20,0.34)]"}`}
               >
                 <span className="bg-[linear-gradient(90deg,#5dbfc7_0%,#7fc09f_58%,#c6aa56_100%)] bg-clip-text text-transparent">
-                  {assetTypeOptions.find((option) => option.id === marketplaceView)?.label || "AI Agents"}
+                  {tr(assetTypeOptions.find((option) => option.id === marketplaceView)?.labelKey || "ppl.reinventedLanding.assetTypes.agents", {
+                    defaultValue: assetTypeOptions.find((option) => option.id === marketplaceView)?.defaultLabel || "AI Agents",
+                  })}
                 </span>
                 <ChevronDown className="h-[18px] w-[18px] text-[#c8ab57]" />
               </button>
@@ -250,28 +256,28 @@ export default function PPLReInventedMarketplaceExplore() {
                 onClick={() => handleViewSelection(option.id)}
                 className={`cursor-pointer ${marketplaceView === option.id ? "font-semibold" : "font-normal"}`}
               >
-                {option.label}
+                {tr(option.labelKey, { defaultValue: option.defaultLabel })}
                 {marketplaceView === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: a.color }} />}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className="relative flex-1 overflow-hidden rounded-[12px] border border-[#d9e3e8] bg-white/94 shadow-[0_8px_22px_rgba(214,227,232,0.18)]">
-          <Search className="absolute left-6 top-1/2 h-6 w-6 -translate-y-1/2 text-[hsl(210_10%_68%)]" />
+        <div className={`relative flex-1 overflow-hidden rounded-[12px] border ${light ? "border-[#d9e3e8] bg-white/94 shadow-[0_8px_22px_rgba(214,227,232,0.18)]" : "border-[hsl(183_30%_22%)] bg-[hsl(183_31%_10%/0.94)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]"}`}>
+          <Search className={`absolute left-6 top-1/2 h-6 w-6 -translate-y-1/2 ${light ? "text-[hsl(210_10%_68%)]" : "text-[hsl(174_12%_60%)]"}`} />
           <input
             type="text"
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
             onKeyDown={handleSearchSubmit}
             placeholder={tr("common.search", { defaultValue: "Search" })}
-            className="h-[60px] w-full bg-transparent pl-[58px] pr-14 text-[16px] text-[#667085] placeholder:text-[#98a2b3] focus:outline-none"
+            className={`h-[60px] w-full bg-transparent pl-[58px] pr-14 text-[16px] focus:outline-none ${light ? "text-[#667085] placeholder:text-[#98a2b3]" : "text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_46%)]"}`}
           />
           {searchText && (
             <button
               type="button"
               onClick={() => setSearchText("")}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-[hsl(210_8%_68%)] hover:opacity-70"
+              className={`absolute right-4 top-1/2 -translate-y-1/2 hover:opacity-70 ${light ? "text-[hsl(210_8%_68%)]" : "text-[hsl(174_10%_62%)]"}`}
             >
               <XCircle className="h-5 w-5" />
             </button>
@@ -282,14 +288,14 @@ export default function PPLReInventedMarketplaceExplore() {
       <div className="flex flex-col gap-6 lg:flex-row">
         <aside className={`w-full max-w-[210px] rounded-none border p-4 shadow-sm lg:max-h-[670px] lg:overflow-y-auto ${t.cardBg} ${t.border}`}>
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold">{tr("common.filters", { defaultValue: "Filters" })}</h3>
+          <h3 className={`text-sm font-semibold ${t.textPrimary}`}>{tr("common.filters", { defaultValue: "Filters" })}</h3>
           {(selectedFilters.length > 0 || normalizedFilter.value) && (
             <button
               type="button"
               onClick={handleClearFilters}
               className={`text-xs font-semibold ${a.softText} hover:opacity-80`}
             >
-              Clear
+              {tr("common.clear", { defaultValue: "Clear" })}
             </button>
           )}
         </div>
@@ -300,8 +306,8 @@ export default function PPLReInventedMarketplaceExplore() {
             type="text"
             value={filterQuery}
             onChange={(event) => setFilterQuery(event.target.value)}
-            placeholder="Search filters"
-            className={`h-10 w-full rounded-[10px] border bg-white/90 pl-9 pr-8 text-xs text-[#667085] placeholder:text-[#98a2b3] shadow-[0_6px_16px_rgba(214,227,232,0.18)] ${t.inputBorder} ${a.focusRing} focus:outline-none focus:ring-2`}
+            placeholder={tr("common.searchFilters", { defaultValue: "Search filters" })}
+            className={`h-10 w-full rounded-[10px] border pl-9 pr-8 text-xs ${t.inputBorder} ${a.focusRing} focus:outline-none focus:ring-2 ${light ? "bg-white/90 text-[#667085] placeholder:text-[#98a2b3] shadow-[0_6px_16px_rgba(214,227,232,0.18)]" : "bg-[hsl(183_30%_12%/0.9)] text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_50%)] shadow-[0_8px_20px_rgba(4,16,18,0.3)]"}`}
           />
           {filterQuery && (
             <button
@@ -339,7 +345,7 @@ export default function PPLReInventedMarketplaceExplore() {
                     return (
                       <label
                         key={`${section.catalogId}-${item.catalogDataId}`}
-                        className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors ${isActive ? `${a.softBg} ${a.softText}` : `${t.textSecondary} hover:bg-[hsl(180_27%_96%)]`}`}
+                        className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors ${isActive ? `${a.softBg} ${a.softText}` : `${t.textSecondary} ${light ? "hover:bg-[hsl(180_27%_96%)]" : "hover:bg-[hsl(183_30%_16%)]"}`}`}
                       >
                         <input
                           type="checkbox"

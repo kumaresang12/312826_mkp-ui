@@ -2,12 +2,19 @@
   "common": {
     "language": "اللغة",
     "changeLanguage": "تغيير اللغة",
+    "collapse": "طي",
+    "expand": "توسيع",
+    "noPermission": "دور المستخدم الحالي لا يملك الأذونات المطلوبة لتنفيذ هذا الإجراء.",
     "details": "التفاصيل",
     "runAgent": "تشغيل الوكيل",
     "addToFavorites": "إضافة إلى المفضلة",
     "removeFromFavorites": "إزالة من المفضلة",
     "search": "بحث",
+    "searchFilters": "البحث في عوامل التصفية",
     "searching": "جارٍ البحث...",
+    "clear": "مسح",
+    "filters": "عوامل التصفية",
+    "noMatchingFilters": "لا توجد عوامل تصفية مطابقة.",
     "downloadJson": "تنزيل JSON",
     "noDataFound": "لم يتم العثور على بيانات",
     "agent": "وكيل",
@@ -262,6 +269,7 @@
       },
       "sections": {
         "featuredAgents": "الوكلاء المميزون",
+        "noAgentsFoundForQuery": "لم يتم العثور على وكلاء لـ \"{{query}}\"",
         "loadingFeaturedAssets": "جارٍ تحميل الأصول المميزة...",
         "noFeaturedAssets": "لا توجد أصول مميزة متاحة للعرض المحدد.",
         "featuredCategoriesIndustries": "الفئات والقطاعات المميزة"
@@ -371,7 +379,10 @@
       "catalogMcp": "MCP الكتالوج",
       "noAgentsFound": "لم يتم العثور على وكلاء لـ \"{{query}}\"",
       "noMcpsFound": "لم يتم العثور على أي MCP لـ \"{{query}}\"",
-      "activeAgentRuns": "عمليات تشغيل الوكلاء النشطة"
+      "activeAgentRuns": "عمليات تشغيل الوكلاء النشطة",
+      "explore": {
+        "heading": "استكشاف السوق"
+      }
     },
     "myAgents": {
       "subtitle": "وكلاؤك المفضلون لعمليات الشبكة وخدمات الميدان والامتثال.",
@@ -1006,8 +1017,14 @@
         "function": "وظيفة",
         "system": "نظام",
         "tool": "أداة",
+        "navigation": "التنقل",
         "area": "مجال"
       }
+    },
+    "theme": {
+      "label": "السمة",
+      "light": "فاتح",
+      "dark": "داكن"
     },
     "hub": {
       "overviewTitle": "مركز التكامل — نظرة عامة",

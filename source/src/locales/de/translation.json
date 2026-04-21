@@ -2,12 +2,19 @@
   "common": {
     "language": "Sprache",
     "changeLanguage": "Sprache ändern",
+    "collapse": "Einklappen",
+    "expand": "Ausklappen",
+    "noPermission": "Die aktuelle Benutzerrolle verfügt nicht über die erforderlichen Berechtigungen, um diese Aktion auszuführen.",
     "details": "Details",
     "runAgent": "Agent ausführen",
     "addToFavorites": "Zu Favoriten hinzufügen",
     "removeFromFavorites": "Aus Favoriten entfernen",
     "search": "Suchen",
+    "searchFilters": "Filter suchen",
     "searching": "Suche läuft...",
+    "clear": "Löschen",
+    "filters": "Filter",
+    "noMatchingFilters": "Keine passenden Filter.",
     "downloadJson": "JSON herunterladen",
     "noDataFound": "Keine Daten gefunden",
     "agent": "Agent",
@@ -262,6 +269,7 @@
       },
       "sections": {
         "featuredAgents": "Empfohlene Agenten",
+        "noAgentsFoundForQuery": "Keine Agenten gefunden für \"{{query}}\"",
         "loadingFeaturedAssets": "Empfohlene Assets werden geladen...",
         "noFeaturedAssets": "Für die ausgewählte Ansicht sind keine empfohlenen Assets verfügbar.",
         "featuredCategoriesIndustries": "Empfohlene Kategorien und Branchen"
@@ -371,7 +379,10 @@
       "catalogMcp": "Katalog-MCP",
       "noAgentsFound": "Keine Agenten gefunden für \"{{query}}\"",
       "noMcpsFound": "Keine MCPs gefunden für \"{{query}}\"",
-      "activeAgentRuns": "Aktive Agentenläufe"
+      "activeAgentRuns": "Aktive Agentenläufe",
+      "explore": {
+        "heading": "Marketplace erkunden"
+      }
     },
     "myAgents": {
       "subtitle": "Ihre Lieblingsagenten für Netzbetrieb, Außendienst und Compliance.",
@@ -1006,8 +1017,14 @@
         "function": "Funktion",
         "system": "System",
         "tool": "Tool",
+        "navigation": "Navigation",
         "area": "Bereich"
       }
+    },
+    "theme": {
+      "label": "Design",
+      "light": "Hell",
+      "dark": "Dunkel"
     },
     "hub": {
       "overviewTitle": "Integrations-Hub — Übersicht",

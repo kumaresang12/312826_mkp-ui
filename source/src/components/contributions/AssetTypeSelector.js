@@ -36,6 +36,18 @@ const toCanonicalId = (value = "") => {
   return normalized;
 };
 
+const toAssetTypeTranslationKey = (type) => {
+  const normalizedId = toCanonicalId(type?.id || "");
+  const normalizedTitle = String(type?.title || "").toLowerCase().trim();
+  const normalized = normalizedId || toCanonicalId(normalizedTitle);
+  if (normalized === "agent" || normalizedTitle.includes("agent")) return "ppl.registerActivate.validation.assetTypes.agent";
+  if (normalized === "mcp" || normalizedTitle.includes("mcp")) return "ppl.registerActivate.validation.assetTypes.mcp";
+  if (normalized === "skills" || normalized === "skill" || normalizedTitle.includes("skill")) return "ppl.registerActivate.validation.assetTypes.skill";
+  if (normalized === "products" || normalized === "product" || normalizedTitle.includes("product")) return "ppl.registerActivate.validation.assetTypes.product";
+  if (normalized === "methods" || normalized === "method" || normalizedTitle.includes("method")) return "ppl.registerActivate.validation.assetTypes.method";
+  return null;
+};
+
 const normalizeFetchedTypes = (types = []) =>
   types.map((type) => {
     const displayName = type?.assetTypeName || type?.label || "Asset";
@@ -57,7 +69,16 @@ const normalizeFetchedTypes = (types = []) =>
 export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedAssetTypes = [], isLoading = false, isError = false, enabledTypeIds = [] }) {
   const { t: tr } = useTranslation();
   const normalizedFetchedTypes = normalizeFetchedTypes(fetchedAssetTypes);
-  const displayAssetTypes = normalizedFetchedTypes;
+  const displayAssetTypes = normalizedFetchedTypes.map((type) => {
+    const key = toAssetTypeTranslationKey(type);
+    const translatedTitle = key
+      ? tr(key, { defaultValue: type.title || "Asset" })
+      : type.title;
+    const translatedDescription = type.description || tr("ppl.registerActivate.assetTypeSelector.defaultDescription", {
+      defaultValue: "Contribute this asset type",
+    });
+    return { ...type, title: translatedTitle, description: translatedDescription };
+  });
   const hasEnabledConstraint = enabledTypeIds.length > 0;
 
   return (
@@ -92,12 +113,12 @@ export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedA
           {tr("ppl.registerActivate.assetTypeSelector.empty", { defaultValue: "No asset types available." })}
         </p>
       )}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 md:auto-rows-fr lg:grid-cols-3">
         {displayAssetTypes.map((type) => (
           <Card
             key={type.id}
             className={cn(
-              "transition-all",
+              "flex h-full flex-col transition-all",
               hasEnabledConstraint && !enabledTypeIds.includes(type.id)
                 ? "cursor-not-allowed opacity-50"
                 : "cursor-pointer hover:border-primary hover:shadow-md",
@@ -108,19 +129,16 @@ export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedA
               onSelect(type.id);
             }}
           >
-            <CardHeader className="pb-3">
+            <CardHeader className="flex-1 pb-3">
               <div className={cn("flex h-10 w-10 items-center justify-center rounded-lg", type.bgColor)}>
                 <type.icon className={cn("h-5 w-5", type.color)} />
               </div>
               <CardTitle className="text-base">{type.title}</CardTitle>
-              <CardDescription className="text-sm">
-                {type.description ||
-                  tr("ppl.registerActivate.assetTypeSelector.defaultDescription", {
-                    defaultValue: "Contribute this asset type",
-                  })}
+              <CardDescription className="text-sm leading-relaxed">
+                {type.description}
               </CardDescription>
             </CardHeader>
-            <CardContent className="pt-0">
+            <CardContent className="mt-auto pt-0">
               <Button
                 variant="ghost"
                 size="sm"

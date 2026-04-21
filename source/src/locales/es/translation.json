@@ -2,12 +2,19 @@
   "common": {
     "language": "Idioma",
     "changeLanguage": "Cambiar idioma",
+    "collapse": "Colapsar",
+    "expand": "Expandir",
+    "noPermission": "El rol de usuario actual no tiene los permisos necesarios para realizar esta acción.",
     "details": "Detalles",
     "runAgent": "Ejecutar agente",
     "addToFavorites": "Agregar a favoritos",
     "removeFromFavorites": "Quitar de favoritos",
     "search": "Buscar",
+    "searchFilters": "Buscar filtros",
     "searching": "Buscando...",
+    "clear": "Limpiar",
+    "filters": "Filtros",
+    "noMatchingFilters": "No hay filtros que coincidan.",
     "downloadJson": "Descargar JSON",
     "noDataFound": "No se encontraron datos",
     "agent": "Agente",
@@ -263,6 +270,7 @@
       },
       "sections": {
         "featuredAgents": "Agentes destacados",
+        "noAgentsFoundForQuery": "No se encontraron agentes para \"{{query}}\"",
         "loadingFeaturedAssets": "Cargando activos destacados...",
         "noFeaturedAssets": "No hay activos destacados disponibles para la vista seleccionada.",
         "featuredCategoriesIndustries": "Categorías e industrias destacadas"
@@ -372,7 +380,10 @@
       "catalogMcp": "MCP del catálogo",
       "noAgentsFound": "No se encontraron agentes para \"{{query}}\"",
       "noMcpsFound": "No se encontraron MCPs para \"{{query}}\"",
-      "activeAgentRuns": "Ejecuciones activas de agentes"
+      "activeAgentRuns": "Ejecuciones activas de agentes",
+      "explore": {
+        "heading": "Explorar Marketplace"
+      }
     },
     "myAgents": {
       "subtitle": "Tus agentes favoritos de operaciones de red, servicio de campo y cumplimiento.",
@@ -1007,8 +1018,14 @@
         "function": "Función",
         "system": "Sistema",
         "tool": "Herramienta",
+        "navigation": "Navegación",
         "area": "Área"
       }
+    },
+    "theme": {
+      "label": "Tema",
+      "light": "Claro",
+      "dark": "Oscuro"
     },
     "hub": {
       "overviewTitle": "Hub de Integración — Resumen",
