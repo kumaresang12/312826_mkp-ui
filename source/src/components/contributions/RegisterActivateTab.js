@@ -374,26 +374,19 @@ function DeployedAgentRuntimeTabContent({
 }) {
   const ctx = useContext(DeployedAgentRegistrationContext);
   const apiOptions = ctx?.deployedRuntimesResolved?.options ?? [];
-  const optionsForUi = useMemo(() => {
-    const hasExternal = apiOptions.some(
-      (o) => String(o?.runtimeName ?? o?.label ?? "").trim().toLowerCase() === "external"
-    );
-    if (hasExternal) return apiOptions;
-    return [{ value: "External", label: "External", runtimeName: "External" }, ...apiOptions];
-  }, [apiOptions]);
 
   useEffect(() => {
     if (!ctx) return;
-    const ext = apiOptions.find(
-      (o) => String(o?.runtimeName ?? o?.label ?? "").trim().toLowerCase() === "external"
-    );
-    const value = ext != null ? ext.value : "External";
-    const name = String(ext?.runtimeName ?? ext?.label ?? "External").trim() || "External";
     setValidationForm((prev) => {
-      if (String(prev.selectedRuntime || "").trim() === String(value) && String(prev.packagedRuntimeName || "") === name) {
-        return prev;
+      const sel = String(prev.selectedRuntime || "").trim();
+      if (!sel) return prev;
+      const found = apiOptions.find((o) => o && String(o.value) === sel);
+      if (found) {
+        const name = String(found.runtimeName ?? found.label ?? "").trim();
+        if (String(prev.packagedRuntimeName || "").trim() === name) return prev;
+        return { ...prev, packagedRuntimeName: name };
       }
-      return { ...prev, selectedRuntime: String(value), packagedRuntimeName: name };
+      return { ...prev, selectedRuntime: "", packagedRuntimeName: "" };
     });
   }, [apiOptions, ctx, setValidationForm]);
 
@@ -402,11 +395,11 @@ function DeployedAgentRuntimeTabContent({
       tr={tr}
       selectedRuntime={validationForm.selectedRuntime}
       onRuntimeChange={(runtimeId) => {
-        const found = optionsForUi.find((o) => o && o.value === runtimeId);
+        const found = apiOptions.find((o) => o && o.value === runtimeId);
         setValidationForm((prev) => ({
           ...prev,
           selectedRuntime: runtimeId || "",
-          packagedRuntimeName: found?.runtimeName ?? "",
+          packagedRuntimeName: found?.runtimeName ?? found?.label ?? "",
         }));
         setValidationErrors((prev) => ({ ...prev, runtime: "" }));
       }}
@@ -414,11 +407,10 @@ function DeployedAgentRuntimeTabContent({
       loadLoading={false}
       loadErrorMessage=""
       complianceLoaded={false}
-      apiRuntimeOptions={optionsForUi}
+      apiRuntimeOptions={apiOptions}
       apiRuntimeOptionsLoading={Boolean(ctx?.fetchRuntimesLoading)}
       apiRuntimeFetchError={ctx?.deployedRuntimesResolved?.fetchError ?? ""}
       apiRuntimeListEmpty={Boolean(ctx?.deployedRuntimesResolved?.listEmpty)}
-      lockExternalSelection
       dropdownOnly
     />
   );

@@ -1461,6 +1461,20 @@ export function useDeployedAgentRegistration({
         });
         return;
       }
+      const selectedRt = String(validationForm.selectedRuntime || "").trim();
+      const matchedRt = deployedRuntimesResolved.options.find((o) => o && String(o.value) === selectedRt);
+      const runtimeForAddAgent = String(
+        matchedRt?.runtimeName ?? matchedRt?.label ?? validationForm.packagedRuntimeName ?? ""
+      ).trim();
+      if (!runtimeForAddAgent) {
+        toast({
+          title: tr("ppl.registerActivate.runtime.errors.toastTitle", { defaultValue: "Runtime required" }),
+          description: tr("ppl.registerActivate.runtime.errors.required", { defaultValue: "Select a runtime." }),
+          variant: "destructive",
+        });
+        setActiveFormTab("runtime");
+        return;
+      }
       const input = {
         agentType: "deployed",
         contributionId: contributionIdForInput,
@@ -1487,7 +1501,7 @@ export function useDeployedAgentRegistration({
         estNetValPerMonth: roundedEstimatedNetValue,
         createdBy,
         assetId: assetIdForInput,
-        runtime: "external",
+        runtime: runtimeForAddAgent,
         deployed: false,
         hasUi: addAgentBooleanFromBasicInfo(basicInfo?.hasUI),
         agentasmcp: addAgentBooleanFromBasicInfo(isDeployedAgentMcpProtocol(basicInfo) ? "yes" : "no"),
@@ -1733,6 +1747,7 @@ export function useDeployedAgentRegistration({
     validateValidationTab,
     updateAgentAuthentication,
     updateAgentAuthenticationLoading,
+    deployedRuntimesResolved,
   ]
 );
 

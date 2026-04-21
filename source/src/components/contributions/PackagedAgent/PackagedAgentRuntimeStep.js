@@ -26,16 +26,12 @@ export function RegisterActivatePackagedAgentRuntimeStep({
   apiRuntimeOptionsLoading = false,
   apiRuntimeFetchError = "",
   apiRuntimeListEmpty = false,
-  lockExternalSelection = false,
-  lockInternalSelection = false,
   dropdownOnly = false,
 }) {
   const useApiList = apiRuntimeOptions !== undefined;
   const items = useApiList ? apiRuntimeOptions : RUNTIME_OPTIONS;
   const selectDisabled =
-    lockExternalSelection || lockInternalSelection
-      ? apiRuntimeOptionsLoading && !String(selectedRuntime || "").trim()
-      : apiRuntimeOptionsLoading || (useApiList && items.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
+    apiRuntimeOptionsLoading || (useApiList && items.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
   const placeholder = apiRuntimeOptionsLoading
     ? tr("ppl.registerActivate.runtime.loadingRuntimes", { defaultValue: "Loading runtimes…" })
     : useApiList && items.length === 0
@@ -68,39 +64,21 @@ export function RegisterActivatePackagedAgentRuntimeStep({
         </div>
         <Select
           value={selectedRuntime ? selectedRuntime : undefined}
-          onValueChange={(value) => {
-            if (lockInternalSelection) {
-              const int = items.find((o) => String(o.runtimeName ?? o.label ?? "").trim().toLowerCase() === "internal");
-              if (int && value !== int.value) return;
-            }
-            if (lockExternalSelection) {
-              const ext = items.find((o) => String(o.runtimeName ?? o.label ?? "").trim().toLowerCase() === "external");
-              if (ext && value !== ext.value) return;
-            }
-            onRuntimeChange(value);
-          }}
+          onValueChange={(value) => onRuntimeChange(value)}
           disabled={selectDisabled}
         >
           <SelectTrigger id="packaged-runtime-select" className="bg-background h-10 w-full min-w-0">
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent className="bg-card">
-            {items.map((opt) => {
-              const nameLc = String(opt.runtimeName ?? opt.label ?? "").trim().toLowerCase();
-              const isExternal = nameLc === "external";
-              const isInternal = nameLc === "internal";
-              return (
-                <SelectItem
-                  key={opt.value}
-                  value={opt.value}
-                  disabled={Boolean(
-                    (lockInternalSelection && !isInternal) || (lockExternalSelection && !isExternal)
-                  )}
-                >
-                  {opt.label}
-                </SelectItem>
-              );
-            })}
+            {items.map((opt, idx) => (
+              <SelectItem
+                key={`${String(opt.value)}-${String(opt.label ?? "")}-${idx}`}
+                value={opt.value}
+              >
+                {opt.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         {!dropdownOnly && useApiList && apiRuntimeFetchError && !apiRuntimeOptionsLoading && (

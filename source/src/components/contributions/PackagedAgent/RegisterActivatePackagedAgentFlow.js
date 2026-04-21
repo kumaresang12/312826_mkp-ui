@@ -65,7 +65,6 @@ import {
 import { Buffer } from "buffer";
 
 const PACKAGED_FORM_TABS = ["technical", "basic", "upload-image", "roi", "validation", "runtime"];
-const PACKAGED_INTERNAL_RUNTIME_SENTINEL = "__packaged_internal_default__";
 const AUDIENCE_OPTIONS = AGENT_AUDIENCE_UI_OPTIONS;
 
 const INITIAL_BASIC = {
@@ -784,36 +783,19 @@ export function RegisterActivatePackagedAgentFlow({
     };
   }, [fetchRuntimesQueryData, fetchRuntimesLoading, fetchRuntimesError, tr]);
 
-  const packagedRuntimeLockInternalOptions = useMemo(() => {
-    const options = packagedRuntimesResolved.options;
-    const internalIndex = options.findIndex(
-      (o) => String(o.runtimeName ?? o.label ?? "").trim().toLowerCase() === "internal"
-    );
-
-    if (internalIndex >= 0) {
-      const rest = options.filter((_, i) => i !== internalIndex);
-      return [options[internalIndex], ...rest];
-    }
-
-    return [
-      { value: PACKAGED_INTERNAL_RUNTIME_SENTINEL, label: "Internal", runtimeName: "Internal" },
-      ...options,
-    ];
-  }, [packagedRuntimesResolved.options]);
-
   useEffect(() => {
     if (fetchRuntimesLoading) return;
     const options = packagedRuntimesResolved.options;
-    const internal = options.find(
-      (o) => String(o.runtimeName ?? o.label ?? "").trim().toLowerCase() === "internal"
-    );
-
-    const desiredValue = internal?.value ?? PACKAGED_INTERNAL_RUNTIME_SENTINEL;
-    const desiredName = internal ? String(internal.runtimeName ?? "Internal").trim() || "Internal" : "Internal";
-
     setValidationForm((prev) => {
-      if (prev.selectedRuntime === desiredValue && prev.packagedRuntimeName === desiredName) return prev;
-      return { ...prev, selectedRuntime: desiredValue, packagedRuntimeName: desiredName };
+      const sel = String(prev.selectedRuntime || "").trim();
+      if (!sel) return prev;
+      const found = options.find((o) => o && String(o.value) === sel);
+      if (found) {
+        const name = String(found.runtimeName ?? found.label ?? "").trim();
+        if (String(prev.packagedRuntimeName || "").trim() === name) return prev;
+        return { ...prev, packagedRuntimeName: name };
+      }
+      return { ...prev, selectedRuntime: "", packagedRuntimeName: "" };
     });
   }, [fetchRuntimesLoading, packagedRuntimesResolved]);
 
@@ -2097,6 +2079,20 @@ export function RegisterActivatePackagedAgentFlow({
       return;
     }
 
+    const selectedRt = String(validationForm.selectedRuntime || "").trim();
+    const matchedRt = packagedRuntimesResolved.options.find((o) => o && String(o.value) === selectedRt);
+    const runtimeForAddAgent = String(
+      matchedRt?.runtimeName ?? matchedRt?.label ?? validationForm.packagedRuntimeName ?? ""
+    ).trim();
+    if (!runtimeForAddAgent) {
+      toast({
+        title: tr("ppl.registerActivate.runtime.errors.toastTitle", { defaultValue: "Runtime required" }),
+        description: tr("ppl.registerActivate.runtime.errors.required", { defaultValue: "Select a runtime." }),
+        variant: "destructive",
+      });
+      return;
+    }
+
     const input = {
       agentType: "packaged",
       contributionId,
@@ -2123,7 +2119,7 @@ export function RegisterActivatePackagedAgentFlow({
       estNetValPerMonth: roundToOneDecimal(roiEstimates.estimatedNetValue),
       createdBy: String(reduxUsername ?? "").trim() || "unknown",
       assetId: newUuid(),
-      runtime: "internal",
+      runtime: runtimeForAddAgent,
       deployed: false,
       hasUi: addAgentBooleanFromBasicInfo(basicInfo?.hasUI),
       agentasmcp: false,
@@ -2779,18 +2775,14 @@ export function RegisterActivatePackagedAgentFlow({
             <RegisterActivatePackagedAgentRuntimeStep
               tr={tr}
               selectedRuntime={validationForm.selectedRuntime}
-              lockInternalSelection
               onRuntimeChange={(runtimeId) => {
-                const found = packagedRuntimeLockInternalOptions.find((o) => o.value === runtimeId);
+                const found = packagedRuntimesResolved.options.find((o) => o && o.value === runtimeId);
                 const name = String(found?.runtimeName ?? found?.label ?? "").trim();
 
                 setValidationForm((prev) => ({
                   ...prev,
                   selectedRuntime: runtimeId || "",
-                  packagedRuntimeName:
-                    runtimeId === PACKAGED_INTERNAL_RUNTIME_SENTINEL
-                      ? "Internal"
-                      : name || prev.packagedRuntimeName,
+                  packagedRuntimeName: name || "",
                 }));
 
                 setValidationErrors((prev) => ({ ...prev, runtime: "" }));
@@ -2799,7 +2791,7 @@ export function RegisterActivatePackagedAgentFlow({
               loadLoading={complianceChecksLoading}
               loadErrorMessage={packagedRuntimeLoadError}
               complianceLoaded={packagedRuntimeComplianceLoaded}
-              apiRuntimeOptions={packagedRuntimeLockInternalOptions}
+              apiRuntimeOptions={packagedRuntimesResolved.options}
               apiRuntimeOptionsLoading={fetchRuntimesLoading}
               apiRuntimeFetchError={packagedRuntimesResolved.fetchError}
               apiRuntimeListEmpty={packagedRuntimesResolved.listEmpty}
