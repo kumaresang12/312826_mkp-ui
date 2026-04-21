@@ -216,8 +216,8 @@ export function DepartmentSettings({
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Building2 className="h-5 w-5" />
+          <CardTitle className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
+            <Building2 className=" text-[#4ebdc7]" />
             {tr('settings.departments.title', { defaultValue: 'Department Configuration' })}
           </CardTitle>
           <CardDescription>
@@ -238,7 +238,7 @@ export function DepartmentSettings({
               onValueChange={handleDepartmentChange}
               disabled={departmentsLoading}
             >
-              <SelectTrigger className="bg-background">
+              <SelectTrigger className="bg-background focus:ring-0 focus:border-gray-300">
                 <SelectValue
                   placeholder={tr('settings.departments.selectDept', {
                     defaultValue: 'Select department',
@@ -316,7 +316,7 @@ export function DepartmentSettings({
                   placeholder={tr('settings.departments.enterDeptName', {
                     defaultValue: 'Enter department name...',
                   })}
-                  className="h-8 text-xs"
+                  className="h-8 text-xs focus:ring-0 focus:border-gray-300"
                   onKeyDown={(e) => e.key === 'Enter' && addDepartment()}
                   autoFocus
                   maxLength={40}
@@ -326,7 +326,7 @@ export function DepartmentSettings({
                 <Button
                   size="sm"
                   variant="default"
-                  className="h-8 px-3 text-xs"
+                  className="h-8 px-3 text-xs bg-[#4ebdc7] hover:bg-[#4ebdc7]/80"
                   onClick={addDepartment}
                   disabled={!newDeptName.trim() || createGroupLoading}
                 >
@@ -354,7 +354,7 @@ export function DepartmentSettings({
           ) : (
             <button
               onClick={() => setAddingDept(true)}
-              className="flex items-center gap-1.5 text-xs text-primary transition-colors hover:text-primary/80"
+              className="flex items-center gap-1.5 text-xs text-[#4ebdc7] transition-colors hover:text-[#4ebdc7]/80"
             >
               <Plus className="h-3.5 w-3.5" />
               {tr('settings.departments.addDept', { defaultValue: 'Add Department' })}
@@ -365,8 +365,8 @@ export function DepartmentSettings({
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Eye className="h-5 w-5" />
+          <CardTitle className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
+            <Eye className="h-5 w-5 text-[#4ebdc7]" />
             {tr('settings.departments.catalogAccessTitle', {
               defaultValue: 'Department Catalog Access',
             })}
@@ -380,13 +380,13 @@ export function DepartmentSettings({
 
         <CardContent className="space-y-4">
           {!selectedDepartmentId ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="mt-4 min-h-[58px] text-[12px] leading-[1.5] line-clamp-2 text-[#4b5563]">
               {tr('settings.departments.selectDept', { defaultValue: 'Select department' })}
             </p>
           ) : departmentCatalogLoading ? (
-            <p className="text-sm text-muted-foreground">Loading catalog access...</p>
+            <p className="mt-4 min-h-[58px] text-[12px] leading-[1.5] line-clamp-2 text-[#4b5563]">Loading catalog access...</p>
           ) : !selectedDepartmentData ? (
-            <p className="text-sm text-muted-foreground">No catalog access data found.</p>
+            <p className="mt-4 min-h-[58px] text-[12px] leading-[1.5] line-clamp-2 text-[#4b5563]">No catalog access data found.</p>
           ) : (
             <div className="overflow-hidden rounded-xl border border-border">
               <button
@@ -454,7 +454,7 @@ export function DepartmentSettings({
                           <Switch
                             checked={isEnabled}
                             onCheckedChange={() => toggleDeptCatalogAccess(catalog.catalogId)}
-                            className="scale-75"
+                            className="scale-75 data-[state=checked]:bg-[#4ebdc7]"
                           />
                         </div>
                       );
@@ -469,8 +469,8 @@ export function DepartmentSettings({
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Settings2 className="h-5 w-5" />
+          <CardTitle className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
+            <Settings2 className="h-5 w-5 text-[#4ebdc7]" />
             {tr('settings.departments.workflowTitle', { defaultValue: 'Workflow Settings' })}
           </CardTitle>
           <CardDescription>
@@ -557,7 +557,7 @@ export function DepartmentSettings({
 
       <div className="flex justify-end">
         <Button
-          className="gap-2"
+          className="gap-2 bg-[#4ebdc7] hover:bg-[#4ebdc7]/80"
           onClick={handleSaveDepartmentSettings}
           disabled={!hasChanges || saveLoading || departmentCatalogLoading}
         >
