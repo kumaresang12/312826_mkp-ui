@@ -355,7 +355,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             <span className={`inline-flex rounded-full px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.12em] ${typeBadgeClass}`}>
               {typeLabel}
             </span>
-            <h3 className={`mt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] ${titleClass}`} title={title} style={{ ...singleLineClampStyle, width: "17rem" }}>
+            <h3 className={`mt-4 text-[15px] font-medium leading-[1.2] md:text-[17px] ${titleClass}`} title={title} style={{ ...singleLineClampStyle, width: "17rem" }}>
               {title}
             </h3>
           </div>
@@ -369,7 +369,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             >
               <Heart className={`h-[18px] w-[18px] ${favoriteIconClass}`} />
             </button>
-            <div className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${ratingBadgeClass}`}>
+            <div className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium ${ratingBadgeClass}`}>
               <Star className="h-3.5 w-3.5 fill-[#d8a63c] text-[#d8a63c]" />
               <span>{rating}</span>
             </div>
@@ -574,7 +574,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             "radial-gradient(circle at 18% 18%, rgba(196, 236, 244, 0.34) 0%, rgba(196, 236, 244, 0.12) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 82% 20%, rgba(197, 235, 242, 0.2) 0%, rgba(197, 235, 242, 0.08) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 78% 78%, rgba(237, 209, 142, 0.18) 0%, rgba(237, 209, 142, 0.08) 20%, rgba(255, 255, 255, 0) 42%), radial-gradient(circle at 24% 82%, rgba(237, 209, 142, 0.12) 0%, rgba(237, 209, 142, 0.05) 18%, rgba(255, 255, 255, 0) 40%), linear-gradient(180deg, rgba(252, 252, 249, 0.92) 0%, rgba(251, 251, 248, 0.98) 100%)",
         },
         tabsText: "text-[#3d4262]",
-        tabActive: "font-semibold text-[#232946]",
+        tabActive: "font-medium text-[#232946]",
         tabInactive: "font-normal text-[#4b5170] hover:text-[#232946]",
         filterPill: "bg-white/80 text-[hsl(212_10%_38%)] shadow-[0_12px_28px_rgba(217,226,230,0.2)]",
         loadingText: "text-[hsl(214_10%_50%)]",
@@ -619,7 +619,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             "radial-gradient(circle at 18% 18%, rgba(55, 122, 131, 0.28) 0%, rgba(55, 122, 131, 0.12) 18%, rgba(7, 19, 22, 0) 42%), radial-gradient(circle at 82% 20%, rgba(196, 156, 78, 0.14) 0%, rgba(196, 156, 78, 0.05) 18%, rgba(7, 19, 22, 0) 40%), radial-gradient(circle at 78% 78%, rgba(66, 112, 118, 0.18) 0%, rgba(66, 112, 118, 0.06) 20%, rgba(7, 19, 22, 0) 44%), linear-gradient(180deg, rgba(8, 22, 24, 0.96) 0%, rgba(11, 27, 30, 0.98) 100%)",
         },
         tabsText: "text-[hsl(174_12%_66%)]",
-        tabActive: "font-semibold text-[hsl(0_0%_96%)]",
+        tabActive: "font-medium text-[hsl(0_0%_96%)]",
         tabInactive: "font-normal text-[hsl(174_12%_60%)] hover:text-[hsl(0_0%_96%)]",
         filterPill: "bg-[hsl(183_28%_14%/0.92)] text-[hsl(174_12%_74%)] shadow-[0_14px_32px_rgba(4,16,18,0.34)]",
         loadingText: "text-[hsl(174_12%_60%)]",
@@ -719,12 +719,20 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [dispatch, selectedLanguage]);
 
   useEffect(() => {
+    if (isConsumerPersona) {
+      setFiltered([]);
+      return;
+    }
+
     if (fetchAgentData?.fetchAgents?.statusCode === 200) {
       const pageAgents = normalizeAgentsData(fetchAgentData?.fetchAgents?.data);
       dispatch(setAllAssetsDetails(pageAgents));
       setFiltered(pageAgents);
+      return;
     }
-  }, [dispatch, fetchAgentData]);
+
+    setFiltered([]);
+  }, [dispatch, fetchAgentData, isConsumerPersona, persona]);
 
   useEffect(() => {
     if (fetchMcpData?.fetchMCPs?.statusCode === 200) {
@@ -747,7 +755,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   useEffect(() => {
     setSidebarFilter({ category: null, value: null, catalogDataId: null });
     setRunningAgent(null);
-    setFiltered([]);
     setAgentPage(1);
     setSearchText("");
     setSearchData([]);
@@ -953,7 +960,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => setTheme(option.id)}
-                        className={`cursor-pointer ${theme === option.id ? "font-semibold" : "font-normal"}`}
+                        className={`cursor-pointer ${theme === option.id ? "font-medium" : "font-normal"}`}
                       >
                         <option.icon className="mr-2 h-4 w-4" />
                         {option.label}
@@ -972,11 +979,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       type="button"
                     >
                       <Globe className="h-4 w-4" />
-                      <span className="text-sm font-semibold uppercase">{currentLanguageOption.shortLabel}</span>
+                      <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-52 rounded-2xl p-0 overflow-hidden">
-                    <DropdownMenuLabel className="px-4 py-3 text-sm font-semibold">
+                    <DropdownMenuLabel className="px-4 py-3 text-sm font-medium">
                       {tr("changeLanguage", { defaultValue: "Language" })}
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
@@ -984,7 +991,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => i18n.changeLanguage(option.id)}
-                        className={`cursor-pointer px-4 py-2.5 text-sm ${currentLanguage === option.id ? "font-semibold" : "font-normal"}`}
+                        className={`cursor-pointer px-4 py-2.5 text-sm ${currentLanguage === option.id ? "font-medium" : "font-normal"}`}
                       >
                         <span className={currentLanguage === option.id ? themeAccent.softText : ""}>{option.label}</span>
                         {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
@@ -1053,7 +1060,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                               setAssetType(option.id);
                               setFeaturedTab(option.id === "mcps" ? "mcps" : "agents");
                             }}
-                            className={`cursor-pointer ${assetType === option.id ? "font-semibold" : "font-normal"}`}
+                            className={`cursor-pointer ${assetType === option.id ? "font-medium" : "font-normal"}`}
                           >
                             {tr(option.labelKey, { defaultValue: option.defaultLabel })}
                             {assetType === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
@@ -1093,7 +1100,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     <button
                       type="button"
                       onClick={handleExploreMarketplace}
-                      className={`inline-flex h-[42px] items-center gap-2 rounded-[10px] px-6 text-[14px] font-semibold transition-colors ${landingTheme.heroCta}`}
+                      className={`inline-flex h-[42px] items-center gap-2 rounded-[10px] px-6 text-[14px] font-medium transition-colors ${landingTheme.heroCta}`}
                     >
                       {tr("ppl.reinventedLanding.hero.exploreFullCatalog", { defaultValue: "Explore Full Catalog" })}
                       <ArrowRight className="h-4 w-4" />
@@ -1147,7 +1154,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     {filterLabel && (
                       <div className={`mt-4 inline-flex items-center gap-3 rounded-full px-4 py-2 text-[12px] ${landingTheme.filterPill}`}>
                         <span>{filterLabel}</span>
-                        <button type="button" onClick={onClearFilter} className="font-semibold text-[hsl(186_54%_46%)] hover:opacity-80">
+                        <button type="button" onClick={onClearFilter} className="font-medium text-[hsl(186_54%_46%)] hover:opacity-80">
                           {tr("common.clear", { defaultValue: "Clear" })}
                         </button>
                       </div>
@@ -1156,7 +1163,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
                   {activeSearchQuery && (
                     <div className="mt-10 text-left">
-                      <div className={`text-[1.1rem] font-semibold ${light ? "text-[#20353a]" : "text-[hsl(0_0%_96%)]"}`}>
+                      <div className={`text-[1.1rem] font-medium ${light ? "text-[#20353a]" : "text-[hsl(0_0%_96%)]"}`}>
                         {tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: activeSearchQuery })}
                       </div>
                       {isSearchLoading && (
@@ -1216,7 +1223,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                         key={section.catalogId}
                         type="button"
                         onClick={() => setCatalogSectionId(section.catalogId)}
-                        className={`relative pb-2 transition-colors ${activeCatalogSection?.catalogId === section.catalogId ? "font-semibold text-white" : "font-normal text-white/78 hover:text-white"}`}
+                        className={`relative pb-2 transition-colors ${activeCatalogSection?.catalogId === section.catalogId ? "font-medium text-white" : "font-normal text-white/78 hover:text-white"}`}
                       >
                         {section.catalogName}
                         {activeCatalogSection?.catalogId === section.catalogId && <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-white" />}
@@ -1246,7 +1253,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     <button
                       type="button"
                       onClick={handleExploreMarketplace}
-                      className={`inline-flex h-[34px] items-center gap-2 rounded-md px-[18px] text-[10px] font-semibold transition-opacity ${landingTheme.categorySeeAll}`}
+                      className={`inline-flex h-[34px] items-center gap-2 rounded-md px-[18px] text-[10px] font-medium transition-opacity ${landingTheme.categorySeeAll}`}
                     >
                       {tr("ppl.reinventedLanding.buttons.seeAll", { defaultValue: "See all" })}
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -1290,7 +1297,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           </span>
                         ) : (
                           <>
-                            <span className={`block text-[14px] font-semibold ${light ? "text-[#1f2937]" : "text-[hsl(0_0%_96%)]"}`}>
+                            <span className={`block text-[14px] font-medium ${light ? "text-[#1f2937]" : "text-[hsl(0_0%_96%)]"}`}>
                               {tr("ppl.reinventedLanding.register.buttonTitle", { defaultValue: "Register an agent" })}
                             </span>
                             <span className={`mt-1 block text-[12px] leading-[1.45] ${light ? "text-[#4b5563]" : "text-[hsl(174_12%_68%)]"}`}>
@@ -1328,7 +1335,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           <div className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full ${landingTheme.whyCardIcon}`}>
                             <card.icon className="h-[19px] w-[19px]" />
                           </div>
-                          <h3 className={`mt-6 text-[18px] font-semibold tracking-[-0.02em] ${landingTheme.whyCardTitle}`}>{tr(card.titleKey, { defaultValue: card.defaultTitle })}</h3>
+                          <h3 className={`mt-6 text-[18px] font-medium tracking-[-0.02em] ${landingTheme.whyCardTitle}`}>{tr(card.titleKey, { defaultValue: card.defaultTitle })}</h3>
                           <p className={`mt-2 text-[11px] leading-[1.45] ${landingTheme.whyCardBody}`}>{tr(card.bodyKey, { defaultValue: card.defaultBody })}</p>
                           <ul className={`mx-auto mt-5 space-y-1.5 text-left text-[11px] leading-[1.55] ${landingTheme.whyCardBullet}`}>
                           {card.bullets.map((bullet) => (

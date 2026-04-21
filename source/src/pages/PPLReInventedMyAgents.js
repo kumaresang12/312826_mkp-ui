@@ -97,7 +97,7 @@ export default function PPLReInventedMyAgents() {
             className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}
           >
             <s.icon className={`h-5 w-5 ${s.color} ${s.icon === Heart ? "fill-[hsl(0_72%_55%)]" : ""} mb-2`} />
-            <p className={`text-2xl font-bold ${t.textPrimary}`}>{s.value}</p>
+            <p className={`text-2xl font-medium ${t.textPrimary}`}>{s.value}</p>
             <p className={`text-xs ${t.textMuted} mt-1`}>{s.label}</p>
           </motion.div>
         ))}
@@ -141,7 +141,7 @@ export default function PPLReInventedMyAgents() {
       {/*<section>
         <div className="flex items-center gap-2 mb-5">
           <Clock className={`h-5 w-5 ${a.softText}`} />
-          <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.activeRuns", { defaultValue: "Active Runs" })}</h2>
+          <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("common.activeRuns", { defaultValue: "Active Runs" })}</h2>
         </div>
         <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
           <div className="overflow-x-auto">
