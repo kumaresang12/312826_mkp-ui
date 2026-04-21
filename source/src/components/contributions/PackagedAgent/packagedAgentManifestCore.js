@@ -1,6 +1,237 @@
-import { deployedMoneyToNumber } from "../DeployedAgent/deployedAgentRegistrationUtils";
-import { DEPLOYED_AGENT_MCP_AUTH_TYPES } from "../DeployedAgent/registerActivateDeployedAgentHelpers";
-import { getPackagedManifestInvocationRoute, joinAppUrlAndInvocationRoute } from "./packagedAgentEndpointUtils";
+/**
+ * Packaged Agent: manifest parse/validate, template shape cache, and apply-to-form.
+ * Single module to keep the Packaged flow compact and independent of Deployed Agent code.
+ */
+
+import {
+  deployedMoneyToNumber,
+  getPackagedManifestInvocationRoute,
+  getPackagedManifestServicePort,
+  joinAppUrlAndInvocationRoute,
+} from "./packagedAgentRegistrationUtils";
+import { normalizeAudienceToInternalExternal } from "../agentAudienceTypes";
+import { PACKAGED_MCP_AUTH_TYPES } from "./packagedAgentFormHelpers";
+
+/** Bundled template (comments preserved); used for download + structural reference. */
+export const PACKAGED_MANIFEST_TEMPLATE_TXT_URL = new URL(
+  "../../../helpers/asset/files/packagedagentmanifesttemplate.txt",
+  import.meta.url
+);
+
+export const PACKAGED_MANIFEST_DOWNLOAD_FILENAME = "packagedagentmanifesttemplate.json";
+
+let cachedPackagedTemplateShape = null;
+
+export function removeManifestCommentKeys(value) {
+  if (Array.isArray(value)) {
+    return value.map(removeManifestCommentKeys);
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => {
+          const normalized = String(key || "").trim().toLowerCase();
+          return !(normalized === "__comments" || normalized.startsWith("__comment"));
+        })
+        .map(([key, inner]) => [key, removeManifestCommentKeys(inner)])
+    );
+  }
+  return value;
+}
+
+function isSubsetOfTemplate(templateObj, dataObj) {
+  if (Array.isArray(dataObj)) {
+    return Array.isArray(templateObj);
+  }
+  if (dataObj && typeof dataObj === "object") {
+    if (!templateObj || typeof templateObj !== "object" || Array.isArray(templateObj)) return false;
+    return Object.keys(dataObj).every((key) => isSubsetOfTemplate(templateObj[key], dataObj[key]));
+  }
+  return templateObj !== undefined;
+}
+
+export function isManifestStructurallyCompatible(templateObj, manifestObj) {
+  if (!manifestObj || typeof manifestObj !== "object" || Array.isArray(manifestObj)) return false;
+  const uploadFitsTemplate = isSubsetOfTemplate(templateObj, manifestObj);
+  const templateFitsUpload = isSubsetOfTemplate(manifestObj, templateObj);
+  return uploadFitsTemplate || templateFitsUpload;
+}
+
+function stripBom(input) {
+  if (typeof input !== "string") return input;
+  return input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
+}
+
+function normalizeJsonDoubleQuotes(input) {
+  if (typeof input !== "string") return input;
+  return input
+    .replace(/\uFEFF/g, "")
+    .replace(/\u201c/g, '"')
+    .replace(/\u201d/g, '"')
+    .replace(/\u00ab/g, '"')
+    .replace(/\u00bb/g, '"');
+}
+
+export function stripJsonComments(input) {
+  if (typeof input !== "string") return input;
+  const out = [];
+  let i = 0;
+  let inString = false;
+  let escape = false;
+  while (i < input.length) {
+    const c = input[i];
+    if (escape) {
+      out.push(c);
+      escape = false;
+      i++;
+      continue;
+    }
+    if (c === "\\" && inString) {
+      out.push(c);
+      escape = true;
+      i++;
+      continue;
+    }
+    if (c === '"') {
+      inString = !inString;
+      out.push(c);
+      i++;
+      continue;
+    }
+    if (!inString && c === "/" && input[i + 1] === "*") {
+      const end = input.indexOf("*/", i + 2);
+      if (end === -1) {
+        out.push(c);
+        i++;
+        continue;
+      }
+      i = end + 2;
+      continue;
+    }
+    if (!inString && c === "/" && input[i + 1] === "/") {
+      while (i < input.length && input[i] !== "\n" && input[i] !== "\r") i++;
+      continue;
+    }
+    out.push(c);
+    i++;
+  }
+  return out.join("");
+}
+
+function removeTrailingCommas(json) {
+  const out = [];
+  let inString = false;
+  let escape = false;
+  for (let i = 0; i < json.length; i++) {
+    const c = json[i];
+    if (escape) {
+      out.push(c);
+      escape = false;
+      continue;
+    }
+    if (c === "\\" && inString) {
+      out.push(c);
+      escape = true;
+      continue;
+    }
+    if (c === '"') {
+      inString = !inString;
+      out.push(c);
+      continue;
+    }
+    if (inString) {
+      out.push(c);
+      continue;
+    }
+    if (c === ",") {
+      let j = i + 1;
+      while (j < json.length && /\s/u.test(json[j])) j++;
+      if (j < json.length && (json[j] === "}" || json[j] === "]")) {
+        continue;
+      }
+    }
+    out.push(c);
+  }
+  return out.join("");
+}
+
+function tryParseJsonWithRecovery(raw) {
+  let lastError = "";
+  const attempt = (text) => {
+    try {
+      return { ok: true, parsed: JSON.parse(text) };
+    } catch (e) {
+      lastError = e instanceof Error ? e.message : String(e);
+      return null;
+    }
+  };
+
+  let s = stripBom(String(raw)).trim();
+  let r = attempt(s);
+  if (r) return r;
+
+  s = normalizeJsonDoubleQuotes(s);
+  r = attempt(s);
+  if (r) return r;
+
+  s = stripJsonComments(s);
+  r = attempt(s);
+  if (r) return r;
+
+  s = removeTrailingCommas(s);
+  r = attempt(s);
+  if (r) return r;
+
+  return { ok: false, parseError: lastError };
+}
+
+export function parsePackagedManifestJsonString(content, tr) {
+  if (!content || !String(content).trim()) {
+    return {
+      ok: false,
+      errors: [
+        tr("ppl.registerActivate.manifest.errors.noFileSelected", {
+          defaultValue: "Please browse a manifest file before loading.",
+        }),
+      ],
+    };
+  }
+
+  const result = tryParseJsonWithRecovery(content);
+  if (result.ok) {
+    return { ok: true, parsed: removeManifestCommentKeys(result.parsed) };
+  }
+
+  const parseError = result.parseError || "";
+  const base = tr("ppl.registerActivate.manifest.errors.parseFailed", {
+    defaultValue: "Unable to parse JSON manifest file.",
+  });
+  const message = parseError ? `${base} ${parseError}` : base;
+
+  return {
+    ok: false,
+    errors: [message],
+  };
+}
+
+/**
+ * Parses `packagedagentmanifesttemplate.txt` once and caches the shape for structural checks.
+ */
+export async function loadPackagedManifestTemplateShapeCached(tr) {
+  if (cachedPackagedTemplateShape) return cachedPackagedTemplateShape;
+  try {
+    const res = await fetch(PACKAGED_MANIFEST_TEMPLATE_TXT_URL, { cache: "no-cache" });
+    if (!res.ok) throw new Error(String(res.status));
+    const text = await res.text();
+    if (!String(text).trim()) throw new Error("empty");
+    const r = parsePackagedManifestJsonString(text, tr);
+    if (!r.ok) throw new Error("parse");
+    cachedPackagedTemplateShape = r.parsed;
+    return cachedPackagedTemplateShape;
+  } catch {
+    return null;
+  }
+}
 
 function normalizeComplianceValue(value) {
   const normalized = String(value || "").trim().toLowerCase();
@@ -19,16 +250,6 @@ function complianceStatusFromField(field) {
   return normalizeComplianceValue(typeof field === "string" ? field : "");
 }
 
-function normalizeAudienceValue(value) {
-  const normalized = String(value || "").trim().toLowerCase();
-  if (["internal"].includes(normalized)) return "Internal";
-  if (["consumer-facing", "consumer_facing", "consumer", "consumer facing", "external"].includes(normalized)) {
-    return "Consumer-Facing";
-  }
-  return "";
-}
-
-/** @returns {boolean|null} true / false / null when unknown or not applicable */
 function normalizeManifestHasUIEnabled(value) {
   if (value == null || value === "") return null;
   if (typeof value === "boolean") return value;
@@ -39,7 +260,6 @@ function normalizeManifestHasUIEnabled(value) {
   return null;
 }
 
-/** @returns {boolean|null} */
 function normalizeManifestAuthRequired(value) {
   if (value == null || value === "") return null;
   if (typeof value === "boolean") return value;
@@ -49,16 +269,15 @@ function normalizeManifestAuthRequired(value) {
   return null;
 }
 
-/** Maps manifest authentication.type to DEPLOYED_AGENT_MCP_AUTH_TYPES values; "" if N/A or unknown. */
 function mapManifestAuthTypeToMcpDropdown(typeRaw) {
   if (typeRaw == null || typeRaw === "") return "";
   const s = String(typeRaw).trim().toLowerCase();
   if (["na", "n/a", "-", "none"].includes(s)) return "";
-  if (s === "oauth" || s === "oauth2") return DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH;
-  if (["bearer", "bearer_token"].includes(s)) return DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER;
-  if (["api_key", "apikey", "api key"].includes(s)) return DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY;
-  if (s === "jwt") return DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT;
-  if (s === "basic") return DEPLOYED_AGENT_MCP_AUTH_TYPES.BASIC;
+  if (s === "oauth" || s === "oauth2") return PACKAGED_MCP_AUTH_TYPES.OAUTH;
+  if (["bearer", "bearer_token"].includes(s)) return PACKAGED_MCP_AUTH_TYPES.BEARER;
+  if (["api_key", "apikey", "api key"].includes(s)) return PACKAGED_MCP_AUTH_TYPES.API_KEY;
+  if (s === "jwt") return PACKAGED_MCP_AUTH_TYPES.JWT;
+  if (s === "basic") return PACKAGED_MCP_AUTH_TYPES.BASIC;
   return "";
 }
 
@@ -75,8 +294,7 @@ function getPackagedManifestHasUIBlock(parsedManifest) {
 export function applyPackagedManifestToFormState(parsedManifest, ctx) {
   const {
     domainApiOptions,
-    departmentApiOptions,
-    departmentOptions,
+    selectedDepartmentApiId,
     setBasicInfo,
     setRoiValue,
     setValidationForm,
@@ -113,20 +331,12 @@ export function applyPackagedManifestToFormState(parsedManifest, ctx) {
     .map((domain) => (domain ? String(domain.domainId) : ""))
     .filter(Boolean);
 
-  const manifestDepartment = String(parsedManifest.department || basic.department || "").trim();
-  const normalizedDept = manifestDepartment.replace(/\//g, " ").trim();
-  const matchedDeptApi = departmentApiOptions.find((option) => {
-    const optionName = String(option?.departmentName || "").replace(/\//g, " ").trim().toLowerCase();
-    const dep = normalizedDept.toLowerCase();
-    return optionName === dep || optionName.includes(dep) || dep.includes(optionName);
-  });
-  const matchedDepartment = !matchedDeptApi
-    ? departmentOptions.find((department) => {
-        const name = String(department || "").replace(/\//g, " ").toLowerCase();
-        const dep = normalizedDept.toLowerCase();
-        return name === dep || name.includes(dep) || dep.includes(name);
-      })
-    : null;
+  const catalogDeptNum =
+    selectedDepartmentApiId != null && selectedDepartmentApiId !== ""
+      ? Number(selectedDepartmentApiId)
+      : NaN;
+  const catalogDepartmentIdStr =
+    Number.isFinite(catalogDeptNum) && catalogDeptNum > 0 ? String(catalogDeptNum) : "";
 
   const capList = Array.isArray(parsedManifest.capabilities)
     ? parsedManifest.capabilities
@@ -159,6 +369,9 @@ export function applyPackagedManifestToFormState(parsedManifest, ctx) {
 
     const nextPackagedRoute = invRoute !== "" ? invRoute : prev.packagedInvocationRoute;
 
+    const manifestPort = getPackagedManifestServicePort(parsedManifest);
+    const nextPort = manifestPort !== "" ? manifestPort : prev.port;
+
     let nextDeployed = prev.deployedAgentEndpoint;
     if (nextHasUI === "yes") {
       nextDeployed =
@@ -173,13 +386,10 @@ export function applyPackagedManifestToFormState(parsedManifest, ctx) {
       version: String(parsedManifest.version || basic.version || prev.version || "").trim() || prev.version,
       description: String(parsedManifest.description || basic.description || prev.description || "").trim() || prev.description,
       domains: matchedDomains.length > 0 ? matchedDomains : prev.domains,
-      departmentId: matchedDeptApi
-        ? String(matchedDeptApi.departmentId)
-        : matchedDepartment
-          ? String(matchedDepartment)
-          : prev.departmentId,
+      departmentId: catalogDepartmentIdStr || prev.departmentId,
       capabilities: manifestCapabilities != null ? manifestCapabilities : prev.capabilities,
       packagedInvocationRoute: nextPackagedRoute,
+      port: nextPort,
       hasUI: nextHasUI,
       mcpAuthenticationType: nextMcpAuthType,
       deployedAgentEndpoint: nextDeployed,
@@ -251,7 +461,7 @@ export function applyPackagedManifestToFormState(parsedManifest, ctx) {
       if (n === "both") {
         out.push("Internal", "Consumer-Facing");
       } else {
-        const v = normalizeAudienceValue(a);
+        const v = normalizeAudienceToInternalExternal(a);
         if (v) out.push(v);
       }
     });
@@ -276,7 +486,7 @@ export function applyPackagedManifestToFormState(parsedManifest, ctx) {
     audience: audienceFromValidations?.length
       ? audienceFromValidations
       : Array.isArray(parsedManifest?.audience?.target_audience)
-        ? parsedManifest.audience.target_audience.map(normalizeAudienceValue).filter(Boolean)
+        ? parsedManifest.audience.target_audience.map(normalizeAudienceToInternalExternal).filter(Boolean)
         : prev.audience,
     a2aCompliant: a2aFromChecks || complianceStatusFromField(parsedManifest?.compliance?.a2a_protocol_compliance) || prev.a2aCompliant,
     mcpCompliant: mcpFromChecks || complianceStatusFromField(parsedManifest?.compliance?.mcp_compliance) || prev.mcpCompliant,
