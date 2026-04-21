@@ -36,18 +36,6 @@ const toCanonicalId = (value = "") => {
   return normalized;
 };
 
-const toAssetTypeTranslationKey = (type) => {
-  const normalizedId = toCanonicalId(type?.id || "");
-  const normalizedTitle = String(type?.title || "").toLowerCase().trim();
-  const normalized = normalizedId || toCanonicalId(normalizedTitle);
-  if (normalized === "agent" || normalizedTitle.includes("agent")) return "ppl.registerActivate.validation.assetTypes.agent";
-  if (normalized === "mcp" || normalizedTitle.includes("mcp")) return "ppl.registerActivate.validation.assetTypes.mcp";
-  if (normalized === "skills" || normalized === "skill" || normalizedTitle.includes("skill")) return "ppl.registerActivate.validation.assetTypes.skill";
-  if (normalized === "products" || normalized === "product" || normalizedTitle.includes("product")) return "ppl.registerActivate.validation.assetTypes.product";
-  if (normalized === "methods" || normalized === "method" || normalizedTitle.includes("method")) return "ppl.registerActivate.validation.assetTypes.method";
-  return null;
-};
-
 const normalizeFetchedTypes = (types = []) =>
   types.map((type) => {
     const displayName = type?.assetTypeName || type?.label || "Asset";
@@ -69,16 +57,7 @@ const normalizeFetchedTypes = (types = []) =>
 export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedAssetTypes = [], isLoading = false, isError = false, enabledTypeIds = [] }) {
   const { t: tr } = useTranslation();
   const normalizedFetchedTypes = normalizeFetchedTypes(fetchedAssetTypes);
-  const displayAssetTypes = normalizedFetchedTypes.map((type) => {
-    const key = toAssetTypeTranslationKey(type);
-    const translatedTitle = key
-      ? tr(key, { defaultValue: type.title || "Asset" })
-      : type.title;
-    const translatedDescription = type.description || tr("ppl.registerActivate.assetTypeSelector.defaultDescription", {
-      defaultValue: "Contribute this asset type",
-    });
-    return { ...type, title: translatedTitle, description: translatedDescription };
-  });
+  const displayAssetTypes = normalizedFetchedTypes;
   const hasEnabledConstraint = enabledTypeIds.length > 0;
 
   return (
