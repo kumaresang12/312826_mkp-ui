@@ -386,7 +386,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
         <div className="flex flex-col gap-5 md:min-h-[5.5rem] md:flex-row md:items-end md:justify-between md:gap-10">
           <div className="flex items-center gap-3 md:pb-1">
             <div className="flex flex-col">
-            <h2 className={`text-xl font-semibold ${t.textPrimary}`}>
+            <h2 className={`text-xl font-medium ${t.textPrimary}`}>
               {isSearching
                 ? tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: searchText })
                 : filterLabel
@@ -421,7 +421,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
               </SelectTrigger>
               <SelectContent className={`${isDarkTheme ? "rounded-none border-[hsl(183_20%_40%)] bg-[hsl(183_31%_14%)] p-0 text-white shadow-none" : `${t.cardBg} ${t.border}`}`}>
                 {viewOptions.map((viewOption) => (
-                  <SelectItem key={viewOption.id} value={viewOption.id} className={`${isDarkTheme ? "rounded-none bg-transparent py-2 pl-8 pr-4 text-sm text-white focus:bg-[hsl(215_65%_49%)] focus:text-white data-[state=checked]:bg-[hsl(215_65%_49%)] data-[state=checked]:text-white data-[state=checked]:font-semibold [&_[data-radix-select-item-indicator]]:text-white" : "text-sm"}`}>
+                  <SelectItem key={viewOption.id} value={viewOption.id} className={`${isDarkTheme ? "rounded-none bg-transparent py-2 pl-8 pr-4 text-sm text-white focus:bg-[hsl(215_65%_49%)] focus:text-white data-[state=checked]:bg-[hsl(215_65%_49%)] data-[state=checked]:text-white data-[state=checked]:font-medium [&_[data-radix-select-item-indicator]]:text-white" : "text-sm"}`}>
                     {viewOption.label}
                   </SelectItem>
                 ))}
@@ -615,7 +615,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
       {/* Active Runs Table */}
       {/* {isAgentView && (
       <div>
-        <h2 className={`text-lg font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.marketplace.activeAgentRuns", { defaultValue: "Active Agent Runs" })}</h2>
+        <h2 className={`text-lg font-medium ${t.textPrimary} mb-4`}>{tr("ppl.marketplace.activeAgentRuns", { defaultValue: "Active Agent Runs" })}</h2>
         <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

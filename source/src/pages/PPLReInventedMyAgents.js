@@ -10,27 +10,9 @@ import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 
 import PPLAgentCard from "@/components/ppl/PPLAgentCard";
 import { setSelectedFavorite } from "../store/actions/common.action";
-import { handleAgentRunNavigation } from "@/helpers/agentEndpointUrl";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
-
-/**
- * @param {unknown} raw
- * @returns {any[]}
- */
-function normalizeAgentsData(raw) {
-  if (Array.isArray(raw)) return raw;
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-  return [];
-}
 
 export default function PPLReInventedMyAgents() {
   const { t, setRunningAgent, persona = "employee" } = useOutletContext();
@@ -56,7 +38,10 @@ export default function PPLReInventedMyAgents() {
     },
     skip: isConsumerPersona || !enterpriseId,
   });
-  const favoriteAssetsData = fetchFavoriteAgentsData?.fetchFavoriteAgents?.data ?? [];
+  const favoriteAssetsData = useMemo(
+    () => fetchFavoriteAgentsData?.fetchFavoriteAgents?.data ?? [],
+    [fetchFavoriteAgentsData],
+  );
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -112,7 +97,7 @@ export default function PPLReInventedMyAgents() {
             className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}
           >
             <s.icon className={`h-5 w-5 ${s.color} ${s.icon === Heart ? "fill-[hsl(0_72%_55%)]" : ""} mb-2`} />
-            <p className={`text-2xl font-bold ${t.textPrimary}`}>{s.value}</p>
+            <p className={`text-2xl font-medium ${t.textPrimary}`}>{s.value}</p>
             <p className={`text-xs ${t.textMuted} mt-1`}>{s.label}</p>
           </motion.div>
         ))}
@@ -122,14 +107,14 @@ export default function PPLReInventedMyAgents() {
       <section>
         <div className="flex items-center gap-2 mb-5">
           <Heart className="h-5 w-5 fill-[hsl(0_72%_55%)] text-[hsl(0_72%_55%)]" />
-          <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.favorites", { defaultValue: "Favorites" })}</h2>
+          <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("common.favorites", { defaultValue: "Favorites" })}</h2>
         </div>
         {favoriteAgentsLoading ? (
           sectionLoadingText
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
             {favorites && favorites.length > 0 ? favorites.map((agent, i) => (
-              <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
+              <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
             )) : tr("common.noDataFound", { defaultValue: "No data found" })}
           </div>
         )}
@@ -139,14 +124,14 @@ export default function PPLReInventedMyAgents() {
       <section style={{display: !favoriteAgentsLoading && recent && recent.length === 0 ? "none" : "default"}}>
         <div className="flex items-center gap-2 mb-5">
           <Clock className={`h-5 w-5 ${a.softText}`} />
-          <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.recentlyUsed", { defaultValue: "Recently Used" })}</h2>
+          <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("common.recentlyUsed", { defaultValue: "Recently Used" })}</h2>
         </div>
         {favoriteAgentsLoading ? (
           sectionLoadingText
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
             {recent && recent.length > 0 ? recent.map((agent, i) => (
-              <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
+              <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
             )) : tr("common.noDataFound", { defaultValue: "No data found" })}
           </div>
         )}
@@ -156,7 +141,7 @@ export default function PPLReInventedMyAgents() {
       {/*<section>
         <div className="flex items-center gap-2 mb-5">
           <Clock className={`h-5 w-5 ${a.softText}`} />
-          <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.activeRuns", { defaultValue: "Active Runs" })}</h2>
+          <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("common.activeRuns", { defaultValue: "Active Runs" })}</h2>
         </div>
         <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
           <div className="overflow-x-auto">
@@ -216,7 +201,7 @@ export default function PPLReInventedMyAgents() {
       <section>
         <div className="flex items-center gap-2 mb-5">
           <TrendingUp className="h-5 w-5 text-[hsl(152_60%_45%)]" />
-          <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("common.recommendedForYou", { defaultValue: "Recommended for You" })}</h2>
+          <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("common.recommendedForYou", { defaultValue: "Recommended for You" })}</h2>
           <span className={`text-xs ${t.textMuted} ml-2`}>{tr("ppl.myAgents.recommendedSubtitle", { defaultValue: "Based on your role & usage patterns" })}</span>
         </div>
         {recommendedLoading ? (
@@ -224,7 +209,7 @@ export default function PPLReInventedMyAgents() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
             {recommended && recommended.length > 0 ? recommended.map((agent, i) => (
-              <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => handleAgentRunNavigation(agent, null, setRunningAgent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
+              <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
             )) : tr("common.noDataFound", { defaultValue: "No data found" })}
           </div>
         )}

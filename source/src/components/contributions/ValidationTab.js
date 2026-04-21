@@ -1516,9 +1516,9 @@ export function ValidationTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="riai-background space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">{tr("ppl.validation.title", { defaultValue: "Review Dashboard" })}</h1>
+        <h1 className="riai-header pb-1 text-[2.6rem] font-light leading-[1.16] tracking-[-0.035em] md:text-[2rem]">{tr("ppl.validation.title", { defaultValue: "Review Dashboard" })}</h1>
         <p className="text-muted-foreground">{tr("ppl.validation.subtitle", { defaultValue: "Review and activate contributed assets" })}</p>
       </div>
 
@@ -1707,7 +1707,7 @@ export function ValidationTab() {
                             (isDeployedAgentInReview(item) || (isPackagedAgentType(item) && packagedApprovedRowIds[item.id])) && (
                             <Button
                               size="sm"
-                              className="h-8 text-xs gap-1"
+                              className="riai-button-color h-8 text-xs gap-1"
                               onClick={() => handleApproveActivate(item)}
                               disabled={
                                 actionLoading ||
@@ -1747,7 +1747,7 @@ export function ValidationTab() {
                               ) : (
                                 <Button
                                   size="sm"
-                                  className="h-8 text-xs gap-1"
+                                  className="riai-button-color h-8 text-xs gap-1"
                                   onClick={() => handleApproveActivate(item)}
                                   disabled={
                                     actionLoading ||
@@ -1776,7 +1776,7 @@ export function ValidationTab() {
                               item.deploymentStatus !== "completed" && (
                                 <Button
                                   size="sm"
-                                  className="h-8 text-xs gap-1"
+                                  className="riai-button-color h-8 text-xs gap-1"
                                   onClick={() => handleApproveActivate(item)}
                                   disabled={
                                     actionLoading ||
