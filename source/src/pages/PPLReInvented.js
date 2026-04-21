@@ -236,7 +236,7 @@ function PPLReInventedInner({ persona = "employee", client } = {}) {
 
 
   const handleLogout = (dispatch) => {
-    // Clear local app state
+    
     dispatch(setUser(null));
 
     // Trigger SSO logout via Keycloak
