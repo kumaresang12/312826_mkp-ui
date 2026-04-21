@@ -133,7 +133,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
                 <AccentureMark />
               </span>
             </div>
-            {!collapsed && <span className={`truncate text-lg font-semibold ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}>RIAI</span>}
+            {!collapsed && <span className={`truncate text-lg font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}>RIAI</span>}
           </div>
         </div>
 
@@ -162,13 +162,13 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
             <button
               type="button"
               title={tr("ppl.persona.label", { defaultValue: "Persona" })}
-              className={`flex items-center transition-all ${dark ? "border border-[hsl(183_26%_20%)] bg-[hsl(183_30%_13%)] text-[hsl(0_0%_96%)] shadow-[0_10px_22px_rgba(4,16,18,0.26)]" : "border border-[hsl(200_20%_90%)] bg-white text-[hsl(183_43%_18%)] shadow-[0_6px_16px_rgba(184,204,212,0.12)]"} ${collapsed ? "mx-auto h-8 w-8 justify-center rounded-full text-[10px] font-semibold" : "w-full gap-3 rounded-xl px-3 py-2 text-left"}`}
+              className={`flex items-center transition-all ${dark ? "border border-[hsl(183_26%_20%)] bg-[hsl(183_30%_13%)] text-[hsl(0_0%_96%)] shadow-[0_10px_22px_rgba(4,16,18,0.26)]" : "border border-[hsl(200_20%_90%)] bg-white text-[hsl(183_43%_18%)] shadow-[0_6px_16px_rgba(184,204,212,0.12)]"} ${collapsed ? "mx-auto h-8 w-8 justify-center rounded-full text-[10px] font-medium" : "w-full gap-3 rounded-xl px-3 py-2 text-left"}`}
             >
-              <span className={`flex shrink-0 items-center justify-center rounded-full font-semibold ${dark ? "bg-[hsl(183_24%_18%)] text-[hsl(174_30%_86%)]" : "bg-[hsl(180_27%_96%)] text-[hsl(183_43%_18%)]"} ${collapsed ? "h-8 w-8 text-[10px]" : "h-9 w-9 text-[10px]"}`}>{initials}</span>
+              <span className={`flex shrink-0 items-center justify-center rounded-full font-medium ${dark ? "bg-[hsl(183_24%_18%)] text-[hsl(174_30%_86%)]" : "bg-[hsl(180_27%_96%)] text-[hsl(183_43%_18%)]"} ${collapsed ? "h-8 w-8 text-[10px]" : "h-9 w-9 text-[10px]"}`}>{initials}</span>
               {!collapsed && (
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-xs ${dark ? "text-[hsl(174_12%_62%)]" : "text-[hsl(205_11%_58%)]"}`}>{tr("ppl.persona.label", { defaultValue: "Persona" })}</span>
-                  <span className={`block truncate text-sm font-semibold ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}>{tr(`ppl.persona.${persona}`, { defaultValue: persona })}</span>
+                  <span className={`block truncate text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}>{tr(`ppl.persona.${persona}`, { defaultValue: persona })}</span>
                 </span>
               )}
             </button>
@@ -182,7 +182,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
               <DropdownMenuItem
                 key={option.id}
                 onClick={() => navigate(option.route)}
-                className={`cursor-pointer ${persona === option.id ? "font-semibold" : "font-normal"}`}
+                className={`cursor-pointer ${persona === option.id ? "font-medium" : "font-normal"}`}
               >
                 <option.icon className="mr-2 h-4 w-4" />
                 <span>{tr(option.labelKey, { defaultValue: option.defaultLabel })}</span>

@@ -436,14 +436,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null, catalogDataId: null });
   const [runningAgent, setRunningAgent] = useState(null);
-  const registerPermissionTimeoutRef = useRef(null);
   const [filtered, setFiltered] = useState([]);
   const AGENT_PAGE_SIZE = 9;
   const [agentPage, setAgentPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchData, setSearchData] = useState([]);
   const [searchTriggered, setSearchTriggered] = useState(false);
-  const [showRegisterPermissionMessage, setShowRegisterPermissionMessage] = useState(false);
   const [featuredTab, setFeaturedTab] = useState("all");
   const [assetType, setAssetType] = useState("agents");
   const [catalogSectionId, setCatalogSectionId] = useState(null);
@@ -496,8 +494,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     lang: selectedLanguage,
     page: searchTriggered && searchIds.length > 0 ? null : agentPage,
     limit: searchTriggered && searchIds.length > 0 ? null : AGENT_PAGE_SIZE,
-    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : 3,
-    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : 15,
+    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
+    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
     audience,
     assetIds: searchTriggered ? searchIds : null,
   }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
@@ -664,6 +662,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
   const activeSearchQuery = searchTriggered && searchText.trim() ? searchText.trim() : "";
   const isSearchLoading = Boolean(activeSearchQuery) && SearcgAgentLoading;
+  const isSearchEmpty = Boolean(activeSearchQuery)
+    && searchTriggered
+    && !SearcgAgentLoading
+    && searchCatalogData?.catalogSearch?.statusCode === 0
+    && searchIds.length === 0;
   const isAgentResultsLoading = !isSearchLoading && fetchAgentLoading && featuredTab !== "mcps";
   const onClearFilter = () => setSidebarFilter({ category: null, value: null, catalogDataId: null });
 
@@ -795,12 +798,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
   }, [isDetailsRoute]);
 
-  useEffect(() => () => {
-    if (registerPermissionTimeoutRef.current) {
-      window.clearTimeout(registerPermissionTimeoutRef.current);
-    }
-  }, []);
-
   const scrollToSection = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -821,22 +818,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const handleExploreMarketplace = () => {
     navigate(exploreMarketplacePath);
-  };
-
-  const handleRegisterAsset = () => {
-    if (persona === "engineering") {
-      navigate(registerAssetPath);
-      return;
-    }
-
-    setShowRegisterPermissionMessage(true);
-    if (registerPermissionTimeoutRef.current) {
-      window.clearTimeout(registerPermissionTimeoutRef.current);
-    }
-    registerPermissionTimeoutRef.current = window.setTimeout(() => {
-      setShowRegisterPermissionMessage(false);
-      registerPermissionTimeoutRef.current = null;
-    }, 5000);
   };
 
   const handleCategoryChip = (item) => {
@@ -1174,7 +1155,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     </div>
                   )}
 
-                  {isSearchLoading ? null : isAgentResultsLoading ? (
+                  {isSearchLoading ? null : isSearchEmpty ? (
+                    <div className={`mt-12 rounded-[24px] border px-6 py-10 text-center text-sm ${landingTheme.emptyState}`}>
+                      {tr("ppl.reinventedLanding.sections.noAgentsFoundForQuery", { defaultValue: 'No agents found for "{{query}}"', query: activeSearchQuery })}
+                    </div>
+                  ) : isAgentResultsLoading ? (
                     <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>
                       {tr("common.loading", { defaultValue: "Loading..." })}
                     </div>
@@ -1277,36 +1262,31 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   </div>
 
                   <div className="mt-8 flex justify-center">
-                    <button
-                      type="button"
-                      onClick={handleRegisterAsset}
-                      className={[
-                        "group flex w-full max-w-[22rem] items-center gap-3 rounded-[18px] border px-4 py-3 text-left shadow-[0_10px_28px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-[1px]",
-                        light
-                          ? "border-[rgba(221,229,233,0.95)] bg-white hover:border-[rgba(188,218,208,0.95)] hover:shadow-[0_16px_36px_rgba(162,185,176,0.18)]"
-                          : "border-[hsl(183_25%_20%)] bg-[hsl(183_29%_13%)] hover:border-[hsl(174_28%_36%)] hover:shadow-[0_16px_36px_rgba(4,16,18,0.35)]",
-                      ].join(" ")}
-                    >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[linear-gradient(135deg,#7bbd67_0%,#69a95c_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
-                        <Sparkles className="h-[18px] w-[18px]" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        {showRegisterPermissionMessage ? (
-                          <span className={`block text-[14px] font-normal leading-[1.45] ${light ? "text-[#b42318]" : "text-[hsl(7_82%_73%)]"}`}>
-                            {tr("common.noPermission", { defaultValue: "The current user role does not have the required permissions to perform this action." })}
+                    <div title={persona !== "engineering" ? tr("common.noPermission", { defaultValue: "The current user role does not have the required permissions to perform this action." }) : ""}>
+                      <button
+                        type="button"
+                        onClick={() => navigate(registerAssetPath)}
+                        className={[
+                          "group flex w-full max-w-[22rem] items-center gap-3 rounded-[18px] border px-4 py-3 text-left shadow-[0_10px_28px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-[1px]",
+                          light
+                            ? "border-[rgba(221,229,233,0.95)] bg-white hover:border-[rgba(188,218,208,0.95)] hover:shadow-[0_16px_36px_rgba(162,185,176,0.18)]"
+                            : "border-[hsl(183_25%_20%)] bg-[hsl(183_29%_13%)] hover:border-[hsl(174_28%_36%)] hover:shadow-[0_16px_36px_rgba(4,16,18,0.35)]",
+                        ].join(" ")}
+                        style={{pointerEvents: persona !== "engineering" ? "none" : "default"}}
+                      >
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[linear-gradient(135deg,#7bbd67_0%,#69a95c_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
+                          <Sparkles className="h-[18px] w-[18px]" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className={`block text-[14px] font-medium ${light ? "text-[#1f2937]" : "text-[hsl(0_0%_96%)]"}`}>
+                            {tr("ppl.reinventedLanding.register.buttonTitle", { defaultValue: "Register an agent" })}
                           </span>
-                        ) : (
-                          <>
-                            <span className={`block text-[14px] font-medium ${light ? "text-[#1f2937]" : "text-[hsl(0_0%_96%)]"}`}>
-                              {tr("ppl.reinventedLanding.register.buttonTitle", { defaultValue: "Register an agent" })}
-                            </span>
-                            <span className={`mt-1 block text-[12px] leading-[1.45] ${light ? "text-[#4b5563]" : "text-[hsl(174_12%_68%)]"}`}>
-                              {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add custom knowledge, workflows, and skills to the marketplace" })}
-                            </span>
-                          </>
-                        )}
-                      </span>
-                    </button>
+                          <span className={`mt-1 block text-[12px] leading-[1.45] ${light ? "text-[#4b5563]" : "text-[hsl(174_12%_68%)]"}`}>
+                            {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add custom knowledge, workflows, and skills to the marketplace" })}
+                          </span>
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </section>
@@ -1352,27 +1332,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 </div>
               </section>
 
-              <footer className={`px-6 py-10 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
-                <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
-                  <div>
-                    <h3 className="whitespace-nowrap bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
-                    <p className={`mt-4 max-w-[275px] text-[12px] leading-6 ${landingTheme.footerBody}`}>
-                      {tr("ppl.reinventedLanding.about.body", { defaultValue: "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes." })}
-                    </p>
-                  </div>
-
-                  {footerColumns.map((column) => (
-                    <div key={column.titleKey}>
-                      <h4 className={`text-[14px] font-medium ${landingTheme.footerHeading}`}>{tr(column.titleKey, { defaultValue: column.defaultTitle })}</h4>
-                      <div className={`mt-4 space-y-3 text-[13px] ${landingTheme.footerLink}`}>
-                        {column.links.map((link) => (
-                          <div key={link.key}>{tr(link.key, { defaultValue: link.defaultText })}</div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </footer>
             </main>
           ) : (
             <div className="px-6 pb-12 pt-8 md:px-10 lg:px-12">
@@ -1403,6 +1362,27 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </div>
             </div>
           )}
+          <footer className={`px-6 py-10 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
+            <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
+              <div>
+                <h3 className="whitespace-nowrap bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
+                <p className={`mt-4 max-w-[275px] text-[12px] leading-6 ${landingTheme.footerBody}`}>
+                  {tr("ppl.reinventedLanding.about.body", { defaultValue: "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes." })}
+                </p>
+              </div>
+
+              {footerColumns.map((column) => (
+                <div key={column.titleKey}>
+                  <h4 className={`text-[14px] font-medium ${landingTheme.footerHeading}`}>{tr(column.titleKey, { defaultValue: column.defaultTitle })}</h4>
+                  <div className={`mt-4 space-y-3 text-[13px] ${landingTheme.footerLink}`}>
+                    {column.links.map((link) => (
+                      <div key={link.key}>{tr(link.key, { defaultValue: link.defaultText })}</div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </footer>
         </div>
       </div>
 
