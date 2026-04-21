@@ -1,53 +1,248 @@
 import {
-  getDeployedManifestEndpoints,
   getDeployedHealthReadinessPath,
+  getDeployedManifestEndpoints,
   isPlaceholderManifestPath,
 } from "../../../helpers/deployedManifestMap";
 
-export const combineDeployedAgentEndpoint = (baseUrl, route) => {
-  const base = String(baseUrl || "").replace(/\/+$/, "");
-  const path = String(route || "").trim();
-  if (!base && !path) return "";
-  if (!base) return path.startsWith("/") ? path : `/${path}`;
-  if (!path) return base;
-  return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+/**
+ * Simple string helper.
+ */
+const str = (value) => String(value ?? "").trim();
+
+/**
+ * Ensure a route starts with "/".
+ */
+const normalizeRoute = (value) => {
+  const s = str(value).replace(/^\/+/, "");
+  return s ? `/${s}` : "";
 };
 
-/** Split a full agent URL from the Basic Info field into baseUrl + route for validateAgent payload. */
+/**
+ * Convert common string/boolean values to "true" / "false" strings.
+ * API examples show enabled as string.
+ */
+const normalizeBooleanString = (value, fallback = "false") => {
+  if (typeof value === "boolean") return value ? "true" : "false";
+  const s = str(value).toLowerCase();
+  if (["true", "1", "yes"].includes(s)) return "true";
+  if (["false", "0", "no"].includes(s)) return "false";
+  return fallback;
+};
+
+/**
+ * Safe deep clone for plain JSON data.
+ */
+const cloneJson = (value) => {
+  try {
+    return JSON.parse(JSON.stringify(value));
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Combine base URL and route safely.
+ */
+export const combineDeployedAgentEndpoint = (baseUrl, route) => {
+  const base = str(baseUrl).replace(/\/+$/, "");
+  const path = normalizeRoute(route);
+  if (!base && !path) return "";
+  if (!base) return path;
+  if (!path) return base;
+  return `${base}${path}`;
+};
+
+/**
+ * Join app URL and invocation route.
+ */
+export function joinAppUrlAndInvocationRoute(appUrlRaw, routeRaw) {
+  return combineDeployedAgentEndpoint(appUrlRaw, routeRaw);
+}
+
+/**
+ * Parse a combined URL into { baseUrl, route }.
+ *
+ * Example:
+ * https://synops-dev.api.accenture.com/o2c-a2a
+ * =>
+ * { baseUrl: "https://synops-dev.api.accenture.com", route: "/o2c-a2a" }
+ */
 export const parseDeployedEditableEndpoint = (combined) => {
-  const s = String(combined || "").trim();
+  const s = str(combined);
   if (!s) return { baseUrl: "", route: "" };
+
   const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+
   try {
     const u = new URL(withProto);
-    const seg = u.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
-    if (seg.length === 0) return { baseUrl: u.origin.replace(/\/+$/, ""), route: "" };
-    const route = seg[seg.length - 1];
-    const basePath = seg.length > 1 ? `/${seg.slice(0, -1).join("/")}` : "";
-    const baseUrl = `${u.origin}${basePath}`.replace(/\/+$/, "") || u.origin;
-    return { baseUrl, route };
+    const pathname = str(u.pathname).replace(/\/+$/, "");
+    return {
+      baseUrl: u.origin.replace(/\/+$/, ""),
+      route: pathname && pathname !== "/" ? normalizeRoute(pathname) : "",
+    };
   } catch {
     return { baseUrl: s, route: "" };
   }
 };
 
+/**
+ * If a manifest base_url wrongly contains the route,
+ * split it into API-friendly shape:
+ *
+ * base_url: "https://host/app"
+ * route: "/invoke"
+ *
+ * becomes
+ *
+ * base_url: "https://host"
+ * route: "/invoke"  (if route already exists, keep it)
+ *
+ * or if route is empty:
+ * route: "/app"
+ */
+function splitServiceBaseUrlAndRoute(baseUrlRaw, routeRaw) {
+  const baseUrl = str(baseUrlRaw);
+  const route = normalizeRoute(routeRaw);
+
+  if (!baseUrl) {
+    return { baseUrl: "", route };
+  }
+
+  const withProto = /^https?:\/\//i.test(baseUrl) ? baseUrl : `https://${baseUrl}`;
+
+  try {
+    const u = new URL(withProto);
+    const pathFromBase = str(u.pathname).replace(/\/+$/, "");
+    return {
+      baseUrl: u.origin.replace(/\/+$/, ""),
+      route: route || (pathFromBase && pathFromBase !== "/" ? normalizeRoute(pathFromBase) : ""),
+    };
+  } catch {
+    return {
+      baseUrl: baseUrl.replace(/\/+$/, ""),
+      route,
+    };
+  }
+}
+
+/**
+ * Read deployment.service_endpoint.base_url from manifest.
+ */
+function getManifestServiceBaseUrl(manifest) {
+  return str(
+    manifest?.deployment?.service_endpoint?.base_url ??
+      manifest?.deployment?.service_endpoint?.baseUrl ??
+      manifest?.deployment?.serviceEndpoint?.base_url ??
+      manifest?.deployment?.serviceEndpoint?.baseUrl
+  );
+}
+
+/**
+ * Read deployment.invocation_endpoint.route from manifest (never pass a raw object into normalizeRoute).
+ */
+function getManifestInvocationRoute(manifest) {
+  const d = manifest?.deployment;
+  if (!d || typeof d !== "object" || Array.isArray(d)) return "";
+
+  const pickFromIe = (ie) => {
+    if (typeof ie === "string") return str(ie);
+    if (!ie || typeof ie !== "object" || Array.isArray(ie)) return "";
+    return str(
+      ie.route ??
+        ie.Route ??
+        ie.path ??
+        ie.Path ??
+        ie.execution_route ??
+        ie.executionRoute ??
+        ie.uri ??
+        ""
+    );
+  };
+
+  const direct = pickFromIe(d.invocation_endpoint) || pickFromIe(d.invocationEndpoint);
+  return normalizeRoute(direct);
+}
+
+/**
+ * Public helper retained from your original file.
+ * Only uses uploaded manifest's deployment.invocation_endpoint.
+ */
+export function getDeployedUploadedMainManifestInvocationRoute(manifestData) {
+  return getManifestInvocationRoute(manifestData);
+}
+
+/**
+ * Placeholder-safe readiness path.
+ */
+function getNormalizedReadinessPath(manifestData) {
+  const explicit = str(manifestData?.deployment?.health?.readiness?.path);
+  if (explicit && !isPlaceholderManifestPath(explicit)) {
+    return normalizeRoute(explicit);
+  }
+
+  const derived = str(getDeployedHealthReadinessPath(manifestData));
+  if (derived && !isPlaceholderManifestPath(derived)) {
+    return normalizeRoute(derived);
+  }
+
+  return "/health";
+}
+
+/**
+ * Basic shape detector.
+ */
+function isDeployedValidateManifestMcpPath(basicInfo) {
+  if (str(basicInfo?.hasUI).toLowerCase() !== "no") return false;
+  const protocol = str(basicInfo?.communicationProtocol).toLowerCase();
+  if (protocol === "mcp") return true;
+  if (protocol === "a2a") return false;
+  return str(basicInfo?.isMcpAgent).toLowerCase() === "yes";
+}
+
+function isDeployedValidateManifestA2aPath(basicInfo) {
+  if (str(basicInfo?.hasUI).toLowerCase() !== "no") return false;
+  return str(basicInfo?.communicationProtocol).toLowerCase() === "a2a";
+}
+
+/**
+ * Parse MCP server URL into baseUrl + route.
+ */
+export function splitMcpServerUrlForValidate(fullUrl) {
+  const s = str(fullUrl);
+  if (!s) return { baseUrl: "", route: "" };
+
+  const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  try {
+    const u = new URL(withProto);
+    const path = str(u.pathname).replace(/\/+$/, "");
+    return {
+      baseUrl: u.origin.replace(/\/+$/, ""),
+      route: path && path !== "/" ? normalizeRoute(path) : "",
+    };
+  } catch {
+    return { baseUrl: "", route: "" };
+  }
+}
+
+/**
+ * Keep this helper from your original file.
+ */
 export const deployedMoneyToNumber = (value) => {
   const n = Number.parseFloat(String(value ?? "").replace(/[^0-9.-]/g, ""));
   return Number.isFinite(n) ? n : 0;
 };
 
 export const deployedTimeSavedToMinutes = (value) => {
-  const str = String(value ?? "").trim().toLowerCase();
-  const n = Number.parseFloat(str.replace(/[^0-9.]/g, ""));
+  const s = str(value).toLowerCase();
+  const n = Number.parseFloat(s.replace(/[^0-9.]/g, ""));
   if (!Number.isFinite(n)) return 0;
-  if (str.includes("hour")) return n * 60;
-  return n;
+  return s.includes("hour") ? n * 60 : n;
 };
 
 export const roundToOneDecimal = (value) => {
-  const numericValue = Number(value);
-  if (!Number.isFinite(numericValue)) return 0;
-  return Math.round((numericValue + Number.EPSILON) * 10) / 10;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.round((n + Number.EPSILON) * 10) / 10;
 };
 
 export const isUuidString = (value) =>
@@ -65,142 +260,487 @@ export const newUuid = () => {
   });
 };
 
-const cloneJsonDeep = (value) => {
-  try {
-    return JSON.parse(JSON.stringify(value));
-  } catch {
-    return null;
+/**
+ * Deep merge where null/empty-string do not erase existing values.
+ */
+function deepMergePreferNonEmpty(base, overlay) {
+  if (overlay == null) return cloneJson(base);
+  if (base == null) return cloneJson(overlay);
+
+  if (Array.isArray(base) || Array.isArray(overlay)) {
+    return cloneJson(overlay);
   }
-};
+
+  if (typeof base !== "object" || typeof overlay !== "object") {
+    return cloneJson(overlay);
+  }
+
+  const out = { ...base };
+
+  for (const key of Object.keys(overlay)) {
+    const ov = overlay[key];
+    const bv = out[key];
+
+    if (ov === undefined || ov === null || ov === "") continue;
+
+    if (
+      typeof ov === "object" &&
+      !Array.isArray(ov) &&
+      typeof bv === "object" &&
+      bv !== null &&
+      !Array.isArray(bv)
+    ) {
+      out[key] = deepMergePreferNonEmpty(bv, ov);
+    } else {
+      out[key] = cloneJson(ov);
+    }
+  }
+
+  return out;
+}
 
 /**
- * Full contribution manifest for validateAgent (deployed flow only).
- * Matches backend shape: assetType, contributionType "Deployed", flat agent fields + deployment (snake_case).
+ * Merge MCP deployment extras into manifest.deployment.
  */
-export const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
-  if (!manifestData || typeof manifestData !== "object") {
-    return { manifest: null, missing: ["manifest"] };
-  }
-  const root = cloneJsonDeep(manifestData);
-  if (!root || typeof root !== "object") {
-    return { manifest: null, missing: ["manifest"] };
-  }
-  root.assetType = String(root.assetType || "Agent").trim() || "Agent";
-  root.contributionType = "Deployed";
+export function mergeDeployedValidationManifestWithMcpConfig(manifest, mcpConfig) {
+  if (!manifest || typeof manifest !== "object") return manifest;
+  if (!mcpConfig?.deployment || typeof mcpConfig.deployment !== "object") return manifest;
 
-  const nameFromForm = String(basicInfo?.name || "").trim();
-  if (nameFromForm) root.stepName = nameFromForm;
-  const descFromForm = String(basicInfo?.description || "").trim();
-  if (descFromForm) root.description = descFromForm;
-  const verFromForm = String(basicInfo?.version || "").trim();
-  if (verFromForm) root.version = verFromForm;
-  if (Array.isArray(basicInfo?.capabilities) && basicInfo.capabilities.length > 0) {
-    const caps = basicInfo.capabilities.map((c) => String(c).trim()).filter(Boolean);
-    if (caps.length) root.capabilities = caps;
-  }
+  const depRest = { ...mcpConfig.deployment };
+  delete depRest.agentAsMCP;
 
-  const dep =
-    root.deployment && typeof root.deployment === "object"
-      ? root.deployment
-      : (root.deployment = {});
+  if (Object.keys(depRest).length === 0) return manifest;
 
-  const se =
-    dep.service_endpoint && typeof dep.service_endpoint === "object"
-      ? dep.service_endpoint
-      : (dep.service_endpoint = {});
-  if (!se.base_url && dep.serviceEndpoint && typeof dep.serviceEndpoint === "object") {
-    const c = dep.serviceEndpoint;
-    se.base_url = String(c.base_url ?? c.baseUrl ?? "").trim() || se.base_url;
-  }
+  const out = cloneJson(manifest);
+  if (!out) return manifest;
 
-  const ie =
-    dep.invocation_endpoint && typeof dep.invocation_endpoint === "object"
-      ? dep.invocation_endpoint
-      : (dep.invocation_endpoint = {});
-  if (!ie.route && dep.invocationEndpoint && typeof dep.invocationEndpoint === "object") {
-    ie.route = String(dep.invocationEndpoint.route ?? dep.invocationEndpoint.path ?? "").trim() || ie.route;
+  out.deployment = deepMergePreferNonEmpty(
+    out.deployment && typeof out.deployment === "object" ? out.deployment : {},
+    depRest
+  );
+
+  return out;
+}
+
+/**
+ * Extract normalized deployment endpoints from:
+ * 1. Basic Info combined URL override
+ * 2. uploaded manifest deployment
+ * 3. MCP config
+ * 4. A2A config
+ */
+function resolveDeploymentEndpoints(manifestData, basicInfo, options = {}) {
+  const overrideCombined = str(
+    str(basicInfo?.hasUI).toLowerCase() === "yes" ? basicInfo?.deployedAgentEndpoint : ""
+  );
+
+  if (overrideCombined) {
+    const parsed = parseDeployedEditableEndpoint(overrideCombined);
+    return {
+      baseUrl: parsed.baseUrl,
+      route: normalizeRoute(parsed.route || getManifestInvocationRoute(manifestData)),
+    };
   }
 
-  const combinedOverride =
-    basicInfo?.hasUI === "yes" ? String(basicInfo?.deployedAgentEndpoint ?? "").trim() : "";
-  if (combinedOverride) {
-    const parsed = parseDeployedEditableEndpoint(combinedOverride);
-    if (parsed.baseUrl) se.base_url = parsed.baseUrl;
-    if (parsed.route) ie.route = parsed.route;
-  } else {
-    const ep = getDeployedManifestEndpoints(manifestData);
-    if (ep.baseUrl && !String(se.base_url || "").trim()) se.base_url = ep.baseUrl;
-    const r = String(ep.route || "").trim();
-    if (r && !String(ie.route || "").trim()) ie.route = r;
+  const manifestBaseUrl = getManifestServiceBaseUrl(manifestData);
+  const manifestRoute = getManifestInvocationRoute(manifestData);
+
+  if (manifestBaseUrl || manifestRoute) {
+    const split = splitServiceBaseUrlAndRoute(manifestBaseUrl, manifestRoute);
+    return {
+      baseUrl: split.baseUrl,
+      route: normalizeRoute(split.route),
+    };
   }
 
-  const health = dep.health && typeof dep.health === "object" ? dep.health : (dep.health = {});
-  const readiness =
-    health.readiness && typeof health.readiness === "object"
-      ? health.readiness
-      : (health.readiness = {});
-  const pathRaw = String(readiness.path ?? "").trim();
-  let effectiveReadinessPath =
-    pathRaw && !isPlaceholderManifestPath(pathRaw) ? pathRaw : getDeployedHealthReadinessPath(root);
-  const baseUrlEff = String(se.base_url || "").trim();
-  const routeEff = String(ie.route || "").trim();
-  if (!effectiveReadinessPath && baseUrlEff && routeEff) {
-    effectiveReadinessPath = "/health";
-  }
-  if (effectiveReadinessPath) {
-    readiness.path = effectiveReadinessPath;
+  if (isDeployedValidateManifestMcpPath(basicInfo)) {
+    const mcpDep = options?.mcpConfig?.deployment;
+    const serverUrl = str(mcpDep?.agentAsMCP?.server?.url ?? mcpDep?.agentAsMCP?.server?.base_url);
+    const extBase = str(mcpDep?.service_endpoint?.base_url ?? mcpDep?.service_endpoint?.baseUrl);
+    const extRoute = normalizeRoute(mcpDep?.invocation_endpoint?.route ?? mcpDep?.invocation_endpoint?.path);
+
+    if (serverUrl) {
+      const split = splitMcpServerUrlForValidate(serverUrl);
+      return {
+        baseUrl: split.baseUrl || extBase,
+        route: normalizeRoute(extRoute || split.route),
+      };
+    }
+
+    return {
+      baseUrl: extBase,
+      route: extRoute,
+    };
   }
 
-  const hasUI = dep.hasUI && typeof dep.hasUI === "object" ? dep.hasUI : (dep.hasUI = {});
-  if (basicInfo?.hasUI === "yes") {
-    hasUI.enabled = "True";
-  } else if (basicInfo?.hasUI === "no") {
-    hasUI.enabled = false;
+  if (isDeployedValidateManifestA2aPath(basicInfo)) {
+    const a2aServer = manifestData?.deployment?.agentAsA2A?.server;
+    const a2aBase = str(a2aServer?.base_url);
+    const currentRoute = getManifestInvocationRoute(manifestData);
+    const split = splitServiceBaseUrlAndRoute(a2aBase, currentRoute);
+    const routeOut = normalizeRoute(split.route);
+    if (str(routeOut)) {
+      return { baseUrl: split.baseUrl, route: routeOut };
+    }
   }
 
-  if (basicInfo?.hasUI === "no" && basicInfo?.isMcpAgent === "yes") {
-    const authType = String(basicInfo.mcpAuthenticationType || "").trim();
-    if (authType) {
-      const mcpClient =
-        dep.mcp_client_config && typeof dep.mcp_client_config === "object"
-          ? dep.mcp_client_config
-          : (dep.mcp_client_config = {});
-      mcpClient.authentication_type = authType;
-      delete mcpClient.authorization_type;
-      delete mcpClient.bearer_token;
-      delete mcpClient.api_key;
-      delete mcpClient.jwt_token;
-      delete mcpClient.username;
-      delete mcpClient.password;
-      delete mcpClient.oauth_client_id;
-      delete mcpClient.oauth_client_secret;
-      delete mcpClient.oauth_authorization_url;
-      delete mcpClient.oauth_token_url;
-      if (authType === "api_key") {
-        mcpClient.api_key = String(basicInfo.mcpBearerToken ?? "").trim();
-      } else if (authType === "bearer") {
-        mcpClient.bearer_token = String(basicInfo.mcpBearerToken ?? "").trim();
-      } else if (authType === "jwt") {
-        mcpClient.jwt_token = String(basicInfo.mcpJwtToken ?? "").trim();
-      } else if (authType === "oauth") {
-        mcpClient.oauth_client_id = String(basicInfo.mcpOAuthClientId ?? "").trim();
-        mcpClient.oauth_client_secret = String(basicInfo.mcpOAuthClientSecret ?? "").trim();
-        mcpClient.oauth_token_url = String(basicInfo.mcpOAuthTokenUrl ?? "").trim();
-      } else if (authType === "basic") {
-        mcpClient.username = String(basicInfo.mcpUsername ?? "").trim();
-        mcpClient.password = String(basicInfo.mcpPassword ?? "").trim();
+  const a2aSkips = isDeployedValidateManifestA2aPath(basicInfo);
+  const ep = getDeployedManifestEndpoints(manifestData, {
+    skipInputPromptRouteFallback: a2aSkips,
+    skipPackagingRouteFallback: a2aSkips,
+  });
+  const epRoute = str(ep.route);
+  const epBase = str(ep.baseUrl);
+  if (epRoute || epBase) {
+    const split = splitServiceBaseUrlAndRoute(epBase, epRoute);
+    return {
+      baseUrl: split.baseUrl,
+      route: normalizeRoute(split.route),
+    };
+  }
+
+  return { baseUrl: "", route: "" };
+}
+
+/**
+ * A2A validate only: fill `service_endpoint` / `invocation_endpoint` from `getDeployedManifestEndpoints`,
+ * `deployment.agentAsA2A.server`, or split a combined `base_url` — without dropping other deployment keys.
+ */
+function hydrateDeploymentForA2aValidation(sourceManifest, depIn) {
+  const out =
+    depIn && typeof depIn === "object" && !Array.isArray(depIn) ? cloneJson(depIn) : {};
+
+  out.service_endpoint =
+    out.service_endpoint && typeof out.service_endpoint === "object" && !Array.isArray(out.service_endpoint)
+      ? cloneJson(out.service_endpoint)
+      : {};
+  out.invocation_endpoint =
+    out.invocation_endpoint && typeof out.invocation_endpoint === "object" && !Array.isArray(out.invocation_endpoint)
+      ? cloneJson(out.invocation_endpoint)
+      : {};
+
+  const ep = getDeployedManifestEndpoints(sourceManifest, {
+    skipInputPromptRouteFallback: false,
+    skipPackagingRouteFallback: false,
+  });
+
+  if (ep.baseUrl && !str(out.service_endpoint.base_url ?? out.service_endpoint.baseUrl)) {
+    out.service_endpoint.base_url = ep.baseUrl;
+  }
+  if (
+    ep.route &&
+    !str(
+      out.invocation_endpoint.route ??
+        out.invocation_endpoint.path ??
+        out.invocation_endpoint.Route ??
+        out.invocation_endpoint.Path ??
+        ""
+    )
+  ) {
+    out.invocation_endpoint.route = normalizeRoute(ep.route);
+  }
+
+  const srv = sourceManifest.deployment?.agentAsA2A?.server;
+  const probe = () => ({ deployment: out });
+  if (srv && typeof srv === "object" && !Array.isArray(srv)) {
+    const sb = str(srv.base_url ?? "");
+    const rpc = str(srv.rpc_path ?? "");
+    if (!getManifestServiceBaseUrl(probe()) && sb) {
+      out.service_endpoint = { ...out.service_endpoint, base_url: sb };
+    }
+    if (!getManifestInvocationRoute(probe())) {
+      const first = rpc.split("/").filter(Boolean)[0];
+      if (first) {
+        out.invocation_endpoint = { ...out.invocation_endpoint, route: normalizeRoute(first) };
       }
     }
   }
 
-  const stepName = String(root.stepName || "").trim();
-  const missing = [];
-  if (!stepName) missing.push("stepName");
-  if (!baseUrlEff) missing.push("deployment.service_endpoint.base_url");
-  if (!routeEff) missing.push("deployment.invocation_endpoint.route");
-  if (!String(readiness.path || "").trim()) missing.push("deployment.health.readiness.path");
+  const bu = getManifestServiceBaseUrl(probe());
+  const rt = getManifestInvocationRoute(probe());
+  if (bu && !rt) {
+    const split = splitServiceBaseUrlAndRoute(bu, "");
+    if (split.baseUrl) out.service_endpoint = { ...out.service_endpoint, base_url: split.baseUrl };
+    if (split.route) out.invocation_endpoint = { ...out.invocation_endpoint, route: normalizeRoute(split.route) };
+  }
 
-  return { manifest: root, missing };
+  return out;
+}
+
+/**
+ * Ensure `service_endpoint.base_url` is host-only and `invocation_endpoint.route` holds the app path
+ * (e.g. base `https://host` + route `/o2c-a2a`), matching ValidateAgent reference payloads.
+ */
+function applySplitServiceBaseUrlAndRouteOnDeployment(dep) {
+  if (!dep || typeof dep !== "object" || Array.isArray(dep)) return dep;
+  const se =
+    dep.service_endpoint && typeof dep.service_endpoint === "object" && !Array.isArray(dep.service_endpoint)
+      ? cloneJson(dep.service_endpoint)
+      : {};
+  const ie =
+    dep.invocation_endpoint && typeof dep.invocation_endpoint === "object" && !Array.isArray(dep.invocation_endpoint)
+      ? cloneJson(dep.invocation_endpoint)
+      : {};
+  const bu = str(se.base_url ?? se.baseUrl ?? "");
+  const rt = str(ie.route ?? ie.path ?? "");
+  if (!bu) return dep;
+  const split = splitServiceBaseUrlAndRoute(bu, rt);
+  const nextIe = { ...ie };
+  if (split.route) {
+    nextIe.route = normalizeRoute(split.route);
+  } else if (rt) {
+    nextIe.route = normalizeRoute(rt);
+  }
+  return {
+    ...dep,
+    service_endpoint: { ...se, base_url: split.baseUrl },
+    invocation_endpoint: nextIe,
+  };
+}
+
+/**
+ * Deployed Agent + A2A validate: deep-clone the uploaded manifest and apply only Basic Info field overrides.
+ * Does not run `resolveDeploymentEndpoints` (that path could set `endpoints.route` to "" and wipe `invocation_endpoint.route`).
+ */
+function buildDeployedA2aValidateManifestFromUpload(manifestData, basicInfo) {
+  const source = cloneJson(manifestData);
+  if (!source || typeof source !== "object") {
+    return { manifest: null, missing: ["manifest"] };
+  }
+
+  let depIn =
+    source.deployment && typeof source.deployment === "object" && !Array.isArray(source.deployment)
+      ? cloneJson(source.deployment)
+      : {};
+  depIn = hydrateDeploymentForA2aValidation(source, depIn);
+
+  const manifestProbe = { ...source, deployment: depIn };
+  const readinessPath = getNormalizedReadinessPath(manifestProbe);
+
+  const depOut = {
+    ...depIn,
+    hasUI: {
+      ...(depIn.hasUI && typeof depIn.hasUI === "object" ? depIn.hasUI : {}),
+      enabled:
+        str(basicInfo?.hasUI).toLowerCase() === "yes"
+          ? "true"
+          : str(basicInfo?.hasUI).toLowerCase() === "no"
+            ? "false"
+            : normalizeBooleanString(depIn?.hasUI?.enabled, "false"),
+    },
+    health: {
+      ...(depIn.health && typeof depIn.health === "object" ? cloneJson(depIn.health) : {}),
+      readiness: {
+        ...((depIn.health?.readiness && typeof depIn.health.readiness === "object")
+          ? cloneJson(depIn.health.readiness)
+          : {}),
+        path: readinessPath,
+      },
+    },
+  };
+
+  const depOutNormalized = applySplitServiceBaseUrlAndRouteOnDeployment(depOut);
+
+  /**
+   * ValidateAgent A2A contract: `manifest.deployment` must only carry service/invocation/hasUI.
+   * A2A server fields belong in `variables.input.a2aConfig`, not under `manifest.deployment`.
+   * `input_output` and other manifest roots stay as uploaded (clone).
+   */
+  const deploymentForA2aValidateApi = {
+    service_endpoint:
+      depOutNormalized.service_endpoint && typeof depOutNormalized.service_endpoint === "object"
+        ? cloneJson(depOutNormalized.service_endpoint)
+        : {},
+    invocation_endpoint:
+      depOutNormalized.invocation_endpoint && typeof depOutNormalized.invocation_endpoint === "object"
+        ? cloneJson(depOutNormalized.invocation_endpoint)
+        : {},
+    hasUI:
+      depOutNormalized.hasUI && typeof depOutNormalized.hasUI === "object"
+        ? cloneJson(depOutNormalized.hasUI)
+        : { enabled: "false" },
+  };
+
+  const { deployment: _dropUploadedDeployment, ...manifestRootRest } = source;
+  const manifest = {
+    ...manifestRootRest,
+    assetType: str(source.assetType) || "Agent",
+    contributionType: "Deployed",
+    stepName: str(basicInfo?.name) || str(source.stepName),
+    description: str(basicInfo?.description) || str(source.description),
+    version: str(basicInfo?.version) || str(source.version),
+    capabilities:
+      Array.isArray(basicInfo?.capabilities) && basicInfo.capabilities.length > 0
+        ? basicInfo.capabilities.map(str).filter(Boolean)
+        : Array.isArray(source.capabilities)
+          ? source.capabilities.map(str).filter(Boolean)
+          : [],
+    deployment: deploymentForA2aValidateApi,
+  };
+
+  const missing = [];
+  if (!str(manifest.stepName)) missing.push("stepName");
+  if (!getManifestServiceBaseUrl(manifest)) missing.push("deployment.service_endpoint.base_url");
+  if (!getManifestInvocationRoute(manifest)) missing.push("deployment.invocation_endpoint.route");
+
+  return { manifest, missing };
+}
+
+/**
+ * Build the exact manifest shape expected by validateAgent API.
+ * This is the main cleaned-up function.
+ */
+export const buildDeployedValidateAgentManifest = (manifestData, basicInfo = {}, options = {}) => {
+  if (!manifestData || typeof manifestData !== "object") {
+    return { manifest: null, missing: ["manifest"] };
+  }
+
+  if (isDeployedValidateManifestA2aPath(basicInfo) && !options?.mcpConfig) {
+    return buildDeployedA2aValidateManifestFromUpload(manifestData, basicInfo);
+  }
+
+  const source = cloneJson(manifestData);
+  if (!source || typeof source !== "object") {
+    return { manifest: null, missing: ["manifest"] };
+  }
+
+  let working = source;
+
+  if (options.mcpConfig && isDeployedValidateManifestMcpPath(basicInfo)) {
+    working = mergeDeployedValidationManifestWithMcpConfig(working, options.mcpConfig) || working;
+  }
+
+  const endpoints = resolveDeploymentEndpoints(working, basicInfo, options);
+
+  const manifest = {
+    ...working,
+    assetType: str(working.assetType) || "Agent",
+    contributionType: "Deployed",
+    stepName: str(basicInfo?.name) || str(working.stepName),
+    description: str(basicInfo?.description) || str(working.description),
+    version: str(basicInfo?.version) || str(working.version),
+    capabilities:
+      Array.isArray(basicInfo?.capabilities) && basicInfo.capabilities.length > 0
+        ? basicInfo.capabilities.map(str).filter(Boolean)
+        : Array.isArray(working.capabilities)
+          ? working.capabilities.map(str).filter(Boolean)
+          : [],
+    deployment: {
+      ...(working.deployment && typeof working.deployment === "object" ? working.deployment : {}),
+      service_endpoint: {
+        ...(working.deployment?.service_endpoint && typeof working.deployment.service_endpoint === "object"
+          ? working.deployment.service_endpoint
+          : {}),
+        base_url: endpoints.baseUrl,
+      },
+      invocation_endpoint: {
+        ...(working.deployment?.invocation_endpoint && typeof working.deployment.invocation_endpoint === "object"
+          ? working.deployment.invocation_endpoint
+          : {}),
+        route: normalizeRoute(endpoints.route),
+      },
+      health: {
+        ...(working.deployment?.health && typeof working.deployment.health === "object"
+          ? working.deployment.health
+          : {}),
+        readiness: {
+          ...(working.deployment?.health?.readiness &&
+          typeof working.deployment.health.readiness === "object"
+            ? working.deployment.health.readiness
+            : {}),
+          path: getNormalizedReadinessPath(working),
+        },
+      },
+      hasUI: {
+        ...(working.deployment?.hasUI && typeof working.deployment.hasUI === "object"
+          ? working.deployment.hasUI
+          : {}),
+        enabled:
+          str(basicInfo?.hasUI).toLowerCase() === "yes"
+            ? "true"
+            : str(basicInfo?.hasUI).toLowerCase() === "no"
+              ? "false"
+              : normalizeBooleanString(working?.deployment?.hasUI?.enabled, "false"),
+      },
+    },
+  };
+
+  if (isDeployedValidateManifestMcpPath(basicInfo) && !options?.mcpValidateAgentQuery) {
+    const authType = str(basicInfo?.mcpAuthenticationType);
+    if (authType) {
+      manifest.deployment.mcp_client_config = {
+        authentication_type: authType,
+      };
+
+      if (authType === "api_key") {
+        manifest.deployment.mcp_client_config.api_key = str(basicInfo?.mcpBearerToken);
+      } else if (authType === "bearer") {
+        manifest.deployment.mcp_client_config.bearer_token = str(basicInfo?.mcpBearerToken);
+      } else if (authType === "jwt") {
+        manifest.deployment.mcp_client_config.jwt_token = str(basicInfo?.mcpJwtToken);
+      } else if (authType === "oauth") {
+        manifest.deployment.mcp_client_config.oauth_client_id = str(basicInfo?.mcpOAuthClientId);
+        manifest.deployment.mcp_client_config.oauth_client_secret = str(basicInfo?.mcpOAuthClientSecret);
+        manifest.deployment.mcp_client_config.oauth_scope = str(basicInfo?.mcpOAuthScope);
+        manifest.deployment.mcp_client_config.oauth_token_url = str(basicInfo?.mcpOAuthTokenUrl);
+      }
+    }
+  }
+
+  const missing = [];
+  if (!str(manifest.stepName)) missing.push("stepName");
+  if (!str(manifest?.deployment?.service_endpoint?.base_url)) {
+    missing.push("deployment.service_endpoint.base_url");
+  }
+  if (!str(manifest?.deployment?.invocation_endpoint?.route)) {
+    missing.push("deployment.invocation_endpoint.route");
+  }
+  if (!options?.mcpValidateAgentQuery && !str(manifest?.deployment?.health?.readiness?.path)) {
+    missing.push("deployment.health.readiness.path");
+  }
+
+  return { manifest, missing };
+};
+
+/**
+ * Helper to build the full GraphQL payload.
+ */
+export const buildValidateAgentRequestPayload = ({
+  manifestData,
+  basicInfo = {},
+  a2aConfig = null,
+  mcpConfig = null,
+}) => {
+  const { manifest, missing } = buildDeployedValidateAgentManifest(manifestData, basicInfo, {
+    a2aConfig,
+    mcpConfig,
+  });
+
+  return {
+    query: `
+      query ValidateAgent($input: ValidateAgentInput!) {
+        validateAgent(input: $input) {
+          statusCode
+          statusMessage
+          data {
+            validManifest
+            agentName
+            agentMode
+            chatStatus
+            chatResponse
+            a2aDetails
+          }
+        }
+      }
+    `,
+    variables: {
+      input: {
+        manifest,
+        ...(a2aConfig ? { a2aConfig } : {}),
+      },
+    },
+    missing,
+  };
 };
 
 export const deployedValidateAsStringList = (arr) => {
