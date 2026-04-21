@@ -215,18 +215,20 @@
   -webkit-text-fill-color: transparent;
 }
 
-@media (min-width: 768px) {
-  .riai-header {
-    font-size: 2rem;
-  }
-}
-
 .riai-background {
+  --primary: 185 52% 54%;
+  --ring: 185 52% 54%;
+  --accent: 185 52% 54%;
+  --sidebar-primary: 185 52% 54%;
   background: radial-gradient(circle at 17% 10%, rgba(195, 234, 241, 0.18) 0%, rgba(195, 234, 241, 0.08) 17%, rgba(255, 255, 255, 0) 39%), radial-gradient(circle at 79% 12%, rgba(231, 214, 167, 0.16) 0%, rgba(231, 214, 167, 0.07) 16%, rgba(255, 255, 255, 0) 36%), linear-gradient(180deg, #ffffff 0%, #fffdfa 100%);
   transition: background 0.3s ease;
 }
 
 [data-ppl-theme="dark"] .riai-background {
+  --primary: 185 52% 54%;
+  --ring: 185 52% 54%;
+  --accent: 185 52% 54%;
+  --sidebar-primary: 185 52% 54%;
   background: radial-gradient(circle at 17% 10%, rgba(64, 125, 133, 0.22) 0%, rgba(64, 125, 133, 0.08) 18%, rgba(8, 22, 24, 0) 40%), radial-gradient(circle at 79% 12%, rgba(192, 157, 84, 0.15) 0%, rgba(192, 157, 84, 0.06) 17%, rgba(8, 22, 24, 0) 38%), linear-gradient(180deg, rgba(9, 22, 25, 1) 0%, rgba(13, 28, 31, 1) 100%);
 }
 
