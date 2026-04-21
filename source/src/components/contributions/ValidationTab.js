@@ -446,9 +446,14 @@ const ReviewDetailPanel = ({
             selectedAssetType === "agent" && item.deploymentStatus === "completed" ? (
               <Button
                 size="sm"
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                variant={isDeployedAgentType(item) ? "secondary" : undefined}
+                className={
+                  isDeployedAgentType(item)
+                    ? "opacity-60 cursor-not-allowed"
+                    : "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                }
                 onClick={() => onDeactivate(item)}
-                disabled={actionLoading}
+                disabled={actionLoading || isDeployedAgentType(item)}
               >
                 <XCircle className="h-3.5 w-3.5 mr-1" />
                 {tr("common.deactivate", { defaultValue: "Deactivate" })}
@@ -1824,9 +1829,14 @@ export function ValidationTab() {
                               item.deploymentStatus === "completed" ? (
                                 <Button
                                   size="sm"
-                                  className="h-8 text-xs gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                  variant={isDeployedAgentType(item) ? "secondary" : undefined}
+                                  className={
+                                    isDeployedAgentType(item)
+                                      ? "h-8 text-xs gap-1 opacity-60 cursor-not-allowed"
+                                      : "h-8 text-xs gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                  }
                                   onClick={() => handleDeactivate(item)}
-                                  disabled={actionLoading}
+                                  disabled={actionLoading || isDeployedAgentType(item)}
                                 >
                                   <XCircle className="h-3.5 w-3.5" />
                                   {tr("common.deactivate", { defaultValue: "Deactivate" })}

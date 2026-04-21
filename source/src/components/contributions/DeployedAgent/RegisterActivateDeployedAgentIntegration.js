@@ -462,7 +462,7 @@ function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, man
   const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
   const agentcardEndpoint = getDeployedAgentcardEndpointForAuthInput(basicInfo, manifestData);
   const empty = {
-    agentType: "deployedagent",
+    agentType: "deployed",
     agentId: idNum,
     agentName: agentName || "",
     authType: t,
