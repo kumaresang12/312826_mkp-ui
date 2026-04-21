@@ -1,5 +1,24 @@
 import * as type from '../action-types';
 
+export const setUser = (userData) => {
+    if (!userData) {
+        return {
+            type: type.USER_AUTH_FAILED
+        };
+    }
+
+    return {
+        type: type.SET_USER_DATA,
+        payload: {
+            username: userData.username || "",
+            email: userData.email || "",
+            roles: Array.isArray(userData.roles) ? userData.roles : [],
+            groups: Array.isArray(userData.groups) ? userData.groups : [],
+            isAuthenticated: true,
+        }
+    };
+};
+
 export const setAllAssetsDetails = (allAssetsDetails) => {
     return{
         type: type.ALL_ASSETS_DETAILS,
