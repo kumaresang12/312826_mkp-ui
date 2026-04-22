@@ -24,7 +24,8 @@ export function ComplianceCheckList({ audience, checks = defaultComplianceChecks
   const { t: tr } = useTranslation();
   const normalizeAudience = (value) => {
     const normalized = String(value || "").trim().toLowerCase();
-    if (normalized === "consumer-facing" || normalized === "consumer_facing" || normalized === "consumer") return "consumer-facing";
+    if (normalized === "consumer-facing" || normalized === "consumer_facing" || normalized === "consumer" || normalized === "external")
+      return "consumer-facing";
     if (normalized === "internal") return "internal";
     return normalized;
   };

@@ -417,7 +417,7 @@
         "subtitle": "Select who will use this asset. Consumer-facing assets require additional compliance checks.",
         "mandatoryCount": "{{count}} mandatory",
         "internal": {
-          "title": "Internal Business User",
+          "title": "Internal",
           "description": "For employees, internal teams, and enterprise workflows",
           "standardChecks": "Standard checks"
         },

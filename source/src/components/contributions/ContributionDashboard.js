@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
+import { fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchDepartmentsQuery, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
 import { reviewContribution } from "@/helpers/GraphQL/Mutations";
 import { DepartmentSummaryCard } from './DepartmentSummaryCard';
 import { ContributionStatusTable } from './ContributionStatusTable';
@@ -39,7 +39,7 @@ const failureTypeOptions = [
 ];
 
 export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engineering" }) {
-  const { t: tr } = useTranslation();
+  const { t: tr, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const queryAssetType = new URLSearchParams(location.search).get("assetType");
@@ -56,6 +56,10 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
   const { data: countResponse, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
   const { data: departmentResponse, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
+  const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
+    fetchPolicy: "no-cache",
+    variables: { lang: i18n?.language || "en" },
+  });
   const {
     data: agentContributionsResponse,
     loading: agentContributionsLoading,
@@ -163,13 +167,20 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   }, [contributionRows, selectedAssetType]);
 
   const departmentOptions = useMemo(() => {
-    if (!Array.isArray(usergroups)) return [];
-    return [...new Set(
-      usergroups
+    const fromGroups = Array.isArray(usergroups)
+      ? usergroups
         .map((group) => String(group || "").replace(/^\/+/, "").trim())
         .filter(Boolean)
-    )];
-  }, [usergroups]);
+      : [];
+    if (fromGroups.length > 0) {
+      return [...new Set(fromGroups)];
+    }
+    const fromDepartmentsApi = (departmentsResponse?.fetchDepartments?.data || [])
+      .filter((department) => department?.isActive !== false)
+      .map((department) => String(department?.departmentName || "").replace(/^\/+/, "").trim())
+      .filter(Boolean);
+    return [...new Set(fromDepartmentsApi)];
+  }, [departmentsResponse, usergroups]);
 
   const departmentSummaries = useMemo(() => departmentRows.map((item) => {
     const statusMap = Object.fromEntries((item.statuses || []).map((s) => [s.status, s.count]));

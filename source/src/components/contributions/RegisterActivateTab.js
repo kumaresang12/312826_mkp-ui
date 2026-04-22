@@ -22,6 +22,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AssetTypeSelector } from './AssetTypeSelector';
 import { AudienceSelector } from './AudienceSelector';
+import {
+  AGENT_AUDIENCE_UI_OPTIONS,
+  audienceUiSelectionToApi,
+  normalizeAudienceToInternalExternal,
+} from "./agentAudienceTypes";
 import { ComplianceCheckList } from './ComplianceCheckList';
 import { ContributionDashboard } from './ContributionDashboard';
 import { CatalogDestinationSelector } from './CatalogDestinationSelector';
@@ -37,11 +42,14 @@ import {
   applyDeployedAgentSaveManifestPatch,
   getDeployedAgentEndpointFieldForManifestForm,
   getDeployedAgentRoiFieldErrors,
-  isDeployedAgentInvalidNoUiNoMcp,
+  isDeployedAgentBasicInfoNextBlocked,
   isDeployedAgentMode,
   parseManifestJsonForAgentMode,
+  removeManifestCommentKeys,
   runDeployedAgentSaveSuccessHandlers,
+  useRegisterActivateRoiEstimates,
 } from "./DeployedAgent/registerActivateDeployedAgentHelpers";
+import { DeployedAgentTechnicalManifestPanel } from "./DeployedAgent/DeployedAgentTechnicalManifestPanel";
 import {
   DeployedAgentRegistrationContext,
   RegisterActivateDeployedAgentProvider,
@@ -50,9 +58,7 @@ import {
 import { RegisterActivateDeployedAgentRuntimeStep } from "./DeployedAgent/RegisterActivateDeployedAgentRuntimeStep";
 import { useDeployedAgentRuntimeCompliance } from "./DeployedAgent/useDeployedAgentRuntimeCompliance";
 import { RegisterActivatePackagedAgentFlow } from "./PackagedAgent/RegisterActivatePackagedAgentFlow";
-import { useRegisterActivateRoiEstimates } from "./DeployedAgent/useRegisterActivateRoiEstimates";
 import manifestTemplate from "@/helpers/asset/files/manifest-template.clean.json";
-import hostedAgentManifestTemplate from "@/helpers/asset/files/hostedagentmanifesttemplate.json";
 import {
   fetchActiveValidationsQuery,
   fetchAssetTypesQuery,
@@ -332,232 +338,6 @@ const decodeBase64ConfigmapValue = (value) => {
   }
   return raw;
 };
-const removeManifestCommentKeys = (value) => {
-  if (Array.isArray(value)) {
-    return value.map(removeManifestCommentKeys);
-  }
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(([key]) => {
-          const normalized = String(key || "").trim().toLowerCase();
-          return !(normalized === "__comments" || normalized.startsWith("__comment"));
-        })
-        .map(([key, inner]) => [key, removeManifestCommentKeys(inner)])
-    );
-  }
-  return value;
-};
-
-/** Remove trailing commas before } or ] (respects JSON double-quoted strings). */
-const removeTrailingCommasFromJsonLike = (str) => {
-  let out = "";
-  let i = 0;
-  const len = str.length;
-  let inString = false;
-  let escape = false;
-  while (i < len) {
-    const c = str[i];
-    if (escape) {
-      out += c;
-      escape = false;
-      i += 1;
-      continue;
-    }
-    if (inString) {
-      if (c === "\\") {
-        escape = true;
-        out += c;
-      } else if (c === '"') {
-        inString = false;
-        out += c;
-      } else {
-        out += c;
-      }
-      i += 1;
-      continue;
-    }
-    if (c === '"') {
-      inString = true;
-      out += c;
-      i += 1;
-      continue;
-    }
-    if (c === ",") {
-      let j = i + 1;
-      while (j < len && /[\s\r\n\t]/.test(str[j])) j += 1;
-      if (j < len && (str[j] === "}" || str[j] === "]")) {
-        i += 1;
-        continue;
-      }
-    }
-    out += c;
-    i += 1;
-  }
-  return out;
-};
-
-/**
- * Deployed manifest templates often include // comments and trailing commas.
- * Strips block/line comments outside of strings, then trailing commas, then JSON.parse.
- */
-const parseDeployedManifestFileContent = (text) => {
-  const input = String(text ?? "");
-  let out = "";
-  let i = 0;
-  const len = input.length;
-  let inString = false;
-  let escape = false;
-  while (i < len) {
-    const c = input[i];
-    const next = input[i + 1];
-    if (escape) {
-      out += c;
-      escape = false;
-      i += 1;
-      continue;
-    }
-    if (inString) {
-      if (c === "\\") {
-        escape = true;
-        out += c;
-      } else if (c === '"') {
-        inString = false;
-        out += c;
-      } else {
-        out += c;
-      }
-      i += 1;
-      continue;
-    }
-    if (c === '"') {
-      inString = true;
-      out += c;
-      i += 1;
-      continue;
-    }
-    if (c === "/" && next === "*") {
-      i += 2;
-      while (i < len - 1 && !(input[i] === "*" && input[i + 1] === "/")) i += 1;
-      i += 2;
-      continue;
-    }
-    if (c === "/" && next === "/") {
-      i += 2;
-      while (i < len && input[i] !== "\n" && input[i] !== "\r") i += 1;
-      continue;
-    }
-    out += c;
-    i += 1;
-  }
-  const normalized = removeTrailingCommasFromJsonLike(out);
-  return JSON.parse(normalized);
-};
-
-const cloneJsonDeep = (value) => {
-  try {
-    return JSON.parse(JSON.stringify(value));
-  } catch {
-    return null;
-  }
-};
-
-/**
- * Full contribution manifest for validateAgent (deployed flow only).
- * Matches backend shape: assetType, contributionType "Deployed", flat agent fields + deployment (snake_case).
- */
-const buildDeployedValidateAgentManifest = (manifestData, basicInfo) => {
-  if (!manifestData || typeof manifestData !== "object") {
-    return { manifest: null, missing: ["manifest"] };
-  }
-  const root = cloneJsonDeep(manifestData);
-  if (!root || typeof root !== "object") {
-    return { manifest: null, missing: ["manifest"] };
-  }
-  root.assetType = String(root.assetType || "Agent").trim() || "Agent";
-  root.contributionType = "Deployed";
-
-  const nameFromForm = String(basicInfo?.name || "").trim();
-  if (nameFromForm) root.stepName = nameFromForm;
-  const descFromForm = String(basicInfo?.description || "").trim();
-  if (descFromForm) root.description = descFromForm;
-  const verFromForm = String(basicInfo?.version || "").trim();
-  if (verFromForm) root.version = verFromForm;
-  if (Array.isArray(basicInfo?.capabilities) && basicInfo.capabilities.length > 0) {
-    const caps = basicInfo.capabilities.map((c) => String(c).trim()).filter(Boolean);
-    if (caps.length) root.capabilities = caps;
-  }
-
-  const dep =
-    root.deployment && typeof root.deployment === "object"
-      ? root.deployment
-      : (root.deployment = {});
-
-  const se =
-    dep.service_endpoint && typeof dep.service_endpoint === "object"
-      ? dep.service_endpoint
-      : (dep.service_endpoint = {});
-  if (!se.base_url && dep.serviceEndpoint && typeof dep.serviceEndpoint === "object") {
-    const c = dep.serviceEndpoint;
-    se.base_url = String(c.base_url ?? c.baseUrl ?? "").trim() || se.base_url;
-  }
-
-  const ie =
-    dep.invocation_endpoint && typeof dep.invocation_endpoint === "object"
-      ? dep.invocation_endpoint
-      : (dep.invocation_endpoint = {});
-  if (!ie.route && dep.invocationEndpoint && typeof dep.invocationEndpoint === "object") {
-    ie.route = String(dep.invocationEndpoint.route ?? dep.invocationEndpoint.path ?? "").trim() || ie.route;
-  }
-
-  const combinedOverride =
-    basicInfo?.hasUI === "yes" ? String(basicInfo?.deployedAgentEndpoint ?? "").trim() : "";
-  if (combinedOverride) {
-    const parsed = parseDeployedEditableEndpoint(combinedOverride);
-    if (parsed.baseUrl) se.base_url = parsed.baseUrl;
-    if (parsed.route) ie.route = parsed.route;
-  } else {
-    const ep = getDeployedManifestEndpoints(manifestData);
-    if (ep.baseUrl && !String(se.base_url || "").trim()) se.base_url = ep.baseUrl;
-    const r = String(ep.route || "").trim();
-    if (r && !String(ie.route || "").trim()) ie.route = r;
-  }
-
-  const health =
-    dep.health && typeof dep.health === "object" ? dep.health : (dep.health = {});
-  const readiness =
-    health.readiness && typeof health.readiness === "object"
-      ? health.readiness
-      : (health.readiness = {});
-  const pathRaw = String(readiness.path ?? "").trim();
-  let effectiveReadinessPath =
-    pathRaw && !isPlaceholderManifestPath(pathRaw) ? pathRaw : getDeployedHealthReadinessPath(root);
-  const baseUrlEff = String(se.base_url || "").trim();
-  const routeEff = String(ie.route || "").trim();
-  if (!effectiveReadinessPath && baseUrlEff && routeEff) {
-    effectiveReadinessPath = "/health";
-  }
-  if (effectiveReadinessPath) {
-    readiness.path = effectiveReadinessPath;
-  }
-
-  const hasUI =
-    dep.hasUI && typeof dep.hasUI === "object" ? dep.hasUI : (dep.hasUI = {});
-  if (basicInfo?.hasUI === "yes") {
-    hasUI.enabled = "True";
-  } else if (basicInfo?.hasUI === "no") {
-    hasUI.enabled = "False";
-  }
-
-  const stepName = String(root.stepName || "").trim();
-  const missing = [];
-  if (!stepName) missing.push("stepName");
-  if (!baseUrlEff) missing.push("deployment.service_endpoint.base_url");
-  if (!routeEff) missing.push("deployment.invocation_endpoint.route");
-  if (!String(readiness.path || "").trim()) missing.push("deployment.health.readiness.path");
-
-  return { manifest: root, missing };
-};
 
 const deployedValidateAsStringList = (arr) => {
   if (!Array.isArray(arr)) return [];
@@ -594,26 +374,19 @@ function DeployedAgentRuntimeTabContent({
 }) {
   const ctx = useContext(DeployedAgentRegistrationContext);
   const apiOptions = ctx?.deployedRuntimesResolved?.options ?? [];
-  const optionsForUi = useMemo(() => {
-    const hasExternal = apiOptions.some(
-      (o) => String(o?.runtimeName ?? o?.label ?? "").trim().toLowerCase() === "external"
-    );
-    if (hasExternal) return apiOptions;
-    return [{ value: "External", label: "External", runtimeName: "External" }, ...apiOptions];
-  }, [apiOptions]);
 
   useEffect(() => {
     if (!ctx) return;
-    const ext = apiOptions.find(
-      (o) => String(o?.runtimeName ?? o?.label ?? "").trim().toLowerCase() === "external"
-    );
-    const value = ext != null ? ext.value : "External";
-    const name = String(ext?.runtimeName ?? ext?.label ?? "External").trim() || "External";
     setValidationForm((prev) => {
-      if (String(prev.selectedRuntime || "").trim() === String(value) && String(prev.packagedRuntimeName || "") === name) {
-        return prev;
+      const sel = String(prev.selectedRuntime || "").trim();
+      if (!sel) return prev;
+      const found = apiOptions.find((o) => o && String(o.value) === sel);
+      if (found) {
+        const name = String(found.runtimeName ?? found.label ?? "").trim();
+        if (String(prev.packagedRuntimeName || "").trim() === name) return prev;
+        return { ...prev, packagedRuntimeName: name };
       }
-      return { ...prev, selectedRuntime: String(value), packagedRuntimeName: name };
+      return { ...prev, selectedRuntime: "", packagedRuntimeName: "" };
     });
   }, [apiOptions, ctx, setValidationForm]);
 
@@ -622,11 +395,11 @@ function DeployedAgentRuntimeTabContent({
       tr={tr}
       selectedRuntime={validationForm.selectedRuntime}
       onRuntimeChange={(runtimeId) => {
-        const found = optionsForUi.find((o) => o && o.value === runtimeId);
+        const found = apiOptions.find((o) => o && o.value === runtimeId);
         setValidationForm((prev) => ({
           ...prev,
           selectedRuntime: runtimeId || "",
-          packagedRuntimeName: found?.runtimeName ?? "",
+          packagedRuntimeName: found?.runtimeName ?? found?.label ?? "",
         }));
         setValidationErrors((prev) => ({ ...prev, runtime: "" }));
       }}
@@ -634,11 +407,10 @@ function DeployedAgentRuntimeTabContent({
       loadLoading={false}
       loadErrorMessage=""
       complianceLoaded={false}
-      apiRuntimeOptions={optionsForUi}
+      apiRuntimeOptions={apiOptions}
       apiRuntimeOptionsLoading={Boolean(ctx?.fetchRuntimesLoading)}
       apiRuntimeFetchError={ctx?.deployedRuntimesResolved?.fetchError ?? ""}
       apiRuntimeListEmpty={Boolean(ctx?.deployedRuntimesResolved?.listEmpty)}
-      lockExternalSelection
       dropdownOnly
     />
   );
@@ -1686,6 +1458,18 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   useRegisterActivateRoiEstimates(selectedMode, roiValue, setRoiEstimates);
 
   useEffect(() => {
+    if (!isDeployedAgentMode(selectedMode)) return;
+    setValidationForm((prev) => {
+      const a = prev.audience;
+      if (!Array.isArray(a) || !a.some((x) => x === "External")) return prev;
+      return {
+        ...prev,
+        audience: [...new Set(a.map((x) => (x === "External" ? "Consumer-Facing" : x)))],
+      };
+    });
+  }, [selectedMode]);
+
+  useEffect(() => {
     const departmentId = Number(selectedDepartmentApiId);
     if (!Number.isFinite(departmentId) || departmentId <= 0 || currentStep !== 4) return;
     if (isDeployedAgentMode(selectedMode)) return;
@@ -1817,10 +1601,52 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     try {
       const text = await file.text();
       setManifestFileContent(text);
+      if (isDeployedAgentMode(selectedMode)) {
+        const parsedResult = parseManifestJsonForAgentMode(text, selectedMode, tr);
+        if (!parsedResult.ok) {
+          setManifestData(null);
+          setManifestErrors(parsedResult.errors);
+          return;
+        }
+        setManifestData(parsedResult.parsed);
+        setManifestErrors([]);
+        deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
+        applyManifestToFormState(parsedResult.parsed);
+        return;
+      }
       setManifestData(null);
     } catch {
       setManifestFileContent("");
       setManifestData(null);
+    }
+  };
+  const handleDeployedBasicManifestBrowse = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setManifestFileName(file.name);
+    setManifestErrors([]);
+    try {
+      const text = await file.text();
+      setManifestFileContent(text);
+      const parsedResult = parseManifestJsonForAgentMode(text, selectedMode, tr);
+      if (!parsedResult.ok) {
+        setManifestData(null);
+        setManifestErrors(parsedResult.errors);
+        return;
+      }
+      const parsedManifest = parsedResult.parsed;
+      setManifestData(parsedManifest);
+      setManifestErrors([]);
+      deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
+      applyManifestToFormState(parsedManifest);
+    } catch {
+      setManifestFileContent("");
+      setManifestData(null);
+      setManifestErrors([
+        tr("ppl.registerActivate.manifest.errors.readFailed", {
+          defaultValue: "Could not read the selected manifest file.",
+        }),
+      ]);
     }
   };
   const clearManifestFile = () => {
@@ -1853,6 +1679,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     return "";
   };
   const toApiAudienceValue = (value) => {
+    if (isDeployedAgentMode(selectedMode)) {
+      const [apiVal] = audienceUiSelectionToApi([value]);
+      return apiVal || String(value || "").trim().toLowerCase();
+    }
     if (value === "Internal") return "internal";
     if (value === "Consumer-Facing") return "external";
     return String(value || "").trim().toLowerCase();
@@ -1979,12 +1809,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const mapValidationsAudience = (arr) => {
       if (!Array.isArray(arr)) return null;
       const out = [];
+      const deployed = isDeployedAgentMode(selectedMode);
       arr.forEach((a) => {
         const n = String(a || "").trim().toLowerCase();
         if (n === "both") {
           out.push("Internal", "Consumer-Facing");
         } else {
-          const v = normalizeAudienceValue(a);
+          const v = deployed ? normalizeAudienceToInternalExternal(a) : normalizeAudienceValue(a);
           if (v) out.push(v);
         }
       });
@@ -2009,7 +1840,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       audience: audienceFromValidations?.length
         ? audienceFromValidations
         : (Array.isArray(parsedManifest?.audience?.target_audience)
-          ? parsedManifest.audience.target_audience.map(normalizeAudienceValue).filter(Boolean)
+          ? parsedManifest.audience.target_audience
+              .map((item) =>
+                isDeployedAgentMode(selectedMode) ? normalizeAudienceToInternalExternal(item) : normalizeAudienceValue(item)
+              )
+              .filter(Boolean)
           : prev.audience),
       a2aCompliant:
         a2aFromChecks ||
@@ -2746,6 +2581,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
   };
   const handleFormTabChange = (nextTab) => {
+    if (isDeployedAgentMode(selectedMode)) {
+      return;
+    }
     if (isRuntimePackageMode) {
       if (nextTab === "runtime") {
         setTabErrorMessage("");
@@ -2818,6 +2656,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   }, [finalManifest, manifestData]);
   const manifestMarkdown = useMemo(() => `\`\`\`json\n${manifestDownloadPayload || "{}"}\n\`\`\``, [manifestDownloadPayload]);
   const normalizedChecks = useMemo(() => {
+    const deployed = isDeployedAgentMode(selectedMode);
+    const fallbackOptions = deployed ? AGENT_AUDIENCE_UI_OPTIONS : AUDIENCE_OPTIONS;
+    const normAudience = (v) => (deployed ? normalizeAudienceToInternalExternal(v) : normalizeAudienceValue(v));
     return complianceChecks.map((check) => {
       const audiences = Array.isArray(check.audience)
         ? check.audience
@@ -2825,7 +2666,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           .split(",")
           .map((value) => value.trim())
           .filter(Boolean);
-      const appliesTo = audiences.length > 0 ? audiences.map(normalizeAudienceValue).filter(Boolean) : AUDIENCE_OPTIONS;
+      const appliesTo = audiences.length > 0 ? audiences.map(normAudience).filter(Boolean) : fallbackOptions;
       return {
         id: String(check.validationId ?? check.complianceCheckId ?? ""),
         name: check.validationName || check.complianceCheckName || "",
@@ -2837,13 +2678,14 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         docsUrl: check.url,
       };
     });
-  }, [complianceChecks]);
+  }, [complianceChecks, selectedMode]);
   const mandatoryCountsByAudience = useMemo(() => {
-    return AUDIENCE_OPTIONS.reduce((acc, audience) => {
+    const opts = isDeployedAgentMode(selectedMode) ? AGENT_AUDIENCE_UI_OPTIONS : AUDIENCE_OPTIONS;
+    return opts.reduce((acc, audience) => {
       acc[audience] = normalizedChecks.filter((check) => check.mandatory && check.appliesTo.includes(audience)).length;
       return acc;
     }, {});
-  }, [normalizedChecks]);
+  }, [normalizedChecks, selectedMode]);
   const selectedAudienceChecks = useMemo(() => {
     if (!validationForm.audience.length) return [];
     return normalizedChecks.filter((check) => check.appliesTo.some((aud) => validationForm.audience.includes(aud)));
@@ -3504,8 +3346,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                   navigate={navigate}
                   contributeBasePath={contributeBasePath}
                   domainApiOptions={domainApiOptions}
-                  departmentApiOptions={departmentApiOptions}
-                  departmentOptions={departmentOptions}
+                  basicInfoDepartmentName={basicInfoDepartmentName}
+                  selectedDepartmentApiId={selectedDepartmentApiId}
                 />
               )}
 
@@ -3540,16 +3382,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                               : "grid-cols-7"
                         )}
                       >
-                        <TabsTrigger disabled={isRuntimePackageMode} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
-                        <TabsTrigger disabled={isRuntimePackageMode} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
-                        <TabsTrigger disabled={isRuntimePackageMode} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
-                        <TabsTrigger disabled={isRuntimePackageMode} value="validation">
+                        <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
+                        <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
+                        <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
+                        <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="validation">
                           {isDeployedAgentMode(selectedMode)
                             ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
                             : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
                         </TabsTrigger>
                         {isDeployedAgentMode(selectedMode) ? (
-                          <TabsTrigger disabled={isRuntimePackageMode} value="runtime">
+                          <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="runtime">
                             {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
                           </TabsTrigger>
                         ) : null}
@@ -3563,86 +3405,82 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       </TabsList>
 
                       <TabsContent value="technical" className="mt-6 space-y-4">
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <Label>{tr("ppl.registerActivate.technical.uploadManifest", { defaultValue: "Upload Manifest File" })}</Label>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={async () => {
-                                const isDeployed = isDeployedAgentMode(selectedMode);
-                                const downloadName = isDeployed
-                                  ? "hostedagentmanifesttemplate.json"
-                                  : "manifest-template.json";
-                                try {
-                                  if (isDeployed) {
-                                    const blob = new Blob([JSON.stringify(hostedAgentManifestTemplate, null, 2)], { type: "application/json" });
+                        {isDeployedAgentMode(selectedMode) ? (
+                          <DeployedAgentTechnicalManifestPanel
+                            tr={tr}
+                            toast={toast}
+                            protocolBasicInfo={basicInfo}
+                            manifestFileName={manifestFileName}
+                            manifestErrors={manifestErrors}
+                            manifestInputRef={manifestInputRef}
+                            onManifestBrowse={handleManifestBrowse}
+                            onClearManifest={clearManifestFile}
+                          />
+                        ) : (
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <Label>{tr("ppl.registerActivate.technical.uploadManifest", { defaultValue: "Upload Manifest File" })}</Label>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={async () => {
+                                  const downloadName = "manifest-template.json";
+                                  try {
+                                    const templateUrl = new URL("../../helpers/asset/files/manifest-template.json", import.meta.url);
+                                    const response = await fetch(templateUrl, { cache: "no-cache" });
+                                    if (!response.ok) throw new Error("Template fetch failed");
+                                    const templateText = await response.text();
+                                    const blob = new Blob([templateText], { type: "application/json" });
                                     const url = URL.createObjectURL(blob);
                                     const anchor = document.createElement("a");
                                     anchor.href = url;
                                     anchor.download = downloadName;
                                     anchor.click();
                                     URL.revokeObjectURL(url);
-                                    return;
+                                  } catch {
+                                    const blob = new Blob([JSON.stringify(manifestTemplate, null, 2)], { type: "application/json" });
+                                    const url = URL.createObjectURL(blob);
+                                    const anchor = document.createElement("a");
+                                    anchor.href = url;
+                                    anchor.download = downloadName;
+                                    anchor.click();
+                                    URL.revokeObjectURL(url);
                                   }
-                                  const templateUrl = new URL("../../helpers/asset/files/manifest-template.json", import.meta.url);
-                                  const response = await fetch(templateUrl, { cache: "no-cache" });
-                                  if (!response.ok) throw new Error("Template fetch failed");
-                                  const templateText = await response.text();
-                                  const blob = new Blob([templateText], { type: "application/json" });
-                                  const url = URL.createObjectURL(blob);
-                                  const anchor = document.createElement("a");
-                                  anchor.href = url;
-                                  anchor.download = downloadName;
-                                  anchor.click();
-                                  URL.revokeObjectURL(url);
-                                } catch {
-                                  const blob = new Blob([JSON.stringify(manifestTemplate, null, 2)], { type: "application/json" });
-                                  const url = URL.createObjectURL(blob);
-                                  const anchor = document.createElement("a");
-                                  anchor.href = url;
-                                  anchor.download = downloadName;
-                                  anchor.click();
-                                  URL.revokeObjectURL(url);
-                                }
-                              }}
-                            >
-                              {tr("ppl.registerActivate.technical.downloadTemplate", { defaultValue: "Download Manifest Template" })}
-                            </Button>
-                          </div>
-                          <div className="flex items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8">
-                            <div className="text-center">
-                              <FileUp className="mx-auto h-10 w-10 text-muted-foreground" />
-                              <p className="mt-2 text-sm font-medium text-foreground">
-                                {tr("ppl.registerActivate.technical.dropHere", { defaultValue: "Drop your manifest.json here" })}
-                              </p>
-                              <div className="mt-4 flex items-center justify-center gap-2">
-                                <input id="manifest-upload" ref={manifestInputRef} type="file" accept=".json,application/json" onChange={handleManifestBrowse} className="hidden" />
-                                {(!isDeployedAgentMode(selectedMode) || !manifestFileName) && (
+                                }}
+                              >
+                                {tr("ppl.registerActivate.technical.downloadTemplate", { defaultValue: "Download Manifest Template" })}
+                              </Button>
+                            </div>
+                            <div className="flex items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8">
+                              <div className="text-center">
+                                <FileUp className="mx-auto h-10 w-10 text-muted-foreground" />
+                                <p className="mt-2 text-sm font-medium text-foreground">
+                                  {tr("ppl.registerActivate.technical.dropHere", { defaultValue: "Drop your manifest.json here" })}
+                                </p>
+                                <div className="mt-4 flex items-center justify-center gap-2">
+                                  <input id="manifest-upload" ref={manifestInputRef} type="file" accept=".json,application/json" onChange={handleManifestBrowse} className="hidden" />
                                   <Button variant="outline" size="sm" onClick={() => document.getElementById("manifest-upload")?.click()}>
                                     {tr("ppl.registerActivate.technical.browseFile", { defaultValue: "Browse File" })}
                                   </Button>
-                                )}
-                                {manifestFileName && (
-                                  <Button variant="outline" size="sm" onClick={clearManifestFile}>
-                                    {isDeployedAgentMode(selectedMode)
-                                      ? tr("ppl.registerActivate.technical.removeFile", { defaultValue: "Remove File" })
-                                      : tr("ppl.registerActivate.technical.cancelFile", { defaultValue: "Cancel File" })}
-                                  </Button>
-                                )}
+                                  {manifestFileName && (
+                                    <Button variant="outline" size="sm" onClick={clearManifestFile}>
+                                      {tr("ppl.registerActivate.technical.cancelFile", { defaultValue: "Cancel File" })}
+                                    </Button>
+                                  )}
+                                </div>
                               </div>
                             </div>
+                            {manifestFileName && (
+                              <p className="text-xs text-muted-foreground">
+                                {tr("ppl.registerActivate.technical.loadedFile", {
+                                  defaultValue: "Loaded file: {{file}}",
+                                  file: manifestFileName,
+                                })}
+                              </p>
+                            )}
+                            {manifestErrors.map((error) => <p key={error} className="text-xs text-destructive">{error}</p>)}
                           </div>
-                          {manifestFileName && (
-                            <p className="text-xs text-muted-foreground">
-                              {tr("ppl.registerActivate.technical.loadedFile", {
-                                defaultValue: "Loaded file: {{file}}",
-                                file: manifestFileName,
-                              })}
-                            </p>
-                          )}
-                          {manifestErrors.map((error) => <p key={error} className="text-xs text-destructive">{error}</p>)}
-                        </div>
+                        )}
                       </TabsContent>
 
                       <TabsContent value="basic" className="mt-6 space-y-4">
@@ -3714,6 +3552,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                           <RegisterActivateDeployedAgentFields
                             variant="basic"
                             tr={tr}
+                            toast={toast}
                             basicInfo={basicInfo}
                             setBasicInfo={setBasicInfo}
                             basicErrors={basicErrors}
@@ -3722,6 +3561,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             setIsCapabilityInputOpen={setIsCapabilityInputOpen}
                             capabilityInput={capabilityInput}
                             setCapabilityInput={setCapabilityInput}
+                            manifestFileName={manifestFileName}
+                            manifestErrors={manifestErrors}
+                            manifestInputRef={manifestInputRef}
+                            onManifestBrowse={handleDeployedBasicManifestBrowse}
+                            onClearManifest={clearManifestFile}
                           />
                         )}
                         {!isDeployedAgentMode(selectedMode) && (
@@ -4061,6 +3905,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                           audience={validationForm.audience}
                           mandatoryCounts={mandatoryCountsByAudience}
                           selectionOnly={isDeployedAgentMode(selectedMode)}
+                          audienceVariant={isDeployedAgentMode(selectedMode) ? "internalExternal" : "consumerFacing"}
                           onAudienceChange={(nextAudience) => {
                             setValidationForm((prev) => ({ ...prev, audience: nextAudience }));
                             setValidationErrors((prev) => ({ ...prev, audience: "" }));
@@ -4482,7 +4327,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                   <Button onClick={handleNextFormTab} disabled={saveLoading||
                                     (isDeployedAgentMode(selectedMode) &&
                                       activeFormTab === "basic" &&
-                                      isDeployedAgentInvalidNoUiNoMcp(basicInfo))}>
+                                      isDeployedAgentBasicInfoNextBlocked(basicInfo))}>
                                     {activeFormTab === "catalog-policy"
                                       ? (saveLoading
                                         ? tr("common.saving", { defaultValue: "Saving..." })
