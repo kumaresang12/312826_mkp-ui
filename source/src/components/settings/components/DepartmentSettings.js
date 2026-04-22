@@ -714,7 +714,8 @@ export function DepartmentSettings({
         <Button
           className="cursor-pointer gap-2 bg-[#4ebdc7] hover:bg-[#4ebdc7]/80"
           onClick={handleSaveDepartmentSettings}
-          disabled={saveLoading || !hasChanges}
+           disabled={saveLoading || !selectedDepartmentId || editableCatalogs.length === 0}
+
         >
           <Save className="h-4 w-4" />
           {saveLoading

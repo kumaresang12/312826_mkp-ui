@@ -319,12 +319,12 @@ const CatalogSection = ({
                 <div
                   key={item.key}
                   className={`flex items-center justify-between p-2.5 rounded-lg border transition-colors group ${
-                    values[item.key] ? 'border-primary/30 bg-primary/5' : 'border-border bg-white opacity-60'
+                    values[item.key] ? 'border-primary/30 bg-primary/5': 'border-border bg-card opacity-70'
                   }`}
                 >
-                  <div className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-[#111827]">
-                    <ItemIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-xs font-medium text-foreground">{item.label}</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ItemIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                    <span className="text-xs font-medium text-foreground truncate">{item.label}</span>
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -349,7 +349,7 @@ const CatalogSection = ({
           </div>
 
           {adding ? (
-            <div className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-[#111827] mt-2">
+            <div className="mt-2 flex items-center gap-2">
               <Input
                 value={newItemName}
                 onChange={(e) => setNewItemName(e.target.value)}
@@ -1080,20 +1080,20 @@ export function CatalogSettings({
 
               return (
                 <div
-                  key={field.key}
-                  className="flex items-center justify-between p-3 rounded-lg border border-border bg-white opacity-70"
-                >
-                  <div className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-[#111827].5">
-                    <FieldIcon className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-xs font-medium text-foreground">
-                        {tr(field.labelKey, { defaultValue: field.defaultLabel })}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {tr(field.descriptionKey, { defaultValue: field.defaultDescription })}
-                      </p>
-                    </div>
-                  </div>
+  key={field.key}
+  className="flex items-center justify-between p-3 rounded-lg border border-border bg-card opacity-70"
+>
+  <div className="flex items-start gap-2 min-w-0">
+    <FieldIcon className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+    <div className="min-w-0">
+      <p className="text-xs font-medium text-foreground">
+        {tr(field.labelKey, { defaultValue: field.defaultLabel })}
+      </p>
+      <p className="text-[10px] text-muted-foreground">
+        {tr(field.descriptionKey, { defaultValue: field.defaultDescription })}
+      </p>
+    </div>
+  </div>
 
                   <Switch
                     checked={false}
@@ -1141,7 +1141,7 @@ export function CatalogSettings({
             <button
               type="button"
               onClick={handleCloseSuccessMessage}
-              className="shrink-0 rounded-md p-1 hover:bg-black/5 transition-colors"
+              className="shrink-0 rounded-md p-1 hover:bg-muted transition-colors"
               title={tr('common.closeMessage', { defaultValue: 'Close message' })}
             >
               <X className="h-4 w-4" />

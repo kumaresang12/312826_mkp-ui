@@ -179,7 +179,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 .settings-integration-section-title {
   margin: 0;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 500;
   color: rgba(18, 13, 13, 0.92);
   line-height: 1.4;
 }
