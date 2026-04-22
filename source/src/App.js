@@ -179,7 +179,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [apiBaseUrl, cookiesAndSessionCommonKey]);
+  }, [apiBaseUrl, cookiesAndSessionCommonKey, enterpriseId]);
 
   const client = new ApolloClient({
     link: ApolloLink.from([errorLink, authLink, httpLink]),
