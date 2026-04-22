@@ -8,7 +8,7 @@ import {
   AGENT_ADD_MANIFEST_TO_OBJECT_STORE,
   PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION,
 } from "@/helpers/GraphQL/Mutations";
-import { extractFirstInputPromptEndpoint, getDeployedManifestEndpoints } from "../../../helpers/deployedManifestMap";
+import { getDeployedManifestEndpoints } from "../../../helpers/deployedManifestMap";
 import {
   buildDeployedValidateAgentManifest,
   combineDeployedAgentEndpoint,
@@ -26,9 +26,6 @@ import {
 } from "../hostedAgentManifestForObjectStore";
 import {
   addAgentBooleanFromBasicInfo,
-  buildDeployedAgentcardEndpointFromA2aServer,
-  buildDeployedValidationMcpConfig,
-  buildMinimalMcpValidateAgentPayload,
   DEPLOYED_AGENT_COMMUNICATION_PROTOCOL,
   DEPLOYED_AGENT_MCP_AUTH_TYPES,
   extractDeployedA2aConfigFromManifest,
@@ -38,6 +35,7 @@ import {
   isDeployedAgentMcpBasicConfigIncomplete,
   isDeployedAgentMcpProtocol,
   isDeployedAgentMode,
+  parseDeployedManifestFileContent,
 } from "./registerActivateDeployedAgentHelpers";
 import { FETCH_RUNTIMES, VALIDATE_DEPLOYED_AGENT_QUERY } from "../../../helpers/GraphQL/Queries";
 import { useSelector } from "react-redux";
@@ -46,88 +44,96 @@ import { PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION } from "../../../helpers/Gra
 
 export const DeployedAgentRegistrationContext = createContext(null);
 
-const A2A_VALIDATE_CHAT_TEST_METHOD_DEFAULT = "POST";
-const A2A_VALIDATE_CHAT_TEST_REQUEST_BODY_DEFAULT = { text: "Hello world", target_language: "es" };
-
 function strTrimLoose(v) {
   return String(v ?? "").trim();
 }
 
 /**
- * A2A + validateAgent: ensure `manifest.input_output.input.input_prompt.chat_test` is present for VALIDATE_DEPLOYED_AGENT_QUERY.
- * Merges from uploaded `manifestData`, then fills gaps using `ext.server.rpc_path` / `extractFirstInputPromptEndpoint`.
+ * Validate payload must use uploaded manifest/config as-is.
  */
-function ensureA2aValidateManifestInputOutputChatTest(manifest, manifestData, ext) {
-  if (!manifest || typeof manifest !== "object") return manifest;
-  let out;
-  try {
-    out = JSON.parse(JSON.stringify(manifest));
-  } catch {
-    return manifest;
+function getDeployedUploadedManifestMissingFields(manifest) {
+  const missing = [];
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
+    missing.push("manifest");
+    return missing;
   }
-  const fromData = manifestData && typeof manifestData === "object" ? manifestData : null;
-  if (fromData?.input_output && typeof fromData.input_output === "object") {
-    try {
-      const fromUpload = JSON.parse(JSON.stringify(fromData.input_output));
-      out.input_output = {
-        ...fromUpload,
-        ...(out.input_output && typeof out.input_output === "object" ? out.input_output : {}),
-      };
-    } catch {
-      if (!out.input_output) out.input_output = fromData.input_output;
-    }
-  } else if (!out.input_output || typeof out.input_output !== "object") {
-    out.input_output = {};
+  const dep = manifest?.deployment && typeof manifest.deployment === "object" ? manifest.deployment : {};
+  const se = dep?.service_endpoint ?? dep?.serviceEndpoint ?? {};
+  const ie = dep?.invocation_endpoint ?? dep?.invocationEndpoint ?? {};
+  const baseUrl = strTrimLoose(se?.base_url ?? se?.baseUrl);
+  const route = strTrimLoose(ie?.route ?? ie?.path ?? ie?.Route ?? ie?.Path);
+  if (!baseUrl) {
+    missing.push("deployment.service_endpoint.base_url");
   }
-
-  const inputBlk = out.input_output.input && typeof out.input_output.input === "object" ? out.input_output.input : {};
-  const promptBlk =
-    inputBlk.input_prompt && typeof inputBlk.input_prompt === "object" ? inputBlk.input_prompt : {};
-
-  const existingCt =
-    promptBlk.chat_test && typeof promptBlk.chat_test === "object"
-      ? promptBlk.chat_test
-      : promptBlk.chatTest && typeof promptBlk.chatTest === "object"
-        ? promptBlk.chatTest
-        : {};
-
-  const rpcFromExt = strTrimLoose(ext?.server?.rpc_path);
-  const fromPromptEp = strTrimLoose(extractFirstInputPromptEndpoint(fromData ?? {}));
-  const endpoint =
-    strTrimLoose(existingCt.endpoint) || fromPromptEp || rpcFromExt || "";
-
-  if (!endpoint) {
-    return out;
+  if (!route) {
+    missing.push("deployment.invocation_endpoint.route");
   }
+  return missing;
+}
 
-  const mergedRb =
-    existingCt.request_body && typeof existingCt.request_body === "object" && !Array.isArray(existingCt.request_body)
-      ? { ...existingCt.request_body }
-      : {};
-  const request_body =
-    Object.keys(mergedRb).length > 0 ? mergedRb : { ...A2A_VALIDATE_CHAT_TEST_REQUEST_BODY_DEFAULT };
-
-  const method = strTrimLoose(existingCt.method) || A2A_VALIDATE_CHAT_TEST_METHOD_DEFAULT;
-
-  const chat_test = {
-    ...existingCt,
-    endpoint,
-    method,
-    request_body,
-  };
-
-  out.input_output = {
-    ...out.input_output,
-    input: {
-      ...inputBlk,
-      input_prompt: {
-        ...promptBlk,
-        chat_test,
+function getUploadedA2aConfigForValidate(manifestData) {
+  if (!manifestData || typeof manifestData !== "object" || Array.isArray(manifestData)) {
+    return { ok: false, reason: "missing_manifest" };
+  }
+  const uploadedAgentAsA2A = manifestData?.deployment?.agentAsA2A;
+  if (!uploadedAgentAsA2A || typeof uploadedAgentAsA2A !== "object" || Array.isArray(uploadedAgentAsA2A)) {
+    return { ok: false, reason: "invalid_a2a_structure" };
+  }
+  const uploadedServer = uploadedAgentAsA2A?.server;
+  if (!uploadedServer || typeof uploadedServer !== "object" || Array.isArray(uploadedServer)) {
+    return { ok: false, reason: "invalid_a2a_structure" };
+  }
+  if (!strTrimLoose(uploadedServer?.base_url)) {
+    return { ok: false, reason: "missing_base_url" };
+  }
+  if (!strTrimLoose(uploadedServer?.rpc_path)) {
+    return { ok: false, reason: "missing_rpc_path" };
+  }
+  return {
+    ok: true,
+    a2aConfig: {
+      deployment: {
+        agentAsA2A: uploadedAgentAsA2A,
       },
     },
   };
+}
 
-  return out;
+/**
+ * MCP validate guard:
+ * Some uploaded manifests can carry `deployment` / `input_output` under `usage`.
+ * For MCP validate payload only, surface those blocks at root if root keys are missing.
+ */
+function normalizeManifestForMcpValidate(manifest) {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return manifest;
+  const depRoot = manifest?.deployment;
+  const ioRoot = manifest?.input_output;
+  const usage = manifest?.usage;
+  const depFromUsage =
+    usage && typeof usage === "object" && !Array.isArray(usage) ? usage?.deployment : null;
+  const ioFromUsage =
+    usage && typeof usage === "object" && !Array.isArray(usage) ? usage?.input_output : null;
+
+  const hasRootDep = depRoot && typeof depRoot === "object" && !Array.isArray(depRoot);
+  const hasRootIo = ioRoot && typeof ioRoot === "object" && !Array.isArray(ioRoot);
+  const hasUsageDep = depFromUsage && typeof depFromUsage === "object" && !Array.isArray(depFromUsage);
+  const hasUsageIo = ioFromUsage && typeof ioFromUsage === "object" && !Array.isArray(ioFromUsage);
+
+  if ((hasRootDep || !hasUsageDep) && (hasRootIo || !hasUsageIo)) {
+    return manifest;
+  }
+
+  try {
+    const out = JSON.parse(JSON.stringify(manifest));
+    if (!hasRootDep && hasUsageDep) out.deployment = depFromUsage;
+    if (!hasRootIo && hasUsageIo) out.input_output = ioFromUsage;
+    return out;
+  } catch {
+    const out = { ...manifest };
+    if (!hasRootDep && hasUsageDep) out.deployment = depFromUsage;
+    if (!hasRootIo && hasUsageIo) out.input_output = ioFromUsage;
+    return out;
+  }
 }
 
 const INITIAL_DIALOG = {
@@ -387,11 +393,13 @@ function deployedAuthTypeSuccessLabel(mcpType) {
 
 /**
  * @returns {{ mode: "skip" } | { mode: "call" } | { mode: "error", description: string }}
- * @param {object} [manifestData] — Technical manifest (includes A2A JSON when Communication Protocol = A2A)
+ * @param {object} [manifestData] — Resolved main manifest (service_endpoint, etc.)
+ * @param {object} [uploadedManifestData] — Raw manifest state (often the uploaded A2A JSON when split uploads)
  */
-function deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData) {
+function deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, uploadedManifestData) {
   if (basicInfo?.hasUI === "no" && isDeployedAgentA2aProtocol(basicInfo)) {
-    const ext = extractDeployedA2aConfigFromManifest(manifestData);
+    let ext = extractDeployedA2aConfigFromManifest(uploadedManifestData);
+    if (!ext.ok) ext = extractDeployedA2aConfigFromManifest(manifestData);
     if (!ext.ok) {
       return {
         mode: "error",
@@ -490,22 +498,56 @@ function encryptDeployedAuthSecret(plain, tr) {
   }
 }
 
-function getDeployedAgentcardEndpointForAuthInput(basicInfo, manifestData) {
+function strTrimDeployedAuth(v) {
+  return String(v ?? "").trim();
+}
+
+/** `deployment.agentAsA2A.server` from a manifest-like object (no mutation). */
+function pickDeployedA2aServerObject(manifestMaybe) {
+  if (!manifestMaybe || typeof manifestMaybe !== "object" || Array.isArray(manifestMaybe)) return null;
+  const dep = manifestMaybe.deployment && typeof manifestMaybe.deployment === "object" ? manifestMaybe.deployment : null;
+  const agentAsA2A = dep?.agentAsA2A && typeof dep.agentAsA2A === "object" && !Array.isArray(dep.agentAsA2A) ? dep.agentAsA2A : null;
+  const server = agentAsA2A?.server && typeof agentAsA2A.server === "object" && !Array.isArray(agentAsA2A.server) ? agentAsA2A.server : null;
+  return server;
+}
+
+/**
+ * Deployed Agent + A2A only: `agentcardEndpoint` for PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION.
+ * Uses main manifest `deployment.service_endpoint.base_url` + A2A config `server.agent_card_path` only.
+ */
+function getDeployedAgentcardEndpointForAuthInput(basicInfo, mainManifestData, uploadedManifestData) {
   if (basicInfo?.hasUI === "yes") return "";
   if (!isDeployedAgentA2aProtocol(basicInfo)) return "";
-  const ext = extractDeployedA2aConfigFromManifest(manifestData);
-  if (!ext.ok) return "";
-  return buildDeployedAgentcardEndpointFromA2aServer(ext.server, manifestData);
+  if (!mainManifestData || typeof mainManifestData !== "object" || Array.isArray(mainManifestData)) return "";
+  const dep = mainManifestData.deployment && typeof mainManifestData.deployment === "object" ? mainManifestData.deployment : null;
+  const se = dep?.service_endpoint ?? dep?.serviceEndpoint;
+  if (!se || typeof se !== "object" || Array.isArray(se)) return "";
+  const baseUrl = strTrimDeployedAuth(se.base_url ?? se.baseUrl);
+  const serverFromUpload = pickDeployedA2aServerObject(uploadedManifestData);
+  const serverFromMain = pickDeployedA2aServerObject(mainManifestData);
+  const server =
+    serverFromUpload && strTrimDeployedAuth(serverFromUpload.agent_card_path)
+      ? serverFromUpload
+      : serverFromMain && strTrimDeployedAuth(serverFromMain.agent_card_path)
+        ? serverFromMain
+        : serverFromUpload || serverFromMain;
+  const agentCardPath = strTrimDeployedAuth(server?.agent_card_path);
+  if (!baseUrl || !agentCardPath) return "";
+  return combineDeployedAgentEndpoint(baseUrl, agentCardPath);
 }
 
 /**
  * @returns {{ ok: true, input: object } | { ok: false, message: string }}
  */
-function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, manifestData) {
+function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, mainManifestData, uploadedManifestData) {
   const agentName = String(basicInfo.name ?? "").trim();
   const idNum = agentId != null && Number.isFinite(Number(agentId)) ? Number(agentId) : null;
   const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
-  const agentcardEndpoint = getDeployedAgentcardEndpointForAuthInput(basicInfo, manifestData);
+  const agentcardEndpoint = getDeployedAgentcardEndpointForAuthInput(
+    basicInfo,
+    mainManifestData,
+    uploadedManifestData ?? mainManifestData
+  );
   const empty = {
     agentType: "deployed",
     agentId: idNum,
@@ -703,7 +745,7 @@ export function useDeployedAgentRegistration({
     const ctx = getContext();
     if (ctx.selectedMode !== "deployed") return;
     if (!validateBasicTab()) return;
-    const { basicInfo, setActiveFormTab, agentId, manifestData } = ctx;
+    const { basicInfo, setActiveFormTab, agentId, manifestData, uploadedManifestData } = ctx;
     const needsAuthSave =
       basicInfo?.hasUI === "no" &&
       (isDeployedAgentMcpProtocol(basicInfo) || isDeployedAgentA2aProtocol(basicInfo));
@@ -711,7 +753,7 @@ export function useDeployedAgentRegistration({
       setActiveFormTab("roi");
       return;
     }
-    const pre = deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData);
+    const pre = deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, uploadedManifestData);
     if (pre.mode === "error") {
       toast({
         title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
@@ -734,7 +776,7 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
-    const built = buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, manifestData);
+    const built = buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, manifestData, uploadedManifestData);
     if (!built.ok) {
       toast({
         title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
@@ -812,32 +854,28 @@ export function useDeployedAgentRegistration({
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
 
-    const mcpBuild = buildDeployedValidationMcpConfig(ctxPre.basicInfo);
-    if (!mcpBuild.ok) {
-      if (mcpBuild.reason === "skip") return;
-      setDeployedAgentValidatePassed(false);
-      const pre = deployedValidationMcpPrecheckDialog(mcpBuild.reason, tr);
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: pre.title,
-        description: pre.description,
-        bullets: pre.bullets,
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({
-        title: pre.title,
-        description: pre.description,
-        variant: "destructive",
-      });
-      return;
+    const { manifestData, uploadedManifestData, manifestFileContent, basicInfo } = ctxPre;
+    let uploadedManifest = manifestData;
+    if ((!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) &&
+      uploadedManifestData &&
+      typeof uploadedManifestData === "object" &&
+      !Array.isArray(uploadedManifestData)) {
+      uploadedManifest = uploadedManifestData;
     }
-
-    const { manifestData, basicInfo } = ctxPre;
-    const { manifest, missing } = buildDeployedValidateAgentManifest(manifestData, basicInfo, {
-      mcpConfig: mcpBuild.mcpConfig,
-      mcpValidateAgentQuery: true,
-    });
-    if (!manifest) {
+    if (
+      (!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) &&
+      String(manifestFileContent || "").trim()
+    ) {
+      try {
+        const parsedFromFile = parseDeployedManifestFileContent(manifestFileContent);
+        if (parsedFromFile && typeof parsedFromFile === "object" && !Array.isArray(parsedFromFile)) {
+          uploadedManifest = parsedFromFile;
+        }
+      } catch {
+        // keep current manifest selection; manifest null check below will handle errors
+      }
+    }
+    if (!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
         defaultValue: "Manifest data is missing or invalid. Load a manifest from the Technical tab.",
@@ -856,37 +894,11 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
-    if (missing?.length) {
-      setDeployedAgentValidatePassed(false);
-      const detail = missing.join("; ");
-      const desc = tr("ppl.registerActivate.deployedUiValidate.incompleteManifestDetail", {
-        defaultValue: "Manifest is missing required fields for validation: {{fields}}",
-        fields: detail,
-      });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        bullets: missing.map((m) => String(m)),
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        variant: "destructive",
-      });
-      return;
-    }
 
-    const minimalPayload = buildMinimalMcpValidateAgentPayload(
-      manifest,
-      manifestData,
-      basicInfo,
-      mcpBuild.mcpConfig
-    );
-    if (!minimalPayload.ok) {
+    const uploadedMcpConfig = basicInfo?.mcpAgentJsonData;
+    if (!uploadedMcpConfig || typeof uploadedMcpConfig !== "object" || Array.isArray(uploadedMcpConfig)) {
       setDeployedAgentValidatePassed(false);
-      const pre = deployedValidationMcpPrecheckDialog(minimalPayload.reason, tr);
+      const pre = deployedValidationMcpPrecheckDialog("missing_mcp_json", tr);
       setDeployedValidateDialog({
         variant: "destructive",
         title: pre.title,
@@ -902,17 +914,17 @@ export function useDeployedAgentRegistration({
       return;
     }
 
-    const { manifest: manifestForApi, mcpConfig: mcpConfigForApi } = minimalPayload;
+    const manifestForApi = normalizeManifestForMcpValidate(uploadedManifest);
 
     if (typeof process !== "undefined" && process.env && process.env.NODE_ENV === "development") {
-      console.debug("[validateDeployedAgent] MCP minimal manifest + mcpConfig", {
+      console.debug("[validateDeployedAgent] MCP uploaded manifest + mcpConfig", {
         manifest: manifestForApi,
-        mcpConfig: mcpConfigForApi,
+        mcpConfig: uploadedMcpConfig,
       });
     }
     try {
       void JSON.stringify(manifestForApi);
-      void JSON.stringify(mcpConfigForApi);
+      void JSON.stringify(uploadedMcpConfig);
     } catch {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedNoUiValidate.badPayload", {
@@ -934,7 +946,7 @@ export function useDeployedAgentRegistration({
     }
     try {
       const { data, error: gqlErr } = await validateDeployedAgent({
-        variables: { input: { manifest: manifestForApi, mcpConfig: mcpConfigForApi } },
+        variables: { input: { manifest: manifestForApi, mcpConfig: uploadedMcpConfig } },
       });
       if (gqlErr) {
         setDeployedAgentValidatePassed(false);
@@ -1042,25 +1054,9 @@ export function useDeployedAgentRegistration({
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
 
-    const { manifestData, basicInfo } = ctxPre;
-    const ext = extractDeployedA2aConfigFromManifest(manifestData);
-    if (!ext.ok) {
-      setDeployedAgentValidatePassed(false);
-      const description = deployedValidationA2aPrecheckDescription(ext.reason, tr);
-      const title = tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title,
-        description,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({ title, description, variant: "destructive" });
-      return;
-    }
-
-    const { manifest: manifestBuilt, missing } = buildDeployedValidateAgentManifest(manifestData, basicInfo);
-    if (!manifestBuilt) {
+    const { manifestData, uploadedManifestData } = ctxPre;
+    const uploadedManifest = manifestData;
+    if (!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
         defaultValue: "Manifest data is missing or invalid. Load a manifest from the Technical tab.",
@@ -1079,6 +1075,24 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
+
+    const uploadedA2a = getUploadedA2aConfigForValidate(uploadedManifestData ?? uploadedManifest);
+    if (!uploadedA2a.ok) {
+      setDeployedAgentValidatePassed(false);
+      const description = deployedValidationA2aPrecheckDescription(uploadedA2a.reason, tr);
+      const title = tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" });
+      setDeployedValidateDialog({
+        variant: "destructive",
+        title,
+        description,
+        bullets: [],
+      });
+      setDeployedValidateDialogOpen(true);
+      toast({ title, description, variant: "destructive" });
+      return;
+    }
+
+    const missing = getDeployedUploadedManifestMissingFields(uploadedManifest);
     if (missing?.length) {
       setDeployedAgentValidatePassed(false);
       const detail = missing.join("; ");
@@ -1100,16 +1114,10 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
-    const manifest = ensureA2aValidateManifestInputOutputChatTest(manifestBuilt, manifestData, ext);
-    let a2aConfigForApi;
+    const uploadedA2aConfig = uploadedA2a.a2aConfig;
     try {
-      a2aConfigForApi = JSON.parse(JSON.stringify(ext.a2aConfig));
-      /** Align with ValidateAgent contract: host lives under `manifest.deployment.service_endpoint`; `a2aConfig` uses empty `base_url`. */
-      const srvIn = a2aConfigForApi?.deployment?.agentAsA2A?.server;
-      if (srvIn && typeof srvIn === "object") {
-        srvIn.base_url = "";
-      }
-      void JSON.stringify(manifest);
+      void JSON.stringify(uploadedManifest);
+      void JSON.stringify(uploadedA2aConfig);
     } catch {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedNoUiValidate.badPayload", {
@@ -1130,21 +1138,14 @@ export function useDeployedAgentRegistration({
       return;
     }
     if (typeof process !== "undefined" && process.env && process.env.NODE_ENV === "development") {
-      const prompts = manifest?.input_output?.input?.input_prompt;
-      const chatEp =
-        prompts && typeof prompts === "object"
-          ? String(prompts.chat_test?.endpoint ?? prompts.chatTest?.endpoint ?? "").trim()
-          : "";
       console.debug("[validateDeployedAgent][A2A] invocation route", {
-        uploadedMainManifestRoute: getDeployedUploadedMainManifestInvocationRoute(manifestData),
-        a2a_rpc_path: String(ext.server?.rpc_path ?? "").trim(),
-        chat_test_endpoint: chatEp,
-        finalPayloadInvocationRoute: String(manifest?.deployment?.invocation_endpoint?.route ?? "").trim(),
+        uploadedMainManifestRoute: getDeployedUploadedMainManifestInvocationRoute(uploadedManifest),
+        finalPayloadInvocationRoute: String(uploadedManifest?.deployment?.invocation_endpoint?.route ?? "").trim(),
       });
     }
     try {
       const { data, error: gqlErr } = await validateDeployedAgent({
-        variables: { input: { manifest, a2aConfig: a2aConfigForApi } },
+        variables: { input: { manifest: uploadedManifest, a2aConfig: uploadedA2aConfig } },
       });
       if (gqlErr) {
         setDeployedAgentValidatePassed(false);
@@ -1251,9 +1252,9 @@ export function useDeployedAgentRegistration({
     if (ctxPre.basicInfo?.hasUI !== "yes") return;
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
-    const { manifestData, basicInfo } = ctxPre;
-    const { manifest, missing } = buildDeployedValidateAgentManifest(manifestData, basicInfo);
-    if (!manifest) {
+    const { manifestData } = ctxPre;
+    const uploadedManifest = manifestData;
+    if (!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) {
       setDeployedUiValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
         defaultValue: "Manifest data is missing or invalid. Load a manifest from the Technical tab.",
@@ -1272,27 +1273,8 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
-    if (missing?.length) {
-      setDeployedUiValidatePassed(false);
-      const desc = tr("ppl.registerActivate.deployedUiValidate.incompleteManifest", {
-        defaultValue: "Manifest is missing required fields for validation.",
-      });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        variant: "destructive",
-      });
-      return;
-    }
     try {
-      void JSON.stringify(manifest);
+      void JSON.stringify(uploadedManifest);
     } catch {
       setDeployedUiValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedUiValidate.badPayload", {
@@ -1314,7 +1296,7 @@ export function useDeployedAgentRegistration({
     }
     try {
       const { data, error: gqlErr } = await validateDeployedAgent({
-        variables: { input: { manifest } },
+        variables: { input: { manifest: uploadedManifest } },
       });
       if (gqlErr) {
         setDeployedUiValidatePassed(false);
