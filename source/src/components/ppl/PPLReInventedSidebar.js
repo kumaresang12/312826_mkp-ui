@@ -1,451 +1,199 @@
-import React, { useMemo, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import { useQuery } from "@apollo/client/react";
+import React, { useMemo } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
+import { useTranslation } from "react-i18next";
 import {
   Activity,
-  BarChart3,
-  Bot,
-  Building2,
-  ChevronDown,
   ChevronLeft,
-  CircuitBoard,
-  Cpu,
-  DollarSign,
-  Factory,
-  FlaskConical,
+  CheckCircle2,
   Globe,
   HardHat,
   Heart,
-  HeartPulse,
-  Layers,
   LayoutDashboard,
-  Lightbulb,
-  Monitor,
-  Palette,
-  Phone,
-  Plug,
-  RefreshCw,
-  Rocket,
-  Server,
   Settings2,
   Shield,
   Sparkles,
-  Star,
   Users,
-  Wand2,
-  Wrench,
-  Zap,
 } from "lucide-react";
 
-import { FETCH_LEFT_NAV_CATALOG_DATA_QUERY, FETCH_ACTIVE_NAVIGATION_PANE_QUERY } from "@/helpers/GraphQL/Queries";
+import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
+import { getTwoInitials } from "@/helpers/util-common";
+import AccentureMark from "@/components/ppl/AccentureMark";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
-/** @typedef {{ category: (string|number|null), value: (string|null) }} ReInventedFilter */
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
-const LUCIDE_ICON_BY_NAME = {
-  Heart,
-  Star,
-  Zap,
-  Bot,
-  Shield,
-  Activity,
-  LayoutDashboard,
-  BarChart3,
-  Server,
-  Plug,
-  Users,
-  Monitor,
-  Wrench,
-  DollarSign,
-  Phone,
-  HardHat,
-  Cpu,
-  Factory,
-  Building2,
-  HeartPulse,
-  Sparkles,
-  Wand2,
-  FlaskConical,
-  Settings2,
-  Globe,
-  Layers,
-  Lightbulb,
-  Palette,
-  Rocket,
-  RefreshCw,
-  CircuitBoard
-};
-
-const LUCIDE_ICON_BY_NAME_LOWER = Object.fromEntries(
-  Object.entries(LUCIDE_ICON_BY_NAME).map(([k, v]) => [k.toLowerCase(), v]),
-);
-
-/**
- * @param {unknown} icon
- * @returns {import('react').ElementType}
- */
-function resolveLucideIcon(icon) {
-  if (typeof icon === "string") {
-    return LUCIDE_ICON_BY_NAME_LOWER[icon.trim().toLowerCase()] || Layers;
-  }
-  return icon || Layers;
-}
-
-/* ── Collapsible Filter Section ── */
-/**
- * @param {object} props
- * @param {string} props.label
- * @param {boolean} props.collapsed
- * @param {Array<{ catalogDataName: string, icon?: (string | import('react').ElementType), to?: string }>} props.items
- * @param {any} props.t
- * @param {boolean} [props.defaultOpen]
- * @param {string|number} props.category
- * @param {ReInventedFilter} props.activeFilter
- * @param {(f: ReInventedFilter) => void} props.onFilter
- */
-function CollapsibleFilterSection({ label, collapsed, items, t: themeTokens, defaultOpen = false, category, activeFilter, onFilter }) {
-  const [open, setOpen] = useState(defaultOpen);
+export default function ReInventedSidebar({ persona = "employee", collapsed = true, setCollapsed = () => {} }) {
   const { theme } = usePPLTheme();
-  const a = accent(theme);
-  const isActive = (l) => activeFilter.category === category && activeFilter.value === l;
-  return (
-    <div className="space-y-0.5">
-      {!collapsed ? (
-        <button
-          onClick={() => setOpen(!open)}
-          className={`w-full flex items-center justify-between text-[10px] font-semibold ${themeTokens.sectionLabel} uppercase tracking-wider px-3 mb-1 hover:opacity-80 transition-opacity`}
-          type="button"
-        >
-          <span>{label}</span>
-          <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
-        </button>
-      ) : (
-        <div className="h-px mx-2 my-2 bg-current opacity-10" />
-      )}
-      {(open || collapsed) && items.map(item => {
-        const Icon = resolveLucideIcon(item.icon);
-        return (
-          <button
-            key={item.catalogDataName}
-            onClick={() => isActive(item.catalogDataName) ? onFilter({ category: null, value: null, catalogDataId: null }) : onFilter({ category, value: item.catalogDataName, catalogDataId: item?.catalogDataId })}
-            className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${
-              isActive(item.catalogDataName)
-                ? `${a.softBg} ${a.softText} font-medium`
-                : `${themeTokens.navText} ${themeTokens.navHover}`
-            }`}
-            type="button"
-          >
-            {Icon ? <Icon className="h-[18px] w-[18px] flex-shrink-0" /> : null}
-            {!collapsed && <span className="truncate">{item.catalogDataName}</span>}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ── Collapsible Nav Link Section ── */
-/**
- * @param {object} props
- * @param {string} props.label
- * @param {boolean} props.collapsed
- * @param {any} props.t
- * @param {Array<{ catalogDataName: string, icon?: (string | import('react').ElementType), to?: string }>} props.items
- * @param {ReInventedFilter} [props.activeFilter]
- * @param {(f: ReInventedFilter) => void} [props.onFilter]
- */
-function CollapsibleNavLinkSection({ label, collapsed, t: themeTokens, items, activeFilter, onFilter }) {
-  const [open, setOpen] = useState(false);
-  const { theme } = usePPLTheme();
-  const a = accent(theme);
-
-  return (
-    <div className="space-y-0.5">
-      {!collapsed ? (
-        <button
-          onClick={() => setOpen(!open)}
-          className={`w-full flex items-center justify-between text-[10px] font-semibold ${themeTokens.sectionLabel} uppercase tracking-wider px-3 mb-1 hover:opacity-80 transition-opacity`}
-          type="button"
-        >
-          <span>{label}</span>
-          <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
-        </button>
-      ) : (
-        <div className="h-px mx-2 my-2 bg-current opacity-10" />
-      )}
-      {(open || collapsed) && items.map(item => {
-        const isActive = activeFilter?.category === 3 && activeFilter?.value === item.catalogDataName;
-        const Icon = resolveLucideIcon(item.icon);
-        return (
-          <button
-            key={item.catalogDataName}
-            onClick={() => {
-              if (onFilter) {
-                onFilter(isActive ? { category: null, value: null, catalogDataId: null } : { category: 3, value: item.catalogDataName, catalogDataId: item?.catalogDataId });
-              }
-            }}
-            className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm ${
-              isActive
-                ? `${a.softBg} ${a.softText} font-medium`
-                : `${themeTokens.navText} ${themeTokens.navHover}`
-            } transition-colors text-left`}
-            type="button"
-          >
-            {Icon ? <Icon className="h-[18px] w-[18px] flex-shrink-0" /> : null}
-            {!collapsed && <span>{item.catalogDataName}</span>}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ── Sidebar ── */
-/**
- * @param {object} props
- * @param {boolean} props.collapsed
- * @param {(v: boolean) => void} props.setCollapsed
- * @param {ReInventedFilter} props.activeFilter
- * @param {(f: ReInventedFilter) => void} props.onFilterChange
- * @param {any} props.t
- * @param {Persona} [props.persona]
- */
-export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilter, onFilterChange, t: themeTokens, persona = "employee" }) {
-  const { theme } = usePPLTheme();
-  const a = accent(theme);
-  const isConsumer = persona === "consumer";
+  const tokens = accent(theme);
+  const dark = theme === "dark";
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { t: tr } = useTranslation();
+  const { username, roles = [] } = useSelector((state) => state.UserReducer);
+  const initials = username ? getTwoInitials(username) : "MK";
   const isOrgAdmin = persona === "orgadmin";
   const isEngineering = persona === "engineering";
-  const location = useLocation();
   const isDetailsRoute = location.pathname.includes("/details/");
-  const { t: tr } = useTranslation();
-  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
-  const reduxCatalogConfig = useSelector((state) => state?.commonReducer?.catalogConfig);
-  const marketplaceLabel = tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" });
-  const personaLabel = isOrgAdmin
-    ? tr("ppl.persona.orgadmin", { defaultValue: "Org Admin" })
-    : isEngineering
-      ? tr("ppl.persona.engineering", { defaultValue: "Engineering" })
-      : isConsumer
-        ? tr("ppl.persona.consumer", { defaultValue: "Consumer" })
-        : tr("ppl.persona.employee", { defaultValue: "Employee" });
 
-  const { data: fetchSectionsData } = useQuery(FETCH_LEFT_NAV_CATALOG_DATA_QUERY, {
-    variables: { lang: selectedLanguage },
-    skip: isConsumer || (Array.isArray(reduxCatalogConfig) && reduxCatalogConfig.length > 0),
-    fetchPolicy: "network-only",
-  });
+  const navItems = useMemo(() => {
+    const items = [
+      {
+        to: "marketplace",
+        label: tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" }),
+        icon: LayoutDashboard,
+        active: (pathname) => pathname.includes("/marketplace") || pathname.endsWith("/ppl-reinv") || pathname.endsWith("/ppl-reinv-orgadmin") || pathname.endsWith("/ppl-reinv-engineering") || isDetailsRoute,
+      },
+      {
+        to: "myagents",
+        label: tr("common.favorites", { defaultValue: "Favorites" }),
+        icon: Heart,
+        active: (pathname) => pathname.includes("/myagents"),
+      },
+    ];
 
-  const sectionsData = useMemo(() => {
-    if (Array.isArray(reduxCatalogConfig) && reduxCatalogConfig.length > 0) {
-      return reduxCatalogConfig
-        .filter((section) => section?.catalogIsActive !== false)
-        .map((section) => ({
-          catalogId: section?.catalogId || section?.key,
-          catalogName: section?.catalogName || section?.title,
-          catalogDescription: section?.catalogDescription || section?.description,
-          catalogData: Array.isArray(section?.items)
-            ? section.items
-                .filter((item) => item?.itemIsActive !== false)
-                .map((item) => ({
-                  catalogDataId: item?.catalogDataId || item?.key,
-                  catalogDataName: item?.catalogDataName || item?.label || item?.title,
-                  icon: item?.icon,
-                }))
-            : [],
-        }));
+    if (isEngineering) {
+      items.push(
+        {
+          to: "register",
+          label: tr("ppl.sidebar.registerActivate", { defaultValue: "Register" }),
+          icon: Sparkles,
+          active: (pathname) => pathname.includes("/register"),
+        },
+        {
+          to: "review",
+          label: tr("ppl.sidebar.reviewActivate", { defaultValue: "Review" }),
+          icon: Shield,
+          active: (pathname) => pathname.includes("/review"),
+        },
+      );
     }
 
-    if (fetchSectionsData?.fetchLeftNavCatalogData?.statusCode === 200) {
-      return (fetchSectionsData?.fetchLeftNavCatalogData?.data || []).map((section) => ({
-        catalogId: section?.catalogId,
-        catalogName: section?.catalogName,
-        catalogDescription: section?.catalogDescription,
-        catalogData: Array.isArray(section?.catalogItems)
-          ? section.catalogItems
-              .filter((item) => item?.isActive)
-              .map((item) => ({
-                catalogDataId: item?.catalogDataId,
-                catalogDataName: item?.catalogDataName,
-                icon: item?.icon,
-              }))
-          : [],
-      }));
+    if (isOrgAdmin) {
+      items.push({
+        to: "settings",
+        label: tr("ppl.sidebar.settings", { defaultValue: "Settings" }),
+        icon: Settings2,
+        active: (pathname) => pathname.includes("/settings"),
+      });
     }
 
-    return [];
-  }, [reduxCatalogConfig, fetchSectionsData]);
+    return items;
+  }, [isDetailsRoute, isEngineering, isOrgAdmin, tr]);
 
-  const { data: fetchActiveNavPaneData } = useQuery(FETCH_ACTIVE_NAVIGATION_PANE_QUERY, {
-    skip: isConsumer,
-  });
-
-  const activeNavPanes = useMemo(() => {
-    const payload = fetchActiveNavPaneData?.fetchActiveNavigationPane;
-    if (!payload || (payload?.statusCode != null && Number(payload.statusCode) !== 200)) {
-      return [];
-    }
-
-    return Array.isArray(payload?.data)
-      ? payload.data
-          .filter((item) => item?.isActive)
-          .map((item) => ({
-            catalogDataId: item.navigationPaneId,
-            catalogDataName: item.navigationPaneName,
-          }))
-      : [];
-  }, [fetchActiveNavPaneData]);
+  const personaOptions = useMemo(
+    () => ([
+      { id: "consumer", labelKey: "ppl.persona.consumer", defaultLabel: "Consumer", icon: Globe, route: "/ppl-reinv-consumer" },
+      { id: "employee", labelKey: "ppl.persona.employee", defaultLabel: "Employee", icon: Users, route: "/ppl-reinv" },
+      { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/ppl-reinv-engineering" },
+      { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
+    ]).filter((option) => {
+      if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
+      if (roles.includes("312826-RIAI-marketplace-N-contributor")) return option.id === "employee" || option.id === "engineering";
+      if (roles.includes("312826-RIAI-marketplace-N-user")) return option.id === "employee";
+      return option.id === "employee";
+    }),
+    [roles],
+  );
 
   return (
-    <aside
-      className={`fixed top-0 left-0 h-screen z-40 ${themeTokens.sidebarBg} border-r ${themeTokens.border} flex flex-col transition-all duration-300 shrink-0 ${collapsed ? "w-[68px]" : "w-60"}`}
-    >
-      <div className={`flex items-center gap-3 h-20 px-4 border-b ${themeTokens.border}`} style={{height: "56.5px"}}>
-        <div className="flex h-11 w-11 items-center justify-center rounded-[18px] bg-[linear-gradient(135deg,hsl(271_89%_60%),hsl(195_39%_70%))] flex-shrink-0 shadow-[0_10px_24px_rgba(139,92,246,0.22)]">
-          <span className="text-white text-lg font-bold leading-none">{">"}</span>
-        </div>
-        {!collapsed && (
-          <div className="flex flex-col min-w-0">
-            <span className={`text-base font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
-              RIAI
-            </span>
-            <span
-              className={`text-sm ${themeTokens.sectionLabel} truncate leading-tight`}
-              title={`${marketplaceLabel} | ${personaLabel}`}
-            >
-              {marketplaceLabel}
-              {" | "}
-              {personaLabel}
-            </span>
+    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`}>
+      <div className="flex w-full flex-col gap-3">
+        {/* <div className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className={`flex h-11 w-11 items-center justify-center rounded-[18px] ${dark ? "bg-[hsl(183_30%_14%)] shadow-[0_12px_28px_rgba(3,15,18,0.32)]" : "bg-white shadow-[0_10px_24px_rgba(200,216,222,0.22)]"}`}>
+              <span className={`flex h-8 w-8 items-center justify-center rounded-full ${dark ? "bg-[hsl(183_28%_18%)] shadow-[0_8px_18px_rgba(2,12,15,0.34)]" : "bg-white shadow-[0_8px_18px_rgba(214,224,230,0.28)]"}`}>
+                <AccentureMark />
+              </span>
+            </div>
+            {!collapsed && <span className={`truncate text-lg font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}>RIAI</span>}
           </div>
-        )}
+        </div> */}
+
+        <nav className={`mt-2 flex w-full flex-col gap-2 ${collapsed ? "items-center" : "items-stretch"}`}>
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const selected = item.active(location.pathname);
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                title={item.label}
+                className={`flex items-center transition-all ${collapsed ? "h-8 w-8 justify-center rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3"} ${selected ? (dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(183_43%_18%)]") : dark ? "text-[hsl(174_12%_64%)] hover:bg-[hsl(183_30%_16%)] hover:text-[hsl(0_0%_96%)]" : "text-[hsl(205_11%_58%)] hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)]"}`}
+              >
+                {selected ? (
+                  <span className="flex items-center justify-center h-8 w-8 rounded-full bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]">
+                    <Icon className="h-4 w-4 text-white" />
+                  </span>
+                ) : (
+                  <Icon className="h-4 w-4" />
+                )}
+                {!collapsed && <span className="truncate text-sm font-medium">{item.label}</span>}
+              </NavLink>
+            );
+          })}
+        </nav>
       </div>
 
-      <nav className="ppl-scrollbar flex-1 py-3 px-2 space-y-4 overflow-y-auto">
-        <div className="space-y-0.5">
-          {!collapsed && (
-            <p className={`text-[10px] font-semibold ${themeTokens.sectionLabel} uppercase tracking-wider px-3 mb-2`}>
-              {tr("ppl.sidebar.main", { defaultValue: "Main" })}
-            </p>
-          )}
-          <NavLink
-            to="marketplace"
-            className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
-              (isActive || isDetailsRoute)
-                ? `${a.softBg} ${a.softText} font-medium`
-                : `${themeTokens.navText} ${themeTokens.navHover}`
-            }`}
-          >
-            <LayoutDashboard className="h-[18px] w-[18px] flex-shrink-0" />
-            {!collapsed && <span>{tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" })}</span>}
-          </NavLink>
-          <NavLink
-            to="myagents"
-            className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
-              isActive
-                ? `${a.softBg} ${a.softText} font-medium`
-                : `${themeTokens.navText} ${themeTokens.navHover}`
-            }`}
-          >
-            <Heart className="h-[18px] w-[18px] flex-shrink-0" />
-            {!collapsed && (
-              <span>{tr("common.favorites", { defaultValue: "Favorites" })}</span>
-            )}
-          </NavLink>
-          {isEngineering && (
-            <>
-              <NavLink
-                to="register"
-                className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
-                  isActive
-                    ? `${a.softBg} ${a.softText} font-medium`
-                    : `${themeTokens.navText} ${themeTokens.navHover}`
-                }`}
-              >
-                <Sparkles className="h-[18px] w-[18px] flex-shrink-0" />
-                {!collapsed && <span>{tr("ppl.sidebar.registerActivate", { defaultValue: "Register" })}</span>}
-              </NavLink>
-              <NavLink
-                to="review"
-                className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
-                  isActive
-                    ? `${a.softBg} ${a.softText} font-medium`
-                    : `${themeTokens.navText} ${themeTokens.navHover}`
-                }`}
-              >
-                <Shield className="h-[18px] w-[18px] flex-shrink-0" />
-                {!collapsed && <span>{tr("ppl.sidebar.reviewActivate", { defaultValue: "Review & Activate" })}</span>}
-              </NavLink>
-            </>
-          )}
-          {isOrgAdmin && (
-            <NavLink
-              to="settings"
-              className={({ isActive }) => `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
-                isActive
-                  ? `${a.softBg} ${a.softText} font-medium`
-                  : `${themeTokens.navText} ${themeTokens.navHover}`
-              }`}
+      <div className="flex w-full flex-col gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              title={tr("ppl.persona.label", { defaultValue: "Persona" })}
+              className={`flex items-center transition-all ${dark ? "border border-[hsl(183_26%_20%)] bg-[hsl(183_30%_13%)] text-[hsl(0_0%_96%)] shadow-[0_10px_22px_rgba(4,16,18,0.26)]" : "border border-[hsl(200_20%_90%)] bg-white text-[hsl(183_43%_18%)] shadow-[0_6px_16px_rgba(184,204,212,0.12)]"} ${collapsed ? "mx-auto h-8 w-8 justify-center rounded-full text-[10px] font-medium" : "w-full gap-3 rounded-xl px-3 py-2 text-left"}`}
             >
-              <Settings2 className="h-[18px] w-[18px] flex-shrink-0" />
-              {!collapsed && <span>{tr("ppl.sidebar.settings", { defaultValue: "Settings" })}</span>}
-            </NavLink>
-          )}
-        </div>
+              <span className={`flex shrink-0 items-center justify-center rounded-full font-medium ${dark ? "bg-[hsl(183_24%_18%)] text-[hsl(174_30%_86%)]" : "bg-[hsl(180_27%_96%)] text-[hsl(183_43%_18%)]"} ${collapsed ? "h-8 w-8 text-[10px]" : "h-9 w-9 text-[10px]"}`}>{initials}</span>
+              {!collapsed && (
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate text-xs ${dark ? "text-[hsl(174_12%_62%)]" : "text-[hsl(205_11%_58%)]"}`}>{tr("ppl.persona.label", { defaultValue: "Persona" })}</span>
+                  <span className={`block truncate text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}>{tr(`ppl.persona.${persona}`, { defaultValue: persona })}</span>
+                </span>
+              )}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side="right"
+            align="end"
+            className={`ml-2 w-48 rounded-2xl p-0 overflow-hidden ${dark ? "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]" : ""}`}
+          >
+            <DropdownMenuLabel className={`px-4 py-3 text-xs ${dark ? "text-[hsl(174_12%_64%)]" : ""}`}>
+              {tr("ppl.persona.label", { defaultValue: "Persona" })}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
+            {personaOptions.map((option) => (
+              <DropdownMenuItem
+                key={option.id}
+                onClick={() => navigate(option.route)}
+                className={[
+                  "cursor-pointer px-4 py-3 text-sm",
+                  persona === option.id ? "font-medium" : "font-normal",
+                  dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "",
+                ].join(" ")}
+              >
+                <option.icon className="mr-2 h-4 w-4" />
+                <span>{tr(option.labelKey, { defaultValue: option.defaultLabel })}</span>
+                {persona === option.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: tokens.color }} />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-        {!isConsumer && activeNavPanes && activeNavPanes.length > 0 && (
-          <CollapsibleFilterSection
-            label={tr("ppl.sidebar.activeNavigation", { defaultValue: "Navigation" })}
-            collapsed={collapsed}
-            items={activeNavPanes}
-            t={themeTokens}
-            defaultOpen
-            category={5}
-            activeFilter={activeFilter}
-            onFilter={onFilterChange}
-          />
-        )}
-
-        {!isConsumer && sectionsData && sectionsData.length > 0 && sectionsData.map((sections) => {
-          if (sections.catalogId === 3) {
-            return (
-              <CollapsibleNavLinkSection
-                key={`${sections.catalogId}-${sections.catalogName}`}
-                label={sections.catalogName}
-                collapsed={collapsed}
-                t={themeTokens}
-                items={sections.catalogData}
-                activeFilter={activeFilter}
-                onFilter={onFilterChange}
-              />
-            );
-          }
-          return (
-            <CollapsibleFilterSection
-              key={`${sections.catalogId}-${sections.catalogName}`}
-              label={sections.catalogName}
-              collapsed={collapsed}
-              items={sections.catalogData}
-              t={themeTokens}
-              defaultOpen
-              category={sections.catalogId}
-              activeFilter={activeFilter}
-              onFilter={onFilterChange}
-            />
-          );
-        })}
-      </nav>
-
-      <div className={`border-t ${themeTokens.border} p-2`}>
         <button
-          onClick={() => setCollapsed(!collapsed)}
-          className={`w-full flex items-center justify-center h-9 rounded-xl ${themeTokens.navText} ${themeTokens.navHover} transition-colors`}
           type="button"
+          onClick={() => setCollapsed(!collapsed)}
+          className={`flex items-center justify-center transition-colors ${dark ? "text-[hsl(174_12%_62%)] hover:bg-[hsl(183_30%_16%)] hover:text-[hsl(0_0%_96%)]" : "text-[hsl(205_11%_58%)] hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)]"} ${collapsed ? "mx-auto h-8 w-8 rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3 py-2"}`}
+          title={collapsed ? tr("common.expand", { defaultValue: "Expand" }) : tr("common.collapse", { defaultValue: "Collapse" })}
         >
-          <ChevronLeft className={`h-4 w-4 transition-transform ${collapsed ? "rotate-180" : ""}`} />
+          <ChevronLeft className={`h-4 w-4 ${collapsed ? "rotate-180" : ""}`} />
+          {!collapsed && <span className="text-sm font-medium">{tr("common.collapse", { defaultValue: "Collapse" })}</span>}
         </button>
       </div>
     </aside>

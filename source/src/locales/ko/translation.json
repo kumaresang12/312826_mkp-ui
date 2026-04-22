@@ -2,12 +2,19 @@
   "common": {
     "language": "언어",
     "changeLanguage": "언어 변경",
+    "collapse": "접기",
+    "expand": "펼치기",
+    "noPermission": "현재 사용자 역할에는 이 작업을 수행하는 데 필요한 권한이 없습니다.",
     "details": "상세",
     "runAgent": "에이전트 실행",
     "addToFavorites": "즐겨찾기에 추가",
     "removeFromFavorites": "즐겨찾기에서 제거",
     "search": "검색",
+    "searchFilters": "필터 검색",
     "searching": "검색 중...",
+    "clear": "지우기",
+    "filters": "필터",
+    "noMatchingFilters": "일치하는 필터가 없습니다.",
     "downloadJson": "JSON 다운로드",
     "noDataFound": "데이터가 없습니다",
     "agent": "에이전트",
@@ -238,6 +245,109 @@
         "button": "마켓플레이스 열기"
       }
     },
+    "reinventedLanding": {
+      "hero": {
+        "titleLine1": "엔터프라이즈에 바로 적용 가능한 솔루션 발견",
+        "titleLine2": "에이전트, 솔루션, MCP 등 더 많은 것",
+        "exploreFullCatalog": "전체 카탈로그 탐색"
+      },
+      "assetTypes": {
+        "agents": "AI 에이전트",
+        "mcps": "MCP 서버"
+      },
+      "tabs": {
+        "all": "전체",
+        "agents": "에이전트",
+        "mcps": "MCPs",
+        "skills": "스킬"
+      },
+      "tiles": {
+        "untitled": "제목 없음",
+        "viewMcp": "MCP 보기",
+        "featured": "추천",
+        "catalog": "카탈로그"
+      },
+      "sections": {
+        "featuredAgents": "추천 에이전트",
+        "noAgentsFoundForQuery": "\"{{query}}\"에 대한 에이전트를 찾을 수 없습니다",
+        "loadingFeaturedAssets": "추천 자산 불러오는 중...",
+        "noFeaturedAssets": "선택한 보기에서 사용할 추천 자산이 없습니다.",
+        "featuredCategoriesIndustries": "추천 카테고리 및 산업"
+      },
+      "buttons": {
+        "exploreMore": "더 보기",
+        "seeAll": "전체 보기"
+      },
+      "why": {
+        "title": "왜 Marketplace인가",
+        "subtitle": "선도 기업들이 Accenture AI Agent Marketplace를 선택하는 이유입니다.",
+        "cards": {
+          "speed": {
+            "title": "처음부터 만들지 않는 속도",
+            "body": "즉시 사용할 수 있는 AI 에이전트를 빠르게 배포하여 전달 속도를 높이고 개발 노력을 줄입니다.",
+            "bullets": {
+              "launch": "처음부터 시작하지 않고 솔루션 출시",
+              "cost": "개발 비용과 노력 절감",
+              "value": "가치 실현 시간 단축"
+            }
+          },
+          "mix": {
+            "title": "조합하고, 맞추고, 확장하기",
+            "body": "변화하는 비즈니스 요구에 맞게 에이전트를 유연하게 조합하고 확장할 수 있습니다.",
+            "bullets": {
+              "tailor": "다양한 사용 사례에 맞게 솔루션 조정",
+              "reuse": "팀 간 구성 요소 재사용",
+              "scale": "재설계 없이 확장"
+            }
+          },
+          "control": {
+            "title": "한 곳에서 완전한 통제",
+            "body": "모든 에이전트를 중앙에서 관리, 거버넌스, 모니터링하여 일관성과 위험 통제를 확보합니다.",
+            "bullets": {
+              "standards": "표준과 규정 준수 적용",
+              "visibility": "배포 전반의 가시성 확보",
+              "ops": "운영과 감독 단순화"
+            }
+          }
+        }
+      },
+      "register": {
+        "title": "Agents 및 MCP를 등록하시겠습니까?",
+        "subtitle": "Marketplace는 여러 등록 모델을 통해 에이전트 온보딩을 지원하면서 에이전트 오케스트레이션에 대한 업계 표준과의 정렬을 보장합니다.",
+        "buttonTitle": "에이전트 등록",
+        "buttonBody": "사용자 지정 지식, 워크플로, 스킬을 마켓플레이스에 추가하세요"
+      },
+      "about": {
+        "title": "Marketplace 소개",
+        "body": "Accenture의 AI Agent Marketplace는 기업 팀을 프로덕션 준비가 된 AI 자산과 연결하여 혁신을 가속하고 측정 가능한 비즈니스 성과를 이끌어냅니다."
+      },
+      "footer": {
+        "columns": {
+          "customers": "고객용",
+          "partners": "파트너용",
+          "business": "비즈니스",
+          "company": "회사"
+        },
+        "links": {
+          "aiAgentCatalog": "AI 에이전트 카탈로그",
+          "enterpriseSolutions": "엔터프라이즈 솔루션",
+          "pricingPlans": "요금제",
+          "supportCenter": "지원 센터",
+          "partnerProgram": "파트너 프로그램",
+          "apiDocumentation": "API 문서",
+          "integrationHub": "통합 허브",
+          "developerPortal": "개발자 포털",
+          "caseStudies": "사례 연구",
+          "industryInsights": "산업 인사이트",
+          "responsibleAi": "책임 있는 AI",
+          "securityCompliance": "보안 및 규정 준수",
+          "aboutAccenture": "Accenture 소개",
+          "careers": "채용",
+          "newsroom": "뉴스룸",
+          "contactUs": "문의하기"
+        }
+      }
+    },
     "tabs": {
       "marketplace": "에이전트 마켓플레이스",
       "hub": "통합 허브",
@@ -269,7 +379,10 @@
       "catalogMcp": "카탈로그 MCP",
       "noAgentsFound": "\"{{query}}\"에 대한 에이전트를 찾을 수 없습니다",
       "noMcpsFound": "\"{{query}}\"에 대한 MCP를 찾을 수 없습니다",
-      "activeAgentRuns": "활성 에이전트 실행"
+      "activeAgentRuns": "활성 에이전트 실행",
+      "explore": {
+        "heading": "마켓플레이스 탐색"
+      }
     },
     "myAgents": {
       "subtitle": "그리드 운영, 현장 서비스, 컴플라이언스를 위한 즐겨찾는 에이전트.",
@@ -904,8 +1017,14 @@
         "function": "기능",
         "system": "시스템",
         "tool": "도구",
+        "navigation": "탐색",
         "area": "영역"
       }
+    },
+    "theme": {
+      "label": "테마",
+      "light": "라이트",
+      "dark": "다크"
     },
     "hub": {
       "overviewTitle": "통합 허브 — 개요",

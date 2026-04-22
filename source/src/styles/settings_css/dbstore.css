@@ -107,7 +107,7 @@
 
 .settings-db-configuration-saveBtn {
   border: 1px solid hsl(187, 100%, 35%);
-  background: hsl(var(--primary));
+  background: #4ebdc7;
   color: #ffffff;
 }
 
@@ -121,7 +121,7 @@
 }
 
 .settings-db-configuration-closeBtn {
-  background: hsl(187, 100%, 27%);
+  background: #4ebdc7;
   color: #ffffff;
   border: 1px solid hsl(187, 100%, 43%);
 }
@@ -132,6 +132,7 @@
 
 .settings-db-configuration-validateBtn {
   width: 100%;
+  background: #4ebdc7;
 }
 
 .settings-db-configuration-error {

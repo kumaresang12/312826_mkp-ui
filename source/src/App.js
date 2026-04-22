@@ -18,6 +18,7 @@ import PPLReInvented from "./pages/PPLReInvented";
 import PPLReInventedLanding from "./pages/PPLReInventedLanding";
 import { PPLReInventedHubRoute, PPLReInventedTowerRoute } from "@/components/ppl/PPLReInventedRoutes";
 import PPLReInventedMarketplace from "./pages/PPLReInventedMarketplace";
+import PPLReInventedMarketplaceExplore from "./pages/PPLReInventedMarketplaceExplore";
 import PPLReInventedMyAgents from "./pages/PPLReInventedMyAgents";
 import PPLReInventedConsumerMarketplace from "./pages/PPLReInventedConsumerMarketplace";
 import PPLReInventedSettings from "./pages/PPLReInventedSettings";
@@ -31,8 +32,6 @@ import "./styles/hub-theme.css"
 import "./styles/tower-theme.css"
 import { encryptWithKeyIvAES } from "./helpers/util-common";
 import AuthProvider from "./helpers/auth/AuthProvider";
-// import { setEnterpriseId, setValidatorStatusMap } from "./store/actions/common.action";
-// import AuthProvider from "./auth/AuthProvider";
 import { setEnterpriseId, setImageGenerationStatusMap, setValidatorStatusMap } from "./store/actions/common.action";
 import { setCookie } from "../src/helpers/Local/Cookies"
 import { cookiesSection } from '../src/helpers/dynamicValues.config';
@@ -314,9 +313,10 @@ export default function App() {
               <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
               <Route path="/ppl-reinv/login" element={<LoginPage />} />
               <Route path="/ppl-reinv-landing" element={<PPLReInventedLanding />} />
-              <Route path="/ppl-reinv" element={<PPLReInvented client={client} />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
+              <Route path="/ppl-reinv" element={<PPLReInvented />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
                 <Route index element={<Navigate to="marketplace" replace />} />
                 <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+              <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
                 <Route path="myagents" element={<PPLReInventedMyAgents />} />
                 <Route path="hub" element={<PPLReInventedHubRoute />} />
                 <Route path="tower" element={<PPLReInventedTowerRoute />} />
@@ -327,6 +327,7 @@ export default function App() {
               <Route path="/ppl-reinv-orgadmin" element={<PPLReInventedOrgAdmin />}>
                 <Route index element={<Navigate to="marketplace" replace />} />
                 <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+              <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
                 <Route path="myagents" element={<PPLReInventedMyAgents />} />
                 <Route path="hub" element={<PPLReInventedHubRoute />} />
                 <Route path="tower" element={<PPLReInventedTowerRoute />} />
@@ -348,6 +349,7 @@ export default function App() {
               <Route path="/ppl-reinv-engineering" element={<PPLReInventedEngineering />}>
                 <Route index element={<Navigate to="marketplace" replace />} />
                 <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+              <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
                 <Route path="myagents" element={<PPLReInventedMyAgents />} />
                 <Route path="hub" element={<PPLReInventedHubRoute />} />
                 <Route path="tower" element={<PPLReInventedTowerRoute />} />

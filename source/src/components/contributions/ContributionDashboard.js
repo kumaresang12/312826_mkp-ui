@@ -272,7 +272,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   };
 
   return (
-    <div className="space-y-6">
+    <div className="riai-background space-y-6">
       <div className="grid gap-4 md:grid-cols-6">
         {[{ label: tr('ppl.registerActivate.dashboard.stats.total', { defaultValue: 'Total' }), val: stats.total, icon: Building2, color: 'text-primary', bg: 'bg-primary/10' },
           { label: tr('ppl.registerActivate.dashboard.status.approved', { defaultValue: 'Approved' }), val: stats.approved, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
@@ -298,7 +298,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5"
+            className="riai-button-color gap-1.5"
             onClick={() => action(tr("ppl.registerActivate.dashboard.toasts.exporting", { defaultValue: "Exporting..." }))}
           >
             <Download className="h-4 w-4" />

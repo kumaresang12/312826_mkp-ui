@@ -470,7 +470,7 @@ html[data-theme='light'] .settings-objectstore-configuration-empty-row {
   height: 32px;
   border-radius: 8px;
   border: 1px solid rgba(0, 0, 0, 0.55);
-  background: rgba(255, 255, 255, 0.12);
+  background: #4ebdc7;
   color: #ffffff;
   font-size: 12px;
   font-weight: 900;

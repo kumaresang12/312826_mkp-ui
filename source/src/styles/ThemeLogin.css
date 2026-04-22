@@ -25,7 +25,7 @@
 
 .login-brand-title {
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 500;
   background: linear-gradient(to right, #14b8a6, #10b981);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -220,7 +220,7 @@
 .login-card-title {
   margin-bottom: 0.5rem;
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 500;
   color: #111827;
 }
 

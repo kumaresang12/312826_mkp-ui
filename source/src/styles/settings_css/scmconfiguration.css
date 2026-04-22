@@ -111,7 +111,7 @@
 
 .settings-scm-configuration-saveBtn {
   border: 1px solid hsl(187, 100%, 35%);
-  background: hsl(var(--primary));
+  background: #4ebdc7;
   color: #ffffff;
 }
 
@@ -127,10 +127,11 @@
 .settings-scm-configuration-validateBtn {
   width: 100%;
   justify-content: center;
+  background: #4ebdc7;
 }
 
 .settings-scm-configuration-closeBtn {
-  background: hsl(var(--primary));
+  background: #4ebdc7;
   color: #ffffff;
   border: 1px solid hsl(187, 100%, 43%);
   

@@ -3190,10 +3190,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       getContext={getDeployedAgentContext}
       apiRef={deployedAgentApiRef}
     >
-      <div className="space-y-6">
+      <div className="riai-background space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">
+            <h1 className="riai-header pb-1 text-[2.6rem] font-light leading-[1.16] tracking-[-0.035em] md:text-[2rem]">
               {tr("ppl.sidebar.registerActivate", { defaultValue: "Register" })}
             </h1>
             <p className="text-muted-foreground">
@@ -3297,7 +3297,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     <Button variant="outline" onClick={handleBack}>
                       {tr("ppl.registerActivate.buttons.backToAssetTypes", { defaultValue: "Back to Asset Types" })}
                     </Button>
-                    <Button onClick={handleCatalogNext} disabled={!canContinueCatalog}>
+                    <Button className="riai-button-color" onClick={handleCatalogNext} disabled={!canContinueCatalog}>
                       {tr("common.continue", { defaultValue: "Continue" })}
                     </Button>
                   </div>
