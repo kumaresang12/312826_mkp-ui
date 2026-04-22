@@ -2,12 +2,19 @@
   "common": {
     "language": "言語",
     "changeLanguage": "言語を変更",
+    "collapse": "折りたたむ",
+    "expand": "展開",
+    "noPermission": "現在のユーザーロールにはこの操作を実行するための権限がありません。",
     "details": "詳細",
     "runAgent": "エージェントを実行",
     "addToFavorites": "お気に入りに追加",
     "removeFromFavorites": "お気に入りから削除",
     "search": "検索",
+    "searchFilters": "フィルターを検索",
     "searching": "検索中…",
+    "clear": "クリア",
+    "filters": "フィルター",
+    "noMatchingFilters": "一致するフィルターがありません。",
     "downloadJson": "JSON をダウンロード",
     "noDataFound": "データが見つかりません",
     "agent": "エージェント",
@@ -262,6 +269,7 @@
       },
       "sections": {
         "featuredAgents": "注目のエージェント",
+        "noAgentsFoundForQuery": "「{{query}}」に一致するエージェントが見つかりません",
         "loadingFeaturedAssets": "注目アセットを読み込み中...",
         "noFeaturedAssets": "選択した表示で利用できる注目アセットはありません。",
         "featuredCategoriesIndustries": "注目カテゴリと業界"
@@ -371,7 +379,10 @@
       "catalogMcp": "カタログ MCP",
       "noAgentsFound": "「{{query}}」に一致するエージェントが見つかりません",
       "noMcpsFound": "「{{query}}」に一致するMCPが見つかりません",
-      "activeAgentRuns": "実行中のエージェント実行"
+      "activeAgentRuns": "実行中のエージェント実行",
+      "explore": {
+        "heading": "マーケットプレイスを探索"
+      }
     },
     "myAgents": {
       "subtitle": "ネットワーク運用、フィールドサービス、コンプライアンス向けのお気に入りエージェント。",
@@ -1006,8 +1017,14 @@
         "function": "機能",
         "system": "システム",
         "tool": "ツール",
+        "navigation": "ナビゲーション",
         "area": "領域"
       }
+    },
+    "theme": {
+      "label": "テーマ",
+      "light": "ライト",
+      "dark": "ダーク"
     },
     "hub": {
       "overviewTitle": "統合ハブ — 概要",

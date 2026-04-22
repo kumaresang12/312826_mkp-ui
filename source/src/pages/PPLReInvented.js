@@ -20,6 +20,7 @@ import {
   HeartPulse,
   LayoutDashboard,
   Lightbulb,
+  LogOut,
   Moon,
   Monitor,
   Palette as PaletteIcon,
@@ -40,9 +41,13 @@ import {
   Zap,
 } from "lucide-react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import keycloak from "@/helpers/auth/keycloak";
 
 import AgentChatCanvas from "@/components/ppl/AgentChatCanvas";
+import PPLAssetPreviewCard from "@/components/ppl/PPLAssetPreviewCard";
 import ReInventedSidebar from "@/components/ppl/PPLReInventedSidebar";
+import AccentureMark from "@/components/ppl/AccentureMark";
+import MarketplaceIcon from "@/components/ppl/MarketplaceIcon";
 import { PPLThemeProvider, usePPLTheme, p, accent } from "@/components/ppl/PPLThemeContext";
 import {
   DropdownMenu,
@@ -55,7 +60,8 @@ import {
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, CheckSessionId, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
-import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setSessionId } from "@/store/actions/common.action";
+import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setSessionId, setUser } from "@/store/actions/common.action";
+import { getTwoInitials } from "@/helpers/util-common";
 import { useTranslation } from "react-i18next";
 import { normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
@@ -263,19 +269,30 @@ function interleavePreviewAssets(agentAssets, mcpAssets) {
   return combined.slice(0, 3);
 }
 
-function BrandMark({ light = true }) {
+function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
+  const dividerLeft = Math.max(48, Number(sidebarOffset) || 60);
   const { t: tr } = useTranslation();
-
   return (
-    <div className="flex items-center gap-3.5">
-      <span
-        aria-hidden="true"
-        className="relative block h-7 w-7 rounded-full bg-[conic-gradient(from_210deg,#6abec6_0deg,#6abec6_92deg,#8db88f_92deg,#8db88f_188deg,#cfb257_188deg,#cfb257_300deg,#6abec6_300deg,#6abec6_360deg)]"
-      >
-        <span className="absolute inset-[4px] rounded-full bg-white" />
+    <div className="relative h-full flex-1 min-w-0">
+      <span aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2">
+        <AccentureMark />
       </span>
-      <span className={`text-[15px] font-medium uppercase tracking-[0.38em] ${light ? "text-[#32385d]" : "text-[hsl(174_22%_78%)]"}`}>
-        {tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" })}
+
+      {!sidebarCollapsed && (
+        <span
+          className={`absolute left-[38px] top-1/2 -translate-y-1/2 pl-4 text-[15px] font-semibold uppercase tracking-[0.18em] ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}
+        >
+          RIAI
+        </span>
+      )}
+
+      <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `${dividerLeft}px` }} />
+
+      <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}>
+        <MarketplaceIcon className="h-[22px] w-[22px]" />
+        <span className={`text-[15px] font-medium uppercase tracking-[0.31em] ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>
+          {tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" })}
+        </span>
       </span>
     </div>
   );
@@ -430,14 +447,17 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const mainScrollRef = useRef(null);
   const dispatch = useDispatch();
   const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite ?? []);
-  const { enterpriseId } = useSelector((state) => state?.UserReducer || {});
+  const { enterpriseId, username, roles = [] } = useSelector((state) => state?.UserReducer || {});
   const { theme, setTheme } = usePPLTheme();
   const light = theme === "light";
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null, catalogDataId: null });
+  const [activeFilters, setActiveFilters] = useState([]);
+  const [marketplaceView, setMarketplaceView] = useState("agents");
   const [runningAgent, setRunningAgent] = useState(null);
   const [filtered, setFiltered] = useState([]);
-  const AGENT_PAGE_SIZE = 9;
+  const isExploreRoute = location.pathname.includes("/marketplace/explore");
+  const AGENT_PAGE_SIZE = 6;
   const [agentPage, setAgentPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchData, setSearchData] = useState([]);
@@ -452,6 +472,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const themeAccent = accent(theme);
   const { t: tr, i18n } = useTranslation();
   const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language) || "en";
+  const nameInitials = username ? getTwoInitials(username) : "";
+  const fullName = username ? String(username).trim() : tr("ppl.hero.userFallback", { defaultValue: "there" });
   const currentLanguageOption = languageOptions.find((option) => option.id === currentLanguage) || languageOptions[0];
   const langNames = {
     en: "English",
@@ -492,22 +514,41 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const hasCatalogFilter = sidebarFilter?.category != null && sidebarFilter?.catalogDataId != null;
   const fetchAgentsVariables = useMemo(() => ({
     lang: selectedLanguage,
-    page: searchTriggered && searchIds.length > 0 ? null : agentPage,
-    limit: searchTriggered && searchIds.length > 0 ? null : AGENT_PAGE_SIZE,
-    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    page: isExploreRoute ? 1 : searchTriggered && searchIds.length > 0 ? null : agentPage,
+    limit: isExploreRoute ? AGENT_PAGE_SIZE : searchTriggered && searchIds.length > 0 ? null : AGENT_PAGE_SIZE,
+    catalogId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.category) : null,
+    catalogDataId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
     audience,
-    assetIds: searchTriggered ? searchIds : null,
-  }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+    assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
+  }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
   const fetchMcpsVariables = useMemo(() => ({
     lang: selectedLanguage,
-    page: searchTriggered && searchIds.length > 0 ? null : 1,
-    limit: searchTriggered && searchIds.length > 0 ? null : 9,
-    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
-    assetIds: searchTriggered ? searchIds : null,
-  }), [hasCatalogFilter, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+    page: 1,
+    limit: isExploreRoute ? 6 : searchTriggered && searchIds.length > 0 ? null : 9,
+    catalogId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.category) : null,
+    catalogDataId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
+  }), [hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+
+  const fetchAllAgentsVariables = useMemo(() => ({
+    lang: selectedLanguage,
+    page: null,
+    limit: null,
+    audience,
+    catalogId: null,
+    catalogDataId: null,
+    assetIds: null,
+  }), [audience, selectedLanguage]);
+
+  const fetchAllMcpsVariables = useMemo(() => ({
+    lang: selectedLanguage,
+    page: null,
+    limit: null,
+    catalogId: null,
+    catalogDataId: null,
+    assetIds: null,
+  }), [selectedLanguage]);
 
   const { data: fetchAgentData, loading: fetchAgentLoading } = useQuery(fetchAgentQuery, {
     variables: fetchAgentsVariables,
@@ -529,6 +570,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     skip: isConsumerPersona || !enterpriseId || !selectedLanguage,
   });
 
+  const { data: fetchAllAgentData } = useQuery(fetchAgentQuery, {
+    variables: fetchAllAgentsVariables,
+    skip: isConsumerPersona || !selectedLanguage,
+  });
+
+  const { data: fetchAllMcpData } = useQuery(fetchMCPsQuery, {
+    variables: fetchAllMcpsVariables,
+    skip: isConsumerPersona || !selectedLanguage,
+  });
+
   const totalAgentCount = useMemo(() => {
     const count = fetchAgentData?.fetchAgents?.totalCount;
     return typeof count === "number" ? count : 0;
@@ -547,12 +598,18 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const showMarketplaceLanding = isMarketplaceRoute && !isConsumerPersona;
   const outletKey = persona;
   const registerAssetPath = useMemo(() => {
-    const [, routeRoot] = location.pathname.split("/");
-    return routeRoot ? `/${routeRoot}/register/asset` : "/register/asset";
+    const normalizedPath = location.pathname.replace(/\/+$/, "");
+    if (normalizedPath.includes("/marketplace")) {
+      return normalizedPath.replace(/\/marketplace(?:\/explore)?$/, "/register/asset");
+    }
+    return `${normalizedPath}/register/asset`;
   }, [location.pathname]);
   const exploreMarketplacePath = useMemo(() => {
-    const [, routeRoot] = location.pathname.split("/");
-    return routeRoot ? `/${routeRoot}/marketplace/explore` : "/marketplace/explore";
+    const normalizedPath = location.pathname.replace(/\/+$/, "");
+    if (/\/marketplace(?:\/explore)?$/.test(normalizedPath)) {
+      return normalizedPath.replace(/\/marketplace(?:\/explore)?$/, "/marketplace/explore");
+    }
+    return `${normalizedPath}/marketplace/explore`;
   }, [location.pathname]);
   const landingTheme = light
     ? {
@@ -669,6 +726,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     && searchIds.length === 0;
   const isAgentResultsLoading = !isSearchLoading && fetchAgentLoading && featuredTab !== "mcps";
   const onClearFilter = () => setSidebarFilter({ category: null, value: null, catalogDataId: null });
+  const onClearActiveFilters = () => setActiveFilters([]);
 
   useEffect(() => {
     if (fetchFavoriteAgentsData?.fetchFavoriteAgents?.statusCode === 200) {
@@ -738,10 +796,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [dispatch, fetchAgentData, isConsumerPersona, persona]);
 
   useEffect(() => {
-    if (fetchMcpData?.fetchMCPs?.statusCode === 200) {
-      dispatch(setAllMcpDetails(featuredMcps));
+    if (fetchAllAgentData?.fetchAgents?.statusCode === 200) {
+      dispatch(setAllAssetsDetails(normalizeAgentsData(fetchAllAgentData?.fetchAgents?.data)));
     }
-  }, [dispatch, featuredMcps, fetchMcpData]);
+  }, [dispatch, fetchAllAgentData]);
+
+  useEffect(() => {
+    if (fetchAllMcpData?.fetchMCPs?.statusCode === 200) {
+      dispatch(setAllMcpDetails(normalizeMcpsData(fetchAllMcpData?.fetchMCPs?.data)));
+    }
+  }, [dispatch, fetchAllMcpData]);
 
   useEffect(() => {
     if (searchCatalogData?.catalogSearch?.statusCode === 0) {
@@ -757,6 +821,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   useEffect(() => {
     setSidebarFilter({ category: null, value: null, catalogDataId: null });
+    setActiveFilters([]);
     setRunningAgent(null);
     setAgentPage(1);
     setSearchText("");
@@ -764,6 +829,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     setSearchTriggered(false);
     setFeaturedTab("all");
     setAssetType("agents");
+    setMarketplaceView("agents");
   }, [persona]);
 
   useEffect(() => {
@@ -802,6 +868,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const triggerSearch = React.useCallback((query) => {
+    const nextQuery = typeof query === "string" ? query : searchText;
+    const trimmedQuery = nextQuery.trim();
+    setSearchTriggered(Boolean(trimmedQuery));
+    if (trimmedQuery) {
+      fetchSearch({ variables: { query: trimmedQuery } });
+    }
+  }, [fetchSearch, searchText]);
+
   const handleHeroSearch = (event) => {
     if (isConsumerPersona || event.key !== "Enter") return;
     if (assetType === "agents") {
@@ -809,10 +884,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     } else {
       setFeaturedTab("mcps");
     }
-    setSearchTriggered(Boolean(searchText.trim()));
-    if (searchText.trim()) {
-      fetchSearch({ variables: { query: searchText } });
-    }
+    triggerSearch(searchText);
     scrollToSection("featured-agents-section");
   };
 
@@ -869,49 +941,22 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     handleAssetDetails(asset, type);
   };
 
+  const handleLogout = () => {
+    dispatch(setUser(null));
+
+    // Trigger SSO logout via Keycloak
+    keycloak?.logout?.({
+      redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
+      idpHint: process.env.KEYCLOAK_IP_ALIAS,
+    });
+  };
+
   return (
     <>
-      <div data-ppl-theme={theme} className={`relative isolate flex h-screen overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300`}>
-        <ReInventedSidebar persona={persona} collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
-
-        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto transition-all duration-300 riai-background ${sidebarCollapsed ? "ml-[52px]" : "ml-48"}`}>
-          {showMarketplaceLanding && (
-            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-              {light ? (
-                <>
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.99)_0%,rgba(255,255,255,0.97)_24%,rgba(237,247,249,0.76)_52%,rgba(247,241,227,0.42)_73%,rgba(250,250,249,1)_100%)]" />
-                  <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(184,230,239,0.26)_0%,rgba(184,230,239,0.06)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(234,214,155,0.08)_76%,rgba(189,229,237,0.16)_100%)]" />
-                  <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(158,227,237,0.24)_0%,rgba(158,227,237,0.1)_34%,transparent_70%)]" />
-                  <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(202,238,244,0.24)_0%,rgba(202,238,244,0.08)_38%,transparent_72%)]" />
-                  <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(197,233,240,0.18)_0%,rgba(197,233,240,0.06)_38%,transparent_74%)]" />
-                  <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(233,203,127,0.18)_0%,rgba(233,203,127,0.06)_40%,transparent_76%)]" />
-                  <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
-                  <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
-                  <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
-                  <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
-                  <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-white/82 bg-transparent shadow-[0_0_8px_rgba(255,255,255,0.78),0_0_14px_rgba(255,255,255,0.24)]" />
-                </>
-              ) : (
-                <>
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(10,26,29,0.98)_0%,rgba(9,23,26,0.97)_24%,rgba(10,27,30,0.94)_52%,rgba(16,36,40,0.92)_73%,rgba(8,22,24,1)_100%)]" />
-                  <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(52,114,121,0.28)_0%,rgba(52,114,121,0.08)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(196,156,78,0.12)_76%,rgba(72,124,130,0.18)_100%)]" />
-                  <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(72,146,156,0.26)_0%,rgba(72,146,156,0.12)_34%,transparent_70%)]" />
-                  <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(53,105,114,0.24)_0%,rgba(53,105,114,0.08)_38%,transparent_72%)]" />
-                  <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(54,111,119,0.22)_0%,rgba(54,111,119,0.06)_38%,transparent_74%)]" />
-                  <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(204,168,92,0.18)_0%,rgba(204,168,92,0.05)_40%,transparent_76%)]" />
-                  <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-[rgba(95,177,184,0.34)] bg-transparent shadow-[0_0_14px_rgba(67,140,148,0.34),0_0_34px_rgba(12,34,37,0.45)]" />
-                  <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_10px_rgba(67,140,148,0.28),0_0_20px_rgba(12,34,37,0.28)]" />
-                  <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-[rgba(208,173,97,0.26)] bg-transparent shadow-[0_0_14px_rgba(204,168,92,0.18),0_0_34px_rgba(12,34,37,0.38)]" />
-                  <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-[rgba(208,173,97,0.24)] bg-transparent shadow-[0_0_10px_rgba(204,168,92,0.18),0_0_20px_rgba(12,34,37,0.24)]" />
-                  <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_8px_rgba(67,140,148,0.22),0_0_14px_rgba(12,34,37,0.22)]" />
-                </>
-              )}
-            </div>
-          )}
-
-          <header className={`sticky top-0 z-50 backdrop-blur-sm ${landingTheme.header}`}>
-            <div className="flex h-[54px] items-center justify-between px-4 md:px-6 lg:px-8">
-              <BrandMark light={light} />
+      <div data-ppl-theme={theme} className={`relative isolate flex h-screen overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300 riai-background`}>
+        <header className={`fixed inset-x-0 top-0 z-50 backdrop-blur-md ${landingTheme.header}`}>
+            <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft:0 }}>
+              <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
 
               <div className="ml-auto flex items-center gap-1.5">
                 {/* <button
@@ -989,9 +1034,97 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 >
                   <Bell className="h-[18px] w-[18px]" />
                 </button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className={`h-8 w-8 rounded-full ${themeAccent.solidBg} flex items-center justify-center text-xs font-semibold text-white ml-1 cursor-pointer transition-all hover:scale-[1.02] ${themeAccent.solidShadow}`}
+                    title={fullName}
+                    aria-label={fullName}
+                    type="button"
+                  >
+                    {nameInitials}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48 rounded-2xl">
+                  <DropdownMenuLabel className="text-xs">{tr("ppl.persona.label", { defaultValue: "Persona" })}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {([
+                    { id: "consumer", labelKey: "ppl.persona.consumer", defaultLabel: "Consumer", icon: Globe, route: "/ppl-reinv-consumer" },
+                    { id: "employee", labelKey: "ppl.persona.employee", defaultLabel: "Employee", icon: Users, route: "/ppl-reinv" },
+                    { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/ppl-reinv-engineering" },
+                    { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
+                  ]).filter((personaOption) => {
+                    if (roles.includes("admin")) return true;
+                    if (roles.includes("contributor")) return personaOption.id === "employee" || personaOption.id === "engineering";
+                    if (roles.includes("user")) return personaOption.id === "employee";
+                    return personaOption.id === "employee";
+                  }).map((personaOption) => (
+                    <DropdownMenuItem
+                      key={personaOption.id}
+                      onClick={() => navigate(personaOption.route)}
+                      className={`cursor-pointer data-[highlighted]:bg-[hsl(174_33%_49%)] data-[highlighted]:text-white data-[highlighted]:[&_[data-persona-check]]:text-white focus:bg-[hsl(174_33%_49%)] focus:text-white ${persona === personaOption.id ? "font-semibold" : ""}`}
+                    >
+                      <personaOption.icon className="mr-2 h-4 w-4" />
+                      <span
+                        className="truncate whitespace-nowrap overflow-hidden"
+                        title={tr(personaOption.labelKey, { defaultValue: personaOption.defaultLabel })}
+                      >
+                        {tr(personaOption.labelKey, { defaultValue: personaOption.defaultLabel })}
+                      </span>
+                      {persona === personaOption.id && <CheckCircle2 data-persona-check className="ml-auto h-3.5 w-3.5 text-[hsl(174_33%_49%)]" />}
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={handleLogout}
+                    className="cursor-pointer text-red-600 focus:text-red-600"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    {tr("common.logout", { defaultValue: "Logout" })}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               </div>
             </div>
           </header>
+
+        <ReInventedSidebar persona={persona} collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
+
+        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
+          {showMarketplaceLanding && (
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+              {light ? (
+                <>
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.99)_0%,rgba(255,255,255,0.97)_24%,rgba(237,247,249,0.76)_52%,rgba(247,241,227,0.42)_73%,rgba(250,250,249,1)_100%)]" />
+                  <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(184,230,239,0.26)_0%,rgba(184,230,239,0.06)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(234,214,155,0.08)_76%,rgba(189,229,237,0.16)_100%)]" />
+                  <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(158,227,237,0.24)_0%,rgba(158,227,237,0.1)_34%,transparent_70%)]" />
+                  <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(202,238,244,0.24)_0%,rgba(202,238,244,0.08)_38%,transparent_72%)]" />
+                  <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(197,233,240,0.18)_0%,rgba(197,233,240,0.06)_38%,transparent_74%)]" />
+                  <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(233,203,127,0.18)_0%,rgba(233,203,127,0.06)_40%,transparent_76%)]" />
+                  <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
+                  <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
+                  <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
+                  <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
+                  <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-white/82 bg-transparent shadow-[0_0_8px_rgba(255,255,255,0.78),0_0_14px_rgba(255,255,255,0.24)]" />
+                </>
+              ) : (
+                <>
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(10,26,29,0.98)_0%,rgba(9,23,26,0.97)_24%,rgba(10,27,30,0.94)_52%,rgba(16,36,40,0.92)_73%,rgba(8,22,24,1)_100%)]" />
+                  <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(52,114,121,0.28)_0%,rgba(52,114,121,0.08)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(196,156,78,0.12)_76%,rgba(72,124,130,0.18)_100%)]" />
+                  <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(72,146,156,0.26)_0%,rgba(72,146,156,0.12)_34%,transparent_70%)]" />
+                  <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(53,105,114,0.24)_0%,rgba(53,105,114,0.08)_38%,transparent_72%)]" />
+                  <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(54,111,119,0.22)_0%,rgba(54,111,119,0.06)_38%,transparent_74%)]" />
+                  <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(204,168,92,0.18)_0%,rgba(204,168,92,0.05)_40%,transparent_76%)]" />
+                  <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-[rgba(95,177,184,0.34)] bg-transparent shadow-[0_0_14px_rgba(67,140,148,0.34),0_0_34px_rgba(12,34,37,0.45)]" />
+                  <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_10px_rgba(67,140,148,0.28),0_0_20px_rgba(12,34,37,0.28)]" />
+                  <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-[rgba(208,173,97,0.26)] bg-transparent shadow-[0_0_14px_rgba(204,168,92,0.18),0_0_34px_rgba(12,34,37,0.38)]" />
+                  <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-[rgba(208,173,97,0.24)] bg-transparent shadow-[0_0_10px_rgba(204,168,92,0.18),0_0_20px_rgba(12,34,37,0.24)]" />
+                  <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_8px_rgba(67,140,148,0.22),0_0_14px_rgba(12,34,37,0.22)]" />
+                </>
+              )}
+            </div>
+          )}
 
           {showMarketplaceLanding ? (
             <main className="relative z-10">
@@ -1282,7 +1415,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                             {tr("ppl.reinventedLanding.register.buttonTitle", { defaultValue: "Register an agent" })}
                           </span>
                           <span className={`mt-1 block text-[12px] leading-[1.45] ${light ? "text-[#4b5563]" : "text-[hsl(174_12%_68%)]"}`}>
-                            {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add custom knowledge, workflows, and skills to the marketplace" })}
+                            {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add custom knowledge, workflows, and skills to the Marketplace" })}
                           </span>
                         </span>
                       </button>
@@ -1348,14 +1481,24 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     setRunningAgent,
                     light,
                     activeFilter: sidebarFilter,
+                    setActiveFilter: setSidebarFilter,
+                    activeFilters,
+                    setActiveFilters,
+                    onClearActiveFilters,
                     filterLabel,
                     onClearFilter,
+                    catalogSections,
+                    marketplaceView,
+                    setMarketplaceView,
+                    marketplaceVariant: isExploreRoute ? "preview" : "default",
                     searchText,
+                    setSearchText,
                     searchData,
                     setFiltered,
                     SearcgAgentLoading,
                     fetchAgentLoading,
                     searchTriggered,
+                    triggerSearch,
                     persona,
                   }}
                 />

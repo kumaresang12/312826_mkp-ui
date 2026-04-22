@@ -18,6 +18,8 @@ import {
 
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import { getTwoInitials } from "@/helpers/util-common";
+import AccentureMark from "@/components/ppl/AccentureMark";
+import MarketplaceIcon from "@/components/ppl/MarketplaceIcon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,27 +30,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
-
-function AccentureMark() {
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className="h-[18px] w-[22px]">
-      <defs>
-        <linearGradient id="accenture-mark-top" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#c100ff" />
-          <stop offset="55%" stopColor="#a400ff" />
-          <stop offset="100%" stopColor="#8b1eff" />
-        </linearGradient>
-        <linearGradient id="accenture-mark-bottom" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#ad00ff" />
-          <stop offset="60%" stopColor="#8200d8" />
-          <stop offset="100%" stopColor="#5e0fa9" />
-        </linearGradient>
-      </defs>
-      <polygon points="8,6 8,20 56,39 56,25" fill="url(#accenture-mark-top)" />
-      <polygon points="8,58 8,44 56,25 56,39" fill="url(#accenture-mark-bottom)" />
-    </svg>
-  );
-}
 
 export default function ReInventedSidebar({ persona = "employee", collapsed = true, setCollapsed = () => {} }) {
   const { theme } = usePPLTheme();
@@ -68,7 +49,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
       {
         to: "marketplace",
         label: tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" }),
-        icon: LayoutDashboard,
+        icon: MarketplaceIcon,
         active: (pathname) => pathname.includes("/marketplace") || pathname.endsWith("/ppl-reinv") || pathname.endsWith("/ppl-reinv-orgadmin") || pathname.endsWith("/ppl-reinv-engineering") || isDetailsRoute,
       },
       {
@@ -124,9 +105,9 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
   );
 
   return (
-    <aside className={`fixed left-0 top-0 z-40 flex h-screen flex-col justify-between px-1.5 py-2 backdrop-blur-md transition-all duration-300 ${dark ? "border-r border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.9)] shadow-[0_8px_24px_rgba(4,16,18,0.32)]" : "border-r border-[#e7edf0] bg-white/88 shadow-[0_4px_18px_rgba(196,214,222,0.10)]"} ${collapsed ? "w-[52px]" : "w-48"}`}>
+    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`}>
       <div className="flex w-full flex-col gap-3">
-        <div className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
+        {/* <div className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
           <div className="flex items-center gap-3 min-w-0">
             <div className={`flex h-11 w-11 items-center justify-center rounded-[18px] ${dark ? "bg-[hsl(183_30%_14%)] shadow-[0_12px_28px_rgba(3,15,18,0.32)]" : "bg-white shadow-[0_10px_24px_rgba(200,216,222,0.22)]"}`}>
               <span className={`flex h-8 w-8 items-center justify-center rounded-full ${dark ? "bg-[hsl(183_28%_18%)] shadow-[0_8px_18px_rgba(2,12,15,0.34)]" : "bg-white shadow-[0_8px_18px_rgba(214,224,230,0.28)]"}`}>
@@ -135,20 +116,29 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
             </div>
             {!collapsed && <span className={`truncate text-lg font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}>RIAI</span>}
           </div>
-        </div>
+        </div> */}
 
         <nav className={`mt-2 flex w-full flex-col gap-2 ${collapsed ? "items-center" : "items-stretch"}`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const selected = item.active(location.pathname);
+            const usesMarketplaceIcon = item.to === "marketplace";
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
                 title={item.label}
-                className={`flex items-center transition-all ${collapsed ? "h-8 w-8 justify-center rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3"} ${selected ? `${tokens.softBg} ${tokens.softText}` : dark ? "text-[hsl(174_12%_62%)] hover:bg-[hsl(183_30%_16%)] hover:text-[hsl(0_0%_96%)]" : "text-[hsl(205_11%_58%)] hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)]"}`}
+                className={`flex items-center transition-all ${collapsed ? "h-8 w-8 justify-center rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3"} ${selected ? (dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(183_43%_18%)]") : dark ? "text-[hsl(174_12%_64%)] hover:bg-[hsl(183_30%_16%)] hover:text-[hsl(0_0%_96%)]" : "text-[hsl(205_11%_58%)] hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)]"}`}
               >
-                <Icon className="h-4 w-4" />
+                {usesMarketplaceIcon ? (
+                  <Icon className={`${collapsed ? "h-5 w-5" : "h-[22px] w-[22px]"} shrink-0`} />
+                ) : selected ? (
+                  <span className="flex items-center justify-center h-8 w-8 rounded-full bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]">
+                    <Icon className="h-4 w-4 text-white" />
+                  </span>
+                ) : (
+                  <Icon className="h-4 w-4" />
+                )}
                 {!collapsed && <span className="truncate text-sm font-medium">{item.label}</span>}
               </NavLink>
             );
