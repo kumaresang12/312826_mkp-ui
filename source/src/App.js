@@ -313,7 +313,7 @@ export default function App() {
               <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
               <Route path="/ppl-reinv/login" element={<LoginPage />} />
               <Route path="/ppl-reinv-landing" element={<PPLReInventedLanding />} />
-              <Route path="/ppl-reinv" element={<PPLReInvented client={client} />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
+              <Route path="/ppl-reinv" element={<PPLReInvented />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
                 <Route index element={<Navigate to="marketplace" replace />} />
                 <Route path="marketplace" element={<PPLReInventedMarketplace />} />
               <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />

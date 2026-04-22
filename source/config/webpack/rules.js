@@ -51,6 +51,11 @@ module.exports = [
     type: "asset",
   },
   {
+    test: /\.txt$/,
+    exclude: /node_modules/,
+    type: "asset/resource",
+  },
+  {
     test: /\.m?js/,
     resolve: {
       fullySpecified: false,

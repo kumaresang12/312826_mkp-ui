@@ -22,6 +22,7 @@ import {
   HeartPulse,
   LayoutDashboard,
   Lightbulb,
+  LogOut,
   Moon,
   Monitor,
   Palette as PaletteIcon,
@@ -43,7 +44,7 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import AgentChatCanvas from "@/components/ppl/AgentChatCanvas";
 import PPLAssetPreviewCard from "@/components/ppl/PPLAssetPreviewCard";
@@ -501,7 +502,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
 }
 
 /**
- * @param {{ persona?: Persona }} [props]
+ * @param {{ persona?: Persona, client?: any }} [props]
  */
 export default function PPLReInvented({ persona = "employee" } = {}) {
   return (
