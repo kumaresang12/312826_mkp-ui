@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import {
   Activity,
@@ -14,6 +14,7 @@ import {
   Shield,
   Sparkles,
   Users,
+  LogOut,
 } from "lucide-react";
 
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
@@ -27,6 +28,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { setUser } from "../../store/actions/common.action";
+import keycloak from "@/helpers/auth/keycloak";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -36,6 +39,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
   const dark = theme === "dark";
   const navigate = useNavigate();
   const location = useLocation();
+  const dispatch = useDispatch();
   const { t: tr } = useTranslation();
   const { username, roles = [] } = useSelector((state) => state.UserReducer);
   const initials = username ? getTwoInitials(username) : "MK";
@@ -95,13 +99,23 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
       { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/ppl-reinv-engineering" },
       { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
     ]).filter((option) => {
-      if (roles.includes("312826-RIAI-marketplace-N-admin")) return true;
-      if (roles.includes("312826-RIAI-marketplace-N-contributor")) return option.id === "employee" || option.id === "engineering";
-      if (roles.includes("312826-RIAI-marketplace-N-user")) return option.id === "employee";
+      if (roles.includes("admin")) return true;
+      if (roles.includes("contributor")) return option.id === "employee" || option.id === "engineering";
+      if (roles.includes("user")) return option.id === "employee";
       return option.id === "employee";
     }),
     [roles],
   );
+
+  const handleLogout = () => {
+      dispatch(setUser(null));
+  
+      // Trigger SSO logout via Keycloak
+      keycloak?.logout?.({
+        redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
+        idpHint: process.env.KEYCLOAK_IP_ALIAS,
+      });
+    };
 
   return (
     <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`}>
@@ -173,7 +187,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
                 key={option.id}
                 onClick={() => navigate(option.route)}
                 className={[
-                  "cursor-pointer px-4 py-3 text-sm",
+                  "cursor-pointer px-4 py-1.5 text-sm",
                   persona === option.id ? "font-medium" : "font-normal",
                   dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "",
                 ].join(" ")}
@@ -183,6 +197,14 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
                 {persona === option.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: tokens.color }} />}
               </DropdownMenuItem>
             ))}
+            <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
+            <DropdownMenuItem
+              onClick={handleLogout}
+              className={`cursor-pointer px-4 py-1.5 text-sm ${dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : ""}`}
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              {tr("common.logout", { defaultValue: "Logout" })}
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
