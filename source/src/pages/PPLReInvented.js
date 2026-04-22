@@ -1143,7 +1143,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
           {showMarketplaceLanding ? (
             <main className="relative z-10">
-              <section className="mb-[4.75rem] px-6 pb-3 pt-16 md:px-10 md:pb-4 lg:px-12 lg:pt-20 lg:pb-5">
+              <section className="mb-[1.75rem] px-6  pt-16 md:px-10 lg:px-12 lg:pt-20 ">
                 <div className="mx-auto flex max-w-[1220px] flex-col items-center text-center">
                   <motion.h1
                     initial={{ opacity: 0, y: 18 }}
@@ -1245,7 +1245,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
               <section
                 id="featured-agents-section"
-                className="px-6 pb-20 pt-6 md:px-10 md:pt-8 lg:px-12"
+                className="px-6 pb-10 pt-6 md:px-10 md:pt-8 lg:px-12"
                 style={landingTheme.featuredSectionStyle}
               >
                 <div className="mx-auto max-w-[1220px]">
@@ -1348,7 +1348,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 </div>
               </section>
 
-              <section id="featured-categories-section" className={`px-6 py-14 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
+              <section id="featured-categories-section" className={`px-6 py-8 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
                 <div className="mx-auto max-w-[1220px] text-center text-white">
                   <h2 className="text-[2rem] font-light tracking-[-0.03em] md:text-[2.5rem]">{tr("ppl.reinventedLanding.sections.featuredCategoriesIndustries", { defaultValue: "Featured categories and industries" })}</h2>
                   <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-[11px] text-white/85">
@@ -1397,7 +1397,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </section>
 
               <section
-                className="px-6 py-[82px] md:px-10 lg:px-12"
+                className="px-6 py-[35px] md:px-10 lg:px-12"
                 style={landingTheme.whySectionStyle}
               >
                 <div className="mx-auto max-w-[1220px]">
@@ -1445,7 +1445,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </div>
 
               <section
-                className="px-6 py-[82px] md:px-10 lg:px-12"
+                className="px-6 py-[25px] md:px-10 lg:px-12"
                 style={landingTheme.whySectionStyle}
               >
                 <div className="mx-auto max-w-[1220px]">
