@@ -361,9 +361,6 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const chipClass = light
     ? "bg-[hsl(120_20%_94%)] text-[hsl(112_34%_39%)]"
     : "bg-[hsl(145_18%_20%)] text-[hsl(118_28%_76%)]";
-  const detailButtonClass = light
-    ? "text-[#4b7f85] hover:bg-[#f8fcfc]"
-    : "text-[hsl(184_58%_67%)] hover:bg-[hsl(183_26%_16%)]";
   const favoriteButtonClass = light
     ? "hover:bg-[hsl(0_80%_97%)]"
     : "hover:bg-[hsl(183_26%_16%)]";
@@ -377,6 +374,12 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     : "bg-[hsl(39_42%_20%)] text-[hsl(39_82%_82%)]";
   const metaClass = light ? "text-[#98a2b3]" : "text-[hsl(174_12%_60%)]";
   const metaDividerClass = light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]";
+  const primaryButtonClass = light
+    ? "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-white text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color"
+    : "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-[hsl(183_43%_8%)] text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color";
+  const secondaryButtonClass = light
+    ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-all duration-200 hover:bg-[#f4fcfd]"
+    : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
   const singleLineClampStyle = {
     display: "-webkit-box",
     WebkitBoxOrient: "vertical",
@@ -480,14 +483,13 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
           )}
         </div>
 
-        <div className={`relative mt-auto flex flex-nowrap items-center gap-3 border-t pt-4 ${hasPrimaryAction ? "justify-start" : "justify-center"} ${light ? "border-[#d9e3e8]" : "border-[hsl(183_26%_18%)]"}`}>
+        <div className={`relative mt-auto flex flex-nowrap items-center justify-center gap-3 border-t pt-4 ${light ? "border-[#d9e3e8]" : "border-[hsl(183_26%_18%)]"}`}>
           {hasPrimaryAction ? (
             <button
               type="button"
               onClick={onPrimary}
-              className="flex-1 h-9 rounded-xl bg-[hsl(187_100%_27%)] text-white text-[11px] font-medium flex items-center justify-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all duration-200 shadow-[0_1px_8px_hsl(187_100%_27%/0.3)] riai-button-color"
+              className={primaryButtonClass}
             >
-              <Play className="h-3.5 w-3.5" />
               {primaryLabel}
             </button>
           ) : null}
@@ -495,7 +497,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
           <button
             type="button"
             onClick={onDetails}
-            className={`${hasPrimaryAction ? "shrink-0" : "min-w-[140px]"} h-9 px-4 rounded-xl text-[11px] font-medium transition-all duration-200 ${detailButtonClass}`}
+            className={secondaryButtonClass}
           >
             {tr("common.details", { defaultValue: "Details" })}
           </button>
@@ -539,6 +541,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [searchTriggered, setSearchTriggered] = useState(false);
   const [featuredTab, setFeaturedTab] = useState("all");
   const [assetType, setAssetType] = useState("agents");
+  const [assetTypeMenuOpen, setAssetTypeMenuOpen] = useState(false);
   const [catalogSectionId, setCatalogSectionId] = useState(null);
   const [runcheckSessionId] = useMutation(CheckSessionId);
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
@@ -1049,7 +1052,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => setTheme(option.id)}
-                        className={`cursor-pointer ${theme === option.id ? "font-medium" : "font-normal"}`}
+                        className={`cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? "font-medium" : "font-normal"}`}
                       >
                         <option.icon className="mr-2 h-4 w-4" />
                         {option.label}
@@ -1080,9 +1083,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => i18n.changeLanguage(option.id)}
-                        className={`cursor-pointer px-4 py-2.5 text-sm ${currentLanguage === option.id ? "font-medium" : "font-normal"}`}
+                        className={`cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? "font-medium" : "font-normal"}`}
                       >
-                        <span className={currentLanguage === option.id ? themeAccent.softText : ""}>{option.label}</span>
+                        <span>{option.label}</span>
                         {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
                       </DropdownMenuItem>
                     ))}
@@ -1162,7 +1165,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     transition={{ duration: 0.55, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
                     className="mx-auto mt-10 flex w-full max-w-[956px] flex-col gap-3 md:flex-row md:items-center"
                   >
-                    <DropdownMenu>
+                    <DropdownMenu open={assetTypeMenuOpen} onOpenChange={setAssetTypeMenuOpen}>
                       <DropdownMenuTrigger asChild>
                         <div className={`rounded-[12px] p-px md:w-[210px] ${landingTheme.heroSelectShell}`}>
                           <button
@@ -1174,19 +1177,20 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                 defaultValue: assetTypeOptions.find((option) => option.id === assetType)?.defaultLabel || "AI Agents",
                               })}
                             </span>
-                            <ChevronDown className="h-[18px] w-[18px] text-[#c8ab57]" />
+                            <ChevronDown className={`h-[18px] w-[18px] text-[#c8ab57] transition-transform duration-200 ${assetTypeMenuOpen ? "rotate-180" : "rotate-0"}`} />
                           </button>
                         </div>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-44 rounded-2xl">
+                      <DropdownMenuContent align="start" sideOffset={10} className="w-[210px] rounded-[20px] p-2">
                         {assetTypeOptions.map((option) => (
                           <DropdownMenuItem
                             key={option.id}
                             onClick={() => {
                               setAssetType(option.id);
                               setFeaturedTab(option.id === "mcps" ? "mcps" : "agents");
+                              setAssetTypeMenuOpen(false);
                             }}
-                            className={`cursor-pointer ${assetType === option.id ? "font-medium" : "font-normal"}`}
+                            className={`cursor-pointer hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946] ${assetType === option.id ? "font-medium" : "font-normal"}`}
                           >
                             {tr(option.labelKey, { defaultValue: option.defaultLabel })}
                             {assetType === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}

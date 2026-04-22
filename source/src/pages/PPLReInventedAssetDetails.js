@@ -37,6 +37,7 @@ export default function PPLReInventedAssetDetails() {
 
   if (!agent) return <Navigate to="../marketplace" replace />;
 
+  const returnPath = location.state?.from || "../marketplace";
   const view = location.state?.view || "agents";
 
   return (
@@ -44,7 +45,12 @@ export default function PPLReInventedAssetDetails() {
       agent={agent}
       light={light}
       t={t}
-      onBack={() => navigate("../marketplace", { replace: true, state: { view } })}
+      onBack={() => {
+        navigate(returnPath, {
+          replace: true,
+          state: { view }
+        });
+      }}
       onRun={() => setRunningAgent(agent)}
     />
   );

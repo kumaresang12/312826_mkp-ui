@@ -189,7 +189,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
                 className={[
                   "cursor-pointer px-4 py-1.5 text-sm",
                   persona === option.id ? "font-medium" : "font-normal",
-                  dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "",
+                  dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white",
                 ].join(" ")}
               >
                 <option.icon className="mr-2 h-4 w-4" />
@@ -200,7 +200,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
             <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
             <DropdownMenuItem
               onClick={handleLogout}
-              className={`cursor-pointer px-4 py-1.5 text-sm ${dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : ""}`}
+              className={`cursor-pointer px-4 py-1.5 text-sm ${dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white"}`}
             >
               <LogOut className="mr-2 h-4 w-4" />
               {tr("common.logout", { defaultValue: "Logout" })}
