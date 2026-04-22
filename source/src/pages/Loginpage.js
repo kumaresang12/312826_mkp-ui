@@ -3,22 +3,23 @@ import { Navigate } from 'react-router-dom';
 import keycloak from '../helpers/auth/keycloak';
 import MarketplaceIcon from '../components/ppl/MarketplaceIcon';
 import '../styles/ThemeLoginMarketplace.css';
-
+import AccentureMark from "@/components/ppl/AccentureMark";
+ 
 const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(true);
-
+ 
   useEffect(() => {
     document.documentElement.classList.add('login-no-scroll');
     document.body.classList.add('login-no-scroll');
-
+ 
     setIsLoading(false);
-
+ 
     return () => {
       document.documentElement.classList.remove('login-no-scroll');
       document.body.classList.remove('login-no-scroll');
     };
   }, []);
-
+ 
   const handleLogin = () => {
     if (keycloak?.login) {
       return keycloak.login({
@@ -26,10 +27,10 @@ const LoginPage = () => {
         idpHint: process.env.KEYCLOAK_IP_ALIAS,
       });
     }
-
+ 
     window.location.reload();
   };
-
+ 
   if (isLoading) {
     return (
       <div className="login-loading">
@@ -38,13 +39,15 @@ const LoginPage = () => {
       </div>
     );
   }
-
+ 
   return (
     <div className="login-page">
       {/* Logo */}
       <div className="login-logo">
         <div className="login-brand">
           <h1 className="login-brand-title">
+              <AccentureMark className="login-brand-accenture" />
+              <span style={{ borderLeft: '2px solid #e0e7ef', height: 32, margin: '0 16px' }} aria-hidden="true"></span>
             <span className="login-brand-marketplace">
               <MarketplaceIcon className="login-brand-marketplace-icon" />
               <span>RIAI Marketplace</span>
@@ -52,21 +55,21 @@ const LoginPage = () => {
           </h1>
         </div>
       </div>
-
+ 
       {/* Main Content */}
       <div className="login-content">
         <div className="login-content-wrapper">
-
+ 
           {/* Left Side */}
           <div className="login-hero">
             <div className="login-badge">
               <span className="login-badge-pulse" />
               AI-DRIVEN
             </div>
-
-            <h1 className="login-hero-title">AI Marketplace</h1>
-            <p className="login-hero-subtitle">Accelerate Innovation with AI Agents</p>
-
+ 
+            <h1 className="login-hero-title">Marketplace</h1>
+            {/* <p className="login-hero-subtitle">Accelerate Innovation with AI Agents</p> */}
+ 
             <div className="login-features">
               <div className="login-feature-item">
                 <svg className="login-feature-icon" fill="currentColor" viewBox="0 0 20 20">
@@ -88,13 +91,13 @@ const LoginPage = () => {
               </div>
             </div>
           </div>
-
+ 
           {/* Right Side - Login Card */}
           <div className="login-card-wrapper">
             <div className="login-sso-card">
               {/* Glow Effect */}
               <div className="login-card-glow" />
-
+ 
               {/* Card Border */}
               <div className="login-card-border">
                 {/* Card Inner */}
@@ -106,10 +109,10 @@ const LoginPage = () => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                       </svg>
                     </div>
-
+ 
                     <h2 className="login-card-title">Welcome Back</h2>
                     {/* <p className="login-card-subtitle">Sign in with your Accenture credentials</p> */}
-
+ 
                     {/* SSO Login Button */}
                     <button
                       type="button"
@@ -123,7 +126,7 @@ const LoginPage = () => {
                         Login with SSO
                       </span>
                     </button>
-
+ 
                     {/* Help Text */}
                     <p className="login-help-text">
                       Having trouble signing in?{' '}
@@ -134,7 +137,7 @@ const LoginPage = () => {
                         Contact Platform Support
                       </a>
                     </p>
-
+ 
                     {/* Security Badge */}
                     {/* <div className="login-security-badge">
                       <svg className="login-security-icon" fill="currentColor" viewBox="0 0 20 20">
@@ -149,7 +152,7 @@ const LoginPage = () => {
           </div>
         </div>
       </div>
-
+ 
       {/* Footer */}
       <div className="login-footer">
         © 2026 Accenture. All rights reserved.
@@ -157,5 +160,5 @@ const LoginPage = () => {
     </div>
   );
 };
-
+ 
 export default LoginPage;

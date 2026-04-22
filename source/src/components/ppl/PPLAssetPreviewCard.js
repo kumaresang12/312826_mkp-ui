@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Heart, Star } from "lucide-react";
+import { Activity, Eye, FileCheck, Heart, Play, Server, ShieldCheck, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -27,6 +27,29 @@ const getAssetLabels = (asset) => {
   return [];
 };
 
+const badgeIcons = {
+  "IT Verified": ShieldCheck,
+  "NERC Compliant": FileCheck,
+  "Audit Enabled": Eye,
+  "PUC Approved": ShieldCheck,
+  "Safety Certified": ShieldCheck,
+  "OSHA Compliant": ShieldCheck,
+};
+
+const singleLineClampStyle = {
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical",
+  WebkitLineClamp: 1,
+  overflow: "hidden",
+};
+
+const descriptionClampStyle = {
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical",
+  WebkitLineClamp: 3,
+  overflow: "hidden",
+};
+
 export default function PPLAssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
@@ -36,19 +59,40 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
   const ratingValue = Number(usage?.rating || asset?.rating || 4.8);
   const rating = Number.isFinite(ratingValue) ? ratingValue.toFixed(1) : "4.8";
   const labels = getAssetLabels(asset).slice(0, 2);
+  const catalogLabel = labels.join(", ") || (type === "agents"
+    ? tr("common.agent", { defaultValue: "Agent" })
+    : tr("common.mcps", { defaultValue: "MCP Servers" }));
+  const badges = Array.isArray(asset?.capabilities)
+    ? asset.capabilities.filter(Boolean)
+    : [];
+  const integrations = Array.isArray(asset?.integration)
+    ? asset.integration.filter(Boolean)
+    : Array.isArray(asset?.integrations)
+      ? asset.integrations.filter(Boolean)
+      : [];
+  const integrationsLabel = integrations.length
+    ? integrations.map((value) => value.charAt(0).toUpperCase() + value.slice(1)).join(" · ")
+    : "";
+  const runCount = usage?.total_runs == null ? "-" : String(usage.total_runs);
   const primaryLabel = type === "agents"
     ? tr("common.runAgent", { defaultValue: "Run Agent" })
     : tr("ppl.reinventedLanding.tiles.viewMcp", { defaultValue: "View MCP" });
-  const typeLabel = type === "agents"
-    ? tr("common.agent", { defaultValue: "Agent" })
-    : tr("common.mcp", { defaultValue: "MCP" });
   const highlighted = emphasized || hovered;
-  const shellClass = highlighted
-    ? "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]"
-    : light
-      ? "bg-[#dde6eb]"
-      : "bg-[rgba(116,153,160,0.34)]";
+  const shellClass = light
+    ? highlighted
+      ? "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]"
+      : "bg-[#dde6eb]"
+    : "bg-[hsl(183_30%_12%)] border-[hsl(183_30%_18%)] hover:border-[hsl(174_33%_49%/0.4)]";
   const surfaceClass = light ? "bg-white" : "bg-[hsl(183_30%_12%)]";
+  const wrapperClass = light
+    ? "rounded-[20px] p-[1px]"
+    : "group relative overflow-hidden rounded-2xl border p-6 transition-all duration-300";
+  const containerClass = light
+    ? "rounded-[19px] border border-transparent px-6 pb-7 pt-6"
+    : "px-0 pb-0 pt-0";
+  const shadowClass = light
+    ? "shadow-[0_10px_28px_rgba(215,225,231,0.12)] hover:shadow-[0_14px_34px_rgba(210,222,229,0.18)]"
+    : "shadow-[0_8px_24px_hsl(183_43%_4%/0.45),0_2px_8px_hsl(183_43%_4%/0.28)] hover:shadow-[0_16px_48px_hsl(183_43%_3%/0.55),0_6px_18px_hsl(183_43%_4%/0.35)]";
   const typeBadgeClass = light
     ? "bg-[hsl(34_85%_94%)] text-[hsl(30_67%_52%)]"
     : "bg-[hsl(39_55%_18%)] text-[hsl(39_88%_70%)]";
@@ -56,16 +100,14 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
   const ratingBadgeClass = light
     ? "bg-[hsl(35_100%_96%)] text-[hsl(25_22%_22%)]"
     : "bg-[hsl(39_42%_20%)] text-[hsl(39_82%_82%)]";
+  const metaDividerClass = light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]";
   const descriptionClass = light ? "text-[#4b5563]" : "text-[hsl(174_12%_66%)]";
-  const labelClass = light
-    ? "bg-[hsl(31_82%_94%)] text-[hsl(28_58%_52%)]"
-    : "bg-[hsl(183_24%_18%)] text-[hsl(174_26%_73%)]";
-  const fallbackLabelClass = light
-    ? "bg-[hsl(191_56%_94%)] text-[hsl(189_58%_39%)]"
-    : "bg-[hsl(190_50%_18%)] text-[hsl(185_62%_72%)]";
+  const chipClass = light
+    ? "bg-[hsl(120_20%_94%)] text-[hsl(112_34%_39%)]"
+    : "bg-[hsl(145_18%_20%)] text-[hsl(118_28%_76%)]";
   const detailButtonClass = light
-    ? "border-[#53bec7] text-[#53bec7] hover:bg-[#f8fcfc]"
-    : "border-[hsl(184_46%_44%)] text-[hsl(184_58%_67%)] hover:bg-[hsl(183_26%_16%)]";
+    ? "text-[#4b7f85] hover:bg-[#f8fcfc]"
+    : "text-[hsl(184_58%_67%)] hover:bg-[hsl(183_26%_16%)]";
   const favoriteButtonClass = light
     ? "hover:bg-[hsl(0_80%_97%)]"
     : "hover:bg-[hsl(183_26%_16%)]";
@@ -86,15 +128,27 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className={[
-        "h-full rounded-[20px] p-[1px] shadow-[0_10px_28px_rgba(215,225,231,0.12)] transition-all duration-300 hover:-translate-y-[2px] hover:shadow-[0_14px_34px_rgba(210,222,229,0.18)]",
+        "h-full hover:-translate-y-[2px]",
+        wrapperClass,
+        shadowClass,
         shellClass,
       ].join(" ")}
     >
-      <div className={`flex h-full flex-col rounded-[19px] border border-transparent px-6 pb-7 pt-6 ${surfaceClass}`}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <span className={`inline-flex rounded-full px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.12em] ${typeBadgeClass}`}>
-              {typeLabel}
+      {!light && (
+        <>
+          <div className="absolute left-6 right-6 top-0 h-[1px] bg-gradient-to-r from-transparent via-[hsl(174_33%_49%/0.08)] to-transparent transition-all duration-500 group-hover:via-[hsl(174_33%_49%/0.2)]" />
+          <div className="pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-[hsl(174_33%_49%/0.02)] blur-3xl transition-all duration-700 group-hover:bg-[hsl(174_33%_49%/0.04)]" />
+        </>
+      )}
+      <div className={`flex h-full flex-col ${containerClass} ${surfaceClass}`}>
+        <div className="relative flex items-start justify-between mb-3 gap-3">
+          <div className="min-w-0 space-y-2">
+            <span
+              title={catalogLabel}
+              className={`inline-block max-w-full rounded-[18px] px-3.5 py-1.5 text-[9px] font-medium uppercase tracking-[0.12em] truncate whitespace-nowrap overflow-hidden ${typeBadgeClass}`}
+              style={{ ...singleLineClampStyle }}
+            >
+              {catalogLabel}
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -109,54 +163,71 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
                 <Heart className={`h-[18px] w-[18px] ${favoriteIconClass}`} />
               </button>
             )}
-            <div className={`inline-flex h-7 items-center gap-2 rounded-full px-4 text-[12px] font-medium ${ratingBadgeClass}`}>
-              <Star className="h-3.5 w-3.5 fill-[#d8a63c] text-[#d8a63c]" />
-              <span>{rating}</span>
+            <div className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${ratingBadgeClass}`}>
+              <Star className="h-3 w-3 fill-[#d8a63c] text-[#d8a63c]" />
+              <span className="text-[12px]">{rating}</span>
             </div>
           </div>
         </div>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <h3 className={`mt-4 w-full truncate text-[15px] font-semibold leading-[1.2] md:text-[17px] ${titleClass}`}>
+        <div className="relative mb-3 flex-1">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <h3 className={`w-full text-[15px] font-medium leading-[1.2] md:text-[17px] ${titleClass}`} style={singleLineClampStyle}>
+                {title}
+              </h3>
+            </TooltipTrigger>
+            <TooltipContent side="top" align="start" className="max-w-xs text-xs">
               {title}
-            </h3>
-          </TooltipTrigger>
-          <TooltipContent side="top" align="start" className="max-w-xs text-xs">
-            {title}
-          </TooltipContent>
-        </Tooltip>
+            </TooltipContent>
+          </Tooltip>
 
-        <p className={`mt-4 line-clamp-3 min-h-[58px] text-[12px] leading-[1.5] ${descriptionClass}`}>
-          {description}
-        </p>
+          <p className={`mt-4 min-h-[58px] text-[12px] leading-[1.5] ${descriptionClass}`} style={descriptionClampStyle} title={description}>
+            {description}
+          </p>
+        </div>
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          {labels.length > 0 ? labels.map((label) => (
-            <span key={label} className={`rounded-full px-2.5 py-1 text-[9px] font-medium ${labelClass}`}>
-              {label}
-            </span>
-          )) : (
-            <span className={`rounded-full px-2.5 py-1 text-[9px] font-medium ${fallbackLabelClass}`}>
-              {light
-                ? tr("ppl.reinventedLanding.tiles.featured", { defaultValue: "Featured" })
-                : tr("ppl.reinventedLanding.tiles.catalog", { defaultValue: "Catalog" })}
+        <div className={`relative mb-3 flex items-center gap-1.5 text-[11px] ${light ? "text-[#98a2b3]" : "text-[hsl(174_12%_60%)]"}`}>
+          <Activity className="h-3.5 w-3.5" />
+          <span className="font-medium">{runCount}</span>
+          <span className={metaDividerClass}>•</span>
+          <span className="truncate">{integrationsLabel}</span>
+        </div>
+
+        <div className="relative mb-4 flex items-center gap-1.5 min-w-0">
+          {(badges.length > 0 ? badges.slice(0, 2) : labels).map((badge) => {
+            const Icon = badgeIcons[badge] || ShieldCheck;
+            return (
+              <span
+                key={badge}
+                title={badge}
+                className={`flex max-w-[120px] items-center gap-1 rounded-[16px] px-3 py-1.5 text-[9px] font-medium whitespace-nowrap overflow-hidden truncate ${chipClass}`}
+              >
+                {badges.length > 0 && <Icon className="h-3 w-3 shrink-0" />}
+                <span className="truncate">{badge}</span>
+              </span>
+            );
+          })}
+          {badges.length > 2 && (
+            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-medium ${chipClass}`}>
+              +{badges.length - 2}
             </span>
           )}
         </div>
 
-        <div className="mt-auto flex items-center gap-3 pt-8">
+        <div className={`relative mt-auto flex flex-nowrap items-center justify-start gap-3 border-t pt-4 ${light ? "border-[#d9e3e8]" : "border-[hsl(183_26%_18%)]"}`}>
           <button
             type="button"
             onClick={onPrimary}
-            className="inline-flex h-[32px] min-w-[88px] items-center justify-center rounded-[6px] bg-[#4cbcc5] px-4 text-[11px] font-medium text-white transition-colors hover:bg-[#43aeb7]"
+            className="flex-1 h-9 rounded-xl bg-[hsl(187_100%_27%)] text-white text-[11px] font-medium flex items-center justify-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all duration-200 shadow-[0_1px_8px_hsl(187_100%_27%/0.3)] riai-button-color"
           >
+            {type === "agents" && <Play className="h-3.5 w-3.5" />}
             {primaryLabel}
           </button>
           <button
             type="button"
             onClick={onDetails}
-            className={`inline-flex h-[32px] min-w-[88px] items-center justify-center rounded-[6px] border px-4 text-[11px] font-medium transition-colors ${detailButtonClass}`}
+            className={`shrink-0 h-9 px-4 rounded-xl text-[11px] font-medium transition-all duration-200 ${detailButtonClass}`}
           >
             {tr("common.details", { defaultValue: "Details" })}
           </button>

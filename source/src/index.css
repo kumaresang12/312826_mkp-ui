@@ -224,7 +224,11 @@
   transition: background 0.3s ease;
 }
 
-[data-ppl-theme="dark"] .riai-background {
+[data-ppl-theme="dark"].riai-background,
+[data-ppl-theme="dark"] .riai-background,
+[data-theme="dark"].riai-background,
+[data-theme="dark"] .riai-background,
+.dark .riai-background {
   --primary: 185 52% 54%;
   --ring: 185 52% 54%;
   --accent: 185 52% 54%;

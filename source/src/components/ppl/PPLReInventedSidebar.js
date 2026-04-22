@@ -159,16 +159,24 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
               )}
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="right" align="end" className="ml-2 w-48 rounded-2xl">
-            <DropdownMenuLabel className="text-xs">
+          <DropdownMenuContent
+            side="right"
+            align="end"
+            className={`ml-2 w-48 rounded-2xl p-0 overflow-hidden ${dark ? "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]" : ""}`}
+          >
+            <DropdownMenuLabel className={`px-4 py-3 text-xs ${dark ? "text-[hsl(174_12%_64%)]" : ""}`}>
               {tr("ppl.persona.label", { defaultValue: "Persona" })}
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
+            <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
             {personaOptions.map((option) => (
               <DropdownMenuItem
                 key={option.id}
                 onClick={() => navigate(option.route)}
-                className={`cursor-pointer ${persona === option.id ? "font-medium" : "font-normal"}`}
+                className={[
+                  "cursor-pointer px-4 py-3 text-sm",
+                  persona === option.id ? "font-medium" : "font-normal",
+                  dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "",
+                ].join(" ")}
               >
                 <option.icon className="mr-2 h-4 w-4" />
                 <span>{tr(option.labelKey, { defaultValue: option.defaultLabel })}</span>
