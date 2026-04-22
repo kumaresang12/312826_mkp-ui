@@ -425,7 +425,7 @@ function DeployedAgentBasicFields({
                       mcpJsonInputRef.current.value = "";
                     }
                     if (protocolChanged) {
-                      onClearManifest?.();
+                      onClearManifest?.({ preserveMainManifest: true });
                     }
                   }}
                 >
