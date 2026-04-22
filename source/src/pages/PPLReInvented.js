@@ -1044,7 +1044,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-40 rounded-2xl">
+                  {/* Old className: "w-40 rounded-2xl" */}
+                  <DropdownMenuContent
+                    align="end"
+                    className={`w-40 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+                  >
                     {[
                       { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
                       { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
@@ -1052,7 +1056,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => setTheme(option.id)}
-                        className={`cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? "font-medium" : "font-normal"}`}
+                        /* Old className: "cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? 'font-medium' : 'font-normal'}" */
+                        className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946]" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
                       >
                         <option.icon className="mr-2 h-4 w-4" />
                         {option.label}
@@ -1074,16 +1079,23 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-52 rounded-2xl p-0 overflow-hidden">
-                    <DropdownMenuLabel className="px-4 py-3 text-sm font-medium">
+                  {/* Old className: "w-52 rounded-2xl p-0 overflow-hidden" */}
+                  <DropdownMenuContent
+                    align="end"
+                    className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+                  >
+                    {/* Old className: "px-4 py-3 text-sm font-medium" */}
+                    <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
                       {tr("changeLanguage", { defaultValue: "Language" })}
                     </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
+                    {/* Old className: default separator */}
+                    <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
                     {languageOptions.map((option) => (
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => i18n.changeLanguage(option.id)}
-                        className={`cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? "font-medium" : "font-normal"}`}
+                        /* Old className: "cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? 'font-medium' : 'font-normal'}" */
+                        className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
                       >
                         <span>{option.label}</span>
                         {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
