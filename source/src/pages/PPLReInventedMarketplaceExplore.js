@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, ChevronDown, Search, XCircle } from "lucide-react";
-import { useOutletContext } from "react-router-dom";
+import { ArrowLeft, CheckCircle2, ChevronDown, Search, XCircle } from "lucide-react";
+import { useNavigate, useOutletContext } from "react-router-dom";
 
 import { accent } from "@/components/ppl/PPLThemeContext";
 import {
@@ -92,6 +92,7 @@ const assetTypeOptions = [
 
 export default function PPLReInventedMarketplaceExplore() {
   const { t: tr } = useTranslation();
+  const navigate = useNavigate();
   const {
     t,
     light,
@@ -99,7 +100,6 @@ export default function PPLReInventedMarketplaceExplore() {
     setActiveFilter,
     activeFilters = [],
     setActiveFilters,
-    onClearFilter,
     onClearActiveFilters,
     catalogSections = [],
     marketplaceView,
@@ -111,6 +111,7 @@ export default function PPLReInventedMarketplaceExplore() {
   const a = accent(light ? "light" : "dark");
   const [filterQuery, setFilterQuery] = useState("");
   const [expandedSectionId, setExpandedSectionId] = useState(null);
+  const [assetTypeMenuOpen, setAssetTypeMenuOpen] = useState(false);
   
   const selectedFilters = Array.isArray(activeFilters) ? activeFilters : [];
   const normalizedFilter = activeFilter && typeof activeFilter === "object"
@@ -211,13 +212,22 @@ export default function PPLReInventedMarketplaceExplore() {
   return (
     <>
       <div className="space-y-6 min-h-screen">
-        <div>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => navigate("../marketplace")}
+            className={`h-9 w-9 rounded-xl flex items-center justify-center ${t.cardBg} border ${t.border} ${t.textSecondary} transition-colors hover:opacity-85`}
+            title={tr("common.back", { defaultValue: "Back" })}
+            aria-label={tr("common.back", { defaultValue: "Back" })}
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
           <h1 className="riai-header pb-1 text-[2.6rem] font-light leading-[1.16] tracking-[-0.035em] md:text-[2rem]">
             {tr("ppl.marketplace.explore.heading", { defaultValue: "Explore Marketplace" })}
           </h1>
         </div>
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
-        <DropdownMenu>
+        <DropdownMenu open={assetTypeMenuOpen} onOpenChange={setAssetTypeMenuOpen}>
           <DropdownMenuTrigger asChild>
             <div className="rounded-[12px] bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)] p-px md:w-[210px]">
               <button
@@ -229,16 +239,19 @@ export default function PPLReInventedMarketplaceExplore() {
                     defaultValue: assetTypeOptions.find((option) => option.id === marketplaceView)?.defaultLabel || "AI Agents",
                   })}
                 </span>
-                <ChevronDown className="h-[18px] w-[18px] text-[#c8ab57]" />
+                <ChevronDown className={`h-[18px] w-[18px] text-[#c8ab57] transition-transform duration-200 ${assetTypeMenuOpen ? "rotate-180" : "rotate-0"}`} />
               </button>
             </div>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-44 rounded-2xl">
+          <DropdownMenuContent align="start" sideOffset={10} className="w-[210px] rounded-[20px] p-2">
             {assetTypeOptions.map((option) => (
               <DropdownMenuItem
                 key={option.id}
-                onClick={() => handleViewSelection(option.id)}
-                className={`cursor-pointer ${marketplaceView === option.id ? "font-semibold" : "font-normal"}`}
+                onClick={() => {
+                  handleViewSelection(option.id);
+                  setAssetTypeMenuOpen(false);
+                }}
+                className={`cursor-pointer hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946] ${marketplaceView === option.id ? "font-semibold" : "font-normal"}`}
               >
                 {tr(option.labelKey, { defaultValue: option.defaultLabel })}
                 {marketplaceView === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: a.color }} />}

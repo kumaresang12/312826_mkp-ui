@@ -50,6 +50,13 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
     WebkitLineClamp: 1,
     overflow: "hidden",
   };
+  const hasPrimaryAction = !hideRun;
+  const primaryButtonClass = light
+    ? "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-white text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color"
+    : "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-[hsl(183_43%_8%)] text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color";
+  const secondaryButtonClass = light
+    ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-all duration-200 hover:bg-[#f4fcfd]"
+    : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
 
   const handleRunAgent = async () => {
     try {
@@ -244,15 +251,15 @@ const catalogLabel = sortedNames.join(", ");
       </div>
 
       {/* Actions */}
-      <div className={`relative flex flex-nowrap items-center justify-start gap-3 pt-4 border-t ${tk.border}`}>
-        {!hideRun && (
+      <div className={`relative flex flex-nowrap items-center justify-center gap-3 pt-4 border-t ${tk.border}`}>
+        {hasPrimaryAction && (
           <button type="button" onClick={handleRunAgent}
-            className="flex-1 h-9 rounded-xl bg-[hsl(187_100%_27%)] text-white text-[11px] font-medium flex items-center justify-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all duration-200 shadow-[0_1px_8px_hsl(187_100%_27%/0.3)] riai-button-color">
-            <Play className="h-3.5 w-3.5" />{tr("common.runAgent", { defaultValue: "Run Agent" })}
+            className={primaryButtonClass}>
+            {tr("common.runAgent", { defaultValue: "Run Agent" })}
           </button>
         )}
         <button onClick={() => onDetails?.(agent)}
-          className={`${hideRun ? "flex-1" : "shrink-0"} h-9 px-4 rounded-xl text-[11px] font-medium ${tk.detailBtnText} ${tk.detailBtnHover} transition-all duration-200`}>
+          className={secondaryButtonClass}>
           {tr("common.details", { defaultValue: "Details" })}
         </button>
       </div>
