@@ -279,7 +279,7 @@ function resolveA2aServerBaseUrlForJoin(server, manifestData) {
 export function buildDeployedAgentcardEndpointFromA2aServer(server, manifestData) {
   if (!server || typeof server !== "object") return "";
   const base = resolveA2aServerBaseUrlForJoin(server, manifestData);
-  return joinAppUrlAndInvocationRoute(base, server.rpc_path);
+  return joinAppUrlAndInvocationRoute(base, server.agent_card_path);
 }
 
 /** Yes/No for A2A compliance (`isA2ACompliant` or legacy `isAgentCompliantWithA2A`). */
