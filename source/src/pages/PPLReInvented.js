@@ -336,6 +336,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const primaryLabel = type === "agents"
     ? tr("common.runAgent", { defaultValue: "Run Agent" })
     : tr("ppl.reinventedLanding.tiles.viewMcp", { defaultValue: "View MCP" });
+  const hasPrimaryAction = type === "agents";
   const highlighted = emphasized || hovered;
   const shellClass = light
     ? highlighted
@@ -361,8 +362,8 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     ? "bg-[hsl(120_20%_94%)] text-[hsl(112_34%_39%)]"
     : "bg-[hsl(145_18%_20%)] text-[hsl(118_28%_76%)]";
   const detailButtonClass = light
-    ? "border-[#53bec7] text-[#53bec7] hover:bg-[#f8fcfc]"
-    : "border-[hsl(184_46%_44%)] text-[hsl(184_58%_67%)] hover:bg-[hsl(183_26%_16%)]";
+    ? "text-[#4b7f85] hover:bg-[#f8fcfc]"
+    : "text-[hsl(184_58%_67%)] hover:bg-[hsl(183_26%_16%)]";
   const favoriteButtonClass = light
     ? "hover:bg-[hsl(0_80%_97%)]"
     : "hover:bg-[hsl(183_26%_16%)]";
@@ -479,19 +480,22 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
           )}
         </div>
 
-        <div className={`relative mt-auto flex flex-nowrap items-center justify-start gap-3 border-t pt-4 ${light ? "border-[#d9e3e8]" : "border-[hsl(183_26%_18%)]"}`}>
-          <button
-            type="button"
-            onClick={onPrimary}
-            className="flex-1 h-9 rounded-xl bg-[hsl(187_100%_27%)] text-white text-[11px] font-medium flex items-center justify-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all duration-200 shadow-[0_1px_8px_hsl(187_100%_27%/0.3)] riai-button-color"
-          >
-            {type === "agents" && <Play className="h-3.5 w-3.5" />}
-            {primaryLabel}
-          </button>
+        <div className={`relative mt-auto flex flex-nowrap items-center gap-3 border-t pt-4 ${hasPrimaryAction ? "justify-start" : "justify-center"} ${light ? "border-[#d9e3e8]" : "border-[hsl(183_26%_18%)]"}`}>
+          {hasPrimaryAction ? (
+            <button
+              type="button"
+              onClick={onPrimary}
+              className="flex-1 h-9 rounded-xl bg-[hsl(187_100%_27%)] text-white text-[11px] font-medium flex items-center justify-center gap-2 hover:bg-[hsl(187_100%_32%)] active:scale-[0.98] transition-all duration-200 shadow-[0_1px_8px_hsl(187_100%_27%/0.3)] riai-button-color"
+            >
+              <Play className="h-3.5 w-3.5" />
+              {primaryLabel}
+            </button>
+          ) : null}
+
           <button
             type="button"
             onClick={onDetails}
-            className={`shrink-0 h-9 px-4 rounded-xl text-[11px] font-medium transition-all duration-200 ${detailButtonClass}`}
+            className={`${hasPrimaryAction ? "shrink-0" : "min-w-[140px]"} h-9 px-4 rounded-xl text-[11px] font-medium transition-all duration-200 ${detailButtonClass}`}
           >
             {tr("common.details", { defaultValue: "Details" })}
           </button>
