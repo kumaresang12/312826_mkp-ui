@@ -179,7 +179,7 @@ const catalogLabel = sortedNames.join(", ");
       {/* Title & Description */}
       <div className="relative mb-3 flex-1">
         <h3 className={`text-[15px] font-medium leading-[1.2] md:text-[17px] ${tk.textPrimary} ${titleColorClass} transition-colors duration-300 group-hover:opacity-90`} title={agent.name} style={{ ...singleLineClampStyle, width: "17rem" }}>{agent.name}</h3>
-        <p className={`mt-4 text-[12px] ${tk.textSecondary} leading-[1.5] line-clamp-2`}>{agent.description}</p>
+        <p className={`mt-4 text-[12px] ${tk.textSecondary} leading-[1.5] line-clamp-2`} title={agent.description}>{agent.description}</p>
       </div>
 
       {/* Provider / Model / Cost row 
