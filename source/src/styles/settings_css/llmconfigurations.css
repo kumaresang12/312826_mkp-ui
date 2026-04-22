@@ -3,6 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  
 }
 
 .settings-llm-configuration-card {
@@ -130,8 +131,8 @@
 .settings-llm-configuration-saveBtn,
 .settings-llm-configuration-closeBtn,
 .settings-llm-configuration-validateBtn {
-  border: 0.2px solid hsl(187, 100%, 35%);
-  background: hsl(var(--primary));
+  border: 0.2px solid #4ebdc7;
+  background: #4ebdc7;
   color: #ffffff;
 }
 
@@ -146,9 +147,9 @@
 }
 
 .settings-llm-configuration-closeBtn {
-  background: hsl(187, 100%, 27%);
+  background: #4ebdc7;
   color: #ffffff;
-  border: 1px solid hsl(187, 100%, 43%);
+  border: 1px solid #4ebdc7;
 }
 
 .settings-llm-configuration-closeBtn:hover:not(:disabled) {
