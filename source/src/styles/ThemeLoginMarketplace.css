@@ -28,12 +28,27 @@
 }
 
 .login-brand-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 500;
   background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+.login-brand-marketplace {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.login-brand-marketplace-icon {
+  height: 1.5rem;
+  width: 1.5rem;
+  flex-shrink: 0;
 }
 
 /* Main Content Area */
@@ -225,7 +240,7 @@
 .login-card-title {
   margin-bottom: 0.5rem;
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 500;
   color: hsl(var(--foreground));
 }
 

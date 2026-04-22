@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import keycloak from '../helpers/auth/keycloak';
+import MarketplaceIcon from '../components/ppl/MarketplaceIcon';
 import '../styles/ThemeLoginMarketplace.css';
 
 const LoginPage = () => {
@@ -43,7 +44,12 @@ const LoginPage = () => {
       {/* Logo */}
       <div className="login-logo">
         <div className="login-brand">
-          <h1 className="login-brand-title">RIAI Marketplace</h1>
+          <h1 className="login-brand-title">
+            <span className="login-brand-marketplace">
+              <MarketplaceIcon className="login-brand-marketplace-icon" />
+              <span>RIAI Marketplace</span>
+            </span>
+          </h1>
         </div>
       </div>
 

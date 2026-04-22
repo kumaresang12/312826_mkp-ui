@@ -2,7 +2,7 @@ import React from "react";
 
 export default function AccentureMark() {
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className="h-[18px] w-[22px]">
+    <svg viewBox="0 0 64 64" aria-hidden="true" className="h-[22px] w-[22px]">
       <defs>
         <linearGradient id="ppl-accenture-mark-top" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#c100ff" />

@@ -114,7 +114,7 @@ export default function PPLReInventedMarketplace({ landingBg }) {
   };
 
   return (
-    <div style={landingBg} className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <div className="flex-1">
         <MarketplaceTab
           t={t}
