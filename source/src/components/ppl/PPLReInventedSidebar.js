@@ -19,7 +19,6 @@ import {
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import { getTwoInitials } from "@/helpers/util-common";
 import AccentureMark from "@/components/ppl/AccentureMark";
-import MarketplaceIcon from "@/components/ppl/MarketplaceIcon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,7 +48,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
       {
         to: "marketplace",
         label: tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" }),
-        icon: MarketplaceIcon,
+        icon: LayoutDashboard,
         active: (pathname) => pathname.includes("/marketplace") || pathname.endsWith("/ppl-reinv") || pathname.endsWith("/ppl-reinv-orgadmin") || pathname.endsWith("/ppl-reinv-engineering") || isDetailsRoute,
       },
       {
@@ -122,7 +121,6 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
           {navItems.map((item) => {
             const Icon = item.icon;
             const selected = item.active(location.pathname);
-            const usesMarketplaceIcon = item.to === "marketplace";
             return (
               <NavLink
                 key={item.to}
@@ -130,9 +128,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
                 title={item.label}
                 className={`flex items-center transition-all ${collapsed ? "h-8 w-8 justify-center rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3"} ${selected ? (dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(183_43%_18%)]") : dark ? "text-[hsl(174_12%_64%)] hover:bg-[hsl(183_30%_16%)] hover:text-[hsl(0_0%_96%)]" : "text-[hsl(205_11%_58%)] hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)]"}`}
               >
-                {usesMarketplaceIcon ? (
-                  <Icon className={`${collapsed ? "h-5 w-5" : "h-[22px] w-[22px]"} shrink-0`} />
-                ) : selected ? (
+                {selected ? (
                   <span className="flex items-center justify-center h-8 w-8 rounded-full bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]">
                     <Icon className="h-4 w-4 text-white" />
                   </span>

@@ -20,7 +20,6 @@ import {
   HeartPulse,
   LayoutDashboard,
   Lightbulb,
-  LogOut,
   Moon,
   Monitor,
   Palette as PaletteIcon,
@@ -41,7 +40,6 @@ import {
   Zap,
 } from "lucide-react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import keycloak from "@/helpers/auth/keycloak";
 
 import AgentChatCanvas from "@/components/ppl/AgentChatCanvas";
 import PPLAssetPreviewCard from "@/components/ppl/PPLAssetPreviewCard";
@@ -60,8 +58,7 @@ import {
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, CheckSessionId, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
-import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setSessionId, setUser } from "@/store/actions/common.action";
-import { getTwoInitials } from "@/helpers/util-common";
+import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setSessionId } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
 import { normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
@@ -270,7 +267,7 @@ function interleavePreviewAssets(agentAssets, mcpAssets) {
 }
 
 function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
-  const dividerLeft = Math.max(48, Number(sidebarOffset) || 60);
+  const dividerLeft = Math.max(47, Number(sidebarOffset) || 60);
   const { t: tr } = useTranslation();
   return (
     <div className="relative h-full flex-1 min-w-0">
@@ -353,6 +350,12 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     WebkitLineClamp: 1,
     overflow: "hidden",
   };
+  const descriptionClampStyle = {
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 3,
+    overflow: "hidden",
+  };
 
   return (
     <motion.article
@@ -372,9 +375,6 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             <span className={`inline-flex rounded-full px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.12em] ${typeBadgeClass}`}>
               {typeLabel}
             </span>
-            <h3 className={`mt-4 text-[15px] font-medium leading-[1.2] md:text-[17px] ${titleClass}`} title={title} style={{ ...singleLineClampStyle, width: "17rem" }}>
-              {title}
-            </h3>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -393,7 +393,17 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
           </div>
         </div>
 
-        <p className={`mt-4 min-h-[58px] text-[12px] leading-[1.5] line-clamp-2 ${descriptionClass}`} title={description}>{description}</p>
+        <h3 className={`mt-4 text-[15px] font-medium leading-[1.2] md:text-[17px] ${titleClass}`} title={title} style={{ ...singleLineClampStyle }}>
+          {title}
+        </h3>
+
+        <p
+          className={`mt-4 min-h-[58px] text-[12px] leading-[1.5] ${descriptionClass}`}
+          style={descriptionClampStyle}
+          title={description}
+        >
+          {description}
+        </p>
 
         <div className="mt-5 min-h-[34px] flex flex-wrap gap-2">
           {labels.length > 0 ? labels.map((label) => (
@@ -447,7 +457,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const mainScrollRef = useRef(null);
   const dispatch = useDispatch();
   const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite ?? []);
-  const { enterpriseId, username, roles = [] } = useSelector((state) => state?.UserReducer || {});
+  const { enterpriseId } = useSelector((state) => state?.UserReducer || {});
   const { theme, setTheme } = usePPLTheme();
   const light = theme === "light";
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
@@ -472,8 +482,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const themeAccent = accent(theme);
   const { t: tr, i18n } = useTranslation();
   const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language) || "en";
-  const nameInitials = username ? getTwoInitials(username) : "";
-  const fullName = username ? String(username).trim() : tr("ppl.hero.userFallback", { defaultValue: "there" });
   const currentLanguageOption = languageOptions.find((option) => option.id === currentLanguage) || languageOptions[0];
   const langNames = {
     en: "English",
@@ -941,16 +949,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     handleAssetDetails(asset, type);
   };
 
-  const handleLogout = () => {
-    dispatch(setUser(null));
-
-    // Trigger SSO logout via Keycloak
-    keycloak?.logout?.({
-      redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
-      idpHint: process.env.KEYCLOAK_IP_ALIAS,
-    });
-  };
-
   return (
     <>
       <div data-ppl-theme={theme} className={`relative isolate flex h-screen overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300 riai-background`}>
@@ -1034,57 +1032,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 >
                   <Bell className="h-[18px] w-[18px]" />
                 </button>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    className={`h-8 w-8 rounded-full ${themeAccent.solidBg} flex items-center justify-center text-xs font-semibold text-white ml-1 cursor-pointer transition-all hover:scale-[1.02] ${themeAccent.solidShadow}`}
-                    title={fullName}
-                    aria-label={fullName}
-                    type="button"
-                  >
-                    {nameInitials}
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48 rounded-2xl">
-                  <DropdownMenuLabel className="text-xs">{tr("ppl.persona.label", { defaultValue: "Persona" })}</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {([
-                    { id: "consumer", labelKey: "ppl.persona.consumer", defaultLabel: "Consumer", icon: Globe, route: "/ppl-reinv-consumer" },
-                    { id: "employee", labelKey: "ppl.persona.employee", defaultLabel: "Employee", icon: Users, route: "/ppl-reinv" },
-                    { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/ppl-reinv-engineering" },
-                    { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
-                  ]).filter((personaOption) => {
-                    if (roles.includes("admin")) return true;
-                    if (roles.includes("contributor")) return personaOption.id === "employee" || personaOption.id === "engineering";
-                    if (roles.includes("user")) return personaOption.id === "employee";
-                    return personaOption.id === "employee";
-                  }).map((personaOption) => (
-                    <DropdownMenuItem
-                      key={personaOption.id}
-                      onClick={() => navigate(personaOption.route)}
-                      className={`cursor-pointer data-[highlighted]:bg-[hsl(174_33%_49%)] data-[highlighted]:text-white data-[highlighted]:[&_[data-persona-check]]:text-white focus:bg-[hsl(174_33%_49%)] focus:text-white ${persona === personaOption.id ? "font-semibold" : ""}`}
-                    >
-                      <personaOption.icon className="mr-2 h-4 w-4" />
-                      <span
-                        className="truncate whitespace-nowrap overflow-hidden"
-                        title={tr(personaOption.labelKey, { defaultValue: personaOption.defaultLabel })}
-                      >
-                        {tr(personaOption.labelKey, { defaultValue: personaOption.defaultLabel })}
-                      </span>
-                      {persona === personaOption.id && <CheckCircle2 data-persona-check className="ml-auto h-3.5 w-3.5 text-[hsl(174_33%_49%)]" />}
-                    </DropdownMenuItem>
-                  ))}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onClick={handleLogout}
-                    className="cursor-pointer text-red-600 focus:text-red-600"
-                  >
-                    <LogOut className="mr-2 h-4 w-4" />
-                    {tr("common.logout", { defaultValue: "Logout" })}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
               </div>
             </div>
           </header>

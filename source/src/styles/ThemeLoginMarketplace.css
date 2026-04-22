@@ -346,3 +346,26 @@
     padding: 1.5rem;
   }
 }
+
+.login-help-text {
+  margin-top: 1.5rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+ 
+ 
+ 
+.login-help-link {
+  font-weight: 500;
+  background:  #4ebdc7;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-decoration: none;
+  transition: text-decoration 0.2s;
+}
+ 
+.login-help-link:hover {
+  text-decoration: underline;
+}

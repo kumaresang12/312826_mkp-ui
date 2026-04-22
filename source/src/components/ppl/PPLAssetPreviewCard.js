@@ -1,8 +1,11 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Sparkles } from "lucide-react";
+import { Heart, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+// eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.article />)
+const _motion = motion;
 
 const readUsage = (rawUsage) => {
   if (!rawUsage) return {};
@@ -24,7 +27,7 @@ const getAssetLabels = (asset) => {
   return [];
 };
 
-export default function PPLAssetPreviewCard({ asset, type, light, emphasized = false, onPrimary, onDetails }) {
+export default function PPLAssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
   const usage = readUsage(asset?.usage);
@@ -50,7 +53,9 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
     ? "bg-[hsl(34_85%_94%)] text-[hsl(30_67%_52%)]"
     : "bg-[hsl(39_55%_18%)] text-[hsl(39_88%_70%)]";
   const titleClass = light ? "text-[#111827]" : "text-[hsl(0_0%_96%)]";
-  const ratingClass = light ? "text-[#6b7280]" : "text-[hsl(174_12%_70%)]";
+  const ratingBadgeClass = light
+    ? "bg-[hsl(35_100%_96%)] text-[hsl(25_22%_22%)]"
+    : "bg-[hsl(39_42%_20%)] text-[hsl(39_82%_82%)]";
   const descriptionClass = light ? "text-[#4b5563]" : "text-[hsl(174_12%_66%)]";
   const labelClass = light
     ? "bg-[hsl(31_82%_94%)] text-[hsl(28_58%_52%)]"
@@ -61,6 +66,17 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
   const detailButtonClass = light
     ? "border-[#53bec7] text-[#53bec7] hover:bg-[#f8fcfc]"
     : "border-[hsl(184_46%_44%)] text-[hsl(184_58%_67%)] hover:bg-[hsl(183_26%_16%)]";
+  const favoriteButtonClass = light
+    ? "hover:bg-[hsl(0_80%_97%)]"
+    : "hover:bg-[hsl(183_26%_16%)]";
+  const favoriteIconClass = isFavorite
+    ? "fill-[hsl(0_72%_55%)] text-[hsl(0_72%_55%)]"
+    : light
+      ? "text-[hsl(220_12%_69%)]"
+      : "text-[hsl(174_12%_60%)]";
+  const favoriteLabel = isFavorite
+    ? tr("common.removeFromFavorites", { defaultValue: "Remove from favorites" })
+    : tr("common.addToFavorites", { defaultValue: "Add to favorites" });
 
   return (
     <motion.article
@@ -80,22 +96,36 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
             <span className={`inline-flex rounded-full px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.12em] ${typeBadgeClass}`}>
               {typeLabel}
             </span>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <h3 className={`mt-4 w-full truncate text-[15px] font-semibold leading-[1.2] md:text-[17px] ${titleClass}`}>
-                  {title}
-                </h3>
-              </TooltipTrigger>
-              <TooltipContent side="top" align="start" className="max-w-xs text-xs">
-                {title}
-              </TooltipContent>
-            </Tooltip>
           </div>
-          <div className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${ratingClass}`}>
-            <Sparkles className="h-3.5 w-3.5 text-[#f1b24e]" />
-            {rating}
+          <div className="flex items-center gap-2 shrink-0">
+            {typeof onToggleFavorite === "function" && type === "agents" && (
+              <button
+                type="button"
+                onClick={() => onToggleFavorite(asset)}
+                title={favoriteLabel}
+                aria-label={favoriteLabel}
+                className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${favoriteButtonClass}`}
+              >
+                <Heart className={`h-[18px] w-[18px] ${favoriteIconClass}`} />
+              </button>
+            )}
+            <div className={`inline-flex h-7 items-center gap-2 rounded-full px-4 text-[12px] font-medium ${ratingBadgeClass}`}>
+              <Star className="h-3.5 w-3.5 fill-[#d8a63c] text-[#d8a63c]" />
+              <span>{rating}</span>
+            </div>
           </div>
         </div>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <h3 className={`mt-4 w-full truncate text-[15px] font-semibold leading-[1.2] md:text-[17px] ${titleClass}`}>
+              {title}
+            </h3>
+          </TooltipTrigger>
+          <TooltipContent side="top" align="start" className="max-w-xs text-xs">
+            {title}
+          </TooltipContent>
+        </Tooltip>
 
         <p className={`mt-4 line-clamp-3 min-h-[58px] text-[12px] leading-[1.5] ${descriptionClass}`}>
           {description}

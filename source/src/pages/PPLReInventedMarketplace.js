@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious} from "@/components/ui/pagination";
 
 import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries";
-import { useQuery } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
+import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../helpers/GraphQL/Mutations";
 import { setSelectedFavorite } from "../store/actions/common.action";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
@@ -104,7 +105,7 @@ function matchesCatalogFilter(asset, filter) {
 }
 
 
-export default function PPLReInventedMarketplace({ landingBg }) {
+export default function PPLReInventedMarketplace() {
   const { t, filtered, totalAgentCount, agentPage, agentPageSize, setAgentPage, setRunningAgent, filterLabel, onClearFilter, activeFilter, activeFilters, onClearActiveFilters, marketplaceView, setMarketplaceView, marketplaceVariant, searchText, searchData, searchTriggered, SearcgAgentLoading, fetchAgentLoading, persona = "employee" } = useOutletContext();
   const navigate = useNavigate();
   const location = useLocation();
@@ -172,10 +173,13 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
   const { t: tr } = useTranslation();
   const dispatch = useDispatch();
   const {enterpriseId} = useSelector((state) => state?.UserReducer);
+  const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite) ?? [];
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) ?? [];
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) ?? [];
   const activeView = marketplaceView || marketplaceLocation.state?.view || "agents";
+  const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
+  const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
 
   const handleViewChange = (value) => {
     if (typeof setMarketplaceView === "function" && value !== activeView) {
@@ -214,6 +218,36 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
       dispatch(setSelectedFavorite(fetchFavoriteAgentsData?.fetchFavoriteAgents?.data?.favoriteAssets))
     }
   }, [fetchFavoriteAgentsData, dispatch])
+
+  const handleToggleFavorite = async (asset) => {
+    if (!enterpriseId || !asset?.asset_id) return;
+
+    const isFavorite = selectedFavorite.some((item) => item?.asset_id === asset.asset_id);
+
+    try {
+      if (isFavorite) {
+        const response = await removeFavoriteAsset({
+          variables: { assetId: asset.asset_id, enterpriseId },
+        });
+
+        if (response?.data?.removeFavoriteAsset?.statusCode === 200) {
+          await refetchFavoriteAgents();
+        }
+        return;
+      }
+
+      const response = await addFavoriteAsset({
+        variables: { assetId: asset.asset_id, enterpriseId },
+      });
+
+      if (response?.data?.addFavoriteAsset?.statusCode === 200) {
+        await refetchFavoriteAgents();
+      }
+    } catch (error) {
+      console.error("Favorite update error", error);
+    }
+  };
+
   const normalizedActiveFilters = React.useMemo(() => (
     Array.isArray(activeFilters)
       ? activeFilters.filter((filter) => filter && (filter.catalogDataId != null || filter.value != null))
@@ -473,6 +507,8 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                       asset={agent}
                       type="agents"
                       light={!isDarkTheme}
+                      isFavorite={selectedFavorite.some((item) => item?.asset_id === agent.asset_id)}
+                      onToggleFavorite={handleToggleFavorite}
                       onPrimary={() => setRunningAgent(agent)}
                       onDetails={() => onOpenDetails(agent, "agents")}
                     />

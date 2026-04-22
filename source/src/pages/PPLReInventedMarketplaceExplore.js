@@ -111,23 +111,7 @@ export default function PPLReInventedMarketplaceExplore() {
   const a = accent(light ? "light" : "dark");
   const [filterQuery, setFilterQuery] = useState("");
   const [expandedSectionId, setExpandedSectionId] = useState(null);
-  const landingBg = light
-    ? {
-        background:
-          "radial-gradient(circle at 18% 18%, rgba(196, 236, 244, 0.34) 0%, rgba(196, 236, 244, 0.12) 18%, rgba(255, 255, 255, 0) 40%), " +
-          "radial-gradient(circle at 82% 20%, rgba(197, 235, 242, 0.2) 0%, rgba(197, 235, 242, 0.08) 18%, rgba(255, 255, 255, 0) 40%), " +
-          "radial-gradient(circle at 78% 78%, rgba(237, 209, 142, 0.18) 0%, rgba(237, 209, 142, 0.08) 20%, rgba(255, 255, 255, 0) 42%), " +
-          "radial-gradient(circle at 24% 82%, rgba(237, 209, 142, 0.12) 0%, rgba(237, 209, 142, 0.05) 18%, rgba(255, 255, 255, 0) 40%), " +
-          "linear-gradient(180deg, rgba(252, 252, 249, 0.92) 0%, rgba(251, 251, 248, 0.98) 100%)",
-      }
-    : {
-        background:
-          "radial-gradient(circle at 18% 18%, rgba(55, 122, 131, 0.28) 0%, rgba(55, 122, 131, 0.12) 18%, rgba(7, 19, 22, 0) 42%), " +
-          "radial-gradient(circle at 82% 20%, rgba(196, 156, 78, 0.14) 0%, rgba(196, 156, 78, 0.05) 18%, rgba(7, 19, 22, 0) 40%), " +
-          "radial-gradient(circle at 78% 78%, rgba(66, 112, 118, 0.18) 0%, rgba(66, 112, 118, 0.06) 20%, rgba(7, 19, 22, 0) 44%), " +
-          "linear-gradient(180deg, rgba(8, 22, 24, 0.96) 0%, rgba(11, 27, 30, 0.98) 100%)",
-      };
-
+  
   const selectedFilters = Array.isArray(activeFilters) ? activeFilters : [];
   const normalizedFilter = activeFilter && typeof activeFilter === "object"
     ? activeFilter
@@ -365,7 +349,7 @@ export default function PPLReInventedMarketplaceExplore() {
       </aside>
 
       <section className="min-w-0 flex-1 space-y-6">
-        <PPLReInventedMarketplace landingBg={landingBg} />
+        <PPLReInventedMarketplace />
       </section>
         </div>
       </div>
