@@ -597,8 +597,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     lang: selectedLanguage,
     page: isExploreRoute ? 1 : searchTriggered && searchIds.length > 0 ? null : agentPage,
     limit: isExploreRoute ? AGENT_PAGE_SIZE : searchTriggered && searchIds.length > 0 ? null : AGENT_PAGE_SIZE,
-    catalogId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
+    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
     audience,
     assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
   }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
@@ -607,8 +607,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     lang: selectedLanguage,
     page: 1,
     limit: isExploreRoute ? 6 : searchTriggered && searchIds.length > 0 ? null : 9,
-    catalogId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
+    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
     assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
   }), [hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
@@ -665,6 +665,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const count = fetchAgentData?.fetchAgents?.totalCount;
     return typeof count === "number" ? count : 0;
   }, [fetchAgentData]);
+
+  const allAgentsData = useMemo(
+    () => normalizeAgentsData(fetchAllAgentData?.fetchAgents?.data),
+    [fetchAllAgentData],
+  );
+  const allMcpsData = useMemo(
+    () => normalizeMcpsData(fetchAllMcpData?.fetchMCPs?.data),
+    [fetchAllMcpData],
+  );
 
   const featuredMcps = useMemo(() => normalizeMcpsData(fetchMcpData?.fetchMCPs?.data), [fetchMcpData]);
   const catalogSections = useMemo(() => normalizeCatalogSections(fetchCatalogData?.fetchCatalogData?.data), [fetchCatalogData]);
@@ -873,19 +882,19 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
 
     setFiltered([]);
-  }, [dispatch, fetchAgentData, isConsumerPersona, persona]);
+  }, [fetchAgentData, isConsumerPersona, persona]);
 
   useEffect(() => {
     if (fetchAllAgentData?.fetchAgents?.statusCode === 200) {
-      dispatch(setAllAssetsDetails(normalizeAgentsData(fetchAllAgentData?.fetchAgents?.data)));
+      dispatch(setAllAssetsDetails(allAgentsData));
     }
-  }, [dispatch, fetchAllAgentData]);
+  }, [allAgentsData, dispatch, fetchAllAgentData]);
 
   useEffect(() => {
     if (fetchAllMcpData?.fetchMCPs?.statusCode === 200) {
-      dispatch(setAllMcpDetails(normalizeMcpsData(fetchAllMcpData?.fetchMCPs?.data)));
+      dispatch(setAllMcpDetails(allMcpsData));
     }
-  }, [dispatch, fetchAllMcpData]);
+  }, [allMcpsData, dispatch, fetchAllMcpData]);
 
   useEffect(() => {
     if (searchCatalogData?.catalogSearch?.statusCode === 0) {
@@ -975,13 +984,33 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   };
 
   const handleExploreMarketplace = () => {
-    navigate(exploreMarketplacePath);
+    const preferredView = featuredTab === "mcps"
+      ? "mcps"
+      : featuredTab === "agents"
+        ? "agents"
+        : assetType === "mcps"
+          ? "mcps"
+          : "agents";
+
+    const prefillFilters = sidebarFilter?.value
+      ? [sidebarFilter]
+      : (Array.isArray(activeFilters) && activeFilters.length > 0 ? activeFilters : []);
+
+    setMarketplaceView(preferredView);
+    navigate(exploreMarketplacePath, {
+      state: {
+        view: preferredView,
+        prefillFilter: prefillFilters[0] || null,
+        prefillFilters,
+      },
+    });
   };
 
   const handleCategoryChip = (item) => {
     const nextFilter = sidebarFilter.category === activeCatalogSection?.catalogId && sidebarFilter.catalogDataId === item.catalogDataId
       ? { category: null, value: null, catalogDataId: null }
       : { category: activeCatalogSection?.catalogId, value: item.catalogDataName, catalogDataId: item.catalogDataId };
+    setActiveFilters([]);
     setSidebarFilter(nextFilter);
     setFeaturedTab("all");
     scrollToSection("featured-agents-section");
@@ -1531,6 +1560,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     searchText,
                     setSearchText,
                     searchData,
+                    allAgentsData,
+                    allMcpsData,
                     setFiltered,
                     SearcgAgentLoading,
                     fetchAgentLoading,
