@@ -65,7 +65,7 @@ import { fetchAgentQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetch
 import { addFavoriteAssetMutation, CheckSessionId, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
-import { normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
+import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
 
@@ -85,6 +85,8 @@ const languageOptions = [
   { id: "ja", label: "日本語", shortLabel: "JA" },
   { id: "ko", label: "한국어", shortLabel: "KO" },
 ];
+
+const EMPTY_ASSETS = [];
 
 const assetTypeOptions = [
   { id: "agents", labelKey: "ppl.reinventedLanding.assetTypes.agents", defaultLabel: "AI Agents" },
@@ -565,23 +567,25 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   };
   const selectedLanguage = `${currentLanguage}-${langNames[currentLanguage]}`;
   const isConsumerPersona = persona === "consumer";
+  const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
+  console.log("All Agents from Redux:", allAgents);
+  const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
+  console.log("All MCPs from Redux:", allMcps);
 
   const [fetchSearch, { data: searchCatalogData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
 
-  const searchIds = useMemo(() => {
-    const raw = searchCatalogData?.catalogSearch?.searchResult;
-    if (!Array.isArray(raw)) return [];
-    return Array.from(
-      new Set(
-        raw
-          .map((item) => item?.assetId)
-          .filter(Boolean)
-          .map((value) => String(value).trim())
-          .filter(Boolean),
-      ),
-    );
-  }, [searchCatalogData]);
+  const activeSearchQuery = searchTriggered && searchText.trim() ? searchText.trim() : "";
+  const localSearchAssets = useMemo(() => [...allAgents, ...allMcps], [allAgents, allMcps]);
 
+  const searchIds = useMemo(() => {
+    return buildPrioritizedSearchIds(
+      searchCatalogData?.catalogSearch?.searchResult,
+      localSearchAssets,
+      activeSearchQuery,
+    );
+  }, [activeSearchQuery, localSearchAssets, searchCatalogData]);
+
+  console.log(localSearchAssets)
   const audience = useMemo(() => {
     if (persona === "consumer") return ["external"];
     if (persona === "employee" || persona === "orgadmin" || persona === "engineering") return ["internal"];
@@ -794,7 +798,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               : tr("ppl.filters.category.area", { defaultValue: "Area" });
 
   const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
-  const activeSearchQuery = searchTriggered && searchText.trim() ? searchText.trim() : "";
   const isSearchLoading = Boolean(activeSearchQuery) && SearcgAgentLoading;
   const isSearchEmpty = Boolean(activeSearchQuery)
     && searchTriggered

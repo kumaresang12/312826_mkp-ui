@@ -16,11 +16,14 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import { addFavoriteAssetMutation, CheckSessionId, removeFavoriteAssetMutation } from "../helpers/GraphQL/Mutations";
 import { setSelectedFavorite } from "../store/actions/common.action";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
+import { buildPrioritizedSearchIds } from "@/components/ppl/PPLReInventedUtils";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
+const EMPTY_ASSETS = [];
+const EMPTY_FILTER = { category: null, value: null, catalogDataId: null };
 
 function getAssetCatalogMetadata(asset) {
   const catalogIds = Array.isArray(asset?.catalog_id)
@@ -176,8 +179,8 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
   const {enterpriseId} = useSelector((state) => state?.UserReducer);
   const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite) ?? [];
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
-  const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) ?? [];
-  const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) ?? [];
+  const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
+  const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
   const activeView = marketplaceView || marketplaceLocation.state?.view || "agents";
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
   const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
@@ -192,24 +195,21 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
   const { data: fetchFavoriteAgentsData, refetch:refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId, lang: selectedLanguage }, skip: !enterpriseId });
   const isSearching = searchText && searchText.trim().length > 0;
 
-  const normalizedActiveFilter = activeFilter && typeof activeFilter === "object"
-    ? activeFilter
-    : { category: null, value: null, catalogDataId: null };
+  const normalizedActiveFilter = React.useMemo(() => (
+    activeFilter && typeof activeFilter === "object"
+      ? activeFilter
+      : EMPTY_FILTER
+  ), [activeFilter]);
   const hasSidebarFilter =
     normalizedActiveFilter?.category != null && normalizedActiveFilter?.value != null;
   const hasSidebarCatalogFilter =
     normalizedActiveFilter?.category != null && normalizedActiveFilter?.catalogDataId != null;
+  const localSearchAssets = React.useMemo(() => [...allAgents, ...allMcps], [allAgents, allMcps]);
 
   const searchIds = React.useMemo(() => {
     if (!isSearching || !searchTriggered) return [];
-    const raw = Array.isArray(searchData) ? searchData : [];
-    const ids = raw
-      .map((item) => item?.assetId)
-      .filter(Boolean)
-      .map((id) => String(id).trim())
-      .filter(Boolean);
-    return Array.from(new Set(ids));
-  }, [isSearching, searchTriggered, searchData]);
+    return buildPrioritizedSearchIds(searchData, localSearchAssets, searchText);
+  }, [isSearching, localSearchAssets, searchText, searchTriggered, searchData]);
 
   const mcpFilterCategory = Number(normalizedActiveFilter.category);
   const shouldApplyMcpCatalogFilter =
