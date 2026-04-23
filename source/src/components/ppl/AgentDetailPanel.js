@@ -62,7 +62,6 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   
   const { assetsId } = useParams();
   const assetType = (assetsId ?? '').split('_')[0].toLowerCase();
-  console.log("Asset Type:", assetType);
   // const contributionId = agent.contribution_id;
   const [data, setData] = useState({});
 

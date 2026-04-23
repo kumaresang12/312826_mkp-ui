@@ -281,7 +281,6 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
     [effectiveFilters, hasEffectiveFilters]
   );
 
-  const searchIdSet = React.useMemo(() => new Set(searchIds), [searchIds]);
   const singleFilterKey = `${normalizedActiveFilter?.category ?? ""}-${normalizedActiveFilter?.catalogDataId ?? ""}-${normalizedActiveFilter?.value ?? ""}`;
   const activeFiltersKey = React.useMemo(
     () => normalizedActiveFilters
@@ -312,13 +311,21 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
     }
 
     if (isSearching && searchTriggered) {
-      nextAgents = searchIds.length === 0
-        ? []
-        : nextAgents.filter((agent) => searchIdSet.has(String(agent?.asset_id || "").trim()));
+      if (searchIds.length === 0) {
+        return [];
+      }
+
+      const agentMap = new Map(
+        nextAgents.map((agent) => [String(agent?.asset_id || "").trim(), agent])
+      );
+
+      return searchIds
+        .map((id) => agentMap.get(String(id || "").trim()))
+        .filter(Boolean);
     }
 
     return nextAgents;
-  }, [hasEffectiveFilters, isSearching, matchesEffectiveFilters, searchIdSet, searchIds.length, searchTriggered, sourceAgents]);
+  }, [hasEffectiveFilters, isSearching, matchesEffectiveFilters, searchIds, searchTriggered, sourceAgents]);
 
   const filteredMcpResults = React.useMemo(() => {
     let nextMcps = Array.isArray(allMcps) ? allMcps : [];
@@ -328,13 +335,21 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
     }
 
     if (isSearching && searchTriggered) {
-      nextMcps = searchIds.length === 0
-        ? []
-        : nextMcps.filter((mcp) => searchIdSet.has(String(mcp?.asset_id || "").trim()));
+      if (searchIds.length === 0) {
+        return [];
+      }
+
+      const mcpMap = new Map(
+        nextMcps.map((mcp) => [String(mcp?.asset_id || "").trim(), mcp])
+      );
+
+      return searchIds
+        .map((id) => mcpMap.get(String(id || "").trim()))
+        .filter(Boolean);
     }
 
     return nextMcps;
-  }, [allMcps, hasEffectiveFilters, isSearching, matchesEffectiveFilters, searchIdSet, searchIds.length, searchTriggered]);
+  }, [allMcps, hasEffectiveFilters, isSearching, matchesEffectiveFilters, searchIds, searchTriggered]);
 
   // Auto-switch tab when search results only contain one type
   useEffect(() => {

@@ -290,7 +290,6 @@
 
 .login-sso-btn:focus {
   outline: none;
-  box-shadow: 0 0 0 4px rgba(78, 189, 199, 0.35);
 }
 
 .login-btn-content {
