@@ -63,10 +63,11 @@ import {
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, CheckSessionId, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
-import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setSessionId } from "@/store/actions/common.action";
+import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
 import { normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
+import { runAgentFlow } from "@/helpers/runAgentFlow";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -985,25 +986,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const handleRunAgent = async (asset) => {
     try {
-      const response = await runcheckSessionId({
-        variables: {
-          username: enterpriseId,
-          agentName: asset.name,
-          assetId: asset.asset_id,
-        },
+      await runAgentFlow({
+        agent: asset,
+        enterpriseId,
+        runcheckSessionId,
+        dispatch,
+        onRunNoUi: setRunningAgent,
       });
-
-      if (response?.data?.checkSessionId?.statusCode === 200) {
-        const sessionId = response.data.checkSessionId.data.sessionId;
-        dispatch(setSessionId(sessionId));
-
-        if (asset.has_ui) {
-          window.open(asset.agent_endpoint, "_blank", "noopener,noreferrer");
-        } else {
-          setRunningAgent(asset)
-
-        }
-      }
     } catch (error) {
       console.error("Session error", error);
     }

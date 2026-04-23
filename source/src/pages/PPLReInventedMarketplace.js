@@ -14,7 +14,8 @@ import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, Pagi
 import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { addFavoriteAssetMutation, CheckSessionId, removeFavoriteAssetMutation } from "../helpers/GraphQL/Mutations";
-import { setSelectedFavorite, setSessionId } from "../store/actions/common.action";
+import { setSelectedFavorite } from "../store/actions/common.action";
+import { runAgentFlow } from "@/helpers/runAgentFlow";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -251,24 +252,13 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
 
   const handleRunAgent = async (agent) => {
     try {
-      const response = await runcheckSessionId({
-        variables: {
-          username: enterpriseId,
-          agentName: agent?.name,
-          assetId: agent?.asset_id,
-        },
+      await runAgentFlow({
+        agent,
+        enterpriseId,
+        runcheckSessionId,
+        dispatch,
+        onRunNoUi: setRunningAgent,
       });
-
-      if (response?.data?.checkSessionId?.statusCode === 200) {
-        const sessionId = response.data.checkSessionId.data.sessionId;
-        dispatch(setSessionId(sessionId));
-
-        if (agent?.has_ui) {
-          window.open(agent.agent_endpoint, "_blank", "noopener,noreferrer");
-        } else {
-          setRunningAgent(agent);
-        }
-      }
     } catch (error) {
       console.error("Session error", error);
     }
