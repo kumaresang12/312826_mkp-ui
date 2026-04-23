@@ -2,12 +2,19 @@
   "common": {
     "language": "Language",
     "changeLanguage": "Change language",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "noPermission": "The current user role does not have the required permissions to perform this action.",
     "details": "Details",
     "runAgent": "Run Agent",
     "addToFavorites": "Add to favorites",
     "removeFromFavorites": "Remove from favorites",
     "search": "Search",
+    "searchFilters": "Search filters",
     "searching": "Searching...",
+    "clear": "Clear",
+    "filters": "Filters",
+    "noMatchingFilters": "No matching filters.",
     "downloadJson": "Download JSON",
     "noDataFound": "No data found",
     "agent": "Agent",
@@ -263,6 +270,7 @@
       },
       "sections": {
         "featuredAgents": "Featured Agents",
+        "noAgentsFoundForQuery": "No agents found for \"{{query}}\"",
         "loadingFeaturedAssets": "Loading featured assets...",
         "noFeaturedAssets": "No featured assets available for the selected view.",
         "featuredCategoriesIndustries": "Featured categories and industries"
@@ -371,7 +379,10 @@
       "catalogMcp": "Catalog MCP",
       "noAgentsFound": "No agents found for \"{{query}}\"",
       "noMcpsFound": "No MCPs found for \"{{query}}\"",
-      "activeAgentRuns": "Active Agent Runs"
+      "activeAgentRuns": "Active Agent Runs",
+      "explore": {
+        "heading": "Explore Marketplace"
+      }
     },
     "myAgents": {
       "subtitle": "Your favorited grid operations, field service, and compliance agents.",
@@ -1014,8 +1025,14 @@
         "function": "Function",
         "system": "System",
         "tool": "Tool",
+        "navigation": "Navigation",
         "area": "Area"
       }
+    },
+    "theme": {
+      "label": "Theme",
+      "light": "Light",
+      "dark": "Dark"
     },
     "hub": {
       "overviewTitle": "Integration Hub — Overview",

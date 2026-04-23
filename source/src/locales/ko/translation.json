@@ -2,12 +2,19 @@
   "common": {
     "language": "언어",
     "changeLanguage": "언어 변경",
+    "collapse": "접기",
+    "expand": "펼치기",
+    "noPermission": "현재 사용자 역할에는 이 작업을 수행하는 데 필요한 권한이 없습니다.",
     "details": "상세",
     "runAgent": "에이전트 실행",
     "addToFavorites": "즐겨찾기에 추가",
     "removeFromFavorites": "즐겨찾기에서 제거",
     "search": "검색",
+    "searchFilters": "필터 검색",
     "searching": "검색 중...",
+    "clear": "지우기",
+    "filters": "필터",
+    "noMatchingFilters": "일치하는 필터가 없습니다.",
     "downloadJson": "JSON 다운로드",
     "noDataFound": "데이터가 없습니다",
     "agent": "에이전트",
@@ -262,6 +269,7 @@
       },
       "sections": {
         "featuredAgents": "추천 에이전트",
+        "noAgentsFoundForQuery": "\"{{query}}\"에 대한 에이전트를 찾을 수 없습니다",
         "loadingFeaturedAssets": "추천 자산 불러오는 중...",
         "noFeaturedAssets": "선택한 보기에서 사용할 추천 자산이 없습니다.",
         "featuredCategoriesIndustries": "추천 카테고리 및 산업"
@@ -371,7 +379,10 @@
       "catalogMcp": "카탈로그 MCP",
       "noAgentsFound": "\"{{query}}\"에 대한 에이전트를 찾을 수 없습니다",
       "noMcpsFound": "\"{{query}}\"에 대한 MCP를 찾을 수 없습니다",
-      "activeAgentRuns": "활성 에이전트 실행"
+      "activeAgentRuns": "활성 에이전트 실행",
+      "explore": {
+        "heading": "마켓플레이스 탐색"
+      }
     },
     "myAgents": {
       "subtitle": "그리드 운영, 현장 서비스, 컴플라이언스를 위한 즐겨찾는 에이전트.",
@@ -1006,8 +1017,14 @@
         "function": "기능",
         "system": "시스템",
         "tool": "도구",
+        "navigation": "탐색",
         "area": "영역"
       }
+    },
+    "theme": {
+      "label": "테마",
+      "light": "라이트",
+      "dark": "다크"
     },
     "hub": {
       "overviewTitle": "통합 허브 — 개요",

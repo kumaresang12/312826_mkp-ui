@@ -575,8 +575,9 @@ export function ComplianceConfigSettings({ department, departmentId }) {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5" />
+              <CardTitle className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
+                
+                <ShieldCheck className="h-5 w-5 text-[#4ebdc7]" />
                 {department
                   ? tr("settings.validationConfig.titleWithDept", {
                       defaultValue: "{{department}} — Validation Checks",
@@ -638,7 +639,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                 <div className="group relative inline-flex">
                   <div className="pointer-events-none">
                     <Button
-                      className="gap-2 opacity-50 cursor-not-allowed"
+                      className="gap-2 opacity-50 cursor-not-allowed bg-[#4ebdc7]"
                       disabled
                     >
                       <Plus className="h-4 w-4" />
@@ -672,7 +673,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
         <CardContent className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-lg border bg-muted/30 p-4">
-              <div className="flex items-center gap-2">
+              <div className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
                 <Building2 className="h-5 w-5 text-primary" />
                 <span className="font-medium">
                   {tr("settings.validationConfig.summary.internalChecks", {
@@ -690,7 +691,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
             </div>
 
             <div className="rounded-lg border bg-muted/30 p-4">
-              <div className="flex items-center gap-2">
+              <div className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
                 <Users className="h-5 w-5 text-amber-600" />
                 <span className="font-medium">
                   {tr("settings.validationConfig.summary.consumerChecks", {
@@ -708,8 +709,8 @@ export function ComplianceConfigSettings({ department, departmentId }) {
             </div>
 
             <div className="rounded-lg border bg-muted/30 p-4">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-destructive" />
+              <div className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-destructive " />
                 <span className="font-medium">
                   {tr("settings.validationConfig.summary.blockers", {
                     defaultValue: "Blockers",
@@ -859,6 +860,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                               handleToggleCheck(check.id, "mandatory")
                             }
                             disabled={!check.enabled}
+                            className="data-[state=checked]:bg-[#4ebdc7]"
                           />
                         </TableCell>
 
@@ -868,6 +870,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                             onCheckedChange={() =>
                               handleToggleCheck(check.id, "enabled")
                             }
+                            className="data-[state=checked]:bg-[#4ebdc7]"
                           />
                         </TableCell>
 
@@ -980,7 +983,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
       <div className="flex justify-end">
         <Button
-          className="gap-2"
+          className="gap-2 bg-[#4ebdc7] hover:bg-[#4ebdc7]/80"
           onClick={handleSaveValidationSettings}
           disabled={!departmentId || isLoading || isSaving}
         >
@@ -1146,7 +1149,7 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
                 <label
                   key={type}
                   className={cn(
-                    "flex items-center gap-2 rounded-md px-1 py-1",
+                    "fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-[#111827] rounded-md px-1 py-1",
                     isDisabled && "cursor-not-allowed opacity-40"
                   )}
                 >
@@ -1393,7 +1396,7 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
 
           <div className="flex gap-3">
             {["internal", "consumer"].map((aud) => (
-              <label key={aud} className="flex items-center gap-2">
+              <label key={aud} className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
                 <Checkbox
                   checked={(formData.appliesTo || []).includes(aud)}
                   onCheckedChange={() => handleAudienceToggle(aud)}
@@ -1412,12 +1415,13 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
           <Switch
             checked={!!formData.mandatory}
             onCheckedChange={(checked) =>
               setFormData({ ...formData, mandatory: checked })
             }
+            className="data-[state=checked]:bg-[#4ebdc7]"
           />
           <Label>
             {tr("settings.validationConfig.dialog.mandatoryCheckLabel", {

@@ -96,14 +96,14 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel }) => {
 
       <div className="relative flex items-start justify-between mb-3 gap-3">
         <div className="min-w-0 space-y-2">
-          <span title={catalogLabel} className={`inline-block max-w-full px-3.5 py-1.5 rounded-[18px] text-[11px] font-semibold tracking-[0.08em] uppercase truncate ${a.softBg} ${a.softText}`}>
+          <span title={catalogLabel} className={`inline-block max-w-full px-3.5 py-1.5 rounded-[18px] text-[11px] font-medium tracking-[0.08em] uppercase truncate ${a.softBg} ${a.softText}`}>
             {catalogLabel}
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full ${theme === "light" ? "bg-[hsl(35_100%_96%)]" : "bg-[hsl(42_40%_18%)]"}`}>
             <Star className="h-3 w-3 text-[hsl(42_70%_57%)] fill-[hsl(42_70%_57%)]" />
-            <span className={`text-sm font-semibold ${theme === "light" ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{rating.toFixed(1)}</span>
+            <span className={`text-sm font-medium ${theme === "light" ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{rating.toFixed(1)}</span>
           </div>
         </div>
       </div>
