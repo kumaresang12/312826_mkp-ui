@@ -208,6 +208,8 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
       lang: selectedLanguage
     },
     skip: !sessionId || !enterpriseId || !agent?.asset_id,
+    fetchPolicy: "network-only",
+    nextFetchPolicy: "network-only",
   });
   const [invokeAgentRuntime, { loading: agentLoading }] = useLazyQuery(InvokeAgentRuntime);
 
