@@ -1934,12 +1934,13 @@
           "region": "Region",
           "bucket": "Bucket",
           "accessKeyId": "Access Key ID",
-          "secretAccessKey": "Secret Access Key"
+          "secretAccessKey": "Secret Key"
         },
         "placeholders": {
           "selectStorageType": "Select storage type",
           "bucketName": "Enter Bucket Name",
-          "newPassword": "Enter New Password"
+          "newPassword": "Enter New Access Key",
+          "newSecretKey": "Enter New Secret Key"
         },
         "buttons": {
           "validate": "Validate",
