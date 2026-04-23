@@ -867,7 +867,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
     if (fetchAgentData?.fetchAgents?.statusCode === 200) {
       const pageAgents = normalizeAgentsData(fetchAgentData?.fetchAgents?.data);
-      dispatch(setAllAssetsDetails(pageAgents));
+      // dispatch(setAllAssetsDetails(pageAgents));
       setFiltered(pageAgents);
       return;
     }
@@ -947,6 +947,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const scrollToSection = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  const clearSearch = React.useCallback(() => {
+    setSearchText("");
+    setSearchData([]);
+    setSearchTriggered(false);
+  }, []);
 
   const triggerSearch = React.useCallback((query) => {
     const nextQuery = typeof query === "string" ? query : searchText;
@@ -1216,7 +1222,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       {searchText && (
                         <button
                           type="button"
-                          onClick={() => setSearchText("")}
+                          onClick={clearSearch}
                           className={`absolute right-4 top-1/2 -translate-y-1/2 hover:opacity-70 ${landingTheme.heroSearchClear}`}
                         >
                           <XCircle className="h-5 w-5" />
@@ -1297,8 +1303,19 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
                   {activeSearchQuery && (
                     <div className="mt-10 text-left">
-                      <div className={`text-[1.1rem] font-medium ${light ? "text-[#20353a]" : "text-[hsl(0_0%_96%)]"}`}>
-                        {tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: activeSearchQuery })}
+                      <div className="flex items-center gap-3">
+                        <div className={`text-[1.1rem] font-medium ${light ? "text-[#20353a]" : "text-[hsl(0_0%_96%)]"}`}>
+                          {tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: activeSearchQuery })}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={clearSearch}
+                          aria-label={tr("common.clear", { defaultValue: "Clear search" })}
+                          title={tr("common.clear", { defaultValue: "Clear search" })}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:opacity-80 ${landingTheme.heroSearchClear}`}
+                        >
+                          <XCircle className="h-5 w-5" />
+                        </button>
                       </div>
                       {isSearchLoading && (
                         <p className={`mt-1 text-sm ${landingTheme.loadingText}`}>
