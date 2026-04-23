@@ -209,13 +209,20 @@ export default function PPLReInventedMarketplaceExplore() {
     }
   };
 
+  const handleBackToMarketplace = () => {
+    if (typeof triggerSearch === "function") {
+      triggerSearch("");
+    }
+    navigate("../marketplace");
+  };
+
   return (
     <>
       <div className="space-y-6 min-h-screen">
         <div className="flex items-center gap-4">
           <button
             type="button"
-            onClick={() => navigate("../marketplace")}
+            onClick={handleBackToMarketplace}
             className={`h-9 w-9 rounded-xl flex items-center justify-center ${t.cardBg} border ${t.border} ${t.textSecondary} transition-colors hover:opacity-85`}
             title={tr("common.back", { defaultValue: "Back" })}
             aria-label={tr("common.back", { defaultValue: "Back" })}

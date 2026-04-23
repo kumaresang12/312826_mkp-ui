@@ -6,7 +6,7 @@ import { useMutation } from "@apollo/client/react";
 import { useDispatch, useSelector } from 'react-redux';
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation, CheckSessionId } from "../../helpers/GraphQL/Mutations";
 import { useTranslation } from "react-i18next";
-import { setSessionId } from "../../store/actions/common.action"
+import { runAgentFlow } from "../../helpers/runAgentFlow";
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
 
@@ -60,25 +60,13 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
 
   const handleRunAgent = async () => {
     try {
-      const response = await runcheckSessionId({
-        variables: {
-          username: enterpriseId,
-          agentName: agent.name,
-          assetId: agent.asset_id
-        }
+      await runAgentFlow({
+        agent,
+        enterpriseId,
+        runcheckSessionId,
+        dispatch,
+        onRunNoUi: onRun,
       });
-
-      if (response?.data?.checkSessionId?.statusCode === 200) {
-        const sessionId = response.data.checkSessionId.data.sessionId;
-        dispatch(setSessionId(sessionId));
-
-        if (agent.has_ui) {
-          window.open(agent.agent_endpoint, "_blank", "noopener,noreferrer");
-        } else {
-          onRun?.(agent);
-        }
-
-      }
     } catch (err) {
       console.error("Session error", err);
     }

@@ -63,10 +63,11 @@ import {
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, CheckSessionId, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
-import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setSessionId } from "@/store/actions/common.action";
+import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
 import { normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
+import { runAgentFlow } from "@/helpers/runAgentFlow";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -985,25 +986,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const handleRunAgent = async (asset) => {
     try {
-      const response = await runcheckSessionId({
-        variables: {
-          username: enterpriseId,
-          agentName: asset.name,
-          assetId: asset.asset_id,
-        },
+      await runAgentFlow({
+        agent: asset,
+        enterpriseId,
+        runcheckSessionId,
+        dispatch,
+        onRunNoUi: setRunningAgent,
       });
-
-      if (response?.data?.checkSessionId?.statusCode === 200) {
-        const sessionId = response.data.checkSessionId.data.sessionId;
-        dispatch(setSessionId(sessionId));
-
-        if (asset.has_ui) {
-          window.open(asset.agent_endpoint, "_blank", "noopener,noreferrer");
-        } else {
-          setRunningAgent(asset)
-
-        }
-      }
     } catch (error) {
       console.error("Session error", error);
     }
@@ -1044,7 +1033,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-40 rounded-2xl">
+                  {/* Old className: "w-40 rounded-2xl" */}
+                  <DropdownMenuContent
+                    align="end"
+                    className={`w-40 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+                  >
                     {[
                       { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
                       { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
@@ -1052,7 +1045,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => setTheme(option.id)}
-                        className={`cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? "font-medium" : "font-normal"}`}
+                        /* Old className: "cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? 'font-medium' : 'font-normal'}" */
+                        className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946]" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
                       >
                         <option.icon className="mr-2 h-4 w-4" />
                         {option.label}
@@ -1074,16 +1068,23 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-52 rounded-2xl p-0 overflow-hidden">
-                    <DropdownMenuLabel className="px-4 py-3 text-sm font-medium">
+                  {/* Old className: "w-52 rounded-2xl p-0 overflow-hidden" */}
+                  <DropdownMenuContent
+                    align="end"
+                    className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+                  >
+                    {/* Old className: "px-4 py-3 text-sm font-medium" */}
+                    <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
                       {tr("changeLanguage", { defaultValue: "Language" })}
                     </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
+                    {/* Old className: default separator */}
+                    <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
                     {languageOptions.map((option) => (
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => i18n.changeLanguage(option.id)}
-                        className={`cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? "font-medium" : "font-normal"}`}
+                        /* Old className: "cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? 'font-medium' : 'font-normal'}" */
+                        className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
                       >
                         <span>{option.label}</span>
                         {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
@@ -1143,7 +1144,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
           {showMarketplaceLanding ? (
             <main className="relative z-10">
-              <section className="mb-[4.75rem] px-6 pb-3 pt-16 md:px-10 md:pb-4 lg:px-12 lg:pt-20 lg:pb-5">
+              <section className="mb-[1.75rem] px-6  pt-16 md:px-10 lg:px-12 lg:pt-20 ">
                 <div className="mx-auto flex max-w-[1220px] flex-col items-center text-center">
                   <motion.h1
                     initial={{ opacity: 0, y: 18 }}
@@ -1245,7 +1246,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
               <section
                 id="featured-agents-section"
-                className="px-6 pb-20 pt-6 md:px-10 md:pt-8 lg:px-12"
+                className="px-6 pb-10 pt-6 md:px-10 md:pt-8 lg:px-12"
                 style={landingTheme.featuredSectionStyle}
               >
                 <div className="mx-auto max-w-[1220px]">
@@ -1348,7 +1349,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 </div>
               </section>
 
-              <section id="featured-categories-section" className={`px-6 py-14 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
+              <section id="featured-categories-section" className={`px-6 py-8 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
                 <div className="mx-auto max-w-[1220px] text-center text-white">
                   <h2 className="text-[2rem] font-light tracking-[-0.03em] md:text-[2.5rem]">{tr("ppl.reinventedLanding.sections.featuredCategoriesIndustries", { defaultValue: "Featured categories and industries" })}</h2>
                   <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-[11px] text-white/85">
@@ -1397,7 +1398,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </section>
 
               <section
-                className="px-6 py-[82px] md:px-10 lg:px-12"
+                className="px-6 py-[35px] md:px-10 lg:px-12"
                 style={landingTheme.whySectionStyle}
               >
                 <div className="mx-auto max-w-[1220px]">
@@ -1445,7 +1446,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </div>
 
               <section
-                className="px-6 py-[82px] md:px-10 lg:px-12"
+                className="px-6 py-[25px] md:px-10 lg:px-12"
                 style={landingTheme.whySectionStyle}
               >
                 <div className="mx-auto max-w-[1220px]">

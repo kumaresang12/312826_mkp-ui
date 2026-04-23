@@ -43,11 +43,19 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  font-size: 1.2rem;
+  /* background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%); */
+  /* -webkit-background-clip: text; */
+  /* -webkit-text-fill-color: transparent; */
+  color: #000000;
+  -webkit-text-fill-color: #000000;
 }
 
 .login-brand-marketplace-icon {
-  height: 1.5rem;
-  width: 1.5rem;
+  /* height: 1.5rem;
+  width: 1.5rem; */
+  height: 1.2rem;
+  width: 1.2rem;
   flex-shrink: 0;
 }
 
@@ -106,9 +114,12 @@
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   border-radius: 9999px;
-  background-color: rgba(78, 189, 199, 0.16);
+    /* background-color: rgba(78, 189, 199, 0.16);
   color: #2f6f78;
-  border: 1px solid rgba(78, 189, 199, 0.28);
+  border: 1px solid rgba(78, 189, 199, 0.28); */
+  background: linear-gradient(90deg, rgba(78, 189, 199, 0.18) 0%, rgba(97, 193, 191, 0.18) 28%, rgba(134, 184, 140, 0.18) 48%, rgba(153, 182, 125, 0.18) 58%, rgba(184, 174, 103, 0.18) 78%, rgba(210, 156, 48, 0.18) 100%);
+  color: #3a5e66;
+  border: 1px solid rgba(131, 182, 167, 0.45);
   font-size: 0.875rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -136,7 +147,11 @@
 .login-hero-title {
   font-size: 3.75rem;
   font-weight: 700;
-  color: hsl(var(--foreground));
+   /* color: hsl(var(--foreground)); */
+  background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
   margin-bottom: 1rem;
   line-height: 1.2;
 }
