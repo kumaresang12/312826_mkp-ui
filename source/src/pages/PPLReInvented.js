@@ -568,9 +568,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const selectedLanguage = `${currentLanguage}-${langNames[currentLanguage]}`;
   const isConsumerPersona = persona === "consumer";
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
-  console.log("All Agents from Redux:", allAgents);
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
-  console.log("All MCPs from Redux:", allMcps);
 
   const [fetchSearch, { data: searchCatalogData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
 
@@ -585,7 +583,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     );
   }, [activeSearchQuery, localSearchAssets, searchCatalogData]);
 
-  console.log(localSearchAssets)
   const audience = useMemo(() => {
     if (persona === "consumer") return ["external"];
     if (persona === "employee" || persona === "orgadmin" || persona === "engineering") return ["internal"];

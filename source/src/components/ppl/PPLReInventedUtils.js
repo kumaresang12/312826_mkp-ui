@@ -63,12 +63,17 @@ export function buildPrioritizedSearchIds(rawSearchResults, rawAssets, query) {
     : [];
 
   const normalizedQuery = String(query || "").trim().toLowerCase();
+  const compactQuery = normalizedQuery.replace(/\s+/g, "");
   if (!normalizedQuery || !Array.isArray(rawAssets)) {
     return apiIds;
   }
 
   const matchedAssetId = rawAssets
-    .find((asset) => String(asset?.name || asset?.title || asset?.serverName || asset?.mcpName || "").trim().toLowerCase().includes(normalizedQuery))
+    .find((asset) => {
+      const assetName = String(asset?.name || asset?.title || asset?.serverName || asset?.mcpName || "").trim().toLowerCase();
+      const compactAssetName = assetName.replace(/\s+/g, "");
+      return assetName.includes(normalizedQuery) || compactAssetName.includes(compactQuery);
+    })
     ?.asset_id;
 
   const normalizedMatchedAssetId = String(matchedAssetId || "").trim();
