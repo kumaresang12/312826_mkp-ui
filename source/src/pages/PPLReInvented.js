@@ -65,7 +65,7 @@ import { fetchAgentQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetch
 import { addFavoriteAssetMutation, CheckSessionId, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
-import { normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
+import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
 
@@ -85,6 +85,8 @@ const languageOptions = [
   { id: "ja", label: "日本語", shortLabel: "JA" },
   { id: "ko", label: "한국어", shortLabel: "KO" },
 ];
+
+const EMPTY_ASSETS = [];
 
 const assetTypeOptions = [
   { id: "agents", labelKey: "ppl.reinventedLanding.assetTypes.agents", defaultLabel: "AI Agents" },
@@ -565,23 +567,25 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   };
   const selectedLanguage = `${currentLanguage}-${langNames[currentLanguage]}`;
   const isConsumerPersona = persona === "consumer";
+  const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
+  console.log("All Agents from Redux:", allAgents);
+  const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
+  console.log("All MCPs from Redux:", allMcps);
 
   const [fetchSearch, { data: searchCatalogData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
 
-  const searchIds = useMemo(() => {
-    const raw = searchCatalogData?.catalogSearch?.searchResult;
-    if (!Array.isArray(raw)) return [];
-    return Array.from(
-      new Set(
-        raw
-          .map((item) => item?.assetId)
-          .filter(Boolean)
-          .map((value) => String(value).trim())
-          .filter(Boolean),
-      ),
-    );
-  }, [searchCatalogData]);
+  const activeSearchQuery = searchTriggered && searchText.trim() ? searchText.trim() : "";
+  const localSearchAssets = useMemo(() => [...allAgents, ...allMcps], [allAgents, allMcps]);
 
+  const searchIds = useMemo(() => {
+    return buildPrioritizedSearchIds(
+      searchCatalogData?.catalogSearch?.searchResult,
+      localSearchAssets,
+      activeSearchQuery,
+    );
+  }, [activeSearchQuery, localSearchAssets, searchCatalogData]);
+
+  console.log(localSearchAssets)
   const audience = useMemo(() => {
     if (persona === "consumer") return ["external"];
     if (persona === "employee" || persona === "orgadmin" || persona === "engineering") return ["internal"];
@@ -593,8 +597,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     lang: selectedLanguage,
     page: isExploreRoute ? 1 : searchTriggered && searchIds.length > 0 ? null : agentPage,
     limit: isExploreRoute ? AGENT_PAGE_SIZE : searchTriggered && searchIds.length > 0 ? null : AGENT_PAGE_SIZE,
-    catalogId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
+    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
     audience,
     assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
   }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
@@ -603,8 +607,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     lang: selectedLanguage,
     page: 1,
     limit: isExploreRoute ? 6 : searchTriggered && searchIds.length > 0 ? null : 9,
-    catalogId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
+    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
     assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
   }), [hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
@@ -661,6 +665,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const count = fetchAgentData?.fetchAgents?.totalCount;
     return typeof count === "number" ? count : 0;
   }, [fetchAgentData]);
+
+  const allAgentsData = useMemo(
+    () => normalizeAgentsData(fetchAllAgentData?.fetchAgents?.data),
+    [fetchAllAgentData],
+  );
+  const allMcpsData = useMemo(
+    () => normalizeMcpsData(fetchAllMcpData?.fetchMCPs?.data),
+    [fetchAllMcpData],
+  );
 
   const featuredMcps = useMemo(() => normalizeMcpsData(fetchMcpData?.fetchMCPs?.data), [fetchMcpData]);
   const catalogSections = useMemo(() => normalizeCatalogSections(fetchCatalogData?.fetchCatalogData?.data), [fetchCatalogData]);
@@ -794,7 +807,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               : tr("ppl.filters.category.area", { defaultValue: "Area" });
 
   const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
-  const activeSearchQuery = searchTriggered && searchText.trim() ? searchText.trim() : "";
   const isSearchLoading = Boolean(activeSearchQuery) && SearcgAgentLoading;
   const isSearchEmpty = Boolean(activeSearchQuery)
     && searchTriggered
@@ -864,25 +876,25 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
     if (fetchAgentData?.fetchAgents?.statusCode === 200) {
       const pageAgents = normalizeAgentsData(fetchAgentData?.fetchAgents?.data);
-      dispatch(setAllAssetsDetails(pageAgents));
+      // dispatch(setAllAssetsDetails(pageAgents));
       setFiltered(pageAgents);
       return;
     }
 
     setFiltered([]);
-  }, [dispatch, fetchAgentData, isConsumerPersona, persona]);
+  }, [fetchAgentData, isConsumerPersona, persona]);
 
   useEffect(() => {
     if (fetchAllAgentData?.fetchAgents?.statusCode === 200) {
-      dispatch(setAllAssetsDetails(normalizeAgentsData(fetchAllAgentData?.fetchAgents?.data)));
+      dispatch(setAllAssetsDetails(allAgentsData));
     }
-  }, [dispatch, fetchAllAgentData]);
+  }, [allAgentsData, dispatch, fetchAllAgentData]);
 
   useEffect(() => {
     if (fetchAllMcpData?.fetchMCPs?.statusCode === 200) {
-      dispatch(setAllMcpDetails(normalizeMcpsData(fetchAllMcpData?.fetchMCPs?.data)));
+      dispatch(setAllMcpDetails(allMcpsData));
     }
-  }, [dispatch, fetchAllMcpData]);
+  }, [allMcpsData, dispatch, fetchAllMcpData]);
 
   useEffect(() => {
     if (searchCatalogData?.catalogSearch?.statusCode === 0) {
@@ -945,6 +957,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const clearSearch = React.useCallback(() => {
+    setSearchText("");
+    setSearchData([]);
+    setSearchTriggered(false);
+  }, []);
+
   const triggerSearch = React.useCallback((query) => {
     const nextQuery = typeof query === "string" ? query : searchText;
     const trimmedQuery = nextQuery.trim();
@@ -966,13 +984,33 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   };
 
   const handleExploreMarketplace = () => {
-    navigate(exploreMarketplacePath);
+    const preferredView = featuredTab === "mcps"
+      ? "mcps"
+      : featuredTab === "agents"
+        ? "agents"
+        : assetType === "mcps"
+          ? "mcps"
+          : "agents";
+
+    const prefillFilters = sidebarFilter?.value
+      ? [sidebarFilter]
+      : (Array.isArray(activeFilters) && activeFilters.length > 0 ? activeFilters : []);
+
+    setMarketplaceView(preferredView);
+    navigate(exploreMarketplacePath, {
+      state: {
+        view: preferredView,
+        prefillFilter: prefillFilters[0] || null,
+        prefillFilters,
+      },
+    });
   };
 
   const handleCategoryChip = (item) => {
     const nextFilter = sidebarFilter.category === activeCatalogSection?.catalogId && sidebarFilter.catalogDataId === item.catalogDataId
       ? { category: null, value: null, catalogDataId: null }
       : { category: activeCatalogSection?.catalogId, value: item.catalogDataName, catalogDataId: item.catalogDataId };
+    setActiveFilters([]);
     setSidebarFilter(nextFilter);
     setFeaturedTab("all");
     scrollToSection("featured-agents-section");
@@ -1213,7 +1251,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       {searchText && (
                         <button
                           type="button"
-                          onClick={() => setSearchText("")}
+                          onClick={clearSearch}
                           className={`absolute right-4 top-1/2 -translate-y-1/2 hover:opacity-70 ${landingTheme.heroSearchClear}`}
                         >
                           <XCircle className="h-5 w-5" />
@@ -1294,8 +1332,19 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
                   {activeSearchQuery && (
                     <div className="mt-10 text-left">
-                      <div className={`text-[1.1rem] font-medium ${light ? "text-[#20353a]" : "text-[hsl(0_0%_96%)]"}`}>
-                        {tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: activeSearchQuery })}
+                      <div className="flex items-center gap-3">
+                        <div className={`text-[1.1rem] font-medium ${light ? "text-[#20353a]" : "text-[hsl(0_0%_96%)]"}`}>
+                          {tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: activeSearchQuery })}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={clearSearch}
+                          aria-label={tr("common.clear", { defaultValue: "Clear search" })}
+                          title={tr("common.clear", { defaultValue: "Clear search" })}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:opacity-80 ${landingTheme.heroSearchClear}`}
+                        >
+                          <XCircle className="h-5 w-5" />
+                        </button>
                       </div>
                       {isSearchLoading && (
                         <p className={`mt-1 text-sm ${landingTheme.loadingText}`}>
@@ -1511,6 +1560,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     searchText,
                     setSearchText,
                     searchData,
+                    allAgentsData,
+                    allMcpsData,
                     setFiltered,
                     SearcgAgentLoading,
                     fetchAgentLoading,
