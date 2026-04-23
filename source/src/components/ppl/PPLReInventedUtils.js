@@ -40,6 +40,45 @@ export function normalizeMcpsData(raw) {
   return [];
 }
 
+/**
+ * Build search asset IDs from catalog search results, while prioritizing the
+ * first case-insensitive local asset name match at index 0 when present.
+ *
+ * @param {unknown} rawSearchResults
+ * @param {unknown} rawAssets
+ * @param {string} query
+ * @returns {string[]}
+ */
+export function buildPrioritizedSearchIds(rawSearchResults, rawAssets, query) {
+  const apiIds = Array.isArray(rawSearchResults)
+    ? Array.from(
+      new Set(
+        rawSearchResults
+          .map((item) => item?.assetId)
+          .filter(Boolean)
+          .map((value) => String(value).trim())
+          .filter(Boolean),
+      ),
+    )
+    : [];
+
+  const normalizedQuery = String(query || "").trim().toLowerCase();
+  if (!normalizedQuery || !Array.isArray(rawAssets)) {
+    return apiIds;
+  }
+
+  const matchedAssetId = rawAssets
+    .find((asset) => String(asset?.name || asset?.title || asset?.serverName || asset?.mcpName || "").trim().toLowerCase().includes(normalizedQuery))
+    ?.asset_id;
+
+  const normalizedMatchedAssetId = String(matchedAssetId || "").trim();
+  if (!normalizedMatchedAssetId) {
+    return apiIds;
+  }
+
+  return [normalizedMatchedAssetId, ...apiIds.filter((id) => id !== normalizedMatchedAssetId)];
+}
+
 // PPL theme tokens (light/dark)
 export const tk = (light) => ({
   pageBg: light ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_30%_6%)]",

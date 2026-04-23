@@ -63,10 +63,11 @@ import {
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, CheckSessionId, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
-import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setSessionId } from "@/store/actions/common.action";
+import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
-import { normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
+import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
+import { runAgentFlow } from "@/helpers/runAgentFlow";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -84,6 +85,8 @@ const languageOptions = [
   { id: "ja", label: "日本語", shortLabel: "JA" },
   { id: "ko", label: "한국어", shortLabel: "KO" },
 ];
+
+const EMPTY_ASSETS = [];
 
 const assetTypeOptions = [
   { id: "agents", labelKey: "ppl.reinventedLanding.assetTypes.agents", defaultLabel: "AI Agents" },
@@ -564,23 +567,25 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   };
   const selectedLanguage = `${currentLanguage}-${langNames[currentLanguage]}`;
   const isConsumerPersona = persona === "consumer";
+  const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
+  console.log("All Agents from Redux:", allAgents);
+  const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
+  console.log("All MCPs from Redux:", allMcps);
 
   const [fetchSearch, { data: searchCatalogData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
 
-  const searchIds = useMemo(() => {
-    const raw = searchCatalogData?.catalogSearch?.searchResult;
-    if (!Array.isArray(raw)) return [];
-    return Array.from(
-      new Set(
-        raw
-          .map((item) => item?.assetId)
-          .filter(Boolean)
-          .map((value) => String(value).trim())
-          .filter(Boolean),
-      ),
-    );
-  }, [searchCatalogData]);
+  const activeSearchQuery = searchTriggered && searchText.trim() ? searchText.trim() : "";
+  const localSearchAssets = useMemo(() => [...allAgents, ...allMcps], [allAgents, allMcps]);
 
+  const searchIds = useMemo(() => {
+    return buildPrioritizedSearchIds(
+      searchCatalogData?.catalogSearch?.searchResult,
+      localSearchAssets,
+      activeSearchQuery,
+    );
+  }, [activeSearchQuery, localSearchAssets, searchCatalogData]);
+
+  console.log(localSearchAssets)
   const audience = useMemo(() => {
     if (persona === "consumer") return ["external"];
     if (persona === "employee" || persona === "orgadmin" || persona === "engineering") return ["internal"];
@@ -592,8 +597,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     lang: selectedLanguage,
     page: isExploreRoute ? 1 : searchTriggered && searchIds.length > 0 ? null : agentPage,
     limit: isExploreRoute ? AGENT_PAGE_SIZE : searchTriggered && searchIds.length > 0 ? null : AGENT_PAGE_SIZE,
-    catalogId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
+    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
     audience,
     assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
   }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
@@ -602,8 +607,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     lang: selectedLanguage,
     page: 1,
     limit: isExploreRoute ? 6 : searchTriggered && searchIds.length > 0 ? null : 9,
-    catalogId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: isExploreRoute ? null : hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
+    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
     assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
   }), [hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
@@ -660,6 +665,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const count = fetchAgentData?.fetchAgents?.totalCount;
     return typeof count === "number" ? count : 0;
   }, [fetchAgentData]);
+
+  const allAgentsData = useMemo(
+    () => normalizeAgentsData(fetchAllAgentData?.fetchAgents?.data),
+    [fetchAllAgentData],
+  );
+  const allMcpsData = useMemo(
+    () => normalizeMcpsData(fetchAllMcpData?.fetchMCPs?.data),
+    [fetchAllMcpData],
+  );
 
   const featuredMcps = useMemo(() => normalizeMcpsData(fetchMcpData?.fetchMCPs?.data), [fetchMcpData]);
   const catalogSections = useMemo(() => normalizeCatalogSections(fetchCatalogData?.fetchCatalogData?.data), [fetchCatalogData]);
@@ -793,7 +807,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               : tr("ppl.filters.category.area", { defaultValue: "Area" });
 
   const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
-  const activeSearchQuery = searchTriggered && searchText.trim() ? searchText.trim() : "";
   const isSearchLoading = Boolean(activeSearchQuery) && SearcgAgentLoading;
   const isSearchEmpty = Boolean(activeSearchQuery)
     && searchTriggered
@@ -863,25 +876,25 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
     if (fetchAgentData?.fetchAgents?.statusCode === 200) {
       const pageAgents = normalizeAgentsData(fetchAgentData?.fetchAgents?.data);
-      dispatch(setAllAssetsDetails(pageAgents));
+      // dispatch(setAllAssetsDetails(pageAgents));
       setFiltered(pageAgents);
       return;
     }
 
     setFiltered([]);
-  }, [dispatch, fetchAgentData, isConsumerPersona, persona]);
+  }, [fetchAgentData, isConsumerPersona, persona]);
 
   useEffect(() => {
     if (fetchAllAgentData?.fetchAgents?.statusCode === 200) {
-      dispatch(setAllAssetsDetails(normalizeAgentsData(fetchAllAgentData?.fetchAgents?.data)));
+      dispatch(setAllAssetsDetails(allAgentsData));
     }
-  }, [dispatch, fetchAllAgentData]);
+  }, [allAgentsData, dispatch, fetchAllAgentData]);
 
   useEffect(() => {
     if (fetchAllMcpData?.fetchMCPs?.statusCode === 200) {
-      dispatch(setAllMcpDetails(normalizeMcpsData(fetchAllMcpData?.fetchMCPs?.data)));
+      dispatch(setAllMcpDetails(allMcpsData));
     }
-  }, [dispatch, fetchAllMcpData]);
+  }, [allMcpsData, dispatch, fetchAllMcpData]);
 
   useEffect(() => {
     if (searchCatalogData?.catalogSearch?.statusCode === 0) {
@@ -944,6 +957,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const clearSearch = React.useCallback(() => {
+    setSearchText("");
+    setSearchData([]);
+    setSearchTriggered(false);
+  }, []);
+
   const triggerSearch = React.useCallback((query) => {
     const nextQuery = typeof query === "string" ? query : searchText;
     const trimmedQuery = nextQuery.trim();
@@ -965,13 +984,33 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   };
 
   const handleExploreMarketplace = () => {
-    navigate(exploreMarketplacePath);
+    const preferredView = featuredTab === "mcps"
+      ? "mcps"
+      : featuredTab === "agents"
+        ? "agents"
+        : assetType === "mcps"
+          ? "mcps"
+          : "agents";
+
+    const prefillFilters = sidebarFilter?.value
+      ? [sidebarFilter]
+      : (Array.isArray(activeFilters) && activeFilters.length > 0 ? activeFilters : []);
+
+    setMarketplaceView(preferredView);
+    navigate(exploreMarketplacePath, {
+      state: {
+        view: preferredView,
+        prefillFilter: prefillFilters[0] || null,
+        prefillFilters,
+      },
+    });
   };
 
   const handleCategoryChip = (item) => {
     const nextFilter = sidebarFilter.category === activeCatalogSection?.catalogId && sidebarFilter.catalogDataId === item.catalogDataId
       ? { category: null, value: null, catalogDataId: null }
       : { category: activeCatalogSection?.catalogId, value: item.catalogDataName, catalogDataId: item.catalogDataId };
+    setActiveFilters([]);
     setSidebarFilter(nextFilter);
     setFeaturedTab("all");
     scrollToSection("featured-agents-section");
@@ -985,25 +1024,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const handleRunAgent = async (asset) => {
     try {
-      const response = await runcheckSessionId({
-        variables: {
-          username: enterpriseId,
-          agentName: asset.name,
-          assetId: asset.asset_id,
-        },
+      await runAgentFlow({
+        agent: asset,
+        enterpriseId,
+        runcheckSessionId,
+        dispatch,
+        onRunNoUi: setRunningAgent,
       });
-
-      if (response?.data?.checkSessionId?.statusCode === 200) {
-        const sessionId = response.data.checkSessionId.data.sessionId;
-        dispatch(setSessionId(sessionId));
-
-        if (asset.has_ui) {
-          window.open(asset.agent_endpoint, "_blank", "noopener,noreferrer");
-        } else {
-          setRunningAgent(asset)
-
-        }
-      }
     } catch (error) {
       console.error("Session error", error);
     }
@@ -1044,7 +1071,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-40 rounded-2xl">
+                  {/* Old className: "w-40 rounded-2xl" */}
+                  <DropdownMenuContent
+                    align="end"
+                    className={`w-40 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+                  >
                     {[
                       { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
                       { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
@@ -1052,7 +1083,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => setTheme(option.id)}
-                        className={`cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? "font-medium" : "font-normal"}`}
+                        /* Old className: "cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? 'font-medium' : 'font-normal'}" */
+                        className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946]" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
                       >
                         <option.icon className="mr-2 h-4 w-4" />
                         {option.label}
@@ -1074,16 +1106,23 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-52 rounded-2xl p-0 overflow-hidden">
-                    <DropdownMenuLabel className="px-4 py-3 text-sm font-medium">
+                  {/* Old className: "w-52 rounded-2xl p-0 overflow-hidden" */}
+                  <DropdownMenuContent
+                    align="end"
+                    className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+                  >
+                    {/* Old className: "px-4 py-3 text-sm font-medium" */}
+                    <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
                       {tr("changeLanguage", { defaultValue: "Language" })}
                     </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
+                    {/* Old className: default separator */}
+                    <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
                     {languageOptions.map((option) => (
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => i18n.changeLanguage(option.id)}
-                        className={`cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? "font-medium" : "font-normal"}`}
+                        /* Old className: "cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? 'font-medium' : 'font-normal'}" */
+                        className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
                       >
                         <span>{option.label}</span>
                         {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
@@ -1143,7 +1182,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
           {showMarketplaceLanding ? (
             <main className="relative z-10">
-              <section className="mb-[4.75rem] px-6 pb-3 pt-16 md:px-10 md:pb-4 lg:px-12 lg:pt-20 lg:pb-5">
+              <section className="mb-[1.75rem] px-6  pt-16 md:px-10 lg:px-12 lg:pt-20 ">
                 <div className="mx-auto flex max-w-[1220px] flex-col items-center text-center">
                   <motion.h1
                     initial={{ opacity: 0, y: 18 }}
@@ -1212,7 +1251,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       {searchText && (
                         <button
                           type="button"
-                          onClick={() => setSearchText("")}
+                          onClick={clearSearch}
                           className={`absolute right-4 top-1/2 -translate-y-1/2 hover:opacity-70 ${landingTheme.heroSearchClear}`}
                         >
                           <XCircle className="h-5 w-5" />
@@ -1245,7 +1284,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
               <section
                 id="featured-agents-section"
-                className="px-6 pb-20 pt-6 md:px-10 md:pt-8 lg:px-12"
+                className="px-6 pb-10 pt-6 md:px-10 md:pt-8 lg:px-12"
                 style={landingTheme.featuredSectionStyle}
               >
                 <div className="mx-auto max-w-[1220px]">
@@ -1293,8 +1332,19 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
                   {activeSearchQuery && (
                     <div className="mt-10 text-left">
-                      <div className={`text-[1.1rem] font-medium ${light ? "text-[#20353a]" : "text-[hsl(0_0%_96%)]"}`}>
-                        {tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: activeSearchQuery })}
+                      <div className="flex items-center gap-3">
+                        <div className={`text-[1.1rem] font-medium ${light ? "text-[#20353a]" : "text-[hsl(0_0%_96%)]"}`}>
+                          {tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: activeSearchQuery })}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={clearSearch}
+                          aria-label={tr("common.clear", { defaultValue: "Clear search" })}
+                          title={tr("common.clear", { defaultValue: "Clear search" })}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:opacity-80 ${landingTheme.heroSearchClear}`}
+                        >
+                          <XCircle className="h-5 w-5" />
+                        </button>
                       </div>
                       {isSearchLoading && (
                         <p className={`mt-1 text-sm ${landingTheme.loadingText}`}>
@@ -1348,7 +1398,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 </div>
               </section>
 
-              <section id="featured-categories-section" className={`px-6 py-14 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
+              <section id="featured-categories-section" className={`px-6 py-8 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
                 <div className="mx-auto max-w-[1220px] text-center text-white">
                   <h2 className="text-[2rem] font-light tracking-[-0.03em] md:text-[2.5rem]">{tr("ppl.reinventedLanding.sections.featuredCategoriesIndustries", { defaultValue: "Featured categories and industries" })}</h2>
                   <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-[11px] text-white/85">
@@ -1397,7 +1447,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </section>
 
               <section
-                className="px-6 py-[82px] md:px-10 lg:px-12"
+                className="px-6 py-[35px] md:px-10 lg:px-12"
                 style={landingTheme.whySectionStyle}
               >
                 <div className="mx-auto max-w-[1220px]">
@@ -1445,7 +1495,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </div>
 
               <section
-                className="px-6 py-[82px] md:px-10 lg:px-12"
+                className="px-6 py-[25px] md:px-10 lg:px-12"
                 style={landingTheme.whySectionStyle}
               >
                 <div className="mx-auto max-w-[1220px]">
@@ -1510,6 +1560,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     searchText,
                     setSearchText,
                     searchData,
+                    allAgentsData,
+                    allMcpsData,
                     setFiltered,
                     SearcgAgentLoading,
                     fetchAgentLoading,

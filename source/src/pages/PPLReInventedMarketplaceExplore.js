@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, CheckCircle2, ChevronDown, Search, XCircle } from "lucide-react";
-import { useNavigate, useOutletContext } from "react-router-dom";
+import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 
 import { accent } from "@/components/ppl/PPLThemeContext";
 import {
@@ -93,6 +93,7 @@ const assetTypeOptions = [
 export default function PPLReInventedMarketplaceExplore() {
   const { t: tr } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const {
     t,
     light,
@@ -112,11 +113,22 @@ export default function PPLReInventedMarketplaceExplore() {
   const [filterQuery, setFilterQuery] = useState("");
   const [expandedSectionId, setExpandedSectionId] = useState(null);
   const [assetTypeMenuOpen, setAssetTypeMenuOpen] = useState(false);
+  const appliedPrefillNavKeysRef = useRef(new Set());
   
   const selectedFilters = Array.isArray(activeFilters) ? activeFilters : [];
   const normalizedFilter = activeFilter && typeof activeFilter === "object"
     ? activeFilter
     : { category: null, value: null, catalogDataId: null };
+  const effectiveFilters = useMemo(() => {
+    if (selectedFilters.length > 0) return selectedFilters;
+    if (normalizedFilter?.category != null && normalizedFilter?.catalogDataId != null) {
+      return [normalizedFilter];
+    }
+    return [];
+  }, [normalizedFilter, selectedFilters]);
+  const prefillFilter = location.state?.prefillFilter;
+  const prefillFilters = Array.isArray(location.state?.prefillFilters) ? location.state.prefillFilters : [];
+  const prefillView = location.state?.view;
 
   const visibleSections = useMemo(() => {
     const query = filterQuery.trim().toLowerCase();
@@ -132,39 +144,81 @@ export default function PPLReInventedMarketplaceExplore() {
       .filter((section) => (section.catalogData || []).length > 0);
   }, [catalogSections, filterQuery]);
 
-  const totalFilterOptions = useMemo(() => {
-    const optionKeys = new Set();
-    catalogSections.forEach((section) => {
-      (section.catalogData || []).forEach((item) => {
-        optionKeys.add(`${section.catalogId}-${item.catalogDataId}`);
-      });
-    });
-    return optionKeys.size;
-  }, [catalogSections]);
-
   useEffect(() => {
     if (catalogSections.length === 0) return;
     setExpandedSectionId((prev) => (prev == null ? catalogSections[0].catalogId : prev));
   }, [catalogSections]);
+
+  useEffect(() => {
+    if (appliedPrefillNavKeysRef.current.has(location.key)) return;
+
+    const hasPrefill =
+      Boolean(prefillView) ||
+      (prefillFilter?.category != null && prefillFilter?.catalogDataId != null) ||
+      prefillFilters.length > 0;
+
+    if (!hasPrefill) {
+      appliedPrefillNavKeysRef.current.add(location.key);
+      return;
+    }
+
+    if (prefillView && typeof setMarketplaceView === "function" && marketplaceView !== prefillView) {
+      setMarketplaceView(prefillView);
+    }
+
+    if (
+      prefillFilter?.category != null &&
+      prefillFilter?.catalogDataId != null &&
+      typeof setActiveFilter === "function"
+    ) {
+      const sameFilter =
+        Number(normalizedFilter?.category) === Number(prefillFilter.category) &&
+        Number(normalizedFilter?.catalogDataId) === Number(prefillFilter.catalogDataId);
+
+      if (!sameFilter) {
+        setActiveFilter({
+          category: prefillFilter.category,
+          value: prefillFilter.value,
+          catalogDataId: prefillFilter.catalogDataId,
+        });
+      }
+    }
+
+    if (typeof setActiveFilters === "function" && prefillFilters.length > 0) {
+      const normalizedCurrent = selectedFilters
+        .map((filter) => `${filter?.category}-${filter?.catalogDataId}`)
+        .sort()
+        .join("|");
+      const normalizedPrefill = prefillFilters
+        .map((filter) => `${filter?.category}-${filter?.catalogDataId}`)
+        .sort()
+        .join("|");
+
+      if (normalizedCurrent !== normalizedPrefill) {
+        setActiveFilters(prefillFilters);
+      }
+    }
+    appliedPrefillNavKeysRef.current.add(location.key);
+  }, [location.key, marketplaceView, normalizedFilter?.catalogDataId, normalizedFilter?.category, prefillFilter, prefillFilters, prefillView, selectedFilters, setActiveFilter, setActiveFilters, setMarketplaceView]);
 
   const handleToggleSection = (sectionId) => {
     setExpandedSectionId((prev) => (prev === sectionId ? null : sectionId));
   };
 
   const handleToggleFilter = (section, item) => {
-    const isActive = selectedFilters.some(
+    const isActive = effectiveFilters.some(
       (filter) =>
         Number(filter.category) === Number(section.catalogId) &&
         Number(filter.catalogDataId) === Number(item.catalogDataId)
     );
     const nextFilters = isActive
-      ? selectedFilters.filter(
+      ? effectiveFilters.filter(
         (filter) =>
           !(Number(filter.category) === Number(section.catalogId) &&
             Number(filter.catalogDataId) === Number(item.catalogDataId))
       )
       : [
-        ...selectedFilters,
+        ...effectiveFilters,
         {
           category: section.catalogId,
           value: item.catalogDataName,
@@ -173,8 +227,7 @@ export default function PPLReInventedMarketplaceExplore() {
       ];
 
     if (typeof setActiveFilters === "function") {
-      const normalizedCount = totalFilterOptions || 0;
-      setActiveFilters(normalizedCount > 0 && nextFilters.length >= normalizedCount ? [] : nextFilters);
+      setActiveFilters(nextFilters);
     }
 
     if (typeof setActiveFilter === "function") {
@@ -209,13 +262,20 @@ export default function PPLReInventedMarketplaceExplore() {
     }
   };
 
+  const handleBackToMarketplace = () => {
+    if (typeof triggerSearch === "function") {
+      triggerSearch("");
+    }
+    navigate("../marketplace");
+  };
+
   return (
     <>
       <div className="space-y-6 min-h-screen">
         <div className="flex items-center gap-4">
           <button
             type="button"
-            onClick={() => navigate("../marketplace")}
+            onClick={handleBackToMarketplace}
             className={`h-9 w-9 rounded-xl flex items-center justify-center ${t.cardBg} border ${t.border} ${t.textSecondary} transition-colors hover:opacity-85`}
             title={tr("common.back", { defaultValue: "Back" })}
             aria-label={tr("common.back", { defaultValue: "Back" })}
@@ -286,7 +346,7 @@ export default function PPLReInventedMarketplaceExplore() {
         <aside className={`w-full max-w-[210px] rounded-none border p-4 shadow-sm lg:max-h-[670px] lg:overflow-y-auto ${t.cardBg} ${t.border}`}>
         <div className="flex items-center justify-between">
           <h3 className={`text-sm font-semibold ${t.textPrimary}`}>{tr("common.filters", { defaultValue: "Filters" })}</h3>
-          {(selectedFilters.length > 0 || normalizedFilter.value) && (
+          {(effectiveFilters.length > 0 || normalizedFilter.value) && (
             <button
               type="button"
               onClick={handleClearFilters}
@@ -334,7 +394,7 @@ export default function PPLReInventedMarketplaceExplore() {
               {expandedSectionId === section.catalogId && (
                 <div className="space-y-1.5">
                   {(section.catalogData || []).map((item) => {
-                    const isActive = selectedFilters.some(
+                    const isActive = effectiveFilters.some(
                       (filter) =>
                         Number(filter.category) === Number(section.catalogId) &&
                         Number(filter.catalogDataId) === Number(item.catalogDataId)
