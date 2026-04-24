@@ -315,14 +315,14 @@ const handleUpdate = async () => {
               value={formData.accessKey}
               onChange={(e) => handleChange("accessKey", e.target.value)}
               placeholder={tr("settings.integrations.objectStore.placeholders.newPassword", {
-                defaultValue: "Enter New Password",
+                defaultValue: "Enter New Access Key",
               })}
             />
           </Field>
 
           <Field
             label={tr("settings.integrations.objectStore.labels.secretAccessKey", {
-              defaultValue: "Secret Access Key",
+              defaultValue: "Secret Key",
             })}
             error={errors.secretKey}
           >
@@ -330,8 +330,8 @@ const handleUpdate = async () => {
               type="password"
               value={formData.secretKey}
               onChange={(e) => handleChange("secretKey", e.target.value)}
-              placeholder={tr("settings.integrations.objectStore.placeholders.newPassword", {
-                defaultValue: "Enter New Password",
+              placeholder={tr("settings.integrations.objectStore.placeholders.newSecretKey", {
+                defaultValue: "Enter New Secret Key",
               })}
             />
           </Field>

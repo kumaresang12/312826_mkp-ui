@@ -63,20 +63,28 @@ export function buildPrioritizedSearchIds(rawSearchResults, rawAssets, query) {
     : [];
 
   const normalizedQuery = String(query || "").trim().toLowerCase();
+  const compactQuery = normalizedQuery.replace(/\s+/g, "");
   if (!normalizedQuery || !Array.isArray(rawAssets)) {
     return apiIds;
   }
 
-  const matchedAssetId = rawAssets
-    .find((asset) => String(asset?.name || asset?.title || asset?.serverName || asset?.mcpName || "").trim().toLowerCase().includes(normalizedQuery))
-    ?.asset_id;
+  const matchedAssetIds = rawAssets
+    .filter((asset) => {
+      const assetName = String(asset?.name || asset?.title || asset?.serverName || asset?.mcpName || "").trim().toLowerCase();
+      const compactAssetName = assetName.replace(/\s+/g, "");
+      return assetName.includes(normalizedQuery) || compactAssetName.includes(compactQuery);
+    })
+    .map((asset) => asset?.asset_id)
+    .filter(Boolean)
+    .map((assetId) => String(assetId).trim())
+    .filter(Boolean);
 
-  const normalizedMatchedAssetId = String(matchedAssetId || "").trim();
-  if (!normalizedMatchedAssetId) {
+  const prioritizedMatchedAssetIds = Array.from(new Set(matchedAssetIds));
+  if (prioritizedMatchedAssetIds.length === 0) {
     return apiIds;
   }
 
-  return [normalizedMatchedAssetId, ...apiIds.filter((id) => id !== normalizedMatchedAssetId)];
+  return [...prioritizedMatchedAssetIds, ...apiIds.filter((id) => !prioritizedMatchedAssetIds.includes(id))];
 }
 
 // PPL theme tokens (light/dark)
