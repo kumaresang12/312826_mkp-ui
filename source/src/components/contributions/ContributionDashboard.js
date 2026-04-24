@@ -160,6 +160,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       department: row.departmentName || "Unknown",
       data: row.data || [],
       branch: row.branch || "",
+      repoUrl: row.repoUrl || row.repo_url || "",
       mergeRef: row.mergeRef,
       enabledUser: row.enabledUser,
       enabledForUser: row.enabledForUser,
@@ -222,6 +223,40 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     const packageRoutePayload = `${contributionIdRaw}::${agentIdRaw}`;
     const encodedContributionId = encodeContributionIdForUrl(packageRoutePayload);
     navigate(`${baseRoute}/register/asset/agent/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
+  };
+  const handleValidate = (contribution) => {
+    const contributionIdRaw = String(contribution?.contributionId || "").trim();
+    const contributionType = String(contribution?.contributionType || "").trim().toLowerCase();
+    if (!contributionIdRaw) {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.missingContributionDesc", {
+          defaultValue: "Unable to identify contribution for validation.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    if (contributionType !== "source") {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.sourceOnlyDesc", {
+          defaultValue: "Validate action is available only for source code contributions.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    const resumePayload = {
+      contributionId: contributionIdRaw,
+      agentId: Number.isFinite(Number(contribution?.agentId)) ? Number(contribution.agentId) : null,
+      repoUrl: String(contribution?.repoUrl || contribution?.repo_url || "").trim(),
+      branch: String(contribution?.branch || "").trim(),
+      agentName: String(contribution?.agentName || "").trim(),
+      department: String(contribution?.department || "").trim(),
+    };
+    const encodedResumePayload = encodeContributionIdForUrl(JSON.stringify(resumePayload));
+    navigate(`${baseRoute}/register/asset/agent/catalog/sourcecode?resumeValidate=${encodeURIComponent(encodedResumePayload)}`);
   };
   const handleRequestReview = async (contribution) => {
     const reviewAgentId = Number(contribution?.agentId);
@@ -395,6 +430,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
             onResubmit={(c) => action(tr("ppl.registerActivate.dashboard.toasts.resubmitting", { defaultValue: "Resubmitting {{name}}", name: c.agentName }))}
             onPackage={handlePackage}
             onRequestReview={handleRequestReview}
+            onValidate={handleValidate}
             requestReviewLoading={reviewFromDashboardLoading}
           />
           {!contributionsLoading && filtered.length === 0 && (
