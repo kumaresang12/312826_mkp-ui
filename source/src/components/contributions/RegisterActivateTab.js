@@ -220,6 +220,34 @@ const newUuid = () => {
   });
 };
 const DOCUMENTATION_UPLOAD_KEYS = new Set(["wiki"]);
+const hasManifestCatalogPolicyWikiPath = (manifest) => {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return false;
+  const catalogPolicyRoot =
+    (manifest?.catalogPolicies && typeof manifest.catalogPolicies === "object" && !Array.isArray(manifest.catalogPolicies)
+      ? manifest.catalogPolicies
+      : null) ||
+    (manifest?.catalog_policies && typeof manifest.catalog_policies === "object" && !Array.isArray(manifest.catalog_policies)
+      ? manifest.catalog_policies
+      : null) ||
+    (manifest?.catalogPolicy && typeof manifest.catalogPolicy === "object" && !Array.isArray(manifest.catalogPolicy)
+      ? manifest.catalogPolicy
+      : null);
+  if (!catalogPolicyRoot) return false;
+  const documentationRoot =
+    (catalogPolicyRoot?.documentation &&
+    typeof catalogPolicyRoot.documentation === "object" &&
+    !Array.isArray(catalogPolicyRoot.documentation))
+      ? catalogPolicyRoot.documentation
+      : null;
+  if (!documentationRoot) return false;
+  const wikiPath = String(
+    documentationRoot?.wiki ??
+    documentationRoot?.wikiPath ??
+    documentationRoot?.wiki_path ??
+    ""
+  ).trim();
+  return Boolean(wikiPath);
+};
 const REGISTER_ACTIVATE_CATALOG_SELECTION_KEY = "registerActivate.catalogSelection";
 const REGISTER_ACTIVATE_CATALOG_SELECTION_BY_ASSET_KEY = "__byAssetType";
 const REGISTER_ACTIVATE_CATALOG_DEPARTMENT_BY_ASSET_KEY = "__departmentByAssetType";
@@ -249,6 +277,8 @@ const normalizeDeepJson = (value, depth = 0) => {
   }
   return value;
 };
+const hasManifestContent = (value) =>
+  Boolean(value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length > 0);
 const deriveServiceEndpointFields = (baseUrlValue) => {
   const raw = String(baseUrlValue || "").trim();
   if (!raw) {
@@ -457,6 +487,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [documentationUploadMap, setDocumentationUploadMap] = useState({});
   const [documentationUploadLoadingMap, setDocumentationUploadLoadingMap] = useState({});
   const [isSourceContributionSaved, setIsSourceContributionSaved] = useState(false);
+  const [isDashboardValidateResume, setIsDashboardValidateResume] = useState(false);
   const [isRuntimePackageMode, setIsRuntimePackageMode] = useState(false);
   const [runtimeEnvironment, setRuntimeEnvironment] = useState("");
   const [buildImageLoading, setBuildImageLoading] = useState(false);
@@ -498,8 +529,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [validationErrors, setValidationErrors] = useState({});
   const contributeBasePath = `${baseRoute}/register`;
   const normalizedPath = location.pathname.replace(/\/+$/, "");
+  const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const validationRouteMatch = normalizedPath.match(/\/asset\/agent\/catalog\/sourcecode\/validation:(.+)$/);
   const packageRouteMatch = normalizedPath.match(/\/asset\/agent\/catalog\/sourcecode\/package:(.+)$/);
+  const encodedResumeValidateStateFromPath = String(searchParams.get("resumeValidate") || "").trim();
   const encryptedContributionIdFromPath = validationRouteMatch?.[1] ? decodeURIComponent(validationRouteMatch[1]) : "";
   const encryptedContributionIdFromPackagePath = packageRouteMatch?.[1] ? decodeURIComponent(packageRouteMatch[1]) : "";
   const currentStep = validationRouteMatch
@@ -572,6 +605,79 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       agentId: Number.isFinite(parsedAgentId) ? parsedAgentId : null,
     };
   };
+  const parseResumeValidatePayload = (value) => {
+    if (!value) return null;
+    const decoded = decodeContributionIdFromUrl(value);
+    const payloadText = String(decoded || "").trim();
+    if (!payloadText) return null;
+    try {
+      const parsed = JSON.parse(payloadText);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  };
+  const extractSourceLocationFromManifest = (manifest) => {
+    const source = manifest?.source && typeof manifest.source === "object" ? manifest.source : {};
+    const repoUrl = String(
+      source?.repoUrl ??
+      source?.repo_url ??
+      manifest?.repoUrl ??
+      manifest?.repo_url ??
+      manifest?.scm?.repoUrl ??
+      ""
+    ).trim();
+    const branch = String(
+      source?.branch ??
+      manifest?.branch ??
+      manifest?.scm?.branch ??
+      ""
+    ).trim();
+    return { repoUrl, branch };
+  };
+  const extractValidationPayloadFromManifest = (manifest, departmentOptions = []) => {
+    const source = extractSourceLocationFromManifest(manifest);
+    const domainsRaw = Array.isArray(manifest?.domain)
+      ? manifest.domain
+      : Array.isArray(manifest?.basic_info?.domain)
+        ? manifest.basic_info.domain
+        : [];
+    const domains = domainsRaw
+      .map((value) => String(value || "").replace(/\//g, " ").trim())
+      .filter(Boolean);
+    const deptName = String(manifest?.department || manifest?.basic_info?.department || "").replace(/\//g, " ").trim();
+    const normalizedDept = deptName.toLowerCase();
+    const departmentMatch = normalizedDept
+      ? departmentOptions.find((department) => {
+        const optionName = String(department?.departmentName || "").replace(/\//g, " ").trim().toLowerCase();
+        return optionName === normalizedDept || optionName.includes(normalizedDept) || normalizedDept.includes(optionName);
+      })
+      : null;
+    const departmentId = departmentMatch?.departmentId != null ? Number(departmentMatch.departmentId) : null;
+    const validationsRoot =
+      manifest?.validations && typeof manifest.validations === "object" && !Array.isArray(manifest.validations)
+        ? manifest.validations
+        : {};
+    const checksRaw = Array.isArray(validationsRoot?.complianceChecks)
+      ? validationsRoot.complianceChecks
+      : [];
+    const validators = [...new Set(
+      checksRaw
+        .map((check) => String(check?.name || check?.validationName || check?.complianceCheckName || "").trim())
+        .filter(Boolean)
+    )];
+    return {
+      repoUrl: source.repoUrl,
+      branch: source.branch,
+      domains,
+      departmentId,
+      validators,
+    };
+  };
+  const resumeValidateState = useMemo(
+    () => parseResumeValidatePayload(encodedResumeValidateStateFromPath),
+    [encodedResumeValidateStateFromPath]
+  );
   const shouldFetchAssetTypes = normalizedPath === `${contributeBasePath}/asset`;
   const parsedCatalogDepartmentId = Number.parseInt(String(catalogDepartmentId || "").trim(), 10);
   const shouldFetchCatalogData =
@@ -778,6 +884,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [fetchRuntimeManifestContent] = useLazyQuery(fetchDataHubFileContent, {
     fetchPolicy: "no-cache",
   });
+  const [fetchContributionManifestContent] = useLazyQuery(fetchDataHubFileContent, {
+    fetchPolicy: "no-cache",
+  });
   const complianceChecks = checksResponse?.fetchActiveValidations?.data || [];
   const deployedRuntimeSelectedForCompliance = isDeployedAgentMode(selectedMode) ? validationForm.selectedRuntime : "";
   const { deployedRuntimeComplianceLoaded, deployedRuntimeLoadError } = useDeployedAgentRuntimeCompliance({
@@ -811,6 +920,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const hydratedRuntimeManifestContributionIdsRef = useRef(new Set());
   const hydratingRuntimeManifestContributionIdsRef = useRef(new Set());
   const hydratedRuntimeDeployStateContributionIdsRef = useRef(new Set());
+  const appliedResumeValidateStateRef = useRef(new Set());
+  const hydratedCatalogPolicyManifestContributionIdsRef = useRef(new Set());
+  const hydratingCatalogPolicyManifestContributionIdsRef = useRef(new Set());
 
   const getDeployedAgentContext = useCallback(
     () => {
@@ -907,6 +1019,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setManifestFileContent("");
     setManifestData(null);
     deployedMainManifestRef.current = null;
+    appliedResumeValidateStateRef.current.clear();
+    hydratedCatalogPolicyManifestContributionIdsRef.current.clear();
+    hydratingCatalogPolicyManifestContributionIdsRef.current.clear();
     setManifestErrors([]);
     setCatalogDepartmentId("");
     if (manifestInputRef.current) {
@@ -916,6 +1031,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setDocumentationUploadMap({});
     setDocumentationUploadLoadingMap({});
     setIsSourceContributionSaved(false);
+    setIsDashboardValidateResume(false);
     setIsRuntimePackageMode(false);
     setRuntimeEnvironment("");
     setBuildImageLoading(false);
@@ -1052,6 +1168,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (!encryptedContributionIdFromPath) return;
     const decryptedContributionId = decodeContributionIdFromUrl(encryptedContributionIdFromPath);
     if (decryptedContributionId) {
+      setIsDashboardValidateResume(false);
       setContributionId(String(decryptedContributionId).trim());
       setValidationComplete(true);
       setIsRuntimePackageMode(false);
@@ -1070,9 +1187,38 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setValidationComplete(false);
     setSelectedMode("sourcecode");
     setIsSourceContributionSaved(true);
+    setIsDashboardValidateResume(false);
     setIsRuntimePackageMode(true);
     setActiveFormTab("runtime");
   }, [encryptedContributionIdFromPackagePath, hasEncryptionConfig]);
+  useEffect(() => {
+    if (!resumeValidateState || typeof resumeValidateState !== "object") return;
+    const resumeContributionId = String(resumeValidateState?.contributionId || "").trim();
+    if (!resumeContributionId) return;
+    if (appliedResumeValidateStateRef.current.has(resumeContributionId)) return;
+    const resumeAgentIdRaw = Number.parseInt(String(resumeValidateState?.agentId || ""), 10);
+    setSelectedMode("sourcecode");
+    setIsRuntimePackageMode(false);
+    setValidationComplete(false);
+    setIsSourceContributionSaved(true);
+    setIsDashboardValidateResume(true);
+    setFinalManifest("");
+    setContributionId(resumeContributionId);
+    if (Number.isFinite(resumeAgentIdRaw) && resumeAgentIdRaw > 0) {
+      setAgentId(resumeAgentIdRaw);
+    }
+    setSavedSource((prev) => ({
+      repoUrl: String(resumeValidateState?.repoUrl || "").trim() || prev.repoUrl,
+      branch: String(resumeValidateState?.branch || "").trim() || prev.branch,
+    }));
+    setBasicInfo((prev) => ({
+      ...prev,
+      name: String(resumeValidateState?.agentName || "").trim() || prev.name,
+      departmentId: String(resumeValidateState?.department || "").trim() || prev.departmentId,
+    }));
+    setActiveFormTab("catalog-policy");
+    appliedResumeValidateStateRef.current.add(resumeContributionId);
+  }, [resumeValidateState]);
   useEffect(() => {
     if (currentStep !== 5 || !normalizedContributionId) return;
     refetchValidatorStatus({ contributionId: normalizedContributionId });
@@ -1277,6 +1423,55 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       hydratingRuntimeManifestContributionIdsRef.current.delete(contributionIdRaw);
     };
   }, [activeFormTab, contributionId, currentStep, fetchRuntimeManifestContent, liveImageGenerationEvent, liveImageGenerationStatus]);
+  useEffect(() => {
+    if (currentStep !== 4 || activeFormTab !== "catalog-policy" || selectedMode !== "sourcecode") return;
+    if (!isDashboardValidateResume) return;
+    const contributionIdRaw = String(contributionId || "").trim();
+    if (!contributionIdRaw) return;
+    if (hydratedCatalogPolicyManifestContributionIdsRef.current.has(contributionIdRaw)) return;
+    if (hydratingCatalogPolicyManifestContributionIdsRef.current.has(contributionIdRaw)) return;
+    let isMounted = true;
+    hydratingCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
+    const filePath = `contribution/agent/${contributionIdRaw}/manifest/manifest.json`;
+    fetchContributionManifestContent({
+      variables: {
+        filePath,
+        fileName: "manifest.json",
+      },
+    })
+      .then((response) => {
+        if (!isMounted) return;
+        const payload = response?.data?.fetchDataHubFileContent;
+        if (Number(payload?.statusCode) !== 200) return;
+        const parsed = normalizeDeepJson(payload?.data);
+        const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+        if (!manifest) return;
+        setManifestData(manifest);
+        setFinalManifest("");
+        try {
+          setManifestFileContent(JSON.stringify(manifest, null, 2));
+        } catch {
+          setManifestFileContent("");
+        }
+        applyManifestToFormState(manifest);
+        const sourceFromManifest = extractSourceLocationFromManifest(manifest);
+        setSavedSource((prev) => ({
+          repoUrl: sourceFromManifest.repoUrl || prev.repoUrl,
+          branch: sourceFromManifest.branch || prev.branch,
+        }));
+        hydratedCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
+      })
+      .catch(() => {
+        // no-op for hydration failures
+      })
+      .finally(() => {
+        hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
+      });
+    return () => {
+      isMounted = false;
+      hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
+    };
+  }, [activeFormTab, contributionId, currentStep, fetchContributionManifestContent, isDashboardValidateResume, selectedMode]);
   useEffect(() => {
     if (currentStep !== 4 || activeFormTab !== "runtime" || selectedMode === "deployed") return;
     if (!buildImageInProgress) return;
@@ -1768,6 +1963,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const roiBlockNew = roiNew?.roi && typeof roiNew.roi === "object" ? roiNew.roi : {};
     const usageBlock = parsedManifest.usage && typeof parsedManifest.usage === "object" ? parsedManifest.usage : {};
     const runsFromUsage = usageBlock.total_runs != null ? usageBlock.total_runs : usageBlock.totalRuns;
+    const hasWikiPathInCatalogPolicies = hasManifestCatalogPolicyWikiPath(parsedManifest);
+    if (hasWikiPathInCatalogPolicies) {
+      setDocumentationUploadMap((prev) => ({ ...prev, wiki: true }));
+    }
 
     const rawDomain = Array.isArray(parsedManifest.domain) ? parsedManifest.domain : basic.domain;
     const manifestDomains = Array.isArray(rawDomain)
@@ -2236,9 +2435,59 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   validateBasicTabRef.current = validateBasicTab;
   validateRoiTabRef.current = validateRoiTab;
   validateValidationTabRef.current = validateValidationTab;
-  const openValidationDialog = () => setIsFinalManifestOpen(true);
+  const openValidationDialog = async () => {
+    const contributionIdRaw = String(contributionId || "").trim();
+    const shouldFetchManifestBeforePopup =
+      Boolean(contributionIdRaw) &&
+      isDashboardValidateResume;
+    if (shouldFetchManifestBeforePopup) {
+      hydratingCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
+      const filePath = `contribution/agent/${contributionIdRaw}/manifest/manifest.json`;
+      try {
+        const response = await fetchContributionManifestContent({
+          variables: {
+            filePath,
+            fileName: "manifest.json",
+          },
+        });
+        const payload = response?.data?.fetchDataHubFileContent;
+        if (Number(payload?.statusCode) === 200) {
+          const parsed = normalizeDeepJson(payload?.data);
+          const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+          if (manifest) {
+            setManifestData(manifest);
+            setFinalManifest("");
+            try {
+              setManifestFileContent(JSON.stringify(manifest, null, 2));
+            } catch {
+              setManifestFileContent("");
+            }
+            applyManifestToFormState(manifest);
+            const sourceFromManifest = extractSourceLocationFromManifest(manifest);
+            setSavedSource((prev) => ({
+              repoUrl: sourceFromManifest.repoUrl || prev.repoUrl,
+              branch: sourceFromManifest.branch || prev.branch,
+            }));
+            hydratedCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
+          }
+        }
+      } catch {
+        // no-op for hydration failures
+      } finally {
+        hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
+      }
+    }
+    setIsFinalManifestOpen(true);
+  };
   const handleValidateProceed = async () => {
-    if (!contributionId || !savedSource.repoUrl || !savedSource.branch) return;
+    const manifestDrivenValidation = extractValidationPayloadFromManifest(manifestData, departmentApiOptions);
+    const resolvedRepoUrl =
+      (isDashboardValidateResume ? manifestDrivenValidation.repoUrl : "") ||
+      String(savedSource.repoUrl || "").trim();
+    const resolvedBranch =
+      (isDashboardValidateResume ? manifestDrivenValidation.branch : "") ||
+      String(savedSource.branch || "").trim();
+    if (!contributionId || !resolvedRepoUrl || !resolvedBranch) return;
     const validateAgentId = Number(agentId);
     if (!Number.isFinite(validateAgentId) || validateAgentId <= 0) {
       toast({
@@ -2255,19 +2504,31 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         .map((check) => String(check?.name || "").trim())
         .filter(Boolean)
     )];
+    const resolvedValidators =
+      isDashboardValidateResume && manifestDrivenValidation.validators.length > 0
+        ? manifestDrivenValidation.validators
+        : validators;
+    const resolvedDomains =
+      isDashboardValidateResume && manifestDrivenValidation.domains.length > 0
+        ? manifestDrivenValidation.domains
+        : selectedDomainNames;
+    const resolvedDepartmentId =
+      isDashboardValidateResume && Number.isFinite(Number(manifestDrivenValidation.departmentId))
+        ? Number(manifestDrivenValidation.departmentId)
+        : selectedDepartmentApiId;
     const resolvedCreatedBy = String(user || "").trim() || "unknown";
     setIsValidating(true);
     try {
       const response = await runValidateContribution({
         variables: {
-          branch: savedSource.branch,
+          branch: resolvedBranch,
           contributionAsset: selectedMode === "sourcecode" ? "source_code" : "packaged",
           contributionId,
           createdBy: resolvedCreatedBy,
-          domains: selectedDomainNames,
-          repoUrl: savedSource.repoUrl,
-          validators,
-          departmentId: selectedDepartmentApiId,
+          domains: resolvedDomains,
+          repoUrl: resolvedRepoUrl,
+          validators: resolvedValidators,
+          departmentId: resolvedDepartmentId,
           agentId: validateAgentId,
         },
       });
@@ -2715,6 +2976,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   }, [validatorRows, validatorStatusMap, contributionId]);
   const allChecksPassed = validations.length > 0 && validations.every((row) => (row.validatorStatus || "").toLowerCase() === "passed");
   const manifestDownloadPayload = useMemo(() => {
+    if (isDashboardValidateResume && hasManifestContent(manifestData)) {
+      return JSON.stringify(removeManifestCommentKeys(manifestData || {}), null, 2);
+    }
     if (typeof finalManifest === "string" && finalManifest.trim()) {
       try {
         return JSON.stringify(removeManifestCommentKeys(JSON.parse(finalManifest)), null, 2);
@@ -2723,7 +2987,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       }
     }
     return JSON.stringify(removeManifestCommentKeys(manifestData || {}), null, 2);
-  }, [finalManifest, manifestData]);
+  }, [finalManifest, isDashboardValidateResume, manifestData]);
   const manifestMarkdown = useMemo(() => `\`\`\`json\n${manifestDownloadPayload || "{}"}\n\`\`\``, [manifestDownloadPayload]);
   const normalizedChecks = useMemo(() => {
     const deployed = isDeployedAgentMode(selectedMode);
@@ -3302,7 +3566,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     isError={Boolean(catalogDataError)}
                   />
                   <div className="flex justify-between pt-2">
-                    <Button variant="outline" onClick={handleBack}>
+                    <Button variant="outline" className="bg-background text-foreground border-border" onClick={handleBack}>
                       {tr("ppl.registerActivate.buttons.backToAssetTypes", { defaultValue: "Back to Asset Types" })}
                     </Button>
                     <Button className="riai-button-color" onClick={handleCatalogNext} disabled={!canContinueCatalog}>
