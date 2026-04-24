@@ -608,6 +608,8 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                       asset={mcpWithId}
                       type="mcps"
                       light={!isDarkTheme}
+                      isFavorite={selectedFavorite.some((item) => item?.asset_id === mcpWithId.asset_id)}
+                      onToggleFavorite={handleToggleFavorite}
                       onPrimary={() => onOpenDetails(mcpWithId, "mcps")}
                       onDetails={() => onOpenDetails(mcpWithId, "mcps")}
                     />
@@ -618,6 +620,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                       index={i}
                       onDetails={() => onOpenDetails(mcpWithId, "mcps")}
                       filterLabel={filterLabel}
+                      fetchFavorite={() => refetchFavoriteAgents()}
                     />
                   );
                 })

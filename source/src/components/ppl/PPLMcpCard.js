@@ -1,7 +1,10 @@
 import React, { useCallback, useMemo } from "react";
 import { motion } from "framer-motion";
-import { Activity, Star, ShieldCheck, FileCheck, Eye, Server } from "lucide-react";
+import { Activity, Star, ShieldCheck, FileCheck, Eye, Server, Heart } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useSelector } from 'react-redux';
+import { useMutation } from "@apollo/client/react";
+import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../../helpers/GraphQL/Mutations";
 import { usePPLTheme, p, accent } from "./PPLThemeContext";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
@@ -15,11 +18,40 @@ const badgeIcons = {
   "ITIL Aligned": FileCheck,
 };
 
-const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel }) => {
+const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel, fetchFavorite }) => {
   const { t: tr } = useTranslation();
   const { theme } = usePPLTheme();
   const tk = p(theme);
   const a = accent(theme);
+  const light = theme === "light";
+  const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite);
+  const { enterpriseId } = useSelector((state) => state?.UserReducer);
+  const isFavorite = Boolean(selectedFavorite.filter(items => items.asset_id === mcp.asset_id).length);
+  const favoriteLabel = isFavorite
+    ? tr("common.removeFromFavorites", { defaultValue: "Remove from favorites" })
+    : tr("common.addToFavorites", { defaultValue: "Add to favorites" });
+  const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
+  const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
+
+  const handleAddAndRemoveFavorite = (asset_id) => {
+    if (selectedFavorite.filter(items => items.asset_id === mcp.asset_id).length) {
+      removeFavoriteAsset({ variables: { assetId: asset_id, enterpriseId: enterpriseId } }).then(
+        response => {
+          if (response?.data?.removeFavoriteAsset?.statusCode === 200) {
+            fetchFavorite?.();
+          }
+        }
+      );
+    } else {
+      addFavoriteAsset({ variables: { assetId: asset_id, enterpriseId: enterpriseId } }).then(
+        response => {
+          if (response?.data?.addFavoriteAsset?.statusCode === 200) {
+            fetchFavorite?.();
+          }
+        }
+      );
+    }
+  };
 
   const title = useMemo(
     () => mcp?.name || mcp?.title || mcp?.serverName || mcp?.mcpName || tr("common.unnamed", { defaultValue: "Unnamed" }),
@@ -101,6 +133,20 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel }) => {
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            title={favoriteLabel}
+            aria-label={favoriteLabel}
+            onClick={(event) => {
+              event.stopPropagation();
+              handleAddAndRemoveFavorite(mcp.asset_id);
+            }}
+            className={`h-8 w-8 rounded-full flex items-center justify-center transition-colors ${light ? "hover:bg-[hsl(0_80%_97%)]" : tk.detailBtnHover}`}
+          >
+            <Heart
+              className={`h-[18px] w-[18px] flex-shrink-0 ${isFavorite ? "fill-[hsl(0_72%_55%)] text-[hsl(0_72%_55%)]" : tk.textMuted}`}
+            />
+          </button>
           <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full ${theme === "light" ? "bg-[hsl(35_100%_96%)]" : "bg-[hsl(42_40%_18%)]"}`}>
             <Star className="h-3 w-3 text-[hsl(42_70%_57%)] fill-[hsl(42_70%_57%)]" />
             <span className={`text-sm font-medium ${theme === "light" ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{rating.toFixed(1)}</span>
