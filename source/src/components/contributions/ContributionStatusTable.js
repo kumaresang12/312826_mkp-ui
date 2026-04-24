@@ -121,7 +121,7 @@ const normalizeReportPayload = (rawData) => {
   };
 };
 
-export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, requestReviewLoading = false }) {
+export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, onValidate, requestReviewLoading = false }) {
   const { t: tr } = useTranslation();
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
   const userrole = roles;
@@ -292,6 +292,11 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                     && String(c.branch || "").trim().length > 0
                     && String(c.agentName || "").trim().length > 0;
                   const canFixActions = normalizedStatus === 'needs_changes' && hasContributorRole && ownerMatched;
+                  const canValidate = normalizedStatus === "not_started"
+                    && normalizedType === "source"
+                    && hasContributorRole
+                    && ownerMatched
+                    && String(c.contributionId || "").trim().length > 0;
                   return (
                     <TableRow className={cn("transition-colors", canExpandForReport(c) && "bg-destructive/5", expanded.has(c.id) && "border-b-0", !isRowEnabled && "opacity-60")}>
                       <TableCell>{canExpandForReport(c) && isRowEnabled && <CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => handleToggle(c)}>{expanded.has(c.id) ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button></CollapsibleTrigger>}</TableCell>
@@ -362,6 +367,18 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                             {requestReviewLoading
                               ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
                               : tr("ppl.registerActivate.dashboard.actions.requestReview", { defaultValue: "Request Review" })}
+                          </Button>
+                        )}
+                        {canValidate && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 gap-1 text-xs"
+                            disabled={!isRowEnabled}
+                            onClick={() => onValidate?.(c)}
+                          >
+                            <CircleCheck className="h-3.5 w-3.5" />
+                            {tr("common.validate", { defaultValue: "Validate" })}
                           </Button>
                         )}
                       </div></TableCell>
