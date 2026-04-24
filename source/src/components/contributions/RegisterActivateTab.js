@@ -220,6 +220,34 @@ const newUuid = () => {
   });
 };
 const DOCUMENTATION_UPLOAD_KEYS = new Set(["wiki"]);
+const hasManifestCatalogPolicyWikiPath = (manifest) => {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return false;
+  const catalogPolicyRoot =
+    (manifest?.catalogPolicies && typeof manifest.catalogPolicies === "object" && !Array.isArray(manifest.catalogPolicies)
+      ? manifest.catalogPolicies
+      : null) ||
+    (manifest?.catalog_policies && typeof manifest.catalog_policies === "object" && !Array.isArray(manifest.catalog_policies)
+      ? manifest.catalog_policies
+      : null) ||
+    (manifest?.catalogPolicy && typeof manifest.catalogPolicy === "object" && !Array.isArray(manifest.catalogPolicy)
+      ? manifest.catalogPolicy
+      : null);
+  if (!catalogPolicyRoot) return false;
+  const documentationRoot =
+    (catalogPolicyRoot?.documentation &&
+    typeof catalogPolicyRoot.documentation === "object" &&
+    !Array.isArray(catalogPolicyRoot.documentation))
+      ? catalogPolicyRoot.documentation
+      : null;
+  if (!documentationRoot) return false;
+  const wikiPath = String(
+    documentationRoot?.wiki ??
+    documentationRoot?.wikiPath ??
+    documentationRoot?.wiki_path ??
+    ""
+  ).trim();
+  return Boolean(wikiPath);
+};
 const REGISTER_ACTIVATE_CATALOG_SELECTION_KEY = "registerActivate.catalogSelection";
 const REGISTER_ACTIVATE_CATALOG_SELECTION_BY_ASSET_KEY = "__byAssetType";
 const REGISTER_ACTIVATE_CATALOG_DEPARTMENT_BY_ASSET_KEY = "__departmentByAssetType";
@@ -1927,6 +1955,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const roiBlockNew = roiNew?.roi && typeof roiNew.roi === "object" ? roiNew.roi : {};
     const usageBlock = parsedManifest.usage && typeof parsedManifest.usage === "object" ? parsedManifest.usage : {};
     const runsFromUsage = usageBlock.total_runs != null ? usageBlock.total_runs : usageBlock.totalRuns;
+    const hasWikiPathInCatalogPolicies = hasManifestCatalogPolicyWikiPath(parsedManifest);
+    if (hasWikiPathInCatalogPolicies) {
+      setDocumentationUploadMap((prev) => ({ ...prev, wiki: true }));
+    }
 
     const rawDomain = Array.isArray(parsedManifest.domain) ? parsedManifest.domain : basic.domain;
     const manifestDomains = Array.isArray(rawDomain)
