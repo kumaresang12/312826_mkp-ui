@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 
 import PPLAgentCard from "@/components/ppl/PPLAgentCard";
+import PPLMcpCard from "@/components/ppl/PPLMcpCard";
 import { setSelectedFavorite } from "../store/actions/common.action";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
@@ -113,8 +114,12 @@ export default function PPLReInventedMyAgents() {
           sectionLoadingText
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
-            {favorites && favorites.length > 0 ? favorites.map((agent, i) => (
-              <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
+            {favorites && favorites.length > 0 ? favorites.map((asset, i) => (
+              asset.asset_id?.startsWith("mcp_") ? (
+                <PPLMcpCard key={asset.id || asset.asset_id} mcp={asset} index={i} onDetails={() => onOpenDetails(asset)} fetchFavorite={() => refetchFavoriteAgents()} />
+              ) : (
+                <PPLAgentCard key={asset.id || asset.asset_id} agent={asset} index={i} onRun={() => setRunningAgent(asset)} onDetails={() => onOpenDetails(asset)} fetchFavorite={() => refetchFavoriteAgents()} />
+              )
             )) : tr("common.noDataFound", { defaultValue: "No data found" })}
           </div>
         )}
@@ -130,8 +135,12 @@ export default function PPLReInventedMyAgents() {
           sectionLoadingText
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
-            {recent && recent.length > 0 ? recent.map((agent, i) => (
-              <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
+            {recent && recent.length > 0 ? recent.map((asset, i) => (
+              asset.asset_id?.startsWith("mcp_") ? (
+                <PPLMcpCard key={asset.id || asset.asset_id} mcp={asset} index={i} onDetails={() => onOpenDetails(asset)} fetchFavorite={() => refetchFavoriteAgents()} />
+              ) : (
+                <PPLAgentCard key={asset.id || asset.asset_id} agent={asset} index={i} onRun={() => setRunningAgent(asset)} onDetails={() => onOpenDetails(asset)} fetchFavorite={() => refetchFavoriteAgents()} />
+              )
             )) : tr("common.noDataFound", { defaultValue: "No data found" })}
           </div>
         )}
