@@ -958,6 +958,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           ? (deployedMainManifestRef.current || fallbackManifestFromFile || manifestData)
           : manifestData;
 
+      const { catalogIds, catalogDataIds } = resolveCatalogFromSelectedMap();
+      const catalogId = Array.isArray(catalogIds) ? catalogIds : [];
+      const catalogDataId = Array.isArray(catalogDataIds) ? catalogDataIds : [];
+
       return {
         selectedMode,
         manifestData: resolvedMainManifest,
@@ -974,6 +978,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         userUsername,
         user,
         setActiveFormTab,
+        catalogId,
+        catalogDataId,
       };
     },
     [
@@ -992,6 +998,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       user,
       setActiveFormTab,
       tr,
+      selectedCatalogMap,
+      fetchedCatalogData,
     ]
   );
 
