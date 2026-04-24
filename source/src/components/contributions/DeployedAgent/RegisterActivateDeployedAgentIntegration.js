@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { Buffer } from "buffer";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -134,6 +133,46 @@ function normalizeManifestForMcpValidate(manifest) {
     if (!hasRootIo && hasUsageIo) out.input_output = ioFromUsage;
     return out;
   }
+}
+
+/**
+ * JWT + MCP `validateAgent`: `includeMcpClientConfig` applies `mcp_client_config` onto `manifest.deployment`.
+ * When root `deployment` is missing or has no `service_endpoint.base_url` but `usage.deployment` exists,
+ * that merge can collapse to `{ mcp_client_config }` only and `normalizeManifestForMcpValidate` will not
+ * hoist usage (it treats any object at `deployment` as complete). Hoist/merge before UI edits for JWT only.
+ */
+function prepareDeployedManifestSourceForJwtMcpValidate(manifest) {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return manifest;
+  let cloned;
+  try {
+    cloned = JSON.parse(JSON.stringify(manifest));
+  } catch {
+    return manifest;
+  }
+  const working = normalizeManifestForMcpValidate(cloned) ?? cloned;
+  const usage = working.usage && typeof working.usage === "object" && !Array.isArray(working.usage) ? working.usage : null;
+  const usageDep =
+    usage && usage.deployment && typeof usage.deployment === "object" && !Array.isArray(usage.deployment)
+      ? usage.deployment
+      : null;
+  if (!usageDep) return working;
+
+  const dep =
+    working.deployment && typeof working.deployment === "object" && !Array.isArray(working.deployment)
+      ? working.deployment
+      : {};
+  const se = dep.service_endpoint ?? dep.serviceEndpoint ?? {};
+  const baseUrl = strTrimLoose(se.base_url ?? se.baseUrl);
+  if (baseUrl) return working;
+
+  let usageDepClone;
+  try {
+    usageDepClone = JSON.parse(JSON.stringify(usageDep));
+  } catch {
+    usageDepClone = { ...usageDep };
+  }
+  working.deployment = { ...usageDepClone, ...dep };
+  return working;
 }
 
 const INITIAL_DIALOG = {
@@ -476,26 +515,13 @@ function deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, 
   };
 }
 
-function encryptDeployedAuthSecret(plain, tr) {
-  try {
-    const raw = String(plain ?? "");
-    if (!raw.trim()) {
-      return {
-        ok: false,
-        message: tr("ppl.registerActivate.packagedAgent.authEncryptEmpty", {
-          defaultValue: "Credential value is empty and cannot be encoded.",
-        }),
-      };
-    }
-    return { ok: true, value: Buffer.from(raw, "utf8").toString("base64") };
-  } catch {
-    return {
-      ok: false,
-      message: tr("ppl.registerActivate.packagedAgent.authEncryptFailed", {
-        defaultValue: "Could not encode credential. Try again.",
-      }),
-    };
+/** Non-empty credential check for Deployed Agent `createAgentAuthentication` (plain UI values, no encoding). */
+function requireDeployedAuthCredentialRaw(value, tr, emptyMessageKey, emptyDefault) {
+  const raw = String(value ?? "");
+  if (!raw.trim()) {
+    return { ok: false, message: tr(emptyMessageKey, { defaultValue: emptyDefault }) };
   }
+  return { ok: true, value: raw };
 }
 
 function strTrimDeployedAuth(v) {
@@ -563,51 +589,98 @@ function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, mai
     agentcardEndpoint,
   };
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
-    const enc = encryptDeployedAuthSecret(basicInfo.mcpJwtToken, tr);
-    if (!enc.ok) return { ok: false, message: enc.message };
+    const cred = requireDeployedAuthCredentialRaw(
+      basicInfo?.mcpJwtToken,
+      tr,
+      "ppl.registerActivate.basic.errors.mcpJwtTokenRequired",
+      "JWT is required."
+    );
+    if (!cred.ok) return { ok: false, message: cred.message };
     return {
       ok: true,
       input: {
         ...empty,
         authType: "jwt",
-        token: enc.value,
+        token: cred.value,
       },
     };
   }
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
-    const enc = encryptDeployedAuthSecret(basicInfo.mcpBearerToken, tr);
-    if (!enc.ok) return { ok: false, message: enc.message };
+    const cred = requireDeployedAuthCredentialRaw(
+      basicInfo?.mcpBearerToken,
+      tr,
+      "ppl.registerActivate.basic.errors.mcpBearerTokenRequired",
+      "Bearer token is required."
+    );
+    if (!cred.ok) return { ok: false, message: cred.message };
     return {
       ok: true,
       input: {
         ...empty,
         authType: "api_key",
-        token: enc.value,
+        token: cred.value,
       },
     };
   }
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
-    const enc = encryptDeployedAuthSecret(basicInfo.mcpBearerToken, tr);
-    if (!enc.ok) return { ok: false, message: enc.message };
+    const cred = requireDeployedAuthCredentialRaw(
+      basicInfo?.mcpBearerToken,
+      tr,
+      "ppl.registerActivate.basic.errors.mcpBearerTokenRequired",
+      "Bearer token is required."
+    );
+    if (!cred.ok) return { ok: false, message: cred.message };
     return {
       ok: true,
       input: {
         ...empty,
         authType: "bearer",
-        token: enc.value,
+        token: cred.value,
       },
     };
   }
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+    const clientId = String(basicInfo?.mcpOAuthClientId ?? "");
+    const clientSecret = String(basicInfo?.mcpOAuthClientSecret ?? "");
+    const clientScope = String(basicInfo?.mcpOAuthClientScope ?? "");
+    const tokenEndpoint = String(basicInfo?.mcpOAuthTokenUrl ?? "");
+    if (!clientId.trim()) {
+      return {
+        ok: false,
+        message: tr("ppl.registerActivate.basic.errors.mcpOAuthClientIdRequired", { defaultValue: "Client ID is required." }),
+      };
+    }
+    if (!clientSecret.trim()) {
+      return {
+        ok: false,
+        message: tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", {
+          defaultValue: "Client secret is required.",
+        }),
+      };
+    }
+    if (!clientScope.trim()) {
+      return {
+        ok: false,
+        message: tr("ppl.registerActivate.basic.errors.mcpOAuthClientScopeRequired", {
+          defaultValue: "Scope is required.",
+        }),
+      };
+    }
+    if (!tokenEndpoint.trim()) {
+      return {
+        ok: false,
+        message: tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", { defaultValue: "Token URL is required." }),
+      };
+    }
     return {
       ok: true,
       input: {
         ...empty,
         authType: "oauth",
-        clientId: String(basicInfo.mcpOAuthClientId ?? "").trim(),
-        clientSecret: String(basicInfo.mcpOAuthClientSecret ?? "").trim(),
-        clientScope: String(basicInfo.mcpOAuthClientScope ?? "").trim(),
-        tokenEndpoint: String(basicInfo.mcpOAuthTokenUrl ?? "").trim(),
+        clientId,
+        clientSecret,
+        clientScope,
+        tokenEndpoint,
       },
     };
   }
@@ -914,7 +987,11 @@ export function useDeployedAgentRegistration({
       return;
     }
 
-    const mergedForValidate = buildDeployedManifestWithUiEdits(uploadedManifest, basicInfo, {
+    const manifestSourceForUiEdits =
+      basicInfo?.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT
+        ? prepareDeployedManifestSourceForJwtMcpValidate(uploadedManifest)
+        : uploadedManifest;
+    const mergedForValidate = buildDeployedManifestWithUiEdits(manifestSourceForUiEdits, basicInfo, {
       validationForm,
       includeMcpClientConfig: true,
     });
