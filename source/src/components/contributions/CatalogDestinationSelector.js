@@ -111,7 +111,7 @@ export function CatalogDestinationSelector({
       <div className="space-y-2">
         <Label>{tr("common.department", { defaultValue: "Department" })}</Label>
         <Select value={String(selectedDepartmentId || "")} onValueChange={(value) => onDepartmentChange?.(value)}>
-          <SelectTrigger className="bg-background">
+          <SelectTrigger className="bg-background text-foreground border-border data-[placeholder]:text-muted-foreground">
             <SelectValue placeholder={tr("ppl.registerActivate.basic.departmentPlaceholder", { defaultValue: "Select department" })} />
           </SelectTrigger>
           <SelectContent className="bg-card">

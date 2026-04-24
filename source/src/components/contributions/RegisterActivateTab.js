@@ -3294,7 +3294,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     isError={Boolean(catalogDataError)}
                   />
                   <div className="flex justify-between pt-2">
-                    <Button variant="outline" onClick={handleBack}>
+                    <Button variant="outline" className="bg-background text-foreground border-border" onClick={handleBack}>
                       {tr("ppl.registerActivate.buttons.backToAssetTypes", { defaultValue: "Back to Asset Types" })}
                     </Button>
                     <Button className="riai-button-color" onClick={handleCatalogNext} disabled={!canContinueCatalog}>
