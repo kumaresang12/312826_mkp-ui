@@ -40,6 +40,8 @@ import keycloak from "@/helpers/auth/keycloak";
 import { SetContextLink } from "@apollo/client/link/context";
 import { setContext } from "@apollo/client/link/context";
 import ToastController from "./shared-components/GlobalToastAlert/ToastController";
+import ScrollToTop from "./components/ScrollToTop";
+import ScrollRestoration from "./components/ScrollRestoration";
 
 export default function App() {
   const email = useSelector((state) => state.UserReducer?.email ?? "");
@@ -307,6 +309,8 @@ export default function App() {
           <Toaster />
           <Sonner />
           <Router basename="/">
+            <ScrollToTop />
+            <ScrollRestoration />
             <Routes>
               <Route path="/" element={<Navigate to="/ppl-reinv" replace />} />
               <Route path="/newdashboard" element={<Navigate to="/ppl-reinv" replace />} />
