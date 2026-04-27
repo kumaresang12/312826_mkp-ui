@@ -2,10 +2,10 @@
   "branding": {
     "appName": "PPL Electric",
     "appSubtitle": "ReInvented",
-    "heroBadge": "Accenture - Unified AI Platform",
+    "heroBadge": "Global Biotechnology Company",
     "brandCode": "ppl-electric",
     "logoGlyph": ">",
-    "logoImageUrl": "",
+    "logoImageUrl": "https://www.csl.com/-/media/shared/logos/csl/csl_logo_rgb_highres_72.png?h=467&iar=0&w=800&hash=B6CF4C7784BD4FB9A8D6263408C8B81D",
     "faviconUrl": "/assets/favicon.ico",
     "documentTitle": "RIAI Tenant"
   },
@@ -13,14 +13,15 @@
     "mode": "light",
     "allowToggle": true,
     "fonts": {
-      "body": "'Inter', system-ui, -apple-system, sans-serif",
-      "display": "'Inter', system-ui, -apple-system, sans-serif"
+      "body": "Montserrat, system-ui, -apple-system, sans-serif",
+      "display": "Montserrat, system-ui, -apple-system, sans-serif"
     },
     "colors": {
-      "primary": "hsl(187 100% 27%)",
-      "secondary": "hsl(183 43% 13%)",
-      "primaryStrong": "hsl(183 43% 13%)",
-      "accent": "hsl(174 33% 49%)"
+      "primary": "hsl(358, 97%, 46%)",
+      "foreground": "hsl(183, 43%, 13%)",
+      "secondary": "hsl(2, 79%, 50%)",
+      "primaryStrong": "hsl(2, 79%, 50%)",
+      "accent": "hsl(358, 82%, 56%)"
     }
   },
   "external": {

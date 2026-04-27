@@ -11,6 +11,25 @@ const DEFAULT_EXTERNAL_LINKS = {
   spanish: "#",
 };
 
+const GENERIC_FONT_FAMILIES = new Set([
+  "inherit",
+  "initial",
+  "unset",
+  "serif",
+  "sans-serif",
+  "monospace",
+  "cursive",
+  "fantasy",
+  "system-ui",
+  "ui-serif",
+  "ui-sans-serif",
+  "ui-monospace",
+  "ui-rounded",
+  "emoji",
+  "math",
+  "fangsong",
+]);
+
 
 /**
  * @param {unknown} value
@@ -43,6 +62,129 @@ function sanitizeStringRecord(value) {
  */
 function sanitizeRecord(value) {
   return isRecord(value) ? value : {};
+}
+
+/**
+ * Splits a CSS font stack into individual family entries.
+ * @param {string} fontStack
+ * @returns {string[]}
+ */
+function splitFontStack(fontStack) {
+  if (typeof fontStack !== "string" || !fontStack.trim()) {
+    return [];
+  }
+
+  return fontStack.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)(?=(?:[^']*'[^']*')*[^']*$)/);
+}
+
+/**
+ * @param {string} fontFamily
+ * @returns {string}
+ */
+function normalizeFontFamily(fontFamily) {
+  return fontFamily.trim().replace(/^['"]|['"]$/g, "");
+}
+
+/**
+ * @param {string} fontFamily
+ * @returns {boolean}
+ */
+function isLoadableFontFamily(fontFamily) {
+  if (!fontFamily || fontFamily.startsWith("var(")) {
+    return false;
+  }
+
+  return !GENERIC_FONT_FAMILIES.has(fontFamily.toLowerCase());
+}
+
+/**
+ * @param {typeof defaultBrandingConfig} config
+ * @returns {string[]}
+ */
+function getConfiguredFontFamilies(config) {
+  const cssVariables = sanitizeRecord(config?.branding?.cssVariables);
+  const fontStacks = [cssVariables["--font-sans"], cssVariables["--font-display"]];
+  const seen = new Set();
+
+  return fontStacks
+    .flatMap(splitFontStack)
+    .map(normalizeFontFamily)
+    .filter(isLoadableFontFamily)
+    .filter((fontFamily) => {
+      const key = fontFamily.toLowerCase();
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
+}
+
+/**
+ * @param {string} fontFamily
+ * @returns {string}
+ */
+function createGoogleFontsHref(fontFamily) {
+  const familyParam = encodeURIComponent(fontFamily).replace(/%20/g, "+");
+  return `https://fonts.googleapis.com/css2?family=${familyParam}:wght@400;500;600;700;800&display=swap`;
+}
+
+/**
+ * @param {typeof defaultBrandingConfig} config
+ */
+function applyBrandingFonts(config) {
+  const head = document.head;
+  const configuredFamilies = getConfiguredFontFamilies(config);
+  const activeLinkIds = new Set();
+
+  if (configuredFamilies.length > 0) {
+    const googlePreconnectId = "brand-font-preconnect-googleapis";
+    const gstaticPreconnectId = "brand-font-preconnect-gstatic";
+
+    if (!document.getElementById(googlePreconnectId)) {
+      const link = document.createElement("link");
+      link.id = googlePreconnectId;
+      link.rel = "preconnect";
+      link.href = "https://fonts.googleapis.com";
+      head.appendChild(link);
+    }
+
+    if (!document.getElementById(gstaticPreconnectId)) {
+      const link = document.createElement("link");
+      link.id = gstaticPreconnectId;
+      link.rel = "preconnect";
+      link.href = "https://fonts.gstatic.com";
+      link.crossOrigin = "anonymous";
+      head.appendChild(link);
+    }
+  }
+
+  configuredFamilies.forEach((fontFamily) => {
+    const slug = fontFamily.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "font";
+    const linkId = `brand-font-${slug}`;
+    const href = createGoogleFontsHref(fontFamily);
+    activeLinkIds.add(linkId);
+
+    /** @type {HTMLLinkElement | null} */
+    let link = document.getElementById(linkId);
+    if (!(link instanceof HTMLLinkElement)) {
+      link = document.createElement("link");
+      link.id = linkId;
+      link.rel = "stylesheet";
+      link.setAttribute("data-brand-font", "true");
+      head.appendChild(link);
+    }
+
+    if (link.href !== href) {
+      link.href = href;
+    }
+  });
+
+  Array.from(document.querySelectorAll('link[data-brand-font="true"]')).forEach((link) => {
+    if (!activeLinkIds.has(link.id)) {
+      link.remove();
+    }
+  });
 }
 
 /**
@@ -188,8 +330,17 @@ function createDerivedCssVariables(runtimeConfig, fallbackVariables) {
     fallbackVariables["--brand-light-primary"],
   );
   const primaryStrong = toHslChannels(
-    colors.primaryStrong ?? tokenColors.chrome?.header_bg ?? runtimeColors.secondary ?? tokenColors.secondary ?? colors.secondary ?? colors.primary,
-    fallbackVariables["--brand-external-heading"],
+    colors.primaryStrong
+      ?? runtimeColors.primaryStrong
+      ?? runtimeColors.primary_strong
+      ?? tokenColors.primaryStrong
+      ?? tokenColors.primary_strong
+      ?? tokenColors.chrome?.header_bg
+      ?? runtimeColors.secondary
+      ?? tokenColors.secondary
+      ?? colors.secondary
+      ?? colors.primary,
+    fallbackVariables["--brand-external-primary-hover"] ?? fallbackVariables["--brand-external-heading"],
   );
   const accent = toHslChannels(
     colors.accent ?? runtimeColors.accent ?? tokenColors.accent,
@@ -207,35 +358,35 @@ function createDerivedCssVariables(runtimeConfig, fallbackVariables) {
     runtimeColors.muted_text ?? tokenColors.muted_text,
     fallbackVariables["--brand-light-muted-foreground"],
   );
+  const foreground = toHslChannels(
+    colors.foreground ?? runtimeColors.foreground ?? tokenColors.foreground,
+    fallbackVariables["--brand-light-foreground"],
+  );
   const bodyFont = toStringValue(themeFonts.body ?? typography.body_font, fallbackVariables["--font-sans"] || "'Inter', system-ui, -apple-system, sans-serif");
   const displayFont = toStringValue(themeFonts.display ?? typography.heading_font ?? bodyFont, bodyFont);
-  const secondary = toHslChannels(
-    colors.secondary ?? runtimeColors.secondary ?? tokenColors.secondary,
-    primaryStrong,
-  );
 
   return {
     "--font-sans": bodyFont,
     "--font-display": displayFont,
     "--brand-light-background": surface,
-    "--brand-light-foreground": secondary,
+    "--brand-light-foreground": foreground,
     "--brand-light-card": fallbackVariables["--brand-light-card"],
-    "--brand-light-card-foreground": secondary,
+    "--brand-light-card-foreground": foreground,
     "--brand-light-popover": fallbackVariables["--brand-light-popover"],
-    "--brand-light-popover-foreground": secondary,
+    "--brand-light-popover-foreground": foreground,
     "--brand-light-primary": primary,
     "--brand-light-primary-foreground": fallbackVariables["--brand-light-primary-foreground"],
     "--brand-light-secondary": panel,
-    "--brand-light-secondary-foreground": secondary,
+    "--brand-light-secondary-foreground": foreground,
     "--brand-light-muted": panel,
     "--brand-light-muted-foreground": mutedText,
     "--brand-light-accent": accent,
     "--brand-light-accent-foreground": fallbackVariables["--brand-light-accent-foreground"],
     "--brand-light-ring": primary,
     "--brand-light-sidebar-primary": primary,
-    "--brand-light-sidebar-foreground": secondary,
+    "--brand-light-sidebar-foreground": foreground,
     "--brand-light-sidebar-accent": panel,
-    "--brand-light-sidebar-accent-foreground": secondary,
+    "--brand-light-sidebar-accent-foreground": foreground,
     "--brand-light-surface-glass": `${surface} / 0.82`,
     "--brand-light-gradient-primary": `linear-gradient(135deg, hsl(${primary}), hsl(${accent}))`,
     "--brand-light-gradient-subtle": `linear-gradient(135deg, hsl(${primary} / 0.08), hsl(${accent} / 0.05))`,
@@ -252,11 +403,11 @@ function createDerivedCssVariables(runtimeConfig, fallbackVariables) {
     "--brand-external-page-bg": surface,
     "--brand-external-surface": fallbackVariables["--brand-external-surface"],
     "--brand-external-surface-muted": panel,
-    "--brand-external-heading": secondary,
+    "--brand-external-heading": foreground,
     "--brand-external-text": mutedText,
     "--brand-external-text-muted": mutedText,
     "--brand-external-primary": primary,
-    "--brand-external-primary-hover": toHslChannels(colors.primaryStrong ?? primary, primary),
+    "--brand-external-primary-hover": primaryStrong,
     "--brand-external-secondary-accent": accent,
     "--brand-external-rating": accent,
     "--brand-external-rating-bg": `${accent} / 0.08`,
@@ -465,6 +616,7 @@ export function BrandingProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    applyBrandingFonts(config);
     applyBrandingConfig(config);
   }, [config]);
 

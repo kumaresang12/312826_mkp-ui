@@ -485,12 +485,12 @@ function LandingInner() {
                   className={`group rounded-[24px] border p-5 text-left transition-all ${tokens.cardBg} ${tokens.border} ${tokens.cardHoverBorder}`}
                 >
                   <div className="mb-4 flex items-center justify-between gap-3">
-                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${tokens.pillBg} ${themeAccent.softText}`}>
+                    <span className="rounded-full border border-warning/20 bg-warning/16 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-warning shadow-[inset_0_1px_0_hsl(var(--warning)/0.08)]">
                       {agent.department}
                     </span>
-                    <div className="flex items-center gap-1 text-amber-500">
+                    <div className="flex items-center gap-1 rounded-full border border-warning/20 bg-warning/16 px-2.5 py-1 text-warning shadow-[inset_0_1px_0_hsl(var(--warning)/0.08)]">
                       <Star className="h-3.5 w-3.5 fill-current" />
-                      <span className="text-xs font-semibold">{Number(agent.rating || 4.8).toFixed(1)}</span>
+                      <span className={`text-xs font-semibold ${tokens.textPrimary}`}>{Number(agent.rating || 4.8).toFixed(1)}</span>
                     </div>
                   </div>
                   <h3 className={`text-base font-semibold ${tokens.textPrimary}`}>{agent.name}</h3>

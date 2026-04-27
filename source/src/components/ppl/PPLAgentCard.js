@@ -54,8 +54,13 @@ const statusColors = {
 };
 
 const headerDepartmentColors = {
-  light: semanticBadgeColors.warning,
-  dark: semanticBadgeColors.warning,
+  light: "border border-warning/20 bg-warning/16 text-warning shadow-[inset_0_1px_0_hsl(var(--warning)/0.08)]",
+  dark: "border border-warning/20 bg-warning/16 text-warning shadow-[inset_0_1px_0_hsl(var(--warning)/0.08)]",
+};
+
+const headerRatingColors = {
+  light: "border border-warning/20 bg-warning/16 shadow-[inset_0_1px_0_hsl(var(--warning)/0.08)]",
+  dark: "border border-warning/20 bg-warning/16 shadow-[inset_0_1px_0_hsl(var(--warning)/0.08)]",
 };
 
 const headerStatusColors = {
@@ -214,7 +219,7 @@ const catalogLabel = sortedNames.join(", ");
             />
           </button>
 
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/12 text-warning">
+          <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full ${headerRatingColors[visualMode]}`}>
             <Star className="h-3 w-3 text-warning fill-[hsl(var(--warning))]" />
             <span className="text-sm font-semibold text-foreground">{usageData?.rating}</span>
           </div>
