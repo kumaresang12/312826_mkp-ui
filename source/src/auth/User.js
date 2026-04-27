@@ -30,7 +30,6 @@ export const fetchUserData = () => {
             username: userData?.user
               ? userData.user.split("@")[0]
               : "",
-            name: userData?.name || "",
             email: userData?.email,
             roles: userData?.roles || [],
             groups: userData?.groups || [],
