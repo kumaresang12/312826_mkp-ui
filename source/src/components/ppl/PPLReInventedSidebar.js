@@ -332,10 +332,10 @@ export default function ReInventedSidebar({ collapsed, setCollapsed, activeFilte
           )}
         </div>
         {!collapsed && (
-          <div className="flex flex-col min-w-0">
-            <span className={`text-base font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
+          <div className="flex min-w-0 self-stretch flex-col justify-center">
+            {/* <span className={`text-base font-semibold ${themeTokens.textPrimary} truncate leading-tight`}>
               RIAI
-            </span>
+            </span> */}
             <span
               className={`text-sm ${themeTokens.sectionLabel} truncate leading-tight`}
               title={`${marketplaceLabel} | ${personaLabel}`}

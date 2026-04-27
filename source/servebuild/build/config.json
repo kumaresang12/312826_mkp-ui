@@ -1,13 +1,13 @@
 {
   "branding": {
-    "appName": "PPL Electric",
+    "appName": "CSL Internal AI Marketplace",
     "appSubtitle": "ReInvented",
     "heroBadge": "Global Biotechnology Company",
-    "brandCode": "ppl-electric",
+    "brandCode": "csl-internal-ai-marketplace",
     "logoGlyph": ">",
     "logoImageUrl": "https://www.csl.com/-/media/shared/logos/csl/csl_logo_rgb_highres_72.png?h=467&iar=0&w=800&hash=B6CF4C7784BD4FB9A8D6263408C8B81D",
     "faviconUrl": "/assets/favicon.ico",
-    "documentTitle": "RIAI Tenant"
+    "documentTitle": "CSL Internal AI Marketplace "
   },
   "theme": {
     "mode": "light",
