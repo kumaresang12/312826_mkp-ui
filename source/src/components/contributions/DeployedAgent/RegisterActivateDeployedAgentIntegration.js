@@ -12,6 +12,7 @@ import {
   buildDeployedManifestWithUiEdits,
   combineDeployedAgentEndpoint,
   deployedMoneyToNumber,
+  mergeDeployedRoiValidationForObjectStore,
   deployedTimeSavedToMinutes,
   deployedValidateAsStringList,
   getDeployedUploadedMainManifestInvocationRoute,
@@ -19,10 +20,6 @@ import {
   newUuid,
   roundToOneDecimal,
 } from "./deployedAgentRegistrationUtils";
-import {
-  buildHostedManifestJsonForObjectStore,
-  enrichDeployedManifestWithRoiValidation,
-} from "../hostedAgentManifestForObjectStore";
 import {
   addAgentBooleanFromBasicInfo,
   DEPLOYED_AGENT_COMMUNICATION_PROTOCOL,
@@ -195,6 +192,14 @@ function deployedAgentApiToastFailed(toast, statusMessage, genericDescription) {
     description: String(statusMessage ?? "").trim() || genericDescription,
     variant: "destructive",
   });
+}
+
+function getGraphQlErrorMessage(errors) {
+  if (!Array.isArray(errors) || errors.length === 0) return "";
+  const first = errors.find((err) => err != null);
+  if (!first) return "";
+  const msg = String(first?.message ?? first ?? "").trim();
+  return msg;
 }
 
 /** Parses numeric agent id from addAgent payload (`data` object, string, or `statusMessage`). */
@@ -1723,7 +1728,7 @@ export function useDeployedAgentRegistration({
         if (Array.isArray(graphErrors) && graphErrors.length > 0) {
           deployedAgentApiToastFailed(
             toast,
-            "",
+            getGraphQlErrorMessage(graphErrors),
             tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." })
           );
           return;
@@ -1821,6 +1826,7 @@ export function useDeployedAgentRegistration({
           const includeMcpClientForStore = basicInfo?.hasUI === "no" && isDeployedAgentMcpProtocol(basicInfo);
           const manifestCoreForStore = buildDeployedManifestWithUiEdits(manifestData, basicInfo, {
             includeMcpClientConfig: includeMcpClientForStore,
+            preserveEndpointFields: true,
           });
           if (!manifestCoreForStore) {
             toast({
@@ -1834,12 +1840,12 @@ export function useDeployedAgentRegistration({
             });
             return;
           }
-          const enrichedManifest = enrichDeployedManifestWithRoiValidation(
+          const finalManifestForStore = mergeDeployedRoiValidationForObjectStore(
             manifestCoreForStore,
             roiValue,
             validationForm
           );
-          if (!enrichedManifest) {
+          if (!finalManifestForStore) {
             toast({
               title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
                 defaultValue: "Manifest storage failed",
@@ -1851,23 +1857,33 @@ export function useDeployedAgentRegistration({
             });
             return;
           }
-          const hostedForStore = buildHostedManifestJsonForObjectStore(enrichedManifest, {
-            assetType: String(enrichedManifest.assetType || "Agent").trim() || "Agent",
-            contributionType: String(enrichedManifest.contributionType || "Deployed").trim() || "Deployed",
-          });
-          if (!hostedForStore.ok) {
+          let manifestJsonString = "";
+          try {
+            manifestJsonString = JSON.stringify(finalManifestForStore);
+          } catch {
             toast({
               title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
                 defaultValue: "Manifest storage failed",
               }),
-              description: tr("ppl.registerActivate.deployedAgent.hostedManifestBuildFailed", {
-                defaultValue: "Could not build hosted manifest format for storage.",
+              description: tr("ppl.registerActivate.deployedAgent.manifestSerializeFailed", {
+                defaultValue: "Could not serialize final manifest for storage.",
               }),
               variant: "destructive",
             });
             return;
           }
-          const manifestJsonString = hostedForStore.manifestJson;
+          if (!String(manifestJsonString).trim()) {
+            toast({
+              title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
+                defaultValue: "Manifest storage failed",
+              }),
+              description: tr("ppl.registerActivate.deployedAgent.manifestSerializeFailed", {
+                defaultValue: "Could not serialize final manifest for storage.",
+              }),
+              variant: "destructive",
+            });
+            return;
+          }
           try {
             const osResponse = await addManifestToObjectStore({
               variables: {
@@ -1880,7 +1896,7 @@ export function useDeployedAgentRegistration({
             if (Array.isArray(osGraphErrors) && osGraphErrors.length > 0) {
               deployedAgentApiToastFailed(
                 toast,
-                "",
+                getGraphQlErrorMessage(osGraphErrors),
                 tr("ppl.registerActivate.deployedAgent.objectStoreFailed", {
                   defaultValue: "Could not save manifest to object storage.",
                 })
@@ -1923,7 +1939,7 @@ export function useDeployedAgentRegistration({
           } catch (osErr) {
             deployedAgentApiToastFailed(
               toast,
-              "",
+              String(osErr?.message ?? "").trim(),
               tr("ppl.registerActivate.deployedAgent.objectStoreFailed", {
                 defaultValue: "Could not save manifest to object storage.",
               })
@@ -1939,7 +1955,7 @@ export function useDeployedAgentRegistration({
       } catch (e) {
         deployedAgentApiToastFailed(
           toast,
-          "",
+          String(e?.message ?? "").trim(),
           tr("ppl.registerActivate.deployedAddAgent.failedDesc", { defaultValue: "Unable to add agent." })
         );
       }

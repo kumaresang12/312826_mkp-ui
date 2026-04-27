@@ -379,7 +379,7 @@ function applyDeployedMcpClientConfigToManifest(manifest, basicInfo) {
  *
  * @param {object} baseManifest — uploaded / resolved manifest (source of truth)
  * @param {object} basicInfo
- * @param {{ validationForm?: object, includeMcpClientConfig?: boolean }} [options]
+ * @param {{ validationForm?: object, includeMcpClientConfig?: boolean, preserveEndpointFields?: boolean }} [options]
  * @returns {object|null}
  */
 export function buildDeployedManifestWithUiEdits(baseManifest, basicInfo = {}, options = {}) {
@@ -443,7 +443,7 @@ export function buildDeployedManifestWithUiEdits(baseManifest, basicInfo = {}, o
     out.deployment = dep;
   }
 
-  if (hasSel === "yes") {
+  if (hasSel === "yes" && !options.preserveEndpointFields) {
     const uiEp = str(basicInfo?.deployedAgentEndpoint);
     const epUploaded = getDeployedManifestEndpoints(baseManifest);
     const combinedFromUploaded = str(combineDeployedAgentEndpoint(epUploaded.baseUrl, epUploaded.route));
@@ -483,6 +483,89 @@ export function buildDeployedManifestWithUiEdits(baseManifest, basicInfo = {}, o
 
   if (options.includeMcpClientConfig) {
     applyDeployedMcpClientConfigToManifest(out, basicInfo);
+  }
+
+  return out;
+}
+
+function hasNonEmptyUiValue(value) {
+  if (value == null) return false;
+  if (typeof value === "string") return value !== "";
+  return String(value) !== "";
+}
+
+function applyUiValueIfPresent(targetObj, targetKey, sourceObj, sourceKey) {
+  if (!targetObj || typeof targetObj !== "object") return;
+  if (!sourceObj || typeof sourceObj !== "object") return;
+  if (!Object.prototype.hasOwnProperty.call(sourceObj, sourceKey)) return;
+  const nextValue = sourceObj[sourceKey];
+  if (!hasNonEmptyUiValue(nextValue)) return;
+  targetObj[targetKey] = nextValue;
+}
+
+/**
+ * Build final manifest for deployed object-store submission by preserving uploaded values
+ * and applying only explicit non-empty ROI/validation updates from UI.
+ */
+export function mergeDeployedRoiValidationForObjectStore(baseManifest, roiValue = {}, validationForm = {}) {
+  if (!baseManifest || typeof baseManifest !== "object" || Array.isArray(baseManifest)) return null;
+  const out = cloneJson(baseManifest);
+  if (!out || typeof out !== "object") return null;
+
+  const hasBusinessUpdates =
+    hasNonEmptyUiValue(roiValue?.expectedBusinessOutcome) || hasNonEmptyUiValue(roiValue?.problemBeingSolved);
+  const hasPricingUpdates =
+    hasNonEmptyUiValue(roiValue?.pricePerRun) ||
+    hasNonEmptyUiValue(roiValue?.timeSavedPerRun) ||
+    hasNonEmptyUiValue(roiValue?.estimatedRunsPerMonth) ||
+    hasNonEmptyUiValue(roiValue?.estimatedMonthlyPrice);
+  const hasBaselineUpdates =
+    hasNonEmptyUiValue(roiValue?.monthlyManualCost) || hasNonEmptyUiValue(roiValue?.monthlyManualHours);
+  const hasRoiUpdates = hasNonEmptyUiValue(roiValue?.monthlySavings);
+  const needsRoiRoot = hasBusinessUpdates || hasPricingUpdates || hasBaselineUpdates || hasRoiUpdates;
+
+  if (needsRoiRoot || (out.roiAndValue && typeof out.roiAndValue === "object" && !Array.isArray(out.roiAndValue))) {
+    if (!out.roiAndValue || typeof out.roiAndValue !== "object" || Array.isArray(out.roiAndValue)) out.roiAndValue = {};
+    const rv = out.roiAndValue;
+
+    if (hasBusinessUpdates || (rv.businessOutcomes && typeof rv.businessOutcomes === "object" && !Array.isArray(rv.businessOutcomes))) {
+      if (!rv.businessOutcomes || typeof rv.businessOutcomes !== "object" || Array.isArray(rv.businessOutcomes)) {
+        rv.businessOutcomes = {};
+      }
+      applyUiValueIfPresent(rv.businessOutcomes, "expectedBusinessOutcome", roiValue, "expectedBusinessOutcome");
+      applyUiValueIfPresent(rv.businessOutcomes, "problemBeingSolved", roiValue, "problemBeingSolved");
+    }
+
+    if (hasPricingUpdates || (rv.pricing && typeof rv.pricing === "object" && !Array.isArray(rv.pricing))) {
+      if (!rv.pricing || typeof rv.pricing !== "object" || Array.isArray(rv.pricing)) rv.pricing = {};
+      applyUiValueIfPresent(rv.pricing, "pricePerRun", roiValue, "pricePerRun");
+      applyUiValueIfPresent(rv.pricing, "timeSavedPerRun", roiValue, "timeSavedPerRun");
+      applyUiValueIfPresent(rv.pricing, "estimatedRunsPerMonth", roiValue, "estimatedRunsPerMonth");
+      applyUiValueIfPresent(rv.pricing, "estimatedMonthlyPrice", roiValue, "estimatedMonthlyPrice");
+    }
+
+    if (hasBaselineUpdates || (rv.currentBaseline && typeof rv.currentBaseline === "object" && !Array.isArray(rv.currentBaseline))) {
+      if (!rv.currentBaseline || typeof rv.currentBaseline !== "object" || Array.isArray(rv.currentBaseline)) {
+        rv.currentBaseline = {};
+      }
+      applyUiValueIfPresent(rv.currentBaseline, "monthlyManualCost", roiValue, "monthlyManualCost");
+      applyUiValueIfPresent(rv.currentBaseline, "monthlyManualHours", roiValue, "monthlyManualHours");
+    }
+
+    if (hasRoiUpdates || (rv.roi && typeof rv.roi === "object" && !Array.isArray(rv.roi))) {
+      if (!rv.roi || typeof rv.roi !== "object" || Array.isArray(rv.roi)) rv.roi = {};
+      applyUiValueIfPresent(rv.roi, "monthlyCostSaved", roiValue, "monthlySavings");
+    }
+  }
+
+  if (Array.isArray(validationForm?.audience) && validationForm.audience.length > 0) {
+    const apiAud = audienceUiSelectionToApi(validationForm.audience);
+    if (apiAud.length) {
+      out.validations =
+        out.validations && typeof out.validations === "object" && !Array.isArray(out.validations)
+          ? { ...out.validations, audience: apiAud }
+          : { audience: apiAud };
+    }
   }
 
   return out;
