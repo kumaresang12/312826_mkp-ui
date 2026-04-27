@@ -179,11 +179,12 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
             className={`ml-2 w-48 rounded-2xl p-0 overflow-hidden ${dark ? "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]" : ""}`}
           >
             {userDisplayName && (
-              <DropdownMenuLabel className={`px-4 pt-3 pb-1 text-sm font-semibold ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}>
-                {userDisplayName}
+              <DropdownMenuLabel className={`px-4 pt-3 pb-2 ${dark ? "" : ""}`}>
+                <div className={`text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-gray-900"}`}>{userDisplayName}</div>
+                <div className={`text-xs font-normal ${dark ? "text-[hsl(174_12%_62%)]" : "text-gray-500"}`}>Signed in</div>
               </DropdownMenuLabel>
             )}
-            <DropdownMenuLabel className={`px-4 ${userDisplayName ? "pt-1 pb-3" : "py-3"} text-xs ${dark ? "text-[hsl(174_12%_64%)]" : ""}`}>
+            <DropdownMenuLabel className={`px-4 pt-2 text-[12px] font-semibold uppercase tracking-wide ${dark ? "text-[hsl(174_12%_64%)]" : "text-gray-400"}`}>
               {tr("ppl.persona.label", { defaultValue: "Persona" })}
             </DropdownMenuLabel>
             <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
