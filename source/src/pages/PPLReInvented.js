@@ -1307,7 +1307,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                               isActiveTab ? landingTheme.tabActive : landingTheme.tabInactive,
                               isUpcoming ? "cursor-not-allowed opacity-45" : "",
                             ].join(" ")}
-                            title={tab.status}
+                            title={isUpcoming ? "Coming soon" : tab.status}
                           >
                             {tr(tab.id === "agents" ? "ppl.reinventedLanding.assetTypes.agents" : tab.labelKey, {
                               defaultValue: tab.id === "agents" ? "AI Agents" : tab.defaultLabel,

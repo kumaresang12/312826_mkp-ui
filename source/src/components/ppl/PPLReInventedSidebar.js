@@ -41,7 +41,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
   const location = useLocation();
   const dispatch = useDispatch();
   const { t: tr } = useTranslation();
-  const { username, roles = [] } = useSelector((state) => state.UserReducer);
+  const { username, name, roles = [] } = useSelector((state) => state.UserReducer);
   const initials = username ? getTwoInitials(username) : "MK";
   const isOrgAdmin = persona === "orgadmin";
   const isEngineering = persona === "engineering";
@@ -178,7 +178,12 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
             align="end"
             className={`ml-2 w-48 rounded-2xl p-0 overflow-hidden ${dark ? "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]" : ""}`}
           >
-            <DropdownMenuLabel className={`px-4 py-3 text-xs ${dark ? "text-[hsl(174_12%_64%)]" : ""}`}>
+            {name && (
+              <DropdownMenuLabel className={`px-4 pt-3 pb-1 text-sm font-semibold ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}>
+                {name}
+              </DropdownMenuLabel>
+            )}
+            <DropdownMenuLabel className={`px-4 ${name ? "pt-1 pb-3" : "py-3"} text-xs ${dark ? "text-[hsl(174_12%_64%)]" : ""}`}>
               {tr("ppl.persona.label", { defaultValue: "Persona" })}
             </DropdownMenuLabel>
             <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
