@@ -3,7 +3,7 @@ import * as type from "../action-types";
 
 const initialState = {
     username: "",
-    name: "",
+    userDisplayName: "",
     email: "",
     roles: [],
     groups: [],
@@ -20,7 +20,7 @@ const UserReducer = (state = initialState, action) => {
             return {
                 ...state,
                 username: action.payload.username,
-                name: action.payload.name,
+                userDisplayName: action.payload.userDisplayName,
                 email: action.payload.email,
                 roles: action.payload.roles,
                 groups: action.payload.groups,

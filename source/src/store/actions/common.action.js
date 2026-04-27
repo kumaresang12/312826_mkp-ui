@@ -4,7 +4,7 @@ export const setUser = (user) => {
     const payload = user
         ? {
             username: user.username || "",
-            name: user.name || "",
+            userDisplayName: user.name || "",
             email: user.email || "",
             roles: user.roles || [],
             groups: user.groups || [],
@@ -12,7 +12,7 @@ export const setUser = (user) => {
         }
         : {
             username: "",
-            name: "",
+            userDisplayName: "",
             email: "",
             roles: [],
             groups: [],
