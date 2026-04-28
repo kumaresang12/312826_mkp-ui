@@ -10,6 +10,7 @@ import PPLMcpCard from "@/components/ppl/PPLMcpCard";
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious} from "@/components/ui/pagination";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries";
 import { useMutation, useQuery } from "@apollo/client/react";
@@ -110,7 +111,7 @@ function matchesCatalogFilter(asset, filter) {
 
 
 export default function PPLReInventedMarketplace() {
-  const { t, filtered, totalAgentCount, agentPage, agentPageSize, setAgentPage, setRunningAgent, filterLabel, onClearFilter, activeFilter, activeFilters, onClearActiveFilters, marketplaceView, setMarketplaceView, marketplaceVariant, searchText, searchData, allAgentsData = [], allMcpsData = [], searchTriggered, SearcgAgentLoading, fetchAgentLoading, persona = "employee" } = useOutletContext();
+  const { t, filtered, totalAgentCount, agentPage, agentPageSize, setAgentPage, setRunningAgent, filterLabel, onClearFilter, activeFilter, activeFilters, setActiveFilters, onClearActiveFilters, marketplaceView, setMarketplaceView, marketplaceVariant, searchText, searchData, allAgentsData = [], allMcpsData = [], searchTriggered, SearcgAgentLoading, fetchAgentLoading, persona = "employee" } = useOutletContext();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -133,6 +134,7 @@ export default function PPLReInventedMarketplace() {
           filterLabel={filterLabel}
           activeFilter={activeFilter}
           activeFilters={activeFilters}
+          setActiveFilters={setActiveFilters}
           onClearActiveFilters={onClearActiveFilters}
           marketplaceView={marketplaceView}
           setMarketplaceView={setMarketplaceView}
@@ -162,6 +164,7 @@ export default function PPLReInventedMarketplace() {
  * @param {string|null} props.filterLabel
  * @param {any} props.activeFilter
  * @param {Array<any>} [props.activeFilters]
+ * @param {(filters: Array<any>) => void} [props.setActiveFilters]
  * @param {() => void} props.onClearFilter
  * @param {() => void} [props.onClearActiveFilters]
  * @param {string} [props.marketplaceView]
@@ -169,7 +172,7 @@ export default function PPLReInventedMarketplace() {
  * @param {string} [props.marketplaceVariant]
  * @param {Persona} [props.persona]
  */
-function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agentPageSize = 9, setAgentPage, setRunningAgent, onOpenDetails, filterLabel, activeFilter, activeFilters = [], onClearActiveFilters, marketplaceView, setMarketplaceView, marketplaceVariant = "default", searchData, searchText, allAgentsData = [], allMcpsData = [], searchTriggered, SearcgAgentLoading, fetchAgentLoading, onClearFilter, persona = "employee" }) {
+function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agentPageSize = 9, setAgentPage, setRunningAgent, onOpenDetails, filterLabel, activeFilter, activeFilters = [], setActiveFilters, onClearActiveFilters, marketplaceView, setMarketplaceView, marketplaceVariant = "default", searchData, searchText, allAgentsData = [], allMcpsData = [], searchTriggered, SearcgAgentLoading, fetchAgentLoading, onClearFilter, persona = "employee" }) {
   const marketplaceLocation = useLocation();
   const MCP_PAGE_SIZE = 6;
   const [mcpPage, setMcpPage] = useState(1);
@@ -482,8 +485,8 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
     <div className={`${layoutSpacing} ${hasPagination ? "flex h-full flex-col" : ""}`}>
       <div className={`${sectionSpacing} ${hasPagination ? "flex flex-1 flex-col" : ""}`}>
         {showHeaderRow && (
-          <div className={usePreviewCards ? "flex flex-col gap-3 md:flex-row md:items-center md:justify-between" : "flex flex-col gap-5 md:min-h-[5.5rem] md:flex-row md:items-end md:justify-between md:gap-10"}>
-            <div className={usePreviewCards ? "flex items-center gap-3" : "flex items-center gap-3 md:pb-1"}>
+          <div className={usePreviewCards ? "flex flex-col gap-3 md:flex-row md:items-center md:justify-between" : "flex flex-col gap-5 md:flex-row md:items-start md:justify-between md:gap-10"}>
+            <div className={usePreviewCards ? "flex flex-col gap-3 flex-1" : "flex flex-col gap-3 flex-1 md:pb-1"}>
               {!usePreviewCards && (
                 <div className="flex flex-col">
                   <h2 className={`text-xl font-semibold ${t.textPrimary}`}>
@@ -506,17 +509,84 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                 </div>
               )}
               {(filterLabel || hasEffectiveFilters) && (
-                <button
-                  onClick={
-                    hasEffectiveFilters && typeof onClearActiveFilters === "function"
-                      ? onClearActiveFilters
-                      : onClearFilter
-                  }
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${a.softBg} ${a.softText} ${a.softHover} transition-colors`}
-                >
-                  {hasEffectiveFilters ? `Filters: ${effectiveFilters.length}` : filterLabel}
-                  <XCircle className="h-3 w-3" />
-                </button>
+                <div className="flex items-center gap-2 overflow-hidden">
+                  {hasEffectiveFilters ? (
+                    <>
+                      <span className={`text-xs font-medium ${t.textMuted} flex-shrink-0`}>Filters:</span>
+                      {(() => {
+                        const MAX_VISIBLE_FILTERS = 5;
+                        const visibleFilters = effectiveFilters.slice(0, MAX_VISIBLE_FILTERS);
+                        const remainingCount = effectiveFilters.length - MAX_VISIBLE_FILTERS;
+
+                        return (
+                          <>
+                            {visibleFilters.map((filter, index) => (
+                              <button
+                                key={`${filter.category}-${filter.catalogDataId}-${index}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (typeof setActiveFilters === "function") {
+                                    const nextFilters = effectiveFilters.filter(
+                                      (f) => !(Number(f.category) === Number(filter.category) && Number(f.catalogDataId) === Number(filter.catalogDataId))
+                                    );
+                                    setActiveFilters(nextFilters);
+                                  }
+                                }}
+                                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${a.softBg} ${a.softText} ${a.softHover} transition-colors flex-shrink-0`}
+                              >
+                                <span>{filter.value}</span>
+                                <XCircle className="h-3 w-3 flex-shrink-0" />
+                              </button>
+                            ))}
+                            {remainingCount > 0 && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${a.softBg} ${a.softText} flex-shrink-0 cursor-default`}>
+                                    +{remainingCount}
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent 
+                                  side="bottom" 
+                                  className={`max-w-[300px] ${t.cardBg} ${t.border} ${t.textPrimary}`}
+                                >
+                                  <p className="text-xs">
+                                    {effectiveFilters
+                                      .slice(MAX_VISIBLE_FILTERS)
+                                      .map(f => f.value)
+                                      .filter(Boolean)
+                                      .join(', ')}
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
+                            <button
+                              onClick={
+                                typeof onClearActiveFilters === "function"
+                                  ? onClearActiveFilters
+                                  : () => {
+                                      if (typeof setActiveFilters === "function") {
+                                        setActiveFilters([]);
+                                      }
+                                    }
+                              }
+                              className={`text-xs font-semibold ${a.softText} hover:opacity-80 underline flex-shrink-0 ml-1`}
+                            >
+                              {tr("common.clearAll", { defaultValue: "Clear All" })}
+                            </button>
+                          </>
+                        );
+                      })()}
+                    </>
+                  ) : (
+                    <button
+                      onClick={onClearFilter}
+                      className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${a.softBg} ${a.softText} ${a.softHover} transition-colors`}
+                    >
+                      <span>{filterLabel}</span>
+                      <XCircle className="h-3 w-3 flex-shrink-0" />
+                    </button>
+                  )}
+                </div>
               )}
             </div>
             {!usePreviewCards && (
