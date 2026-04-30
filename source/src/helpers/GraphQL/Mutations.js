@@ -867,5 +867,110 @@ export const PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION = gql`
     }
 }`;
 
+//CR validations 
+//Testing connectivity of container registry
+export const TestRegistryConnectivity = gql`
+  mutation TestRegistryConnectivity(
+    $registryServer: String!
+    $username: String!
+    $password: String!
+    $imagename: String!
+    $imagetag:String!
+  ) {
+    testRegistryConnectivity(
+     registryServer : $registryServer
+     username : $username
+     password : $password
+     imagename: $imagename
+     imagetag: $imagetag
+
+    ) {
+      testConnectoutput {
+        statusCode
+        statusMessage
+        result
+      }
+    }
+  }
+`;
+//Push validation of container registry
+export const TestImagePull = gql`
+  mutation testImagePull(
+    $registryServer: String!
+    $username: String!
+    $password: String!
+    $imagename: String!
+    $imagetag:String!
+  ) {
+    testImagePull(
+     registryServer : $registryServer
+     username : $username
+     password : $password
+     imagename: $imagename
+     imagetag: $imagetag
+
+    ) {
+      testImagePullOutput {
+        statusCode
+        statusMessage
+        result
+      }
+    }
+  }
+`;
+
+export const testImagePush = gql`
+  mutation testImagePush(
+    $registryServer: String!
+    $username: String!
+    $password: String!
+    $imagename: String!
+    $imagetag:String!
+  ) {
+    testImagePush(
+     registryServer : $registryServer
+     username : $username
+     password : $password
+     imagename: $imagename
+     imagetag: $imagetag
+
+    ) {
+      testImagePushOutput {
+        statusCode
+        statusMessage
+        result
+      }
+    }
+  }
+
+`;
+
+
+
+export const SaveRegistryConfig = gql`
+  mutation saveRegistryConfig (
+    $registryServer: String!
+    $registryType:String!
+    $username: String!
+    $password: String!
+ 
+  ) {
+    saveRegistryConfig(
+     registryServer : $registryServer
+     registryType: $registryType
+     username : $username
+     password : $password
+    ) {
+      saveRegistryConfigOutput {
+        statusCode
+        statusMessage
+        data
+      }
+    }
+  }
+
+`;
+
+
 
 

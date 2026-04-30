@@ -753,3 +753,18 @@ export const FETCH_AGENT_AUTHENTICATIONS = gql`
 }
 
 `
+//CR validation 
+export const ListCRConfigurations = gql`
+  query FetchRegistryConfig($configType: String!) {
+    fetchRegistryConfig(configType: $configType) {
+      statusCode
+      statusMessage
+      data {
+        id
+        registryServer
+        registryType
+        username
+      }
+    }
+  }
+`;

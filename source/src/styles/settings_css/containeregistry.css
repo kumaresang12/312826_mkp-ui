@@ -1,0 +1,286 @@
+.settings-cr-model-detail-page {
+  margin-top: 20px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.settings-cr-configuration-card {
+  background: var(--card, #1f2d3d);
+  border: 1px solid var(--border, #1f2937);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+}
+
+.settings-cr-configuration-head {
+  margin-bottom: 14px;
+}
+
+.settings-cr-configuration-title {
+  font-size: 15px;
+  font-weight: 700;
+  color:#000000;
+}
+
+.settings-cr-configuration-subtitle {
+  margin-top: 4px;
+  color: var(--muted, #9ca3af);
+  font-size: 13px;
+}
+
+.settings-cr-configuration-body {
+  display: grid;
+  gap: 14px;
+}
+
+.settings-cr-configuration-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.settings-cr-configuration-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-cr-configuration-label {
+  font-size: 13px;
+  font-weight: 600;
+  color:#000000;
+}
+
+.settings-cr-configuration-input,
+.settings-cr-configuration-select {
+  height: 44px;
+  border-radius: 10px;
+  border: 0.2px solid hsl(187, 100%, 35%);
+  background: var(--card, #1f2d3d);
+  color: #ffffff;
+  padding: 0 14px;
+  font-size: 14px;
+  width: 100%;
+  outline: none;
+}
+
+.settings-cr-configuration-input:focus,
+.settings-cr-configuration-select:focus {
+  border-color: hsl(187, 100%, 35%) !important;
+  box-shadow: 0 0 0 3px hsla(187, 100%, 35%, 0.25);
+  outline: none;
+}
+
+.settings-cr-configuration-input::placeholder,
+.settings-cr-configuration-select::placeholder {
+  color: var(--muted, #9ca3af);
+}
+
+.settings-cr-configuration-input:focus,
+.settings-cr-configuration-select:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+}
+
+.settings-cr-configuration-input:disabled,
+.settings-cr-configuration-input[readonly],
+.settings-cr-configuration-select:disabled {
+  opacity: 0.9;
+  cursor: not-allowed;
+}
+
+.settings-cr-configuration-selectWrap {
+  width: 100%;
+}
+
+.settings-cr-configuration-saveBtn,
+.settings-cr-configuration-closeBtn {
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.18s ease;
+}
+
+.settings-cr-configuration-saveBtn {
+  border: 1px solid hsl(187, 100%, 35%);
+  background: #4ebdc7;
+  color: #ffffff;
+}
+
+.settings-cr-configuration-saveBtn:hover:not(:disabled) {
+  background: hsl(187, 100%, 30%);
+}
+
+.settings-cr-configuration-saveBtn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.settings-cr-configuration-closeBtn {
+  background: #4ebdc7;
+  color: #ffffff;
+  border: 1px solid hsl(187, 100%, 43%);
+}
+
+.settings-cr-configuration-closeBtn:hover:not(:disabled) {
+  background: hsl(187, 100%, 23%);
+}
+
+.settings-cr-configuration-validateBtn {
+  width: 100%;
+  background: #4ebdc7;
+}
+
+.settings-cr-configuration-error {
+  color: #ef4444;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.settings-cr-configuration-success {
+  color: #10b981;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.settings-cr-status-message {
+  margin-top: 10px;
+}
+
+.settings-cr-configuration-statusRow {
+  margin-bottom: 12px;
+}
+
+.settings-cr-configuration-statusText {
+  font-size: 15px;
+  font-weight: 700;
+  color: #000000;
+}
+
+.settings-cr-configuration-sequenceList {
+  display: grid;
+  gap: 10px;
+}
+
+.settings-cr-sequenceNode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #1f2937);
+  border-radius: 10px;
+  background: hsl(187, 100%, 27%, 0.15);
+}
+
+.settings-cr-sequenceBadge {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: #000000;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.settings-cr-sequenceContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-cr-sequenceLabel {
+  font-size: 13px;
+  font-weight: 700;
+  color: #000000;
+}
+
+.settings-cr-sequenceMessage {
+  font-size: 11px;
+  color: #000000;
+  margin-top: 4px;
+  word-break: break-word;
+}
+
+.settings-cr-sequenceStatus {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 96px;
+  text-align: center;
+  color: #0b1020;
+}
+
+.settings-cr-sequenceNode-idle .settings-cr-sequenceStatus {
+  background: #64748b;
+  color: #ffffff;
+}
+
+.settings-cr-sequenceNode-in_progress .settings-cr-sequenceStatus {
+  background: #f59e0b;
+}
+
+.settings-cr-sequenceNode-completed .settings-cr-sequenceStatus {
+  background: #10b981;
+}
+
+.settings-cr-sequenceNode-failed .settings-cr-sequenceStatus {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.settings-cr-configuration-formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+@media (max-width: 900px) {
+  .settings-cr-configuration-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Light theme */
+html[data-theme="light"] .settings-cr-configuration-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .settings-cr-configuration-title,
+html[data-theme="light"] .settings-cr-configuration-label,
+html[data-theme="light"] .settings-cr-configuration-statusText,
+html[data-theme="light"] .settings-cr-sequenceLabel,
+html[data-theme="light"] .settings-cr-sequenceBadge {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .settings-cr-configuration-subtitle {
+  color: rgba(15, 23, 42, 0.72);
+}
+
+html[data-theme="light"] .settings-cr-configuration-input,
+html[data-theme="light"] .settings-cr-configuration-select {
+  background: #ffffff;
+  color: #000000;
+}
+
+html[data-theme="light"] .settings-cr-sequenceNode {
+  background: hsl(187, 100%, 27%, 0.15);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="light"] .settings-cr-sequenceMessage {
+  color: rgba(15, 23, 42, 0.6);
+}

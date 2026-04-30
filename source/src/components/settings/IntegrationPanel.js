@@ -8,7 +8,7 @@ import AddEditLLm from "./integrations/AddEditLLM";
 import { useTranslation } from "react-i18next";
 import SecretStoreConfiguration from "./integrations/SecretStore";
 import ObjectStoreConfiguration from "./integrations/Objectstore";
-
+import ContainerRegistry from "./integrations/ContainerRegistry";
 
 export default function IntegrationsPanel() {
   const { t: tr } = useTranslation();
@@ -66,6 +66,15 @@ export default function IntegrationsPanel() {
         defaultValue: "Configure Object Store systems",
       }),
       component: <ObjectStoreConfiguration />,
+      defaultExpanded: false,
+    },
+     {
+      id: "container_registry",
+      label: tr("settings.integrations.tabs.containerStore", { defaultValue: "Container Registry" }),
+      subtitle: tr("settings.integrations.containerStore.subtitle", {
+        defaultValue: "Configure Container Registry",
+      }),
+      component: <ContainerRegistry />,
       defaultExpanded: false,
     },
   ];
