@@ -767,15 +767,53 @@ export function ValidationTab() {
           agentId,
           namespace,
           regcredName,
+          runtimeName,
+          contributionId: String(item?.contributionId || "").trim() || null,
+          input: {
+            agentId,
+            namespace,
+            regcredName,
+            runtimeName,
+            contributionId: String(item?.contributionId || "").trim() || null,
+          },
         },
       });
       const payload = response?.data?.activateAgentContribution;
-      const isSuccess = payload?.statusCode === 200;
+      const nestedPayload =
+        payload?.data && typeof payload.data === "object" && !Array.isArray(payload.data)
+          ? payload.data
+          : null;
+      const normalizedStatus = String(
+        payload?.status ??
+        nestedPayload?.status ??
+        payload?.deployStatus ??
+        nestedPayload?.deployStatus ??
+        ""
+      ).trim().toLowerCase();
+      const statusCodeRaw =
+        payload?.statusCode ??
+        nestedPayload?.statusCode ??
+        payload?.code ??
+        nestedPayload?.code;
+      const statusCode = Number(statusCodeRaw);
+      const isSuccess =
+        statusCode === 200 ||
+        statusCode === 201 ||
+        ["success", "succeeded", "completed", "ok", "deployed"].includes(normalizedStatus);
+      const resolvedMessage = String(
+        payload?.statusDetails ??
+        nestedPayload?.statusDetails ??
+        payload?.statusMessage ??
+        nestedPayload?.statusMessage ??
+        payload?.message ??
+        nestedPayload?.message ??
+        ""
+      ).trim();
       toast({
         title: isSuccess
           ? tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName })
           : tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
-        description: payload?.statusMessage || (isSuccess
+        description: resolvedMessage || (isSuccess
           ? tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." })
           : tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." })),
         variant: isSuccess ? "default" : "destructive",

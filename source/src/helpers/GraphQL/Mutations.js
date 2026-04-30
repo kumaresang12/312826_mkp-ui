@@ -320,7 +320,7 @@ export const deploySourceCodeContribution = gql`
 mutation DeploySourceCodeContribution(
         $agentId: Int!
         $configmapValues: JSONString!
-        $dns: String!
+        $dns: String
         $image: String!
         $namespace: String!
         $port: Int!
@@ -403,11 +403,10 @@ mutation ActivateMcpContribution($id: Int!) {
 `;
 
 export const activateAgentContribution = gql`
-mutation ActivateAgentContribution($agentId: Int!, $namespace: String!, $regcredName: String!) {
-    activateAgentContribution(agentId: $agentId, namespace: $namespace, regcredName: $regcredName) {
+mutation ActivateAgentContribution($agentId: Int!, $namespace: String!) {
+    activateAgentContribution(agentId: $agentId, namespace: $namespace) {
         statusCode
         statusMessage
-        route
     }
 }
 `;

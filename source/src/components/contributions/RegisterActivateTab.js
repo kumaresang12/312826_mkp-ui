@@ -775,14 +775,21 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const runtimeServiceNormalized = String(selectedRuntimeOption?.runtimeService || "").trim().toLowerCase();
     return runtimeTypeNormalized === "common" && runtimeServiceNormalized === "internal";
   }, [selectedRuntimeOption]);
+  const isDeployHasUiEnabled = useMemo(
+    () => String(deployValues?.hasUi || "false").trim().toLowerCase() === "true",
+    [deployValues?.hasUi]
+  );
   useEffect(() => {
-    if (!isAutoDnsRuntime) return;
-    if (!appUrlDnsValue) return;
+    if (!isDeployHasUiEnabled) {
+      setDeployValues((prev) => (String(prev?.dns || "").trim() ? { ...prev, dns: "" } : prev));
+      return;
+    }
+    if (!isAutoDnsRuntime || !appUrlDnsValue) return;
     setDeployValues((prev) => ({
       ...prev,
       dns: appUrlDnsValue,
     }));
-  }, [appUrlDnsValue, isAutoDnsRuntime]);
+  }, [appUrlDnsValue, isAutoDnsRuntime, isDeployHasUiEnabled]);
   useEffect(() => {
     if (!selectedRuntimeOption) return;
     const selectedNamespace = String(selectedRuntimeOption?.namespace || "").trim();
@@ -2863,18 +2870,22 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
     setTestDeployLoading(true);
     try {
+      const hasUiEnabled = String(deployValues.hasUi || "false").trim().toLowerCase() === "true";
+      const deployVariables = {
+        agentId: Number(agentIdRaw),
+        configmapValues: configmapText,
+        image: imageNameRaw,
+        namespace: String(deployValues.namespace || "").trim(),
+        port: parsedPort,
+        regcredName: String(deployValues.regcredName || "").trim(),
+        hasUi: hasUiEnabled,
+        invokePath: String(deployValues.invokePath || "").trim(),
+      };
+      if (hasUiEnabled) {
+        deployVariables.dns = String(deployValues.dns || "").trim();
+      }
       const response = await runDeploySourceCodeContribution({
-        variables: {
-            agentId: Number(agentIdRaw),
-            configmapValues: configmapText,
-            dns: String(deployValues.dns || "").trim(),
-            image: imageNameRaw,
-            namespace: String(deployValues.namespace || "").trim(),
-            port: parsedPort,
-            regcredName: String(deployValues.regcredName || "").trim(),
-            hasUi: String(deployValues.hasUi || "false").trim().toLowerCase() === "true",
-            invokePath: String(deployValues.invokePath || "").trim(),
-        },
+        variables: deployVariables,
       });
       const payload = response?.data?.deploySourceCodeContribution;
       if (Number(payload?.statusCode) !== 200) {
@@ -4552,15 +4563,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                         disabled={isRuntimeManifestReadOnly}
                                       />
                                     </div>
-                                    <div className="space-y-2">
-                                      <Label>dns</Label>
-                                      <Input
-                                        value={deployValues.dns}
-                                        onChange={(e) => setDeployValues((prev) => ({ ...prev, dns: e.target.value }))}
-                                        readOnly={isRuntimeManifestReadOnly || isAutoDnsRuntime}
-                                        disabled={isRuntimeManifestReadOnly || isAutoDnsRuntime}
-                                      />
-                                    </div>
+                                    {isDeployHasUiEnabled ? (
+                                      <div className="space-y-2">
+                                        <Label>dns</Label>
+                                        <Input
+                                          value={deployValues.dns}
+                                          onChange={(e) => setDeployValues((prev) => ({ ...prev, dns: e.target.value }))}
+                                          readOnly={isRuntimeManifestReadOnly || isAutoDnsRuntime}
+                                          disabled={isRuntimeManifestReadOnly || isAutoDnsRuntime}
+                                        />
+                                      </div>
+                                    ) : null}
                                     <div className="space-y-2">
                                       <Label>{tr("ppl.registerActivate.runtime.deploy.namespace", { defaultValue: "Namespace" })}</Label>
                                       <Input value={deployValues.namespace} readOnly disabled />
@@ -4582,7 +4595,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       <Label>hasUi</Label>
                                       <Select
                                         value={deployValues.hasUi}
-                                        onValueChange={(value) => setDeployValues((prev) => ({ ...prev, hasUi: value }))}
+                                        onValueChange={(value) =>
+                                          setDeployValues((prev) => {
+                                            const nextHasUi = String(value || "").trim().toLowerCase() === "true" ? "true" : "false";
+                                            if (nextHasUi === "true") {
+                                              const nextDns = isAutoDnsRuntime ? String(appUrlDnsValue || "").trim() : String(prev?.dns || "").trim();
+                                              return { ...prev, hasUi: "true", dns: nextDns };
+                                            }
+                                            return { ...prev, hasUi: "false", dns: "" };
+                                          })
+                                        }
                                         disabled={isRuntimeManifestReadOnly}
                                       >
                                         <SelectTrigger className="bg-background"><SelectValue placeholder="Select" /></SelectTrigger>
