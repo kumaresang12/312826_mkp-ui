@@ -220,16 +220,6 @@ const newUuid = () => {
   });
 };
 const DOCUMENTATION_UPLOAD_KEYS = new Set(["wiki"]);
-const normalizeValidationExecutionStatus = (value) => {
-  const normalized = String(value || "").trim().toLowerCase();
-  if (["passed", "pass", "completed", "success", "succeeded"].includes(normalized)) return "passed";
-  if (["failed", "fail", "error"].includes(normalized)) return "failed";
-  if (["in_progress", "in progress", "started", "running", "queued", "pending", "validation started"].includes(normalized)) {
-    return "in_progress";
-  }
-  if (["not_started", "not started"].includes(normalized)) return "not_started";
-  return "";
-};
 const hasManifestCatalogPolicyWikiPath = (manifest) => {
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return false;
   const catalogPolicyRoot =
@@ -496,7 +486,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const documentationInputRefs = useRef({});
   const [documentationUploadMap, setDocumentationUploadMap] = useState({});
   const [documentationUploadLoadingMap, setDocumentationUploadLoadingMap] = useState({});
-  const [validationTriggerStatusMap, setValidationTriggerStatusMap] = useState({});
   const [isSourceContributionSaved, setIsSourceContributionSaved] = useState(false);
   const [isDashboardValidateResume, setIsDashboardValidateResume] = useState(false);
   const [isRuntimePackageMode, setIsRuntimePackageMode] = useState(false);
@@ -1040,7 +1029,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     documentationInputRefs.current = {};
     setDocumentationUploadMap({});
     setDocumentationUploadLoadingMap({});
-    setValidationTriggerStatusMap({});
     setIsSourceContributionSaved(false);
     setIsDashboardValidateResume(false);
     setIsRuntimePackageMode(false);
@@ -1153,9 +1141,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     [tr]
   );
 
-  useEffect(() => {
-    setValidationTriggerStatusMap({});
-  }, [contributionId]);
   useEffect(() => {
     if (normalizedPath === `${baseRoute}` || normalizedPath === `${contributeBasePath}`) {
       resetContributionFlowState();
@@ -2548,58 +2533,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       });
       const payload = response?.data?.validateContribution;
       if (payload?.statusCode === 200) {
-        const startedChecks = Array.isArray(payload?.complianceChecks) ? payload.complianceChecks : [];
-        const triggerFallbackMessage = String(
-          payload?.statusMessage ||
-          tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." })
-        ).trim();
-        const startedById = new Map();
-        const startedByName = new Map();
-        startedChecks.forEach((check) => {
-          const validationIdKey = String(check?.validationId ?? check?.id ?? "").trim();
-          const validatorNameKey = String(check?.validatorName ?? check?.name ?? "").trim().toLowerCase();
-          if (validationIdKey) startedById.set(validationIdKey, check);
-          if (validatorNameKey) startedByName.set(validatorNameKey, check);
-        });
-        const requestedValidatorNameSet = new Set(
-          (resolvedValidators || []).map((name) => String(name || "").trim().toLowerCase()).filter(Boolean)
-        );
-        const nextTriggerStatusMap = {};
-        (validatorRows || []).forEach((row) => {
-          const validationIdKey = String(row?.validationId ?? row?.id ?? "").trim();
-          if (!validationIdKey) return;
-          const validatorNameKey = String(row?.validatorName || "").trim().toLowerCase();
-          const matchedCheck = startedById.get(validationIdKey) || startedByName.get(validatorNameKey) || null;
-          const isRequested = requestedValidatorNameSet.size === 0 || requestedValidatorNameSet.has(validatorNameKey);
-          if (!isRequested) return;
-          if (matchedCheck) {
-            const apiStatus =
-              normalizeValidationExecutionStatus(
-                matchedCheck?.status ??
-                matchedCheck?.validatorStatus ??
-                matchedCheck?.state
-              ) || "in_progress";
-            const apiMessage = String(
-              matchedCheck?.message ??
-              matchedCheck?.statusMessage ??
-              (apiStatus === "failed"
-                ? triggerFallbackMessage
-                : tr("ppl.registerActivate.validation.startedDesc", { defaultValue: "Validation started" }))
-            ).trim();
-            nextTriggerStatusMap[validationIdKey] = {
-              status: apiStatus,
-              message: apiMessage,
-              timestamp: Date.now(),
-            };
-            return;
-          }
-          nextTriggerStatusMap[validationIdKey] = {
-            status: "failed",
-            message: triggerFallbackMessage,
-            timestamp: Date.now(),
-          };
-        });
-        setValidationTriggerStatusMap(nextTriggerStatusMap);
         const encryptedContributionId = encodeContributionIdForUrl(String(contributionId));
         setValidationComplete(true);
         setIsFinalManifestOpen(false);
@@ -3031,19 +2964,21 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const liveValidationMap = contributionKey ? (validatorStatusMap?.[contributionKey] || {}) : {};
     return validatorRows.map((row) => {
       const rowValidationId = String(row?.validationId ?? row?.id ?? "");
-      const triggerEntry = rowValidationId ? validationTriggerStatusMap?.[rowValidationId] : null;
       const liveData = rowValidationId ? liveValidationMap?.[rowValidationId] : null;
-      // Keep API-triggered failures sticky and visible without waiting for websocket.
-      const resolvedEntry =
-        triggerEntry?.status === "failed"
-          ? triggerEntry
-          : (liveData || triggerEntry || null);
-      const rawStatus = resolvedEntry?.status ?? row?.validatorStatus ?? "not_started";
+      // Keep query-reported failures sticky without waiting for websocket updates.
+      const queryStatusNormalized = String(row?.validatorStatus || "").trim().toLowerCase();
+      const queryReportedFailed = queryStatusNormalized === "failed";
+      const rawStatus = queryReportedFailed
+        ? "failed"
+        : (liveData?.status ?? row?.validatorStatus ?? "not_started");
       const normalizedStatus = String(rawStatus || "").toLowerCase();
       const status = ["not_started", "in_progress", "passed", "failed"].includes(normalizedStatus)
         ? normalizedStatus
         : "not_started";
-      const resolvedMessage = String(resolvedEntry?.message || "").trim();
+      const queryMessage = String(row?.message ?? row?.validatorMessage ?? row?.statusMessage ?? "").trim();
+      const resolvedMessage = queryReportedFailed
+        ? queryMessage
+        : String(liveData?.message ?? queryMessage).trim();
       return {
         ...row,
         validationId: row?.validationId ?? row?.id,
@@ -3051,7 +2986,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         validatorStatusMessage: resolvedMessage,
       };
     });
-  }, [validatorRows, validatorStatusMap, validationTriggerStatusMap, contributionId]);
+  }, [validatorRows, validatorStatusMap, contributionId]);
   const allChecksPassed = validations.length > 0 && validations.every((row) => (row.validatorStatus || "").toLowerCase() === "passed");
   const manifestDownloadPayload = useMemo(() => {
     if (isDashboardValidateResume && hasManifestContent(manifestData)) {
