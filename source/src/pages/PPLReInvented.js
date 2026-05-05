@@ -808,7 +808,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const isSearchEmpty = Boolean(activeSearchQuery)
     && searchTriggered
     && !SearcgAgentLoading
-    && searchCatalogData?.catalogSearch?.statusCode === 0
+    && searchCatalogData?.catalogSearch?.statusCode === 200
     && searchIds.length === 0;
   const isAgentResultsLoading = !isSearchLoading && fetchAgentLoading && featuredTab !== "mcps";
   const onClearFilter = () => setSidebarFilter({ category: null, value: null, catalogDataId: null });
@@ -894,7 +894,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [allMcpsData, dispatch, fetchAllMcpData]);
 
   useEffect(() => {
-    if (searchCatalogData?.catalogSearch?.statusCode === 0) {
+    if (searchCatalogData?.catalogSearch?.statusCode === 200) {
       setSearchData(searchCatalogData.catalogSearch.searchResult || []);
     }
   }, [searchCatalogData]);
