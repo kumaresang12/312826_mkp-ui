@@ -247,6 +247,7 @@ mutation SaveMcpContribution(
         $license: String
         $publisher: String
         $runtime: String
+        $authDetails: String
         $updatedBy: String
         $usage: GenericScalar
     ) {
@@ -265,6 +266,7 @@ mutation SaveMcpContribution(
         license: $license
         publisher: $publisher
         runtime: $runtime
+        authDetails: $authDetails
         updatedBy: $updatedBy
         usage: $usage
     ) {
@@ -347,8 +349,8 @@ mutation DeploySourceCodeContribution(
 `;
 
 export const saveCustomRuntimeContribution = gql`
-mutation SaveCustomRuntimeContribution($contributionId: String!, $namespace: String!) {
-    saveCustomRuntimeContribution(contributionId: $contributionId, namespace: $namespace) {
+mutation SaveCustomRuntimeContribution($contributionId: String!, $namespace: String!, $hasUi: Boolean) {
+    saveCustomRuntimeContribution(contributionId: $contributionId, namespace: $namespace, hasUi: $hasUi) {
         statusCode
         statusMessage
         saveRuntimeStatus

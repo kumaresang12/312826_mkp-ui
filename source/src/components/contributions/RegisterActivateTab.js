@@ -2857,6 +2857,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const handleSaveCustomRuntime = async () => {
     const contributionIdRaw = String(contributionId || "").trim();
     const namespaceRaw = String(deployValues.namespace || "").trim();
+    const hasUiEnabled = String(deployValues.hasUi || "false").trim().toLowerCase() === "true";
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.runtime.save.failedTitle", { defaultValue: "Save failed" }),
@@ -2882,6 +2883,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         variables: {
           contributionId: contributionIdRaw,
           namespace: namespaceRaw,
+          hasUi: hasUiEnabled,
         },
       });
       const payload = response?.data?.saveCustomRuntimeContribution;

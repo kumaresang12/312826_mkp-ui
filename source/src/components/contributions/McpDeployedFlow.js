@@ -180,64 +180,14 @@ const normalizeContributionUser = (value) => {
   const withoutDomain = raw.includes("@") ? raw.split("@")[0] : raw;
   return String(withoutDomain || "").trim();
 };
-export function encodeSensitiveAuthFields(manifest) {
-  if (!manifest?.mcp_connection?.authentication) return manifest;
-
-  const updated = JSON.parse(JSON.stringify(manifest)); // deep clone
-  const auth = updated.mcp_connection.authentication;
-
-  const type = auth.type;
-  const options = auth.options || {};
-
-  // Helper to base64 encode safely
-  const encode = (value) => {
-    if (!value) return value;
-    try {
-      return btoa(value);
-    } catch (e) {
-      return value;
-    }
-  };
-
-  switch (type) {
-    case "bearer":
-      if (options.bearer?.token_env) {
-        options.bearer.token_env = encode(options.bearer.token_env);
-      }
-      break;
-
-    case "api_key":
-      if (options.api_key?.key_env) {
-        options.api_key.key_env = encode(options.api_key.key_env);
-      }
-      break;
-
-    case "basic":
-      if (options.basic?.username_env) {
-        options.basic.username_env = encode(options.basic.username_env);
-      }
-      if (options.basic?.password_env) {
-        options.basic.password_env = encode(options.basic.password_env);
-      }
-      break;
-
-    case "oauth2":
-      if (options.oauth2?.client_id_env) {
-        options.oauth2.client_id_env = encode(options.oauth2.client_id_env);
-      }
-      if (options.oauth2?.client_secret_env) {
-        options.oauth2.client_secret_env = encode(options.oauth2.client_secret_env);
-      }
-      break;
-
-    case "none":
-    default:
-      // no encoding needed
-      break;
+const encodeObjectToBase64 = (value) => {
+  const payloadText = JSON.stringify(value ?? {});
+  try {
+    return btoa(payloadText);
+  } catch {
+    return "";
   }
-
-  return updated;
-}
+};
 
 export function McpDeployedFlow({
   domainApiOptions = [],
@@ -635,29 +585,12 @@ export function McpDeployedFlow({
         authentication: {
           ...(prev.mcp_connection?.authentication || {}),
           type: connectionDetails.authType,
-          options: {
-            ...(prev.mcp_connection?.authentication?.options || {}),
-            bearer: {
-              header: "Authorization",
-              prefix: "Bearer",
-              token_env: connectionDetails.bearerEnvKey,
-            },
-            api_key: {
-              header: "X-API-Key",
-              key_env: connectionDetails.apiKeyEnv,
-            },
-            basic: {
-              username_env: connectionDetails.basicUsernameEnv,
-              password_env: connectionDetails.basicPasswordEnv,
-            },
-            oauth2: {
-              token_endpoint: connectionDetails.oauth2TokenEndpoint,
-              client_id_env: connectionDetails.oauth2ClientIdEnv,
-              client_secret_env: connectionDetails.oauth2ClientSecretEnv,
-              scopes: [...connectionDetails.oauth2Scopes],
-            },
-            none: {},
-          },
+          options:
+            prev?.mcp_connection?.authentication?.options &&
+            typeof prev.mcp_connection.authentication.options === "object" &&
+            !Array.isArray(prev.mcp_connection.authentication.options)
+              ? prev.mcp_connection.authentication.options
+              : {},
         },
         custom_headers: connectionDetails.customHeaders.map((item) => ({
           key: String(item?.key || ""),
@@ -771,7 +704,7 @@ export function McpDeployedFlow({
       category: resolvedCategories,
       tools: Array.isArray(connectionValidationResult.tools) ? connectionValidationResult.tools : [],
     };
-    return encodeSensitiveAuthFields(composedManifest);
+    return composedManifest;
   }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories, user, manifestLastUpdatedAt]);
   const finalManifestText = useMemo(() => JSON.stringify(finalManifestPayload, null, 2), [finalManifestPayload]);
 
@@ -797,6 +730,7 @@ export function McpDeployedFlow({
       const usageRatingRaw = String(usageFromManifest?.rating ?? "").trim();
       const usageRating = usageRatingRaw.includes("/") ? usageRatingRaw.split("/")[0].trim() : usageRatingRaw;
       const usageTotalRuns = String(usageFromManifest?.total_runs ?? "").trim();
+      const authDetailsEncoded = encodeObjectToBase64(buildAuthDetailsPayload());
       const response = await runSaveMcpContribution({
         variables: {
           department: Number.parseInt(String(basicInfo.departmentId || ""), 10),
@@ -813,6 +747,7 @@ export function McpDeployedFlow({
           license: String(finalManifestPayload?.license || ""),
           publisher: normalizeContributionUser(finalManifestPayload?.publisher) || normalizeContributionUser(user),
           runtime: String(connectionDetails.transport || ""),
+          authDetails: authDetailsEncoded,
           updatedBy: normalizeContributionUser(user),
           usage: {
             rating: usageRating,
