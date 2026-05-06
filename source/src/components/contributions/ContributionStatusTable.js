@@ -292,7 +292,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                     && String(c.branch || "").trim().length > 0
                     && String(c.agentName || "").trim().length > 0;
                   const canFixActions = normalizedStatus === 'needs_changes' && hasContributorRole && ownerMatched;
-                  const canValidate = normalizedStatus === "not_started"
+                  const canValidate = normalizedStatus === "submitted"
                     && normalizedType === "source"
                     && hasContributorRole
                     && ownerMatched

@@ -17,6 +17,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const MCP_TABS = ["technical", "basic", "connection-details", "validate-connection"];
+const MCP_TRANSPORT_OPTIONS = ["http", "streamable-http"];
+const DEFAULT_MCP_TRANSPORT = "streamable-http";
 
 const INITIAL_BASIC = {
   name: "",
@@ -29,7 +31,7 @@ const INITIAL_BASIC = {
 
 const INITIAL_CONNECTION_DETAILS = {
   endpoint: "",
-  transport: "",
+  transport: DEFAULT_MCP_TRANSPORT,
   authType: "none",
   bearerEnvKey: "",
   apiKeyEnv: "",
@@ -360,10 +362,14 @@ export function McpDeployedFlow({
       ? connection.configuration.environment.map((item) => ({ key: String(item?.key || ""), value: String(item?.value || "") }))
       : [{ key: "", value: "" }];
     const settings = connection?.configuration?.settings || {};
+    const manifestTransport = String(connection?.transport || "").trim().toLowerCase();
+    const resolvedTransport = MCP_TRANSPORT_OPTIONS.includes(manifestTransport)
+      ? manifestTransport
+      : DEFAULT_MCP_TRANSPORT;
     setConnectionDetails((prev) => ({
       ...prev,
       endpoint: String(connection?.endpoint || prev.endpoint || ""),
-      transport: String(connection?.transport || prev.transport || ""),
+      transport: resolvedTransport,
       authType,
       bearerEnvKey: String(bearer?.env_key || bearer?.token_env || ""),
       apiKeyEnv: String(apiKey?.key_env || ""),
@@ -1008,7 +1014,18 @@ export function McpDeployedFlow({
               </div>
               <div className="space-y-2">
                 <Label>{tr("ppl.registerActivate.mcp.connectionDetails.transport", { defaultValue: "Transport" })}</Label>
-                <Input value={connectionDetails.transport} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, transport: e.target.value }))} />
+                <Select
+                  value={String(connectionDetails.transport || DEFAULT_MCP_TRANSPORT)}
+                  onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, transport: value }))}
+                >
+                  <SelectTrigger className="bg-background w-full">
+                    <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
+                  </SelectTrigger>
+                  <SelectContent className="bg-card">
+                    <SelectItem value="http">http</SelectItem>
+                    <SelectItem value="streamable-http">streamable-http</SelectItem>
+                  </SelectContent>
+                </Select>
                 {connectionErrors.transport && <p className="text-xs text-destructive">{connectionErrors.transport}</p>}
               </div>
             </div>

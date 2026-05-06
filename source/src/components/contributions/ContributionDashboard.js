@@ -16,7 +16,7 @@ import { ContributionStatusTable } from './ContributionStatusTable';
 
 const statusOptions = [
   { value: '_all', labelKey: 'ppl.registerActivate.dashboard.filters.status.all', defaultLabel: 'All Statuses' },
-  { value: 'not_started', labelKey: 'ppl.registerActivate.dashboard.status.not_started', defaultLabel: 'Not Started' },
+  { value: 'submitted', labelKey: 'ppl.registerActivate.dashboard.status.submitted', defaultLabel: 'Submitted' },
   { value: 'validating', labelKey: 'ppl.registerActivate.dashboard.status.validating', defaultLabel: 'Validating' },
   { value: 'in_review', labelKey: 'ppl.registerActivate.dashboard.status.in_review', defaultLabel: 'In Review' },
   { value: 'validated', labelKey: 'ppl.registerActivate.dashboard.status.validated', defaultLabel: 'Validated' },
@@ -103,7 +103,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   }, [location.search]);
   const statusOptionsForAssetType = useMemo(() => {
     if (selectedAssetType === "mcp") {
-      return statusOptions.filter((option) => option.value !== "not_started");
+      return statusOptions;
     }
     return statusOptions.filter((option) => option.value !== "draft");
   }, [selectedAssetType]);

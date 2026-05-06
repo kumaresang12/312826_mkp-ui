@@ -4887,8 +4887,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       });
                     })()}
 
-                    <div className="flex justify-between pt-4">
-                      <Button variant="outline" className="text-foreground hover:text-foreground" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
+                    <div className="flex justify-end pt-4">
                       <Button onClick={handlePackageFromValidation} disabled={!allChecksPassed}>
                         {tr("ppl.registerActivate.dashboard.actions.package", { defaultValue: "Package" })}
                       </Button>
