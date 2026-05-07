@@ -349,7 +349,7 @@ mutation DeploySourceCodeContribution(
 `;
 
 export const saveCustomRuntimeContribution = gql`
-mutation SaveCustomRuntimeContribution($contributionId: String!, $namespace: String!, $hasUi: Boolean) {
+mutation SaveCustomRuntimeContribution($contributionId: String!, $namespace: String!, $hasUi: Boolean!) {
     saveCustomRuntimeContribution(contributionId: $contributionId, namespace: $namespace, hasUi: $hasUi) {
         statusCode
         statusMessage
