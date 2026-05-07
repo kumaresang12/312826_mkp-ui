@@ -156,7 +156,7 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {typeof onToggleFavorite === "function" && type === "agents" && (
+            {typeof onToggleFavorite === "function" && (
               <button
                 type="button"
                 onClick={() => onToggleFavorite(asset)}

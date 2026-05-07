@@ -3,6 +3,7 @@ import {
   getDeployedManifestEndpoints,
   isPlaceholderManifestPath,
 } from "../../../helpers/deployedManifestMap";
+import { audienceUiSelectionToApi } from "../agentAudienceTypes";
 
 /**
  * Simple string helper.
@@ -318,6 +319,171 @@ export function mergeDeployedValidationManifestWithMcpConfig(manifest, mcpConfig
     out.deployment && typeof out.deployment === "object" ? out.deployment : {},
     depRest
   );
+
+  return out;
+}
+
+function deployedCapabilitiesSignature(list) {
+  if (!Array.isArray(list)) return "";
+  return JSON.stringify(
+    [...list].map((c) => str(c)).filter(Boolean).sort((a, b) => a.localeCompare(b))
+  );
+}
+
+function getCapabilitiesFromManifestLike(manifest) {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return [];
+  const root = Array.isArray(manifest.capabilities)
+    ? manifest.capabilities.map((c) => str(c)).filter(Boolean)
+    : [];
+  if (root.length) return root;
+  const bi = manifest.basic_info;
+  if (bi && typeof bi === "object" && !Array.isArray(bi) && Array.isArray(bi.capabilities)) {
+    return bi.capabilities.map((c) => str(c)).filter(Boolean);
+  }
+  return [];
+}
+
+function applyDeployedMcpClientConfigToManifest(manifest, basicInfo) {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return;
+  if (!isDeployedValidateManifestMcpPath(basicInfo)) return;
+  const authType = str(basicInfo?.mcpAuthenticationType);
+  if (!authType) return;
+  const dep =
+    manifest.deployment && typeof manifest.deployment === "object" && !Array.isArray(manifest.deployment)
+      ? { ...manifest.deployment }
+      : {};
+  const mcp_client_config = {
+    authentication_type: authType,
+  };
+  if (authType === "api_key") {
+    mcp_client_config.api_key = str(basicInfo?.mcpBearerToken);
+  } else if (authType === "bearer") {
+    mcp_client_config.bearer_token = str(basicInfo?.mcpBearerToken);
+  } else if (authType === "jwt") {
+    mcp_client_config.jwt_token = str(basicInfo?.mcpJwtToken);
+  } else if (authType === "oauth") {
+    mcp_client_config.oauth_client_id = str(basicInfo?.mcpOAuthClientId);
+    mcp_client_config.oauth_client_secret = str(basicInfo?.mcpOAuthClientSecret);
+    mcp_client_config.oauth_scope = str(basicInfo?.mcpOAuthClientScope ?? basicInfo?.mcpOAuthScope);
+    mcp_client_config.oauth_token_url = str(basicInfo?.mcpOAuthTokenUrl);
+  }
+  manifest.deployment = {
+    ...dep,
+    mcp_client_config,
+  };
+}
+
+/**
+ * Clone the uploaded manifest and apply only values edited in Basic Info / validation UI.
+ * Does not rebuild deployment URLs, normalize routes, or merge endpoint overrides via URL parsing.
+ *
+ * @param {object} baseManifest — uploaded / resolved manifest (source of truth)
+ * @param {object} basicInfo
+ * @param {{ validationForm?: object, includeMcpClientConfig?: boolean }} [options]
+ * @returns {object|null}
+ */
+export function buildDeployedManifestWithUiEdits(baseManifest, basicInfo = {}, options = {}) {
+  if (!baseManifest || typeof baseManifest !== "object" || Array.isArray(baseManifest)) return null;
+  const out = cloneJson(baseManifest);
+  if (!out || typeof out !== "object") return null;
+
+  const biName = str(basicInfo?.name);
+  const biDesc = str(basicInfo?.description);
+  const biVer = str(basicInfo?.version);
+  const bi = out.basic_info && typeof out.basic_info === "object" && !Array.isArray(out.basic_info) ? out.basic_info : null;
+  const baseStep = str(out.stepName ?? bi?.name ?? "");
+  const baseDesc = str(out.description ?? bi?.description ?? "");
+  const baseVer = str(out.version ?? bi?.version ?? "");
+
+  if (biName !== baseStep) {
+    out.stepName = biName;
+    if (bi) {
+      out.basic_info = { ...out.basic_info, name: biName };
+    }
+  }
+  if (str(basicInfo?.description) !== baseDesc) {
+    const nextDesc = str(basicInfo?.description);
+    out.description = nextDesc;
+    if (bi) {
+      out.basic_info = { ...out.basic_info, description: nextDesc };
+    }
+  }
+  if (biVer !== baseVer) {
+    const nextVer = biVer || str(basicInfo?.version);
+    out.version = nextVer;
+    if (bi) {
+      out.basic_info = { ...out.basic_info, version: nextVer };
+    }
+  }
+
+  const biCaps =
+    Array.isArray(basicInfo?.capabilities) && basicInfo.capabilities.length > 0
+      ? basicInfo.capabilities.map((c) => str(c)).filter(Boolean)
+      : [];
+  const baseCapsSig = deployedCapabilitiesSignature(getCapabilitiesFromManifestLike(out));
+  const biCapsSig = deployedCapabilitiesSignature(biCaps);
+  if (biCaps.length > 0 && biCapsSig !== baseCapsSig) {
+    out.capabilities = [...biCaps];
+    if (out.basic_info && typeof out.basic_info === "object" && !Array.isArray(out.basic_info)) {
+      out.basic_info = { ...out.basic_info, capabilities: [...biCaps] };
+    }
+  }
+
+  const hasSel = str(basicInfo?.hasUI).toLowerCase();
+  if (hasSel === "yes" || hasSel === "no") {
+    const dep =
+      out.deployment && typeof out.deployment === "object" && !Array.isArray(out.deployment)
+        ? { ...out.deployment }
+        : {};
+    const prevHas = dep.hasUI && typeof dep.hasUI === "object" && !Array.isArray(dep.hasUI) ? { ...dep.hasUI } : {};
+    dep.hasUI = {
+      ...prevHas,
+      enabled: hasSel === "yes" ? "true" : "false",
+    };
+    out.deployment = dep;
+  }
+
+  if (hasSel === "yes") {
+    const uiEp = str(basicInfo?.deployedAgentEndpoint);
+    const epUploaded = getDeployedManifestEndpoints(baseManifest);
+    const combinedFromUploaded = str(combineDeployedAgentEndpoint(epUploaded.baseUrl, epUploaded.route));
+    if (uiEp && uiEp !== combinedFromUploaded) {
+      const dep =
+        out.deployment && typeof out.deployment === "object" && !Array.isArray(out.deployment)
+          ? { ...out.deployment }
+          : {};
+      const se =
+        dep.service_endpoint && typeof dep.service_endpoint === "object" && !Array.isArray(dep.service_endpoint)
+          ? { ...dep.service_endpoint }
+          : {};
+      const ie =
+        dep.invocation_endpoint && typeof dep.invocation_endpoint === "object" && !Array.isArray(dep.invocation_endpoint)
+          ? { ...dep.invocation_endpoint }
+          : {};
+      se.base_url = uiEp;
+      se.baseUrl = uiEp;
+      ie.route = "";
+      if (Object.prototype.hasOwnProperty.call(ie, "path")) ie.path = "";
+      dep.service_endpoint = se;
+      dep.invocation_endpoint = ie;
+      out.deployment = dep;
+    }
+  }
+
+  const vf = options.validationForm;
+  if (vf && Array.isArray(vf.audience) && vf.audience.length > 0) {
+    const apiAud = audienceUiSelectionToApi(vf.audience);
+    if (apiAud.length) {
+      out.validations =
+        out.validations && typeof out.validations === "object" && !Array.isArray(out.validations)
+          ? { ...out.validations, audience: apiAud }
+          : { audience: apiAud };
+    }
+  }
+
+  if (options.includeMcpClientConfig) {
+    applyDeployedMcpClientConfigToManifest(out, basicInfo);
+  }
 
   return out;
 }

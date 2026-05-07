@@ -37,6 +37,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Badge as BadgeUI } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -655,13 +656,23 @@ export function DepartmentSettings({
                 })}
               </p>
             </div>
-            <Switch
-              checked={settings.requireApproval}
-              onCheckedChange={(checked) =>
-                setSettings({ ...settings, requireApproval: checked })
-              }
-              className="data-[state=checked]:bg-[#4ebdc7]"
-            />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex items-center">
+                  <Switch
+                    checked={settings.requireApproval}
+                    disabled
+                    onCheckedChange={(checked) =>
+                      setSettings({ ...settings, requireApproval: checked })
+                    }
+                    className="data-[state=checked]:bg-[#4ebdc7]"
+                  />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top" align="start" className="text-xs">
+                Coming soon
+              </TooltipContent>
+            </Tooltip>
           </div>
 
           <div className="flex items-center justify-between">
@@ -677,13 +688,23 @@ export function DepartmentSettings({
                 })}
               </p>
             </div>
-            <Switch
-              checked={settings.autoValidation}
-              onCheckedChange={(checked) =>
-                setSettings({ ...settings, autoValidation: checked })
-              }
-              className="data-[state=checked]:bg-[#4ebdc7]"
-            />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex items-center">
+                  <Switch
+                    checked={settings.autoValidation}
+                    disabled
+                    onCheckedChange={(checked) =>
+                      setSettings({ ...settings, autoValidation: checked })
+                    }
+                    className="data-[state=checked]:bg-[#4ebdc7]"
+                  />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top" align="start" className="text-xs">
+                Coming soon
+              </TooltipContent>
+            </Tooltip>
           </div>
 
           <div className="flex items-center justify-between">
@@ -699,13 +720,23 @@ export function DepartmentSettings({
                 })}
               </p>
             </div>
-            <Switch
-              checked={settings.enforceCompliance}
-              onCheckedChange={(checked) =>
-                setSettings({ ...settings, enforceCompliance: checked })
-              }
-              className="data-[state=checked]:bg-[#4ebdc7]"
-            />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex items-center">
+                  <Switch
+                    checked={settings.enforceCompliance}
+                    disabled
+                    onCheckedChange={(checked) =>
+                      setSettings({ ...settings, enforceCompliance: checked })
+                    }
+                    className="data-[state=checked]:bg-[#4ebdc7]"
+                  />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top" align="start" className="text-xs">
+                Coming soon
+              </TooltipContent>
+            </Tooltip>
           </div>
         </CardContent>
       </Card>
