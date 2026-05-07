@@ -20,6 +20,24 @@ export const defaultComplianceChecks = [
   { id: 'explainability', name: 'Explainability & Transparency', description: 'AI decision explanation capabilities', mandatory: false, appliesTo: ['consumer'], status: 'not_started', severity: 'advisory', category: 'safety', fixSuggestion: 'Add "why did I get this response" and document AI capabilities.' },
 ];
 
+const localizeComplianceCheck = (check, tr) => {
+  const id = String(check?.id || "").trim();
+  if (!id) return check;
+
+  return {
+    ...check,
+    name: tr(`ppl.registerActivate.complianceChecks.defaults.${id}.name`, {
+      defaultValue: check?.name || "",
+    }),
+    description: tr(`ppl.registerActivate.complianceChecks.defaults.${id}.description`, {
+      defaultValue: check?.description || "",
+    }),
+    fixSuggestion: tr(`ppl.registerActivate.complianceChecks.defaults.${id}.fixSuggestion`, {
+      defaultValue: check?.fixSuggestion || "",
+    }),
+  };
+};
+
 export function ComplianceCheckList({ audience, checks = defaultComplianceChecks }) {
   const { t: tr } = useTranslation();
   const normalizeAudience = (value) => {
@@ -29,7 +47,8 @@ export function ComplianceCheckList({ audience, checks = defaultComplianceChecks
     return normalized;
   };
   const selectedAudience = (Array.isArray(audience) ? audience : (audience ? [audience] : [])).map(normalizeAudience);
-  const applicable = checks.filter(c => (c.appliesTo || []).map(normalizeAudience).some((a) => selectedAudience.includes(a)));
+  const localizedChecks = checks.map((check) => localizeComplianceCheck(check, tr));
+  const applicable = localizedChecks.filter(c => (c.appliesTo || []).map(normalizeAudience).some((a) => selectedAudience.includes(a)));
   const mandatory = applicable.filter(c => c.mandatory);
   const optional = applicable.filter(c => !c.mandatory);
   const passedCount = applicable.filter(c => c.status === 'passed').length;
@@ -117,10 +136,34 @@ function ComplianceCheckItem({ check, isOptional = false }) {
   const { t: tr } = useTranslation();
   const [isOpen, setIsOpen] = useState(check.status === 'failed');
   const statusConfig = {
-    not_started: { color: 'text-muted-foreground', bg: 'bg-muted', label: 'Pending Review' },
-    pending: { color: 'text-amber-600', bg: 'bg-amber-500/10', label: 'In Progress' },
-    passed: { color: 'text-emerald-600', bg: 'bg-emerald-500/10', label: 'Passed' },
-    failed: { color: 'text-destructive', bg: 'bg-destructive/10', label: 'Failed' },
+    not_started: {
+      color: 'text-muted-foreground',
+      bg: 'bg-muted',
+      label: tr("ppl.registerActivate.complianceChecks.status.not_started", {
+        defaultValue: 'Pending Review',
+      }),
+    },
+    pending: {
+      color: 'text-amber-600',
+      bg: 'bg-amber-500/10',
+      label: tr("ppl.registerActivate.complianceChecks.status.pending", {
+        defaultValue: 'In Progress',
+      }),
+    },
+    passed: {
+      color: 'text-emerald-600',
+      bg: 'bg-emerald-500/10',
+      label: tr("ppl.registerActivate.complianceChecks.status.passed", {
+        defaultValue: 'Passed',
+      }),
+    },
+    failed: {
+      color: 'text-destructive',
+      bg: 'bg-destructive/10',
+      label: tr("ppl.registerActivate.complianceChecks.status.failed", {
+        defaultValue: 'Failed',
+      }),
+    },
   };
   const config = statusConfig[check.status];
 

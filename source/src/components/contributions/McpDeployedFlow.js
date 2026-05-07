@@ -448,26 +448,68 @@ export function McpDeployedFlow({
       const parsed = Number(value);
       return Number.isFinite(parsed) && parsed >= 0;
     };
-    if (!required(connectionDetails.endpoint)) errors.endpoint = "Endpoint is required.";
-    if (!required(connectionDetails.transport)) errors.transport = "Transport is required.";
-    if (!required(connectionDetails.authType)) errors.authType = "Authentication type is required.";
+    if (!required(connectionDetails.endpoint)) {
+      errors.endpoint = tr("ppl.registerActivate.mcp.connectionDetails.errors.endpointRequired", {
+        defaultValue: "Endpoint is required.",
+      });
+    }
+    if (!required(connectionDetails.transport)) {
+      errors.transport = tr("ppl.registerActivate.mcp.connectionDetails.errors.transportRequired", {
+        defaultValue: "Transport is required.",
+      });
+    }
+    if (!required(connectionDetails.authType)) {
+      errors.authType = tr("ppl.registerActivate.mcp.connectionDetails.errors.authTypeRequired", {
+        defaultValue: "Authentication type is required.",
+      });
+    }
 
     if (connectionDetails.authType === "bearer") {
-      if (!required(connectionDetails.bearerEnvKey)) errors.bearerEnvKey = "Env Key is required.";
+      if (!required(connectionDetails.bearerEnvKey)) {
+        errors.bearerEnvKey = tr("ppl.registerActivate.mcp.connectionDetails.errors.bearerEnvKeyRequired", {
+          defaultValue: "Env Key is required.",
+        });
+      }
     }
     if (connectionDetails.authType === "api_key") {
-      if (!required(connectionDetails.apiKeyEnv)) errors.apiKeyEnv = "Key Env is required.";
+      if (!required(connectionDetails.apiKeyEnv)) {
+        errors.apiKeyEnv = tr("ppl.registerActivate.mcp.connectionDetails.errors.apiKeyEnvRequired", {
+          defaultValue: "Key Env is required.",
+        });
+      }
     }
     if (connectionDetails.authType === "basic") {
-      if (!required(connectionDetails.basicUsernameEnv)) errors.basicUsernameEnv = "Username Env is required.";
-      if (!required(connectionDetails.basicPasswordEnv)) errors.basicPasswordEnv = "Password Env is required.";
+      if (!required(connectionDetails.basicUsernameEnv)) {
+        errors.basicUsernameEnv = tr("ppl.registerActivate.mcp.connectionDetails.errors.basicUsernameRequired", {
+          defaultValue: "Username Env is required.",
+        });
+      }
+      if (!required(connectionDetails.basicPasswordEnv)) {
+        errors.basicPasswordEnv = tr("ppl.registerActivate.mcp.connectionDetails.errors.basicPasswordRequired", {
+          defaultValue: "Password Env is required.",
+        });
+      }
     }
     if (connectionDetails.authType === "oauth2") {
-      if (!required(connectionDetails.oauth2TokenEndpoint)) errors.oauth2TokenEndpoint = "Token Endpoint is required.";
-      if (!required(connectionDetails.oauth2ClientIdEnv)) errors.oauth2ClientIdEnv = "Client Id is required.";
-      if (!required(connectionDetails.oauth2ClientSecretEnv)) errors.oauth2ClientSecretEnv = "Client Secret is required.";
+      if (!required(connectionDetails.oauth2TokenEndpoint)) {
+        errors.oauth2TokenEndpoint = tr("ppl.registerActivate.mcp.connectionDetails.errors.oauth2TokenEndpointRequired", {
+          defaultValue: "Token Endpoint is required.",
+        });
+      }
+      if (!required(connectionDetails.oauth2ClientIdEnv)) {
+        errors.oauth2ClientIdEnv = tr("ppl.registerActivate.mcp.connectionDetails.errors.oauth2ClientIdRequired", {
+          defaultValue: "Client Id is required.",
+        });
+      }
+      if (!required(connectionDetails.oauth2ClientSecretEnv)) {
+        errors.oauth2ClientSecretEnv = tr("ppl.registerActivate.mcp.connectionDetails.errors.oauth2ClientSecretRequired", {
+          defaultValue: "Client Secret is required.",
+        });
+      }
       if (!skipOAuth2Scopes && (!Array.isArray(connectionDetails.oauth2Scopes) || connectionDetails.oauth2Scopes.length === 0)) {
-        errors.oauth2Scopes = "Add at least one scope.";
+        errors.oauth2Scopes = tr("ppl.registerActivate.mcp.connectionDetails.errors.oauth2ScopesRequired", {
+          defaultValue: "Add at least one scope.",
+        });
       }
     }
 
@@ -1016,11 +1058,11 @@ export function McpDeployedFlow({
                   <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
                 </SelectTrigger>
                 <SelectContent className="bg-card">
-                  <SelectItem value="bearer">Bearer</SelectItem>
-                  <SelectItem value="api_key">ApiKey</SelectItem>
-                  <SelectItem value="oauth2">OAuth2</SelectItem>
-                  <SelectItem value="basic">Basic</SelectItem>
-                  <SelectItem value="none">None</SelectItem>
+                  <SelectItem value="bearer">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.bearer", { defaultValue: "Bearer" })}</SelectItem>
+                  <SelectItem value="api_key">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.api_key", { defaultValue: "ApiKey" })}</SelectItem>
+                  <SelectItem value="oauth2">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.oauth2", { defaultValue: "OAuth2" })}</SelectItem>
+                  <SelectItem value="basic">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.basic", { defaultValue: "Basic" })}</SelectItem>
+                  <SelectItem value="none">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.none", { defaultValue: "None" })}</SelectItem>
                 </SelectContent>
               </Select>
               {connectionErrors.authType && <p className="text-xs text-destructive">{connectionErrors.authType}</p>}
@@ -1028,8 +1070,8 @@ export function McpDeployedFlow({
 
             {connectionDetails.authType === "bearer" && (
               <div className="grid gap-4 sm:grid-cols-3">
-                <div className="space-y-2"><Label>Header</Label><Input value="Authorization" readOnly /></div>
-                <div className="space-y-2"><Label>Prefix</Label><Input value="Bearer" readOnly /></div>
+                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.header", { defaultValue: "Header" })}</Label><Input value="Authorization" readOnly /></div>
+                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.prefix", { defaultValue: "Prefix" })}</Label><Input value="Bearer" readOnly /></div>
                 <div className="space-y-2">
                   <Label>{tr("ppl.registerActivate.mcp.connectionDetails.bearerEnvKey", { defaultValue: "Env Key" })}</Label>
                   <Input value={connectionDetails.bearerEnvKey} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, bearerEnvKey: e.target.value }))} />
@@ -1039,7 +1081,7 @@ export function McpDeployedFlow({
             )}
             {connectionDetails.authType === "api_key" && (
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2"><Label>Header</Label><Input value="X-API-Key" readOnly /></div>
+                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.header", { defaultValue: "Header" })}</Label><Input value="X-API-Key" readOnly /></div>
                 <div className="space-y-2">
                   <Label>{tr("ppl.registerActivate.mcp.connectionDetails.keyEnv", { defaultValue: "Key Env" })}</Label>
                   <Input value={connectionDetails.apiKeyEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, apiKeyEnv: e.target.value }))} />
@@ -1119,14 +1161,14 @@ export function McpDeployedFlow({
             {connectionDetails.customHeaders.map((pair, index) => (
               <div key={`header-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                 <div className="space-y-1">
-                  <Input placeholder="Key" value={pair.key} onChange={(e) => updatePair("customHeaders", index, "key", e.target.value)} />
+                  <Input placeholder={tr("common.key", { defaultValue: "Key" })} value={pair.key} onChange={(e) => updatePair("customHeaders", index, "key", e.target.value)} />
                   {connectionErrors[`customHeaders.${index}.key`] && <p className="text-xs text-destructive">{connectionErrors[`customHeaders.${index}.key`]}</p>}
                 </div>
                 <div className="space-y-1">
-                  <Input placeholder="Value" value={pair.value} onChange={(e) => updatePair("customHeaders", index, "value", e.target.value)} />
+                  <Input placeholder={tr("common.value", { defaultValue: "Value" })} value={pair.value} onChange={(e) => updatePair("customHeaders", index, "value", e.target.value)} />
                   {connectionErrors[`customHeaders.${index}.value`] && <p className="text-xs text-destructive">{connectionErrors[`customHeaders.${index}.value`]}</p>}
                 </div>
-                <Button type="button" variant="outline" onClick={() => removePair("customHeaders", index)}>Remove</Button>
+                <Button type="button" variant="outline" onClick={() => removePair("customHeaders", index)}>{tr("common.remove", { defaultValue: "Remove" })}</Button>
               </div>
             ))}
             {connectionErrors.customHeaders && <p className="text-xs text-destructive">{connectionErrors.customHeaders}</p>}
@@ -1144,14 +1186,14 @@ export function McpDeployedFlow({
               {connectionDetails.environment.map((pair, index) => (
                 <div key={`env-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                   <div className="space-y-1">
-                    <Input placeholder="Key" value={pair.key} onChange={(e) => updatePair("environment", index, "key", e.target.value)} />
+                    <Input placeholder={tr("common.key", { defaultValue: "Key" })} value={pair.key} onChange={(e) => updatePair("environment", index, "key", e.target.value)} />
                     {connectionErrors[`environment.${index}.key`] && <p className="text-xs text-destructive">{connectionErrors[`environment.${index}.key`]}</p>}
                   </div>
                   <div className="space-y-1">
-                    <Input placeholder="Value" value={pair.value} onChange={(e) => updatePair("environment", index, "value", e.target.value)} />
+                    <Input placeholder={tr("common.value", { defaultValue: "Value" })} value={pair.value} onChange={(e) => updatePair("environment", index, "value", e.target.value)} />
                     {connectionErrors[`environment.${index}.value`] && <p className="text-xs text-destructive">{connectionErrors[`environment.${index}.value`]}</p>}
                   </div>
-                  <Button type="button" variant="outline" onClick={() => removePair("environment", index)}>Remove</Button>
+                  <Button type="button" variant="outline" onClick={() => removePair("environment", index)}>{tr("common.remove", { defaultValue: "Remove" })}</Button>
                 </div>
               ))}
               {connectionErrors.environment && <p className="text-xs text-destructive">{connectionErrors.environment}</p>}
@@ -1162,14 +1204,14 @@ export function McpDeployedFlow({
             <div className="space-y-3">
               <Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings", { defaultValue: "Settings" })}</Label>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2"><Label>Connection Timeout</Label><Input type="number" value={connectionDetails.settings.connectionTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, connectionTimeout: e.target.value } }))} />{connectionErrors.connectionTimeout && <p className="text-xs text-destructive">{connectionErrors.connectionTimeout}</p>}</div>
-                <div className="space-y-2"><Label>Request Timeout</Label><Input type="number" value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
-                <div className="space-y-2"><Label>Retry Attempts</Label><Input type="number" value={connectionDetails.settings.retryAttempts} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryAttempts: e.target.value } }))} />{connectionErrors.retryAttempts && <p className="text-xs text-destructive">{connectionErrors.retryAttempts}</p>}</div>
-                <div className="space-y-2"><Label>Retry Delay</Label><Input type="number" value={connectionDetails.settings.retryDelay} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryDelay: e.target.value } }))} />{connectionErrors.retryDelay && <p className="text-xs text-destructive">{connectionErrors.retryDelay}</p>}</div>
+                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.connectionTimeout", { defaultValue: "Connection Timeout" })}</Label><Input type="number" value={connectionDetails.settings.connectionTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, connectionTimeout: e.target.value } }))} />{connectionErrors.connectionTimeout && <p className="text-xs text-destructive">{connectionErrors.connectionTimeout}</p>}</div>
+                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.requestTimeout", { defaultValue: "Request Timeout" })}</Label><Input type="number" value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
+                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.retryAttempts", { defaultValue: "Retry Attempts" })}</Label><Input type="number" value={connectionDetails.settings.retryAttempts} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryAttempts: e.target.value } }))} />{connectionErrors.retryAttempts && <p className="text-xs text-destructive">{connectionErrors.retryAttempts}</p>}</div>
+                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.retryDelay", { defaultValue: "Retry Delay" })}</Label><Input type="number" value={connectionDetails.settings.retryDelay} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryDelay: e.target.value } }))} />{connectionErrors.retryDelay && <p className="text-xs text-destructive">{connectionErrors.retryDelay}</p>}</div>
                 <div className="space-y-2">
-                  <Label>Cache Enabled</Label>
+                  <Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.cacheEnabled", { defaultValue: "Cache Enabled" })}</Label>
                   <Select value={connectionDetails.settings.cacheEnabled} onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, cacheEnabled: value } }))}>
-                    <SelectTrigger className="bg-background"><SelectValue placeholder="Select" /></SelectTrigger>
+                    <SelectTrigger className="bg-background"><SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} /></SelectTrigger>
                     <SelectContent className="bg-card">
                       <SelectItem value="true">true</SelectItem>
                       <SelectItem value="false">false</SelectItem>
@@ -1177,7 +1219,7 @@ export function McpDeployedFlow({
                   </Select>
                   {connectionErrors.cacheEnabled && <p className="text-xs text-destructive">{connectionErrors.cacheEnabled}</p>}
                 </div>
-                <div className="space-y-2"><Label>Max Connections</Label><Input type="number" value={connectionDetails.settings.maxConnections} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, maxConnections: e.target.value } }))} />{connectionErrors.maxConnections && <p className="text-xs text-destructive">{connectionErrors.maxConnections}</p>}</div>
+                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.maxConnections", { defaultValue: "Max Connections" })}</Label><Input type="number" value={connectionDetails.settings.maxConnections} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, maxConnections: e.target.value } }))} />{connectionErrors.maxConnections && <p className="text-xs text-destructive">{connectionErrors.maxConnections}</p>}</div>
               </div>
             </div>
           </div>
@@ -1200,8 +1242,8 @@ export function McpDeployedFlow({
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 z-10 bg-muted/40">
                     <tr>
-                      <th className="px-3 py-2 text-left font-medium">Name</th>
-                      <th className="px-3 py-2 text-left font-medium">Description</th>
+                      <th className="px-3 py-2 text-left font-medium">{tr("common.name", { defaultValue: "Name" })}</th>
+                      <th className="px-3 py-2 text-left font-medium">{tr("common.description", { defaultValue: "Description" })}</th>
                     </tr>
                   </thead>
                   <tbody>

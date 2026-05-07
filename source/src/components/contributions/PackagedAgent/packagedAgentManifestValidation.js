@@ -172,9 +172,7 @@ export function parsePackagedManifestJsonString(content, tr) {
     return {
       ok: false,
       errors: [
-        tr("ppl.registerActivate.manifest.errors.noFileSelected", {
-          defaultValue: "Please browse a manifest file before loading.",
-        }),
+        tr("ppl.registerActivate.manifest.errors.noFileSelected"),
       ],
     };
   }
@@ -185,9 +183,7 @@ export function parsePackagedManifestJsonString(content, tr) {
   }
 
   const parseError = result.parseError || "";
-  const base = tr("ppl.registerActivate.manifest.errors.parseFailed", {
-    defaultValue: "Unable to parse JSON manifest file.",
-  });
+  const base = tr("ppl.registerActivate.manifest.errors.parseFailed");
   const message = parseError ? `${base} ${parseError}` : base;
 
   return {

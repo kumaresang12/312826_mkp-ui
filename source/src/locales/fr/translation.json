@@ -368,7 +368,9 @@
         "saveContribution": "Enregistrer la contribution",
         "validating": "Validation...",
         "validateContinue": "Valider et continuer",
-        "validatingAgent": "Validation de l’agent..."
+        "validatingAgent": "Validation de l’agent...",
+        "validate": "Valider",
+        "submit": "Soumettre"
       },
       "modes": {
         "bannerTitle": "Contribuer un agent",
@@ -401,7 +403,8 @@
         "roi": "ROI & valeur",
         "validation": "Audience",
         "catalogPolicy": "Politique du catalogue",
-        "source": "Source"
+        "source": "Source",
+        "runtime": "Runtime"
       },
       "technical": {
         "uploadManifest": "Téléverser le fichier manifeste",
@@ -409,7 +412,76 @@
         "dropHere": "Déposez votre manifest.json ici",
         "browseFile": "Parcourir",
         "cancelFile": "Annuler le fichier",
+        "removeFile": "Supprimer le fichier",
         "loadedFile": "Fichier chargé : {{file}}"
+      },
+      "packagedAgent": {
+        "appUrlPrefix": "URL de base de l'application (de l'environnement)",
+        "invocationRoutePlaceholder": "Route d'invocation (du manifeste)",
+        "invocationRouteEditable": "Route d'invocation modifiable",
+        "fullEndpointPreview": "URL complète :",
+        "authUnknownType": "Type d'authentification non supporté.",
+        "authEncryptEmpty": "La valeur de la credential est vide et ne peut pas être encodée.",
+        "authEncryptFailed": "Impossible d'encoder la credential. Réessayez.",
+        "createAgentAuthFailed": "L'authentification n'a pas pu être sauvegardée",
+        "createAgentAuthNoResponse": "Aucune réponse du serveur.",
+        "createAgentAuthRejected": "L'authentification n'a pas été acceptée.",
+        "createAgentAuthSavedGeneric": "Authentification sauvegardée avec succès.",
+        "createAgentAuthIdParseFailed": "Authentication was saved but auth ID could not be parsed.",
+        "copied": "Copied",
+        "copiedDesc": "Value copied to clipboard.",
+        "copyFailed": "Copy failed",
+        "copyAction": "Copy",
+        "subtitle": "Register your packaged agent: manifest, details, container image, ROI, and validation.",
+        "uploadImageTab": "Upload Image",
+        "registryUrl": "Registry URL",
+        "registryToken": "Registry Token",
+        "loadingScmConfig": "Loading SCM configuration...",
+        "scmConfigQueryFailed": "Could not load SCM configuration.",
+        "scmConfigUnavailable": "SCM configuration is not available or did not return successfully.",
+        "imageUploadConfirm": "I uploaded the image successfully.",
+        "validationInfo": "Review target audience. Load compliance checks on the next step (Runtime).",
+        "runtimeSubmit": "Submit",
+        "runtimeValidate": "Validate",
+        "uploadManifestMissing": "Manifest file required",
+        "uploadManifestMissingDesc": "Upload a manifest on the Technical step before continuing.",
+        "uploadManifestFailed": "Manifest upload failed",
+        "uploadManifestStaleOrMissing": "Manifest data is missing. Return to Technical and load your manifest again.",
+        "uploadManifestCloneFailed": "Could not prepare manifest for upload. The manifest may contain values that cannot be serialized.",
+        "manifestSerializeFailed": "Could not serialize manifest data.",
+        "manifestDataEmpty": "Manifest data is empty.",
+        "createRepoFailed": "Repository creation failed",
+        "agentNameMissing": "Agent name is required to create the image repository.",
+        "usernameMissing": "Signed-in user could not be determined. Please sign in again.",
+        "createRepoNoResponse": "No response from server.",
+        "createRepoRejected": "Repository creation was not accepted.",
+        "uploadManifestRejected": "Upload was not accepted.",
+        "uploadManifestNoResponse": "No response from server.",
+        "imageCheckFailed": "Image verification failed",
+        "invalidRegistryUrl": "Registry URL is missing or invalid. Ensure the previous step completed and the URL contains /gitlab/.",
+        "imageCheckNetworkError": "Could not verify the image.",
+        "imageCheckNoResponse": "Unexpected or incomplete response from server.",
+        "imageCheckRejected": "The image could not be verified in the registry.",
+        "generateManifestFailed": "Manifest generation failed",
+        "manifestDataMissing": "Manifest data is missing. Go back to Technical and load your manifest again.",
+        "generateManifestInvalid": "Generated manifest is not valid.",
+        "missingContributionId": "Could not generate contribution id. Try again.",
+        "addAgentIdParseFailed": "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage.",
+        "updateAuthFailed": "Agent was created, but failed to update agent authentication.",
+        "updateAuthEmptyResponse": "Agent was created, but no response was received from authentication update.",
+        "objectStoreFailed": "Agent was created and authentication was updated, but could not save manifest to object storage.",
+        "objectStoreNoResponse": "Agent was created and authentication was updated, but the manifest storage response was incomplete.",
+        "objectStoreRejected": "Agent was created and authentication was updated, but manifest was not saved to object storage.",
+        "k8sDeploy": {
+          "failedTitle": "Deployment validation failed",
+          "missingRegistryUrl": "Registry URL is missing. Complete the Upload Image step first.",
+          "invalidRegistryUrl": "Registry URL is invalid. The value from the Upload Image step must include /gitlab/ in the path.",
+          "missingAgentName": "Agent name is required from Basic Info.",
+          "noResponse": "Unexpected or incomplete response from server.",
+          "success": "Deployment validated successfully.",
+          "rejected": "Kubernetes deployment validation was not accepted.",
+          "genericError": "Unable to validate deployment."
+        }
       },
       "manifest": {
         "errors": {
@@ -439,8 +511,60 @@
           "departmentRequired": "Le département est requis.",
           "capabilitiesRequired": "Ajoutez au moins une capacité.",
           "tabError": "Veuillez corriger les erreurs mises en évidence dans Infos de base.",
-          "toastTitle": "Infos de base contient des erreurs de validation"
-        }
+          "toastTitle": "Infos de base contient des erreurs de validation",
+          "deployedNoUiNoMcpInvalid": "Sans UI, vous devez enregistrer l'agent comme MCP ou activer Has UI.",
+          "mcpJsonInvalid": "JSON invalide. Veuillez téléverser un fichier JSON valide.",
+          "mcpJsonWrongShape": "Le JSON MCP doit correspondre au modèle : deployment.agentAsMCP.server.authentication et .timeout.",
+          "mcpJsonReadFailed": "Impossible de lire le fichier.",
+          "mcpAuthenticationTypeRequired": "Le type d'authentification est requis.",
+          "mcpBearerTokenRequired": "Le token Bearer est requis.",
+          "mcpJwtTokenRequired": "Le JWT est requis.",
+          "mcpOAuthClientIdRequired": "L'ID client est requis.",
+          "mcpOAuthClientSecretRequired": "Le secret client est requis.",
+          "mcpOAuthTokenUrlRequired": "L'URL du token est requise.",
+          "mcpPasswordRequired": "Le mot de passe est requis.",
+          "mcpUsernameRequired": "Le nom d'utilisateur est requis."
+        },
+        "hasUI": "A une UI *",
+        "hasUIPlaceholder": "Select",
+        "hasUIYes": "Oui",
+        "hasUINo": "Non",
+        "hasUiNoCanvasWarning": "Si HasUI est défini sur Non, la contribution ne sera pas incluse dans Canvas.",
+        "deployedAgentEndpoint": "Endpoint de l'agent *",
+        "deployedAgentEndpointPlaceholder": "URL de base du service et route d'invocation combinées (du manifeste)",
+        "isMcpAgent": "L'agent est-il un MCP ?",
+        "isMcpAgentPlaceholder": "Sélectionner",
+        "deployedInvalidConfigTitle": "Configuration invalide",
+        "mcpJsonUpload": "JSON de l'agent MCP",
+        "mcpTemplateDownload": "Télécharger le modèle",
+        "mcpAuthenticationType": "Type d'authentification",
+        "mcpAuthenticationTypePlaceholder": "Sélectionner le type d'authentification",
+        "mcpAuth": {
+          "jwt": "JWT",
+          "apiKey": "Clé API",
+          "bearerToken": "Bearer Token",
+          "oauth": "OAuth",
+          "basic": "Basique"
+        },
+        "mcpApiKey": "Clé API *",
+        "mcpBearerToken": "Bearer Token *",
+        "mcpApiKeyPh": "Entrer la clé API",
+        "mcpBearerTokenPh": "Entrer le bearer token",
+        "mcpJwtToken": "JWT *",
+        "mcpJwtTokenPh": "Entrer le JWT",
+        "mcpOAuthClientId": "ID client *",
+        "mcpOAuthClientIdPh": "ID client",
+        "mcpOAuthClientSecret": "Secret client *",
+        "mcpOAuthClientSecretPh": "Secret client",
+        "mcpOAuthTokenUrl": "URL du token *",
+        "mcpOAuthTokenUrlPh": "https://…",
+        "mcpUsername": "Nom d'utilisateur *",
+        "mcpUsernamePh": "Nom d'utilisateur",
+        "mcpPassword": "Mot de passe *",
+        "mcpPasswordPh": "Mot de passe",
+        "capabilitiesDeployed": "Capacités *",
+        "mcpAuthType": "Authentification MCP",
+        "mcpJsonFile": "MCP JSON"
       },
       "common": {
         "validationToastDesc": "Veuillez vérifier les messages des champs et réessayer.",
@@ -455,10 +579,18 @@
         "addLink": "Ajouter un lien",
         "provide": "Fournir",
         "categories": {
-          "media": { "label": "Médias & visuels" },
-          "documentation": { "label": "Documentation" },
-          "metrics": { "label": "Métriques & analytique" },
-          "metadata": { "label": "Métadonnées" }
+          "media": {
+            "label": "Médias & visuels"
+          },
+          "documentation": {
+            "label": "Documentation"
+          },
+          "metrics": {
+            "label": "Métriques & analytique"
+          },
+          "metadata": {
+            "label": "Métadonnées"
+          }
         },
         "items": {
           "cover_image": {
@@ -570,6 +702,20 @@
           "manualCostRequired": "Le coût manuel mensuel est requis.",
           "tabError": "Veuillez corriger les erreurs mises en évidence dans ROI & valeur.",
           "toastTitle": "ROI & valeur contient des erreurs de validation"
+        },
+        "deployed": {
+          "pricePerRun": "Prix par exécution *",
+          "pricePerRunPh": "ex. 0,15 $",
+          "timeSavedPerRun": "Temps économisé par exécution *",
+          "timeSavedPerRunPh": "ex. 12 minutes",
+          "estimatedRunsPerMonth": "Exécutions estimées par mois *",
+          "estimatedRunsPerMonthPh": "ex. 15000",
+          "estimatedMonthlyPrice": "Prix mensuel estimé *",
+          "estimatedMonthlyPricePh": "ex. 2250 $",
+          "monthlyManualCost": "Coût manuel mensuel *",
+          "monthlyManualCostPh": "ex. 75000 $",
+          "monthlyManualHours": "Heures manuelles mensuelles *",
+          "monthlyManualHoursPh": "ex. 3000 heures"
         }
       },
       "validation": {
@@ -750,6 +896,93 @@
           "viewingFix": "Affichage du correctif pour {{name}}",
           "resubmitting": "Renvoi de {{name}}"
         }
+      },
+      "deployedValidationSummary": {
+        "title": "Vérifier avant de soumettre"
+      },
+      "runtime": {
+        "errors": {
+          "runtimesNetwork": "Impossible de charger les runtimes.",
+          "runtimesMalformed": "Réponse des runtimes invalide ou incomplète.",
+          "runtimesFailed": "Impossible de charger les runtimes.",
+          "loadFailed": "Impossible de charger les contrôles de conformité.",
+          "loadFailedTitle": "Échec du chargement"
+        },
+        "deployedInfo": "Sélectionnez un runtime pour charger les contrôles de conformité de votre département avant la validation.",
+        "selectLabel": "Sélectionner un runtime",
+        "loadingRuntimes": "Chargement des runtimes...",
+        "loadingRuntimesShort": "Chargement des runtimes...",
+        "loadingCompliance": "Chargement...",
+        "complianceReady": "Contrôles de conformité chargés.",
+        "noRuntimesError": "Runtimes indisponibles",
+        "noRuntimesListed": "Aucun runtime disponible",
+        "placeholder": "Choisir un runtime",
+        "emptyRuntimeList": "Aucun runtime n'a été renvoyé. Réessayez plus tard ou contactez le support.",
+        "options": {
+          "default": "Par défaut",
+          "kubernetes": "Kubernetes",
+          "amazonBedrock": "Amazon Bedrock",
+          "azureAiAgentService": "Azure AI Agent Service",
+          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+        },
+        "loadSuccessTitle": "Contrôles de conformité chargés",
+        "loadSuccessDesc": "Les données de conformité sont prêtes pour ce département."
+      },
+      "deployedNoUiValidate": {
+        "errorTitle": "Validation échouée",
+        "successTitle": "Agent validé avec succès",
+        "missingMcpJson": "Téléversez un fichier JSON de l'agent MCP dans Basic Info.",
+        "invalidMcpJson": "Le JSON MCP n'a pas pu être traité. Re-téléversez un fichier valide.",
+        "invalidMcpStructure": "Le JSON MCP doit inclure les champs requis.",
+        "missingJwt": "Entrez le token JWT sous Authentification lorsque JWT est sélectionné.",
+        "genericPrecheck": "Impossible de construire le payload de validation MCP.",
+        "badPayload": "Impossible de sérialiser le manifeste ou la config MCP."
+      },
+      "deployedUiValidate": {
+        "errorTitle": "Validation échouée",
+        "successTitle": "Agent validé avec succès",
+        "successDesc": "Vous pouvez soumettre l'agent déployé pour l'enregistrement.",
+        "errorDesc": "La validation n'a pas réussi.",
+        "unexpectedError": "Une erreur est survenue.",
+        "networkError": "La requête a échoué.",
+        "emptyResponse": "Aucune réponse du service de validation.",
+        "noManifest": "Les données du manifeste sont manquantes ou invalides.",
+        "incompleteManifest": "Le manifeste manque des champs obligatoires.",
+        "badPayload": "Impossible de sérialiser le manifeste pour la validation.",
+        "agentNameLine": "Nom de l'agent : {{name}}"
+      },
+      "deployedValidate": {
+        "uiReachableStatus": "UI accessible : {{status}}",
+        "validating": "Validation en cours..."
+      },
+      "deployedAddAgent": {
+        "apiSuccessTitle": "Succès",
+        "apiFailedTitle": "Échec",
+        "noManifestTitle": "Manifeste requis",
+        "noManifestDesc": "Les données du manifeste sont manquantes. Rechargez depuis l'onglet Technique.",
+        "noEndpointTitle": "Endpoint de l'agent manquant",
+        "noEndpointDesc": "Entrez un endpoint d'agent ou chargez un manifeste.",
+        "noDepartmentTitle": "Département requis",
+        "noDepartmentDesc": "Sélectionnez un département du répertoire.",
+        "noDomainsTitle": "Domaine requis",
+        "noDomainsDesc": "Sélectionnez au moins un domaine.",
+        "noCapabilitiesTitle": "Capacités requises",
+        "noCapabilitiesDesc": "Ajoutez au moins une capacité dans Basic Info.",
+        "failedTitle": "Échec de l'ajout d'agent",
+        "failedDesc": "Impossible d'ajouter l'agent.",
+        "emptyResponse": "Aucun payload de réponse du serveur.",
+        "successDesc": "L'agent déployé a été enregistré avec succès.",
+        "submitting": "Envoi en cours..."
+      },
+      "deployedAgent": {
+        "missingContributionId": "Impossible de générer l'ID de contribution. Réessayez.",
+        "objectStoreFailedTitle": "Échec du stockage du manifeste",
+        "manifestSerializeFailed": "Impossible de sérialiser les données du manifeste.",
+        "manifestEmpty": "Les données du manifeste sont vides.",
+        "objectStoreFailed": "Impossible de sauvegarder le manifeste dans le stockage d'objets.",
+        "objectStoreNoResponse": "Réponse inattendue du stockage de manifestes.",
+        "objectStoreRejected": "Le manifeste n'a pas été sauvegardé dans le stockage d'objets.",
+        "addAgentIdParseFailed": "L'agent a été créé mais la réponse du serveur n'incluait pas d'ID valide."
       }
     },
     "legacyHeader": {
@@ -2141,4 +2374,3 @@
     }
   }
 }
-

@@ -98,22 +98,28 @@ const agentContributionModeMeta = [
 const mcpContributionModeMeta = [
   {
     id: "packagedmcp",
-    title: "Packaged MCP",
-    description: "Upload packaged MCP artifact for registration",
+    titleKey: "ppl.registerActivate.mcpModes.packagedmcp.title",
+    defaultTitle: "Packaged MCP",
+    descKey: "ppl.registerActivate.mcpModes.packagedmcp.description",
+    defaultDesc: "Upload packaged MCP artifact for registration",
     icon: FileJson,
     enabled: false,
   },
   {
     id: "deployedmcp",
-    title: "Deployed MCP",
-    description: "Register an existing deployed MCP with manifest and connection checks",
+    titleKey: "ppl.registerActivate.mcpModes.deployedmcp.title",
+    defaultTitle: "Deployed MCP",
+    descKey: "ppl.registerActivate.mcpModes.deployedmcp.description",
+    defaultDesc: "Register an existing deployed MCP with manifest and connection checks",
     icon: Server,
     enabled: true,
   },
   {
     id: "sourcecodemcp",
-    title: "Source Code",
-    description: "Upload MCP source code for platform-managed build and deployment",
+    titleKey: "ppl.registerActivate.mcpModes.sourcecodemcp.title",
+    defaultTitle: "Source Code",
+    descKey: "ppl.registerActivate.mcpModes.sourcecodemcp.description",
+    defaultDesc: "Upload MCP source code for platform-managed build and deployment",
     icon: Code,
     enabled: false,
   },
@@ -594,13 +600,14 @@ function DeployedAgentRuntimeTabContent({
 }) {
   const ctx = useContext(DeployedAgentRegistrationContext);
   const apiOptions = ctx?.deployedRuntimesResolved?.options ?? [];
+  const externalRuntimeLabel = tr("ppl.registerActivate.runtime.external", { defaultValue: "External" });
   const optionsForUi = useMemo(() => {
     const hasExternal = apiOptions.some(
       (o) => String(o?.runtimeName ?? o?.label ?? "").trim().toLowerCase() === "external"
     );
     if (hasExternal) return apiOptions;
-    return [{ value: "External", label: "External", runtimeName: "External" }, ...apiOptions];
-  }, [apiOptions]);
+    return [{ value: "External", label: externalRuntimeLabel, runtimeName: externalRuntimeLabel }, ...apiOptions];
+  }, [apiOptions, externalRuntimeLabel]);
 
   useEffect(() => {
     if (!ctx) return;
@@ -608,14 +615,14 @@ function DeployedAgentRuntimeTabContent({
       (o) => String(o?.runtimeName ?? o?.label ?? "").trim().toLowerCase() === "external"
     );
     const value = ext != null ? ext.value : "External";
-    const name = String(ext?.runtimeName ?? ext?.label ?? "External").trim() || "External";
+    const name = String(ext?.runtimeName ?? ext?.label ?? externalRuntimeLabel).trim() || externalRuntimeLabel;
     setValidationForm((prev) => {
       if (String(prev.selectedRuntime || "").trim() === String(value) && String(prev.packagedRuntimeName || "") === name) {
         return prev;
       }
       return { ...prev, selectedRuntime: String(value), packagedRuntimeName: name };
     });
-  }, [apiOptions, ctx, setValidationForm]);
+  }, [apiOptions, ctx, externalRuntimeLabel, setValidationForm]);
 
   return (
     <RegisterActivateDeployedAgentRuntimeStep
@@ -1190,6 +1197,14 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   }, [catalogDepartmentId, selectedCatalogMap, selectedAssetType]);
   const agentContributionModes = useMemo(
     () => agentContributionModeMeta.map((mode) => ({
+      ...mode,
+      title: tr(mode.titleKey, { defaultValue: mode.defaultTitle }),
+      description: tr(mode.descKey, { defaultValue: mode.defaultDesc }),
+    })),
+    [tr]
+  );
+  const mcpContributionModes = useMemo(
+    () => mcpContributionModeMeta.map((mode) => ({
       ...mode,
       title: tr(mode.titleKey, { defaultValue: mode.defaultTitle }),
       description: tr(mode.descKey, { defaultValue: mode.defaultDesc }),
@@ -3465,7 +3480,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     </div>
                   </div>
                   <div className="grid gap-4 md:grid-cols-3">
-                    {mcpContributionModeMeta.map((mode) => (
+                    {mcpContributionModes.map((mode) => (
                       <Card
                         key={mode.id}
                         className={cn(

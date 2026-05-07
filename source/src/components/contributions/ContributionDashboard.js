@@ -134,8 +134,8 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         contributionType: String(row.mcpType || "mcp").trim().toLowerCase(),
         status: row.contributionStatus,
         durationInStatus: row.duration || 0,
-        owner: row.publisher || "Unknown",
-        department: row.departmentName || "Unknown",
+        owner: row.publisher || tr("common.unknown", { defaultValue: "Unknown" }),
+        department: row.departmentName || tr("common.unknown", { defaultValue: "Unknown" }),
         data: [],
         branch: "",
         mergeRef: row.mergeRef,
@@ -152,15 +152,15 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       contributionType: (row.agentType || "").toLowerCase().includes("source") ? "source" : (row.agentType || "").toLowerCase(),
       status: row.contributionStatus,
       durationInStatus: row.duration || 0,
-      owner: row.createdBy || "Unknown",
-      department: row.departmentName || "Unknown",
+      owner: row.createdBy || tr("common.unknown", { defaultValue: "Unknown" }),
+      department: row.departmentName || tr("common.unknown", { defaultValue: "Unknown" }),
       data: row.data || [],
       branch: row.branch || "",
       mergeRef: row.mergeRef,
       enabledUser: row.enabledUser,
       enabledForUser: row.enabledForUser,
     }));
-  }, [contributionRows, selectedAssetType]);
+  }, [contributionRows, selectedAssetType, tr]);
 
   const departmentOptions = useMemo(() => {
     if (!Array.isArray(usergroups)) return [];
@@ -366,7 +366,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
               </SelectTrigger>
               <SelectContent className="bg-card">
                 <SelectItem value="agent">{tr("common.agent", { defaultValue: "Agent" })}</SelectItem>
-                <SelectItem value="mcp">MCP</SelectItem>
+                <SelectItem value="mcp">{tr("common.mcp", { defaultValue: "MCP" })}</SelectItem>
               </SelectContent>
             </Select>
             {(selectedDept !== '_all' || selectedStatus !== '_all' || selectedFailure !== '_all' || search) && (

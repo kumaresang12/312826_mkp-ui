@@ -34,14 +34,14 @@ export function RegisterActivateDeployedAgentRuntimeStep({
       ? apiRuntimeOptionsLoading && !String(selectedRuntime || "").trim()
       : apiRuntimeOptionsLoading || (useApiList && items.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
   const placeholder = apiRuntimeOptionsLoading
-    ? tr("ppl.registerActivate.runtime.loadingRuntimes", { defaultValue: "Loading runtimes…" })
+    ? tr("ppl.registerActivate.runtime.loadingRuntimes")
     : useApiList && items.length === 0
       ? apiRuntimeFetchError
-        ? tr("ppl.registerActivate.runtime.noRuntimesError", { defaultValue: "Runtimes unavailable" })
+        ? tr("ppl.registerActivate.runtime.noRuntimesError")
         : apiRuntimeListEmpty
-          ? tr("ppl.registerActivate.runtime.noRuntimesListed", { defaultValue: "No runtimes available" })
-          : tr("ppl.registerActivate.runtime.placeholder", { defaultValue: "Choose a runtime" })
-      : tr("ppl.registerActivate.runtime.placeholder", { defaultValue: "Choose a runtime" });
+          ? tr("ppl.registerActivate.runtime.noRuntimesListed")
+          : tr("ppl.registerActivate.runtime.placeholder")
+      : tr("ppl.registerActivate.runtime.placeholder");
 
   return (
     <div className={dropdownOnly ? undefined : "space-y-4"}>
@@ -53,18 +53,18 @@ export function RegisterActivateDeployedAgentRuntimeStep({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <Label htmlFor="deployed-runtime-select" className="min-w-0">
-            {tr("ppl.registerActivate.runtime.selectLabel", { defaultValue: "Select Runtime" })}
+            {tr("ppl.registerActivate.runtime.selectLabel")}
           </Label>
           {!dropdownOnly && apiRuntimeOptionsLoading && (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              {tr("ppl.registerActivate.runtime.loadingRuntimesShort", { defaultValue: "Loading runtimes…" })}
+              {tr("ppl.registerActivate.runtime.loadingRuntimesShort")}
             </span>
           )}
           {!dropdownOnly && loadLoading && (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              {tr("ppl.registerActivate.runtime.loadingCompliance", { defaultValue: "Loading…" })}
+              {tr("ppl.registerActivate.runtime.loadingCompliance")}
             </span>
           )}
           {/* {complianceLoaded && !loadLoading && (
@@ -96,6 +96,7 @@ export function RegisterActivateDeployedAgentRuntimeStep({
               const nameLc = String(opt.runtimeName ?? opt.label ?? "").trim().toLowerCase();
               const isExternal = nameLc === "external";
               const isInternal = nameLc === "internal";
+              const optionLabel = opt.labelKey ? tr(opt.labelKey) : opt.label;
               return (
                 <SelectItem
                   key={opt.value}
@@ -104,7 +105,7 @@ export function RegisterActivateDeployedAgentRuntimeStep({
                     (lockInternalSelection && !isInternal) || (lockExternalSelection && !isExternal)
                   )}
                 >
-                  {opt.label}
+                  {optionLabel}
                 </SelectItem>
               );
             })}
@@ -117,9 +118,7 @@ export function RegisterActivateDeployedAgentRuntimeStep({
         )}
         {!dropdownOnly && useApiList && apiRuntimeListEmpty && !apiRuntimeFetchError && !apiRuntimeOptionsLoading && (
           <p className="text-xs text-muted-foreground" role="status">
-            {tr("ppl.registerActivate.runtime.emptyRuntimeList", {
-              defaultValue: "No runtimes were returned. Try again later or contact support.",
-            })}
+            {tr("ppl.registerActivate.runtime.emptyRuntimeList")}
           </p>
         )}
         {!dropdownOnly && runtimeError && <p className="text-xs text-destructive">{runtimeError}</p>}
