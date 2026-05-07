@@ -14,9 +14,30 @@ export function AudienceSelector({
   mandatoryCounts = {},
   /** When true, show only audience choice cards (no subtitle or compliance badge counts). */
   selectionOnly = false,
+  /**
+   * `consumerFacing` — Internal + Consumer-Facing (source-code flow).
+   * `internalExternal` — same UI labels (Deployed + Packaged agent flows); API values remain internal/external.
+   */
+  audienceVariant = "consumerFacing",
 }) {
   const { t: tr } = useTranslation();
   const selected = Array.isArray(audience) ? audience : [];
+  const secondKey = "Consumer-Facing";
+  const secondTitleKey = "ppl.registerActivate.audienceSelector.consumer.title";
+  const secondTitleDefault = "Consumer-Facing";
+  const secondDescKey =
+    audienceVariant === "internalExternal"
+      ? "ppl.registerActivate.audienceSelector.external.description"
+      : "ppl.registerActivate.audienceSelector.consumer.description";
+  const secondDescDefault =
+    audienceVariant === "internalExternal"
+      ? "For external users, partners, and public-facing experiences"
+      : "For retail customers, public users, and external audiences";
+  const secondChecksKey =
+    audienceVariant === "internalExternal"
+      ? "ppl.registerActivate.audienceSelector.external.enhancedChecks"
+      : "ppl.registerActivate.audienceSelector.consumer.enhancedChecks";
+  const secondChecksDefault = "Enhanced checks";
   const isInternalSelected = selected.includes(AUDIENCE_INTERNAL);
   const isConsumerSelected = selected.includes(AUDIENCE_CONSUMER_FACING);
 
@@ -30,9 +51,17 @@ export function AudienceSelector({
       </div>
       {!selectionOnly && (
         <p className="text-sm text-muted-foreground">
-          {tr("ppl.registerActivate.audienceSelector.subtitle", {
-            defaultValue: "Select who will use this asset. Consumer-facing assets require additional compliance checks.",
-          })}
+          {tr(
+            audienceVariant === "internalExternal"
+              ? "ppl.registerActivate.audienceSelector.subtitleInternalExternal"
+              : "ppl.registerActivate.audienceSelector.subtitle",
+            {
+              defaultValue:
+                audienceVariant === "internalExternal"
+                  ? "Select who will use this asset. Consumer-facing audiences may require additional compliance checks."
+                  : "Select who will use this asset. Consumer-facing assets require additional compliance checks.",
+            }
+          )}
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -60,7 +89,7 @@ export function AudienceSelector({
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <h4 className="font-semibold text-foreground">
-                  {tr("ppl.registerActivate.audienceSelector.internal.title", { defaultValue: "Internal Business User" })}
+                  {tr("ppl.registerActivate.audienceSelector.internal.title", { defaultValue: "Internal" })}
                 </h4>
                 {isInternalSelected && <CheckCircle2 className="h-4 w-4 text-primary" />}
               </div>
@@ -85,17 +114,21 @@ export function AudienceSelector({
             </div>
           </div>
         </label>
-        <label htmlFor="audience-consumer" className={cn("cursor-pointer rounded-lg border-2 p-4 transition-all hover:border-primary/50", isConsumerSelected ? "border-primary bg-primary/5" : "border-border bg-card")}>
+        <label
+          htmlFor="audience-second"
+          className={cn(
+            "cursor-pointer rounded-lg border-2 p-4 transition-all hover:border-primary/50",
+            selected.includes(secondKey) ? "border-primary bg-primary/5" : "border-border bg-card"
+          )}
+        >
           <div className="flex items-start gap-3">
             <input
               type="checkbox"
-              id="audience-consumer"
-              checked={isConsumerSelected}
+              id="audience-second"
+              checked={selected.includes(secondKey)}
               onChange={(event) => {
                 const checked = event.target.checked;
-                const next = checked
-                  ? [...selected, AUDIENCE_CONSUMER_FACING]
-                  : selected.filter((item) => item !== AUDIENCE_CONSUMER_FACING);
+                const next = checked ? [...selected, secondKey] : selected.filter((item) => item !== secondKey);
                 onAudienceChange(next);
               }}
               aria-label={tr("ppl.registerActivate.audienceSelector.consumer.title", {
@@ -103,31 +136,34 @@ export function AudienceSelector({
               })}
               className="mt-1"
             />
-            <div className={cn("flex h-10 w-10 items-center justify-center rounded-lg", isConsumerSelected ? "bg-amber-500/10" : "bg-muted")}>
-              <Users className={cn("h-5 w-5", isConsumerSelected ? "text-amber-600" : "text-muted-foreground")} />
+            <div
+              className={cn(
+                "flex h-10 w-10 items-center justify-center rounded-lg",
+                selected.includes(secondKey) ? "bg-amber-500/10" : "bg-muted"
+              )}
+            >
+              <Users className={cn("h-5 w-5", selected.includes(secondKey) ? "text-amber-600" : "text-muted-foreground")} />
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <h4 className="font-semibold text-foreground">
-                  {tr("ppl.registerActivate.audienceSelector.consumer.title", { defaultValue: "Consumer-Facing" })}
+                  {tr(secondTitleKey, { defaultValue: secondTitleDefault })}
                 </h4>
-                {isConsumerSelected && <CheckCircle2 className="h-4 w-4 text-primary" />}
+                {selected.includes(secondKey) && <CheckCircle2 className="h-4 w-4 text-primary" />}
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                {tr("ppl.registerActivate.audienceSelector.consumer.description", {
-                  defaultValue: "For retail customers, public users, and external audiences",
-                })}
+                {tr(secondDescKey, { defaultValue: secondDescDefault })}
               </p>
               {!selectionOnly && (
                 <div className="mt-3 flex flex-wrap gap-1">
                   <Badge variant="secondary" className="gap-1 text-xs">
                     <ShieldCheck className="h-3 w-3" />
-                    {tr("ppl.registerActivate.audienceSelector.consumer.enhancedChecks", { defaultValue: "Enhanced checks" })}
+                    {tr(secondChecksKey, { defaultValue: secondChecksDefault })}
                   </Badge>
                   <Badge variant="outline" className="text-xs">
                     {tr("ppl.registerActivate.audienceSelector.mandatoryCount", {
                       defaultValue: "{{count}} mandatory",
-                      count: mandatoryCounts[AUDIENCE_CONSUMER_FACING] || 0,
+                      count: mandatoryCounts[secondKey] || 0,
                     })}
                   </Badge>
                 </div>

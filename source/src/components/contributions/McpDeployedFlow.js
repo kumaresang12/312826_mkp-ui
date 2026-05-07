@@ -171,6 +171,13 @@ const removeManifestCommentKeys = (value) => {
   }
   return value;
 };
+
+const normalizeContributionUser = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const withoutDomain = raw.includes("@") ? raw.split("@")[0] : raw;
+  return String(withoutDomain || "").trim();
+};
 export function encodeSensitiveAuthFields(manifest) {
   if (!manifest?.mcp_connection?.authentication) return manifest;
 
@@ -789,11 +796,13 @@ export function McpDeployedFlow({
         : Array.isArray(base.category)
           ? base.category
           : [];
-    const resolvedPublisher = String(user || base.publisher || "").trim();
+    const resolvedPublisher = normalizeContributionUser(user) || normalizeContributionUser(base.publisher);
+    const resolvedUpdatedBy = normalizeContributionUser(user);
     const resolvedLastUpdated = String(manifestLastUpdatedAt || base.lastUpdated || "").trim();
     const composedManifest = {
       ...base,
       publisher: resolvedPublisher,
+      updatedBy: resolvedUpdatedBy,
       lastUpdated: resolvedLastUpdated,
       category: resolvedCategories,
       tools: Array.isArray(connectionValidationResult.tools) ? connectionValidationResult.tools : [],
@@ -838,9 +847,9 @@ export function McpDeployedFlow({
           domain: basicInfo.domains.map((id) => Number.parseInt(String(id), 10)).filter(Number.isFinite),
           integrations: Array.isArray(finalManifestPayload?.integration) ? finalManifestPayload.integration : [],
           license: String(finalManifestPayload?.license || ""),
-          publisher: String(finalManifestPayload?.publisher || user || "").trim(),
+          publisher: normalizeContributionUser(finalManifestPayload?.publisher) || normalizeContributionUser(user),
           runtime: String(connectionDetails.transport || ""),
-          updatedBy: String(user || "").trim(),
+          updatedBy: normalizeContributionUser(user),
           usage: {
             rating: usageRating,
             total_runs: usageTotalRuns,

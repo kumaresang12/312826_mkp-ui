@@ -74,6 +74,9 @@ jobs:
       # SSM Parameters (mapped to global.config.{KEY} Helm paths)
       ssm-parameters: |
         HOST=/riai/environment/base_url
+        KEYCLOAK_URL=/riai/keycloak/external_url
+        KEYCLOAK_REALM=/riai/keycloak/realm_name
+        KEYCLOAK_CLIENT_ID=/riai/marketplace/keycloak/client_id
       ssm-fail-on-missing: true
       
     secrets:
@@ -83,5 +86,6 @@ jobs:
           "global.config.MYWD_IV": "${{ secrets.MYWD_IV }}",
           "global.config.MYWD_KEY": "${{ secrets.MYWD_KEY }}",
           "global.config.CDN_URL": "${{ secrets.CDN_URL }}",
+          "global.config.KEYCLOAK_IP_ALIAS": "${{ secrets.KEYCLOAK_IP_ALIAS }}",
           "global.config.AUTH_BASE_PATH": "${{ secrets.AUTH_BASE_PATH }}"
         }

@@ -2,7 +2,6 @@ import { getCookie } from "./Cookies";
 import { cookiesSection } from "../dynamicValues.config";
 
 export const getSignedUrl = (url) => {
-    console.log("inside the get url")
     const {cookiesAndSessionCommonKey = ""} = cookiesSection || {};
 
     const cfKeyPair = getCookie(`${cookiesAndSessionCommonKey}CloudFront-Key-Pair-Id`);

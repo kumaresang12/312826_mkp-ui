@@ -2,12 +2,19 @@
   "common": {
     "language": "Lingua",
     "changeLanguage": "Cambia lingua",
+    "collapse": "Comprimi",
+    "expand": "Espandi",
+    "noPermission": "Il ruolo utente corrente non dispone delle autorizzazioni necessarie per eseguire questa azione.",
     "details": "Dettagli",
     "runAgent": "Esegui agente",
     "addToFavorites": "Aggiungi ai preferiti",
     "removeFromFavorites": "Rimuovi dai preferiti",
     "search": "Cerca",
+    "searchFilters": "Cerca filtri",
     "searching": "Ricerca in corso...",
+    "clear": "Cancella",
+    "filters": "Filtri",
+    "noMatchingFilters": "Nessun filtro corrispondente.",
     "downloadJson": "Scarica JSON",
     "noDataFound": "Nessun dato trovato",
     "agent": "Agente",
@@ -165,7 +172,12 @@
     "approve": "Approva",
     "optional": "Opzionale",
     "skip": "Salta",
-    "load": "Carica"
+    "load": "Carica",
+    "time": {
+      "hour": "h",
+      "day": "d"
+    },
+    "unknown": "Unknown"
   },
   "ppl": {
     "brand": {
@@ -238,6 +250,109 @@
         "button": "Apri marketplace"
       }
     },
+    "reinventedLanding": {
+      "hero": {
+        "titleLine1": "Scopri soluzioni aziendali pronte",
+        "titleLine2": "Agenti, soluzioni, MCP e altro ancora",
+        "exploreFullCatalog": "Esplora l'intero catalogo"
+      },
+      "assetTypes": {
+        "agents": "Agenti IA",
+        "mcps": "Server MCP"
+      },
+      "tabs": {
+        "all": "Tutti",
+        "agents": "Agenti",
+        "mcps": "MCP",
+        "skills": "Competenze"
+      },
+      "tiles": {
+        "untitled": "Senza titolo",
+        "viewMcp": "Visualizza MCP",
+        "featured": "In evidenza",
+        "catalog": "Catalogo"
+      },
+      "sections": {
+        "featuredAgents": "Agenti in evidenza",
+        "noAgentsFoundForQuery": "Nessun agente trovato per \"{{query}}\"",
+        "loadingFeaturedAssets": "Caricamento degli asset in evidenza...",
+        "noFeaturedAssets": "Nessun asset in evidenza disponibile per la vista selezionata.",
+        "featuredCategoriesIndustries": "Categorie e settori in evidenza"
+      },
+      "buttons": {
+        "exploreMore": "Esplora di più",
+        "seeAll": "Vedi tutto"
+      },
+      "why": {
+        "title": "Perché Marketplace",
+        "subtitle": "Perché le aziende leader scelgono l'AI Agent Marketplace di Accenture.",
+        "cards": {
+          "speed": {
+            "title": "Velocità senza partire da zero",
+            "body": "Distribuisci rapidamente agenti IA pronti all'uso per accelerare la delivery e ridurre lo sforzo di sviluppo.",
+            "bullets": {
+              "launch": "Lancia soluzioni senza partire da zero",
+              "cost": "Riduci costi e sforzo di sviluppo",
+              "value": "Accelera il time-to-value"
+            }
+          },
+          "mix": {
+            "title": "Combina, adatta, scala",
+            "body": "Combina ed espandi gli agenti con flessibilità per rispondere a esigenze di business in evoluzione su larga scala.",
+            "bullets": {
+              "tailor": "Adatta le soluzioni a diversi casi d'uso",
+              "reuse": "Riutilizza componenti tra i team",
+              "scale": "Scala senza reingegnerizzare"
+            }
+          },
+          "control": {
+            "title": "Un solo posto, pieno controllo",
+            "body": "Gestisci, governa e monitora tutti gli agenti in modo centralizzato per garantire coerenza e controllo del rischio.",
+            "bullets": {
+              "standards": "Applica standard e conformità",
+              "visibility": "Ottieni visibilità sulle distribuzioni",
+              "ops": "Semplifica operazioni e supervisione"
+            }
+          }
+        }
+      },
+      "register": {
+        "title": "Vuoi registrare agenti e MCP?",
+        "subtitle": "Il Marketplace consente l'onboarding degli agenti tramite diversi modelli di registrazione, garantendo al contempo l'allineamento agli standard di settore per l'orchestrazione degli agenti.",
+        "buttonTitle": "Registra un agente",
+        "buttonBody": "Aggiungi conoscenza personalizzata, workflow e competenze al marketplace"
+      },
+      "about": {
+        "title": "Informazioni su Marketplace",
+        "body": "L'AI Agent Marketplace di Accenture collega i team aziendali a risorse IA pronte per la produzione, accelerando l'innovazione e generando risultati di business misurabili."
+      },
+      "footer": {
+        "columns": {
+          "customers": "Per i clienti",
+          "partners": "Per i partner",
+          "business": "Business",
+          "company": "Azienda"
+        },
+        "links": {
+          "aiAgentCatalog": "Catalogo agenti IA",
+          "enterpriseSolutions": "Soluzioni aziendali",
+          "pricingPlans": "Piani tariffari",
+          "supportCenter": "Centro assistenza",
+          "partnerProgram": "Programma partner",
+          "apiDocumentation": "Documentazione API",
+          "integrationHub": "Hub di integrazione",
+          "developerPortal": "Portale sviluppatori",
+          "caseStudies": "Casi di studio",
+          "industryInsights": "Approfondimenti di settore",
+          "responsibleAi": "IA responsabile",
+          "securityCompliance": "Sicurezza e conformità",
+          "aboutAccenture": "Informazioni su Accenture",
+          "careers": "Carriere",
+          "newsroom": "Sala stampa",
+          "contactUs": "Contattaci"
+        }
+      }
+    },
     "tabs": {
       "marketplace": "Marketplace degli agenti",
       "hub": "Hub di integrazione",
@@ -269,7 +384,10 @@
       "catalogMcp": "MCP del catalogo",
       "noAgentsFound": "Nessun agente trovato per \"{{query}}\"",
       "noMcpsFound": "Nessun MCP trovato per \"{{query}}\"",
-      "activeAgentRuns": "Esecuzioni attive degli agenti"
+      "activeAgentRuns": "Esecuzioni attive degli agenti",
+      "explore": {
+        "heading": "Esplora Marketplace"
+      }
     },
     "myAgents": {
       "subtitle": "I tuoi agenti preferiti per operazioni di rete, servizi sul campo e conformità.",
@@ -812,7 +930,12 @@
         },
         "table": {
           "loading": "Caricamento contribuzioni...",
-          "failedToFetchReport": "Impossibile recuperare il report"
+          "failedToFetchReport": "Impossibile recuperare il report",
+          "version": "Version",
+          "type": "Type",
+          "owner": "Owner",
+          "duration": "Duration",
+          "noActionsRequired": "No actions required"
         },
         "filters": {
           "searchPlaceholder": "Cerca agenti...",
@@ -832,7 +955,9 @@
           "viewFix": "Vedi fix",
           "resubmit": "Reinvia",
           "requestReview": "Richiedi revisione",
-          "approving": "Approvazione..."
+          "approving": "Approvazione...",
+          "validate": "Validate",
+          "package": "Package"
         },
         "genAiFix": {
           "title": "Raccomandazione fix GenAI",
@@ -842,7 +967,10 @@
           "fallbackReportName": "Report",
           "summaryLabel": "Riepilogo",
           "noSummary": "Nessun riepilogo disponibile.",
-          "checksLabel": "Controlli"
+          "checksLabel": "Controlli",
+          "available": "GenAI fix available",
+          "failedOnDate": "Failed on {{date}}",
+          "copySummary": "Copy Summary"
         },
         "activateModal": {
           "fallbackContribution": "questa contribuzione"
@@ -852,7 +980,9 @@
           "deployed": "Distribuito",
           "source": "Basato su codice",
           "source_code": "Basato su codice",
-          "packaged_agent": "Agente impacchettato"
+          "packaged_agent": "Agente impacchettato",
+          "agent": "Agent",
+          "mcp": "MCP"
         },
         "status": {
           "submitted": "Inviato",
@@ -863,7 +993,11 @@
           "failed": "Fallito",
           "not_started": "Non avviato",
           "in_progress": "In corso",
-          "stuck": "Bloccato"
+          "stuck": "Bloccato",
+          "packaged": "Packaged",
+          "rejected": "Rejected",
+          "needs_changes": "Needs Changes",
+          "draft": "Draft"
         },
         "failureTypes": {
           "a2a_non_compliance": "Non conformità A2A",
@@ -871,7 +1005,8 @@
           "security_vulnerability": "Vulnerabilità di sicurezza",
           "responsible_ai_violation": "Violazione Responsible AI",
           "build_failure": "Errore di build",
-          "deployment_failure": "Errore di deploy"
+          "deployment_failure": "Errore di deploy",
+          "manifest_validation_error": "Manifest Validation Error"
         },
         "toasts": {
           "exporting": "Esportazione...",
@@ -894,7 +1029,15 @@
             "fallbackRuntime": "runtime selezionato"
           },
           "viewingFix": "Visualizzazione fix per {{name}}",
-          "resubmitting": "Reinvio {{name}}"
+          "resubmitting": "Reinvio {{name}}",
+          "rejected": {
+            "title": "Contribution rejected",
+            "desc": "Rejected successfully."
+          },
+          "rejectionFailed": {
+            "title": "Rejection failed",
+            "desc": "Unable to reject contribution."
+          }
         }
       },
       "deployedValidationSummary": {
@@ -1137,8 +1280,14 @@
         "function": "Funzione",
         "system": "Sistema",
         "tool": "Strumento",
+        "navigation": "Navigazione",
         "area": "Area"
       }
+    },
+    "theme": {
+      "label": "Tema",
+      "light": "Chiaro",
+      "dark": "Scuro"
     },
     "hub": {
       "overviewTitle": "Hub di integrazione — Panoramica",

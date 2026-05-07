@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
+import { fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchDepartmentsQuery, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
 import { reviewContribution } from "@/helpers/GraphQL/Mutations";
 import { DepartmentSummaryCard } from './DepartmentSummaryCard';
 import { ContributionStatusTable } from './ContributionStatusTable';
@@ -39,7 +39,7 @@ const failureTypeOptions = [
 ];
 
 export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engineering" }) {
-  const { t: tr } = useTranslation();
+  const { t: tr, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const queryAssetType = new URLSearchParams(location.search).get("assetType");
@@ -56,6 +56,10 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
   const { data: countResponse, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
   const { data: departmentResponse, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
+  const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
+    fetchPolicy: "no-cache",
+    variables: { lang: i18n?.language || "en" },
+  });
   const {
     data: agentContributionsResponse,
     loading: agentContributionsLoading,
@@ -156,6 +160,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       department: row.departmentName || tr("common.unknown", { defaultValue: "Unknown" }),
       data: row.data || [],
       branch: row.branch || "",
+      repoUrl: row.repoUrl || row.repo_url || "",
       mergeRef: row.mergeRef,
       enabledUser: row.enabledUser,
       enabledForUser: row.enabledForUser,
@@ -163,13 +168,20 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   }, [contributionRows, selectedAssetType, tr]);
 
   const departmentOptions = useMemo(() => {
-    if (!Array.isArray(usergroups)) return [];
-    return [...new Set(
-      usergroups
+    const fromGroups = Array.isArray(usergroups)
+      ? usergroups
         .map((group) => String(group || "").replace(/^\/+/, "").trim())
         .filter(Boolean)
-    )];
-  }, [usergroups]);
+      : [];
+    if (fromGroups.length > 0) {
+      return [...new Set(fromGroups)];
+    }
+    const fromDepartmentsApi = (departmentsResponse?.fetchDepartments?.data || [])
+      .filter((department) => department?.isActive !== false)
+      .map((department) => String(department?.departmentName || "").replace(/^\/+/, "").trim())
+      .filter(Boolean);
+    return [...new Set(fromDepartmentsApi)];
+  }, [departmentsResponse, usergroups]);
 
   const departmentSummaries = useMemo(() => departmentRows.map((item) => {
     const statusMap = Object.fromEntries((item.statuses || []).map((s) => [s.status, s.count]));
@@ -211,6 +223,40 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     const packageRoutePayload = `${contributionIdRaw}::${agentIdRaw}`;
     const encodedContributionId = encodeContributionIdForUrl(packageRoutePayload);
     navigate(`${baseRoute}/register/asset/agent/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
+  };
+  const handleValidate = (contribution) => {
+    const contributionIdRaw = String(contribution?.contributionId || "").trim();
+    const contributionType = String(contribution?.contributionType || "").trim().toLowerCase();
+    if (!contributionIdRaw) {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.missingContributionDesc", {
+          defaultValue: "Unable to identify contribution for validation.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    if (contributionType !== "source") {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.sourceOnlyDesc", {
+          defaultValue: "Validate action is available only for source code contributions.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    const resumePayload = {
+      contributionId: contributionIdRaw,
+      agentId: Number.isFinite(Number(contribution?.agentId)) ? Number(contribution.agentId) : null,
+      repoUrl: String(contribution?.repoUrl || contribution?.repo_url || "").trim(),
+      branch: String(contribution?.branch || "").trim(),
+      agentName: String(contribution?.agentName || "").trim(),
+      department: String(contribution?.department || "").trim(),
+    };
+    const encodedResumePayload = encodeContributionIdForUrl(JSON.stringify(resumePayload));
+    navigate(`${baseRoute}/register/asset/agent/catalog/sourcecode?resumeValidate=${encodeURIComponent(encodedResumePayload)}`);
   };
   const handleRequestReview = async (contribution) => {
     const reviewAgentId = Number(contribution?.agentId);
@@ -261,7 +307,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   };
 
   return (
-    <div className="space-y-6">
+    <div className="riai-background space-y-6">
       <div className="grid gap-4 md:grid-cols-6">
         {[{ label: tr('ppl.registerActivate.dashboard.stats.total', { defaultValue: 'Total' }), val: stats.total, icon: Building2, color: 'text-primary', bg: 'bg-primary/10' },
           { label: tr('ppl.registerActivate.dashboard.status.approved', { defaultValue: 'Approved' }), val: stats.approved, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
@@ -287,7 +333,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5"
+            className="riai-button-color gap-1.5"
             onClick={() => action(tr("ppl.registerActivate.dashboard.toasts.exporting", { defaultValue: "Exporting..." }))}
           >
             <Download className="h-4 w-4" />
@@ -384,6 +430,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
             onResubmit={(c) => action(tr("ppl.registerActivate.dashboard.toasts.resubmitting", { defaultValue: "Resubmitting {{name}}", name: c.agentName }))}
             onPackage={handlePackage}
             onRequestReview={handleRequestReview}
+            onValidate={handleValidate}
             requestReviewLoading={reviewFromDashboardLoading}
           />
           {!contributionsLoading && filtered.length === 0 && (

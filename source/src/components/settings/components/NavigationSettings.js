@@ -276,8 +276,8 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2">
-                <PanelLeft className="h-5 w-5" />
+              <CardTitle className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
+                <PanelLeft className="h-5 w-5 text-[#4ebdc7]" />
                 {tr("settings.navigation.title", {
                   defaultValue: "Navigation Pane Configuration",
                 })}
@@ -294,7 +294,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
             <div className="group relative inline-flex">
               <div className="pointer-events-none">
                 <Button
-                  className="gap-2 opacity-50 cursor-not-allowed"
+                  className="gap-2 opacity-50 cursor-not-allowed bg-[#4ebdc7]"
                   disabled
                   aria-label="Add pane coming soon"
                 >
@@ -385,6 +385,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
                                 toggleNavItem(item.navigationPaneId)
                               }
                               disabled={isDeleting}
+                              className="data-[state=checked]:bg-[#4ebdc7]"
                             />
                             <button
                               type="button"
@@ -537,7 +538,7 @@ export function NavigationSettings({ tenantName = "PPL Electric" }) {
         <div className="group relative inline-flex">
           <div className="pointer-events-none">
             <Button
-              className="gap-2 opacity-50 cursor-not-allowed"
+              className="gap-2 opacity-50 cursor-not-allowed bg-[#4ebdc7]"
               disabled
               aria-label="Save coming soon"
             >

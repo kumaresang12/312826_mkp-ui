@@ -2,12 +2,19 @@
   "common": {
     "language": "Language",
     "changeLanguage": "Change language",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "noPermission": "The current user role does not have the required permissions to perform this action.",
     "details": "Details",
     "runAgent": "Run Agent",
     "addToFavorites": "Add to favorites",
     "removeFromFavorites": "Remove from favorites",
     "search": "Search",
+    "searchFilters": "Search filters",
     "searching": "Searching...",
+    "clear": "Clear",
+    "filters": "Filters",
+    "noMatchingFilters": "No matching filters.",
     "downloadJson": "Download JSON",
     "noDataFound": "No data found",
     "agent": "Agent",
@@ -165,7 +172,12 @@
     "approve": "Approve",
     "optional": "Optional",
     "skip": "Skip",
-    "load": "Load"
+    "load": "Load",
+    "unknown": "Unknown",
+    "time": {
+      "hour": "h",
+      "day": "d"
+    }
   },
   "ppl": {
     "brand": {
@@ -239,6 +251,109 @@
         "button": "Open Marketplace"
       }
     },
+    "reinventedLanding": {
+      "hero": {
+        "titleLine1": "Discover enterprise-ready",
+        "titleLine2": "Agents, Solutions, MCP's and more",
+        "exploreFullCatalog": "Explore Full Catalog"
+      },
+      "assetTypes": {
+        "agents": "AI Agents",
+        "mcps": "MCP Servers"
+      },
+      "tabs": {
+        "all": "All",
+        "agents": "Agents",
+        "mcps": "MCPs",
+        "skills": "Skills"
+      },
+      "tiles": {
+        "untitled": "Untitled",
+        "viewMcp": "View MCP",
+        "featured": "Featured",
+        "catalog": "Catalog"
+      },
+      "sections": {
+        "featuredAgents": "Featured Agents",
+        "noAgentsFoundForQuery": "No agents found for \"{{query}}\"",
+        "loadingFeaturedAssets": "Loading featured assets...",
+        "noFeaturedAssets": "No featured assets available for the selected view.",
+        "featuredCategoriesIndustries": "Featured categories and industries"
+      },
+      "buttons": {
+        "exploreMore": "Explore More",
+        "seeAll": "See all"
+      },
+      "why": {
+        "title": "Why Marketplace",
+        "subtitle": "Why leading enterprises choose Accenture's AI Agent Marketplace.",
+        "cards": {
+          "speed": {
+            "title": "Speed over scratch",
+            "body": "Quickly deploy ready-made AI agents to accelerate delivery and reduce build effort.",
+            "bullets": {
+              "launch": "Launch solutions without starting from zero",
+              "cost": "Lower development cost and effort",
+              "value": "Speed up time-to-value"
+            }
+          },
+          "mix": {
+            "title": "Mix, match, scale",
+            "body": "Flexibly combine and expand agents to meet evolving business needs at scale.",
+            "bullets": {
+              "tailor": "Tailor solutions for different use cases",
+              "reuse": "Reuse components across teams",
+              "scale": "Scale without reengineering"
+            }
+          },
+          "control": {
+            "title": "One place, full control",
+            "body": "Manage, govern, and monitor all agents centrally for consistency and risk control.",
+            "bullets": {
+              "standards": "Enforce standards and compliance",
+              "visibility": "Gain visibility across deployments",
+              "ops": "Simplify operations and oversight"
+            }
+          }
+        }
+      },
+      "register": {
+        "title": "Want to register Agents & MCPs",
+        "subtitle": "The Marketplace enables onboarding of agents through multiple registration models while ensuring alignment with industry standards for agent orchestration",
+        "buttonTitle": "Register an agent",
+        "buttonBody": "Add custom knowledge, workflows, and skills to the marketplace"
+      },
+      "about": {
+        "title": "About Marketplace",
+        "body": "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes."
+      },
+      "footer": {
+        "columns": {
+          "customers": "For customers",
+          "partners": "For partners",
+          "business": "Business",
+          "company": "Company"
+        },
+        "links": {
+          "aiAgentCatalog": "AI Agent Catalog",
+          "enterpriseSolutions": "Enterprise Solutions",
+          "pricingPlans": "Pricing Plans",
+          "supportCenter": "Support Center",
+          "partnerProgram": "Partner Program",
+          "apiDocumentation": "API Documentation",
+          "integrationHub": "Integration Hub",
+          "developerPortal": "Developer Portal",
+          "caseStudies": "Case Studies",
+          "industryInsights": "Industry Insights",
+          "responsibleAi": "Responsible AI",
+          "securityCompliance": "Security & Compliance",
+          "aboutAccenture": "About Accenture",
+          "careers": "Careers",
+          "newsroom": "Newsroom",
+          "contactUs": "Contact Us"
+        }
+      }
+    },
     "tabs": {
       "marketplace": "Agent Marketplace",
       "hub": "Integration Hub",
@@ -269,7 +384,10 @@
       "catalogMcp": "Catalog MCP",
       "noAgentsFound": "No agents found for \"{{query}}\"",
       "noMcpsFound": "No MCPs found for \"{{query}}\"",
-      "activeAgentRuns": "Active Agent Runs"
+      "activeAgentRuns": "Active Agent Runs",
+      "explore": {
+        "heading": "Explore Marketplace"
+      }
     },
     "myAgents": {
       "subtitle": "Your favorited grid operations, field service, and compliance agents.",
@@ -315,7 +433,7 @@
         "subtitle": "Select who will use this asset. Consumer-facing assets require additional compliance checks.",
         "mandatoryCount": "{{count}} mandatory",
         "internal": {
-          "title": "Internal Business User",
+          "title": "Internal",
           "description": "For employees, internal teams, and enterprise workflows",
           "standardChecks": "Standard checks"
         },
@@ -835,7 +953,12 @@
         },
         "table": {
           "loading": "Loading contributions...",
-          "failedToFetchReport": "Failed to fetch report"
+          "failedToFetchReport": "Failed to fetch report",
+          "version": "Version",
+          "type": "Type",
+          "owner": "Owner",
+          "duration": "Duration",
+          "noActionsRequired": "No actions required"
         },
         "filters": {
           "searchPlaceholder": "Search agents...",
@@ -855,6 +978,8 @@
           "viewFix": "View Fix",
           "resubmit": "Resubmit",
           "requestReview": "Request Review",
+          "validate": "Validate",
+          "package": "Package",
           "approving": "Approving..."
         },
         "genAiFix": {
@@ -865,7 +990,10 @@
           "fallbackReportName": "Report",
           "summaryLabel": "Summary",
           "noSummary": "No summary available.",
-          "checksLabel": "Checks"
+          "checksLabel": "Checks",
+          "available": "GenAI fix available",
+          "failedOnDate": "Failed on {{date}}",
+          "copySummary": "Copy Summary"
         },
         "activateModal": {
           "fallbackContribution": "this contribution"
@@ -875,15 +1003,21 @@
           "deployed": "Deployed",
           "source": "Source-based",
           "source_code": "Source-based",
-          "packaged_agent": "Packaged Agent"
+          "packaged_agent": "Packaged Agent",
+          "agent": "Agent",
+          "mcp": "MCP"
         },
         "status": {
           "submitted": "Submitted",
           "validating": "Validating",
           "in_review": "In Review",
           "validated": "Validated",
+          "packaged": "Packaged",
           "approved": "Approved",
           "failed": "Failed",
+          "rejected": "Rejected",
+          "needs_changes": "Needs Changes",
+          "draft": "Draft",
           "not_started": "Not Started",
           "in_progress": "In Progress",
           "stuck": "Stuck"
@@ -893,6 +1027,7 @@
           "mcp_non_compliance": "MCP Non-Compliance",
           "security_vulnerability": "Security Vulnerability",
           "responsible_ai_violation": "Responsible AI Violation",
+          "manifest_validation_error": "Manifest Validation Error",
           "build_failure": "Build Failure",
           "deployment_failure": "Deployment Failure"
         },
@@ -906,9 +1041,17 @@
             "title": "Contribution approved",
             "desc": "Approved successfully."
           },
+          "rejected": {
+            "title": "Contribution rejected",
+            "desc": "Rejected successfully."
+          },
           "approvalFailed": {
             "title": "Approval failed",
             "desc": "Unable to approve contribution."
+          },
+          "rejectionFailed": {
+            "title": "Rejection failed",
+            "desc": "Unable to reject contribution."
           },
           "activating": {
             "title": "Activating {{name}}",
@@ -1157,8 +1300,14 @@
         "function": "Function",
         "system": "System",
         "tool": "Tool",
+        "navigation": "Navigation",
         "area": "Area"
       }
+    },
+    "theme": {
+      "label": "Theme",
+      "light": "Light",
+      "dark": "Dark"
     },
     "hub": {
       "overviewTitle": "Integration Hub — Overview",
@@ -2060,12 +2209,13 @@
           "region": "Region",
           "bucket": "Bucket",
           "accessKeyId": "Access Key ID",
-          "secretAccessKey": "Secret Access Key"
+          "secretAccessKey": "Secret Key"
         },
         "placeholders": {
           "selectStorageType": "Select storage type",
           "bucketName": "Enter Bucket Name",
-          "newPassword": "Enter New Password"
+          "newPassword": "Enter New Access Key",
+          "newSecretKey": "Enter New Secret Key"
         },
         "buttons": {
           "validate": "Validate",

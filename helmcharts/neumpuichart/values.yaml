@@ -19,8 +19,11 @@ global:
     MYWD_IV: ""
     MYWD_KEY: ""
     CDN_URL: ""
-    HOST: ""
-    AUTH_BASE_PATH: ""
+    KEYCLOAK_URL: ""
+    KEYCLOAK_REALM: ""
+    KEYCLOAK_CLIENT_ID: ""
+    KEYCLOAK_IP_ALIAS: ""
+    AUTH_BASE_PATH: ""      # "auth" or "keycloak"
     
 deployment:
   # Annotations to add to deployment
@@ -103,6 +106,10 @@ configmap:
     API_URL: "{{- .Values.global.config.HOST }}/riai/marketplace-api"
     WEBSOCKET_URL: 'wss://{{ .Values.global.config.HOST | trimPrefix "https://" | trimPrefix "http://" }}/riai/marketplace-api'
     CDN_URL: "{{- .Values.global.config.CDN_URL }}"
+    KEYCLOAK_URL: "{{- .Values.global.config.KEYCLOAK_URL }}"
+    KEYCLOAK_REALM: "{{- .Values.global.config.KEYCLOAK_REALM }}"
+    KEYCLOAK_CLIENT_ID: "{{- .Values.global.config.KEYCLOAK_CLIENT_ID }}"
+    KEYCLOAK_IP_ALIAS: "{{- .Values.global.config.KEYCLOAK_IP_ALIAS }}"
     AUTH_BASE_PATH: "{{- .Values.global.config.AUTH_BASE_PATH }}"
 
 ############HPA (HorizontalPodAutoscaler) Section##############

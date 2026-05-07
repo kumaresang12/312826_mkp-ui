@@ -2,12 +2,19 @@
   "common": {
     "language": "اللغة",
     "changeLanguage": "تغيير اللغة",
+    "collapse": "طي",
+    "expand": "توسيع",
+    "noPermission": "دور المستخدم الحالي لا يملك الأذونات المطلوبة لتنفيذ هذا الإجراء.",
     "details": "التفاصيل",
     "runAgent": "تشغيل الوكيل",
     "addToFavorites": "إضافة إلى المفضلة",
     "removeFromFavorites": "إزالة من المفضلة",
     "search": "بحث",
+    "searchFilters": "البحث في عوامل التصفية",
     "searching": "جارٍ البحث...",
+    "clear": "مسح",
+    "filters": "عوامل التصفية",
+    "noMatchingFilters": "لا توجد عوامل تصفية مطابقة.",
     "downloadJson": "تنزيل JSON",
     "noDataFound": "لم يتم العثور على بيانات",
     "agent": "وكيل",
@@ -165,7 +172,12 @@
     "approve": "موافقة",
     "optional": "اختياري",
     "skip": "تخطي",
-    "load": "تحميل"
+    "load": "تحميل",
+    "time": {
+      "hour": "h",
+      "day": "d"
+    },
+    "unknown": "Unknown"
   },
   "ppl": {
     "brand": {
@@ -238,6 +250,109 @@
         "button": "فتح السوق"
       }
     },
+    "reinventedLanding": {
+      "hero": {
+        "titleLine1": "اكتشف حلولاً مؤسسية جاهزة",
+        "titleLine2": "وكلاء وحلول وMCP والمزيد",
+        "exploreFullCatalog": "استكشف الكتالوج الكامل"
+      },
+      "assetTypes": {
+        "agents": "وكلاء الذكاء الاصطناعي",
+        "mcps": "خوادم MCP"
+      },
+      "tabs": {
+        "all": "الكل",
+        "agents": "الوكلاء",
+        "mcps": "MCPs",
+        "skills": "المهارات"
+      },
+      "tiles": {
+        "untitled": "بدون عنوان",
+        "viewMcp": "عرض MCP",
+        "featured": "مميز",
+        "catalog": "الكتالوج"
+      },
+      "sections": {
+        "featuredAgents": "الوكلاء المميزون",
+        "noAgentsFoundForQuery": "لم يتم العثور على وكلاء لـ \"{{query}}\"",
+        "loadingFeaturedAssets": "جارٍ تحميل الأصول المميزة...",
+        "noFeaturedAssets": "لا توجد أصول مميزة متاحة للعرض المحدد.",
+        "featuredCategoriesIndustries": "الفئات والقطاعات المميزة"
+      },
+      "buttons": {
+        "exploreMore": "استكشف المزيد",
+        "seeAll": "عرض الكل"
+      },
+      "why": {
+        "title": "لماذا Marketplace",
+        "subtitle": "لماذا تختار الشركات الرائدة سوق وكلاء الذكاء الاصطناعي من Accenture.",
+        "cards": {
+          "speed": {
+            "title": "سرعة بدون البدء من الصفر",
+            "body": "انشر وكلاء ذكاء اصطناعي جاهزين بسرعة لتسريع التسليم وتقليل جهد التطوير.",
+            "bullets": {
+              "launch": "أطلق الحلول دون البدء من الصفر",
+              "cost": "قلل التكلفة وجهد التطوير",
+              "value": "سرّع الوصول إلى القيمة"
+            }
+          },
+          "mix": {
+            "title": "امزج وكيّف ووسّع",
+            "body": "اجمع الوكلاء ووسعهم بمرونة لتلبية احتياجات الأعمال المتغيرة على نطاق واسع.",
+            "bullets": {
+              "tailor": "خصص الحلول لحالات استخدام مختلفة",
+              "reuse": "أعد استخدام المكونات بين الفرق",
+              "scale": "توسع دون إعادة هندسة"
+            }
+          },
+          "control": {
+            "title": "مكان واحد وتحكم كامل",
+            "body": "أدر ووجّه وراقب جميع الوكلاء مركزياً لتحقيق الاتساق والتحكم في المخاطر.",
+            "bullets": {
+              "standards": "طبّق المعايير والامتثال",
+              "visibility": "احصل على رؤية واضحة لعمليات النشر",
+              "ops": "بسّط العمليات والإشراف"
+            }
+          }
+        }
+      },
+      "register": {
+        "title": "هل تريد تسجيل الوكلاء و MCPs؟",
+        "subtitle": "يتيح Marketplace ضم الوكلاء من خلال نماذج تسجيل متعددة مع ضمان التوافق مع معايير الصناعة الخاصة بتنظيم الوكلاء.",
+        "buttonTitle": "تسجيل وكيل",
+        "buttonBody": "أضف معرفة مخصصة وسير عمل ومهارات إلى السوق"
+      },
+      "about": {
+        "title": "حول Marketplace",
+        "body": "يربط سوق وكلاء الذكاء الاصطناعي من Accenture فرق المؤسسات بأصول ذكاء اصطناعي جاهزة للإنتاج، مما يسرّع الابتكار ويحقق نتائج أعمال قابلة للقياس."
+      },
+      "footer": {
+        "columns": {
+          "customers": "للعملاء",
+          "partners": "للشركاء",
+          "business": "الأعمال",
+          "company": "الشركة"
+        },
+        "links": {
+          "aiAgentCatalog": "كتالوج وكلاء الذكاء الاصطناعي",
+          "enterpriseSolutions": "حلول المؤسسات",
+          "pricingPlans": "خطط الأسعار",
+          "supportCenter": "مركز الدعم",
+          "partnerProgram": "برنامج الشركاء",
+          "apiDocumentation": "توثيق API",
+          "integrationHub": "مركز التكامل",
+          "developerPortal": "بوابة المطورين",
+          "caseStudies": "دراسات الحالة",
+          "industryInsights": "رؤى القطاع",
+          "responsibleAi": "الذكاء الاصطناعي المسؤول",
+          "securityCompliance": "الأمن والامتثال",
+          "aboutAccenture": "حول Accenture",
+          "careers": "الوظائف",
+          "newsroom": "الأخبار",
+          "contactUs": "اتصل بنا"
+        }
+      }
+    },
     "tabs": {
       "marketplace": "سوق الوكلاء",
       "hub": "مركز التكامل",
@@ -269,7 +384,10 @@
       "catalogMcp": "MCP الكتالوج",
       "noAgentsFound": "لم يتم العثور على وكلاء لـ \"{{query}}\"",
       "noMcpsFound": "لم يتم العثور على أي MCP لـ \"{{query}}\"",
-      "activeAgentRuns": "عمليات تشغيل الوكلاء النشطة"
+      "activeAgentRuns": "عمليات تشغيل الوكلاء النشطة",
+      "explore": {
+        "heading": "استكشاف السوق"
+      }
     },
     "myAgents": {
       "subtitle": "وكلاؤك المفضلون لعمليات الشبكة وخدمات الميدان والامتثال.",
@@ -812,7 +930,12 @@
         },
         "table": {
           "loading": "جارٍ تحميل المساهمات...",
-          "failedToFetchReport": "تعذر جلب التقرير"
+          "failedToFetchReport": "تعذر جلب التقرير",
+          "version": "Version",
+          "type": "Type",
+          "owner": "Owner",
+          "duration": "Duration",
+          "noActionsRequired": "No actions required"
         },
         "filters": {
           "searchPlaceholder": "ابحث عن وكلاء...",
@@ -832,7 +955,9 @@
           "viewFix": "عرض الإصلاح",
           "resubmit": "إعادة الإرسال",
           "requestReview": "طلب مراجعة",
-          "approving": "جارٍ الموافقة..."
+          "approving": "جارٍ الموافقة...",
+          "validate": "Validate",
+          "package": "Package"
         },
         "genAiFix": {
           "title": "توصية إصلاح GenAI",
@@ -842,7 +967,10 @@
           "fallbackReportName": "تقرير",
           "summaryLabel": "ملخص",
           "noSummary": "لا يوجد ملخص متاح.",
-          "checksLabel": "فحوصات"
+          "checksLabel": "فحوصات",
+          "available": "GenAI fix available",
+          "failedOnDate": "Failed on {{date}}",
+          "copySummary": "Copy Summary"
         },
         "activateModal": {
           "fallbackContribution": "هذه المساهمة"
@@ -852,7 +980,9 @@
           "deployed": "منشور",
           "source": "مبني على المصدر",
           "source_code": "مبني على المصدر",
-          "packaged_agent": "وكيل مُعبّأ"
+          "packaged_agent": "وكيل مُعبّأ",
+          "agent": "Agent",
+          "mcp": "MCP"
         },
         "status": {
           "submitted": "مُرسَل",
@@ -863,7 +993,11 @@
           "failed": "فشل",
           "not_started": "غير مبدوء",
           "in_progress": "قيد التنفيذ",
-          "stuck": "عالق"
+          "stuck": "عالق",
+          "packaged": "Packaged",
+          "rejected": "Rejected",
+          "needs_changes": "Needs Changes",
+          "draft": "Draft"
         },
         "failureTypes": {
           "a2a_non_compliance": "عدم توافق A2A",
@@ -871,7 +1005,8 @@
           "security_vulnerability": "ثغرة أمنية",
           "responsible_ai_violation": "انتهاك IA المسؤولة",
           "build_failure": "فشل البناء",
-          "deployment_failure": "فشل النشر"
+          "deployment_failure": "فشل النشر",
+          "manifest_validation_error": "Manifest Validation Error"
         },
         "toasts": {
           "exporting": "جارٍ التصدير...",
@@ -894,7 +1029,15 @@
             "fallbackRuntime": "وقت تشغيل محدد"
           },
           "viewingFix": "عرض إصلاح {{name}}",
-          "resubmitting": "إعادة إرسال {{name}}"
+          "resubmitting": "إعادة إرسال {{name}}",
+          "rejected": {
+            "title": "Contribution rejected",
+            "desc": "Rejected successfully."
+          },
+          "rejectionFailed": {
+            "title": "Rejection failed",
+            "desc": "Unable to reject contribution."
+          }
         }
       },
       "deployedValidationSummary": {
@@ -1137,8 +1280,14 @@
         "function": "وظيفة",
         "system": "نظام",
         "tool": "أداة",
+        "navigation": "التنقل",
         "area": "مجال"
       }
+    },
+    "theme": {
+      "label": "السمة",
+      "light": "فاتح",
+      "dark": "داكن"
     },
     "hub": {
       "overviewTitle": "مركز التكامل — نظرة عامة",

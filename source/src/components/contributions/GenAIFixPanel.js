@@ -34,9 +34,9 @@ export function GenAIFixPanel({ failure, onResubmit, onAssign, onRequestReview }
         {failure.severity === 'critical' ? <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0 mt-0.5" /> : <AlertTriangle className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <Badge variant={failure.severity === 'critical' ? 'destructive' : 'secondary'} className={cn(failure.severity === 'warning' && "bg-amber-500 text-amber-950")}>{getFailureReasonLabel(failure.reason)}</Badge>
+            <Badge variant={failure.severity === 'critical' ? 'destructive' : 'secondary'} className={cn(failure.severity === 'warning' && "bg-amber-500 text-amber-950")}>{getFailureReasonLabel(failure.reason, tr)}</Badge>
             <span className="text-xs text-muted-foreground">
-              {tr("ppl.registerActivate.genAiFixPanel.failedOn", {
+              {tr("ppl.registerActivate.dashboard.genAiFix.failedOnDate", {
                 defaultValue: "Failed on {{date}}",
                 date: new Date(failure.timestamp).toLocaleDateString(),
               })}
