@@ -15,7 +15,7 @@ export const getFailureReasonLabel = (reason, tr) => {
     };
     return labels[reason];
   }
-  return tr(`ppl.registerActivate.failureTypes.${reason}`);
+  return tr(`ppl.registerActivate.dashboard.failureTypes.${reason}`);
 };
 
 export const getContributionTypeLabel = (type, tr) => {
@@ -24,7 +24,7 @@ export const getContributionTypeLabel = (type, tr) => {
     const labels = { manifest: 'Manifest', deployed: 'Deployed', source: 'Source-based', source_code: 'Source-based', packaged_agent: 'Packaged Agent', agent: 'Agent', mcp: 'MCP' };
     return labels[type];
   }
-  return tr(`ppl.registerActivate.contributionTypes.${type}`);
+  return tr(`ppl.registerActivate.dashboard.contributionTypes.${type}`);
 };
 
 export const getStatusLabel = (status, tr) => {
@@ -47,5 +47,5 @@ export const getStatusLabel = (status, tr) => {
     };
     return labels[status];
   }
-  return tr(`ppl.registerActivate.status.${status}`);
+  return tr(`ppl.registerActivate.dashboard.status.${status}`);
 };
