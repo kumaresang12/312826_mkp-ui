@@ -198,11 +198,12 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       const parsedReport = normalizeReportPayload(payload?.data);
       const isSuccess = Number(payload?.statusCode) === 200 && parsedReport;
       if (!isSuccess) {
+        const resolvedMessage = String(payload?.statusMessage || "").trim() || failedToFetchReportMessage;
         setReportStateMap((prev) => ({
           ...prev,
           [contributionId]: {
             loading: false,
-            error: failedToFetchReportMessage,
+            error: resolvedMessage,
             data: null,
           },
         }));

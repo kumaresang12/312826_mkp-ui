@@ -905,7 +905,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setValidationErrors,
   });
   const normalizedContributionId = String(contributionId || "").trim();
-  const { data: validatorStatusResponse, loading: validatorStatusLoading, refetch: refetchValidatorStatus } = useQuery(fetchValidatorStatusQuery, {
+  const { data: validatorStatusResponse, error: validatorStatusError, loading: validatorStatusLoading, refetch: refetchValidatorStatus } = useQuery(fetchValidatorStatusQuery, {
     variables: { contributionId: normalizedContributionId },
     fetchPolicy: "no-cache",
     notifyOnNetworkStatusChange: true,
@@ -1230,6 +1230,19 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (currentStep !== 5 || !normalizedContributionId) return;
     refetchValidatorStatus({ contributionId: normalizedContributionId });
   }, [currentStep, normalizedContributionId, refetchValidatorStatus]);
+  useEffect(() => {
+    const payload = validatorStatusResponse?.fetchValidatorStatus;
+    if (Number(payload?.statusCode) === 200) return;
+    if (!payload && !validatorStatusError) return;
+    toast({
+      title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+      description:
+        String(payload?.statusMessage || "").trim() ||
+        String(validatorStatusError?.message || "").trim() ||
+        tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+      variant: "destructive",
+    });
+  }, [validatorStatusResponse, validatorStatusError, toast, tr]);
 
   useEffect(() => {
     if (currentStep !== 4 || activeFormTab !== "runtime" || selectedMode === "deployed") return;
@@ -2319,13 +2332,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
             defaultValue: "wiki.txt has been uploaded.",
           }),
       });
-    } catch {
+    } catch (error) {
       markDocumentationUploaded(itemKey, false);
       toast({
         title: tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailed", { defaultValue: "Wiki upload failed" }),
-        description: tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailedDesc", {
-          defaultValue: "Unable to upload wiki.txt. Please try again.",
-        }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailedDesc", {
+            defaultValue: "Unable to upload wiki.txt. Please try again.",
+          }),
         variant: "destructive",
       });
     } finally {
@@ -2477,9 +2492,21 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
             }));
             hydratedCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
           }
+        } else {
+          toast({
+            title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+            description:
+              String(payload?.statusMessage || "").trim() ||
+              tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+            variant: "destructive",
+          });
         }
       } catch {
-        // no-op for hydration failures
+        toast({
+          title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+          description: tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+          variant: "destructive",
+        });
       } finally {
         hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
       }
@@ -2565,10 +2592,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         description: statusMessage || tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
         variant: "destructive",
       });
-    } catch {
+    } catch (error) {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
-        description: tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
         variant: "destructive",
       });
     } finally {
@@ -2620,10 +2649,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           variant: "destructive",
         });
       }
-    } catch {
+    } catch (error) {
       toast({
         title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
-        description: tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
         variant: "destructive",
       });
     }
@@ -2766,7 +2797,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           defaultValue: "Image build started.",
         }),
       });
-    } catch {
+    } catch (error) {
       const errorMessage = tr("ppl.registerActivate.runtime.build.failedDesc", {
         defaultValue: "Unable to build image.",
       });
@@ -2776,7 +2807,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       setBuildImageRequestStartedAt(null);
       toast({
         title: tr("ppl.registerActivate.runtime.build.failedTitle", { defaultValue: "Build image failed" }),
-        description: errorMessage,
+        description: String(error?.message || "").trim() || errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -2849,13 +2880,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           defaultValue: "Deployment check passed. You can now submit review.",
         }),
       });
-    } catch {
+    } catch (error) {
       setTestDeploySuccess(false);
       setTestDeployRoute("");
       setRuntimeSaveSuccess(false);
       toast({
         title: tr("ppl.registerActivate.runtime.deploy.failedTitle", { defaultValue: "Test deploy failed" }),
-        description: tr("ppl.registerActivate.runtime.deploy.failedDesc", { defaultValue: "Unable to run test deploy." }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.runtime.deploy.failedDesc", { defaultValue: "Unable to run test deploy." }),
         variant: "destructive",
       });
     } finally {
@@ -2913,13 +2946,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           defaultValue: "Runtime configuration saved successfully.",
         }),
       });
-    } catch {
+    } catch (error) {
       setRuntimeSaveSuccess(false);
       toast({
         title: tr("ppl.registerActivate.runtime.save.failedTitle", { defaultValue: "Save failed" }),
-        description: tr("ppl.registerActivate.runtime.save.failedDesc", {
-          defaultValue: "Unable to save runtime configuration.",
-        }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.runtime.save.failedDesc", {
+            defaultValue: "Unable to save runtime configuration.",
+          }),
         variant: "destructive",
       });
     }
@@ -3384,13 +3419,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         description: payload?.statusMessage || tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
         variant: "destructive",
       });
-    } catch {
+    } catch (error) {
       if (selectedMode !== "deployed") {
         setIsSourceContributionSaved(false);
       }
       toast({
         title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
-        description: tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
         variant: "destructive",
       });
     }

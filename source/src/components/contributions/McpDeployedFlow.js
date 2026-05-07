@@ -548,17 +548,17 @@ export function McpDeployedFlow({
         description: statusMessage || tr("ppl.registerActivate.mcp.validateConnection.failedDesc", { defaultValue: "Connection validation failed." }),
         variant: "destructive",
       });
-    } catch {
+    } catch (error) {
       const fallbackMessage = tr("ppl.registerActivate.mcp.validateConnection.failedDesc", { defaultValue: "Connection validation failed." });
       setConnectionValidationResult({
         status: "failed",
-        statusMessage: fallbackMessage,
+        statusMessage: String(error?.message || "").trim() || fallbackMessage,
         tools: [],
       });
       setSubmitEnabled(false);
       toast({
         title: tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" }),
-        description: fallbackMessage,
+        description: String(error?.message || "").trim() || fallbackMessage,
         variant: "destructive",
       });
     }
@@ -774,10 +774,12 @@ export function McpDeployedFlow({
       } else {
         navigate("/ppl-reinv-engineering/register/dashboard");
       }
-    } catch {
+    } catch (error) {
       toast({
         title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
-        description: tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
         variant: "destructive",
       });
     } finally {
