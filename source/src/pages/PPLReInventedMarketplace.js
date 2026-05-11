@@ -515,7 +515,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                     <>
                       <span className={`text-xs font-medium ${t.textMuted} flex-shrink-0`}>Filters:</span>
                       {(() => {
-                        const MAX_VISIBLE_FILTERS = 5;
+                        const MAX_VISIBLE_FILTERS = 4;
                         const visibleFilters = effectiveFilters.slice(0, MAX_VISIBLE_FILTERS);
                         const remainingCount = effectiveFilters.length - MAX_VISIBLE_FILTERS;
                         
@@ -554,10 +554,10 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                                   className={`w-auto max-w-[350px] p-0 ${t.cardBg} ${t.border} ${t.textPrimary}`}
                                 >
                                   <div 
-                                    className={`p-3 filters-popover-scroll ${remainingCount > 5 ? 'max-h-[150px] overflow-y-scroll' : ''}`}
+                                    className={`p-3 filters-popover-scroll ${remainingCount > 4 ? 'max-h-[150px] overflow-y-scroll' : ''}`}
                                   >
                                     <div className="flex flex-wrap gap-2">
-                                      {effectiveFilters.slice(5).map((filter, index) => (
+                                      {effectiveFilters.slice(4).map((filter, index) => (
                                         <button
                                           key={`${filter.category}-${filter.catalogDataId}-${index}`}
                                           onClick={(e) => {
@@ -567,7 +567,7 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                                                 (f) => !(Number(f.category) === Number(filter.category) && Number(f.catalogDataId) === Number(filter.catalogDataId))
                                               );
                                               setActiveFilters(nextFilters);
-                                              if (nextFilters.length <= 5) {
+                                              if (nextFilters.length <= 4) {
                                                 setIsFiltersModalOpen(false);
                                               }
                                             }
