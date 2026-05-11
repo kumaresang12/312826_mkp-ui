@@ -68,6 +68,8 @@ const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         let cancelled = false;
+        let inactivityCheckInterval;
+        let isLoggingOut = false;
 
         const activityEvents = ["mousemove", "keydown", "scroll", "touchstart", "focus"];
 
@@ -75,13 +77,17 @@ const AuthProvider = ({ children }) => {
             window.addEventListener(eventName, markUserActivity, { passive: true });
         });
 
-        const handleSessionExpiry = () => {
-            console.error("Session expired → redirecting to custom login");
-
+        const logoutUser = (expired = false, reason = "Logging out user") => {
+            if (isLoggingOut) return;
+            isLoggingOut = true;
+            console.warn(reason);
             keycloak.clearToken();
             dispatch(setUser(null));
+            navigateToLoginPage(expired);
+        };
 
-            navigateToLoginPage(true); //  custom page
+        const handleSessionExpiry = () => {
+            logoutUser(true, "Session expired → redirecting to custom login");
         };
 
         const initKeycloak = async () => {
@@ -119,14 +125,12 @@ const AuthProvider = ({ children }) => {
                 //  AUTHENTICATED   
                 const userData = extractUserData(keycloak);
                 dispatch(setUser(userData));
+                markUserActivity();
 
                 //  TOKEN EXPIRY HANDLING             
                 keycloak.onTokenExpired = async () => {
                     if (!isUserActive()) {
-                        console.warn("Token expired while user inactive → logging out");
-                        dispatch(setUser(null));
-                        keycloak.clearToken();
-                        navigateToLoginPage(false);
+                        logoutUser(false, "Token expired while user inactive → logging out");
                         return;
                     }
 
@@ -147,6 +151,13 @@ const AuthProvider = ({ children }) => {
                     }
                 };
 
+                inactivityCheckInterval = setInterval(() => {
+                    if (!keycloak.authenticated || isLoggingOut) return;
+                    if (!isUserActive()) {
+                        logoutUser(false, "User inactive for 5 minutes → logging out");
+                    }
+                }, 15000);
+
                 cleanupOAuthParams();
 
                 if (!cancelled) setInitialized(true);
@@ -164,6 +175,7 @@ const AuthProvider = ({ children }) => {
 
         return () => {
             cancelled = true;
+            if (inactivityCheckInterval) clearInterval(inactivityCheckInterval);
             activityEvents.forEach((eventName) => {
                 window.removeEventListener(eventName, markUserActivity);
             });
