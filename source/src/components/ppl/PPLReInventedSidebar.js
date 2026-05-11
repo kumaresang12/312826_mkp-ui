@@ -41,8 +41,8 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
   const location = useLocation();
   const dispatch = useDispatch();
   const { t: tr } = useTranslation();
-  const { username, userDisplayName, roles = [] } = useSelector((state) => state.UserReducer);
-  const initials = username ? getTwoInitials(username) : "MK";
+  const { username, roles = [] } = useSelector((state) => state.UserReducer);
+  const initials = username ? getTwoInitials(username) : "";
   const isOrgAdmin = persona === "orgadmin";
   const isEngineering = persona === "engineering";
   const isDetailsRoute = location.pathname.includes("/details/");
@@ -178,9 +178,9 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
             align="end"
             className={`ml-2 w-48 rounded-2xl p-0 overflow-hidden ${dark ? "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]" : ""}`}
           >
-            {userDisplayName && (
+            {username && (
               <DropdownMenuLabel className={`px-4 pt-3 pb-2 ${dark ? "" : ""}`}>
-                <div className={`text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-gray-900"}`}>{userDisplayName}</div>
+                <div className={`text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-gray-900"}`}>{username}</div>
                 <div className={`text-xs font-normal ${dark ? "text-[hsl(174_12%_62%)]" : "text-gray-500"}`}>Signed in</div>
               </DropdownMenuLabel>
             )}
