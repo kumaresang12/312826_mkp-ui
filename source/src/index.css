@@ -204,6 +204,55 @@
   background: hsl(220 13% 60% / 0.6);
 }
 
+/* Custom scrollbar for filters popover */
+.filters-popover-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.filters-popover-scroll::-webkit-scrollbar-track {
+  background: hsl(220 20% 94%);
+  border-radius: 4px;
+}
+
+.filters-popover-scroll::-webkit-scrollbar-thumb {
+  background: hsl(220 13% 60%);
+  border-radius: 4px;
+}
+
+.filters-popover-scroll::-webkit-scrollbar-thumb:hover {
+  background: hsl(220 13% 50%);
+}
+
+.dark .filters-popover-scroll::-webkit-scrollbar-track,
+[data-theme="dark"] .filters-popover-scroll::-webkit-scrollbar-track,
+[data-ppl-theme="dark"] .filters-popover-scroll::-webkit-scrollbar-track {
+  background: hsl(220 13% 20%);
+}
+
+.dark .filters-popover-scroll::-webkit-scrollbar-thumb,
+[data-theme="dark"] .filters-popover-scroll::-webkit-scrollbar-thumb,
+[data-ppl-theme="dark"] .filters-popover-scroll::-webkit-scrollbar-thumb {
+  background: hsl(220 13% 40%);
+}
+
+.dark .filters-popover-scroll::-webkit-scrollbar-thumb:hover,
+[data-theme="dark"] .filters-popover-scroll::-webkit-scrollbar-thumb:hover,
+[data-ppl-theme="dark"] .filters-popover-scroll::-webkit-scrollbar-thumb:hover {
+  background: hsl(220 13% 50%);
+}
+
+/* Firefox scrollbar */
+.filters-popover-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(220 13% 60%) hsl(220 20% 94%);
+}
+
+.dark .filters-popover-scroll,
+[data-theme="dark"] .filters-popover-scroll,
+[data-ppl-theme="dark"] .filters-popover-scroll {
+  scrollbar-color: hsl(220 13% 40%) hsl(220 13% 20%);
+}
+
 /* for new theme  */
 
 .riai-header {
