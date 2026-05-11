@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import keycloak from "./keycloak";
 import { setUser } from "../../store/actions/common.action";
+import { isUserActive, markUserActivity } from "./userActivityService";
 
 const LOGIN_HASH_ROUTE = "#/ppl-reinv/login";
 
@@ -67,15 +68,26 @@ const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         let cancelled = false;
-        let tokenRefreshInterval;
+        let inactivityCheckInterval;
+        let isLoggingOut = false;
 
-        const handleSessionExpiry = () => {
-            console.error("Session expired → redirecting to custom login");
+        const activityEvents = ["mousemove", "keydown", "scroll", "touchstart", "focus"];
 
+        activityEvents.forEach((eventName) => {
+            window.addEventListener(eventName, markUserActivity, { passive: true });
+        });
+
+        const logoutUser = (expired = false, reason = "Logging out user") => {
+            if (isLoggingOut) return;
+            isLoggingOut = true;
+            console.warn(reason);
             keycloak.clearToken();
             dispatch(setUser(null));
+            navigateToLoginPage(expired);
+        };
 
-            navigateToLoginPage(true); //  custom page
+        const handleSessionExpiry = () => {
+            logoutUser(true, "Session expired → redirecting to custom login");
         };
 
         const initKeycloak = async () => {
@@ -113,10 +125,16 @@ const AuthProvider = ({ children }) => {
                 //  AUTHENTICATED   
                 const userData = extractUserData(keycloak);
                 dispatch(setUser(userData));
+                markUserActivity();
 
                 //  TOKEN EXPIRY HANDLING             
                 keycloak.onTokenExpired = async () => {
-                    console.warn("Token expired → trying refresh");
+                    if (!isUserActive()) {
+                        logoutUser(false, "Token expired while user inactive → logging out");
+                        return;
+                    }
+
+                    console.warn("Token expired while user active → trying refresh");
 
                     try {
                         const refreshed = await keycloak.updateToken(0);
@@ -133,20 +151,12 @@ const AuthProvider = ({ children }) => {
                     }
                 };
 
-                // PROACTIVE REFRESH           
-                tokenRefreshInterval = setInterval(() => {
-                    keycloak
-                        .updateToken(70)
-                        .then((refreshed) => {
-                            if (refreshed) {
-                                console.log("Token refreshed proactively");
-                            }
-                        })
-                        .catch((err) => {
-                            console.error("Proactive refresh failed → logout", err);
-                            handleSessionExpiry();
-                        });
-                }, 60000);
+                inactivityCheckInterval = setInterval(() => {
+                    if (!keycloak.authenticated || isLoggingOut) return;
+                    if (!isUserActive()) {
+                        logoutUser(false, "User inactive for 5 minutes → logging out");
+                    }
+                }, 15000);
 
                 cleanupOAuthParams();
 
@@ -165,7 +175,10 @@ const AuthProvider = ({ children }) => {
 
         return () => {
             cancelled = true;
-            if (tokenRefreshInterval) clearInterval(tokenRefreshInterval);
+            if (inactivityCheckInterval) clearInterval(inactivityCheckInterval);
+            activityEvents.forEach((eventName) => {
+                window.removeEventListener(eventName, markUserActivity);
+            });
         };
     }, [dispatch]);
 
