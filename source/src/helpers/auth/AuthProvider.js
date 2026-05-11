@@ -17,7 +17,6 @@ const extractUserData = (keycloak) => {
     const tokenParsed = keycloak.tokenParsed;
 
     const username = tokenParsed?.preferred_username;
-    // const name = tokenParsed?.name || "";
     const email = tokenParsed?.email;
 
     // Get roles only from the 'KEYCLOAK_AUDIENCE_CLIENT_ID' client as requested.
@@ -38,7 +37,6 @@ const extractUserData = (keycloak) => {
 
     return {
         username: enterpriseId,
-        // name,
         email,
         roles,
     };
