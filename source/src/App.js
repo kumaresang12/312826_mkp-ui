@@ -37,6 +37,7 @@ import { setCookie } from "../src/helpers/Local/Cookies"
 import { cookiesSection } from '../src/helpers/dynamicValues.config';
 import getToken from "@/helpers/auth/tokenService";
 import keycloak from "@/helpers/auth/keycloak";
+import { isUserActive } from "@/helpers/auth/userActivityService";
 import { SetContextLink } from "@apollo/client/link/context";
 import { setContext } from "@apollo/client/link/context";
 import ToastController from "./shared-components/GlobalToastAlert/ToastController";
@@ -58,6 +59,15 @@ export default function App() {
 
   const authLink = setContext(async (_, { headers }) => {
     try {
+      if (!isUserActive()) {
+        return {
+          headers: {
+            ...headers,
+            Authorization: keycloak.token ? `Bearer ${keycloak.token}` : "",
+          },
+        };
+      }
+
       await keycloak.updateToken(5);
       return {
         headers: {
@@ -83,6 +93,10 @@ export default function App() {
   let refreshPromise = null;
 
   const refreshToken = () => {
+    if (!isUserActive()) {
+      return Promise.resolve("expired");
+    }
+
     if (!refreshPromise) {
       refreshPromise = keycloak
         .updateToken(0)

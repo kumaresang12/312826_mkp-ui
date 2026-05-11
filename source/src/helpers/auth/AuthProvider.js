@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import keycloak from "./keycloak";
 import { setUser } from "../../store/actions/common.action";
+import { isUserActive, markUserActivity } from "./userActivityService";
 
 const LOGIN_HASH_ROUTE = "#/ppl-reinv/login";
-const USER_ACTIVITY_TIMEOUT_MS = 5 * 60 * 1000;
 
 const navigateToLoginPage = (expired = false) => {
     const suffix = expired ? "?expired=true" : "";
@@ -68,15 +68,6 @@ const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         let cancelled = false;
-        let tokenRefreshInterval;
-        let lastActivityAt = Date.now();
-
-        const markUserActivity = () => {
-            lastActivityAt = Date.now();
-        };
-
-        const isUserActive = () =>
-            Date.now() - lastActivityAt <= USER_ACTIVITY_TIMEOUT_MS;
 
         const activityEvents = ["mousemove", "keydown", "scroll", "touchstart", "focus"];
 
@@ -156,25 +147,6 @@ const AuthProvider = ({ children }) => {
                     }
                 };
 
-                // PROACTIVE REFRESH           
-                tokenRefreshInterval = setInterval(() => {
-                    if (!isUserActive()) {
-                        return;
-                    }
-
-                    keycloak
-                        .updateToken(70)
-                        .then((refreshed) => {
-                            if (refreshed) {
-                                console.log("Token refreshed proactively");
-                            }
-                        })
-                        .catch((err) => {
-                            console.error("Proactive refresh failed → logout", err);
-                            handleSessionExpiry();
-                        });
-                }, 60000);
-
                 cleanupOAuthParams();
 
                 if (!cancelled) setInitialized(true);
@@ -192,7 +164,6 @@ const AuthProvider = ({ children }) => {
 
         return () => {
             cancelled = true;
-            if (tokenRefreshInterval) clearInterval(tokenRefreshInterval);
             activityEvents.forEach((eventName) => {
                 window.removeEventListener(eventName, markUserActivity);
             });
