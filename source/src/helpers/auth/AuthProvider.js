@@ -4,6 +4,7 @@ import keycloak from "./keycloak";
 import { setUser } from "../../store/actions/common.action";
 
 const LOGIN_HASH_ROUTE = "#/ppl-reinv/login";
+const USER_ACTIVITY_TIMEOUT_MS = 5 * 60 * 1000;
 
 const navigateToLoginPage = (expired = false) => {
     const suffix = expired ? "?expired=true" : "";
@@ -68,6 +69,20 @@ const AuthProvider = ({ children }) => {
     useEffect(() => {
         let cancelled = false;
         let tokenRefreshInterval;
+        let lastActivityAt = Date.now();
+
+        const markUserActivity = () => {
+            lastActivityAt = Date.now();
+        };
+
+        const isUserActive = () =>
+            Date.now() - lastActivityAt <= USER_ACTIVITY_TIMEOUT_MS;
+
+        const activityEvents = ["mousemove", "keydown", "scroll", "touchstart", "focus"];
+
+        activityEvents.forEach((eventName) => {
+            window.addEventListener(eventName, markUserActivity, { passive: true });
+        });
 
         const handleSessionExpiry = () => {
             console.error("Session expired → redirecting to custom login");
@@ -116,7 +131,15 @@ const AuthProvider = ({ children }) => {
 
                 //  TOKEN EXPIRY HANDLING             
                 keycloak.onTokenExpired = async () => {
-                    console.warn("Token expired → trying refresh");
+                    if (!isUserActive()) {
+                        console.warn("Token expired while user inactive → logging out");
+                        dispatch(setUser(null));
+                        keycloak.clearToken();
+                        navigateToLoginPage(false);
+                        return;
+                    }
+
+                    console.warn("Token expired while user active → trying refresh");
 
                     try {
                         const refreshed = await keycloak.updateToken(0);
@@ -135,6 +158,10 @@ const AuthProvider = ({ children }) => {
 
                 // PROACTIVE REFRESH           
                 tokenRefreshInterval = setInterval(() => {
+                    if (!isUserActive()) {
+                        return;
+                    }
+
                     keycloak
                         .updateToken(70)
                         .then((refreshed) => {
@@ -166,6 +193,9 @@ const AuthProvider = ({ children }) => {
         return () => {
             cancelled = true;
             if (tokenRefreshInterval) clearInterval(tokenRefreshInterval);
+            activityEvents.forEach((eventName) => {
+                window.removeEventListener(eventName, markUserActivity);
+            });
         };
     }, [dispatch]);
 
