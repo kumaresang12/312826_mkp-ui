@@ -1,4 +1,5 @@
 .settings-db-model-detail-page {
+   margin-top: 20px;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -158,7 +159,7 @@
 .settings-db-configuration-statusText {
   font-size: 15px;
   font-weight: 700;
-  color: #000000;
+  color: #ffffff;
 }
 
 .settings-db-configuration-sequenceList {
@@ -185,7 +186,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(255, 255, 255, 0.08);
-  color: #000000;
+  color: #ffffff;
   font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
@@ -199,12 +200,12 @@
 .settings-db-sequenceLabel {
   font-size: 13px;
   font-weight: 700;
-  color: #000000;
+  color: #ffffff;
 }
 
 .settings-db-sequenceMessage {
   font-size: 11px;
-  color: #000000;
+  color: #ffffff;
   margin-top: 4px;
   word-break: break-word;
 }

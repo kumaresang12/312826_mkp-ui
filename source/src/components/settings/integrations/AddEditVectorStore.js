@@ -505,7 +505,7 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
       })
     : isEditMode
     ? tr("settings.integrations.vectorStore.buttons.validateNewPassword", {
-        defaultValue: "Validate New Password",
+        defaultValue: "Validate",
       })
     : tr("settings.integrations.vectorStore.buttons.validate", {
         defaultValue: "Validate",

@@ -754,9 +754,9 @@ export const FETCH_AGENT_AUTHENTICATIONS = gql`
 
 `
 //CR validation 
-export const ListCRConfigurations = gql`
-  query FetchRegistryConfig($configType: String!) {
-    fetchRegistryConfig(configType: $configType) {
+export const FetchRegistryConfig = gql`
+  query FetchRegistryConfig {
+    fetchRegistryConfig{
       statusCode
       statusMessage
       data {

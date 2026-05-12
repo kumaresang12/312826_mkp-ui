@@ -1646,7 +1646,7 @@
         },
         "sectionTitles": {
           "configurationDetails": "Configuration Details",
-          "connectionChecks": "Connection Checks"
+          "connectionChecks": "Predefined Checks"
         },
         "labels": {
           "vectorType": "Vector Type",
@@ -1662,7 +1662,7 @@
         "buttons": {
           "addVectorConfig": "Add Vector Config",
           "validate": "Validate",
-          "validateNewPassword": "Validate New Password",
+          "validateNewPassword": "Validate",
           "validating": "Validating..."
         },
         "tooltips": {
@@ -1742,7 +1742,7 @@
         },
         "sectionTitles": {
           "configurationDetails": "Configuration Details",
-          "connectionChecks": "Connection Checks"
+          "connectionChecks": "Predefined Checks"
         },
         "labels": {
           "dbType": "DB Type",

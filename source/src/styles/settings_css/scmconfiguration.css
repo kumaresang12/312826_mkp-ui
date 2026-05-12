@@ -1,4 +1,5 @@
 .settings-scm-model-detail-page {
+  margin-top: 20px;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -160,7 +161,7 @@
 .settings-scm-configuration-statusText {
   font-size: 15px;
   font-weight: 700;
-  color: #000000;
+  color: #ffffff;
 }
 
 .settings-scm-configuration-sequenceList {
@@ -187,7 +188,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(255, 255, 255, 0.08);
-  color: #000000;
+  color: #ffffff;
   font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
@@ -197,7 +198,7 @@
   flex: 1;
   font-size: 13px;
   font-weight: 700;
-  color: #000000;
+  color: #ffffff;
 }
 
 .settings-scm-sequenceStatus {
