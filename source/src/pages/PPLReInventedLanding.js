@@ -281,7 +281,7 @@ function LandingInner() {
                   { id: "engineering", label: tr("ppl.persona.engineering", { defaultValue: "Engineering" }), icon: HardHat, route: "/ppl-reinv-engineering" },
                 ].filter((option) => {
                   if (roles.includes("admin")) return true;
-                  if (roles.includes("contributor")) return option.id === "employee" || option.id === "engineering";
+                  if (roles.includes("contributor") || roles.includes("reviewer")) return option.id === "employee" || option.id === "engineering";
                   if (roles.includes("user")) return option.id === "employee";
                   return option.id === "employee";
                 }).map((option) => (
@@ -477,7 +477,7 @@ function LandingInner() {
                     { id: "engineering", label: "Engineering", route: "/ppl-reinv-engineering", icon: HardHat },
                   ].filter((option) => {
                     if (roles.includes("admin")) return true;
-                    if (roles.includes("contributor")) return option.id === "employee" || option.id === "engineering";
+                    if (roles.includes("contributor") || roles.includes("reviewer")) return option.id === "employee" || option.id === "engineering";
                     if (roles.includes("user")) return option.id === "employee";
                     return option.id === "employee";
                   }).map((option) => (
