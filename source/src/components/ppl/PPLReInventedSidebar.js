@@ -67,6 +67,17 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
     ];
 
     if (isEngineering) {
+      if (hasContributorRole) {
+        items.push(
+          {
+            to: "register",
+            label: tr("ppl.sidebar.registerActivate", { defaultValue: "Register" }),
+            icon: Sparkles,
+            active: (pathname) => pathname.includes("/register"),
+          }
+        );
+      }
+
       if (hasReviewerRole) {
         items.push(
           {
@@ -75,15 +86,6 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
             icon: Shield,
             active: (pathname) => pathname.includes("/review"),
           },
-        );
-      } else if (hasContributorRole) {
-        items.push(
-          {
-            to: "register",
-            label: tr("ppl.sidebar.registerActivate", { defaultValue: "Register" }),
-            icon: Sparkles,
-            active: (pathname) => pathname.includes("/register"),
-          }
         );
       }
     }

@@ -59,12 +59,10 @@ export default function App() {
     {
       path: "/ppl-reinv-engineering/register/*",
       allowedRoles: ["contributor"],
-      redirectTo: "/ppl-reinv-engineering/marketplace",
     },
     {
       path: "/ppl-reinv-engineering/review",
       allowedRoles: ["reviewer"],
-      redirectTo: "/ppl-reinv-engineering/marketplace",
     },
   ];
 

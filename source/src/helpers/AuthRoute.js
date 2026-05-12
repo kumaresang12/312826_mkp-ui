@@ -46,9 +46,7 @@ export default function AuthRoute({
 		: allowedRoles.some((role) => normalizedUserRoles.includes(role));
 
 	if (!hasAccess) {
-		return matchedRule.redirectTo
-			? <Navigate to={matchedRule.redirectTo} replace />
-			: <NotFound />;
+		return <NotFound />;
 	}
 
 	return <>{children}</>;
