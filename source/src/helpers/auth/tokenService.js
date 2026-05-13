@@ -1,4 +1,5 @@
 import keycloak from "./keycloak";
+import { isUserActive } from "./userActivityService";
 
 let refreshPromise = null;
 
@@ -6,6 +7,11 @@ const getToken = async () => {
   // Check if user is authenticated
   if (!keycloak.authenticated) {
     return null;
+  }
+
+  // Don't refresh for inactive users
+  if (!isUserActive()) {
+    return keycloak.token || null;
   }
 
   // Return existing refresh promise if already in progress
