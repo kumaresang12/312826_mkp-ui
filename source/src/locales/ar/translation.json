@@ -522,7 +522,9 @@
         "validation": "الجمهور",
         "catalogPolicy": "سياسة الكتالوج",
         "source": "المصدر",
-        "runtime": "Runtime"
+        "runtime": "Runtime",
+        "connectionDetails": "تفاصيل الاتصال",
+        "validateConnection": "التحقق من الاتصال"
       },
       "technical": {
         "uploadManifest": "رفع ملف manifest",
@@ -861,7 +863,11 @@
       },
       "save": {
         "failedTitle": "فشل الحفظ",
-        "failedDesc": "تعذر حفظ المساهمة."
+        "failedDesc": "تعذر حفظ المساهمة.",
+        "deployedSuccessTitle": "تم حفظ المساهمة",
+        "deployedSuccessDesc": "تم حفظ مساهمة الوكيل المنشور.",
+        "successTitle": "تم حفظ المساهمة",
+        "successDesc": "تم حفظ المساهمة بنجاح."
       },
       "review": {
         "failedTitle": "فشلت المراجعة",
@@ -1126,6 +1132,104 @@
         "objectStoreNoResponse": "استجابة غير متوقعة من مخزن الـ manifest.",
         "objectStoreRejected": "لم يتم حفظ الـ manifest في مخزن الكائنات.",
         "addAgentIdParseFailed": "تم إنشاء الوكيل لكن استجابة الخادم لم تتضمن معرّف صالحاً."
+      },
+      "mcpModes": {
+        "bannerTitle": "مساهمة MCP",
+        "bannerSubtitle": "اختر كيف تريد المساهمة بـ MCP الخاص بك",
+        "packagedmcp": {
+          "title": "MCP محزم",
+          "description": "قم بتحميل ملف MCP محزم للتسجيل"
+        },
+        "deployedmcp": {
+          "title": "MCP منشور",
+          "description": "سجل MCP منشور موجود مع التحقق من البيان والاتصال"
+        },
+        "sourcecodemcp": {
+          "title": "الكود المصدري",
+          "description": "قم بتحميل الكود المصدري لـ MCP للبناء والنشر المدارين بواسطة المنصة"
+        }
+      },
+      "mcp": {
+        "step4": {
+          "title": "تسجيل MCP منشور",
+          "subtitle": "قدم المعلومات المطلوبة لتسجيل MCP الخاص بك"
+        },
+        "basic": {
+          "mcpName": "اسم MCP *",
+          "version": "الإصدار *",
+          "domain": "المجال *",
+          "domainPlaceholder": "اختر المجال",
+          "departmentPlaceholder": "اختر القسم في وجهة الكتالوج",
+          "capabilities": "القدرات",
+          "errors": {
+            "nameRequired": "اسم MCP مطلوب.",
+            "versionRequired": "الإصدار مطلوب.",
+            "versionFormat": "يجب أن يكون الإصدار بالتنسيق 1.0.0.",
+            "descriptionRequired": "الوصف مطلوب.",
+            "descriptionMin": "يجب أن يكون الوصف 300 حرفا على الأقل.",
+            "domainRequired": "اختر مجالا واحدا على الأقل.",
+            "departmentRequired": "القسم مطلوب.",
+            "capabilitiesRequired": "أضف قدرة واحدة على الأقل."
+          }
+        },
+        "connectionDetails": {
+          "title": "تفاصيل الاتصال",
+          "endpoint": "نقطة النهاية",
+          "transport": "النقل",
+          "authentication": "المصادقة",
+          "type": "النوع",
+          "authTypes": {
+            "bearer": "Bearer",
+            "api_key": "ApiKey",
+            "oauth2": "OAuth2",
+            "basic": "Basic",
+            "none": "بدون"
+          },
+          "header": "الرأس",
+          "prefix": "البادئة",
+          "bearerEnvKey": "مفتاح البيئة",
+          "keyEnv": "بيئة المفتاح",
+          "usernameEnv": "بيئة اسم المستخدم",
+          "passwordEnv": "بيئة كلمة المرور",
+          "tokenEndpoint": "نقطة نهاية الرمز",
+          "clientId": "معرف العميل",
+          "clientSecret": "سر العميل",
+          "scopes": "النطاقات",
+          "customHeaders": "رؤوس مخصصة",
+          "configuration": "الإعداد",
+          "environment": "البيئة",
+          "settingsTitle": "الإعدادات",
+          "settings": {
+            "connectionTimeout": "مهلة الاتصال",
+            "requestTimeout": "مهلة الطلب",
+            "retryAttempts": "محاولات إعادة المحاولة",
+            "retryDelay": "تأخير إعادة المحاولة",
+            "cacheEnabled": "تمكين التخزين المؤقت",
+            "maxConnections": "الحد الأقصى للاتصالات"
+          },
+          "errors": {
+            "endpointRequired": "نقطة النهاية مطلوبة.",
+            "transportRequired": "النقل مطلوب.",
+            "authTypeRequired": "نوع المصادقة مطلوب.",
+            "bearerEnvKeyRequired": "مفتاح البيئة مطلوب.",
+            "apiKeyEnvRequired": "بيئة المفتاح مطلوبة.",
+            "basicUsernameRequired": "بيئة اسم المستخدم مطلوبة.",
+            "basicPasswordRequired": "بيئة كلمة المرور مطلوبة.",
+            "oauth2TokenEndpointRequired": "نقطة نهاية الرمز مطلوبة.",
+            "oauth2ClientIdRequired": "معرف العميل مطلوب.",
+            "oauth2ClientSecretRequired": "سر العميل مطلوب.",
+            "oauth2ScopesRequired": "أضف نطاقا واحدا على الأقل."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "تحقق من اتصال MCP واكتشف الأدوات المتاحة.",
+          "validating": "جار التحقق...",
+          "cta": "تحقق",
+          "failedTitle": "فشل التحقق",
+          "failedDesc": "فشل التحقق من الاتصال.",
+          "successTitle": "تم التحقق من الاتصال",
+          "successDesc": "تم التحقق من اتصال MCP بنجاح."
+        }
       }
     },
     "legacyHeader": {

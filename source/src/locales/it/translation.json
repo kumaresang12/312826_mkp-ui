@@ -522,7 +522,9 @@
         "validation": "Pubblico",
         "catalogPolicy": "Policy del catalogo",
         "source": "Sorgente",
-        "runtime": "Runtime"
+        "runtime": "Runtime",
+        "connectionDetails": "Dettagli connessione",
+        "validateConnection": "Convalida connessione"
       },
       "technical": {
         "uploadManifest": "Carica file manifest",
@@ -861,7 +863,11 @@
       },
       "save": {
         "failedTitle": "Salvataggio non riuscito",
-        "failedDesc": "Impossibile salvare la contribuzione."
+        "failedDesc": "Impossibile salvare la contribuzione.",
+        "deployedSuccessTitle": "Contribuzione salvata",
+        "deployedSuccessDesc": "La contribuzione dell'agente implementato è stata salvata.",
+        "successTitle": "Contribuzione salvata",
+        "successDesc": "Contribuzione salvata con successo."
       },
       "review": {
         "failedTitle": "Revisione non riuscita",
@@ -1126,6 +1132,104 @@
         "objectStoreNoResponse": "Risposta inaspettata dall'archivio manifest.",
         "objectStoreRejected": "Il manifest non è stato salvato nell'object storage.",
         "addAgentIdParseFailed": "L'agente è stato creato ma la risposta del server non includeva un ID valido."
+      },
+      "mcpModes": {
+        "bannerTitle": "Contribuisci MCP",
+        "bannerSubtitle": "Scegli come vuoi contribuire il tuo MCP",
+        "packagedmcp": {
+          "title": "MCP Pacchettizzato",
+          "description": "Carica un artefatto MCP pacchettizzato per la registrazione"
+        },
+        "deployedmcp": {
+          "title": "MCP Distribuito",
+          "description": "Registra un MCP distribuito esistente con manifesto e controlli di connessione"
+        },
+        "sourcecodemcp": {
+          "title": "Codice Sorgente",
+          "description": "Carica il codice sorgente MCP per build e distribuzione gestiti dalla piattaforma"
+        }
+      },
+      "mcp": {
+        "step4": {
+          "title": "Registra MCP Distribuito",
+          "subtitle": "Fornisci le informazioni richieste per registrare il tuo MCP"
+        },
+        "basic": {
+          "mcpName": "Nome MCP *",
+          "version": "Versione *",
+          "domain": "Dominio *",
+          "domainPlaceholder": "Seleziona dominio",
+          "departmentPlaceholder": "Seleziona reparto nella Destinazione Catalogo",
+          "capabilities": "Capacita",
+          "errors": {
+            "nameRequired": "Il nome MCP e obbligatorio.",
+            "versionRequired": "La versione e obbligatoria.",
+            "versionFormat": "La versione deve essere nel formato 1.0.0.",
+            "descriptionRequired": "La descrizione e obbligatoria.",
+            "descriptionMin": "La descrizione deve contenere almeno 300 caratteri.",
+            "domainRequired": "Seleziona almeno un dominio.",
+            "departmentRequired": "Il reparto e obbligatorio.",
+            "capabilitiesRequired": "Aggiungi almeno una capacita."
+          }
+        },
+        "connectionDetails": {
+          "title": "Dettagli connessione",
+          "endpoint": "Endpoint",
+          "transport": "Trasporto",
+          "authentication": "Autenticazione",
+          "type": "Tipo",
+          "authTypes": {
+            "bearer": "Bearer",
+            "api_key": "ApiKey",
+            "oauth2": "OAuth2",
+            "basic": "Base",
+            "none": "Nessuno"
+          },
+          "header": "Header",
+          "prefix": "Prefisso",
+          "bearerEnvKey": "Chiave ambiente",
+          "keyEnv": "Ambiente chiave",
+          "usernameEnv": "Ambiente utente",
+          "passwordEnv": "Ambiente password",
+          "tokenEndpoint": "Endpoint token",
+          "clientId": "ID client",
+          "clientSecret": "Segreto client",
+          "scopes": "Ambiti",
+          "customHeaders": "Header personalizzati",
+          "configuration": "Configurazione",
+          "environment": "Ambiente",
+          "settingsTitle": "Impostazioni",
+          "settings": {
+            "connectionTimeout": "Timeout connessione",
+            "requestTimeout": "Timeout richiesta",
+            "retryAttempts": "Tentativi di ripetizione",
+            "retryDelay": "Ritardo di ripetizione",
+            "cacheEnabled": "Cache abilitata",
+            "maxConnections": "Connessioni massime"
+          },
+          "errors": {
+            "endpointRequired": "Endpoint obbligatorio.",
+            "transportRequired": "Trasporto obbligatorio.",
+            "authTypeRequired": "Tipo di autenticazione obbligatorio.",
+            "bearerEnvKeyRequired": "Chiave ambiente obbligatoria.",
+            "apiKeyEnvRequired": "Ambiente chiave obbligatorio.",
+            "basicUsernameRequired": "Ambiente utente obbligatorio.",
+            "basicPasswordRequired": "Ambiente password obbligatorio.",
+            "oauth2TokenEndpointRequired": "Endpoint token obbligatorio.",
+            "oauth2ClientIdRequired": "ID client obbligatorio.",
+            "oauth2ClientSecretRequired": "Segreto client obbligatorio.",
+            "oauth2ScopesRequired": "Aggiungi almeno un ambito."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "Convalida la connettivita MCP e scopri gli strumenti disponibili.",
+          "validating": "Convalida in corso...",
+          "cta": "Convalida",
+          "failedTitle": "Convalida non riuscita",
+          "failedDesc": "La convalida della connessione non e riuscita.",
+          "successTitle": "Connessione convalidata",
+          "successDesc": "La convalida della connessione MCP e riuscita."
+        }
       }
     },
     "legacyHeader": {

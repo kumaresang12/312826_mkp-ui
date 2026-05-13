@@ -524,7 +524,9 @@
         "validation": "Audience",
         "catalogPolicy": "Catalog Policy",
         "source": "Source",
-        "runtime": "Runtime"
+        "runtime": "Runtime",
+        "connectionDetails": "Connection Details",
+        "validateConnection": "Validate Connection"
       },
       "technical": {
         "uploadManifest": "Upload Manifest File",
@@ -884,7 +886,9 @@
         "failedTitle": "Save failed",
         "failedDesc": "Unable to save contribution.",
         "deployedSuccessTitle": "Contribution saved",
-        "deployedSuccessDesc": "Deployed agent contribution has been saved."
+        "deployedSuccessDesc": "Deployed agent contribution has been saved.",
+        "successTitle": "Contribution saved",
+        "successDesc": "Contribution saved successfully."
       },
       "review": {
         "failedTitle": "Review failed",
@@ -1146,6 +1150,104 @@
         "objectStoreNoResponse": "Unexpected or incomplete response from manifest storage.",
         "objectStoreRejected": "Manifest was not saved to object storage.",
         "addAgentIdParseFailed": "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage."
+      },
+      "mcpModes": {
+        "bannerTitle": "Contribute MCP",
+        "bannerSubtitle": "Choose how you want to contribute your MCP",
+        "packagedmcp": {
+          "title": "Packaged MCP",
+          "description": "Upload packaged MCP artifact for registration"
+        },
+        "deployedmcp": {
+          "title": "Deployed MCP",
+          "description": "Register an existing deployed MCP with manifest and connection checks"
+        },
+        "sourcecodemcp": {
+          "title": "Source Code",
+          "description": "Upload MCP source code for platform-managed build and deployment"
+        }
+      },
+      "mcp": {
+        "step4": {
+          "title": "Register Deployed MCP",
+          "subtitle": "Provide the required information to register your MCP"
+        },
+        "basic": {
+          "mcpName": "MCP Name *",
+          "version": "Version *",
+          "domain": "Domain *",
+          "domainPlaceholder": "Select domain",
+          "departmentPlaceholder": "Select department in Catalog Destination",
+          "capabilities": "Capabilities",
+          "errors": {
+            "nameRequired": "MCP Name is required.",
+            "versionRequired": "Version is required.",
+            "versionFormat": "Version must be in format 1.0.0.",
+            "descriptionRequired": "Description is required.",
+            "descriptionMin": "Description must be at least 300 characters.",
+            "domainRequired": "Select at least one domain.",
+            "departmentRequired": "Department is required.",
+            "capabilitiesRequired": "Add at least one capability."
+          }
+        },
+        "connectionDetails": {
+          "title": "Connection Details",
+          "endpoint": "Endpoint",
+          "transport": "Transport",
+          "authentication": "Authentication",
+          "type": "Type",
+          "authTypes": {
+            "bearer": "Bearer",
+            "api_key": "ApiKey",
+            "oauth2": "OAuth2",
+            "basic": "Basic",
+            "none": "None"
+          },
+          "header": "Header",
+          "prefix": "Prefix",
+          "bearerEnvKey": "Env Key",
+          "keyEnv": "Key Env",
+          "usernameEnv": "Username Env",
+          "passwordEnv": "Password Env",
+          "tokenEndpoint": "Token Endpoint",
+          "clientId": "Client Id",
+          "clientSecret": "Client Secret",
+          "scopes": "Scopes",
+          "customHeaders": "Custom Headers",
+          "configuration": "Configuration",
+          "environment": "Environment",
+          "settingsTitle": "Settings",
+          "settings": {
+            "connectionTimeout": "Connection Timeout",
+            "requestTimeout": "Request Timeout",
+            "retryAttempts": "Retry Attempts",
+            "retryDelay": "Retry Delay",
+            "cacheEnabled": "Cache Enabled",
+            "maxConnections": "Max Connections"
+          },
+          "errors": {
+            "endpointRequired": "Endpoint is required.",
+            "transportRequired": "Transport is required.",
+            "authTypeRequired": "Authentication type is required.",
+            "bearerEnvKeyRequired": "Env Key is required.",
+            "apiKeyEnvRequired": "Key Env is required.",
+            "basicUsernameRequired": "Username Env is required.",
+            "basicPasswordRequired": "Password Env is required.",
+            "oauth2TokenEndpointRequired": "Token Endpoint is required.",
+            "oauth2ClientIdRequired": "Client Id is required.",
+            "oauth2ClientSecretRequired": "Client Secret is required.",
+            "oauth2ScopesRequired": "Add at least one scope."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "Validate MCP connectivity and discover available tools.",
+          "validating": "Validating...",
+          "cta": "Validate",
+          "failedTitle": "Validation failed",
+          "failedDesc": "Connection validation failed.",
+          "successTitle": "Connection validated",
+          "successDesc": "MCP connection validation succeeded."
+        }
       }
     },
     "legacyHeader": {

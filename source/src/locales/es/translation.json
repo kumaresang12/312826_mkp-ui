@@ -523,7 +523,9 @@
         "validation": "Audiencia",
         "catalogPolicy": "Política del catálogo",
         "source": "Fuente",
-        "runtime": "Runtime"
+        "runtime": "Runtime",
+        "connectionDetails": "Detalles de conexion",
+        "validateConnection": "Validar conexion"
       },
       "technical": {
         "uploadManifest": "Subir archivo de manifiesto",
@@ -862,7 +864,11 @@
       },
       "save": {
         "failedTitle": "Error al guardar",
-        "failedDesc": "No se pudo guardar la contribución."
+        "failedDesc": "No se pudo guardar la contribución.",
+        "deployedSuccessTitle": "Contribución guardada",
+        "deployedSuccessDesc": "La contribución del agente desplegado ha sido guardada.",
+        "successTitle": "Contribución guardada",
+        "successDesc": "Contribución guardada exitosamente."
       },
       "review": {
         "failedTitle": "Error de revisión",
@@ -1127,6 +1133,104 @@
         "objectStoreNoResponse": "Respuesta inesperada del almacenamiento de manifiestos.",
         "objectStoreRejected": "El manifiesto no fue guardado en el almacenamiento de objetos.",
         "addAgentIdParseFailed": "El agente fue creado pero la respuesta del servidor no incluyó un ID válido."
+      },
+      "mcpModes": {
+        "bannerTitle": "Contribuir MCP",
+        "bannerSubtitle": "Elige como deseas contribuir tu MCP",
+        "packagedmcp": {
+          "title": "MCP Empaquetado",
+          "description": "Carga un artefacto MCP empaquetado para su registro"
+        },
+        "deployedmcp": {
+          "title": "MCP Desplegado",
+          "description": "Registra un MCP desplegado existente con manifiesto y validaciones de conexion"
+        },
+        "sourcecodemcp": {
+          "title": "Codigo Fuente",
+          "description": "Carga el codigo fuente MCP para compilacion y despliegue administrados por la plataforma"
+        }
+      },
+      "mcp": {
+        "step4": {
+          "title": "Registrar MCP Desplegado",
+          "subtitle": "Proporciona la informacion requerida para registrar tu MCP"
+        },
+        "basic": {
+          "mcpName": "Nombre del MCP *",
+          "version": "Version *",
+          "domain": "Dominio *",
+          "domainPlaceholder": "Selecciona dominio",
+          "departmentPlaceholder": "Selecciona departamento en Destino de Catalogo",
+          "capabilities": "Capacidades",
+          "errors": {
+            "nameRequired": "El nombre del MCP es obligatorio.",
+            "versionRequired": "La version es obligatoria.",
+            "versionFormat": "La version debe tener el formato 1.0.0.",
+            "descriptionRequired": "La descripcion es obligatoria.",
+            "descriptionMin": "La descripcion debe tener al menos 300 caracteres.",
+            "domainRequired": "Selecciona al menos un dominio.",
+            "departmentRequired": "El departamento es obligatorio.",
+            "capabilitiesRequired": "Agrega al menos una capacidad."
+          }
+        },
+        "connectionDetails": {
+          "title": "Detalles de conexion",
+          "endpoint": "Endpoint",
+          "transport": "Transporte",
+          "authentication": "Autenticacion",
+          "type": "Tipo",
+          "authTypes": {
+            "bearer": "Bearer",
+            "api_key": "ApiKey",
+            "oauth2": "OAuth2",
+            "basic": "Basico",
+            "none": "Ninguno"
+          },
+          "header": "Cabecera",
+          "prefix": "Prefijo",
+          "bearerEnvKey": "Clave de entorno",
+          "keyEnv": "Entorno de clave",
+          "usernameEnv": "Entorno de usuario",
+          "passwordEnv": "Entorno de contrasena",
+          "tokenEndpoint": "Endpoint del token",
+          "clientId": "ID de cliente",
+          "clientSecret": "Secreto de cliente",
+          "scopes": "Alcances",
+          "customHeaders": "Cabeceras personalizadas",
+          "configuration": "Configuracion",
+          "environment": "Entorno",
+          "settingsTitle": "Ajustes",
+          "settings": {
+            "connectionTimeout": "Tiempo de espera de conexion",
+            "requestTimeout": "Tiempo de espera de solicitud",
+            "retryAttempts": "Intentos de reintento",
+            "retryDelay": "Retraso de reintento",
+            "cacheEnabled": "Cache habilitada",
+            "maxConnections": "Maximo de conexiones"
+          },
+          "errors": {
+            "endpointRequired": "El endpoint es obligatorio.",
+            "transportRequired": "El transporte es obligatorio.",
+            "authTypeRequired": "El tipo de autenticacion es obligatorio.",
+            "bearerEnvKeyRequired": "La clave de entorno es obligatoria.",
+            "apiKeyEnvRequired": "El entorno de clave es obligatorio.",
+            "basicUsernameRequired": "El entorno de usuario es obligatorio.",
+            "basicPasswordRequired": "El entorno de contrasena es obligatorio.",
+            "oauth2TokenEndpointRequired": "El endpoint del token es obligatorio.",
+            "oauth2ClientIdRequired": "El ID de cliente es obligatorio.",
+            "oauth2ClientSecretRequired": "El secreto de cliente es obligatorio.",
+            "oauth2ScopesRequired": "Agrega al menos un alcance."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "Valida la conectividad MCP y descubre las herramientas disponibles.",
+          "validating": "Validando...",
+          "cta": "Validar",
+          "failedTitle": "Validacion fallida",
+          "failedDesc": "La validacion de conexion fallo.",
+          "successTitle": "Conexion validada",
+          "successDesc": "La validacion de conexion MCP se completo correctamente."
+        }
       }
     },
     "legacyHeader": {

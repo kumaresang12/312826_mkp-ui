@@ -1211,7 +1211,7 @@ export function McpDeployedFlow({
               </Button>
             </div>
             <div className="space-y-3">
-              <Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings", { defaultValue: "Settings" })}</Label>
+              <Label>{tr("ppl.registerActivate.mcp.connectionDetails.settingsTitle", { defaultValue: "Settings" })}</Label>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.connectionTimeout", { defaultValue: "Connection Timeout" })}</Label><Input type="number" value={connectionDetails.settings.connectionTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, connectionTimeout: e.target.value } }))} />{connectionErrors.connectionTimeout && <p className="text-xs text-destructive">{connectionErrors.connectionTimeout}</p>}</div>
                 <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.requestTimeout", { defaultValue: "Request Timeout" })}</Label><Input type="number" value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>

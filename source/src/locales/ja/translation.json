@@ -522,7 +522,9 @@
         "validation": "オーディエンス",
         "catalogPolicy": "カタログポリシー",
         "source": "ソース",
-        "runtime": "Runtime"
+        "runtime": "Runtime",
+        "connectionDetails": "接続詳細",
+        "validateConnection": "接続を検証"
       },
       "technical": {
         "uploadManifest": "マニフェストファイルをアップロード",
@@ -861,7 +863,11 @@
       },
       "save": {
         "failedTitle": "保存に失敗しました",
-        "failedDesc": "提供内容を保存できませんでした。"
+        "failedDesc": "提供内容を保存できませんでした。",
+        "deployedSuccessTitle": "コントリビューションを保存しました",
+        "deployedSuccessDesc": "デプロイされたエージェントのコントリビューションが保存されました。",
+        "successTitle": "コントリビューションを保存しました",
+        "successDesc": "コントリビューションが正常に保存されました。"
       },
       "review": {
         "failedTitle": "レビューに失敗しました",
@@ -1126,6 +1132,104 @@
         "objectStoreNoResponse": "マニフェストストレージから予期しない応答がありました。",
         "objectStoreRejected": "マニフェストはオブジェクトストレージに保存されませんでした。",
         "addAgentIdParseFailed": "エージェントが作成されましたが、サーバー応答に有効なエージェント ID が含まれていませんでした。"
+      },
+      "mcpModes": {
+        "bannerTitle": "MCPを投稿",
+        "bannerSubtitle": "MCPの投稿方法を選択してください",
+        "packagedmcp": {
+          "title": "パッケージ化MCP",
+          "description": "登録用にパッケージ化されたMCPアーティファクトをアップロード"
+        },
+        "deployedmcp": {
+          "title": "デプロイ済みMCP",
+          "description": "既存のデプロイ済みMCPをマニフェストと接続チェックで登録"
+        },
+        "sourcecodemcp": {
+          "title": "ソースコード",
+          "description": "プラットフォーム管理のビルドとデプロイのためにMCPソースコードをアップロード"
+        }
+      },
+      "mcp": {
+        "step4": {
+          "title": "デプロイ済みMCPを登録",
+          "subtitle": "MCPを登録するために必要な情報を入力してください"
+        },
+        "basic": {
+          "mcpName": "MCP名 *",
+          "version": "バージョン *",
+          "domain": "ドメイン *",
+          "domainPlaceholder": "ドメインを選択",
+          "departmentPlaceholder": "カタログ送信先で部門を選択",
+          "capabilities": "機能",
+          "errors": {
+            "nameRequired": "MCP名は必須です。",
+            "versionRequired": "バージョンは必須です。",
+            "versionFormat": "バージョンは 1.0.0 形式である必要があります。",
+            "descriptionRequired": "説明は必須です。",
+            "descriptionMin": "説明は300文字以上である必要があります。",
+            "domainRequired": "少なくとも1つのドメインを選択してください。",
+            "departmentRequired": "部門は必須です。",
+            "capabilitiesRequired": "少なくとも1つの機能を追加してください。"
+          }
+        },
+        "connectionDetails": {
+          "title": "接続詳細",
+          "endpoint": "エンドポイント",
+          "transport": "トランスポート",
+          "authentication": "認証",
+          "type": "タイプ",
+          "authTypes": {
+            "bearer": "Bearer",
+            "api_key": "ApiKey",
+            "oauth2": "OAuth2",
+            "basic": "Basic",
+            "none": "なし"
+          },
+          "header": "ヘッダー",
+          "prefix": "プレフィックス",
+          "bearerEnvKey": "環境キー",
+          "keyEnv": "キー環境",
+          "usernameEnv": "ユーザー環境",
+          "passwordEnv": "パスワード環境",
+          "tokenEndpoint": "トークンエンドポイント",
+          "clientId": "クライアントID",
+          "clientSecret": "クライアントシークレット",
+          "scopes": "スコープ",
+          "customHeaders": "カスタムヘッダー",
+          "configuration": "構成",
+          "environment": "環境",
+          "settingsTitle": "設定",
+          "settings": {
+            "connectionTimeout": "接続タイムアウト",
+            "requestTimeout": "リクエストタイムアウト",
+            "retryAttempts": "リトライ回数",
+            "retryDelay": "リトライ遅延",
+            "cacheEnabled": "キャッシュ有効",
+            "maxConnections": "最大接続数"
+          },
+          "errors": {
+            "endpointRequired": "エンドポイントは必須です。",
+            "transportRequired": "トランスポートは必須です。",
+            "authTypeRequired": "認証タイプは必須です。",
+            "bearerEnvKeyRequired": "環境キーは必須です。",
+            "apiKeyEnvRequired": "キー環境は必須です。",
+            "basicUsernameRequired": "ユーザー環境は必須です。",
+            "basicPasswordRequired": "パスワード環境は必須です。",
+            "oauth2TokenEndpointRequired": "トークンエンドポイントは必須です。",
+            "oauth2ClientIdRequired": "クライアントIDは必須です。",
+            "oauth2ClientSecretRequired": "クライアントシークレットは必須です。",
+            "oauth2ScopesRequired": "少なくとも1つのスコープを追加してください。"
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "MCP接続を検証し、利用可能なツールを検出します。",
+          "validating": "検証中...",
+          "cta": "検証",
+          "failedTitle": "検証に失敗しました",
+          "failedDesc": "接続検証に失敗しました。",
+          "successTitle": "接続を検証しました",
+          "successDesc": "MCP接続の検証が成功しました。"
+        }
       }
     },
     "legacyHeader": {

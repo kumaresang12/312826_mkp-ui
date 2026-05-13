@@ -522,7 +522,9 @@
         "validation": "Audience",
         "catalogPolicy": "Politique du catalogue",
         "source": "Source",
-        "runtime": "Runtime"
+        "runtime": "Runtime",
+        "connectionDetails": "Details de connexion",
+        "validateConnection": "Valider la connexion"
       },
       "technical": {
         "uploadManifest": "Téléverser le fichier manifeste",
@@ -861,7 +863,11 @@
       },
       "save": {
         "failedTitle": "Échec de l’enregistrement",
-        "failedDesc": "Impossible d’enregistrer la contribution."
+        "failedDesc": "Impossible d’enregistrer la contribution.",
+        "deployedSuccessTitle": "Contribution enregistrée",
+        "deployedSuccessDesc": "La contribution de l'agent déployé a été enregistrée.",
+        "successTitle": "Contribution enregistrée",
+        "successDesc": "Contribution enregistrée avec succès."
       },
       "review": {
         "failedTitle": "Échec de la revue",
@@ -1126,6 +1132,104 @@
         "objectStoreNoResponse": "Réponse inattendue du stockage de manifestes.",
         "objectStoreRejected": "Le manifeste n'a pas été sauvegardé dans le stockage d'objets.",
         "addAgentIdParseFailed": "L'agent a été créé mais la réponse du serveur n'incluait pas d'ID valide."
+      },
+      "mcpModes": {
+        "bannerTitle": "Contribuer un MCP",
+        "bannerSubtitle": "Choisissez comment vous souhaitez contribuer votre MCP",
+        "packagedmcp": {
+          "title": "MCP package",
+          "description": "Telechargez un artefact MCP package pour l enregistrement"
+        },
+        "deployedmcp": {
+          "title": "MCP deploie",
+          "description": "Enregistrez un MCP deploie existant avec manifeste et verifications de connexion"
+        },
+        "sourcecodemcp": {
+          "title": "Code source",
+          "description": "Telechargez le code source MCP pour une compilation et un deploiement geres par la plateforme"
+        }
+      },
+      "mcp": {
+        "step4": {
+          "title": "Enregistrer un MCP deploie",
+          "subtitle": "Fournissez les informations requises pour enregistrer votre MCP"
+        },
+        "basic": {
+          "mcpName": "Nom du MCP *",
+          "version": "Version *",
+          "domain": "Domaine *",
+          "domainPlaceholder": "Selectionner un domaine",
+          "departmentPlaceholder": "Selectionnez un departement dans Destination du catalogue",
+          "capabilities": "Capacites",
+          "errors": {
+            "nameRequired": "Le nom du MCP est obligatoire.",
+            "versionRequired": "La version est obligatoire.",
+            "versionFormat": "La version doit etre au format 1.0.0.",
+            "descriptionRequired": "La description est obligatoire.",
+            "descriptionMin": "La description doit contenir au moins 300 caracteres.",
+            "domainRequired": "Selectionnez au moins un domaine.",
+            "departmentRequired": "Le departement est obligatoire.",
+            "capabilitiesRequired": "Ajoutez au moins une capacite."
+          }
+        },
+        "connectionDetails": {
+          "title": "Details de connexion",
+          "endpoint": "Endpoint",
+          "transport": "Transport",
+          "authentication": "Authentification",
+          "type": "Type",
+          "authTypes": {
+            "bearer": "Bearer",
+            "api_key": "ApiKey",
+            "oauth2": "OAuth2",
+            "basic": "Basique",
+            "none": "Aucun"
+          },
+          "header": "En-tete",
+          "prefix": "Prefixe",
+          "bearerEnvKey": "Cle d environnement",
+          "keyEnv": "Environnement de cle",
+          "usernameEnv": "Environnement utilisateur",
+          "passwordEnv": "Environnement mot de passe",
+          "tokenEndpoint": "Endpoint du jeton",
+          "clientId": "ID client",
+          "clientSecret": "Secret client",
+          "scopes": "Scopes",
+          "customHeaders": "En-tetes personnalises",
+          "configuration": "Configuration",
+          "environment": "Environnement",
+          "settingsTitle": "Parametres",
+          "settings": {
+            "connectionTimeout": "Delai d expiration de connexion",
+            "requestTimeout": "Delai d expiration de requete",
+            "retryAttempts": "Tentatives de nouvelle tentative",
+            "retryDelay": "Delai de nouvelle tentative",
+            "cacheEnabled": "Cache active",
+            "maxConnections": "Connexions maximales"
+          },
+          "errors": {
+            "endpointRequired": "L endpoint est obligatoire.",
+            "transportRequired": "Le transport est obligatoire.",
+            "authTypeRequired": "Le type d authentification est obligatoire.",
+            "bearerEnvKeyRequired": "La cle d environnement est obligatoire.",
+            "apiKeyEnvRequired": "L environnement de cle est obligatoire.",
+            "basicUsernameRequired": "L environnement utilisateur est obligatoire.",
+            "basicPasswordRequired": "L environnement mot de passe est obligatoire.",
+            "oauth2TokenEndpointRequired": "L endpoint du jeton est obligatoire.",
+            "oauth2ClientIdRequired": "L ID client est obligatoire.",
+            "oauth2ClientSecretRequired": "Le secret client est obligatoire.",
+            "oauth2ScopesRequired": "Ajoutez au moins un scope."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "Validez la connectivite MCP et decouvrez les outils disponibles.",
+          "validating": "Validation...",
+          "cta": "Valider",
+          "failedTitle": "Validation echouee",
+          "failedDesc": "La validation de connexion a echoue.",
+          "successTitle": "Connexion validee",
+          "successDesc": "La validation de connexion MCP a reussi."
+        }
       }
     },
     "legacyHeader": {

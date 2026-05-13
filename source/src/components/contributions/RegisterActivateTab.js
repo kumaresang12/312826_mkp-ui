@@ -4719,7 +4719,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       {tr("ppl.registerActivate.mcp.step4.title", { defaultValue: "Register Deployed MCP" })}
                     </CardTitle>
                     <CardDescription>
-                      {tr("ppl.registerActivate.step4.subtitle", {
+                      {tr("ppl.registerActivate.mcp.step4.subtitle", {
                         defaultValue: "Provide the required information to register your MCP",
                       })}
                     </CardDescription>

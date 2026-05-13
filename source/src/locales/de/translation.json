@@ -522,7 +522,9 @@
         "validation": "Zielgruppe",
         "catalogPolicy": "Katalogrichtlinie",
         "source": "Quelle",
-        "runtime": "Runtime"
+        "runtime": "Runtime",
+        "connectionDetails": "Verbindungsdetails",
+        "validateConnection": "Verbindung validieren"
       },
       "technical": {
         "uploadManifest": "Manifestdatei hochladen",
@@ -861,7 +863,11 @@
       },
       "save": {
         "failedTitle": "Speichern fehlgeschlagen",
-        "failedDesc": "Beitrag konnte nicht gespeichert werden."
+        "failedDesc": "Beitrag konnte nicht gespeichert werden.",
+        "deployedSuccessTitle": "Beitrag gespeichert",
+        "deployedSuccessDesc": "Der Beitrag des bereitgestellten Agenten wurde gespeichert.",
+        "successTitle": "Beitrag gespeichert",
+        "successDesc": "Beitrag erfolgreich gespeichert."
       },
       "review": {
         "failedTitle": "Review fehlgeschlagen",
@@ -1126,6 +1132,104 @@
         "objectStoreNoResponse": "Unerwartete Antwort vom Manifest-Speicher.",
         "objectStoreRejected": "Manifest wurde nicht im Objektspeicher gespeichert.",
         "addAgentIdParseFailed": "Agent wurde erstellt, aber die Serverantwort enthielt keine gültige Agent-ID."
+      },
+      "mcpModes": {
+        "bannerTitle": "MCP beitragen",
+        "bannerSubtitle": "Wahlen Sie aus, wie Sie Ihr MCP beitragen mochten",
+        "packagedmcp": {
+          "title": "Verpacktes MCP",
+          "description": "Laden Sie ein verpacktes MCP-Artefakt zur Registrierung hoch"
+        },
+        "deployedmcp": {
+          "title": "Bereitgestelltes MCP",
+          "description": "Registrieren Sie ein vorhandenes bereitgestelltes MCP mit Manifest- und Verbindungsprufungen"
+        },
+        "sourcecodemcp": {
+          "title": "Quellcode",
+          "description": "Laden Sie MCP-Quellcode fur einen plattformverwalteten Build und die Bereitstellung hoch"
+        }
+      },
+      "mcp": {
+        "step4": {
+          "title": "Bereitgestelltes MCP registrieren",
+          "subtitle": "Geben Sie die erforderlichen Informationen an, um Ihr MCP zu registrieren"
+        },
+        "basic": {
+          "mcpName": "MCP-Name *",
+          "version": "Version *",
+          "domain": "Domane *",
+          "domainPlaceholder": "Domane auswahlen",
+          "departmentPlaceholder": "Abteilung im Katalogziel auswahlen",
+          "capabilities": "Fahigkeiten",
+          "errors": {
+            "nameRequired": "MCP-Name ist erforderlich.",
+            "versionRequired": "Version ist erforderlich.",
+            "versionFormat": "Die Version muss im Format 1.0.0 sein.",
+            "descriptionRequired": "Beschreibung ist erforderlich.",
+            "descriptionMin": "Die Beschreibung muss mindestens 300 Zeichen haben.",
+            "domainRequired": "Wahlen Sie mindestens eine Domane aus.",
+            "departmentRequired": "Abteilung ist erforderlich.",
+            "capabilitiesRequired": "Fugen Sie mindestens eine Fahigkeit hinzu."
+          }
+        },
+        "connectionDetails": {
+          "title": "Verbindungsdetails",
+          "endpoint": "Endpoint",
+          "transport": "Transport",
+          "authentication": "Authentifizierung",
+          "type": "Typ",
+          "authTypes": {
+            "bearer": "Bearer",
+            "api_key": "ApiKey",
+            "oauth2": "OAuth2",
+            "basic": "Basic",
+            "none": "Keine"
+          },
+          "header": "Header",
+          "prefix": "Prafix",
+          "bearerEnvKey": "Umgebungsschlussel",
+          "keyEnv": "Schlussel-Umgebung",
+          "usernameEnv": "Benutzer-Umgebung",
+          "passwordEnv": "Passwort-Umgebung",
+          "tokenEndpoint": "Token-Endpoint",
+          "clientId": "Client-ID",
+          "clientSecret": "Client-Secret",
+          "scopes": "Scopes",
+          "customHeaders": "Benutzerdefinierte Header",
+          "configuration": "Konfiguration",
+          "environment": "Umgebung",
+          "settingsTitle": "Einstellungen",
+          "settings": {
+            "connectionTimeout": "Verbindungs-Timeout",
+            "requestTimeout": "Anfrage-Timeout",
+            "retryAttempts": "Wiederholungsversuche",
+            "retryDelay": "Wiederholungsverzogerung",
+            "cacheEnabled": "Cache aktiviert",
+            "maxConnections": "Maximale Verbindungen"
+          },
+          "errors": {
+            "endpointRequired": "Endpoint ist erforderlich.",
+            "transportRequired": "Transport ist erforderlich.",
+            "authTypeRequired": "Authentifizierungstyp ist erforderlich.",
+            "bearerEnvKeyRequired": "Umgebungsschlussel ist erforderlich.",
+            "apiKeyEnvRequired": "Schlussel-Umgebung ist erforderlich.",
+            "basicUsernameRequired": "Benutzer-Umgebung ist erforderlich.",
+            "basicPasswordRequired": "Passwort-Umgebung ist erforderlich.",
+            "oauth2TokenEndpointRequired": "Token-Endpoint ist erforderlich.",
+            "oauth2ClientIdRequired": "Client-ID ist erforderlich.",
+            "oauth2ClientSecretRequired": "Client-Secret ist erforderlich.",
+            "oauth2ScopesRequired": "Fugen Sie mindestens einen Scope hinzu."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "Validieren Sie die MCP-Konnektivitat und entdecken Sie verfugbare Tools.",
+          "validating": "Validierung...",
+          "cta": "Validieren",
+          "failedTitle": "Validierung fehlgeschlagen",
+          "failedDesc": "Die Verbindungsvalidierung ist fehlgeschlagen.",
+          "successTitle": "Verbindung validiert",
+          "successDesc": "Die MCP-Verbindungsvalidierung war erfolgreich."
+        }
       }
     },
     "legacyHeader": {
