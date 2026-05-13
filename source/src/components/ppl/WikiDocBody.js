@@ -98,12 +98,9 @@ export default function WikiDocBody({ src, content, t, light, expandedWiki, setE
 
   if (error) {
     return (
-      <div className={`flex items-start gap-3 p-5 rounded-xl ${light ? "bg-[hsl(0_72%_50%/0.06)]" : "bg-[hsl(0_72%_50%/0.1)]"}`}>
-        <AlertTriangle className="h-5 w-5 text-[hsl(0_72%_55%)] mt-0.5 shrink-0" />
-        <div>
-          <p className={`text-sm font-medium ${t.textPrimary}`}>Failed to load wiki content</p>
-          <p className={`text-xs ${t.textMuted} mt-1`}>{error}</p>
-        </div>
+      <div className={`flex flex-col items-center justify-center gap-2 py-16 rounded-xl ${light ? "bg-[hsl(0_72%_50%/0.06)]" : "bg-[hsl(0_72%_50%/0.1)]"}`}>
+        <AlertTriangle className="h-5 w-5 text-[hsl(0_72%_55%)] shrink-0" />
+        <p className={`text-sm font-medium ${t.textPrimary}`}>Failed to load wiki content</p>
       </div>
     );
   }

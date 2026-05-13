@@ -87,5 +87,6 @@ jobs:
           "global.config.MYWD_KEY": "${{ secrets.MYWD_KEY }}",
           "global.config.CDN_URL": "${{ secrets.CDN_URL }}",
           "global.config.KEYCLOAK_IP_ALIAS": "${{ secrets.KEYCLOAK_IP_ALIAS }}",
-          "global.config.AUTH_BASE_PATH": "${{ secrets.AUTH_BASE_PATH }}"
+          "global.config.AUTH_BASE_PATH": "${{ secrets.AUTH_BASE_PATH }}",
+          "global.config.KEYCLOAK_AUDIENCE_CLIENT_ID": "${{ secrets.KEYCLOAK_AUDIENCE_CLIENT_ID }}"
         }
