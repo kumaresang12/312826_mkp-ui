@@ -1,7 +1,5 @@
-import React from "react";
-import { useState } from "react";
-import { useEffect } from "react";
-import { useMemo } from "react";
+import React, {useState, useEffect, useMemo} from "react";
+import { useSelector } from "react-redux";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
@@ -64,6 +62,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const assetType = (assetsId ?? '').split('_')[0].toLowerCase();
   // const contributionId = agent.contribution_id;
   const [data, setData] = useState({});
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
+  const s3FolderName = selectedLanguage.split('-')[0] || "en"; // e.g., 'en' from 'en-English'
 
   // Update contributionId when agent prop changes
   useEffect(() => {
@@ -80,7 +80,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   (async () => {
     try {
       console.log("inside")
-      const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`;
+      const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/${s3FolderName}/manifest/manifest.json`;
 
       const signedUrl = await getSignedUrl(rawUrl);
       if (cancelled) return;
@@ -108,7 +108,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   return () => {
     cancelled = true;
   };
-}, [contributionId, assetType]);
+}, [contributionId, assetType, s3FolderName]);
 
   const hiddenForMcp = assetType === "mcp" ? ["offers", "pricing", "roi", "compliance"] : [];
 
