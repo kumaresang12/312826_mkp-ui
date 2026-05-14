@@ -6,8 +6,17 @@ const app = express();
 const APP_NAME = 'neump';
 const buildDir = path.join(__dirname, 'build');
 
+
+const ALLOWED_ORIGINS = [
+  process.env.APP_URL
+].filter(Boolean);
+
 app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
+  const origin = req.headers.origin;
+  if (ALLOWED_ORIGINS.includes(origin)) {
+    res.header('Access-Control-Allow-Origin', origin);
+    res.header('Vary', 'Origin'); // Prevent caching of incorrect CORS headers
+  }
   return next();
 });
 
