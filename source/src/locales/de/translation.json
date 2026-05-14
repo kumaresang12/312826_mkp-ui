@@ -426,7 +426,10 @@
         "subtitle": "Wählen Sie den Katalogbereich und die Kategorie, in der Ihr Asset im Marketplace angezeigt wird.",
         "loading": "Katalogziele werden geladen...",
         "error": "Katalogziele konnten nicht abgerufen werden.",
-        "empty": "Keine Katalogziele verfügbar."
+        "empty": "Keine Katalogziele verfügbar.",
+        "selectSection": "Abschnitt auswählen",
+        "clearSection": "Abschnitt löschen",
+        "selectedCount": "{{count}} ausgewählt"
       },
       "audienceSelector": {
         "title": "Zielgruppe *",
@@ -440,6 +443,12 @@
         "consumer": {
           "title": "Verbraucherorientiert",
           "description": "Für Endkunden, öffentliche Nutzer und externe Zielgruppen",
+          "enhancedChecks": "Erweiterte Prüfungen"
+        },
+        "subtitleInternalExternal": "Wählen Sie aus, wer dieses Asset nutzen wird. Verbraucherorientierte Zielgruppen erfordern möglicherweise zusätzliche Compliance-Prüfungen.",
+        "external": {
+          "title": "Verbraucherorientiert",
+          "description": "Für externe Benutzer, Partner und öffentliche Erfahrungen",
           "enhancedChecks": "Erweiterte Prüfungen"
         }
       },
@@ -474,7 +483,8 @@
         "provideAssetDetails": "Asset-Details angeben",
         "selectContributionMode": "Beitragsmodus auswählen",
         "provideAgentDetails": "Agentendetails & ROI-Metriken angeben",
-        "reviewValidationResults": "Validierungsergebnisse prüfen"
+        "reviewValidationResults": "Validierungsergebnisse prüfen",
+        "provideMcpDetails": "MCP-Details angeben"
       },
       "bulkUpload": {
         "title": "Massen-Upload",
@@ -522,9 +532,10 @@
         "validation": "Zielgruppe",
         "catalogPolicy": "Katalogrichtlinie",
         "source": "Quelle",
-        "runtime": "Runtime",
+        "runtime": "Laufzeitumgebung",
         "connectionDetails": "Verbindungsdetails",
-        "validateConnection": "Verbindung validieren"
+        "validateConnection": "Verbindung validieren",
+        "audience": "Zielgruppe"
       },
       "technical": {
         "uploadManifest": "Manifestdatei hochladen",
@@ -962,8 +973,8 @@
           "resubmit": "Erneut einreichen",
           "requestReview": "Review anfordern",
           "approving": "Wird genehmigt...",
-          "validate": "Validate",
-          "package": "Package"
+          "validate": "Validieren",
+          "package": "Paketieren"
         },
         "genAiFix": {
           "title": "GenAI-Fix-Empfehlung",
@@ -1075,7 +1086,56 @@
           "vertexAiAgentBuilder": "Vertex AI Agent Builder"
         },
         "loadSuccessTitle": "Compliance-Prüfungen geladen",
-        "loadSuccessDesc": "Compliance-Daten sind für diese Abteilung bereit."
+        "loadSuccessDesc": "Compliance-Daten sind für diese Abteilung bereit.",
+        "section": {
+          "runtime": "Laufzeitumgebung",
+          "build": "Build",
+          "deploy": "Bereitstellen"
+        },
+        "environment": "Laufzeitumgebung",
+        "environmentPlaceholder": "Laufzeitumgebung auswählen",
+        "table": {
+          "description": "Beschreibung",
+          "runtimeService": "Laufzeit-Service",
+          "runtimeType": "Laufzeit-Typ",
+          "cloudProvider": "Cloud-Anbieter"
+        },
+        "build": {
+          "cta": "Image erstellen",
+          "inProgress": "Image wird erstellt",
+          "inProgressDesc": "Image-Erstellung läuft...",
+          "failedTitle": "Image-Erstellung fehlgeschlagen",
+          "failedDesc": "Image konnte nicht erstellt werden.",
+          "startedTitle": "Image-Erstellung gestartet",
+          "startedDesc": "Die Image-Erstellung wurde gestartet.",
+          "agentRequired": "Bitte speichern Sie zuerst den Beitrag, bevor Sie das Image erstellen.",
+          "runtimeRequired": "Laufzeit-Details fehlen. Bitte wählen Sie eine gültige Laufzeit aus.",
+          "liveStatus": "Build-Status: {{status}}",
+          "imageName": "Image-Name"
+        },
+        "deploy": {
+          "failedTitle": "Test-Bereitstellung fehlgeschlagen",
+          "failedDesc": "Test-Bereitstellung konnte nicht ausgeführt werden.",
+          "successTitle": "Test-Bereitstellung erfolgreich",
+          "successDesc": "Die Test-Bereitstellung war erfolgreich.",
+          "requiredFields": "Agenten-ID, Image-Name und Port sind erforderlich.",
+          "invalidConfigmapTitle": "Ungültiges Configmap-JSON",
+          "invalidConfigmapDesc": "configmapValues muss gültiges JSON sein.",
+          "cta": "Bereitstellung testen",
+          "port": "Port",
+          "deployValues": "Bereitstellungswerte",
+          "configmap": "Configmap",
+          "dns": "DNS",
+          "namespace": "Namespace",
+          "regcred": "Registry-Anmeldedaten",
+          "invokePath": "Aufrufpfad",
+          "hasUi": "Hat UI",
+          "configmapValues": "Configmap-Werte",
+          "regcredName": "Registry-Anmeldedaten",
+          "route": "Route",
+          "loading": "Testen..."
+        },
+        "comingSoon": "Demnächst verfügbar..."
       },
       "deployedNoUiValidate": {
         "errorTitle": "Validierung fehlgeschlagen",

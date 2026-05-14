@@ -426,7 +426,10 @@
         "subtitle": "マーケットプレイスに表示されるカタログセクションとカテゴリを選択してください。",
         "loading": "カタログの提供先を読み込み中...",
         "error": "カタログの提供先を取得できません。",
-        "empty": "利用可能なカタログ提供先がありません。"
+        "empty": "利用可能なカタログ提供先がありません。",
+        "selectSection": "セクションを選択",
+        "clearSection": "セクションをクリア",
+        "selectedCount": "{{count}} 件選択済み"
       },
       "audienceSelector": {
         "title": "対象ユーザー *",
@@ -440,6 +443,12 @@
         "consumer": {
           "title": "コンシューマー向け",
           "description": "一般顧客、公開ユーザー、外部向け",
+          "enhancedChecks": "強化チェック"
+        },
+        "subtitleInternalExternal": "このアセットを使用する対象を選択してください。コンシューマー向けのオーディエンスには追加のコンプライアンスチェックが必要な場合があります。",
+        "external": {
+          "title": "コンシューマー向け",
+          "description": "外部ユーザー、パートナー、一般向け体験向け",
           "enhancedChecks": "強化チェック"
         }
       },
@@ -474,7 +483,8 @@
         "provideAssetDetails": "アセット詳細を入力",
         "selectContributionMode": "提供方法を選択",
         "provideAgentDetails": "エージェント詳細と ROI 指標を入力",
-        "reviewValidationResults": "検証結果を確認"
+        "reviewValidationResults": "検証結果を確認",
+        "provideMcpDetails": "MCP詳細を入力"
       },
       "bulkUpload": {
         "title": "一括アップロード",
@@ -522,9 +532,10 @@
         "validation": "オーディエンス",
         "catalogPolicy": "カタログポリシー",
         "source": "ソース",
-        "runtime": "Runtime",
+        "runtime": "ランタイム環境",
         "connectionDetails": "接続詳細",
-        "validateConnection": "接続を検証"
+        "validateConnection": "接続を検証",
+        "audience": "オーディエンス"
       },
       "technical": {
         "uploadManifest": "マニフェストファイルをアップロード",
@@ -962,8 +973,8 @@
           "resubmit": "再送信",
           "requestReview": "レビューを依頼",
           "approving": "承認中...",
-          "validate": "Validate",
-          "package": "Package"
+          "validate": "検証",
+          "package": "パッケージ化"
         },
         "genAiFix": {
           "title": "GenAI 修正提案",
@@ -1075,7 +1086,56 @@
           "vertexAiAgentBuilder": "Vertex AI Agent Builder"
         },
         "loadSuccessTitle": "コンプライアンスチェックを読み込みました",
-        "loadSuccessDesc": "この部門のコンプライアンスデータの準備ができました。"
+        "loadSuccessDesc": "この部門のコンプライアンスデータの準備ができました。",
+        "section": {
+          "runtime": "ランタイム",
+          "build": "ビルド",
+          "deploy": "デプロイ"
+        },
+        "environment": "ランタイム環境",
+        "environmentPlaceholder": "ランタイム環境を選択",
+        "table": {
+          "description": "説明",
+          "runtimeService": "ランタイムサービス",
+          "runtimeType": "ランタイムタイプ",
+          "cloudProvider": "クラウドプロバイダー"
+        },
+        "build": {
+          "cta": "イメージをビルド",
+          "inProgress": "イメージをビルド中",
+          "inProgressDesc": "イメージのビルドが進行中...",
+          "failedTitle": "イメージのビルドに失敗しました",
+          "failedDesc": "イメージをビルドできませんでした。",
+          "startedTitle": "イメージのビルドを開始しました",
+          "startedDesc": "イメージのビルドを開始しました。",
+          "agentRequired": "イメージをビルドする前にコントリビューションを保存してください。",
+          "runtimeRequired": "ランタイムの詳細がありません。有効なランタイムを選択してください。",
+          "liveStatus": "ビルド状況: {{status}}",
+          "imageName": "イメージ名"
+        },
+        "deploy": {
+          "failedTitle": "テストデプロイに失敗しました",
+          "failedDesc": "テストデプロイを実行できませんでした。",
+          "successTitle": "テストデプロイが成功しました",
+          "successDesc": "テストデプロイが成功しました。",
+          "requiredFields": "エージェントID、イメージ名、ポートが必要です。",
+          "invalidConfigmapTitle": "無効なconfigmap JSON",
+          "invalidConfigmapDesc": "configmapValuesは有効なJSONである必要があります。",
+          "cta": "デプロイをテスト",
+          "port": "ポート",
+          "deployValues": "デプロイ値",
+          "configmap": "Configmap",
+          "dns": "DNS",
+          "namespace": "Namespace",
+          "regcred": "レジストリ認証情報",
+          "invokePath": "呼び出しパス",
+          "hasUi": "UIあり",
+          "configmapValues": "configmap値",
+          "regcredName": "レジストリ認証情報",
+          "route": "ルート",
+          "loading": "テスト中..."
+        },
+        "comingSoon": "近日公開..."
       },
       "deployedNoUiValidate": {
         "errorTitle": "検証に失敗しました",

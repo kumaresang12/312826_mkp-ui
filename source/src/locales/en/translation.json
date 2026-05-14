@@ -426,7 +426,10 @@
         "subtitle": "Select the catalog section and specific category where your asset will appear in the marketplace.",
         "loading": "Loading catalog destinations...",
         "error": "Unable to fetch catalog destinations.",
-        "empty": "No catalog destinations available."
+        "empty": "No catalog destinations available.",
+        "selectSection": "Select section",
+        "clearSection": "Clear section",
+        "selectedCount": "{{count}} selected"
       },
       "audienceSelector": {
         "title": "Target Audience *",
@@ -440,6 +443,12 @@
         "consumer": {
           "title": "Consumer-Facing",
           "description": "For retail customers, public users, and external audiences",
+          "enhancedChecks": "Enhanced checks"
+        },
+        "subtitleInternalExternal": "Select who will use this asset. Consumer-facing audiences may require additional compliance checks.",
+        "external": {
+          "title": "Consumer-Facing",
+          "description": "For external users, partners, and public-facing experiences",
           "enhancedChecks": "Enhanced checks"
         }
       },
@@ -474,7 +483,8 @@
         "provideAssetDetails": "Provide asset details",
         "selectContributionMode": "Select contribution mode",
         "provideAgentDetails": "Provide agent details & ROI metrics",
-        "reviewValidationResults": "Review validation results"
+        "reviewValidationResults": "Review validation results",
+        "provideMcpDetails": "Provide MCP details"
       },
       "bulkUpload": {
         "title": "Bulk Upload",
@@ -526,7 +536,8 @@
         "source": "Source",
         "runtime": "Runtime",
         "connectionDetails": "Connection Details",
-        "validateConnection": "Validate Connection"
+        "validateConnection": "Validate Connection",
+        "audience": "Audience"
       },
       "technical": {
         "uploadManifest": "Upload Manifest File",
@@ -1093,7 +1104,56 @@
           "vertexAiAgentBuilder": "Vertex AI Agent Builder"
         },
         "loadSuccessTitle": "Compliance checks loaded",
-        "loadSuccessDesc": "Compliance data is ready for this department."
+        "loadSuccessDesc": "Compliance data is ready for this department.",
+        "section": {
+          "runtime": "Runtime",
+          "build": "Build",
+          "deploy": "Deploy"
+        },
+        "environment": "Runtime environment",
+        "environmentPlaceholder": "Select runtime environment",
+        "table": {
+          "description": "description",
+          "runtimeService": "runtimeService",
+          "runtimeType": "runtimeType",
+          "cloudProvider": "cloudProvider"
+        },
+        "build": {
+          "cta": "Build Image",
+          "inProgress": "Building Image",
+          "inProgressDesc": "Image build in progress...",
+          "failedTitle": "Build image failed",
+          "failedDesc": "Unable to build image.",
+          "startedTitle": "Image build started",
+          "startedDesc": "Image build started.",
+          "agentRequired": "Please save contribution first before building image.",
+          "runtimeRequired": "Runtime details are missing. Please select a valid runtime.",
+          "liveStatus": "Build status: {{status}}",
+          "imageName": "Image name"
+        },
+        "deploy": {
+          "failedTitle": "Test deploy failed",
+          "failedDesc": "Unable to run test deploy.",
+          "successTitle": "Test deploy success",
+          "successDesc": "Test deployment successful.",
+          "requiredFields": "Agent ID, image name and port are required.",
+          "invalidConfigmapTitle": "Invalid configmap JSON",
+          "invalidConfigmapDesc": "configmapValues must be valid JSON.",
+          "cta": "Test Deploy",
+          "port": "Port",
+          "deployValues": "Deploy Values",
+          "configmap": "Configmap",
+          "dns": "DNS",
+          "namespace": "Namespace",
+          "regcred": "Registry Credential",
+          "invokePath": "Invoke Path",
+          "hasUi": "Has UI",
+          "configmapValues": "configmapValues",
+          "regcredName": "Registry Credential",
+          "route": "Route",
+          "loading": "Testing..."
+        },
+        "comingSoon": "Coming soon..."
       },
       "deployedNoUiValidate": {
         "errorTitle": "Validation failed",

@@ -427,7 +427,10 @@
         "subtitle": "Selecciona la sección del catálogo y la categoría específica donde aparecerá tu activo en el marketplace.",
         "loading": "Cargando destinos del catálogo...",
         "error": "No se pudieron obtener los destinos del catálogo.",
-        "empty": "No hay destinos del catálogo disponibles."
+        "empty": "No hay destinos del catálogo disponibles.",
+        "selectSection": "Seleccionar sección",
+        "clearSection": "Limpiar sección",
+        "selectedCount": "{{count}} seleccionado(s)"
       },
       "audienceSelector": {
         "title": "Audiencia objetivo *",
@@ -441,6 +444,12 @@
         "consumer": {
           "title": "Orientado al consumidor",
           "description": "Para clientes minoristas, usuarios públicos y audiencias externas",
+          "enhancedChecks": "Comprobaciones mejoradas"
+        },
+        "subtitleInternalExternal": "Selecciona quién usará este activo. Las audiencias orientadas al consumidor pueden requerir verificaciones adicionales de cumplimiento.",
+        "external": {
+          "title": "Orientado al consumidor",
+          "description": "Para usuarios externos, socios y experiencias públicas",
           "enhancedChecks": "Comprobaciones mejoradas"
         }
       },
@@ -475,7 +484,8 @@
         "provideAssetDetails": "Proporcionar detalles del activo",
         "selectContributionMode": "Seleccionar modo de contribución",
         "provideAgentDetails": "Proporcionar detalles del agente y métricas de ROI",
-        "reviewValidationResults": "Revisar resultados de validación"
+        "reviewValidationResults": "Revisar resultados de validación",
+        "provideMcpDetails": "Proporcionar detalles de MCP"
       },
       "bulkUpload": {
         "title": "Carga masiva",
@@ -523,9 +533,10 @@
         "validation": "Audiencia",
         "catalogPolicy": "Política del catálogo",
         "source": "Fuente",
-        "runtime": "Runtime",
+        "runtime": "Entorno de ejecución",
         "connectionDetails": "Detalles de conexion",
-        "validateConnection": "Validar conexion"
+        "validateConnection": "Validar conexion",
+        "audience": "Audiencia"
       },
       "technical": {
         "uploadManifest": "Subir archivo de manifiesto",
@@ -963,8 +974,8 @@
           "resubmit": "Reenviar",
           "requestReview": "Solicitar revisión",
           "approving": "Aprobando...",
-          "validate": "Validate",
-          "package": "Package"
+          "validate": "Validar",
+          "package": "Empaquetar"
         },
         "genAiFix": {
           "title": "Recomendación de corrección con GenAI",
@@ -1076,7 +1087,56 @@
           "vertexAiAgentBuilder": "Vertex AI Agent Builder"
         },
         "loadSuccessTitle": "Comprobaciones de cumplimiento cargadas",
-        "loadSuccessDesc": "Los datos de cumplimiento están listos para este departamento."
+        "loadSuccessDesc": "Los datos de cumplimiento están listos para este departamento.",
+        "section": {
+          "runtime": "Entorno de ejecución",
+          "build": "Compilar",
+          "deploy": "Desplegar"
+        },
+        "environment": "Entorno de ejecución",
+        "environmentPlaceholder": "Seleccionar entorno de ejecución",
+        "table": {
+          "description": "descripción",
+          "runtimeService": "servicio de ejecución",
+          "runtimeType": "tipo de ejecución",
+          "cloudProvider": "proveedor de nube"
+        },
+        "build": {
+          "cta": "Compilar imagen",
+          "inProgress": "Compilando imagen",
+          "inProgressDesc": "Compilación de imagen en curso...",
+          "failedTitle": "Error al compilar imagen",
+          "failedDesc": "No se pudo compilar la imagen.",
+          "startedTitle": "Compilación de imagen iniciada",
+          "startedDesc": "La compilación de imagen ha comenzado.",
+          "agentRequired": "Por favor guarda la contribución antes de compilar la imagen.",
+          "runtimeRequired": "Faltan detalles del runtime. Selecciona un runtime válido.",
+          "liveStatus": "Estado de compilación: {{status}}",
+          "imageName": "Nombre de la imagen"
+        },
+        "deploy": {
+          "failedTitle": "Error en el despliegue de prueba",
+          "failedDesc": "No se pudo ejecutar el despliegue de prueba.",
+          "successTitle": "Despliegue de prueba exitoso",
+          "successDesc": "El despliegue de prueba fue exitoso.",
+          "requiredFields": "Se requieren ID del agente, nombre de imagen y puerto.",
+          "invalidConfigmapTitle": "JSON de configmap inválido",
+          "invalidConfigmapDesc": "configmapValues debe ser JSON válido.",
+          "cta": "Probar despliegue",
+          "port": "Puerto",
+          "deployValues": "Valores de despliegue",
+          "configmap": "Configmap",
+          "dns": "DNS",
+          "namespace": "Namespace",
+          "regcred": "Credencial de registro",
+          "invokePath": "Ruta de invocación",
+          "hasUi": "Tiene UI",
+          "configmapValues": "Valores de configmap",
+          "regcredName": "Credencial de registro",
+          "route": "Ruta",
+          "loading": "Probando..."
+        },
+        "comingSoon": "Próximamente..."
       },
       "deployedNoUiValidate": {
         "errorTitle": "Validación fallida",

@@ -426,7 +426,10 @@
         "subtitle": "اختر قسم الكتالوج والفئة المحددة التي سيظهر فيها أصلك في السوق.",
         "loading": "جارٍ تحميل وجهات الكتالوج...",
         "error": "تعذر جلب وجهات الكتالوج.",
-        "empty": "لا تتوفر وجهات للكتالوج."
+        "empty": "لا تتوفر وجهات للكتالوج.",
+        "selectSection": "تحديد القسم",
+        "clearSection": "مسح القسم",
+        "selectedCount": "{{count}} محدد"
       },
       "audienceSelector": {
         "title": "الجمهور المستهدف *",
@@ -440,6 +443,12 @@
         "consumer": {
           "title": "موجه للمستهلك",
           "description": "لعملاء التجزئة والمستخدمين العامّين والجمهور الخارجي",
+          "enhancedChecks": "فحوصات معززة"
+        },
+        "subtitleInternalExternal": "حدد من سيستخدم هذا الأصل. قد تتطلب الجماهير الموجهة للمستهلك فحوصات امتثال إضافية.",
+        "external": {
+          "title": "موجه للمستهلك",
+          "description": "للمستخدمين الخارجيين والشركاء والتجارب العامة",
           "enhancedChecks": "فحوصات معززة"
         }
       },
@@ -474,7 +483,8 @@
         "provideAssetDetails": "قدّم تفاصيل الأصل",
         "selectContributionMode": "اختر وضع المساهمة",
         "provideAgentDetails": "قدّم تفاصيل الوكيل ومقاييس ROI",
-        "reviewValidationResults": "راجع نتائج التحقق"
+        "reviewValidationResults": "راجع نتائج التحقق",
+        "provideMcpDetails": "تقديم تفاصيل MCP"
       },
       "bulkUpload": {
         "title": "رفع دفعي",
@@ -522,9 +532,10 @@
         "validation": "الجمهور",
         "catalogPolicy": "سياسة الكتالوج",
         "source": "المصدر",
-        "runtime": "Runtime",
+        "runtime": "بيئة التشغيل",
         "connectionDetails": "تفاصيل الاتصال",
-        "validateConnection": "التحقق من الاتصال"
+        "validateConnection": "التحقق من الاتصال",
+        "audience": "الجمهور"
       },
       "technical": {
         "uploadManifest": "رفع ملف manifest",
@@ -962,8 +973,8 @@
           "resubmit": "إعادة الإرسال",
           "requestReview": "طلب مراجعة",
           "approving": "جارٍ الموافقة...",
-          "validate": "Validate",
-          "package": "Package"
+          "validate": "تحقق",
+          "package": "تعبئة"
         },
         "genAiFix": {
           "title": "توصية إصلاح GenAI",
@@ -1075,7 +1086,56 @@
           "vertexAiAgentBuilder": "Vertex AI Agent Builder"
         },
         "loadSuccessTitle": "تم تحميل فحوصات الامتثال",
-        "loadSuccessDesc": "بيانات الامتثال جاهزة لهذا القسم."
+        "loadSuccessDesc": "بيانات الامتثال جاهزة لهذا القسم.",
+        "section": {
+          "runtime": "بيئة التشغيل",
+          "build": "بناء",
+          "deploy": "نشر"
+        },
+        "environment": "بيئة التشغيل",
+        "environmentPlaceholder": "اختر بيئة التشغيل",
+        "table": {
+          "description": "الوصف",
+          "runtimeService": "خدمة التشغيل",
+          "runtimeType": "نوع التشغيل",
+          "cloudProvider": "مزود السحابة"
+        },
+        "build": {
+          "cta": "بناء الصورة",
+          "inProgress": "جاري بناء الصورة",
+          "inProgressDesc": "بناء الصورة قيد التقدم...",
+          "failedTitle": "فشل بناء الصورة",
+          "failedDesc": "تعذر بناء الصورة.",
+          "startedTitle": "بدأ بناء الصورة",
+          "startedDesc": "بدأ بناء الصورة.",
+          "agentRequired": "يرجى حفظ المساهمة أولاً قبل بناء الصورة.",
+          "runtimeRequired": "تفاصيل بيئة التشغيل مفقودة. اختر بيئة تشغيل صالحة.",
+          "liveStatus": "حالة البناء: {{status}}",
+          "imageName": "اسم الصورة"
+        },
+        "deploy": {
+          "failedTitle": "فشل اختبار النشر",
+          "failedDesc": "تعذر تشغيل اختبار النشر.",
+          "successTitle": "نجح اختبار النشر",
+          "successDesc": "نجح اختبار النشر.",
+          "requiredFields": "معرف الوكيل واسم الصورة والمنفذ مطلوبة.",
+          "invalidConfigmapTitle": "JSON configmap غير صالح",
+          "invalidConfigmapDesc": "يجب أن يكون configmapValues JSON صالح.",
+          "cta": "اختبار النشر",
+          "port": "المنفذ",
+          "deployValues": "قيم النشر",
+          "configmap": "Configmap",
+          "dns": "DNS",
+          "namespace": "Namespace",
+          "regcred": "بيانات اعتماد السجل",
+          "invokePath": "مسار الاستدعاء",
+          "hasUi": "يحتوي على UI",
+          "configmapValues": "قيم configmap",
+          "regcredName": "بيانات اعتماد السجل",
+          "route": "المسار",
+          "loading": "جاري الاختبار..."
+        },
+        "comingSoon": "قريباً..."
       },
       "deployedNoUiValidate": {
         "errorTitle": "فشل التحقق",

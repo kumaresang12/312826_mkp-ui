@@ -426,7 +426,10 @@
         "subtitle": "마켓플레이스에서 자산이 표시될 카탈로그 섹션과 카테고리를 선택하세요.",
         "loading": "카탈로그 대상 로딩 중...",
         "error": "카탈로그 대상을 가져올 수 없습니다.",
-        "empty": "사용 가능한 카탈로그 대상이 없습니다."
+        "empty": "사용 가능한 카탈로그 대상이 없습니다.",
+        "selectSection": "섹션 선택",
+        "clearSection": "섹션 지우기",
+        "selectedCount": "{{count}}개 선택됨"
       },
       "audienceSelector": {
         "title": "대상 사용자 *",
@@ -441,6 +444,12 @@
           "title": "소비자 대상",
           "description": "일반 고객, 공개 사용자 및 외부 대상",
           "enhancedChecks": "강화 검사"
+        },
+        "subtitleInternalExternal": "이 자산을 사용할 대상을 선택하세요. 소비자 대상 오디언스는 추가 규정 준수 검사가 필요할 수 있습니다.",
+        "external": {
+          "title": "소비자 대상",
+          "description": "외부 사용자, 파트너 및 공개 경험용",
+          "enhancedChecks": "강화된 검사"
         }
       },
       "complianceChecks": {
@@ -474,7 +483,8 @@
         "provideAssetDetails": "자산 세부정보 입력",
         "selectContributionMode": "기여 방식 선택",
         "provideAgentDetails": "에이전트 세부정보 및 ROI 지표 입력",
-        "reviewValidationResults": "검증 결과 확인"
+        "reviewValidationResults": "검증 결과 확인",
+        "provideMcpDetails": "MCP 세부 정보 제공"
       },
       "bulkUpload": {
         "title": "대량 업로드",
@@ -522,9 +532,10 @@
         "validation": "오디언스",
         "catalogPolicy": "카탈로그 정책",
         "source": "소스",
-        "runtime": "Runtime",
+        "runtime": "런타임 환경",
         "connectionDetails": "연결 세부 정보",
-        "validateConnection": "연결 검증"
+        "validateConnection": "연결 검증",
+        "audience": "대상"
       },
       "technical": {
         "uploadManifest": "매니페스트 파일 업로드",
@@ -962,8 +973,8 @@
           "resubmit": "재제출",
           "requestReview": "리뷰 요청",
           "approving": "승인 중...",
-          "validate": "Validate",
-          "package": "Package"
+          "validate": "검증",
+          "package": "패키징"
         },
         "genAiFix": {
           "title": "GenAI 수정 추천",
@@ -1075,7 +1086,56 @@
           "vertexAiAgentBuilder": "Vertex AI Agent Builder"
         },
         "loadSuccessTitle": "컴플라이언스 검사가 로드되었습니다",
-        "loadSuccessDesc": "이 부서의 컴플라이언스 데이터가 준비되었습니다."
+        "loadSuccessDesc": "이 부서의 컴플라이언스 데이터가 준비되었습니다.",
+        "section": {
+          "runtime": "런타임",
+          "build": "빌드",
+          "deploy": "배포"
+        },
+        "environment": "런타임 환경",
+        "environmentPlaceholder": "런타임 환경 선택",
+        "table": {
+          "description": "설명",
+          "runtimeService": "런타임 서비스",
+          "runtimeType": "런타임 유형",
+          "cloudProvider": "클라우드 제공자"
+        },
+        "build": {
+          "cta": "이미지 빌드",
+          "inProgress": "이미지 빌드 중",
+          "inProgressDesc": "이미지 빌드가 진행 중입니다...",
+          "failedTitle": "이미지 빌드 실패",
+          "failedDesc": "이미지를 빌드할 수 없습니다.",
+          "startedTitle": "이미지 빌드 시작됨",
+          "startedDesc": "이미지 빌드가 시작되었습니다.",
+          "agentRequired": "이미지를 빌드하기 전에 먼저 기여를 저장하세요.",
+          "runtimeRequired": "런타임 세부 정보가 없습니다. 유효한 런타임을 선택하세요.",
+          "liveStatus": "빌드 상태: {{status}}",
+          "imageName": "이미지 이름"
+        },
+        "deploy": {
+          "failedTitle": "테스트 배포 실패",
+          "failedDesc": "테스트 배포를 실행할 수 없습니다.",
+          "successTitle": "테스트 배포 성공",
+          "successDesc": "테스트 배포가 성공했습니다.",
+          "requiredFields": "에이전트 ID, 이미지 이름 및 포트가 필요합니다.",
+          "invalidConfigmapTitle": "잘못된 configmap JSON",
+          "invalidConfigmapDesc": "configmapValues는 유효한 JSON이어야 합니다.",
+          "cta": "배포 테스트",
+          "port": "포트",
+          "deployValues": "배포 값",
+          "configmap": "Configmap",
+          "dns": "DNS",
+          "namespace": "Namespace",
+          "regcred": "레지스트리 자격 증명",
+          "invokePath": "호출 경로",
+          "hasUi": "UI 있음",
+          "configmapValues": "configmap 값",
+          "regcredName": "레지스트리 자격 증명",
+          "route": "라우트",
+          "loading": "테스트 중..."
+        },
+        "comingSoon": "곧 출시 예정..."
       },
       "deployedNoUiValidate": {
         "errorTitle": "검증 실패",

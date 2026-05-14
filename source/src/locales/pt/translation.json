@@ -426,7 +426,10 @@
         "subtitle": "Selecione a seção do catálogo e a categoria específica onde seu ativo aparecerá no marketplace.",
         "loading": "Carregando destinos do catálogo...",
         "error": "Não foi possível buscar os destinos do catálogo.",
-        "empty": "Nenhum destino de catálogo disponível."
+        "empty": "Nenhum destino de catálogo disponível.",
+        "selectSection": "Selecionar seção",
+        "clearSection": "Limpar seção",
+        "selectedCount": "{{count}} selecionado(s)"
       },
       "audienceSelector": {
         "title": "Público-alvo *",
@@ -441,6 +444,12 @@
           "title": "Voltado ao consumidor",
           "description": "Para clientes, usuários públicos e públicos externos",
           "enhancedChecks": "Verificações avançadas"
+        },
+        "subtitleInternalExternal": "Selecione quem usará este ativo. Audiências voltadas ao consumidor podem exigir verificações de conformidade adicionais.",
+        "external": {
+          "title": "Voltado ao consumidor",
+          "description": "Para usuários externos, parceiros e experiências públicas",
+          "enhancedChecks": "Verificações aprimoradas"
         }
       },
       "complianceChecks": {
@@ -474,7 +483,8 @@
         "provideAssetDetails": "Fornecer detalhes do ativo",
         "selectContributionMode": "Selecionar modo de contribuição",
         "provideAgentDetails": "Fornecer detalhes do agente e métricas de ROI",
-        "reviewValidationResults": "Revisar resultados de validação"
+        "reviewValidationResults": "Revisar resultados de validação",
+        "provideMcpDetails": "Fornecer detalhes do MCP"
       },
       "bulkUpload": {
         "title": "Upload em massa",
@@ -522,9 +532,10 @@
         "validation": "Audiência",
         "catalogPolicy": "Política do catálogo",
         "source": "Fonte",
-        "runtime": "Runtime",
+        "runtime": "Ambiente de execução",
         "connectionDetails": "Detalhes da conexao",
-        "validateConnection": "Validar conexao"
+        "validateConnection": "Validar conexao",
+        "audience": "Audiência"
       },
       "technical": {
         "uploadManifest": "Enviar arquivo de manifesto",
@@ -962,8 +973,8 @@
           "resubmit": "Reenviar",
           "requestReview": "Solicitar revisão",
           "approving": "Aprovando...",
-          "validate": "Validate",
-          "package": "Package"
+          "validate": "Validar",
+          "package": "Empacotar"
         },
         "genAiFix": {
           "title": "Recomendação de correção GenAI",
@@ -1075,7 +1086,56 @@
           "vertexAiAgentBuilder": "Vertex AI Agent Builder"
         },
         "loadSuccessTitle": "Verificações de conformidade carregadas",
-        "loadSuccessDesc": "Os dados de conformidade estão prontos para este departamento."
+        "loadSuccessDesc": "Os dados de conformidade estão prontos para este departamento.",
+        "section": {
+          "runtime": "Ambiente de execução",
+          "build": "Build",
+          "deploy": "Implantar"
+        },
+        "environment": "Ambiente de execução",
+        "environmentPlaceholder": "Selecionar ambiente de execução",
+        "table": {
+          "description": "descrição",
+          "runtimeService": "serviço de execução",
+          "runtimeType": "tipo de execução",
+          "cloudProvider": "provedor de nuvem"
+        },
+        "build": {
+          "cta": "Criar imagem",
+          "inProgress": "Criando imagem",
+          "inProgressDesc": "Criação de imagem em andamento...",
+          "failedTitle": "Falha ao criar imagem",
+          "failedDesc": "Não foi possível criar a imagem.",
+          "startedTitle": "Criação de imagem iniciada",
+          "startedDesc": "A criação de imagem foi iniciada.",
+          "agentRequired": "Por favor, salve a contribuição antes de criar a imagem.",
+          "runtimeRequired": "Detalhes do runtime estão faltando. Selecione um runtime válido.",
+          "liveStatus": "Status do build: {{status}}",
+          "imageName": "Nome da imagem"
+        },
+        "deploy": {
+          "failedTitle": "Falha no teste de implantação",
+          "failedDesc": "Não foi possível executar o teste de implantação.",
+          "successTitle": "Teste de implantação bem-sucedido",
+          "successDesc": "O teste de implantação foi bem-sucedido.",
+          "requiredFields": "ID do agente, nome da imagem e porta são obrigatórios.",
+          "invalidConfigmapTitle": "JSON de configmap inválido",
+          "invalidConfigmapDesc": "configmapValues deve ser JSON válido.",
+          "cta": "Testar implantação",
+          "port": "Porta",
+          "deployValues": "Valores de implantação",
+          "configmap": "Configmap",
+          "dns": "DNS",
+          "namespace": "Namespace",
+          "regcred": "Credencial de registro",
+          "invokePath": "Caminho de invocação",
+          "hasUi": "Tem UI",
+          "configmapValues": "Valores de configmap",
+          "regcredName": "Credencial de registro",
+          "route": "Rota",
+          "loading": "Testando..."
+        },
+        "comingSoon": "Em breve..."
       },
       "deployedNoUiValidate": {
         "errorTitle": "Validação falhou",

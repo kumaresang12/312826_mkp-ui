@@ -439,7 +439,7 @@ function DeployedAgentRuntimeTabContent({
       }
       return { ...prev, selectedRuntime: "", packagedRuntimeName: "" };
     });
-  }, [apiOptions, ctx, externalRuntimeLabel, setValidationForm]);
+  }, [apiOptions, ctx, setValidationForm]);
 
   return (
     <RegisterActivateDeployedAgentRuntimeStep
@@ -4427,10 +4427,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                     <table className="min-w-[760px] w-full text-sm">
                                       <thead className="sticky top-0 z-10 bg-muted/40">
                                         <tr>
-                                          <th className="px-3 py-2 text-left font-medium">description</th>
-                                          <th className="px-3 py-2 text-left font-medium">runtimeService</th>
-                                          <th className="px-3 py-2 text-left font-medium">runtimeType</th>
-                                          <th className="px-3 py-2 text-left font-medium">cloudProvider</th>
+                                          <th className="px-3 py-2 text-left font-medium">{tr("ppl.registerActivate.runtime.table.description", { defaultValue: "description" })}</th>
+                                          <th className="px-3 py-2 text-left font-medium">{tr("ppl.registerActivate.runtime.table.runtimeService", { defaultValue: "runtimeService" })}</th>
+                                          <th className="px-3 py-2 text-left font-medium">{tr("ppl.registerActivate.runtime.table.runtimeType", { defaultValue: "runtimeType" })}</th>
+                                          <th className="px-3 py-2 text-left font-medium">{tr("ppl.registerActivate.runtime.table.cloudProvider", { defaultValue: "cloudProvider" })}</th>
                                         </tr>
                                       </thead>
                                       <tbody>
@@ -4497,7 +4497,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                   </h4>
                                   <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="space-y-2">
-                                      <Label>configmapValues</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.configmapValues", { defaultValue: "configmapValues" })}</Label>
                                       <Textarea
                                         rows={4}
                                         value={deployValues.configmapValues}
@@ -4507,7 +4507,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       />
                                     </div>
                                     <div className="space-y-2">
-                                      <Label>dns</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.dns", { defaultValue: "DNS" })}</Label>
                                       <Input
                                         value={deployValues.dns}
                                         onChange={(e) => setDeployValues((prev) => ({ ...prev, dns: e.target.value }))}
@@ -4520,11 +4520,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       <Input value={deployValues.namespace} readOnly disabled />
                                     </div>
                                     <div className="space-y-2">
-                                      <Label>regcredName</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.regcredName", { defaultValue: "Registry Credential" })}</Label>
                                       <Input value={deployValues.regcredName} readOnly disabled />
                                     </div>
                                     <div className="space-y-2">
-                                      <Label>invokePath</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.invokePath", { defaultValue: "Invoke Path" })}</Label>
                                       <Input
                                         value={deployValues.invokePath}
                                         onChange={(e) => setDeployValues((prev) => ({ ...prev, invokePath: e.target.value }))}
@@ -4533,7 +4533,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       />
                                     </div>
                                     <div className="space-y-2">
-                                      <Label>hasUi</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.hasUi", { defaultValue: "Has UI" })}</Label>
                                       <Select
                                         value={deployValues.hasUi}
                                         onValueChange={(value) => setDeployValues((prev) => ({ ...prev, hasUi: value }))}
@@ -4547,7 +4547,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       </Select>
                                     </div>
                                     <div className="space-y-2">
-                                      <Label>port</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.port", { defaultValue: "Port" })}</Label>
                                       <Input
                                         value={deployValues.port}
                                         onChange={(e) => setDeployValues((prev) => ({ ...prev, port: e.target.value }))}
@@ -4566,7 +4566,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                   </Button>
                                   {String(testDeployRoute || "").trim() ? (
                                     <div className="space-y-2">
-                                      <Label>route</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.route", { defaultValue: "Route" })}</Label>
                                       <Input value={testDeployRoute} readOnly />
                                     </div>
                                   ) : null}
