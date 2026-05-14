@@ -995,7 +995,7 @@ export function McpDeployedFlow({
                 <div className="space-y-2"><Label>Prefix</Label><Input value="Bearer" readOnly /></div>
                 <div className="space-y-2">
                   <Label>{tr("ppl.registerActivate.mcp.connectionDetails.bearerEnvKey", { defaultValue: "Env Key" })}</Label>
-                  <Input value={connectionDetails.bearerEnvKey} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, bearerEnvKey: e.target.value }))} />
+                  <Input type="password" autoComplete="off" value={connectionDetails.bearerEnvKey} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, bearerEnvKey: e.target.value }))} />
                   {connectionErrors.bearerEnvKey && <p className="text-xs text-destructive">{connectionErrors.bearerEnvKey}</p>}
                 </div>
               </div>
@@ -1005,7 +1005,7 @@ export function McpDeployedFlow({
                 <div className="space-y-2"><Label>Header</Label><Input value="X-API-Key" readOnly /></div>
                 <div className="space-y-2">
                   <Label>{tr("ppl.registerActivate.mcp.connectionDetails.keyEnv", { defaultValue: "Key Env" })}</Label>
-                  <Input value={connectionDetails.apiKeyEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, apiKeyEnv: e.target.value }))} />
+                  <Input type="password" autoComplete="off" value={connectionDetails.apiKeyEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, apiKeyEnv: e.target.value }))} />
                   {connectionErrors.apiKeyEnv && <p className="text-xs text-destructive">{connectionErrors.apiKeyEnv}</p>}
                 </div>
               </div>
@@ -1019,7 +1019,7 @@ export function McpDeployedFlow({
                 </div>
                 <div className="space-y-2">
                   <Label>{tr("ppl.registerActivate.mcp.connectionDetails.passwordEnv", { defaultValue: "Password Env" })}</Label>
-                  <Input value={connectionDetails.basicPasswordEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, basicPasswordEnv: e.target.value }))} />
+                  <Input type="password" autoComplete="off" value={connectionDetails.basicPasswordEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, basicPasswordEnv: e.target.value }))} />
                   {connectionErrors.basicPasswordEnv && <p className="text-xs text-destructive">{connectionErrors.basicPasswordEnv}</p>}
                 </div>
               </div>
@@ -1039,7 +1039,7 @@ export function McpDeployedFlow({
                   </div>
                   <div className="space-y-2">
                     <Label>{tr("ppl.registerActivate.mcp.connectionDetails.clientSecret", { defaultValue: "Client Secret" })}</Label>
-                    <Input value={connectionDetails.oauth2ClientSecretEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, oauth2ClientSecretEnv: e.target.value }))} />
+                    <Input type="password" autoComplete="off" value={connectionDetails.oauth2ClientSecretEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, oauth2ClientSecretEnv: e.target.value }))} />
                     {connectionErrors.oauth2ClientSecretEnv && <p className="text-xs text-destructive">{connectionErrors.oauth2ClientSecretEnv}</p>}
                   </div>
                   <div className="space-y-2">
