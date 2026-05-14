@@ -325,14 +325,14 @@ const remainingCount = catalogNames.length - visibleNames.length;
                   </motion.div>
                 ))}
               </div>
-              <div className={`mt-6 p-4 rounded-xl ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_9%)]"} border ${t.border}`}>
+              <div className={`mt-6 p-4 rounded-xl ${light ? "bg-muted" : "bg-[hsl(200_25%_9%)]"} border ${t.border}`}>
                 <div className="flex items-center justify-between">
                   <span className={`text-sm font-medium ${t.textPrimary}`}>{tr("ppl.agentDetails.estimatedTotalDuration", { defaultValue: "Estimated Total Duration" })}</span>
                   <span className={`text-sm font-medium font-mono ${t.textPrimary}`}>7.3s</span>
                 </div>
-                <div className="mt-2 h-2 rounded-full bg-[hsl(200_15%_90%)] overflow-hidden">
+                <div className="mt-2 h-2 rounded-full bg-secondary overflow-hidden">
                   <motion.div initial={{ width: 0 }} animate={{ width: "55%" }} transition={{ duration: 2, ease: "easeInOut" }}
-                    className="h-full rounded-full bg-gradient-to-r from-[hsl(187_100%_27%)] to-[hsl(152_60%_45%)]" />
+                    className="h-full rounded-full bg-[image:var(--brand-gradient)]" />
                 </div>
               </div>
             </div>

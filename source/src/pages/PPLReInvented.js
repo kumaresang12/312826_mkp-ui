@@ -50,6 +50,7 @@ import AgentChatCanvas from "@/components/ppl/AgentChatCanvas";
 import PPLAssetPreviewCard from "@/components/ppl/PPLAssetPreviewCard";
 import ReInventedSidebar from "@/components/ppl/PPLReInventedSidebar";
 import AccentureMark from "@/components/ppl/AccentureMark";
+import BrandPrimaryMark from "@/components/ppl/BrandPrimaryMark";
 import MarketplaceIcon from "@/components/ppl/MarketplaceIcon";
 import { PPLThemeProvider, usePPLTheme, p, accent } from "@/components/ppl/PPLThemeContext";
 import {
@@ -68,6 +69,7 @@ import { useTranslation } from "react-i18next";
 import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
+import appConfig from "@/config/runtimeBranding";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -286,26 +288,35 @@ function interleavePreviewAssets(agentAssets, mcpAssets) {
 function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
   const dividerLeft = Math.max(47, Number(sidebarOffset) || 60);
   const { t: tr } = useTranslation();
+  const { branding = {} } = appConfig;
+  const primaryLabel = branding.navPrimaryLabel || branding.appSubtitle || "RIAI";
+  const secondaryLabel = branding.navSecondaryLabel || branding.appName || tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" });
   return (
     <div className="relative h-full flex-1 min-w-0">
       <span aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2">
-        <AccentureMark />
+        <BrandPrimaryMark
+          branding={branding}
+          alt=""
+          imageClassName="h-6 w-auto object-contain"
+          glyphClassName="text-[var(--brand-primary)] text-[1.35rem] font-bold leading-none"
+          fallbackClassName="h-[22px] w-[22px]"
+        />
       </span>
 
       {!sidebarCollapsed && (
         <span
-          className={`absolute left-[38px] top-1/2 -translate-y-1/2 pl-4 text-[15px] font-semibold uppercase tracking-[0.18em] ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}
+          className={`absolute left-[38px] top-1/2 -translate-y-1/2 pl-4 text-[15px] font-semibold uppercase tracking-[0.18em] ${light ? "text-[var(--brand-foreground)]" : "text-[hsl(0_0%_94%)]"}`}
         >
-          RIAI
+          {primaryLabel}
         </span>
       )}
 
-      <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `${dividerLeft}px` }} />
+      <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[var(--brand-divider)]" style={{ left: `${dividerLeft}px` }} />
 
       <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}>
         <MarketplaceIcon className="h-[22px] w-[22px]" />
-        <span className={`text-[15px] font-medium uppercase tracking-[0.31em] ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>
-          {tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" })}
+        <span className={`text-[15px] font-medium uppercase tracking-[0.31em] ${light ? "text-[var(--brand-foreground)]" : "text-[hsl(0_0%_94%)]"}`}>
+          {secondaryLabel}
         </span>
       </span>
     </div>
@@ -343,10 +354,10 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const highlighted = emphasized || hovered;
   const shellClass = light
     ? highlighted
-      ? "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]"
-      : "bg-[#dde6eb]"
+      ? "bg-[image:var(--brand-gradient)]"
+      : "bg-[var(--brand-surface-soft)]"
     : "bg-[hsl(183_30%_12%)] border-[hsl(183_30%_18%)] hover:border-[hsl(174_33%_49%/0.4)]";
-  const surfaceClass = light ? "bg-white" : "bg-[hsl(183_30%_12%)]";
+  const surfaceClass = light ? "bg-card" : "bg-[hsl(183_30%_12%)]";
   const wrapperClass = light
     ? "rounded-[20px] p-px"
     : "group relative overflow-hidden rounded-2xl border p-6 transition-all duration-300";
@@ -359,8 +370,8 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const typeBadgeClass = light
     ? "bg-[hsl(34_85%_94%)] text-[hsl(30_67%_52%)]"
     : "bg-[hsl(39_55%_18%)] text-[hsl(39_88%_70%)]";
-  const titleClass = light ? "text-[#111827]" : "text-[hsl(0_0%_96%)]";
-  const descriptionClass = light ? "text-[#4b5563]" : "text-[hsl(174_12%_66%)]";
+  const titleClass = light ? "text-foreground" : "text-[hsl(0_0%_96%)]";
+  const descriptionClass = light ? "text-muted-foreground" : "text-[hsl(174_12%_66%)]";
   const chipClass = light
     ? "bg-[hsl(120_20%_94%)] text-[hsl(112_34%_39%)]"
     : "bg-[hsl(145_18%_20%)] text-[hsl(118_28%_76%)]";
@@ -375,14 +386,14 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const ratingBadgeClass = light
     ? "bg-[hsl(34_85%_94%)] text-[#5a4932]"
     : "bg-[hsl(39_42%_20%)] text-[hsl(39_82%_82%)]";
-  const metaClass = light ? "text-[#98a2b3]" : "text-[hsl(174_12%_60%)]";
-  const metaDividerClass = light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]";
+  const metaClass = light ? "text-muted-foreground" : "text-[hsl(174_12%_60%)]";
+  const metaDividerClass = light ? "text-border" : "text-[hsl(183_30%_20%)]";
   const primaryButtonClass = light
-    ? "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-white text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color"
-    : "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-[hsl(183_43%_8%)] text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color";
+    ? "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[var(--brand-primary)] px-5 text-[var(--brand-button-text)] text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[var(--brand-primary-strong)] active:scale-[0.98] shadow-[0_1px_8px_var(--brand-primary)] riai-button-color"
+    : "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[var(--brand-primary)] px-5 text-[hsl(183_43%_8%)] text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[var(--brand-primary-strong)] active:scale-[0.98] shadow-[0_1px_8px_var(--brand-primary)] riai-button-color";
   const secondaryButtonClass = light
-    ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-all duration-200 hover:bg-[#f4fcfd]"
-    : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
+    ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[var(--brand-primary)] bg-card px-5 text-[11px] font-medium text-[var(--brand-primary)] items-center justify-center transition-all duration-200 hover:bg-secondary"
+    : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[var(--brand-primary)] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[var(--brand-accent)] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
   const singleLineClampStyle = {
     display: "-webkit-box",
     WebkitBoxOrient: "vertical",
@@ -486,7 +497,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
           )}
         </div>
 
-        <div className={`relative mt-auto flex flex-nowrap items-center justify-center gap-3 border-t pt-4 ${light ? "border-[#d9e3e8]" : "border-[hsl(183_26%_18%)]"}`}>
+        <div className={`relative mt-auto flex flex-nowrap items-center justify-center gap-3 border-t pt-4 ${light ? "border-border" : "border-[hsl(183_26%_18%)]"}`}>
           {hasPrimaryAction ? (
             <button
               type="button"
@@ -700,61 +711,61 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [location.pathname]);
   const landingTheme = light
     ? {
-        header: "border-b border-[rgba(232,238,240,0.7)] bg-white/72",
-        topControlHover: "hover:bg-white/75 hover:text-[hsl(183_43%_18%)]",
-        bellButton: "text-[hsl(192_26%_33%)] hover:bg-white/75",
-        heroSelectShell: "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]",
-        heroSelectButton: "bg-white/95 text-[hsl(183_43%_18%)] shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
-        heroSearchShell: "border-[#d9e3e8] bg-white/94 shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
-        heroSearchIcon: "text-[hsl(210_10%_68%)]",
-        heroSearchInput: "text-[#667085] placeholder:text-[#98a2b3]",
-        heroSearchClear: "text-[hsl(210_8%_68%)]",
-        heroCta: "bg-[#49bcc4] hover:bg-[#40aeb6] text-white",
+        header: "border-b border-border bg-background/80",
+        topControlHover: "hover:bg-secondary hover:text-foreground",
+        bellButton: "text-muted-foreground hover:bg-secondary",
+        heroSelectShell: "bg-[image:var(--brand-gradient)]",
+        heroSelectButton: "bg-card text-foreground shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
+        heroSearchShell: "border-border bg-card shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
+        heroSearchIcon: "text-muted-foreground",
+        heroSearchInput: "text-foreground placeholder:text-muted-foreground",
+        heroSearchClear: "text-muted-foreground",
+        heroCta: "bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-strong)] text-[var(--brand-button-text)]",
         divider: "bg-[linear-gradient(90deg,transparent,rgba(190,210,216,0.9),transparent)]",
         featuredSectionStyle: {
           background:
             "radial-gradient(circle at 18% 18%, rgba(196, 236, 244, 0.34) 0%, rgba(196, 236, 244, 0.12) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 82% 20%, rgba(197, 235, 242, 0.2) 0%, rgba(197, 235, 242, 0.08) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 78% 78%, rgba(237, 209, 142, 0.18) 0%, rgba(237, 209, 142, 0.08) 20%, rgba(255, 255, 255, 0) 42%), radial-gradient(circle at 24% 82%, rgba(237, 209, 142, 0.12) 0%, rgba(237, 209, 142, 0.05) 18%, rgba(255, 255, 255, 0) 40%), linear-gradient(180deg, rgba(252, 252, 249, 0.92) 0%, rgba(251, 251, 248, 0.98) 100%)",
         },
-        tabsText: "text-[#3d4262]",
-        tabActive: "font-medium text-[#232946]",
-        tabInactive: "font-normal text-[#4b5170] hover:text-[#232946]",
-        filterPill: "bg-white/80 text-[hsl(212_10%_38%)] shadow-[0_12px_28px_rgba(217,226,230,0.2)]",
-        loadingText: "text-[hsl(214_10%_50%)]",
-        emptyState: "border-[hsl(190_25%_86%)] bg-white/82 text-[hsl(214_10%_48%)] shadow-[0_20px_40px_rgba(216,226,230,0.18)]",
+        tabsText: "text-muted-foreground",
+        tabActive: "font-medium text-foreground",
+        tabInactive: "font-normal text-muted-foreground hover:text-foreground",
+        filterPill: "bg-card text-muted-foreground shadow-[0_12px_28px_rgba(217,226,230,0.2)]",
+        loadingText: "text-muted-foreground",
+        emptyState: "border-border bg-card text-muted-foreground shadow-[0_20px_40px_rgba(216,226,230,0.18)]",
         exploreMore: "bg-black text-white hover:opacity-86",
-        categoriesSection: "bg-[#57bcc2]",
-        categoryChipActive: "bg-[hsl(206_60%_14%)] text-white",
-        categoryChipInactive: "bg-white text-[#8f6bc0] hover:-translate-y-[1px] hover:bg-[#fbfdfe]",
+        categoriesSection: "bg-[var(--brand-primary)]",
+        categoryChipActive: "bg-[var(--brand-foreground)] text-white",
+        categoryChipInactive: "bg-card text-[var(--brand-primary)] hover:-translate-y-[1px] hover:bg-secondary",
         categorySeeAll: "bg-black text-white hover:opacity-86",
         whySectionStyle: {
           background:
             "radial-gradient(circle at 17% 10%, rgba(195, 234, 241, 0.18) 0%, rgba(195, 234, 241, 0.08) 17%, rgba(255, 255, 255, 0) 39%), radial-gradient(circle at 79% 12%, rgba(231, 214, 167, 0.16) 0%, rgba(231, 214, 167, 0.07) 16%, rgba(255, 255, 255, 0) 36%), linear-gradient(180deg, #ffffff 0%, #fffdfa 100%)",
         },
-        whySubtext: "text-[#565e71]",
-        whyCardShell: "bg-[linear-gradient(180deg,#74cdd2_0%,#e4bc67_100%)] shadow-[0_10px_26px_rgba(218,226,231,0.14)]",
-        whyCardSurface: "bg-white",
-        whyCardIcon: "bg-[#edf5f1] text-[#66beb8]",
-        whyCardTitle: "text-[#151b2f]",
-        whyCardBody: "text-[#51586a]",
-        whyCardBullet: "text-[#1f2540]",
-        whyCardBulletDot: "bg-[#232842]",
-        footer: "bg-[#f5f5f2]",
-        footerBorder: "border-t border-[rgba(210,220,224,0.92)]",
-        footerBody: "text-[#6c726f]",
-        footerHeading: "text-[#3f718a]",
-        footerLink: "text-[#6f706d]",
+        whySubtext: "text-muted-foreground",
+        whyCardShell: "bg-[image:var(--brand-gradient)] shadow-[0_10px_26px_rgba(218,226,231,0.14)]",
+        whyCardSurface: "bg-card",
+        whyCardIcon: "bg-[var(--brand-surface-soft)] text-[var(--brand-primary)]",
+        whyCardTitle: "text-foreground",
+        whyCardBody: "text-muted-foreground",
+        whyCardBullet: "text-foreground",
+        whyCardBulletDot: "bg-[var(--brand-foreground)]",
+        footer: "bg-[var(--brand-surface-soft)]",
+        footerBorder: "border-t border-border",
+        footerBody: "text-muted-foreground",
+        footerHeading: "text-[var(--brand-primary)]",
+        footerLink: "text-muted-foreground",
       }
     : {
         header: "border-b border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.92)]",
         topControlHover: "hover:bg-[hsl(183_30%_16%)] hover:text-white",
         bellButton: "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]",
-        heroSelectShell: "bg-[linear-gradient(90deg,rgba(83,192,200,0.95)_0%,rgba(213,168,77,0.9)_100%)]",
+        heroSelectShell: "bg-[image:var(--brand-gradient)]",
         heroSelectButton: "bg-[hsl(183_30%_12%)] text-[hsl(0_0%_96%)] shadow-[0_10px_28px_rgba(5,18,20,0.34)]",
         heroSearchShell: "border-[hsl(183_30%_22%)] bg-[hsl(183_31%_10%/0.94)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]",
         heroSearchIcon: "text-[hsl(174_12%_60%)]",
         heroSearchInput: "text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_46%)]",
         heroSearchClear: "text-[hsl(174_10%_62%)]",
-        heroCta: "bg-[hsl(187_54%_50%)] hover:bg-[hsl(187_54%_44%)] text-[hsl(183_43%_8%)]",
+        heroCta: "bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-strong)] text-[hsl(183_43%_8%)]",
         divider: "bg-[linear-gradient(90deg,transparent,rgba(70,111,117,0.9),transparent)]",
         featuredSectionStyle: {
           background:
@@ -767,7 +778,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         loadingText: "text-[hsl(174_12%_60%)]",
         emptyState: "border-[hsl(183_28%_20%)] bg-[hsl(183_30%_12%)] text-[hsl(174_12%_68%)] shadow-[0_20px_40px_rgba(4,16,18,0.28)]",
         exploreMore: "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)] hover:bg-[hsl(183_30%_20%)]",
-        categoriesSection: "bg-[linear-gradient(135deg,hsl(187_48%_34%)_0%,hsl(174_28%_28%)_55%,hsl(42_45%_39%)_100%)]",
+        categoriesSection: "bg-[image:var(--brand-gradient)]",
         categoryChipActive: "bg-[hsl(183_43%_10%)] text-white",
         categoryChipInactive: "bg-[hsl(183_30%_12%)] text-[hsl(174_18%_80%)] hover:-translate-y-[1px] hover:bg-[hsl(183_30%_16%)]",
         categorySeeAll: "bg-[hsl(183_43%_10%)] text-white hover:bg-[hsl(183_43%_14%)]",
@@ -776,7 +787,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             "radial-gradient(circle at 17% 10%, rgba(64, 125, 133, 0.22) 0%, rgba(64, 125, 133, 0.08) 18%, rgba(8, 22, 24, 0) 40%), radial-gradient(circle at 79% 12%, rgba(192, 157, 84, 0.15) 0%, rgba(192, 157, 84, 0.06) 17%, rgba(8, 22, 24, 0) 38%), linear-gradient(180deg, rgba(9, 22, 25, 1) 0%, rgba(13, 28, 31, 1) 100%)",
         },
         whySubtext: "text-[hsl(174_12%_64%)]",
-        whyCardShell: "bg-[linear-gradient(180deg,rgba(116,205,210,0.72)_0%,rgba(228,188,103,0.66)_100%)] shadow-[0_14px_28px_rgba(4,16,18,0.34)]",
+        whyCardShell: "bg-[image:var(--brand-gradient)] shadow-[0_14px_28px_rgba(4,16,18,0.34)]",
         whyCardSurface: "bg-[hsl(183_30%_12%)]",
         whyCardIcon: "bg-[hsl(183_24%_18%)] text-[hsl(174_40%_65%)]",
         whyCardTitle: "text-[hsl(0_0%_96%)]",
@@ -786,7 +797,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         footer: "bg-[hsl(183_33%_9%)]",
         footerBorder: "border-t border-[hsl(183_26%_18%)] shadow-[inset_0_1px_0_rgba(114,166,171,0.12)]",
         footerBody: "text-[hsl(174_10%_62%)]",
-        footerHeading: "text-[hsl(184_34%_66%)]",
+        footerHeading: "text-[var(--brand-accent)]",
         footerLink: "text-[hsl(174_10%_68%)]",
       };
 
@@ -1080,8 +1091,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => setTheme(option.id)}
-                        /* Old className: "cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? 'font-medium' : 'font-normal'}" */
-                        className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946]" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
+                        className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "text-foreground hover:bg-[var(--brand-primary)] focus:bg-[var(--brand-primary)] hover:text-foreground focus:text-foreground" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
                       >
                         <option.icon className="mr-2 h-4 w-4" />
                         {option.label}
@@ -1118,8 +1128,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <DropdownMenuItem
                         key={option.id}
                         onClick={() => i18n.changeLanguage(option.id)}
-                        /* Old className: "cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? 'font-medium' : 'font-normal'}" */
-                        className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
+                        className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-foreground hover:bg-[var(--brand-primary)] hover:text-white focus:bg-[var(--brand-primary)] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
                       >
                         <span>{option.label}</span>
                         {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
@@ -1187,10 +1196,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                     className="mx-auto max-w-[900px] text-[2.6rem] font-light leading-[1.08] tracking-[-0.035em] md:text-[2rem]"
                   >
-                    <span className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent">
+                    <span className="inline-block text-gradient">
                       {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
                     </span><br />
-                    <span className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent">
+                    <span className="inline-block text-gradient">
                       {tr("ppl.reinventedLanding.hero.titleLine2", { defaultValue: "Agents, Solutions, MCP's and more" })}
                     </span>
                   </motion.h1>
@@ -1208,12 +1217,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                             type="button"
                             className={`inline-flex h-[60px] w-full items-center justify-between rounded-[11px] px-6 text-[16px] font-medium ${landingTheme.heroSelectButton}`}
                           >
-                            <span className="bg-[linear-gradient(90deg,#5dbfc7_0%,#7fc09f_58%,#c6aa56_100%)] bg-clip-text text-transparent">
+                            <span className="text-gradient">
                               {tr(assetTypeOptions.find((option) => option.id === assetType)?.labelKey || "ppl.reinventedLanding.assetTypes.agents", {
                                 defaultValue: assetTypeOptions.find((option) => option.id === assetType)?.defaultLabel || "AI Agents",
                               })}
                             </span>
-                            <ChevronDown className={`h-[18px] w-[18px] text-[#c8ab57] transition-transform duration-200 ${assetTypeMenuOpen ? "rotate-180" : "rotate-0"}`} />
+                            <ChevronDown className={`h-[18px] w-[18px] text-[var(--brand-accent)] transition-transform duration-200 ${assetTypeMenuOpen ? "rotate-180" : "rotate-0"}`} />
                           </button>
                         </div>
                       </DropdownMenuTrigger>
@@ -1226,7 +1235,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                               setFeaturedTab(option.id === "mcps" ? "mcps" : "agents");
                               setAssetTypeMenuOpen(false);
                             }}
-                            className={`cursor-pointer hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946] ${assetType === option.id ? "font-medium" : "font-normal"}`}
+                            className={`cursor-pointer text-foreground hover:bg-[var(--brand-primary)] focus:bg-[var(--brand-primary)] hover:text-foreground focus:text-foreground ${assetType === option.id ? "font-medium" : "font-normal"}`}
                           >
                             {tr(option.labelKey, { defaultValue: option.defaultLabel })}
                             {assetType === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
@@ -1286,7 +1295,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               >
                 <div className="mx-auto max-w-[1220px]">
                   <div className="text-center">
-                    <h2 className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">
+                    <h2 className="inline-block text-gradient md:text-[2rem]">
                       {tr("ppl.reinventedLanding.sections.featuredAgents", { defaultValue: "Featured Agents" })}
                     </h2>
                     <div className={`mt-7 flex flex-wrap items-center justify-center gap-10 text-[13px] ${landingTheme.tabsText}`}>
@@ -1312,7 +1321,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                             {tr(tab.id === "agents" ? "ppl.reinventedLanding.assetTypes.agents" : tab.labelKey, {
                               defaultValue: tab.id === "agents" ? "AI Agents" : tab.defaultLabel,
                             })}
-                            {isActiveTab && <span className="absolute inset-x-0 bottom-0 mx-auto h-[2px] w-10 rounded-full bg-[linear-gradient(90deg,#53c0c8_0%,#d6aa48_100%)]" />}
+                            {isActiveTab && <span className="absolute inset-x-0 bottom-0 mx-auto h-[2px] w-10 rounded-full bg-[image:var(--brand-gradient)]" />}
                           </button>
                         );
                       })}
@@ -1449,7 +1458,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               >
                 <div className="mx-auto max-w-[1220px]">
                   <div className="text-center">
-                    <h2 className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">
+                    <h2 className="inline-block text-gradient md:text-[2rem]">
                       {tr("ppl.reinventedLanding.register.title", { defaultValue: "Want to register Agents & MCPs" })}
                     </h2>
                     <p className={`mt-2 text-[13px] ${landingTheme.whySubtext}`}>
@@ -1477,7 +1486,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           <span className={`block text-[14px] font-medium ${light ? "text-[#1f2937]" : "text-[hsl(0_0%_96%)]"}`}>
                             {tr("ppl.reinventedLanding.register.buttonTitle", { defaultValue: "Register an agent" })}
                           </span>
-                          <span className={`mt-1 block text-[12px] leading-[1.45] ${light ? "text-[#4b5563]" : "text-[hsl(174_12%_68%)]"}`}>
+                          <span className={`mt-1 block text-[12px] leading-[1.45] ${light ? "text-muted-foreground" : "text-[hsl(174_12%_68%)]"}`}>
                             {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add custom knowledge, workflows, and skills to the Marketplace" })}
                           </span>
                         </span>
@@ -1497,7 +1506,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               >
                 <div className="mx-auto max-w-[1220px]">
                   <div className="text-center">
-                    <h2 className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">{tr("ppl.reinventedLanding.why.title", { defaultValue: "Why Marketplace" })}</h2>
+                    <h2 className="inline-block text-gradient md:text-[2rem]">{tr("ppl.reinventedLanding.why.title", { defaultValue: "Why Marketplace" })}</h2>
                     <p className={`mt-2 text-[13px] ${landingTheme.whySubtext}`}>{tr("ppl.reinventedLanding.why.subtitle", { defaultValue: "Why leading enterprises choose Accenture's AI Agent Marketplace." })}</p>
                   </div>
 
@@ -1573,7 +1582,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           <footer className={`px-6 py-10 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
             <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
               <div>
-                <h3 className="whitespace-nowrap bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
+                <h3 className="whitespace-nowrap text-gradient md:text-[2rem]">{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
                 <p className={`mt-4 max-w-[275px] text-[12px] leading-6 ${landingTheme.footerBody}`}>
                   {tr("ppl.reinventedLanding.about.body", { defaultValue: "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes." })}
                 </p>

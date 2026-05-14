@@ -172,7 +172,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
                 className={`flex items-center transition-all ${collapsed ? "h-8 w-8 justify-center rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3"} ${selected ? (dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(183_43%_18%)]") : dark ? "text-[hsl(174_12%_64%)] hover:bg-[hsl(183_30%_16%)] hover:text-[hsl(0_0%_96%)]" : "text-[hsl(205_11%_58%)] hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)]"}`}
               >
                 {selected ? (
-                  <span className="flex items-center justify-center h-8 w-8 rounded-full bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]">
+                  <span className="flex items-center justify-center h-8 w-8 rounded-full bg-[image:var(--brand-gradient)]">
                     <Icon className="h-4 w-4 text-white" />
                   </span>
                 ) : (
@@ -191,13 +191,13 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
             <button
               type="button"
               title={tr("ppl.persona.label", { defaultValue: "Persona" })}
-              className={`flex items-center transition-all ${dark ? "border border-[hsl(183_26%_20%)] bg-[hsl(183_30%_13%)] text-[hsl(0_0%_96%)] shadow-[0_10px_22px_rgba(4,16,18,0.26)]" : "border border-[hsl(200_20%_90%)] bg-white text-[hsl(183_43%_18%)] shadow-[0_6px_16px_rgba(184,204,212,0.12)]"} ${collapsed ? "mx-auto h-8 w-8 justify-center rounded-full text-[10px] font-medium" : "w-full gap-3 rounded-xl px-3 py-2 text-left"}`}
+              className={`flex items-center transition-all ${dark ? "border border-[hsl(183_26%_20%)] bg-[hsl(183_30%_13%)] text-[hsl(0_0%_96%)] shadow-[0_10px_22px_rgba(4,16,18,0.26)]" : "border border-border bg-card text-foreground shadow-enterprise-sm"} ${collapsed ? "mx-auto h-8 w-8 justify-center rounded-full text-[10px] font-medium" : "w-full gap-3 rounded-xl px-3 py-2 text-left"}`}
             >
-              <span className={`flex shrink-0 items-center justify-center rounded-full font-medium ${dark ? "bg-[hsl(183_24%_18%)] text-[hsl(174_30%_86%)]" : "bg-[hsl(180_27%_96%)] text-[hsl(183_43%_18%)]"} ${collapsed ? "h-8 w-8 text-[10px]" : "h-9 w-9 text-[10px]"}`}>{initials}</span>
+              <span className={`flex shrink-0 items-center justify-center rounded-full font-medium ${dark ? "bg-[hsl(183_24%_18%)] text-[hsl(174_30%_86%)]" : "bg-secondary text-foreground"} ${collapsed ? "h-8 w-8 text-[10px]" : "h-9 w-9 text-[10px]"}`}>{initials}</span>
               {!collapsed && (
                 <span className="min-w-0 flex-1">
-                  <span className={`block truncate text-xs ${dark ? "text-[hsl(174_12%_62%)]" : "text-[hsl(205_11%_58%)]"}`}>{tr("ppl.persona.label", { defaultValue: "Persona" })}</span>
-                  <span className={`block truncate text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}>{tr(`ppl.persona.${persona}`, { defaultValue: persona })}</span>
+                  <span className={`block truncate text-xs ${dark ? "text-[hsl(174_12%_62%)]" : "text-muted-foreground"}`}>{tr("ppl.persona.label", { defaultValue: "Persona" })}</span>
+                  <span className={`block truncate text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-foreground"}`}>{tr(`ppl.persona.${persona}`, { defaultValue: persona })}</span>
                 </span>
               )}
             </button>
@@ -224,7 +224,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
                 className={[
                   "cursor-pointer px-4 py-1.5 text-sm",
                   persona === option.id ? "font-medium" : "font-normal",
-                  dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white",
+                  dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "hover:bg-[var(--brand-primary)] hover:text-white focus:bg-[var(--brand-primary)] focus:text-white",
                 ].join(" ")}
               >
                 <option.icon className="mr-2 h-4 w-4" />
@@ -235,7 +235,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
             <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
             <DropdownMenuItem
               onClick={handleLogout}
-              className={`cursor-pointer px-4 py-1.5 text-sm ${dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white"}`}
+              className={`cursor-pointer px-4 py-1.5 text-sm ${dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "hover:bg-[var(--brand-primary)] hover:text-white focus:bg-[var(--brand-primary)] focus:text-white"}`}
             >
               <LogOut className="mr-2 h-4 w-4" />
               {tr("common.logout", { defaultValue: "Logout" })}

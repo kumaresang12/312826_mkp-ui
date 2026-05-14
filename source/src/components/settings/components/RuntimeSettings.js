@@ -596,7 +596,7 @@ export function RuntimeSettings() {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
-                <Server className="h-5 w-5 text-[#4ebdc7]" />
+                <Server className="h-5 w-5 text-[var(--brand-primary)]" />
                 {tr('settings.runtime.title', { defaultValue: 'Runtime Registration' })}
               </CardTitle>
               <CardDescription>
@@ -614,7 +614,7 @@ export function RuntimeSettings() {
                   setEditingRuntime(null);
                   resetForm();
                 }}
-                className="gap-2 bg-[#4ebdc7] hover:bg-[#4ebdc7]/80 text-white"
+                className="gap-2 bg-[var(--brand-primary)] hover:opacity-80 text-white"
               >
                 <Plus className="h-4 w-4" />
                 {tr('settings.runtime.registerRuntime', { defaultValue: 'Register Runtime' })}
@@ -856,7 +856,7 @@ export function RuntimeSettings() {
                 </div>
 
                 <div className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-[#111827] pt-3">
-                  <Button type="button" onClick={downloadJson} className="gap-2 bg-[#4ebdc7] hover:bg-[#4ebdc7]/80 text-white" size="sm">
+                  <Button type="button" onClick={downloadJson} className="gap-2 bg-[var(--brand-primary)] hover:opacity-80 text-white" size="sm">
                     Download JSON
                   </Button>
                   <label className="inline-flex cursor-pointer items-center rounded-md border border-border px-3 py-1 text-xs hover:bg-muted/50 transition-colors">
@@ -882,7 +882,7 @@ export function RuntimeSettings() {
                   type="button"
                   onClick={handleRegister}
                   disabled={savingRuntime || !formData.runtimeName || !formData.description || (formData.runtimeType === 'managed' ? !formData.runtimeService || !formData.cloudProvider : !formData.namespace || !formData.commonRuntimeType)}
-                  className="gap-2 bg-[#4ebdc7] hover:bg-[#4ebdc7]/80 text-white"
+                  className="gap-2 bg-[var(--brand-primary)] hover:opacity-80 text-white"
                 >
                   {editingRuntime ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
                   {registerButtonLabel}

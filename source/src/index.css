@@ -1,15 +1,14 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-sans: system-ui, -apple-system, sans-serif;
+    --font-display: var(--font-sans);
 
-    --background: 220 25% 97%;
-    --foreground: 227 47% 11%;
+    --background: 180 27% 98%;
+    --foreground: 183 43% 18%;
 
     --card: 0 0% 100%;
     --card-foreground: 227 47% 11%;
@@ -17,53 +16,66 @@
     --popover: 0 0% 100%;
     --popover-foreground: 227 47% 11%;
 
-    --primary: 243 75% 59%;
+    --primary: 184 53% 54%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 226 100% 97%;
-    --secondary-foreground: 243 75% 59%;
+    --secondary: 180 27% 96%;
+    --secondary-foreground: 184 48% 48%;
 
-    --muted: 220 20% 94%;
-    --muted-foreground: 220 13% 46%;
+    --muted: 180 18% 95%;
+    --muted-foreground: 210 10% 45%;
 
-    --accent: 217 91% 60%;
+    --accent: 39 64% 51%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 20% 91%;
-    --input: 220 20% 91%;
-    --ring: 243 75% 59%;
+    --border: 177 20% 84%;
+    --input: 177 20% 84%;
+    --ring: 184 48% 48%;
 
     --radius: 0.75rem;
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 227 20% 30%;
-    --sidebar-primary: 243 75% 59%;
+    --sidebar-foreground: 183 20% 30%;
+    --sidebar-primary: 184 53% 54%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 226 100% 97%;
-    --sidebar-accent-foreground: 243 75% 59%;
-    --sidebar-border: 220 20% 93%;
-    --sidebar-ring: 243 75% 59%;
+    --sidebar-accent: 180 27% 96%;
+    --sidebar-accent-foreground: 184 48% 48%;
+    --sidebar-border: 177 18% 86%;
+    --sidebar-ring: 184 48% 48%;
 
     /* Custom enterprise tokens */
     --surface-elevated: 0 0% 100%;
     --surface-glass: 220 25% 97% / 0.8;
-    --gradient-primary: linear-gradient(135deg, hsl(243 75% 59%), hsl(217 91% 60%));
-    --gradient-subtle: linear-gradient(135deg, hsl(243 75% 59% / 0.08), hsl(217 91% 60% / 0.05));
-    --gradient-border: linear-gradient(135deg, hsl(243 75% 59% / 0.3), hsl(217 91% 60% / 0.15));
-    --shadow-sm: 0 1px 3px hsl(227 47% 11% / 0.04), 0 1px 2px hsl(227 47% 11% / 0.02);
-    --shadow-md: 0 4px 16px hsl(227 47% 11% / 0.06), 0 2px 4px hsl(227 47% 11% / 0.03);
-    --shadow-lg: 0 12px 40px hsl(227 47% 11% / 0.08), 0 4px 12px hsl(227 47% 11% / 0.04);
-    --shadow-glow: 0 0 30px hsl(243 75% 59% / 0.15);
+    --gradient-primary: linear-gradient(135deg, hsl(184 53% 54%), hsl(39 64% 51%));
+    --gradient-subtle: linear-gradient(135deg, hsl(184 53% 54% / 0.08), hsl(39 64% 51% / 0.05));
+    --gradient-border: linear-gradient(135deg, hsl(184 53% 54% / 0.3), hsl(39 64% 51% / 0.15));
+    --shadow-sm: 0 1px 3px hsl(183 43% 18% / 0.04), 0 1px 2px hsl(183 43% 18% / 0.02);
+    --shadow-md: 0 4px 16px hsl(183 43% 18% / 0.06), 0 2px 4px hsl(183 43% 18% / 0.03);
+    --shadow-lg: 0 12px 40px hsl(183 43% 18% / 0.08), 0 4px 12px hsl(183 43% 18% / 0.04);
+    --shadow-glow: 0 0 30px hsl(184 53% 54% / 0.15);
 
     --success: 152 69% 40%;
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
-    --info: 217 91% 60%;
+    --info: 184 53% 54%;
     --info-foreground: 0 0% 100%;
+
+    --brand-primary: hsl(184 53% 54%);
+    --brand-primary-strong: hsl(184 48% 48%);
+    --brand-secondary: hsl(180 27% 96%);
+    --brand-accent: hsl(39 64% 51%);
+    --brand-foreground: hsl(183 43% 18%);
+    --brand-gradient: linear-gradient(90deg, hsl(184 53% 54%) 0%, hsl(39 64% 51%) 100%);
+    --brand-gradient-soft: linear-gradient(90deg, hsl(184 53% 54% / 0.18) 0%, hsl(39 64% 51% / 0.18) 100%);
+    --brand-divider: hsl(177 18% 86%);
+    --brand-button-text: hsl(0 0% 100%);
+    --brand-help-link: hsl(184 53% 54%);
+    --brand-surface-soft: hsl(191 24% 91%);
+    --brand-icon-accent: hsl(39 64% 51%);
   }
 }
 
@@ -78,7 +90,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-sans);
+    font-family: var(--font-display, var(--font-sans));
     @apply tracking-tight;
   }
 }
@@ -257,7 +269,7 @@
 
 .riai-header {
   display: inline-block;
-  background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%);
+  background: var(--brand-gradient);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -265,10 +277,6 @@
 }
 
 .riai-background {
-  --primary: 185 52% 54%;
-  --ring: 185 52% 54%;
-  --accent: 185 52% 54%;
-  --sidebar-primary: 185 52% 54%;
   background: radial-gradient(circle at 17% 10%, rgba(195, 234, 241, 0.18) 0%, rgba(195, 234, 241, 0.08) 17%, rgba(255, 255, 255, 0) 39%), radial-gradient(circle at 79% 12%, rgba(231, 214, 167, 0.16) 0%, rgba(231, 214, 167, 0.07) 16%, rgba(255, 255, 255, 0) 36%), linear-gradient(180deg, #ffffff 0%, #fffdfa 100%);
   transition: background 0.3s ease;
 }
@@ -278,14 +286,10 @@
 [data-theme="dark"].riai-background,
 [data-theme="dark"] .riai-background,
 .dark .riai-background {
-  --primary: 185 52% 54%;
-  --ring: 185 52% 54%;
-  --accent: 185 52% 54%;
-  --sidebar-primary: 185 52% 54%;
   background: radial-gradient(circle at 17% 10%, rgba(64, 125, 133, 0.22) 0%, rgba(64, 125, 133, 0.08) 18%, rgba(8, 22, 24, 0) 40%), radial-gradient(circle at 79% 12%, rgba(192, 157, 84, 0.15) 0%, rgba(192, 157, 84, 0.06) 17%, rgba(8, 22, 24, 0) 38%), linear-gradient(180deg, rgba(9, 22, 25, 1) 0%, rgba(13, 28, 31, 1) 100%);
 }
 
 .riai-button-color {
-  background-color: #4ebdc7;
+  background-color: var(--brand-primary);
   color: white;
 }

@@ -764,8 +764,8 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                         style={item === currentPage ? {
                           border: "2px solid transparent",
                           backgroundImage: isDarkTheme
-                            ? "linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"
-                            : "linear-gradient(#ffffff,#ffffff), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)",
+                            ? "linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), var(--brand-gradient)"
+                            : "linear-gradient(#ffffff,#ffffff), var(--brand-gradient)",
                           backgroundOrigin: "border-box",
                           backgroundClip: "padding-box, border-box",
                           color: isDarkTheme ? "hsl(0 0% 96%)" : "#2f2947",
@@ -828,8 +828,8 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                         style={item === currentMcpPage ? {
                           border: "2px solid transparent",
                           backgroundImage: isDarkTheme
-                            ? "linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"
-                            : "linear-gradient(#ffffff,#ffffff), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)",
+                            ? "linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), var(--brand-gradient)"
+                            : "linear-gradient(#ffffff,#ffffff), var(--brand-gradient)",
                           backgroundOrigin: "border-box",
                           backgroundClip: "padding-box, border-box",
                           color: isDarkTheme ? "hsl(0 0% 96%)" : "#2f2947",

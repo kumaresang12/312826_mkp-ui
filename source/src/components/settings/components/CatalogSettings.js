@@ -296,7 +296,7 @@ const CatalogSection = ({
             <Label className="text-xs text-muted-foreground">
               {tr('common.toggleAll', { defaultValue: 'Toggle all' })}
             </Label>
-            <Switch checked={allEnabled} onCheckedChange={onToggleAll} className="data-[state=checked]:bg-[#4ebdc7]" />
+            <Switch checked={allEnabled} onCheckedChange={onToggleAll} className="data-[state=checked]:bg-[var(--brand-primary)]" />
           </div>
 
           {itemApiMessage && (
@@ -340,7 +340,7 @@ const CatalogSection = ({
                     <Switch
                       checked={!!values[item.key]}
                       onCheckedChange={() => onToggleItem(item.key)}
-                      className="scale-75 data-[state=checked]:bg-[#4ebdc7]"
+                      className="scale-75 data-[state=checked]:bg-[var(--brand-primary)]"
                     />
                   </div>
                 </div>
@@ -364,7 +364,7 @@ const CatalogSection = ({
               <Button
                 size="sm"
                 variant="default"
-                className="inline-flex h-[32px] min-w-[88px] items-center justify-center rounded-[6px] bg-[#4cbcc5] px-4 text-[11px] font-medium text-white transition-colors hover:bg-[#43aeb7]"
+                className="inline-flex h-[32px] min-w-[88px] items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-[11px] font-medium text-white transition-colors hover:opacity-80"
                 onClick={handleAdd}
                 disabled={!newItemName.trim() || itemApiLoading}
               >
@@ -909,7 +909,7 @@ export function CatalogSettings({
       <Card>
         <CardHeader>
           <CardTitle className="mt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
-            <Eye className="h-5 w-5 text-[#4ebdc7]" />
+            <Eye className="h-5 w-5 text-[var(--brand-primary)]" />
             {tr('settings.catalog.visibilityTitle', {
               defaultValue: 'Catalog Visibility Policies',
             })}
@@ -1060,7 +1060,7 @@ export function CatalogSettings({
       <Card>
         <CardHeader>
           <CardTitle className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
-            <Layers className="h-5 w-5 text-[#4ebdc7]" />
+            <Layers className="h-5 w-5 text-[var(--brand-primary)]" />
             {tr('settings.catalog.displayCardPolicyTitle', {
               defaultValue: 'Display Card Policy',
             })}
@@ -1152,7 +1152,7 @@ export function CatalogSettings({
 
       <div className="space-y-3">
         <div className="flex justify-end">
-          <Button className="gap-2 bg-[#4ebdc7] hover:bg-[#4ebdc7]/80" onClick={handleSaveCatalogSettings} disabled={isSaving}>
+          <Button className="gap-2 bg-[var(--brand-primary)] hover:opacity-80" onClick={handleSaveCatalogSettings} disabled={isSaving}>
             <Save className="h-4 w-4" />
             {isSaving
               ? tr('common.saving', { defaultValue: 'Saving...' })

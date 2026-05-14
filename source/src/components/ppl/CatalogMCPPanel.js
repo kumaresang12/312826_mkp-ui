@@ -12,13 +12,13 @@ import { accent, usePPLTheme } from "./PPLThemeContext";
 const _motion = motion;
 
 const tk = (light) => ({
-  cardBg: light ? "bg-white" : "bg-[hsl(200_25%_10%)]",
-  border: light ? "border-[hsl(200_15%_90%)]" : "border-[hsl(200_30%_15%)]",
-  textPrimary: light ? "text-[hsl(200_30%_15%)]" : "text-white",
-  textSecondary: light ? "text-[hsl(200_15%_40%)]" : "text-[hsl(200_15%_55%)]",
-  textMuted: light ? "text-[hsl(200_10%_55%)]" : "text-[hsl(200_10%_45%)]",
-  codeBg: light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_30%_6%)]",
-  codeBorder: light ? "border-[hsl(200_15%_88%)]" : "border-[hsl(200_30%_18%)]",
+  cardBg: light ? "bg-card" : "bg-[hsl(200_25%_10%)]",
+  border: light ? "border-border" : "border-[hsl(200_30%_15%)]",
+  textPrimary: light ? "text-foreground" : "text-white",
+  textSecondary: light ? "text-muted-foreground" : "text-[hsl(200_15%_55%)]",
+  textMuted: light ? "text-muted-foreground" : "text-[hsl(200_10%_45%)]",
+  codeBg: light ? "bg-muted" : "bg-[hsl(200_30%_6%)]",
+  codeBorder: light ? "border-input" : "border-[hsl(200_30%_18%)]",
 });
 
 const SERVER_URL = "https://ppl-catalog-mcp.lovable.app/mcp";

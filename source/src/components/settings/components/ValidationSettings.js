@@ -74,7 +74,7 @@ export function ValidationSettings() {
       <Card>
         <CardHeader>
           <CardTitle className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-[#4ebdc7]" />
+            <ShieldCheck className="h-5 w-5 text-[var(--brand-primary)]" />
             {tr("settings.validation.title", { defaultValue: "Validation Configuration" })}
           </CardTitle>
           <CardDescription>

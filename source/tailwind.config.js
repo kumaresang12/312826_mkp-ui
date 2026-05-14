@@ -13,7 +13,8 @@ module.exports = {
     },
     extend: {
       fontFamily: {
-        sans: ["'Inter'", "system-ui", "-apple-system", "sans-serif"],
+        sans: ["var(--font-sans)"],
+        display: ["var(--font-display)", "var(--font-sans)"],
       },
       colors: {
         border: "hsl(var(--border))",

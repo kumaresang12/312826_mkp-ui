@@ -577,7 +577,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
             <div>
               <CardTitle className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
                 
-                <ShieldCheck className="h-5 w-5 text-[#4ebdc7]" />
+                <ShieldCheck className="h-5 w-5 text-[var(--brand-primary)]" />
                 {department
                   ? tr("settings.validationConfig.titleWithDept", {
                       defaultValue: "{{department}} — Validation Checks",
@@ -639,7 +639,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                 <div className="group relative inline-flex">
                   <div className="pointer-events-none">
                     <Button
-                      className="gap-2 opacity-50 cursor-not-allowed bg-[#4ebdc7]"
+                      className="gap-2 opacity-50 cursor-not-allowed bg-[var(--brand-primary)]"
                       disabled
                     >
                       <Plus className="h-4 w-4" />
@@ -860,7 +860,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                               handleToggleCheck(check.id, "mandatory")
                             }
                             disabled={!check.enabled}
-                            className="data-[state=checked]:bg-[#4ebdc7]"
+                            className="data-[state=checked]:bg-[var(--brand-primary)]"
                           />
                         </TableCell>
 
@@ -870,7 +870,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
                             onCheckedChange={() =>
                               handleToggleCheck(check.id, "enabled")
                             }
-                            className="data-[state=checked]:bg-[#4ebdc7]"
+                            className="data-[state=checked]:bg-[var(--brand-primary)]"
                           />
                         </TableCell>
 
@@ -983,7 +983,7 @@ export function ComplianceConfigSettings({ department, departmentId }) {
 
       <div className="flex justify-end">
         <Button
-          className="gap-2 bg-[#4ebdc7] hover:bg-[#4ebdc7]/80"
+          className="gap-2 bg-[var(--brand-primary)] hover:opacity-80"
           onClick={handleSaveValidationSettings}
           disabled={!departmentId || isLoading || isSaving}
         >
@@ -1421,7 +1421,7 @@ function ComplianceCheckDialog({ check, departmentName, onSave, onCancel }) {
             onCheckedChange={(checked) =>
               setFormData({ ...formData, mandatory: checked })
             }
-            className="data-[state=checked]:bg-[#4ebdc7]"
+            className="data-[state=checked]:bg-[var(--brand-primary)]"
           />
           <Label>
             {tr("settings.validationConfig.dialog.mandatoryCheckLabel", {

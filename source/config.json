@@ -1,0 +1,50 @@
+{
+  "branding": {
+    "appName": "Marketplace",
+    "appSubtitle": "",
+    "brandLabel": "RIAI Marketplace",
+    "navPrimaryLabel": "RIAI",
+    "navSecondaryLabel": "Marketplace",
+    "heroBadge": "AI-DRIVEN",
+    "brandCode": "riai-marketplace",
+    "logoGlyph": "",
+    "logoImageUrl": "",
+    "faviconUrl": "/assets/favicon.ico",
+    "documentTitle": "Marketplace - Reinvention.AI"
+  },
+  "theme": {
+    "mode": "light",
+    "allowToggle": true,
+    "fonts": {
+      "body": "Inter, system-ui, -apple-system, sans-serif",
+      "display": "Inter, system-ui, -apple-system, sans-serif"
+    },
+    "colors": {
+      "background": "hsl(180, 27%, 98%)",
+      "card": "hsl(0, 0%, 100%)",
+      "primary": "hsl(184, 53%, 54%)",
+      "foreground": "hsl(183, 43%, 18%)",
+      "secondary": "hsl(180, 27%, 96%)",
+      "muted": "hsl(180, 18%, 95%)",
+      "mutedForeground": "hsl(210, 10%, 45%)",
+      "border": "hsl(177, 20%, 84%)",
+      "input": "hsl(177, 20%, 84%)",
+      "primaryStrong": "hsl(184, 48%, 48%)",
+      "accent": "hsl(39, 64%, 51%)",
+      "buttonText": "hsl(0, 0%, 100%)",
+      "divider": "hsl(177, 18%, 86%)",
+      "surfaceSoft": "hsl(191, 24%, 91%)",
+      "iconAccent": "hsl(39, 64%, 51%)"
+    }
+  },
+  "external": {
+    "header": {
+      "title": "PPL Electric",
+      "subtitle": "Utilities",
+      "phone": "1-800-342-5775"
+    },
+    "footer": {
+      "rightsText": "© 2026 PPL Electric Utilities. All rights reserved."
+    }
+  }
+}

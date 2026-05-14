@@ -330,7 +330,7 @@ export function DepartmentSettings({
       <Card>
         <CardHeader>
           <CardTitle className="fmt-4 flex items-center gap-2 text-[15px] font-semibold leading-[1.2] text-foreground md:text-[17px]">
-            <Building2 className="text-[#4ebdc7]" />
+            <Building2 className="text-[var(--brand-primary)]" />
             {tr('settings.departments.title', { defaultValue: 'Department Configuration' })}
           </CardTitle>
           <CardDescription>
@@ -442,7 +442,7 @@ export function DepartmentSettings({
                 <Button
                   size="sm"
                   variant="default"
-                  className="h-8 bg-[#4ebdc7] px-3 text-xs hover:bg-[#4ebdc7]/80"
+                  className="h-8 bg-[var(--brand-primary)] px-3 text-xs hover:opacity-80"
                   onClick={addDepartment}
                   disabled={!newDeptName.trim() || createGroupLoading}
                 >
@@ -471,7 +471,7 @@ export function DepartmentSettings({
             <button
               type="button"
               onClick={() => setAddingDept(true)}
-              className="flex items-center gap-1.5 text-xs text-[#4ebdc7] transition-colors hover:text-[#4ebdc7]/80 focus:outline-none focus:ring-0"
+              className="flex items-center gap-1.5 text-xs text-[var(--brand-primary)] transition-colors hover:opacity-80 focus:outline-none focus:ring-0"
             >
               <Plus className="h-3.5 w-3.5" />
               {tr('settings.departments.addDept', { defaultValue: 'Add Department' })}
@@ -483,7 +483,7 @@ export function DepartmentSettings({
       <Card>
         <CardHeader>
           <CardTitle className="fmt-4 flex items-center gap-2 text-[15px] font-semibold leading-[1.2] text-foreground md:text-[17px]">
-            <Eye className="h-5 w-5 text-[#4ebdc7]" />
+            <Eye className="h-5 w-5 text-[var(--brand-primary)]" />
             {tr('settings.departments.catalogAccessTitle', {
               defaultValue: 'Department Catalog Access',
             })}
@@ -572,7 +572,7 @@ export function DepartmentSettings({
                             checked={anyCatalogItemsActive}
                             onCheckedChange={() => toggleAllCatalogItems(catalog.catalogId)}
                             aria-label={`Toggle all items in ${catalog.catalogName}`}
-                            className="data-[state=checked]:bg-[#4ebdc7]"
+                            className="data-[state=checked]:bg-[var(--brand-primary)]"
                           />
                         </div>
 
@@ -606,7 +606,7 @@ export function DepartmentSettings({
                                         item.catalogDataId
                                       )
                                     }
-                                    className="scale-75 data-[state=checked]:bg-[#4ebdc7]"
+                                    className="scale-75 data-[state=checked]:bg-[var(--brand-primary)]"
                                   />
                                 </div>
                               );
@@ -632,7 +632,7 @@ export function DepartmentSettings({
       <Card>
         <CardHeader>
           <CardTitle className="fmt-4 flex items-center gap-2 text-[15px] font-semibold leading-[1.2] text-foreground md:text-[17px]">
-            <Settings2 className="h-5 w-5 text-[#4ebdc7]" />
+            <Settings2 className="h-5 w-5 text-[var(--brand-primary)]" />
             {tr('settings.departments.workflowTitle', { defaultValue: 'Workflow Settings' })}
           </CardTitle>
           <CardDescription>
@@ -665,7 +665,7 @@ export function DepartmentSettings({
                     onCheckedChange={(checked) =>
                       setSettings({ ...settings, requireApproval: checked })
                     }
-                    className="data-[state=checked]:bg-[#4ebdc7]"
+                    className="data-[state=checked]:bg-[var(--brand-primary)]"
                   />
                 </span>
               </TooltipTrigger>
@@ -697,7 +697,7 @@ export function DepartmentSettings({
                     onCheckedChange={(checked) =>
                       setSettings({ ...settings, autoValidation: checked })
                     }
-                    className="data-[state=checked]:bg-[#4ebdc7]"
+                    className="data-[state=checked]:bg-[var(--brand-primary)]"
                   />
                 </span>
               </TooltipTrigger>
@@ -729,7 +729,7 @@ export function DepartmentSettings({
                     onCheckedChange={(checked) =>
                       setSettings({ ...settings, enforceCompliance: checked })
                     }
-                    className="data-[state=checked]:bg-[#4ebdc7]"
+                    className="data-[state=checked]:bg-[var(--brand-primary)]"
                   />
                 </span>
               </TooltipTrigger>
@@ -743,7 +743,7 @@ export function DepartmentSettings({
 
       <div className="flex justify-end">
         <Button
-          className="cursor-pointer gap-2 bg-[#4ebdc7] hover:bg-[#4ebdc7]/80"
+          className="cursor-pointer gap-2 bg-[var(--brand-primary)] hover:opacity-80"
           onClick={handleSaveDepartmentSettings}
            disabled={saveLoading || !selectedDepartmentId || editableCatalogs.length === 0}
 

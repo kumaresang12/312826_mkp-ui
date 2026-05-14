@@ -33,10 +33,29 @@
   /* gap: 0.5rem; */
   font-size: 1.5rem;
   font-weight: 500;
-  background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%);
+  background: var(--brand-gradient);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+.login-brand-image {
+  max-height: 2rem;
+  width: auto;
+  object-fit: contain;
+}
+
+.login-brand-glyph {
+  color: var(--brand-primary);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.login-brand-divider {
+  border-left: 2px solid var(--brand-divider);
+  height: 32px;
+  margin: 0 16px;
 }
 
 .login-brand-marketplace {
@@ -44,11 +63,15 @@
   align-items: center;
   gap: 0.45rem;
   font-size: 1.2rem;
-  /* background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%); */
-  /* -webkit-background-clip: text; */
-  /* -webkit-text-fill-color: transparent; */
-  color: #000000;
-  -webkit-text-fill-color: #000000;
+  color: var(--brand-foreground);
+  -webkit-text-fill-color: var(--brand-foreground);
+}
+
+.login-brand-subtitle {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.95rem;
+  font-weight: 500;
+  margin-left: 0.25rem;
 }
 
 .login-brand-marketplace-icon {
@@ -118,7 +141,8 @@
   color: #2f6f78;
   border: 1px solid rgba(78, 189, 199, 0.28); */
   background: linear-gradient(90deg, rgba(78, 189, 199, 0.18) 0%, rgba(97, 193, 191, 0.18) 28%, rgba(134, 184, 140, 0.18) 48%, rgba(153, 182, 125, 0.18) 58%, rgba(184, 174, 103, 0.18) 78%, rgba(210, 156, 48, 0.18) 100%);
-  color: #3a5e66;
+  background: var(--brand-gradient-soft);
+  color: var(--brand-foreground);
   border: 1px solid rgba(131, 182, 167, 0.45);
   font-size: 0.875rem;
   font-weight: 600;
@@ -131,7 +155,7 @@
   height: 0.5rem;
   width: 0.5rem;
   border-radius: 9999px;
-  background-color: #4ebdc7;
+  background-color: var(--brand-primary);
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
@@ -148,7 +172,7 @@
   font-size: 3.75rem;
   font-weight: 700;
    /* color: hsl(var(--foreground)); */
-  background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%);
+  background: var(--brand-gradient);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -179,7 +203,7 @@
 .login-feature-icon {
   height: 1.25rem;
   width: 1.25rem;
-  color: #4ebdc7;
+  color: var(--brand-primary);
   flex-shrink: 0;
 }
 
@@ -207,7 +231,7 @@
   position: absolute;
   inset: 0;
   border-radius: 1.5rem;
-  background: linear-gradient(90deg, #4ebdc7 0%, #99b67d 58%, #d29c30 100%);
+  background: var(--brand-gradient);
   opacity: 0.18;
   filter: blur(2rem);
 }
@@ -215,7 +239,7 @@
 .login-card-border {
   position: relative;
   border-radius: 1.5rem;
-  background: linear-gradient(90deg, #4ebdc7 0%, #99b67d 58%, #d29c30 100%);
+  background: var(--brand-gradient);
   padding: 2px;
 }
 
@@ -241,7 +265,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #4ebdc7 0%, #99b67d 58%, #d29c30 100%);
+  background: var(--brand-gradient);
   box-shadow: var(--shadow-md);
 }
 
@@ -269,9 +293,9 @@
 .login-sso-btn {
   width: 100%;
   border-radius: 0.75rem;
-  background: linear-gradient(90deg, #4ebdc7 0%, #99b67d 58%, #d29c30 100%);
+  background: var(--brand-gradient);
   padding: 1rem 1.5rem;
-  color: white;
+  color: var(--brand-button-text);
   font-weight: 600;
   box-shadow: var(--shadow-md);
   transition: all 0.2s;
@@ -372,7 +396,7 @@
  
 .login-help-link {
   font-weight: 500;
-  background:  #4ebdc7;
+  background: var(--brand-help-link);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

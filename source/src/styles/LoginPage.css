@@ -1,4 +1,4 @@
-/* Login Page Styles */
+/* Login page fallback styles */
 
 .login-no-scroll {
   overflow: hidden;
@@ -12,7 +12,7 @@
   width: 100%;
   flex-direction: column;
   overflow: hidden;
-  background: linear-gradient(to bottom right, #f8fafc, #e2e8f0);
+  background: linear-gradient(to bottom right, hsl(var(--background)), hsl(var(--secondary)));
 }
 
 /* Logo Section */
@@ -26,7 +26,7 @@
 .login-brand-title {
   font-size: 1.5rem;
   font-weight: 700;
-  background: linear-gradient(to right, #2563eb, #9333ea);
+  background: var(--gradient-primary);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -87,8 +87,8 @@
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   border-radius: 9999px;
-  background-color: #dbeafe;
-  color: #1d4ed8;
+  background-color: hsl(var(--secondary));
+  color: var(--brand-primary);
   font-size: 0.875rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -100,7 +100,7 @@
   height: 0.5rem;
   width: 0.5rem;
   border-radius: 9999px;
-  background-color: #3b82f6;
+  background-color: var(--brand-primary);
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
@@ -116,14 +116,14 @@
 .login-hero-title {
   font-size: 3.75rem;
   font-weight: 700;
-  color: #111827;
+  color: hsl(var(--foreground));
   margin-bottom: 1rem;
   line-height: 1.2;
 }
 
 .login-hero-subtitle {
   font-size: 1.5rem;
-  color: #4b5563;
+  color: hsl(var(--muted-foreground));
   font-weight: 300;
 }
 
@@ -132,7 +132,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  color: #4b5563;
+  color: hsl(var(--muted-foreground));
 }
 
 .login-feature-item {
@@ -144,7 +144,7 @@
 .login-feature-icon {
   height: 1.25rem;
   width: 1.25rem;
-  color: #2563eb;
+  color: var(--brand-primary);
   flex-shrink: 0;
 }
 
@@ -172,7 +172,7 @@
   position: absolute;
   inset: 0;
   border-radius: 1.5rem;
-  background: linear-gradient(to right, #60a5fa, #a78bfa);
+  background: var(--brand-gradient-soft);
   opacity: 0.2;
   filter: blur(2rem);
 }
@@ -180,13 +180,13 @@
 .login-card-border {
   position: relative;
   border-radius: 1.5rem;
-  background: linear-gradient(to right, #3b82f6, #9333ea);
+  background: var(--brand-gradient);
   padding: 2px;
 }
 
 .login-card-inner {
   border-radius: 1.5rem;
-  background-color: white;
+  background-color: hsl(var(--card));
   padding: 2rem;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 }
@@ -206,7 +206,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: linear-gradient(to right, #3b82f6, #9333ea);
+  background: var(--brand-gradient);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
 }
 
@@ -221,22 +221,22 @@
   margin-bottom: 0.5rem;
   font-size: 1.5rem;
   font-weight: 500;
-  color: #111827;
+  color: hsl(var(--foreground));
 }
 
 .login-card-subtitle {
   margin-bottom: 2rem;
   font-size: 0.875rem;
-  color: #4b5563;
+  color: hsl(var(--muted-foreground));
 }
 
 /* SSO Login Button */
 .login-sso-btn {
   width: 100%;
   border-radius: 0.75rem;
-  background: linear-gradient(to right, #2563eb, #9333ea);
+  background: var(--brand-gradient);
   padding: 1rem 1.5rem;
-  color: white;
+  color: var(--brand-button-text);
   font-weight: 600;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   transition: all 0.2s;
@@ -255,7 +255,7 @@
 
 .login-sso-btn:focus {
   outline: none;
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 0 0 4px hsl(var(--primary) / 0.3);
 }
 
 .login-btn-content {
@@ -275,17 +275,17 @@
   margin-top: 1.5rem;
   text-align: center;
   font-size: 0.875rem;
-  color: #6b7280;
+  color: hsl(var(--muted-foreground));
 }
 
 .login-help-link {
   font-weight: 500;
-  color: #2563eb;
+  color: var(--brand-help-link);
   text-decoration: none;
 }
 
 .login-help-link:hover {
-  color: #1d4ed8;
+  color: var(--brand-primary);
   text-decoration: underline;
 }
 
@@ -296,7 +296,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.75rem;
-  color: #6b7280;
+  color: hsl(var(--muted-foreground));
 }
 
 .login-security-icon {
@@ -313,7 +313,7 @@
   z-index: 20;
   text-align: center;
   font-size: 0.875rem;
-  color: #6b7280;
+  color: hsl(var(--muted-foreground));
   pointer-events: none;
 }
 
@@ -327,7 +327,7 @@
 
 .login-loading-text {
   margin-left: 1rem;
-  color: #4b5563;
+  color: hsl(var(--muted-foreground));
 }
 
 /* Responsive Adjustments */

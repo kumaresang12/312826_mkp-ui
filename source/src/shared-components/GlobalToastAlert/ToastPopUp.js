@@ -46,15 +46,15 @@ const ToastView = ({ message, duration = 10000, onDone }) => {
         minWidth: "360px",
         borderRadius: "14px",
         overflow: "hidden",
-        fontFamily: "system-ui",
+        fontFamily: "var(--font-sans)",
 
         /*  GLASS (light theme version) */
-        background: "rgba(255, 255, 255, 0.75)",
+        background: "hsl(var(--card) / 0.78)",
         backdropFilter: "blur(14px)",
         WebkitBackdropFilter: "blur(14px)",
-        border: "1px solid rgba(148, 163, 184, 0.3)",
+        border: "1px solid hsl(var(--border) / 0.45)",
         boxShadow: "0 10px 35px rgba(0,0,0,0.15)",
-        color: "#0f172a"
+        color: "hsl(var(--foreground))"
       }}
     >
       {/* CONTENT */}
@@ -66,10 +66,10 @@ const ToastView = ({ message, duration = 10000, onDone }) => {
             gap: "8px",
             fontWeight: 600,
             fontSize: "14px",
-            color: "#0f172a"
+            color: "hsl(var(--foreground))"
           }}
         >
-          <span style={{ color: "#ff4d4f", fontSize: "16px" }}>
+          <span style={{ color: "hsl(var(--destructive))", fontSize: "16px" }}>
             ⚠️
           </span>
 
@@ -81,7 +81,7 @@ const ToastView = ({ message, duration = 10000, onDone }) => {
           style={{
             marginTop: "6px",
             fontSize: "12px",
-            color: "#475569"
+            color: "hsl(var(--muted-foreground))"
           }}
         >
           Redirecting in {seconds}s
@@ -93,13 +93,13 @@ const ToastView = ({ message, duration = 10000, onDone }) => {
         style={{
           height: "3px",
           width: "100%",
-          background: "rgba(148, 163, 184, 0.25)"
+          background: "hsl(var(--border) / 0.5)"
         }}
       >
         <motion.div
           style={{
             height: "100%",
-            background: "#ff4d4f"
+            background: "hsl(var(--destructive))"
           }}
           animate={{ width: `${progress}%` }}
           transition={{ ease: "linear", duration: 0.1 }}

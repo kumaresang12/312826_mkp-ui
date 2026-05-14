@@ -6,15 +6,17 @@ import PPLTrustBar from "@/components/ppl-external/PPLTrustBar";
 import PPLExternalAgentCard from "@/components/ppl-external/PPLExternalAgentCard";
 import { pplExternalAgents, pplExternalCategories } from "@/data/pplExternalAgents";
 import { useTranslation } from "react-i18next";
+import appConfig from "@/config/runtimeBranding";
 
 const PPLExternalMarketplace = () => {
   const [category, setCategory] = useState("All");
   const { t: tr } = useTranslation();
+  const { external = {} } = appConfig;
 
   const filtered = category === "All" ? pplExternalAgents : pplExternalAgents.filter((a) => a.category === category);
 
   return (
-    <div className="min-h-screen bg-[hsl(200_15%_97%)]">
+    <div className="min-h-screen bg-background">
       <PPLExternalHeader />
       <PPLExternalHero />
       <PPLTrustBar />
@@ -23,10 +25,10 @@ const PPLExternalMarketplace = () => {
       <section id="services" className="px-6 pb-20">
         <div className="max-w-[1440px] mx-auto">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-[hsl(200_30%_15%)]">
+            <h2 className="text-xl font-display font-semibold text-foreground">
               {tr("ppl.external.servicesHeading", { defaultValue: "What do you need help with?" })}
             </h2>
-            <span className="text-sm text-[hsl(200_15%_50%)]">
+            <span className="text-sm text-muted-foreground">
               {filtered.length === 1
                 ? tr("ppl.external.servicesAvailableSingular", { defaultValue: "{{count}} service available", count: filtered.length })
                 : tr("ppl.external.servicesAvailablePlural", { defaultValue: "{{count}} services available", count: filtered.length })}
@@ -39,8 +41,8 @@ const PPLExternalMarketplace = () => {
                 onClick={() => setCategory(c)}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
                   category === c
-                    ? "bg-[hsl(187_100%_27%)] text-white shadow-[0_2px_8px_hsl(187_100%_27%/0.3)]"
-                    : "bg-white text-[hsl(200_15%_40%)] border border-[hsl(200_15%_88%)] hover:text-[hsl(200_30%_15%)] hover:border-[hsl(187_100%_27%/0.3)]"
+                    ? "bg-primary text-primary-foreground shadow-enterprise-sm"
+                    : "bg-card text-muted-foreground border border-border hover:text-foreground hover:border-primary/30"
                 }`}
               >
                 {c === "All" ? tr("ppl.external.allServices", { defaultValue: "All Services" }) : c}
@@ -56,16 +58,16 @@ const PPLExternalMarketplace = () => {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-[hsl(200_15%_90%)] py-10 px-6 bg-white">
-        <div className="max-w-[1440px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-[hsl(200_15%_50%)]">
+      <footer className="border-t border-border py-10 px-6 bg-card">
+        <div className="max-w-[1440px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
-            <span>{tr("ppl.external.footer.rights", { defaultValue: "© 2026 PPL Electric Utilities. All rights reserved." })}</span>
+            <span>{external.footer?.rightsText || tr("ppl.external.footer.rights", { defaultValue: "© 2026 PPL Electric Utilities. All rights reserved." })}</span>
           </div>
           <div className="flex items-center gap-6">
-            <a href="#" className="hover:text-[hsl(187_100%_27%)] transition-colors">{tr("ppl.external.footer.privacy", { defaultValue: "Privacy Policy" })}</a>
-            <a href="#" className="hover:text-[hsl(187_100%_27%)] transition-colors">{tr("ppl.external.footer.terms", { defaultValue: "Terms of Service" })}</a>
-            <a href="#" className="hover:text-[hsl(187_100%_27%)] transition-colors">{tr("ppl.external.footer.accessibility", { defaultValue: "Accessibility" })}</a>
-            <a href="#" className="hover:text-[hsl(187_100%_27%)] transition-colors">{tr("ppl.external.footer.spanish", { defaultValue: "Español" })}</a>
+            <a href="#" className="hover:text-primary transition-colors">{tr("ppl.external.footer.privacy", { defaultValue: "Privacy Policy" })}</a>
+            <a href="#" className="hover:text-primary transition-colors">{tr("ppl.external.footer.terms", { defaultValue: "Terms of Service" })}</a>
+            <a href="#" className="hover:text-primary transition-colors">{tr("ppl.external.footer.accessibility", { defaultValue: "Accessibility" })}</a>
+            <a href="#" className="hover:text-primary transition-colors">{tr("ppl.external.footer.spanish", { defaultValue: "Español" })}</a>
           </div>
         </div>
       </footer>

@@ -18,7 +18,7 @@ export function NotificationSettings({ settings, setSettings }) {
       <Card>
         <CardHeader>
           <CardTitle className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
-            <Bell className="h-5 w-5 text-[#4ebdc7]" />
+            <Bell className="h-5 w-5 text-[var(--brand-primary)]" />
             {tr("settings.notifications.title", { defaultValue: "Notification Preferences" })}
           </CardTitle>
           <CardDescription>
@@ -38,7 +38,7 @@ export function NotificationSettings({ settings, setSettings }) {
               <Switch
                 checked={false}
                 disabled
-                className="opacity-50 cursor-not-allowed data-[state=checked]:bg-[#4ebdc7]"
+                className="opacity-50 cursor-not-allowed data-[state=checked]:bg-[var(--brand-primary)]"
               />
             </div>
           </div>
@@ -59,7 +59,7 @@ export function NotificationSettings({ settings, setSettings }) {
               <Switch
                 checked={false}
                 disabled
-                className="opacity-50 cursor-not-allowed data-[state=checked]:bg-[#4ebdc7]"
+                className="opacity-50 cursor-not-allowed data-[state=checked]:bg-[var(--brand-primary)]"
               />
             </div>
           </div>
@@ -78,7 +78,7 @@ export function NotificationSettings({ settings, setSettings }) {
               <Switch
                   checked={false}
                   disabled
-                  className="opacity-50 cursor-not-allowed data-[state=checked]:bg-[#4ebdc7]"
+                  className="opacity-50 cursor-not-allowed data-[state=checked]:bg-[var(--brand-primary)]"
                 />
             </div>
           </div>
@@ -86,7 +86,7 @@ export function NotificationSettings({ settings, setSettings }) {
       </Card>
       <div className="flex justify-end">
         <Button
-          className="gap-2 bg-[#4ebdc7] hover:bg-[#4ebdc7]/80 text-white"
+          className="gap-2 bg-[var(--brand-primary)] hover:opacity-80 text-white"
           style={{ opacity: 0.5, cursor: "not-allowed" }}
           disabled
           title={comingSoonTitle}

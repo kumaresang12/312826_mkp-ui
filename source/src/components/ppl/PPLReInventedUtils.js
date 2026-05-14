@@ -89,26 +89,26 @@ export function buildPrioritizedSearchIds(rawSearchResults, rawAssets, query) {
 
 // PPL theme tokens (light/dark)
 export const tk = (light) => ({
-  pageBg: light ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_30%_6%)]",
-  cardBg: light ? "bg-white" : "bg-[hsl(200_25%_10%)]",
-  border: light ? "border-[hsl(200_15%_90%)]" : "border-[hsl(200_30%_15%)]",
-  borderSubtle: light ? "border-[hsl(200_15%_92%)]" : "border-[hsl(200_30%_12%)]",
-  textPrimary: light ? "text-[hsl(200_30%_15%)]" : "text-white",
-  textSecondary: light ? "text-[hsl(200_15%_40%)]" : "text-[hsl(200_15%_55%)]",
-  textMuted: light ? "text-[hsl(200_10%_55%)]" : "text-[hsl(200_10%_45%)]",
-  tableRowHover: light ? "hover:bg-[hsl(200_15%_97%)]" : "hover:bg-[hsl(200_25%_9%)]",
-  pillBg: light ? "bg-[hsl(187_100%_27%/0.08)]" : "bg-[hsl(187_100%_40%/0.12)]",
-  pillBorder: light ? "border-[hsl(187_100%_27%/0.15)]" : "border-[hsl(187_100%_40%/0.2)]",
-  sidebarBg: light ? "bg-white" : "bg-[hsl(200_30%_8%)]",
-  headerBg: light ? "bg-white/90" : "bg-[hsl(200_30%_8%/0.9)]",
-  inputBg: light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]",
-  inputBorder: light ? "border-[hsl(200_15%_88%)]" : "border-[hsl(200_30%_18%)]",
-  inputText: light ? "text-[hsl(200_30%_15%)]" : "text-white",
-  inputPlaceholder: light ? "placeholder:text-[hsl(200_10%_60%)]" : "placeholder:text-[hsl(200_10%_40%)]",
-  navText: light ? "text-[hsl(200_15%_40%)]" : "text-[hsl(200_15%_60%)]",
+  pageBg: light ? "bg-background" : "bg-[hsl(200_30%_6%)]",
+  cardBg: light ? "bg-card" : "bg-[hsl(200_25%_10%)]",
+  border: light ? "border-border" : "border-[hsl(200_30%_15%)]",
+  borderSubtle: light ? "border-border/80" : "border-[hsl(200_30%_12%)]",
+  textPrimary: light ? "text-foreground" : "text-white",
+  textSecondary: light ? "text-muted-foreground" : "text-[hsl(200_15%_55%)]",
+  textMuted: light ? "text-muted-foreground" : "text-[hsl(200_10%_45%)]",
+  tableRowHover: light ? "hover:bg-muted/60" : "hover:bg-[hsl(200_25%_9%)]",
+  pillBg: light ? "bg-primary/10" : "bg-[hsl(187_100%_40%/0.12)]",
+  pillBorder: light ? "border-primary/20" : "border-[hsl(187_100%_40%/0.2)]",
+  sidebarBg: light ? "bg-card" : "bg-[hsl(200_30%_8%)]",
+  headerBg: light ? "bg-card/90" : "bg-[hsl(200_30%_8%/0.9)]",
+  inputBg: light ? "bg-muted" : "bg-[hsl(200_25%_12%)]",
+  inputBorder: light ? "border-input" : "border-[hsl(200_30%_18%)]",
+  inputText: light ? "text-foreground" : "text-white",
+  inputPlaceholder: light ? "placeholder:text-muted-foreground" : "placeholder:text-[hsl(200_10%_40%)]",
+  navText: light ? "text-muted-foreground" : "text-[hsl(200_15%_60%)]",
   navHover: light
-    ? "hover:text-[hsl(200_30%_15%)] hover:bg-[hsl(200_15%_95%)]"
+    ? "hover:text-foreground hover:bg-secondary"
     : "hover:text-white hover:bg-[hsl(200_30%_14%)]",
-  sectionLabel: light ? "text-[hsl(200_10%_55%)]" : "text-[hsl(200_10%_50%)]",
+  sectionLabel: light ? "text-muted-foreground" : "text-[hsl(200_10%_50%)]",
 });
 

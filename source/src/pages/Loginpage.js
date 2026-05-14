@@ -3,10 +3,16 @@ import { Navigate } from 'react-router-dom';
 import keycloak from '../helpers/auth/keycloak';
 import MarketplaceIcon from '../components/ppl/MarketplaceIcon';
 import '../styles/ThemeLoginMarketplace.css';
-import AccentureMark from "@/components/ppl/AccentureMark";
+import BrandPrimaryMark from '@/components/ppl/BrandPrimaryMark';
+import appConfig from "../config/runtimeBranding";
  
 const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(true);
+  const { branding = {}, external = {} } = appConfig;
+  const brandName = branding.brandLabel || branding.appName || 'RIAI Marketplace';
+  const brandSubtitle = branding.appSubtitle || '';
+  const heroBadge = branding.heroBadge || 'AI-DRIVEN';
+  const footerText = external.footer?.rightsText || '© 2026 Accenture. All rights reserved.';
  
   useEffect(() => {
     document.documentElement.classList.add('login-no-scroll');
@@ -46,11 +52,18 @@ const LoginPage = () => {
       <div className="login-logo">
         <div className="login-brand">
           <h1 className="login-brand-title">
-              <AccentureMark className="login-brand-accenture" />
-              <span style={{ borderLeft: '2px solid #e0e7ef', height: 32, margin: '0 16px' }} aria-hidden="true"></span>
+              <BrandPrimaryMark
+                branding={branding}
+                alt={`${brandName} logo`}
+                imageClassName="login-brand-image"
+                glyphClassName="login-brand-glyph"
+                fallbackClassName="login-brand-accenture"
+              />
+              <span className="login-brand-divider" aria-hidden="true"></span>
             <span className="login-brand-marketplace">
-              <MarketplaceIcon className="login-brand-marketplace-icon" />
-              <span>RIAI Marketplace</span>
+              {branding.logoImageUrl ? null : <MarketplaceIcon className="login-brand-marketplace-icon" />}
+              <span>{brandName}</span>
+              {brandSubtitle ? <span className="login-brand-subtitle">{brandSubtitle}</span> : null}
             </span>
           </h1>
         </div>
@@ -64,10 +77,11 @@ const LoginPage = () => {
           <div className="login-hero">
             <div className="login-badge">
               <span className="login-badge-pulse" />
-              AI-DRIVEN
+              {heroBadge}
             </div>
  
-            <h1 className="login-hero-title">Marketplace</h1>
+            <h1 className="login-hero-title">{brandName}</h1>
+            {brandSubtitle ? <p className="login-hero-subtitle">{brandSubtitle}</p> : null}
             {/* <p className="login-hero-subtitle">Accelerate Innovation with AI Agents</p> */}
  
             <div className="login-features">
@@ -155,7 +169,7 @@ const LoginPage = () => {
  
       {/* Footer */}
       <div className="login-footer">
-        © 2026 Accenture. All rights reserved.
+        {footerText}
       </div>
     </div>
   );

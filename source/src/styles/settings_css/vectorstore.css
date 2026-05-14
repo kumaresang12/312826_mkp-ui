@@ -107,7 +107,7 @@
 
 .settings-vector-configuration-saveBtn {
   border: 1px solid hsl(187, 100%, 35%);
-  background: #4ebdc7;
+  background: var(--brand-primary);
   color: #ffffff;
 }
 
@@ -121,7 +121,7 @@
 }
 
 .settings-vector-configuration-closeBtn {
-  background: #4ebdc7;
+  background: var(--brand-primary);
   color: #ffffff;
   border: 1px solid hsl(187, 100%, 23%);
 }
@@ -132,7 +132,7 @@
 
 .settings-vector-configuration-validateBtn {
   width: 100%;
-  background: #4ebdc7;
+  background: var(--brand-primary);
 }
 
 .settings-vector-configuration-error {

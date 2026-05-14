@@ -131,8 +131,8 @@
 .settings-llm-configuration-saveBtn,
 .settings-llm-configuration-closeBtn,
 .settings-llm-configuration-validateBtn {
-  border: 0.2px solid #4ebdc7;
-  background: #4ebdc7;
+  border: 0.2px solid var(--brand-primary);
+  background: var(--brand-primary);
   color: #ffffff;
 }
 
@@ -147,9 +147,9 @@
 }
 
 .settings-llm-configuration-closeBtn {
-  background: #4ebdc7;
+  background: var(--brand-primary);
   color: #ffffff;
-  border: 1px solid #4ebdc7;
+  border: 1px solid var(--brand-primary);
 }
 
 .settings-llm-configuration-closeBtn:hover:not(:disabled) {

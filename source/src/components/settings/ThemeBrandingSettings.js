@@ -34,7 +34,7 @@ const colorPresets = [
   { name: 'Red', hsl: '0 84% 60%' },
   { name: 'Orange', hsl: '25 95% 53%' },
   { name: 'Green', hsl: '142 76% 36%' },
-  { name: 'Teal', hsl: '173 80% 40%' },
+  { name: 'Brand Accent', hsl: '173 80% 40%' },
   { name: 'Slate', hsl: '215 24% 26%' },
 ];
 
@@ -146,7 +146,7 @@ export function ThemeBrandingSettings() {
       <Card>
         <CardHeader>
           <CardTitle className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
-            <Palette className="h-5 w-5 text-[#4ebdc7]" />
+            <Palette className="h-5 w-5 text-[var(--brand-primary)]" />
             {tr("settings.branding.theme.title", { defaultValue: "Theme Settings" })}
           </CardTitle>
           <CardDescription>{tr("settings.branding.theme.subtitle", { defaultValue: "Configure the visual appearance of your marketplace" })}</CardDescription>
@@ -501,7 +501,7 @@ export function ThemeBrandingSettings() {
             <Save className="h-4 w-4" />
             {tr("settings.branding.actions.saveDraft", { defaultValue: "Save Draft" })}
           </Button>
-          <Button className="gap-2 opacity-50 cursor-not-allowed bg-[#4ebdc7]" onClick={() => {
+          <Button className="gap-2 opacity-50 cursor-not-allowed bg-[var(--brand-primary)]" onClick={() => {
             setHasUnsavedChanges(false);
             toast({ title: tr("settings.branding.toasts.published.title", { defaultValue: "Changes published" }), description: tr("settings.branding.toasts.published.desc", { defaultValue: "Theme and branding changes are now live." }) });
           }}
@@ -516,7 +516,7 @@ export function ThemeBrandingSettings() {
       </div>
       <div className="flex justify-end">
               <Button
-                className="gap-2 opacity-50 cursor-not-allowed bg-[#4ebdc7]"
+                className="gap-2 opacity-50 cursor-not-allowed bg-[var(--brand-primary)]"
                 disabled
                 style={{ opacity: 0.5, cursor: "not-allowed" }}
                 title={comingSoonTitle}

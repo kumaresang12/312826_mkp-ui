@@ -63,7 +63,7 @@ function MarketplaceFooter() {
     <footer className="bg-[#f5f5f2] px-6 py-10 md:px-10 lg:px-12">
       <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
         <div>
-          <h3 className="whitespace-nowrap bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">About Marketplace</h3>
+          <h3 className="whitespace-nowrap text-gradient md:text-[2rem]">About Marketplace</h3>
           <p className="mt-4 max-w-[275px] text-[12px] leading-6 text-[#6c726f]">
             Accenture&apos;s AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes.
           </p>
@@ -71,7 +71,7 @@ function MarketplaceFooter() {
 
         {footerColumns.map((column) => (
           <div key={column.titleKey || column.defaultTitle}>
-            <h4 className="text-[14px] font-medium text-[#3f718a]">{column.defaultTitle}</h4>
+            <h4 className="text-[14px] font-medium text-[var(--brand-primary)]">{column.defaultTitle}</h4>
             <div className="mt-4 space-y-3 text-[13px] text-[#6f706d]">
               {column.links.map((link) => (
                 <div key={link.key || link.defaultText}>{link.defaultText}</div>
@@ -289,17 +289,17 @@ export default function PPLReInventedMarketplaceExplore() {
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
         <DropdownMenu open={assetTypeMenuOpen} onOpenChange={setAssetTypeMenuOpen}>
           <DropdownMenuTrigger asChild>
-            <div className="rounded-[12px] bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)] p-px md:w-[210px]">
+            <div className="rounded-[12px] bg-[image:var(--brand-gradient)] p-px md:w-[210px]">
               <button
                 type="button"
-                className={`inline-flex h-[60px] w-full items-center justify-between rounded-[11px] px-6 text-[16px] font-medium ${light ? "bg-white/95 text-[hsl(183_43%_18%)] shadow-[0_8px_22px_rgba(214,227,232,0.18)]" : "bg-[hsl(183_30%_12%)] text-[hsl(0_0%_96%)] shadow-[0_10px_28px_rgba(5,18,20,0.34)]"}`}
+                className={`inline-flex h-[60px] w-full items-center justify-between rounded-[11px] px-6 text-[16px] font-medium ${light ? "bg-card text-foreground shadow-[0_8px_22px_rgba(214,227,232,0.18)]" : "bg-[hsl(183_30%_12%)] text-[hsl(0_0%_96%)] shadow-[0_10px_28px_rgba(5,18,20,0.34)]"}`}
               >
-                <span className="bg-[linear-gradient(90deg,#5dbfc7_0%,#7fc09f_58%,#c6aa56_100%)] bg-clip-text text-transparent">
+                <span className="text-gradient">
                   {tr(assetTypeOptions.find((option) => option.id === marketplaceView)?.labelKey || "ppl.reinventedLanding.assetTypes.agents", {
                     defaultValue: assetTypeOptions.find((option) => option.id === marketplaceView)?.defaultLabel || "AI Agents",
                   })}
                 </span>
-                <ChevronDown className={`h-[18px] w-[18px] text-[#c8ab57] transition-transform duration-200 ${assetTypeMenuOpen ? "rotate-180" : "rotate-0"}`} />
+                <ChevronDown className={`h-[18px] w-[18px] text-[var(--brand-accent)] transition-transform duration-200 ${assetTypeMenuOpen ? "rotate-180" : "rotate-0"}`} />
               </button>
             </div>
           </DropdownMenuTrigger>
@@ -311,7 +311,7 @@ export default function PPLReInventedMarketplaceExplore() {
                   handleViewSelection(option.id);
                   setAssetTypeMenuOpen(false);
                 }}
-                className={`cursor-pointer hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946] ${marketplaceView === option.id ? "font-semibold" : "font-normal"}`}
+                className={`cursor-pointer text-foreground hover:bg-[var(--brand-primary)] focus:bg-[var(--brand-primary)] hover:text-foreground focus:text-foreground ${marketplaceView === option.id ? "font-semibold" : "font-normal"}`}
               >
                 {tr(option.labelKey, { defaultValue: option.defaultLabel })}
                 {marketplaceView === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: a.color }} />}
@@ -320,21 +320,21 @@ export default function PPLReInventedMarketplaceExplore() {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className={`relative flex-1 overflow-hidden rounded-[12px] border ${light ? "border-[#d9e3e8] bg-white/94 shadow-[0_8px_22px_rgba(214,227,232,0.18)]" : "border-[hsl(183_30%_22%)] bg-[hsl(183_31%_10%/0.94)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]"}`}>
-          <Search className={`absolute left-6 top-1/2 h-6 w-6 -translate-y-1/2 ${light ? "text-[hsl(210_10%_68%)]" : "text-[hsl(174_12%_60%)]"}`} />
+        <div className={`relative flex-1 overflow-hidden rounded-[12px] border ${light ? "border-border bg-card shadow-[0_8px_22px_rgba(214,227,232,0.18)]" : "border-[hsl(183_30%_22%)] bg-[hsl(183_31%_10%/0.94)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]"}`}>
+          <Search className={`absolute left-6 top-1/2 h-6 w-6 -translate-y-1/2 ${light ? "text-muted-foreground" : "text-[hsl(174_12%_60%)]"}`} />
           <input
             type="text"
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
             onKeyDown={handleSearchSubmit}
             placeholder={tr("common.search", { defaultValue: "Search" })}
-            className={`h-[60px] w-full bg-transparent pl-[58px] pr-14 text-[16px] focus:outline-none ${light ? "text-[#667085] placeholder:text-[#98a2b3]" : "text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_46%)]"}`}
+            className={`h-[60px] w-full bg-transparent pl-[58px] pr-14 text-[16px] focus:outline-none ${light ? "text-foreground placeholder:text-muted-foreground" : "text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_46%)]"}`}
           />
           {searchText && (
             <button
               type="button"
               onClick={() => setSearchText("")}
-              className={`absolute right-4 top-1/2 -translate-y-1/2 hover:opacity-70 ${light ? "text-[hsl(210_8%_68%)]" : "text-[hsl(174_10%_62%)]"}`}
+              className={`absolute right-4 top-1/2 -translate-y-1/2 hover:opacity-70 ${light ? "text-muted-foreground" : "text-[hsl(174_10%_62%)]"}`}
             >
               <XCircle className="h-5 w-5" />
             </button>
@@ -364,7 +364,7 @@ export default function PPLReInventedMarketplaceExplore() {
             value={filterQuery}
             onChange={(event) => setFilterQuery(event.target.value)}
             placeholder={tr("common.searchFilters", { defaultValue: "Search filters" })}
-            className={`h-10 w-full rounded-[10px] border pl-9 pr-8 text-xs ${t.inputBorder} ${a.focusRing} focus:outline-none focus:ring-2 ${light ? "bg-white/90 text-[#667085] placeholder:text-[#98a2b3] shadow-[0_6px_16px_rgba(214,227,232,0.18)]" : "bg-[hsl(183_30%_12%/0.9)] text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_50%)] shadow-[0_8px_20px_rgba(4,16,18,0.3)]"}`}
+            className={`h-10 w-full rounded-[10px] border pl-9 pr-8 text-xs ${t.inputBorder} ${a.focusRing} focus:outline-none focus:ring-2 ${light ? "bg-card text-foreground placeholder:text-muted-foreground shadow-[0_6px_16px_rgba(214,227,232,0.18)]" : "bg-[hsl(183_30%_12%/0.9)] text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_50%)] shadow-[0_8px_20px_rgba(4,16,18,0.3)]"}`}
           />
           {filterQuery && (
             <button
