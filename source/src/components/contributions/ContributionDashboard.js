@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from "react-router-dom";
@@ -16,7 +16,7 @@ import { ContributionStatusTable } from './ContributionStatusTable';
 
 const statusOptions = [
   { value: '_all', labelKey: 'ppl.registerActivate.dashboard.filters.status.all', defaultLabel: 'All Statuses' },
-  { value: 'not_started', labelKey: 'ppl.registerActivate.dashboard.status.not_started', defaultLabel: 'Not Started' },
+  { value: 'submitted', labelKey: 'ppl.registerActivate.dashboard.status.submitted', defaultLabel: 'Submitted' },
   { value: 'validating', labelKey: 'ppl.registerActivate.dashboard.status.validating', defaultLabel: 'Validating' },
   { value: 'in_review', labelKey: 'ppl.registerActivate.dashboard.status.in_review', defaultLabel: 'In Review' },
   { value: 'validated', labelKey: 'ppl.registerActivate.dashboard.status.validated', defaultLabel: 'Validated' },
@@ -54,14 +54,15 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const usergroups = groups ;
   const { toast } = useToast();
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
-  const { data: countResponse, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
-  const { data: departmentResponse, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
+  const { data: countResponse, error: countError, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
+  const { data: departmentResponse, error: departmentError, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
   const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
     fetchPolicy: "no-cache",
     variables: { lang: i18n?.language || "en" },
   });
   const {
     data: agentContributionsResponse,
+    error: agentContributionsError,
     loading: agentContributionsLoading,
     refetch: refetchAgentContributions,
   } = useQuery(fetchContributions, {
@@ -76,6 +77,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   });
   const {
     data: mcpContributionsResponse,
+    error: mcpContributionsError,
     loading: mcpContributionsLoading,
     refetch: refetchMcpContributions,
   } = useQuery(fetchMcpContributions, {
@@ -91,6 +93,18 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const contributionRows = selectedAssetType === "mcp"
     ? (mcpContributionsResponse?.fetchMcpContributions?.data || [])
     : (agentContributionsResponse?.fetchContributions?.data || []);
+  const shownContributionApiFailureToastsRef = useRef(new Set());
+  const toastContributionApiFailure = (operation, fallbackTitle, fallbackMessage, statusMessage = "", errorMessage = "") => {
+    const resolvedMessage = String(statusMessage || "").trim() || String(errorMessage || "").trim() || fallbackMessage;
+    const key = `${operation}::${resolvedMessage}`;
+    if (shownContributionApiFailureToastsRef.current.has(key)) return;
+    shownContributionApiFailureToastsRef.current.add(key);
+    toast({
+      title: fallbackTitle,
+      description: resolvedMessage,
+      variant: "destructive",
+    });
+  };
   const contributionsLoading = selectedAssetType === "mcp" ? mcpContributionsLoading : agentContributionsLoading;
   useEffect(() => {
     const nextAssetType = String(new URLSearchParams(location.search).get("assetType") || "agent").trim().toLowerCase() === "mcp"
@@ -101,9 +115,89 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       setSelectedFailure("_all");
     }
   }, [location.search]);
+  useEffect(() => {
+    const payload = countResponse?.fetchContributionCount;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchContributionCount",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.countFetchFailed", { defaultValue: "Unable to load contribution counts." }),
+        payload?.statusMessage
+      );
+    } else if (countError) {
+      toastContributionApiFailure(
+        "fetchContributionCount",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.countFetchFailed", { defaultValue: "Unable to load contribution counts." }),
+        "",
+        countError?.message
+      );
+    }
+  }, [countResponse, countError]);
+  useEffect(() => {
+    const payload = departmentResponse?.fetchContributionByDepartment;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchContributionByDepartment",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.departmentFetchFailed", { defaultValue: "Unable to load department overview." }),
+        payload?.statusMessage
+      );
+    } else if (departmentError) {
+      toastContributionApiFailure(
+        "fetchContributionByDepartment",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.departmentFetchFailed", { defaultValue: "Unable to load department overview." }),
+        "",
+        departmentError?.message
+      );
+    }
+  }, [departmentResponse, departmentError]);
+  useEffect(() => {
+    const payload = agentContributionsResponse?.fetchContributions;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchContributions",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.contributionsFetchFailed", { defaultValue: "Unable to load contributions." }),
+        payload?.statusMessage
+      );
+    } else if (agentContributionsError && selectedAssetType === "agent") {
+      toastContributionApiFailure(
+        "fetchContributions",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.contributionsFetchFailed", { defaultValue: "Unable to load contributions." }),
+        "",
+        agentContributionsError?.message
+      );
+    }
+  }, [agentContributionsResponse, agentContributionsError, selectedAssetType]);
+  useEffect(() => {
+    const payload = mcpContributionsResponse?.fetchMcpContributions;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchMcpContributions",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.mcpContributionsFetchFailed", { defaultValue: "Unable to load MCP contributions." }),
+        payload?.statusMessage
+      );
+    } else if (mcpContributionsError && selectedAssetType === "mcp") {
+      toastContributionApiFailure(
+        "fetchMcpContributions",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.mcpContributionsFetchFailed", { defaultValue: "Unable to load MCP contributions." }),
+        "",
+        mcpContributionsError?.message
+      );
+    }
+  }, [mcpContributionsResponse, mcpContributionsError, selectedAssetType]);
   const statusOptionsForAssetType = useMemo(() => {
     if (selectedAssetType === "mcp") {
-      return statusOptions.filter((option) => option.value !== "not_started");
+      return statusOptions;
     }
     return statusOptions.filter((option) => option.value !== "draft");
   }, [selectedAssetType]);
@@ -297,10 +391,12 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         refetchAgentContributions();
       }
       refetchByDepartment();
-    } catch {
+    } catch (error) {
       toast({
         title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
-        description: tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
         variant: "destructive",
       });
     }
