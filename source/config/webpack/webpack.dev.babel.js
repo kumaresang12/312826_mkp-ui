@@ -49,6 +49,7 @@ module.exports = {
       KEYCLOAK_CLIENT_ID: "###KEYCLOAK_CLIENT_ID###",
       KEYCLOAK_AUDIENCE_CLIENT_ID: "###KEYCLOAK_AUDIENCE_CLIENT_ID###",
       KEYCLOAK_IP_ALIAS: "###KEYCLOAK_IP_ALIAS###",
+      CORS_ORIGINS: "###CORS_ORIGINS###",
       AUTH_BASE_PATH: "###AUTH_BASE_PATH###",
     }),
     new webpack.HotModuleReplacementPlugin(),

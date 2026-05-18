@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { CheckCircle2, XCircle, AlertTriangle, Clock, Search, Filter, Eye, FileCheck, Rocket, Server, Loader2, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -539,13 +539,13 @@ export function ValidationTab() {
   const hasAdminOrReviewerRole = hasAdminRole || hasReviewerRole;
   const contributionStatuses = useMemo(() => getStatusesForFetchContributions(statusFilter), [statusFilter]);
   const mcpContributionStatuses = useMemo(() => getStatusesForFetchMcpContributions(statusFilter), [statusFilter]);
-  const { data: countResponse, refetch: refetchCount } = useQuery(fetchContributionCount, {
+  const { data: countResponse, error: countError, refetch: refetchCount } = useQuery(fetchContributionCount, {
     variables: {
       statuses: REVIEW_ALL_STATUSES,
     },
     fetchPolicy: "no-cache",
   });
-  const { data: contributionsResponse, loading: agentContributionsLoading, refetch: refetchAgentContributions } = useQuery(fetchContributions, {
+  const { data: contributionsResponse, error: contributionsError, loading: agentContributionsLoading, refetch: refetchAgentContributions } = useQuery(fetchContributions, {
     variables: {
       agentName: search || null,
       departments: null,
@@ -555,7 +555,7 @@ export function ValidationTab() {
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "agent",
   });
-  const { data: mcpContributionsResponse, loading: mcpContributionsLoading, refetch: refetchMcpContributions } = useQuery(fetchMcpContributions, {
+  const { data: mcpContributionsResponse, error: mcpContributionsError, loading: mcpContributionsLoading, refetch: refetchMcpContributions } = useQuery(fetchMcpContributions, {
     variables: {
       mcpName: search || null,
       departments: null,
@@ -564,7 +564,7 @@ export function ValidationTab() {
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
   });
-  const [fetchValidatorStatus, { data: validatorStatusResponse, loading: validatorStatusLoading }] = useLazyQuery(fetchValidatorStatusQuery, {
+  const [fetchValidatorStatus, { data: validatorStatusResponse, error: validatorStatusError, loading: validatorStatusLoading }] = useLazyQuery(fetchValidatorStatusQuery, {
     fetchPolicy: "no-cache",
   });
   const [fetchRuntimesForActivate, { data: runtimesResponse, loading: runtimesLoading }] = useLazyQuery(fetchRuntimesQuery, {
@@ -588,8 +588,102 @@ export function ValidationTab() {
     fetchPolicy: "no-cache",
   });
   const [addAgentToVectorStore, {loading: addAgentToVectorStoreLoading}] = useMutation(AGENT_ADD_MANIFEST_TO_VECTOR_STORE);
+  const shownContributionApiFailureToastsRef = useRef(new Set());
+
+  const toastContributionApiFailure = (operation, fallbackTitle, fallbackMessage, statusMessage = "", errorMessage = "") => {
+    const resolvedMessage = String(statusMessage || "").trim() || String(errorMessage || "").trim() || fallbackMessage;
+    const key = `${operation}::${resolvedMessage}`;
+    if (shownContributionApiFailureToastsRef.current.has(key)) return;
+    shownContributionApiFailureToastsRef.current.add(key);
+    toast({
+      title: fallbackTitle,
+      description: resolvedMessage,
+      variant: "destructive",
+    });
+  };
 
   const [agentAuthData, setAgentAuthData] = useState([]);
+
+  useEffect(() => {
+    const payload = countResponse?.fetchContributionCount;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchContributionCount",
+        tr("Unable to load data"),
+        tr("ppl.validation.errors.countFetchFailed", { defaultValue: "Unable to load contribution counts." }),
+        payload?.statusMessage
+      );
+    } else if (countError) {
+      toastContributionApiFailure(
+        "fetchContributionCount",
+        tr("Unable to load data"),
+        tr("ppl.validation.errors.countFetchFailed", { defaultValue: "Unable to load contribution counts." }),
+        "",
+        countError?.message
+      );
+    }
+  }, [countResponse, countError]);
+  useEffect(() => {
+    const payload = contributionsResponse?.fetchContributions;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchContributions",
+        tr("Unable to load data"),
+        tr("ppl.validation.errors.contributionsFetchFailed", { defaultValue: "Unable to load contributions." }),
+        payload?.statusMessage
+      );
+    } else if (contributionsError && selectedAssetType === "agent") {
+      toastContributionApiFailure(
+        "fetchContributions",
+        tr("Unable to load data"),
+        tr("ppl.validation.errors.contributionsFetchFailed", { defaultValue: "Unable to load contributions." }),
+        "",
+        contributionsError?.message
+      );
+    }
+  }, [contributionsResponse, contributionsError, selectedAssetType]);
+  useEffect(() => {
+    const payload = mcpContributionsResponse?.fetchMcpContributions;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchMcpContributions",
+        tr("Unable to load data"),
+        tr("ppl.validation.errors.mcpContributionsFetchFailed", { defaultValue: "Unable to load MCP contributions." }),
+        payload?.statusMessage
+      );
+    } else if (mcpContributionsError && selectedAssetType === "mcp") {
+      toastContributionApiFailure(
+        "fetchMcpContributions",
+        tr("Unable to load data"),
+        tr("ppl.validation.errors.mcpContributionsFetchFailed", { defaultValue: "Unable to load MCP contributions." }),
+        "",
+        mcpContributionsError?.message
+      );
+    }
+  }, [mcpContributionsResponse, mcpContributionsError, selectedAssetType]);
+  useEffect(() => {
+    const payload = validatorStatusResponse?.fetchValidatorStatus;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchValidatorStatus",
+        tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        tr("ppl.validation.errors.validatorStatusFetchFailed", { defaultValue: "Unable to load validation status." }),
+        payload?.statusMessage
+      );
+    } else if (validatorStatusError) {
+      toastContributionApiFailure(
+        "fetchValidatorStatus",
+        tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        tr("ppl.validation.errors.validatorStatusFetchFailed", { defaultValue: "Unable to load validation status." }),
+        "",
+        validatorStatusError?.message
+      );
+    }
+  }, [validatorStatusResponse, validatorStatusError]);
 
   useEffect(() => {
   if (agentAuthenticationLoading) return;
@@ -773,15 +867,53 @@ export function ValidationTab() {
           agentId,
           namespace,
           regcredName,
+          runtimeName,
+          contributionId: String(item?.contributionId || "").trim() || null,
+          input: {
+            agentId,
+            namespace,
+            regcredName,
+            runtimeName,
+            contributionId: String(item?.contributionId || "").trim() || null,
+          },
         },
       });
       const payload = response?.data?.activateAgentContribution;
-      const isSuccess = payload?.statusCode === 200;
+      const nestedPayload =
+        payload?.data && typeof payload.data === "object" && !Array.isArray(payload.data)
+          ? payload.data
+          : null;
+      const normalizedStatus = String(
+        payload?.status ??
+        nestedPayload?.status ??
+        payload?.deployStatus ??
+        nestedPayload?.deployStatus ??
+        ""
+      ).trim().toLowerCase();
+      const statusCodeRaw =
+        payload?.statusCode ??
+        nestedPayload?.statusCode ??
+        payload?.code ??
+        nestedPayload?.code;
+      const statusCode = Number(statusCodeRaw);
+      const isSuccess =
+        statusCode === 200 ||
+        statusCode === 201 ||
+        ["success", "succeeded", "completed", "ok", "deployed"].includes(normalizedStatus);
+      const resolvedMessage = String(
+        payload?.statusDetails ??
+        nestedPayload?.statusDetails ??
+        payload?.statusMessage ??
+        nestedPayload?.statusMessage ??
+        payload?.message ??
+        nestedPayload?.message ??
+        ""
+      ).trim();
       toast({
         title: isSuccess
           ? tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName })
           : tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
-        description: payload?.statusMessage || (isSuccess
+        description: resolvedMessage || (isSuccess
           ? tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." })
           : tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." })),
         variant: isSuccess ? "default" : "destructive",

@@ -17,6 +17,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const MCP_TABS = ["technical", "basic", "connection-details", "validate-connection"];
+const MCP_TRANSPORT_OPTIONS = ["http", "streamable-http"];
+const DEFAULT_MCP_TRANSPORT = "streamable-http";
 
 const INITIAL_BASIC = {
   name: "",
@@ -29,7 +31,7 @@ const INITIAL_BASIC = {
 
 const INITIAL_CONNECTION_DETAILS = {
   endpoint: "",
-  transport: "",
+  transport: DEFAULT_MCP_TRANSPORT,
   authType: "none",
   bearerEnvKey: "",
   apiKeyEnv: "",
@@ -178,64 +180,14 @@ const normalizeContributionUser = (value) => {
   const withoutDomain = raw.includes("@") ? raw.split("@")[0] : raw;
   return String(withoutDomain || "").trim();
 };
-export function encodeSensitiveAuthFields(manifest) {
-  if (!manifest?.mcp_connection?.authentication) return manifest;
-
-  const updated = JSON.parse(JSON.stringify(manifest)); // deep clone
-  const auth = updated.mcp_connection.authentication;
-
-  const type = auth.type;
-  const options = auth.options || {};
-
-  // Helper to base64 encode safely
-  const encode = (value) => {
-    if (!value) return value;
-    try {
-      return btoa(value);
-    } catch (e) {
-      return value;
-    }
-  };
-
-  switch (type) {
-    case "bearer":
-      if (options.bearer?.token_env) {
-        options.bearer.token_env = encode(options.bearer.token_env);
-      }
-      break;
-
-    case "api_key":
-      if (options.api_key?.key_env) {
-        options.api_key.key_env = encode(options.api_key.key_env);
-      }
-      break;
-
-    case "basic":
-      if (options.basic?.username_env) {
-        options.basic.username_env = encode(options.basic.username_env);
-      }
-      if (options.basic?.password_env) {
-        options.basic.password_env = encode(options.basic.password_env);
-      }
-      break;
-
-    case "oauth2":
-      if (options.oauth2?.client_id_env) {
-        options.oauth2.client_id_env = encode(options.oauth2.client_id_env);
-      }
-      if (options.oauth2?.client_secret_env) {
-        options.oauth2.client_secret_env = encode(options.oauth2.client_secret_env);
-      }
-      break;
-
-    case "none":
-    default:
-      // no encoding needed
-      break;
+const encodeObjectToBase64 = (value) => {
+  const payloadText = JSON.stringify(value ?? {});
+  try {
+    return btoa(payloadText);
+  } catch {
+    return "";
   }
-
-  return updated;
-}
+};
 
 export function McpDeployedFlow({
   domainApiOptions = [],
@@ -360,10 +312,14 @@ export function McpDeployedFlow({
       ? connection.configuration.environment.map((item) => ({ key: String(item?.key || ""), value: String(item?.value || "") }))
       : [{ key: "", value: "" }];
     const settings = connection?.configuration?.settings || {};
+    const manifestTransport = String(connection?.transport || "").trim().toLowerCase();
+    const resolvedTransport = MCP_TRANSPORT_OPTIONS.includes(manifestTransport)
+      ? manifestTransport
+      : DEFAULT_MCP_TRANSPORT;
     setConnectionDetails((prev) => ({
       ...prev,
       endpoint: String(connection?.endpoint || prev.endpoint || ""),
-      transport: String(connection?.transport || prev.transport || ""),
+      transport: resolvedTransport,
       authType,
       bearerEnvKey: String(bearer?.env_key || bearer?.token_env || ""),
       apiKeyEnv: String(apiKey?.key_env || ""),
@@ -634,17 +590,17 @@ export function McpDeployedFlow({
         description: statusMessage || tr("ppl.registerActivate.mcp.validateConnection.failedDesc", { defaultValue: "Connection validation failed." }),
         variant: "destructive",
       });
-    } catch {
+    } catch (error) {
       const fallbackMessage = tr("ppl.registerActivate.mcp.validateConnection.failedDesc", { defaultValue: "Connection validation failed." });
       setConnectionValidationResult({
         status: "failed",
-        statusMessage: fallbackMessage,
+        statusMessage: String(error?.message || "").trim() || fallbackMessage,
         tools: [],
       });
       setSubmitEnabled(false);
       toast({
         title: tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" }),
-        description: fallbackMessage,
+        description: String(error?.message || "").trim() || fallbackMessage,
         variant: "destructive",
       });
     }
@@ -671,29 +627,12 @@ export function McpDeployedFlow({
         authentication: {
           ...(prev.mcp_connection?.authentication || {}),
           type: connectionDetails.authType,
-          options: {
-            ...(prev.mcp_connection?.authentication?.options || {}),
-            bearer: {
-              header: "Authorization",
-              prefix: "Bearer",
-              token_env: connectionDetails.bearerEnvKey,
-            },
-            api_key: {
-              header: "X-API-Key",
-              key_env: connectionDetails.apiKeyEnv,
-            },
-            basic: {
-              username_env: connectionDetails.basicUsernameEnv,
-              password_env: connectionDetails.basicPasswordEnv,
-            },
-            oauth2: {
-              token_endpoint: connectionDetails.oauth2TokenEndpoint,
-              client_id_env: connectionDetails.oauth2ClientIdEnv,
-              client_secret_env: connectionDetails.oauth2ClientSecretEnv,
-              scopes: [...connectionDetails.oauth2Scopes],
-            },
-            none: {},
-          },
+          options:
+            prev?.mcp_connection?.authentication?.options &&
+            typeof prev.mcp_connection.authentication.options === "object" &&
+            !Array.isArray(prev.mcp_connection.authentication.options)
+              ? prev.mcp_connection.authentication.options
+              : {},
         },
         custom_headers: connectionDetails.customHeaders.map((item) => ({
           key: String(item?.key || ""),
@@ -807,7 +746,7 @@ export function McpDeployedFlow({
       category: resolvedCategories,
       tools: Array.isArray(connectionValidationResult.tools) ? connectionValidationResult.tools : [],
     };
-    return encodeSensitiveAuthFields(composedManifest);
+    return composedManifest;
   }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories, user, manifestLastUpdatedAt]);
   const finalManifestText = useMemo(() => JSON.stringify(finalManifestPayload, null, 2), [finalManifestPayload]);
 
@@ -833,6 +772,7 @@ export function McpDeployedFlow({
       const usageRatingRaw = String(usageFromManifest?.rating ?? "").trim();
       const usageRating = usageRatingRaw.includes("/") ? usageRatingRaw.split("/")[0].trim() : usageRatingRaw;
       const usageTotalRuns = String(usageFromManifest?.total_runs ?? "").trim();
+      const authDetailsEncoded = encodeObjectToBase64(buildAuthDetailsPayload());
       const response = await runSaveMcpContribution({
         variables: {
           department: Number.parseInt(String(basicInfo.departmentId || ""), 10),
@@ -849,6 +789,7 @@ export function McpDeployedFlow({
           license: String(finalManifestPayload?.license || ""),
           publisher: normalizeContributionUser(finalManifestPayload?.publisher) || normalizeContributionUser(user),
           runtime: String(connectionDetails.transport || ""),
+          authDetails: authDetailsEncoded,
           updatedBy: normalizeContributionUser(user),
           usage: {
             rating: usageRating,
@@ -875,10 +816,12 @@ export function McpDeployedFlow({
       } else {
         navigate("/ppl-reinv-engineering/register/dashboard");
       }
-    } catch {
+    } catch (error) {
       toast({
         title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
-        description: tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
         variant: "destructive",
       });
     } finally {
@@ -1050,7 +993,18 @@ export function McpDeployedFlow({
               </div>
               <div className="space-y-2">
                 <Label>{tr("ppl.registerActivate.mcp.connectionDetails.transport", { defaultValue: "Transport" })}</Label>
-                <Input value={connectionDetails.transport} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, transport: e.target.value }))} />
+                <Select
+                  value={String(connectionDetails.transport || DEFAULT_MCP_TRANSPORT)}
+                  onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, transport: value }))}
+                >
+                  <SelectTrigger className="bg-background w-full">
+                    <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
+                  </SelectTrigger>
+                  <SelectContent className="bg-card">
+                    <SelectItem value="http">http</SelectItem>
+                    <SelectItem value="streamable-http">streamable-http</SelectItem>
+                  </SelectContent>
+                </Select>
                 {connectionErrors.transport && <p className="text-xs text-destructive">{connectionErrors.transport}</p>}
               </div>
             </div>
@@ -1083,7 +1037,7 @@ export function McpDeployedFlow({
                 <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.prefix", { defaultValue: "Prefix" })}</Label><Input value="Bearer" readOnly /></div>
                 <div className="space-y-2">
                   <Label>{tr("ppl.registerActivate.mcp.connectionDetails.bearerEnvKey", { defaultValue: "Env Key" })}</Label>
-                  <Input value={connectionDetails.bearerEnvKey} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, bearerEnvKey: e.target.value }))} />
+                  <Input type="password" autoComplete="off" value={connectionDetails.bearerEnvKey} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, bearerEnvKey: e.target.value }))} />
                   {connectionErrors.bearerEnvKey && <p className="text-xs text-destructive">{connectionErrors.bearerEnvKey}</p>}
                 </div>
               </div>
@@ -1093,7 +1047,7 @@ export function McpDeployedFlow({
                 <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.header", { defaultValue: "Header" })}</Label><Input value="X-API-Key" readOnly /></div>
                 <div className="space-y-2">
                   <Label>{tr("ppl.registerActivate.mcp.connectionDetails.keyEnv", { defaultValue: "Key Env" })}</Label>
-                  <Input value={connectionDetails.apiKeyEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, apiKeyEnv: e.target.value }))} />
+                  <Input type="password" autoComplete="off" value={connectionDetails.apiKeyEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, apiKeyEnv: e.target.value }))} />
                   {connectionErrors.apiKeyEnv && <p className="text-xs text-destructive">{connectionErrors.apiKeyEnv}</p>}
                 </div>
               </div>
@@ -1107,7 +1061,7 @@ export function McpDeployedFlow({
                 </div>
                 <div className="space-y-2">
                   <Label>{tr("ppl.registerActivate.mcp.connectionDetails.passwordEnv", { defaultValue: "Password Env" })}</Label>
-                  <Input value={connectionDetails.basicPasswordEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, basicPasswordEnv: e.target.value }))} />
+                  <Input type="password" autoComplete="off" value={connectionDetails.basicPasswordEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, basicPasswordEnv: e.target.value }))} />
                   {connectionErrors.basicPasswordEnv && <p className="text-xs text-destructive">{connectionErrors.basicPasswordEnv}</p>}
                 </div>
               </div>
@@ -1127,7 +1081,7 @@ export function McpDeployedFlow({
                   </div>
                   <div className="space-y-2">
                     <Label>{tr("ppl.registerActivate.mcp.connectionDetails.clientSecret", { defaultValue: "Client Secret" })}</Label>
-                    <Input value={connectionDetails.oauth2ClientSecretEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, oauth2ClientSecretEnv: e.target.value }))} />
+                    <Input type="password" autoComplete="off" value={connectionDetails.oauth2ClientSecretEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, oauth2ClientSecretEnv: e.target.value }))} />
                     {connectionErrors.oauth2ClientSecretEnv && <p className="text-xs text-destructive">{connectionErrors.oauth2ClientSecretEnv}</p>}
                   </div>
                   <div className="space-y-2">
