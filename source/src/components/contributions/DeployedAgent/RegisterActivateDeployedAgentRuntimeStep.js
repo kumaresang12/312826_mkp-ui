@@ -30,6 +30,8 @@ export function RegisterActivateDeployedAgentRuntimeStep({
   apiRuntimeListEmpty = false,
   /** Deployed Agent: show only the Select Runtime label + dropdown (no spinners or extra messages). */
   dropdownOnly = false,
+  lockInternalSelection = false,
+  lockExternalSelection = false,
 }) {
   const useApiList = apiRuntimeOptions !== undefined;
   const items = useApiList ? apiRuntimeOptions : RUNTIME_OPTIONS;
