@@ -241,10 +241,18 @@ const catalogLabel = sortedNames.join(", ");
       {/* Actions */}
       <div className={`relative flex flex-nowrap items-center justify-center gap-3 pt-4 border-t ${tk.border}`}>
         {hasPrimaryAction && (
-          <button type="button" onClick={handleRunAgent}
-            className={primaryButtonClass}>
-            {tr("common.runAgent", { defaultValue: "Run Agent" })}
-          </button>
+          <button
+  type="button"
+  onClick={handleRunAgent}
+  disabled={!agent.run_status}
+  className={`${primaryButtonClass} ${
+    !agent.run_status
+      ? "bg-gray-300 text-gray-500 cursor-not-allowed pointer-events-none"
+      : ""
+  }`}
+>
+  {tr("common.runAgent", { defaultValue: "Run Agent" })}
+</button>
         )}
         <button onClick={() => onDetails?.(agent)}
           className={secondaryButtonClass}>
