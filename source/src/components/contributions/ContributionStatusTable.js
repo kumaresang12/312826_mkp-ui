@@ -198,11 +198,12 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       const parsedReport = normalizeReportPayload(payload?.data);
       const isSuccess = Number(payload?.statusCode) === 200 && parsedReport;
       if (!isSuccess) {
+        const resolvedMessage = String(payload?.statusMessage || "").trim() || failedToFetchReportMessage;
         setReportStateMap((prev) => ({
           ...prev,
           [contributionId]: {
             loading: false,
-            error: failedToFetchReportMessage,
+            error: resolvedMessage,
             data: null,
           },
         }));
@@ -292,7 +293,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                     && String(c.branch || "").trim().length > 0
                     && String(c.agentName || "").trim().length > 0;
                   const canFixActions = normalizedStatus === 'needs_changes' && hasContributorRole && ownerMatched;
-                  const canValidate = normalizedStatus === "not_started"
+                  const canValidate = normalizedStatus === "submitted"
                     && normalizedType === "source"
                     && hasContributorRole
                     && ownerMatched
