@@ -98,8 +98,8 @@ jobs:
       # Paths are relative to repository root (not working-directory)
       # ════════════════════════════════════════════════════════════════════════
       deployment-type: helm
-      manifests-path: ../helmcharts/neumpuichart
-      deploy-values-path: ../deploy
+      manifests-path: helmcharts/neumpuichart
+      deploy-values-path: deploy
 
       # ════════════════════════════════════════════════════════════════════════
       # AUTO-DEPLOY (optional - enable when ready for automatic deployments)
