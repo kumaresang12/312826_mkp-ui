@@ -493,8 +493,8 @@ export function McpDeployedFlow({
     if (connectionDetails.authType === "oauth2") {
       return {
         token_endpoint: connectionDetails.oauth2TokenEndpoint,
-        client_id_env: connectionDetails.oauth2ClientIdEnv,
-        client_secret_env: connectionDetails.oauth2ClientSecretEnv,
+        client_id: connectionDetails.oauth2ClientIdEnv,
+        client_secret: connectionDetails.oauth2ClientSecretEnv,
         scopes: [...connectionDetails.oauth2Scopes],
       };
     }
