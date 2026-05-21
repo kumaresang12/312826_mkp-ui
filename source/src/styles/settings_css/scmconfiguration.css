@@ -101,6 +101,8 @@
 
 .settings-scm-configuration-saveBtn,
 .settings-scm-configuration-closeBtn {
+  border: 1px solid hsl(187, 100%, 35%);
+
   min-height: 44px;
   border-radius: 10px;
   padding: 10px 16px;
@@ -270,3 +272,20 @@ html[data-theme="light"] .settings-scm-sequenceNode {
   background: hsl(187, 100%, 27%, 0.15);
   border-color: rgba(15, 23, 42, 0.12);
 }
+
+/* Light theme override for SCM buttons */
+html[data-theme="light"] .settings-scm-configuration-saveBtn,
+html[data-theme="light"] .settings-scm-configuration-closeBtn,
+html[data-theme="light"] .settings-scm-configuration-validateBtn {
+    background: hsl(187, 82%, 37%) !important;
+    color: #ffffff !important;
+    border: 1px solid hsl(187, 100%, 35%) !important;
+    
+}
+
+/* html[data-theme="light"] .settings-scm-configuration-saveBtn:hover:not(:disabled),
+html[data-theme="light"] .settings-scm-configuration-closeBtn:hover:not(:disabled),
+html[data-theme="light"] .settings-scm-configuration-validateBtn:hover:not(:disabled) {
+    background: hsl(187, 82%, 13%) !important;
+    cursor: pointer;
+}  */

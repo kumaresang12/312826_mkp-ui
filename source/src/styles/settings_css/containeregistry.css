@@ -73,8 +73,26 @@
 }
 
 .settings-cr-configuration-input::placeholder,
-.settings-cr-configuration-select::placeholder {
-  color: var(--muted, #9ca3af);
+.settings-cr-configuration-input::-webkit-input-placeholder,
+.settings-cr-configuration-input::-moz-placeholder,
+.settings-cr-configuration-select::placeholder,
+.settings-cr-configuration-select::-webkit-input-placeholder,
+.settings-cr-configuration-select::-moz-placeholder {
+  color: #9ca3af !important;
+  -webkit-text-fill-color: #9ca3af !important;
+  opacity: 1 !important;
+}
+
+
+#crPassword::placeholder,
+#crImageName::placeholder,
+#crPassword::-webkit-input-placeholder,
+#crImageName::-webkit-input-placeholder,
+#crPassword::-moz-placeholder,
+#crImageName::-moz-placeholder {
+  color: #9ca3af !important;
+  -webkit-text-fill-color: #9ca3af !important;
+  opacity: 1 !important;
 }
 
 .settings-cr-configuration-input:focus,
@@ -272,7 +290,25 @@ html[data-theme="light"] .settings-cr-configuration-subtitle {
 html[data-theme="light"] .settings-cr-configuration-input,
 html[data-theme="light"] .settings-cr-configuration-select {
   background: #ffffff;
-  color: #000000;
+  color: #000000 !important;
+}
+
+html[data-theme="light"] #crPassword::placeholder,
+html[data-theme="light"] #crImageName::placeholder,
+html[data-theme="light"] #crPassword::-webkit-input-placeholder,
+html[data-theme="light"] #crImageName::-webkit-input-placeholder,
+html[data-theme="light"] #crPassword::-moz-placeholder,
+html[data-theme="light"] #crImageName::-moz-placeholder {
+  color: #9ca3af !important;
+  -webkit-text-fill-color: #9ca3af !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="light"] .settings-cr-configuration-input:disabled,
+html[data-theme="light"] .settings-cr-configuration-input[readonly],
+html[data-theme="light"] .settings-cr-configuration-select:disabled {
+  opacity: 1;
+  color: #000000 !important;
 }
 
 html[data-theme="light"] .settings-cr-sequenceNode {
@@ -282,4 +318,37 @@ html[data-theme="light"] .settings-cr-sequenceNode {
 
 html[data-theme="light"] .settings-cr-sequenceMessage {
   color: rgba(15, 23, 42, 0.6);
+}
+
+html[data-theme="light"] .settings-cr-model-detail-page input#crPassword.settings-cr-configuration-input::placeholder,
+html[data-theme="light"] .settings-cr-model-detail-page input#crImageName.settings-cr-configuration-input::placeholder,
+html[data-theme="light"] .settings-cr-model-detail-page input#crPassword.settings-cr-configuration-input::-webkit-input-placeholder,
+html[data-theme="light"] .settings-cr-model-detail-page input#crImageName.settings-cr-configuration-input::-webkit-input-placeholder,
+html[data-theme="light"] .settings-cr-model-detail-page input#crPassword.settings-cr-configuration-input::-moz-placeholder,
+html[data-theme="light"] .settings-cr-model-detail-page input#crImageName.settings-cr-configuration-input::-moz-placeholder {
+  color: #a9b4c2 !important;
+  -webkit-text-fill-color: #a9b4c2 !important;
+  opacity: 1 !important;
+}
+
+.settings-cr-model-detail-page .settings-cr-configuration-input::placeholder,
+.settings-cr-model-detail-page .settings-cr-configuration-select::placeholder,
+.settings-cr-model-detail-page .settings-cr-configuration-input::-webkit-input-placeholder,
+.settings-cr-model-detail-page .settings-cr-configuration-select::-webkit-input-placeholder,
+.settings-cr-model-detail-page .settings-cr-configuration-input::-moz-placeholder,
+.settings-cr-model-detail-page .settings-cr-configuration-select::-moz-placeholder {
+  color: #9ca3af !important;
+  -webkit-text-fill-color: #9ca3af !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="light"] .settings-cr-model-detail-page .settings-cr-configuration-input::placeholder,
+html[data-theme="light"] .settings-cr-model-detail-page .settings-cr-configuration-select::placeholder,
+html[data-theme="light"] .settings-cr-model-detail-page .settings-cr-configuration-input::-webkit-input-placeholder,
+html[data-theme="light"] .settings-cr-model-detail-page .settings-cr-configuration-select::-webkit-input-placeholder,
+html[data-theme="light"] .settings-cr-model-detail-page .settings-cr-configuration-input::-moz-placeholder,
+html[data-theme="light"] .settings-cr-model-detail-page .settings-cr-configuration-select::-moz-placeholder {
+  color: #9ca3af !important;
+  -webkit-text-fill-color: #9ca3af !important;
+  opacity: 1 !important;
 }

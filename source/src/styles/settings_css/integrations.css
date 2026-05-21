@@ -591,6 +591,16 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   background: hsl(187 100% 32%) !important;
 }
 
+/*scm button change*/
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-saveBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-updateBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-validateBtn:hover,
+[data-theme='light'] .settings-scm-configuration-saveBtn:hover,
+[data-theme='light'] .settings-scm-configuration-updateBtn:hover,
+[data-theme='light'] .settings-scm-configuration-validateBtn:hover {
+  background: hsl(187 100% 22%) !important;
+}
+
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-saveBtn:active,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-saveBtn:active,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-saveBtn:active,
