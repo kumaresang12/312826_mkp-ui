@@ -30,7 +30,13 @@ spec:
       {{- end }}
       containers:
         - name: {{ .Chart.Name }}
-          image: "{{ default .Values.global.marketplaceui.image }}"
+          {{- if and .Values.image.repository .Values.image.tag }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          {{- else if .Values.global.marketplaceui.image }}
+          image: "{{ .Values.global.marketplaceui.image }}"
+          {{- else }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          {{- end }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}  
           ports:
           {{- with .Values.Ports }}
