@@ -26,6 +26,7 @@
     "lastRun": "Last Run",
     "risk": "Risk",
     "favorites": "Favorites",
+    "signedIn": "Signed in",
     "recentlyUsed": "Recently Used",
     "totalRuns": "Total Runs",
     "avgRating": "Avg Rating",
@@ -46,6 +47,7 @@
     "agentProxy": "Agent Proxy",
     "latency": "Latency",
     "backToOverview": "Back to overview",
+    "comingSoon": "Coming soon",
     "prev": "Prev",
     "next": "Next",
     "pagination": {
@@ -126,7 +128,6 @@
     "toggleTheme": "Toggle theme",
     "notifications": "Notifications",
     "menu": "Menu",
-    "comingSoon": "Coming soon",
     "cancel": "Cancel",
     "deploy": "Deploy",
     "close": "Close",
@@ -248,7 +249,11 @@
     },
     "reinventedLanding": {
       "hero": {
+        "bannerLabel": "AI AGENT MARKETPLACE",
+        "subtitle": "Agent Marketplace is your place to discover, activate, and manage trusted agents, MCP and skills across Accenture",
         "titleLine1": "Discover enterprise-ready",
+        "titleLine2Accent": "Agents,",
+        "titleLine2Rest": "Workflows and MCP’s, all in one place",
         "titleLine2": "Agents, Solutions, MCP's and more",
         "exploreFullCatalog": "Explore Full Catalog"
       },
@@ -269,7 +274,7 @@
         "catalog": "Catalog"
       },
       "sections": {
-        "featuredAgents": "Featured Agents",
+        "featuredAgents": "Featured AI Agents & Tools",
         "noAgentsFoundForQuery": "No agents found for \"{{query}}\"",
         "loadingFeaturedAssets": "Loading featured assets...",
         "noFeaturedAssets": "No featured assets available for the selected view.",
@@ -322,6 +327,9 @@
         "title": "About Marketplace",
         "body": "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes."
       },
+      "sidebar": {
+        "browseByCategories": "Browse by Categories"
+      },
       "footer": {
         "columns": {
           "customers": "For customers",
@@ -358,6 +366,7 @@
       "main": "Main",
       "marketplace": "Marketplace",
       "myAgents": "My Agents",
+      "browseByCategories": "Browse by Categories",
       "registerActivate": "Register",
       "reviewActivate": "Review & Activate",
       "settings": "Settings"

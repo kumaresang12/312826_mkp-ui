@@ -247,7 +247,11 @@
     },
     "reinventedLanding": {
       "hero": {
+        "bannerLabel": "KI-AGENTEN-MARKTPLATZ",
+        "subtitle": "Der Agenten-Marktplatz ist der Ort, an dem Sie vertrauenswürdige Agenten, MCPs und Skills in ganz Accenture entdecken, aktivieren und verwalten.",
         "titleLine1": "Entdecken Sie sofort einsatzbereite Unternehmenslösungen",
+        "titleLine2Accent": "Agenten,",
+        "titleLine2Rest": "Workflows und MCPs an einem Ort",
         "titleLine2": "Agenten, Lösungen, MCPs und mehr",
         "exploreFullCatalog": "Gesamten Katalog erkunden"
       },
@@ -268,7 +272,7 @@
         "catalog": "Katalog"
       },
       "sections": {
-        "featuredAgents": "Empfohlene Agenten",
+        "featuredAgents": "Empfohlene Agenten und Tools",
         "noAgentsFoundForQuery": "Keine Agenten gefunden für \"{{query}}\"",
         "loadingFeaturedAssets": "Empfohlene Assets werden geladen...",
         "noFeaturedAssets": "Für die ausgewählte Ansicht sind keine empfohlenen Assets verfügbar.",
@@ -279,8 +283,8 @@
         "seeAll": "Alle anzeigen"
       },
       "why": {
-        "title": "Warum Marketplace",
-        "subtitle": "Warum führende Unternehmen den AI Agent Marketplace von Accenture wählen.",
+        "title": "Warum den Marketplace wählen",
+        "subtitle": "Warum führende Unternehmen den KI-Agenten-Marketplace von Accenture wählen.",
         "cards": {
           "speed": {
             "title": "Schneller statt von vorn",
@@ -318,8 +322,8 @@
         "buttonBody": "Fügen Sie dem Marketplace eigenes Wissen, Workflows und Fähigkeiten hinzu"
       },
       "about": {
-        "title": "Über Marketplace",
-        "body": "Accentures AI Agent Marketplace verbindet Unternehmensteams mit produktionsreifen KI-Assets, beschleunigt Innovation und schafft messbare Geschäftsergebnisse."
+        "title": "Über den Marketplace",
+        "body": "Accentures KI-Agenten-Marketplace verbindet Unternehmensteams mit produktionsreifen KI-Assets, beschleunigt Innovation und schafft messbare Geschäftsergebnisse."
       },
       "footer": {
         "columns": {
@@ -357,6 +361,7 @@
       "main": "Haupt",
       "marketplace": "Marketplace",
       "myAgents": "Meine Agenten",
+      "browseByCategories": "Nach Kategorien durchsuchen",
       "registerActivate": "Registrieren & aktivieren",
       "reviewActivate": "Prüfen & aktivieren",
       "validation": "Validierung",

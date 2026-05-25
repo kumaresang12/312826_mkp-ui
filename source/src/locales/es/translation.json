@@ -248,7 +248,11 @@
     },
     "reinventedLanding": {
       "hero": {
+        "bannerLabel": "MARKETPLACE DE AGENTES DE IA",
+        "subtitle": "El marketplace de agentes es el lugar para descubrir, activar y gestionar agentes, MCP y habilidades confiables en toda Accenture.",
         "titleLine1": "Descubre soluciones empresariales listas",
+        "titleLine2Accent": "Agentes,",
+        "titleLine2Rest": "workflows y MCP, todo en un solo lugar",
         "titleLine2": "Agentes, soluciones, MCP y más",
         "exploreFullCatalog": "Explorar catálogo completo"
       },
@@ -269,7 +273,7 @@
         "catalog": "Catálogo"
       },
       "sections": {
-        "featuredAgents": "Agentes destacados",
+        "featuredAgents": "Agentes y herramientas destacados",
         "noAgentsFoundForQuery": "No se encontraron agentes para \"{{query}}\"",
         "loadingFeaturedAssets": "Cargando activos destacados...",
         "noFeaturedAssets": "No hay activos destacados disponibles para la vista seleccionada.",
@@ -280,8 +284,8 @@
         "seeAll": "Ver todo"
       },
       "why": {
-        "title": "Por qué Marketplace",
-        "subtitle": "Por qué las empresas líderes eligen el Marketplace de agentes de IA de Accenture.",
+        "title": "Por qué elegir el marketplace",
+        "subtitle": "Por qué las empresas líderes eligen el marketplace de agentes de IA de Accenture.",
         "cards": {
           "speed": {
             "title": "Velocidad sin empezar de cero",
@@ -314,13 +318,13 @@
       },
       "register": {
         "title": "¿Quieres registrar agentes y MCPs?",
-        "subtitle": "El Marketplace permite la incorporación de agentes mediante múltiples modelos de registro, garantizando al mismo tiempo la alineación con los estándares de la industria para la orquestación de agentes.",
+        "subtitle": "El marketplace permite la incorporación de agentes mediante múltiples modelos de registro, garantizando al mismo tiempo la alineación con los estándares de la industria para la orquestación de agentes.",
         "buttonTitle": "Registrar un agente",
         "buttonBody": "Agrega conocimiento personalizado, flujos de trabajo y habilidades al marketplace"
       },
       "about": {
-        "title": "Acerca de Marketplace",
-        "body": "El Marketplace de agentes de IA de Accenture conecta a los equipos empresariales con activos de IA listos para producción, acelerando la innovación e impulsando resultados de negocio medibles."
+        "title": "Acerca del marketplace",
+        "body": "El marketplace de agentes de IA de Accenture conecta a los equipos empresariales con activos de IA listos para producción, acelerando la innovación e impulsando resultados de negocio medibles."
       },
       "footer": {
         "columns": {
@@ -358,6 +362,7 @@
       "main": "Principal",
       "marketplace": "Marketplace",
       "myAgents": "Mis agentes",
+      "browseByCategories": "Explorar por categorías",
       "registerActivate": "Registrar y activar",
       "reviewActivate": "Revisar y activar",
       "validation": "Validación",
