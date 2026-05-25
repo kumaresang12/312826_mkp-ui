@@ -248,7 +248,7 @@
     "reinventedLanding": {
       "hero": {
         "bannerLabel": "KI-AGENTEN-MARKTPLATZ",
-        "subtitle": "Der Agenten-Marktplatz ist der Ort, an dem Sie vertrauenswürdige Agenten, MCPs und Skills in ganz Accenture entdecken, aktivieren und verwalten.",
+        "subtitle": "Der Agenten-Marktplatz ist der Ort, an dem Sie vertrauenswürdige Agenten,\nMCPs und Skills in ganz Accenture entdecken, aktivieren und verwalten.",
         "titleLine1": "Entdecken Sie sofort einsatzbereite Unternehmenslösungen",
         "titleLine2Accent": "Agenten,",
         "titleLine2Rest": "Workflows und MCPs an einem Ort",
@@ -301,7 +301,7 @@
             "bullets": {
               "tailor": "Lösungen für verschiedene Anwendungsfälle anpassen",
               "reuse": "Komponenten teamübergreifend wiederverwenden",
-              "scale": "Ohne Reengineering skalieren"
+              "scale": "Ohne Re-Engineering skalieren"
             }
           },
           "control": {

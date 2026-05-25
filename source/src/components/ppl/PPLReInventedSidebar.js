@@ -128,6 +128,7 @@ export default function ReInventedSidebar({
   const hasContributorRole = normalizedRoles.includes("contributor");
   const hasReviewerRole = normalizedRoles.includes("reviewer");
   const initials = username ? getTwoInitials(username) : "";
+  const isConsumer = persona === "consumer";
   const isOrgAdmin = persona === "orgadmin";
   const isEngineering = persona === "engineering";
   const isDetailsRoute = location.pathname.includes("/details/");
@@ -141,13 +142,16 @@ export default function ReInventedSidebar({
         icon: LayoutDashboard,
         active: (pathname) => pathname.includes("/marketplace") || pathname.endsWith("/ppl-reinv") || pathname.endsWith("/ppl-reinv-orgadmin") || pathname.endsWith("/ppl-reinv-engineering") || isDetailsRoute,
       },
-      {
+    ];
+
+    if (!isConsumer) {
+      items.push({
         to: "myagents",
         label: tr("common.favorites", { defaultValue: "Favorites" }),
         icon: Heart,
         active: (pathname) => pathname.includes("/myagents"),
-      },
-    ];
+      });
+    }
 
     if (isEngineering) {
       if (hasContributorRole) {
@@ -183,7 +187,7 @@ export default function ReInventedSidebar({
     }
 
     return items;
-  }, [hasContributorRole, hasReviewerRole, isDetailsRoute, isEngineering, isOrgAdmin, tr]);
+  }, [hasContributorRole, hasReviewerRole, isConsumer, isDetailsRoute, isEngineering, isOrgAdmin, tr]);
 
   const personaOptions = useMemo(
     () => ([

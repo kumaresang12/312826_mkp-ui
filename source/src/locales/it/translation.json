@@ -248,7 +248,7 @@
     "reinventedLanding": {
       "hero": {
         "bannerLabel": "MARKETPLACE DI AGENTI IA",
-        "subtitle": "Il marketplace degli agenti è il luogo in cui scoprire, attivare e gestire agenti, MCP e competenze affidabili in tutta Accenture.",
+        "subtitle": "Il marketplace degli agenti è il luogo in cui scoprire, attivare e gestire\nagenti, MCP e competenze affidabili in tutta Accenture.",
         "titleLine1": "Scopri soluzioni aziendali pronte",
         "titleLine2Accent": "Agenti,",
         "titleLine2Rest": "workflow e MCP, tutto in un unico posto",
@@ -301,7 +301,7 @@
             "bullets": {
               "tailor": "Adatta le soluzioni a diversi casi d'uso",
               "reuse": "Riutilizza componenti tra i team",
-              "scale": "Scala senza reingegnerizzare"
+              "scale": "Scala senza re-ingegnerizzare"
             }
           },
           "control": {

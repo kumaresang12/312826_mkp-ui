@@ -122,7 +122,7 @@ const whyMarketplaceCards = [
     bullets: [
       { key: "ppl.reinventedLanding.why.cards.mix.bullets.tailor", defaultText: "Tailor solutions for different use cases" },
       { key: "ppl.reinventedLanding.why.cards.mix.bullets.reuse", defaultText: "Reuse components across teams" },
-      { key: "ppl.reinventedLanding.why.cards.mix.bullets.scale", defaultText: "Scale without reengineering" },
+      { key: "ppl.reinventedLanding.why.cards.mix.bullets.scale", defaultText: "Scale without re-engineering" },
     ],
   },
   {
@@ -1375,7 +1375,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     <div className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent">
                       {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT MARKETPLACE" })}
                     </div>
-                    <h1 className={`mt-3 text-[2.3rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.3rem] ${light ? "text-[#121417]" : "text-[hsl(0_0%_96%)]"}`}>
+                    <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-[#121417]" : "text-[hsl(0_0%_96%)]"}`}>
                       {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
                     </h1>
                     <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-[#70767d] md:text-[2rem]">
@@ -1387,8 +1387,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                         {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP’s, all in one place" })}
                       </span>
                     </div>
-                    <p className="mx-auto mt-5 max-w-[640px] text-[1rem] leading-[1.45] text-[#67727b] md:text-[1rem]">
-                      {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage trusted agents, MCP and skills across Accenture" })}
+                    <p className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-[#67727b] md:text-[1rem]">
+                      {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture" })}
                     </p>
                   </motion.div>
 
@@ -1396,7 +1396,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.55, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-                    className="mx-auto mt-10 flex w-full max-w-[700px] flex-col gap-3 md:flex-row md:items-center"
+                    className="mx-auto mt-10 flex w-full max-w-[600px] flex-col gap-3 md:flex-row md:items-center"
                   >
                     {/* <DropdownMenu open={assetTypeMenuOpen} onOpenChange={setAssetTypeMenuOpen}>
                       <DropdownMenuTrigger asChild>
@@ -1441,7 +1441,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           value={searchText}
                           onChange={(event) => setSearchText(event.target.value)}
                           onKeyDown={handleHeroSearch}
-                          className={`h-[60px] w-full bg-transparent pl-[58px] pr-14 text-[16px] focus:outline-none ${landingTheme.heroSearchInput}`}
+                          className={`h-[55px] w-full bg-transparent pl-[58px] pr-14 text-[16px] focus:outline-none ${landingTheme.heroSearchInput}`}
                         />
                         {searchText && (
                           <button
