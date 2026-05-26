@@ -80,7 +80,7 @@ const LoginPage = () => {
               {heroBadge}
             </div>
  
-            <h1 className="login-hero-title" title={brandName}>{brandName}</h1>
+            <h1 className="login-hero-title" title={brandName}>{brandName.split(' ').slice(0, 2).join(' ')}</h1>
             {brandSubtitle ? <p className="login-hero-subtitle" title={brandSubtitle}>{brandSubtitle}</p> : null}
             {/* <p className="login-hero-subtitle">Accelerate Innovation with AI Agents</p> */}
  

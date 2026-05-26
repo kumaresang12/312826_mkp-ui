@@ -1154,7 +1154,19 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
           {showMarketplaceLanding && (
             <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-              {light ? (
+              {(() => {
+                const bannerImage = appConfig.branding?.bannerImageUrl;
+                const bannerColor = appConfig.branding?.bannerColor;
+                const isValidUrl = bannerImage && /^https?:\/\/.+/i.test(bannerImage.trim());
+                const isValidColor = bannerColor && bannerColor.trim() && typeof CSS !== 'undefined' && CSS.supports('background', bannerColor.trim());
+                if (isValidUrl || isValidColor) return (
+                  <>
+                    {isValidColor && <div className="absolute inset-0" style={{ background: light ? bannerColor : 'hsl(220, 20%, 10%)' }} />}
+                    {isValidUrl && <img src={bannerImage} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                  </>
+                );
+                return null;
+              })() || (light ? (
                 <>
                   <div className="absolute inset-0" style={{ background: 'var(--banner-bg)' }} />
                   <div className="absolute inset-0" style={{ background: 'var(--banner-overlay)' }} />
@@ -1182,7 +1194,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-[rgba(208,173,97,0.24)] bg-transparent shadow-[0_0_10px_rgba(204,168,92,0.18),0_0_20px_rgba(12,34,37,0.24)]" />
                   <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_8px_rgba(67,140,148,0.22),0_0_14px_rgba(12,34,37,0.22)]" />
                 </>
-              )}
+              ))}
             </div>
           )}
 

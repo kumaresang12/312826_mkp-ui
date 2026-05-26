@@ -196,7 +196,6 @@
   margin-bottom: 1rem;
   line-height: 1.2;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;
 }
