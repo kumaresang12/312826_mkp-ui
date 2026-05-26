@@ -85,15 +85,30 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
       const signedUrl = await getSignedUrl(rawUrl);
       if (cancelled) return;
 
-      const res = await fetch(signedUrl, {
+      let res = await fetch(signedUrl, {
         method: "GET",
         credentials: "include",
         headers: { Accept: "application/json" },
       });
 
       if (!res.ok) {
-        const text = await res.text().catch(() => "");
-        throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+        const signedUrl = await getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`);
+        if (signedUrl) {
+          res = await fetch(signedUrl, {
+            method: "GET",
+            credentials: "include",
+            headers: { Accept: "application/json" },
+          });
+
+          if (!res.ok) {
+            const text = await res.text().catch(() => "");
+            throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+          }
+        }
+        else {
+          const text = await res.text().catch(() => "");
+          throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+        }
       }
 
       const json = await res.json();
@@ -471,6 +486,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
               </div>
               <WikiDocBody
                 src={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/${s3FolderName}/wiki.txt`)}
+                backupSrc={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
                 t={t}
                 light={light}
                 expandedWiki={expandedWiki}
