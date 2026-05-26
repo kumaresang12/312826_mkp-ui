@@ -470,7 +470,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                 <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: data.stepName || "" })}</p>
               </div>
               <WikiDocBody
-                src={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
+                src={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/${s3FolderName}/wiki.txt`)}
                 t={t}
                 light={light}
                 expandedWiki={expandedWiki}
