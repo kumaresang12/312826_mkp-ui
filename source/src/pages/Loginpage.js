@@ -9,7 +9,7 @@ import appConfig from "../config/runtimeBranding";
 const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const { branding = {}, external = {} } = appConfig;
-  const brandName = branding.brandLabel || branding.appName || 'RIAI Marketplace';
+  const brandName =  branding.appName || branding.brandLabel || 'RIAI Marketplace';
   const brandSubtitle = branding.appSubtitle || '';
   const heroBadge = branding.heroBadge || 'AI-DRIVEN';
   const footerText = external.footer?.rightsText || '© 2026 Accenture. All rights reserved.';
@@ -62,8 +62,8 @@ const LoginPage = () => {
               <span className="login-brand-divider" aria-hidden="true"></span>
             <span className="login-brand-marketplace">
               {branding.logoImageUrl ? null : <MarketplaceIcon className="login-brand-marketplace-icon" />}
-              <span>{brandName}</span>
-              {brandSubtitle ? <span className="login-brand-subtitle">{brandSubtitle}</span> : null}
+              <span title={brandName}>{brandName}</span>
+              {brandSubtitle ? <span className="login-brand-subtitle" title={brandSubtitle}>{brandSubtitle}</span> : null}
             </span>
           </h1>
         </div>
@@ -80,8 +80,8 @@ const LoginPage = () => {
               {heroBadge}
             </div>
  
-            <h1 className="login-hero-title">{brandName}</h1>
-            {brandSubtitle ? <p className="login-hero-subtitle">{brandSubtitle}</p> : null}
+            <h1 className="login-hero-title" title={brandName}>{brandName}</h1>
+            {brandSubtitle ? <p className="login-hero-subtitle" title={brandSubtitle}>{brandSubtitle}</p> : null}
             {/* <p className="login-hero-subtitle">Accelerate Innovation with AI Agents</p> */}
  
             <div className="login-features">
