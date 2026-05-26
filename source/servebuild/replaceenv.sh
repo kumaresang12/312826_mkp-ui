@@ -14,6 +14,7 @@ find ./build -type f -exec sed -i 's|###KEYCLOAK_URL###|'${KEYCLOAK_URL}'|gI' {}
 find ./build -type f -exec sed -i 's|###KEYCLOAK_REALM###|'${KEYCLOAK_REALM}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###KEYCLOAK_CLIENT_ID###|'${KEYCLOAK_CLIENT_ID}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###KEYCLOAK_IP_ALIAS###|'${KEYCLOAK_IP_ALIAS}'|gI' {} \;
+find ./build -type f -exec sed -i 's|###RUN_AGENT_ENDPOINT###|'${RUN_AGENT_ENDPOINT}'|gI' {} \;
 
 #Starting the server
 

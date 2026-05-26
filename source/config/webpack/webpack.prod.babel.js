@@ -42,7 +42,8 @@ module.exports = {
       KEYCLOAK_REALM: "###KEYCLOAK_REALM###",
       KEYCLOAK_CLIENT_ID: "###KEYCLOAK_CLIENT_ID###",
       KEYCLOAK_IP_ALIAS: "###KEYCLOAK_IP_ALIAS###",
-      AUTH_BASE_PATH: "###AUTH_BASE_PATH###"
+      AUTH_BASE_PATH: "###AUTH_BASE_PATH###",
+      RUN_AGENT_ENDPOINT: "###RUN_AGENT_ENDPOINT###"
     }),
     new CleanWebpackPlugin({ cleanOnceBeforeBuildPatterns: [paths.outputPath] }),
   ],

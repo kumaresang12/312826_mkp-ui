@@ -46,7 +46,7 @@ import {
 } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
-import AgentChatCanvas from "@/components/ppl/AgentChatCanvas";
+import AgentChatCanvas from "@/components/ppl/AgentChatCanvas1";
 import PPLAssetPreviewCard from "@/components/ppl/PPLAssetPreviewCard";
 import ReInventedSidebar from "@/components/ppl/PPLReInventedSidebar";
 import AccentureMark from "@/components/ppl/AccentureMark";
