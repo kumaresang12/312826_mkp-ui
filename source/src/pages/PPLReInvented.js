@@ -1155,13 +1155,29 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           {showMarketplaceLanding && (
             <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
               {(() => {
+                const bannerHtml = appConfig.branding?.bannerHtml;
+                if (bannerHtml) {
+                  const parser = new DOMParser();
+                  const doc = parser.parseFromString(bannerHtml, "text/html");
+                  const textTags = doc.body.querySelectorAll("h1,h2,h3,h4,h5,h6,p,a,button,span,label");
+                  textTags.forEach((el) => el.remove());
+                  const imgs = doc.body.querySelectorAll("img");
+                  imgs.forEach((img) => { img.removeAttribute("width"); img.removeAttribute("height"); img.style.width = "100%"; img.style.height = "100%"; img.style.objectFit = "contain"; });
+                  const wrapper = doc.body.querySelector("section") || doc.body;
+                  wrapper.style.position = "absolute";
+                  wrapper.style.inset = "0";
+                  wrapper.style.width = "100%";
+                  wrapper.style.height = "100%";
+                  wrapper.style.overflow = "hidden";
+                  return <div className="absolute inset-0 h-full w-full" dangerouslySetInnerHTML={{ __html: doc.body.innerHTML }} />;
+                }
                 const bannerImage = appConfig.branding?.bannerImageUrl;
                 const bannerColor = appConfig.branding?.bannerColor;
                 const isValidUrl = bannerImage && /^https?:\/\/.+/i.test(bannerImage.trim());
                 const isValidColor = bannerColor && bannerColor.trim() && typeof CSS !== 'undefined' && CSS.supports('background', bannerColor.trim());
                 if (isValidUrl || isValidColor) return (
                   <>
-                    {isValidColor && <div className="absolute inset-0" style={{ background: light ? bannerColor : 'hsl(220, 20%, 10%)' }} />}
+                    {isValidColor && <div className="absolute inset-0" style={{ background: bannerColor }} />}
                     {isValidUrl && <img src={bannerImage} alt="" className="absolute inset-0 h-full w-full object-cover" />}
                   </>
                 );
