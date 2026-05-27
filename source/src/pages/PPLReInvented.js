@@ -60,7 +60,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, CheckSessionId, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
@@ -95,6 +94,7 @@ const assetTypeOptions = [
 ];
 
 const featuredTabs = [
+  { id: "all", labelKey: "ppl.reinventedLanding.tabs.all", defaultLabel: "All", status: "Active" },
   { id: "agents", labelKey: "ppl.reinventedLanding.tabs.agents", defaultLabel: "Agents", status: "Active" },
   { id: "mcps", labelKey: "ppl.reinventedLanding.tabs.mcps", defaultLabel: "MCPs", status: "Active" },
   { id: "skills", labelKey: "ppl.reinventedLanding.tabs.skills", defaultLabel: "Skills", status: "Upcoming" },
@@ -122,7 +122,7 @@ const whyMarketplaceCards = [
     bullets: [
       { key: "ppl.reinventedLanding.why.cards.mix.bullets.tailor", defaultText: "Tailor solutions for different use cases" },
       { key: "ppl.reinventedLanding.why.cards.mix.bullets.reuse", defaultText: "Reuse components across teams" },
-      { key: "ppl.reinventedLanding.why.cards.mix.bullets.scale", defaultText: "Scale without re-engineering" },
+      { key: "ppl.reinventedLanding.why.cards.mix.bullets.scale", defaultText: "Scale without reengineering" },
     ],
   },
   {
@@ -254,89 +254,6 @@ function getAssetLabels(asset) {
   return [];
 }
 
-function getAssetCatalogMetadata(asset) {
-  const catalogIds = Array.isArray(asset?.catalog_id)
-    ? asset.catalog_id
-    : Array.isArray(asset?.catalogId)
-      ? asset.catalogId
-      : Array.isArray(asset?.catalogIds)
-        ? asset.catalogIds
-        : Array.isArray(asset?.catalog)
-          ? asset.catalog
-          : asset?.catalog_id != null
-            ? [asset.catalog_id]
-            : asset?.catalogId != null
-              ? [asset.catalogId]
-              : [];
-
-  const catalogDataIds = Array.isArray(asset?.catalog_data_id)
-    ? asset.catalog_data_id
-    : Array.isArray(asset?.catalogDataId)
-      ? asset.catalogDataId
-      : Array.isArray(asset?.catalogDataIds)
-        ? asset.catalogDataIds
-        : Array.isArray(asset?.catalog_data)
-          ? asset.catalog_data
-          : Array.isArray(asset?.catalogData)
-            ? asset.catalogData
-            : asset?.catalog_data_id != null
-              ? [asset.catalog_data_id]
-              : asset?.catalogDataId != null
-                ? [asset.catalogDataId]
-                : [];
-
-  const catalogDataNames = Array.isArray(asset?.catalog_data_names)
-    ? asset.catalog_data_names
-    : asset?.catalog_data_name
-      ? [asset.catalog_data_name]
-      : Array.isArray(asset?.catalogDataNames)
-        ? asset.catalogDataNames
-        : asset?.catalogDataName
-          ? [asset.catalogDataName]
-          : [];
-
-  const integrationsRaw =
-    asset?.integrations ??
-    asset?.clients ??
-    asset?.supportedClients ??
-    asset?.supported_clients ??
-    asset?.clientConfigurations;
-
-  const integrations = Array.isArray(integrationsRaw)
-    ? integrationsRaw.filter(Boolean)
-    : typeof integrationsRaw === "string"
-      ? integrationsRaw.split(",").map((value) => String(value).trim()).filter(Boolean)
-      : [];
-
-  return { catalogIds, catalogDataIds, catalogDataNames, integrations };
-}
-
-function matchesCatalogFilter(asset, filter) {
-  if (!filter) return true;
-
-  const category = Number(filter.category);
-  const catalogDataIdNum = filter.catalogDataId == null ? Number.NaN : Number(filter.catalogDataId);
-  const needle = String(filter.value || "").toLowerCase().trim();
-  const { catalogIds, catalogDataIds, catalogDataNames, integrations } = getAssetCatalogMetadata(asset);
-
-  const matchesIds =
-    Number.isFinite(category)
-    && Number.isFinite(catalogDataIdNum)
-    && catalogIds.some((id) => Number(id) === category)
-    && catalogDataIds.some((id) => Number(id) === catalogDataIdNum);
-
-  if (matchesIds) return true;
-  if (!needle) return false;
-
-  const nameMatches = catalogDataNames.some((name) => String(name || "").toLowerCase().trim() === needle);
-
-  if (category === 4) {
-    return integrations.some((integration) => String(integration || "").toLowerCase().trim() === needle) || nameMatches;
-  }
-
-  return nameMatches;
-}
-
 const assetPreviewBadgeIcons = {
   "IT Verified": ShieldCheck,
   "NERC Compliant": FileCheck,
@@ -346,23 +263,24 @@ const assetPreviewBadgeIcons = {
   "OSHA Compliant": ShieldCheck,
 };
 
-function interleaveAssets(agentAssets, mcpAssets) {
+function interleavePreviewAssets(agentAssets, mcpAssets) {
   const combined = [];
   let agentIndex = 0;
   let mcpIndex = 0;
 
-  while (agentIndex < agentAssets.length || mcpIndex < mcpAssets.length) {
+  while (combined.length < 3 && (agentIndex < agentAssets.length || mcpIndex < mcpAssets.length)) {
     if (agentIndex < agentAssets.length) {
       combined.push({ type: "agents", asset: agentAssets[agentIndex] });
       agentIndex += 1;
     }
+    if (combined.length >= 3) break;
     if (mcpIndex < mcpAssets.length) {
       combined.push({ type: "mcps", asset: mcpAssets[mcpIndex] });
       mcpIndex += 1;
     }
   }
 
-  return combined;
+  return combined.slice(0, 3);
 }
 
 function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
@@ -620,15 +538,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [filtered, setFiltered] = useState([]);
   const isExploreRoute = location.pathname.includes("/marketplace/explore");
   const AGENT_PAGE_SIZE = 6;
-  const LANDING_AGENT_PAGE_SIZE = 9;
-  const LANDING_MCP_PAGE_SIZE = 6;
   const [agentPage, setAgentPage] = useState(1);
-  const [landingPage, setLandingPage] = useState(1);
-  const [landingMcpPage, setLandingMcpPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchData, setSearchData] = useState([]);
   const [searchTriggered, setSearchTriggered] = useState(false);
-  const [featuredTab, setFeaturedTab] = useState("agents");
+  const [featuredTab, setFeaturedTab] = useState("all");
   const [assetType, setAssetType] = useState("agents");
   const [assetTypeMenuOpen, setAssetTypeMenuOpen] = useState(false);
   const [catalogSectionId, setCatalogSectionId] = useState(null);
@@ -719,7 +633,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     skip: isConsumerPersona || !selectedLanguage,
   });
 
-  const { loading: fetchMcpLoading } = useQuery(fetchMCPsQuery, {
+  const { data: fetchMcpData, loading: fetchMcpLoading } = useQuery(fetchMCPsQuery, {
     variables: fetchMcpsVariables,
     skip: isConsumerPersona || !selectedLanguage,
   });
@@ -758,6 +672,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     [fetchAllMcpData],
   );
 
+  const featuredMcps = useMemo(() => normalizeMcpsData(fetchMcpData?.fetchMCPs?.data), [fetchMcpData]);
   const catalogSections = useMemo(() => normalizeCatalogSections(fetchCatalogData?.fetchCatalogData?.data), [fetchCatalogData]);
   const featuredCatalogSections = useMemo(() => catalogSections.slice(0, 3), [catalogSections]);
   const activeCatalogSection = useMemo(
@@ -790,7 +705,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         bellButton: "text-[hsl(192_26%_33%)] hover:bg-white/75",
         heroSelectShell: "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]",
         heroSelectButton: "bg-white/95 text-[hsl(183_43%_18%)] shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
-        heroSearchShell: "bg-white shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
+        heroSearchShell: "border-[#d9e3e8] bg-white/94 shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
         heroSearchIcon: "text-[hsl(210_10%_68%)]",
         heroSearchInput: "text-[#667085] placeholder:text-[#98a2b3]",
         heroSearchClear: "text-[hsl(210_8%_68%)]",
@@ -835,7 +750,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         bellButton: "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]",
         heroSelectShell: "bg-[linear-gradient(90deg,rgba(83,192,200,0.95)_0%,rgba(213,168,77,0.9)_100%)]",
         heroSelectButton: "bg-[hsl(183_30%_12%)] text-[hsl(0_0%_96%)] shadow-[0_10px_28px_rgba(5,18,20,0.34)]",
-        heroSearchShell: "bg-[hsl(183_31%_10%)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]",
+        heroSearchShell: "border-[hsl(183_30%_22%)] bg-[hsl(183_31%_10%/0.94)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]",
         heroSearchIcon: "text-[hsl(174_12%_60%)]",
         heroSearchInput: "text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_46%)]",
         heroSearchClear: "text-[hsl(174_10%_62%)]",
@@ -905,81 +820,17 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
   }, [dispatch, fetchFavoriteAgentsData]);
 
-  const effectiveLandingFilters = useMemo(() => {
-    if (Array.isArray(activeFilters) && activeFilters.length > 0) {
-      return activeFilters.filter((filter) => filter && (filter.catalogDataId != null || filter.value != null));
-    }
-    if (sidebarFilter?.category != null && sidebarFilter?.catalogDataId != null) {
-      return [sidebarFilter];
-    }
-    return [];
-  }, [activeFilters, sidebarFilter]);
-
-  const landingAgentResults = useMemo(() => {
-    let nextAgents = Array.isArray(allAgentsData) ? allAgentsData : [];
-
-    if (effectiveLandingFilters.length > 0) {
-      nextAgents = nextAgents.filter((asset) => effectiveLandingFilters.some((filter) => matchesCatalogFilter(asset, filter)));
-    }
-
-    if (activeSearchQuery) {
-      if (searchIds.length === 0) return [];
-      const agentMap = new Map(nextAgents.map((asset) => [String(asset?.asset_id || "").trim(), asset]));
-      return searchIds.map((id) => agentMap.get(String(id || "").trim())).filter(Boolean);
-    }
-
-    return nextAgents;
-  }, [activeSearchQuery, allAgentsData, effectiveLandingFilters, searchIds]);
-
-  const landingMcpResults = useMemo(() => {
-    let nextMcps = Array.isArray(allMcpsData) ? allMcpsData : [];
-
-    if (effectiveLandingFilters.length > 0) {
-      nextMcps = nextMcps.filter((asset) => effectiveLandingFilters.some((filter) => matchesCatalogFilter(asset, filter)));
-    }
-
-    if (activeSearchQuery) {
-      if (searchIds.length === 0) return [];
-      const mcpMap = new Map(nextMcps.map((asset) => [String(asset?.asset_id || "").trim(), asset]));
-      return searchIds.map((id) => mcpMap.get(String(id || "").trim())).filter(Boolean);
-    }
-
-    return nextMcps;
-  }, [activeSearchQuery, allMcpsData, effectiveLandingFilters, searchIds]);
-
-  const landingCombinedResults = useMemo(() => interleaveAssets(landingAgentResults, landingMcpResults), [landingAgentResults, landingMcpResults]);
-
-  const landingPageSize = featuredTab === "mcps" ? LANDING_MCP_PAGE_SIZE : LANDING_AGENT_PAGE_SIZE;
-  const landingTotalItems = featuredTab === "agents"
-    ? landingAgentResults.length
-    : featuredTab === "mcps"
-      ? landingMcpResults.length
-      : landingCombinedResults.length;
-  const landingTotalPages = Math.max(1, Math.ceil(Number(landingTotalItems || 0) / Number(landingPageSize || 1)));
-  const landingCurrentPage = Math.min(
-    Math.max(Number((featuredTab === "mcps" ? landingMcpPage : landingPage) || 1), 1),
-    landingTotalPages,
-  );
-
   const featuredAssets = useMemo(() => {
-    const start = (landingCurrentPage - 1) * landingPageSize;
+    const agents = filtered.slice(0, 6);
+    const mcps = featuredMcps.slice(0, 6);
     if (featuredTab === "agents") {
-      return landingAgentResults.slice(start, start + landingPageSize).map((asset) => ({ type: "agents", asset }));
+      return agents.slice(0, 3).map((asset) => ({ type: "agents", asset }));
     }
     if (featuredTab === "mcps") {
-      return landingMcpResults.slice(start, start + landingPageSize).map((asset) => ({ type: "mcps", asset }));
+      return mcps.slice(0, 3).map((asset) => ({ type: "mcps", asset }));
     }
-    return landingCombinedResults.slice(start, start + landingPageSize);
-  }, [featuredTab, landingAgentResults, landingCombinedResults, landingCurrentPage, landingMcpResults, landingPageSize]);
-
-  const landingPaginationItems = useMemo(() => {
-    if (landingTotalPages <= 7) return Array.from({ length: landingTotalPages }, (_, index) => index + 1);
-    if (landingCurrentPage <= 4) return [1, 2, 3, 4, 5, "ellipsis", landingTotalPages];
-    if (landingCurrentPage >= landingTotalPages - 3) {
-      return [1, "ellipsis", landingTotalPages - 4, landingTotalPages - 3, landingTotalPages - 2, landingTotalPages - 1, landingTotalPages];
-    }
-    return [1, "ellipsis", landingCurrentPage - 1, landingCurrentPage, landingCurrentPage + 1, "ellipsis", landingTotalPages];
-  }, [landingCurrentPage, landingTotalPages]);
+    return interleavePreviewAssets(agents, mcps);
+  }, [featuredMcps, featuredTab, filtered]);
 
   const handleToggleFavorite = async (asset) => {
     if (!enterpriseId || !asset?.asset_id) return;
@@ -1059,12 +910,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     setActiveFilters([]);
     setRunningAgent(null);
     setAgentPage(1);
-    setLandingPage(1);
-    setLandingMcpPage(1);
     setSearchText("");
     setSearchData([]);
     setSearchTriggered(false);
-    setFeaturedTab("agents");
+    setFeaturedTab("all");
     setAssetType("agents");
     setMarketplaceView("agents");
   }, [persona]);
@@ -1072,19 +921,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   useEffect(() => {
     setAgentPage(1);
   }, [selectedLanguage, sidebarFilter.category, sidebarFilter.catalogDataId]);
-
-  useEffect(() => {
-    setLandingPage(1);
-    setLandingMcpPage(1);
-  }, [activeFilters, activeSearchQuery, featuredTab, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
-
-  useEffect(() => {
-    if (featuredTab === "mcps") {
-      if (landingMcpPage > landingTotalPages) setLandingMcpPage(landingTotalPages);
-      return;
-    }
-    if (landingPage > landingTotalPages) setLandingPage(landingTotalPages);
-  }, [featuredTab, landingMcpPage, landingPage, landingTotalPages]);
 
   useEffect(() => {
     if (!catalogSectionId && featuredCatalogSections.length > 0) {
@@ -1173,25 +1009,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       : { category: activeCatalogSection?.catalogId, value: item.catalogDataName, catalogDataId: item.catalogDataId };
     setActiveFilters([]);
     setSidebarFilter(nextFilter);
-    setFeaturedTab("agents");
+    setFeaturedTab("all");
     scrollToSection("featured-agents-section");
   };
-
-  const handleSidebarCatalogSelect = React.useCallback((nextFilter) => {
-    if (!nextFilter?.catalogDataId) return;
-    setActiveFilters([]);
-    setSidebarFilter({
-      category: nextFilter.category,
-      value: nextFilter.value,
-      catalogDataId: nextFilter.catalogDataId,
-    });
-    setFeaturedTab("agents");
-    setMarketplaceView("agents");
-
-    if (!isDetailsRoute) {
-      scrollToSection("featured-agents-section");
-    }
-  }, [isDetailsRoute]);
 
   const handleAssetDetails = (asset, type) => {
     const [, routeRoot] = location.pathname.split("/");
@@ -1311,7 +1131,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 <button
                   className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
                   style={{ pointerEvents: "none" }}
-                  title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
+                  title="Coming soon!"
                   type="button"
                 >
                   <Bell className="h-[18px] w-[18px]" />
@@ -1320,85 +1140,68 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             </div>
           </header>
 
-        <ReInventedSidebar
-          persona={persona}
-          collapsed={sidebarCollapsed}
-          setCollapsed={setSidebarCollapsed}
-          catalogSections={catalogSections}
-          activeFilter={sidebarFilter}
-          activeFilters={activeFilters}
-          onCatalogSelect={handleSidebarCatalogSelect}
-        />
+        <ReInventedSidebar persona={persona} collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
 
         <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
+          {showMarketplaceLanding && (
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+              {light ? (
+                <>
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.99)_0%,rgba(255,255,255,0.97)_24%,rgba(237,247,249,0.76)_52%,rgba(247,241,227,0.42)_73%,rgba(250,250,249,1)_100%)]" />
+                  <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(184,230,239,0.26)_0%,rgba(184,230,239,0.06)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(234,214,155,0.08)_76%,rgba(189,229,237,0.16)_100%)]" />
+                  <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(158,227,237,0.24)_0%,rgba(158,227,237,0.1)_34%,transparent_70%)]" />
+                  <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(202,238,244,0.24)_0%,rgba(202,238,244,0.08)_38%,transparent_72%)]" />
+                  <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(197,233,240,0.18)_0%,rgba(197,233,240,0.06)_38%,transparent_74%)]" />
+                  <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(233,203,127,0.18)_0%,rgba(233,203,127,0.06)_40%,transparent_76%)]" />
+                  <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
+                  <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
+                  <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
+                  <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
+                  <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-white/82 bg-transparent shadow-[0_0_8px_rgba(255,255,255,0.78),0_0_14px_rgba(255,255,255,0.24)]" />
+                </>
+              ) : (
+                <>
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(10,26,29,0.98)_0%,rgba(9,23,26,0.97)_24%,rgba(10,27,30,0.94)_52%,rgba(16,36,40,0.92)_73%,rgba(8,22,24,1)_100%)]" />
+                  <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(52,114,121,0.28)_0%,rgba(52,114,121,0.08)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(196,156,78,0.12)_76%,rgba(72,124,130,0.18)_100%)]" />
+                  <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(72,146,156,0.26)_0%,rgba(72,146,156,0.12)_34%,transparent_70%)]" />
+                  <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(53,105,114,0.24)_0%,rgba(53,105,114,0.08)_38%,transparent_72%)]" />
+                  <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(54,111,119,0.22)_0%,rgba(54,111,119,0.06)_38%,transparent_74%)]" />
+                  <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(204,168,92,0.18)_0%,rgba(204,168,92,0.05)_40%,transparent_76%)]" />
+                  <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-[rgba(95,177,184,0.34)] bg-transparent shadow-[0_0_14px_rgba(67,140,148,0.34),0_0_34px_rgba(12,34,37,0.45)]" />
+                  <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_10px_rgba(67,140,148,0.28),0_0_20px_rgba(12,34,37,0.28)]" />
+                  <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-[rgba(208,173,97,0.26)] bg-transparent shadow-[0_0_14px_rgba(204,168,92,0.18),0_0_34px_rgba(12,34,37,0.38)]" />
+                  <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-[rgba(208,173,97,0.24)] bg-transparent shadow-[0_0_10px_rgba(204,168,92,0.18),0_0_20px_rgba(12,34,37,0.24)]" />
+                  <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_8px_rgba(67,140,148,0.22),0_0_14px_rgba(12,34,37,0.22)]" />
+                </>
+              )}
+            </div>
+          )}
+
           {showMarketplaceLanding ? (
             <main className="relative z-10">
-              <section className="relative overflow-hidden px-6 pb-12 pt-16 md:px-10 lg:px-12 lg:pt-20">
-                <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                  {light ? (
-                    <>
-                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.99)_0%,rgba(255,255,255,0.97)_24%,rgba(237,247,249,0.76)_52%,rgba(247,241,227,0.42)_73%,rgba(250,250,249,1)_100%)]" />
-                      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(184,230,239,0.26)_0%,rgba(184,230,239,0.06)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(234,214,155,0.08)_76%,rgba(189,229,237,0.16)_100%)]" />
-                      <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(158,227,237,0.24)_0%,rgba(158,227,237,0.1)_34%,transparent_70%)]" />
-                      <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(202,238,244,0.24)_0%,rgba(202,238,244,0.08)_38%,transparent_72%)]" />
-                      <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(197,233,240,0.18)_0%,rgba(197,233,240,0.06)_38%,transparent_74%)]" />
-                      <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(233,203,127,0.18)_0%,rgba(233,203,127,0.06)_40%,transparent_76%)]" />
-                      <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
-                      <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
-                      <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
-                      <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
-                      <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-white/82 bg-transparent shadow-[0_0_8px_rgba(255,255,255,0.78),0_0_14px_rgba(255,255,255,0.24)]" />
-                    </>
-                  ) : (
-                    <>
-                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(10,26,29,0.98)_0%,rgba(9,23,26,0.97)_24%,rgba(10,27,30,0.94)_52%,rgba(16,36,40,0.92)_73%,rgba(8,22,24,1)_100%)]" />
-                      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(52,114,121,0.28)_0%,rgba(52,114,121,0.08)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(196,156,78,0.12)_76%,rgba(72,124,130,0.18)_100%)]" />
-                      <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(72,146,156,0.26)_0%,rgba(72,146,156,0.12)_34%,transparent_70%)]" />
-                      <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(53,105,114,0.24)_0%,rgba(53,105,114,0.08)_38%,transparent_72%)]" />
-                      <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(54,111,119,0.22)_0%,rgba(54,111,119,0.06)_38%,transparent_74%)]" />
-                      <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(204,168,92,0.18)_0%,rgba(204,168,92,0.05)_40%,transparent_76%)]" />
-                      <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-[rgba(95,177,184,0.34)] bg-transparent shadow-[0_0_14px_rgba(67,140,148,0.34),0_0_34px_rgba(12,34,37,0.45)]" />
-                      <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_10px_rgba(67,140,148,0.28),0_0_20px_rgba(12,34,37,0.28)]" />
-                      <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-[rgba(208,173,97,0.26)] bg-transparent shadow-[0_0_14px_rgba(204,168,92,0.18),0_0_34px_rgba(12,34,37,0.38)]" />
-                      <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-[rgba(208,173,97,0.24)] bg-transparent shadow-[0_0_10px_rgba(204,168,92,0.18),0_0_20px_rgba(12,34,37,0.24)]" />
-                      <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_8px_rgba(67,140,148,0.22),0_0_14px_rgba(12,34,37,0.22)]" />
-                    </>
-                  )}
-                </div>
-                <div className="relative z-10 mx-auto flex max-w-[1220px] flex-col items-center text-center">
-                  <motion.div
+              <section className="mb-[1.75rem] px-6  pt-16 md:px-10 lg:px-12 lg:pt-20 ">
+                <div className="mx-auto flex max-w-[1220px] flex-col items-center text-center">
+                  <motion.h1
                     initial={{ opacity: 0, y: 18 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                    className="mx-auto max-w-[940px]"
+                    className="mx-auto max-w-[900px] text-[2.6rem] font-light leading-[1.08] tracking-[-0.035em] md:text-[2rem]"
                   >
-                    <div className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent">
-                      {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT MARKETPLACE" })}
-                    </div>
-                    <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-[#121417]" : "text-[hsl(0_0%_96%)]"}`}>
+                    <span className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent">
                       {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
-                    </h1>
-                    <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-[#70767d] md:text-[2rem]">
-                      <span className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent">
-                        {tr("ppl.reinventedLanding.hero.titleLine2Accent", { defaultValue: "Agents," })}
-                      </span>
-                      <span>{" "}</span>
-                      <span>
-                        {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP’s, all in one place" })}
-                      </span>
-                    </div>
-                    <p className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-[#67727b] md:text-[1rem]">
-                      {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture" })}
-                    </p>
-                  </motion.div>
+                    </span><br />
+                    <span className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent">
+                      {tr("ppl.reinventedLanding.hero.titleLine2", { defaultValue: "Agents, Solutions, MCP's and more" })}
+                    </span>
+                  </motion.h1>
 
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.55, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-                    className="mx-auto mt-10 flex w-full max-w-[600px] flex-col gap-3 md:flex-row md:items-center"
+                    className="mx-auto mt-10 flex w-full max-w-[956px] flex-col gap-3 md:flex-row md:items-center"
                   >
-                    {/* <DropdownMenu open={assetTypeMenuOpen} onOpenChange={setAssetTypeMenuOpen}>
+                    <DropdownMenu open={assetTypeMenuOpen} onOpenChange={setAssetTypeMenuOpen}>
                       <DropdownMenuTrigger asChild>
                         <div className={`rounded-[12px] p-px md:w-[210px] ${landingTheme.heroSelectShell}`}>
                           <button
@@ -1430,33 +1233,31 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           </DropdownMenuItem>
                         ))}
                       </DropdownMenuContent>
-                    </DropdownMenu> */}
+                    </DropdownMenu>
 
-                    <div className="relative flex-1 rounded-[12px] bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)] p-px">
-                      <div className={`relative overflow-hidden rounded-[11px] ${landingTheme.heroSearchShell}`}>
-                        <Search className={`absolute left-6 top-1/2 h-6 w-6 -translate-y-1/2 ${landingTheme.heroSearchIcon}`} />
-                        <input
-                          type="text"
-                          placeholder={tr("common.search", { defaultValue: "Search" })}
-                          value={searchText}
-                          onChange={(event) => setSearchText(event.target.value)}
-                          onKeyDown={handleHeroSearch}
-                          className={`h-[55px] w-full bg-transparent pl-[58px] pr-14 text-[16px] focus:outline-none ${landingTheme.heroSearchInput}`}
-                        />
-                        {searchText && (
-                          <button
-                            type="button"
-                            onClick={clearSearch}
-                            className={`absolute right-4 top-1/2 -translate-y-1/2 hover:opacity-70 ${landingTheme.heroSearchClear}`}
-                          >
-                            <XCircle className="h-5 w-5" />
-                          </button>
-                        )}
-                      </div>
+                    <div className={`relative flex-1 overflow-hidden rounded-[12px] border ${landingTheme.heroSearchShell}`}>
+                      <Search className={`absolute left-6 top-1/2 h-6 w-6 -translate-y-1/2 ${landingTheme.heroSearchIcon}`} />
+                      <input
+                        type="text"
+                        placeholder={tr("common.search", { defaultValue: "Search" })}
+                        value={searchText}
+                        onChange={(event) => setSearchText(event.target.value)}
+                        onKeyDown={handleHeroSearch}
+                        className={`h-[60px] w-full bg-transparent pl-[58px] pr-14 text-[16px] focus:outline-none ${landingTheme.heroSearchInput}`}
+                      />
+                      {searchText && (
+                        <button
+                          type="button"
+                          onClick={clearSearch}
+                          className={`absolute right-4 top-1/2 -translate-y-1/2 hover:opacity-70 ${landingTheme.heroSearchClear}`}
+                        >
+                          <XCircle className="h-5 w-5" />
+                        </button>
+                      )}
                     </div>
                   </motion.div>
 
-                  {/* <motion.div
+                  <motion.div
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
@@ -1470,7 +1271,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       {tr("ppl.reinventedLanding.hero.exploreFullCatalog", { defaultValue: "Explore Full Catalog" })}
                       <ArrowRight className="h-4 w-4" />
                     </button>
-                  </motion.div> */}
+                  </motion.div>
                 </div>
               </section>
 
@@ -1486,7 +1287,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 <div className="mx-auto max-w-[1220px]">
                   <div className="text-center">
                     <h2 className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">
-                      {tr("ppl.reinventedLanding.sections.featuredAgents", { defaultValue: "Featured AI Agents & Tools" })}
+                      {tr("ppl.reinventedLanding.sections.featuredAgents", { defaultValue: "Featured Agents" })}
                     </h2>
                     <div className={`mt-7 flex flex-wrap items-center justify-center gap-10 text-[13px] ${landingTheme.tabsText}`}>
                       {featuredTabs.map((tab) => {
@@ -1506,7 +1307,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                               isActiveTab ? landingTheme.tabActive : landingTheme.tabInactive,
                               isUpcoming ? "cursor-not-allowed opacity-45" : "",
                             ].join(" ")}
-                            title={isUpcoming ? tr("common.comingSoon", { defaultValue: "Coming soon" }) : tab.status}
+                            title={isUpcoming ? "Coming soon" : tab.status}
                           >
                             {tr(tab.id === "agents" ? "ppl.reinventedLanding.assetTypes.agents" : tab.labelKey, {
                               defaultValue: tab.id === "agents" ? "AI Agents" : tab.defaultLabel,
@@ -1581,91 +1382,20 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     </div>
                   )}
 
-                  {landingTotalPages > 1 && featuredAssets.length > 0 && (
-                    <div className="mt-12 flex justify-center">
-                      <Pagination>
-                        <PaginationContent className="gap-1">
-                          <PaginationItem>
-                            <PaginationPrevious
-                              href="#featured-agents-section"
-                              onClick={(event) => {
-                                event.preventDefault();
-                                if (landingCurrentPage <= 1) return;
-                                if (featuredTab === "mcps") {
-                                  setLandingMcpPage(landingCurrentPage - 1);
-                                } else {
-                                  setLandingPage(landingCurrentPage - 1);
-                                }
-                              }}
-                              className={`mr-1 h-7 rounded-none border-r border-[#d4dbe0] px-2 text-[12px] text-[#4f5f6d] hover:bg-transparent ${landingCurrentPage <= 1 ? "pointer-events-none opacity-50" : ""}`}
-                            />
-                          </PaginationItem>
-
-                          {landingPaginationItems.map((item, index) => (
-                            item === "ellipsis" ? (
-                              <PaginationItem key={`ellipsis-${index}`}>
-                                <PaginationEllipsis />
-                              </PaginationItem>
-                            ) : (
-                              <PaginationItem key={`page-${item}`}>
-                                <PaginationLink
-                                  href="#featured-agents-section"
-                                  size="icon"
-                                  isActive={landingCurrentPage === item}
-                                  onClick={(event) => {
-                                    event.preventDefault();
-                                    if (featuredTab === "mcps") {
-                                      setLandingMcpPage(item);
-                                    } else {
-                                      setLandingPage(item);
-                                    }
-                                  }}
-                                  style={landingCurrentPage === item ? {
-                                    border: "2px solid transparent",
-                                    backgroundImage: light
-                                      ? "linear-gradient(#ffffff,#ffffff), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"
-                                      : "linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)",
-                                    backgroundOrigin: "border-box",
-                                    backgroundClip: "padding-box, border-box",
-                                    color: light ? "#2f2947" : "hsl(0 0% 96%)",
-                                  } : undefined}
-                                  className={landingCurrentPage === item
-                                    ? `mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_96%)]"}`
-                                    : "mx-[1px] h-7 w-7 rounded-full bg-transparent text-[12px] text-[#4a5f6c] hover:bg-transparent"}
-                                >
-                                  {item}
-                                </PaginationLink>
-                              </PaginationItem>
-                            )
-                          ))}
-
-                          <PaginationItem>
-                            <PaginationNext
-                              href="#featured-agents-section"
-                              onClick={(event) => {
-                                event.preventDefault();
-                                if (landingCurrentPage >= landingTotalPages) return;
-                                if (featuredTab === "mcps") {
-                                  setLandingMcpPage(landingCurrentPage + 1);
-                                } else {
-                                  setLandingPage(landingCurrentPage + 1);
-                                }
-                              }}
-                              className={`ml-1 h-7 rounded-none border-l border-[#d4dbe0] px-2 text-[12px] text-[#4f5f6d] hover:bg-transparent ${landingCurrentPage >= landingTotalPages ? "pointer-events-none opacity-50" : ""}`}
-                            />
-                          </PaginationItem>
-                        </PaginationContent>
-                      </Pagination>
-                    </div>
-                  )}
+                  <div className="mt-12 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={handleExploreMarketplace}
+                      className={`inline-flex h-[40px] items-center gap-2 rounded-[10px] px-6 text-[14px] font-medium transition-opacity ${landingTheme.exploreMore}`}
+                    >
+                      {tr("ppl.reinventedLanding.buttons.exploreMore", { defaultValue: "Explore More" })}
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               </section>
 
-              <div className="mx-auto -mt-1 max-w-[1220px] px-6 md:px-10 lg:px-12">
-                <div className={`h-px ${landingTheme.divider}`} />
-              </div>
-
-              {/* <section id="featured-categories-section" className={`px-6 py-8 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
+              <section id="featured-categories-section" className={`px-6 py-8 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
                 <div className="mx-auto max-w-[1220px] text-center text-white">
                   <h2 className="text-[2rem] font-light tracking-[-0.03em] md:text-[2.5rem]">{tr("ppl.reinventedLanding.sections.featuredCategoriesIndustries", { defaultValue: "Featured categories and industries" })}</h2>
                   <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-[11px] text-white/85">
@@ -1711,7 +1441,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     </button>
                   </div>
                 </div>
-              </section> */}
+              </section>
 
               <section
                 className="px-6 py-[35px] md:px-10 lg:px-12"
