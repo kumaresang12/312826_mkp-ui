@@ -45,10 +45,10 @@ export function useDeployedAgentRuntimeCompliance({
           setComplianceLoaded(false);
           const msg =
             result.error.message ||
-            tr("ppl.registerActivate.runtime.errors.loadFailed");
+            tr("ppl.registerActivate.runtime.errors.loadFailed", { defaultValue: "Could not load compliance checks." });
           setLoadError(msg);
           toast({
-            title: tr("ppl.registerActivate.runtime.errors.loadFailedTitle"),
+            title: tr("ppl.registerActivate.runtime.errors.loadFailedTitle", { defaultValue: "Load failed" }),
             description: msg,
             variant: "destructive",
           });
@@ -57,17 +57,19 @@ export function useDeployedAgentRuntimeCompliance({
         setComplianceLoaded(true);
         setValidationErrors((prev) => ({ ...prev, runtime: "" }));
         toast({
-          title: tr("ppl.registerActivate.runtime.loadSuccessTitle"),
-          description: tr("ppl.registerActivate.runtime.loadSuccessDesc"),
+          title: tr("ppl.registerActivate.runtime.loadSuccessTitle", { defaultValue: "Compliance checks loaded" }),
+          description: tr("ppl.registerActivate.runtime.loadSuccessDesc", {
+            defaultValue: "Compliance data is ready for this department.",
+          }),
         });
       } catch (e) {
         if (cancelled) return;
         setComplianceLoaded(false);
         const msg =
-          e?.message || tr("ppl.registerActivate.runtime.errors.loadFailed");
+          e?.message || tr("ppl.registerActivate.runtime.errors.loadFailed", { defaultValue: "Could not load compliance checks." });
         setLoadError(msg);
         toast({
-          title: tr("ppl.registerActivate.runtime.errors.loadFailedTitle"),
+          title: tr("ppl.registerActivate.runtime.errors.loadFailedTitle", { defaultValue: "Load failed" }),
           description: msg,
           variant: "destructive",
         });

@@ -885,7 +885,11 @@ export function parseManifestJsonForAgentMode(manifestFileContent, selectedMode,
   if (!manifestFileContent || !String(manifestFileContent).trim()) {
     return {
       ok: false,
-      errors: [tr("ppl.registerActivate.manifest.errors.noFileSelected")],
+      errors: [
+        tr("ppl.registerActivate.manifest.errors.noFileSelected", {
+          defaultValue: "Please browse a manifest file before loading.",
+        }),
+      ],
     };
   }
   if (isDeployedAgentMode(selectedMode)) {
@@ -898,7 +902,11 @@ export function parseManifestJsonForAgentMode(manifestFileContent, selectedMode,
   } catch {
     return {
       ok: false,
-      errors: [tr("ppl.registerActivate.manifest.errors.parseFailed")],
+      errors: [
+        tr("ppl.registerActivate.manifest.errors.parseFailed", {
+          defaultValue: "Unable to parse JSON manifest file.",
+        }),
+      ],
     };
   }
   parsedManifest = removeManifestCommentKeys(parsedManifest);
@@ -908,19 +916,20 @@ export function parseManifestJsonForAgentMode(manifestFileContent, selectedMode,
 export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, basicInfo, tr }) {
   if (!isDeployedAgentMode(selectedMode) && !isPackagedAgentMode(selectedMode)) return;
   if (!basicInfo.hasUI) {
-    errors.hasUI = tr("ppl.registerActivate.basic.errors.hasUIRequired");
+    errors.hasUI = tr("ppl.registerActivate.basic.errors.hasUIRequired", { defaultValue: "Has UI is required." });
   }
   if (basicInfo.hasUI === "yes" && !basicInfo.deployedAgentEndpoint.trim()) {
-    errors.deployedAgentEndpoint = tr("ppl.registerActivate.basic.errors.deployedEndpointRequired");
+    errors.deployedAgentEndpoint = tr("ppl.registerActivate.basic.errors.deployedEndpointRequired", {
+      defaultValue: "Agent endpoint is required.",
+    });
   }
   if (basicInfo.hasUI === "no") {
     const isPackaged = isPackagedAgentMode(selectedMode);
     if (!isPackaged) {
-      if (isDeployedAgentInvalidNoUiNoMcp(basicInfo)) {
-        errors.deployedAgentNoUiNoMcp = tr("ppl.registerActivate.basic.errors.deployedNoUiNoMcpInvalid");
-        errors.isMcpAgent = tr("ppl.registerActivate.basic.errors.deployedNoUiNoMcpInvalidShort");
-      } else if (!basicInfo.isMcpAgent) {
-        errors.isMcpAgent = tr("ppl.registerActivate.basic.errors.isMcpRequired");
+      if (!getDeployedCommunicationProtocol(basicInfo)) {
+        errors.communicationProtocol = tr("ppl.registerActivate.basic.errors.communicationProtocolRequired", {
+          defaultValue: "Please select a communication protocol.",
+        });
       }
     }
     const requireMcpAgentJson = !isPackaged && isDeployedAgentMcpProtocol(basicInfo);
@@ -928,42 +937,62 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
       isPackaged || isDeployedAgentMcpProtocol(basicInfo) || (!isPackaged && isDeployedAgentA2aProtocol(basicInfo));
     if (requireNoUiAuth) {
       if (requireMcpAgentJson && basicInfo.mcpAgentJsonData == null) {
-        errors.mcpAgentJson = tr("ppl.registerActivate.basic.errors.mcpJsonRequired");
+        errors.mcpAgentJson = tr("ppl.registerActivate.basic.errors.mcpJsonRequired", {
+          defaultValue: "Upload a valid MCP agent JSON file.",
+        });
       }
       if (!basicInfo.mcpAuthenticationType) {
-        errors.mcpAuthenticationType = tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeRequired");
+        errors.mcpAuthenticationType = tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeRequired", {
+          defaultValue: "Authentication type is required.",
+        });
       } else if (!isPackaged && basicInfo.mcpAuthenticationType === "basic") {
         errors.mcpAuthenticationType = tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeUnsupported", {
           defaultValue: "Select a supported authentication type.",
         });
       } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
         if (!String(basicInfo.mcpBearerToken ?? "").trim()) {
-          errors.mcpBearerToken = tr("ppl.registerActivate.basic.errors.mcpBearerTokenRequired");
+          errors.mcpBearerToken = tr("ppl.registerActivate.basic.errors.mcpBearerTokenRequired", {
+            defaultValue: "Bearer token is required.",
+          });
         }
       } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
         if (!String(basicInfo.mcpBearerToken ?? "").trim()) {
-          errors.mcpBearerToken = tr("ppl.registerActivate.basic.errors.mcpBearerTokenRequired");
+          errors.mcpBearerToken = tr("ppl.registerActivate.basic.errors.mcpBearerTokenRequired", {
+            defaultValue: "Bearer token is required.",
+          });
         }
       } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
         if (!String(basicInfo.mcpJwtToken ?? "").trim()) {
-          errors.mcpJwtToken = tr("ppl.registerActivate.basic.errors.mcpJwtTokenRequired");
+          errors.mcpJwtToken = tr("ppl.registerActivate.basic.errors.mcpJwtTokenRequired", {
+            defaultValue: "JWT is required.",
+          });
         }
       } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
         if (!String(basicInfo.mcpOAuthClientId ?? "").trim()) {
-          errors.mcpOAuthClientId = tr("ppl.registerActivate.basic.errors.mcpOAuthClientIdRequired");
+          errors.mcpOAuthClientId = tr("ppl.registerActivate.basic.errors.mcpOAuthClientIdRequired", {
+            defaultValue: "Client ID is required.",
+          });
         }
         if (!String(basicInfo.mcpOAuthClientSecret ?? "").trim()) {
-          errors.mcpOAuthClientSecret = tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired");
+          errors.mcpOAuthClientSecret = tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", {
+            defaultValue: "Client secret is required.",
+          });
         }
         if (!String(basicInfo.mcpOAuthTokenUrl ?? "").trim()) {
-          errors.mcpOAuthTokenUrl = tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired");
+          errors.mcpOAuthTokenUrl = tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", {
+            defaultValue: "Token URL is required.",
+          });
         }
       } else if (isPackaged && basicInfo.mcpAuthenticationType === "basic") {
         if (!String(basicInfo.mcpUsername ?? "").trim()) {
-          errors.mcpUsername = tr("ppl.registerActivate.basic.errors.mcpUsernameRequired");
+          errors.mcpUsername = tr("ppl.registerActivate.basic.errors.mcpUsernameRequired", {
+            defaultValue: "Username is required.",
+          });
         }
         if (!String(basicInfo.mcpPassword ?? "").trim()) {
-          errors.mcpPassword = tr("ppl.registerActivate.basic.errors.mcpPasswordRequired");
+          errors.mcpPassword = tr("ppl.registerActivate.basic.errors.mcpPasswordRequired", {
+            defaultValue: "Password is required.",
+          });
         }
       } else if (!isPackaged) {
         errors.mcpAuthenticationType = tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeUnsupported", {
@@ -977,22 +1006,32 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
 export function getDeployedAgentRoiFieldErrors(roiValue, tr) {
   const errors = {};
   if (!String(roiValue.pricePerRun ?? "").trim()) {
-    errors.pricePerRun = tr("ppl.registerActivate.roi.errors.deployed.pricePerRun");
+    errors.pricePerRun = tr("ppl.registerActivate.roi.errors.deployed.pricePerRun", { defaultValue: "Price per run is required." });
   }
   if (!String(roiValue.timeSavedPerRun ?? "").trim()) {
-    errors.timeSavedPerRun = tr("ppl.registerActivate.roi.errors.deployed.timeSavedPerRun");
+    errors.timeSavedPerRun = tr("ppl.registerActivate.roi.errors.deployed.timeSavedPerRun", {
+      defaultValue: "Time saved per run is required.",
+    });
   }
   if (!String(roiValue.estimatedRunsPerMonth ?? "").trim()) {
-    errors.estimatedRunsPerMonth = tr("ppl.registerActivate.roi.errors.deployed.estimatedRunsPerMonth");
+    errors.estimatedRunsPerMonth = tr("ppl.registerActivate.roi.errors.deployed.estimatedRunsPerMonth", {
+      defaultValue: "Estimated runs per month is required.",
+    });
   }
   if (!String(roiValue.estimatedMonthlyPrice ?? "").trim()) {
-    errors.estimatedMonthlyPrice = tr("ppl.registerActivate.roi.errors.deployed.estimatedMonthlyPrice");
+    errors.estimatedMonthlyPrice = tr("ppl.registerActivate.roi.errors.deployed.estimatedMonthlyPrice", {
+      defaultValue: "Estimated monthly price is required.",
+    });
   }
   if (!String(roiValue.monthlyManualCost ?? "").trim()) {
-    errors.monthlyManualCost = tr("ppl.registerActivate.roi.errors.deployed.monthlyManualCost");
+    errors.monthlyManualCost = tr("ppl.registerActivate.roi.errors.deployed.monthlyManualCost", {
+      defaultValue: "Monthly manual cost is required.",
+    });
   }
   if (!String(roiValue.monthlyManualHours ?? "").trim()) {
-    errors.monthlyManualHours = tr("ppl.registerActivate.roi.errors.deployed.monthlyManualHours");
+    errors.monthlyManualHours = tr("ppl.registerActivate.roi.errors.deployed.monthlyManualHours", {
+      defaultValue: "Monthly manual hours is required.",
+    });
   }
   return errors;
 }
@@ -1104,10 +1143,12 @@ export function runDeployedAgentSaveSuccessHandlers({
 }) {
   clearDeployedValidatePassed();
   toast({
-    title: tr("ppl.registerActivate.save.deployedSuccessTitle"),
+    title: tr("ppl.registerActivate.save.deployedSuccessTitle", { defaultValue: "Contribution saved" }),
     description:
       payload?.statusMessage ||
-      tr("ppl.registerActivate.save.deployedSuccessDesc"),
+      tr("ppl.registerActivate.save.deployedSuccessDesc", {
+        defaultValue: "Deployed agent contribution has been saved.",
+      }),
   });
   setActiveFormTab("technical");
 }
