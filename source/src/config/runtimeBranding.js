@@ -221,6 +221,12 @@ export function applyRuntimeBranding() {
     `linear-gradient(90deg, hsl(${primaryChannels} / 0.18) 0%, hsl(${accentChannels} / 0.18) 100%)`,
   );
   setCssVariable("--gradient-primary", `linear-gradient(90deg, ${primary} 0%, ${accent} 100%)`);
+  setCssVariable("--banner-bg", `radial-gradient(circle at 50% 0%, hsl(${primaryChannels} / 0.01) 0%, hsl(${primaryChannels} / 0.03) 24%, hsl(${primaryChannels} / 0.12) 52%, hsl(${accentChannels} / 0.08) 73%, hsl(${primaryChannels} / 0.01) 100%)`);
+  setCssVariable("--banner-overlay", `linear-gradient(90deg, hsl(${primaryChannels} / 0.26) 0%, hsl(${primaryChannels} / 0.06) 18%, rgba(255,255,255,0) 34%, rgba(255,255,255,0) 60%, hsl(${accentChannels} / 0.08) 76%, hsl(${primaryChannels} / 0.16) 100%)`);
+  setCssVariable("--banner-blob-1", `radial-gradient(circle, hsl(${primaryChannels} / 0.24) 0%, hsl(${primaryChannels} / 0.1) 34%, transparent 70%)`);
+  setCssVariable("--banner-blob-2", `radial-gradient(circle, hsl(${primaryChannels} / 0.24) 0%, hsl(${primaryChannels} / 0.08) 38%, transparent 72%)`);
+  setCssVariable("--banner-blob-3", `radial-gradient(circle, hsl(${primaryChannels} / 0.18) 0%, hsl(${primaryChannels} / 0.06) 38%, transparent 74%)`);
+  setCssVariable("--banner-blob-4", `radial-gradient(circle, hsl(${accentChannels} / 0.18) 0%, hsl(${accentChannels} / 0.06) 40%, transparent 76%)`);
   setCssVariable("--brand-divider", divider);
   setCssVariable("--brand-button-text", buttonText);
   setCssVariable("--brand-help-link", primary);

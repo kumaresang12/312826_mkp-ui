@@ -286,14 +286,13 @@ function interleavePreviewAssets(agentAssets, mcpAssets) {
 }
 
 function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
-  const dividerLeft = Math.max(47, Number(sidebarOffset) || 60);
   const { t: tr } = useTranslation();
   const { branding = {} } = appConfig;
   const primaryLabel = branding.navPrimaryLabel || branding.appSubtitle || "RIAI";
   const secondaryLabel = branding.navSecondaryLabel || branding.appName || tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" });
   return (
-    <div className="relative h-full flex-1 min-w-0">
-      <span aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2">
+    <div className="flex h-full flex-1 min-w-0 items-center">
+      <span className="shrink-0 pl-4" aria-hidden="true">
         <BrandPrimaryMark
           branding={branding}
           alt=""
@@ -305,17 +304,18 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
 
       {!sidebarCollapsed && (
         <span
-          className={`absolute left-[38px] top-1/2 -translate-y-1/2 pl-4 text-[15px] font-semibold uppercase tracking-[0.18em] ${light ? "text-[var(--brand-foreground)]" : "text-[hsl(0_0%_94%)]"}`}
+          title={primaryLabel}
+          className={`shrink-0 pl-4 text-[15px] font-semibold uppercase tracking-[0.18em] truncate max-w-[160px] ${light ? "text-[var(--brand-foreground)]" : "text-[hsl(0_0%_94%)]"}`}
         >
           {primaryLabel}
         </span>
       )}
 
-      <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[var(--brand-divider)]" style={{ left: `${dividerLeft}px` }} />
+      <span aria-hidden="true" className="mx-3 h-6 w-px shrink-0 bg-[var(--brand-divider)]" />
 
-      <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}>
-        <MarketplaceIcon className="h-[22px] w-[22px]" />
-        <span className={`text-[15px] font-medium uppercase tracking-[0.31em] ${light ? "text-[var(--brand-foreground)]" : "text-[hsl(0_0%_94%)]"}`}>
+      <span className="flex min-w-0 items-center gap-[14px]">
+        <MarketplaceIcon className="h-[22px] w-[22px] shrink-0" />
+        <span title={secondaryLabel} className={`text-[15px] font-medium uppercase tracking-[0.31em] truncate ${light ? "text-[var(--brand-foreground)]" : "text-[hsl(0_0%_94%)]"}`}>
           {secondaryLabel}
         </span>
       </span>
@@ -732,11 +732,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         filterPill: "bg-card text-muted-foreground shadow-[0_12px_28px_rgba(217,226,230,0.2)]",
         loadingText: "text-muted-foreground",
         emptyState: "border-border bg-card text-muted-foreground shadow-[0_20px_40px_rgba(216,226,230,0.18)]",
-        exploreMore: "bg-black text-white hover:opacity-86",
+        exploreMore: "bg-[var(--brand-primary)] text-[var(--brand-button-text)] hover:bg-[var(--brand-primary-strong)]",
         categoriesSection: "bg-[var(--brand-primary)]",
         categoryChipActive: "bg-[var(--brand-foreground)] text-white",
         categoryChipInactive: "bg-card text-[var(--brand-primary)] hover:-translate-y-[1px] hover:bg-secondary",
-        categorySeeAll: "bg-black text-white hover:opacity-86",
+        categorySeeAll: "bg-[var(--brand-primary-strong)] text-[var(--brand-button-text)] hover:opacity-86",
         whySectionStyle: {
           background:
             "radial-gradient(circle at 17% 10%, rgba(195, 234, 241, 0.18) 0%, rgba(195, 234, 241, 0.08) 17%, rgba(255, 255, 255, 0) 39%), radial-gradient(circle at 79% 12%, rgba(231, 214, 167, 0.16) 0%, rgba(231, 214, 167, 0.07) 16%, rgba(255, 255, 255, 0) 36%), linear-gradient(180deg, #ffffff 0%, #fffdfa 100%)",
@@ -1154,14 +1154,26 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
           {showMarketplaceLanding && (
             <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-              {light ? (
+              {(() => {
+                const bannerImage = appConfig.branding?.bannerImageUrl;
+                const bannerColor = appConfig.branding?.bannerColor;
+                const isValidUrl = bannerImage && /^https?:\/\/.+/i.test(bannerImage.trim());
+                const isValidColor = bannerColor && bannerColor.trim() && typeof CSS !== 'undefined' && CSS.supports('background', bannerColor.trim());
+                if (isValidUrl || isValidColor) return (
+                  <>
+                    {isValidColor && <div className="absolute inset-0" style={{ background: light ? bannerColor : 'hsl(220, 20%, 10%)' }} />}
+                    {isValidUrl && <img src={bannerImage} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                  </>
+                );
+                return null;
+              })() || (light ? (
                 <>
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.99)_0%,rgba(255,255,255,0.97)_24%,rgba(237,247,249,0.76)_52%,rgba(247,241,227,0.42)_73%,rgba(250,250,249,1)_100%)]" />
-                  <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(184,230,239,0.26)_0%,rgba(184,230,239,0.06)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(234,214,155,0.08)_76%,rgba(189,229,237,0.16)_100%)]" />
-                  <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(158,227,237,0.24)_0%,rgba(158,227,237,0.1)_34%,transparent_70%)]" />
-                  <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(202,238,244,0.24)_0%,rgba(202,238,244,0.08)_38%,transparent_72%)]" />
-                  <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(197,233,240,0.18)_0%,rgba(197,233,240,0.06)_38%,transparent_74%)]" />
-                  <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(233,203,127,0.18)_0%,rgba(233,203,127,0.06)_40%,transparent_76%)]" />
+                  <div className="absolute inset-0" style={{ background: 'var(--banner-bg)' }} />
+                  <div className="absolute inset-0" style={{ background: 'var(--banner-overlay)' }} />
+                  <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full" style={{ background: 'var(--banner-blob-1)' }} />
+                  <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full" style={{ background: 'var(--banner-blob-2)' }} />
+                  <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full" style={{ background: 'var(--banner-blob-3)' }} />
+                  <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full" style={{ background: 'var(--banner-blob-4)' }} />
                   <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
                   <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
                   <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
@@ -1182,7 +1194,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-[rgba(208,173,97,0.24)] bg-transparent shadow-[0_0_10px_rgba(204,168,92,0.18),0_0_20px_rgba(12,34,37,0.24)]" />
                   <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_8px_rgba(67,140,148,0.22),0_0_14px_rgba(12,34,37,0.22)]" />
                 </>
-              )}
+              ))}
             </div>
           )}
 
