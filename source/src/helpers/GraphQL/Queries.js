@@ -786,8 +786,8 @@ export const VALIDATE_MCP_AGENT = gql`
 
 
 export const VALIDATE_A2A_AGENT = gql`
-  query ValidateA2AAgent ($a2aconfig: Upload!, $manifestFile: Upload!) {
-    validateA2AAgent(input: { a2aConfig: $a2aconfig, manifestFile: $manifestFile}) {
+  query ValidateA2AAgent ($a2aConfig: Upload!, $manifestFile: Upload!) {
+    validateA2AAgent(input: {a2aConfig: $a2aConfig, manifestFile: $manifestFile}) {
         statusCode
         statusMessage
         data

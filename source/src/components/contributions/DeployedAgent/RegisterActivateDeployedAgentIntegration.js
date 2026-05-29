@@ -1337,7 +1337,7 @@ export function useDeployedAgentRegistration({
     }
     try {
       const { data, error: gqlErr } = await validateA2aAgent({
-        variables: { a2aconfig: a2aManifestFile, manifestFile },
+        variables: { a2aConfig: a2aManifestFile, manifestFile },
       });
       if (gqlErr) {
         setDeployedAgentValidatePassed(false);
