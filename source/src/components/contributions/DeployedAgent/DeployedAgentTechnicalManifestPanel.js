@@ -1,11 +1,21 @@
-import React from "react";
+import React, { useState } from "react";
 import { FileUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   DEPLOYED_AGENT_COMMUNICATION_PROTOCOL,
   getDeployedCommunicationProtocol,
 } from "./registerActivateDeployedAgentHelpers";
+import { buildManifestValidationPopup } from "./validateDeployedManifestSchema";
 
 /** Bundled template (comments preserved); default Deployed Agent download when protocol is not A2A. */
 const DEPLOYED_MANIFEST_TEMPLATE_TXT_URL = new URL(
@@ -43,6 +53,7 @@ export function DeployedAgentTechnicalManifestPanel({
   toast,
   manifestFileName,
   manifestErrors,
+  manifestSchemaResult,
   manifestInputRef,
   onManifestBrowse,
   onClearManifest,
@@ -50,7 +61,9 @@ export function DeployedAgentTechnicalManifestPanel({
   /** Subset of deployed basic info for resolving Communication Protocol at download time (optional). */
   protocolBasicInfo,
 }) {
-  const handleDownloadTemplate = async () => {
+  const [showDownloadWarning, setShowDownloadWarning] = useState(false);
+
+  const executeDownloadTemplate = async () => {
     const resolvedProtocol =
       protocolBasicInfo != null ? getDeployedCommunicationProtocol(protocolBasicInfo) : "";
     const useA2aTemplate = resolvedProtocol === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A;
@@ -87,6 +100,10 @@ export function DeployedAgentTechnicalManifestPanel({
             }),
       });
     }
+  };
+
+  const handleDownloadTemplate = () => {
+    setShowDownloadWarning(true);
   };
 
   const handleFileInputChange = async (event) => {
@@ -155,11 +172,50 @@ export function DeployedAgentTechnicalManifestPanel({
           })}
         </p>
       ) : null}
+      {manifestFileName && manifestSchemaResult ? (
+        <div className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2">
+          <p className="flex-1 text-xs text-destructive">
+            {tr("ppl.registerActivate.manifest.schemaError.summary", {
+              defaultValue: "Manifest validation failed. Some fields are unsupported or missing.",
+            })}
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-auto shrink-0 px-2 py-0.5 text-xs text-destructive underline hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => toast(buildManifestValidationPopup(manifestSchemaResult, tr))}
+          >
+            {tr("ppl.registerActivate.manifest.schemaError.viewErrors", { defaultValue: "View errors" })}
+          </Button>
+        </div>
+      ) : null}
       {manifestErrors.map((error) => (
         <p key={error} className="text-xs text-destructive">
           {error}
         </p>
       ))}
+
+      <AlertDialog open={showDownloadWarning} onOpenChange={setShowDownloadWarning}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {tr("ppl.registerActivate.deployed.downloadWarningTitle", { defaultValue: "Before you download" })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {tr("ppl.registerActivate.deployed.downloadWarningDesc", {
+                defaultValue:
+                  "Update values only. Do not add, remove, or rename any keys.\nThe file structure must remain exactly the same as the downloaded template.",
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={executeDownloadTemplate}>
+              {tr("ppl.registerActivate.deployed.downloadWarningOk", { defaultValue: "Ok" })}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

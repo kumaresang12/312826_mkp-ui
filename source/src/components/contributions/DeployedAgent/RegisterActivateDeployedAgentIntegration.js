@@ -9,10 +9,9 @@ import {
 } from "@/helpers/GraphQL/Mutations";
 import { getDeployedManifestEndpoints } from "../../../helpers/deployedManifestMap";
 import {
-  buildDeployedManifestWithUiEdits,
+  buildDeployedFinalManifest,
   combineDeployedAgentEndpoint,
   deployedMoneyToNumber,
-  mergeDeployedRoiValidationForObjectStore,
   deployedTimeSavedToMinutes,
   deployedValidateAsStringList,
   getDeployedUploadedMainManifestInvocationRoute,
@@ -33,7 +32,8 @@ import {
   isDeployedAgentMode,
   parseDeployedManifestFileContent,
 } from "./registerActivateDeployedAgentHelpers";
-import { FETCH_RUNTIMES, VALIDATE_DEPLOYED_AGENT_QUERY } from "../../../helpers/GraphQL/Queries";
+import { FETCH_RUNTIMES, VALIDATE_A2A_AGENT, VALIDATE_DEPLOYED_AGENT_QUERY, VALIDATE_MCP_AGENT } from "../../../helpers/GraphQL/Queries";
+import { buildHostedManifestJsonForObjectStore } from "../hostedAgentManifestForObjectStore";
 import { useSelector } from "react-redux";
 import { audienceUiSelectionToApi } from "../agentAudienceTypes";
 import { PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION } from "../../../helpers/GraphQL/Mutations";
@@ -258,28 +258,6 @@ function parseDeployedAgentAuthenticationIdFromResponse(authPayload) {
     if (fromSm != null) return fromSm;
   }
   return null;
-}
-
-/** Minimal success lines: agent name + UI reachability (health) for Deployed validateAgent success. */
-function deployedValidateSuccessSummaryBullets(agentName, healthStatus, tr) {
-  const lines = [];
-  if (agentName) {
-    lines.push(
-      tr("ppl.registerActivate.deployedUiValidate.agentNameLine", {
-        defaultValue: "Agent name: {{name}}",
-        name: agentName,
-      })
-    );
-  }
-  if (healthStatus) {
-    lines.push(
-      tr("ppl.registerActivate.deployedValidate.uiReachableStatus", {
-        defaultValue: "UI reachable: {{status}}",
-        status: healthStatus,
-      })
-    );
-  }
-  return lines;
 }
 
 function deployedValidationMcpPrecheckDialog(reason, tr) {
@@ -697,6 +675,24 @@ function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, mai
   };
 }
 
+// TODO: Remove test manifest download after validation testing
+function downloadManifestForTesting(manifestJson) {
+  try {
+    const pretty = JSON.stringify(JSON.parse(manifestJson), null, 2);
+    const blob = new Blob([pretty], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "filled-deployed-agent-manifest.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch {
+    // no-op: test download failure should not block validation
+  }
+}
+
 export function useDeployedAgentRegistration({
   tr,
   toast,
@@ -738,6 +734,14 @@ export function useDeployedAgentRegistration({
   } = useQuery(FETCH_RUNTIMES, {
     variables: { lang: selectedLanguage ?? "" },
     fetchPolicy: "network-only",
+  });
+
+  const [validateMCPAgent, {loading: validateMCPAgentLoading }] = useLazyQuery(VALIDATE_MCP_AGENT, {
+    fetchPolicy: "no-cache",
+  });
+
+  const [validateA2aAgent, { loading: validateA2aAgentLoading }] = useLazyQuery(VALIDATE_A2A_AGENT, {
+    fetchPolicy: "no-cache",
   });
 
   const deployedRuntimesResolved = useMemo(() => {
@@ -828,7 +832,7 @@ export function useDeployedAgentRegistration({
       basicInfo?.hasUI === "no" &&
       (isDeployedAgentMcpProtocol(basicInfo) || isDeployedAgentA2aProtocol(basicInfo));
     if (!needsAuthSave) {
-      setActiveFormTab("roi");
+      setActiveFormTab("additional-info");
       return;
     }
     const pre = deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, uploadedManifestData);
@@ -913,7 +917,7 @@ export function useDeployedAgentRegistration({
           defaultValue: "Authentication saved successfully.",
         })
       );
-      setActiveFormTab("roi");
+      setActiveFormTab("additional-info");
     } catch (authErr) {
       deployedAgentApiToastFailed(
         toast,
@@ -932,7 +936,7 @@ export function useDeployedAgentRegistration({
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
 
-    const { manifestData, uploadedManifestData, manifestFileContent, basicInfo, validationForm } = ctxPre;
+    const { manifestData, uploadedManifestData, manifestFileContent, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm } = ctxPre;
     let uploadedManifest = manifestData;
     if ((!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) &&
       uploadedManifestData &&
@@ -996,10 +1000,11 @@ export function useDeployedAgentRegistration({
       basicInfo?.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT
         ? prepareDeployedManifestSourceForJwtMcpValidate(uploadedManifest)
         : uploadedManifest;
-    const mergedForValidate = buildDeployedManifestWithUiEdits(manifestSourceForUiEdits, basicInfo, {
-      validationForm,
-      includeMcpClientConfig: true,
-    });
+    const mergedForValidate = buildDeployedFinalManifest(
+      manifestSourceForUiEdits,
+      { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm },
+      { includeMcpClientConfig: true }
+    );
     if (!mergedForValidate) {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
@@ -1027,9 +1032,41 @@ export function useDeployedAgentRegistration({
         mcpConfig: uploadedMcpConfig,
       });
     }
+    const hostedResultMcp = buildHostedManifestJsonForObjectStore(manifestForApi, { assetType: "deployed", contributionType: "Deployed" });
+    if (!hostedResultMcp.ok) {
+      setDeployedAgentValidatePassed(false);
+      const desc = tr("ppl.registerActivate.deployedNoUiValidate.badPayload", {
+        defaultValue: "Could not serialize manifest or MCP config for validation.",
+      });
+      setDeployedValidateDialog({
+        variant: "destructive",
+        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: desc,
+        bullets: [],
+      });
+      setDeployedValidateDialogOpen(true);
+      toast({
+        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: desc,
+        variant: "destructive",
+      });
+      return;
+    }
+    // TODO: Remove test manifest download after validation testing
+    downloadManifestForTesting(hostedResultMcp.manifestJson);
+    let manifestFile;
+    let mcpManifestFile;
     try {
-      void JSON.stringify(manifestForApi);
-      void JSON.stringify(uploadedMcpConfig);
+      manifestFile = new File(
+        [hostedResultMcp.manifestJson],
+        "hostedagentmanifesttemplate.json",
+        { type: "application/json" }
+      );
+      mcpManifestFile = new File(
+        [JSON.stringify(uploadedMcpConfig, null, 2)],
+        "mcp-manifest.json",
+        { type: "application/json" }
+      );
     } catch {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedNoUiValidate.badPayload", {
@@ -1050,8 +1087,8 @@ export function useDeployedAgentRegistration({
       return;
     }
     try {
-      const { data, error: gqlErr } = await validateDeployedAgent({
-        variables: { input: { manifest: manifestForApi, mcpConfig: uploadedMcpConfig } },
+      const { data, error: gqlErr } = await validateMCPAgent({
+        variables: { manifestFile, mcpManifestFile },
       });
       if (gqlErr) {
         setDeployedAgentValidatePassed(false);
@@ -1066,7 +1103,7 @@ export function useDeployedAgentRegistration({
         deployedAgentApiToastFailed(toast, "", genericNetwork);
         return;
       }
-      const result = data?.validateAgent;
+      const result = data?.validateMcpAgent;
       if (!result || typeof result !== "object") {
         setDeployedAgentValidatePassed(false);
         setDeployedValidateDialog({
@@ -1089,13 +1126,8 @@ export function useDeployedAgentRegistration({
       }
       const statusCode = result?.statusCode;
       const statusMessage = String(result?.statusMessage || "").trim();
-      const inner = result?.data && typeof result.data === "object" ? result.data : {};
-      const validManifest = Boolean(inner.validManifest);
-      const errList = deployedValidateAsStringList(inner.errors);
-      const agentName = inner.agentName != null ? String(inner.agentName).trim() : "";
-      const healthStatus = inner.healthStatus != null ? String(inner.healthStatus).trim() : "";
       const httpOk = Number(statusCode) === 200;
-      const success = httpOk && validManifest && errList.length === 0;
+      const success = httpOk;
       setDeployedAgentValidatePassed(success);
       if (success) {
         const desc =
@@ -1107,7 +1139,7 @@ export function useDeployedAgentRegistration({
           variant: "success",
           title: tr("ppl.registerActivate.deployedNoUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
           description: desc,
-          bullets: deployedValidateSuccessSummaryBullets(agentName, healthStatus, tr),
+          bullets: [],
         });
         setDeployedValidateDialogOpen(true);
         deployedAgentApiToastSuccess(
@@ -1150,7 +1182,7 @@ export function useDeployedAgentRegistration({
       setDeployedValidateDialogOpen(true);
       deployedAgentApiToastFailed(toast, "", msg);
     }
-  }, [getContext, validateBasicTab, validateValidationTab, validateDeployedAgent, tr, toast]);
+  }, [getContext, validateBasicTab, validateValidationTab, validateMCPAgent, tr, toast]);
 
   const handleDeployedA2aValidate = useCallback(async () => {
     const ctxPre = getContext();
@@ -1159,7 +1191,7 @@ export function useDeployedAgentRegistration({
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
 
-    const { manifestData, uploadedManifestData, basicInfo, validationForm } = ctxPre;
+    const { manifestData, uploadedManifestData, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm } = ctxPre;
     const uploadedManifest = manifestData;
     if (!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) {
       setDeployedAgentValidatePassed(false);
@@ -1197,7 +1229,10 @@ export function useDeployedAgentRegistration({
       return;
     }
 
-    const mergedForValidate = buildDeployedManifestWithUiEdits(uploadedManifest, basicInfo, { validationForm });
+    const mergedForValidate = buildDeployedFinalManifest(
+      uploadedManifest,
+      { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm }
+    );
     if (!mergedForValidate) {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
@@ -1240,9 +1275,41 @@ export function useDeployedAgentRegistration({
       return;
     }
     const uploadedA2aConfig = uploadedA2a.a2aConfig;
+    const hostedResultA2a = buildHostedManifestJsonForObjectStore(mergedForValidate, { assetType: "deployed", contributionType: "Deployed" });
+    if (!hostedResultA2a.ok) {
+      setDeployedAgentValidatePassed(false);
+      const desc = tr("ppl.registerActivate.deployedNoUiValidate.badPayload", {
+        defaultValue: "Could not serialize manifest or A2A config for validation.",
+      });
+      setDeployedValidateDialog({
+        variant: "destructive",
+        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: desc,
+        bullets: [],
+      });
+      setDeployedValidateDialogOpen(true);
+      toast({
+        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: desc,
+        variant: "destructive",
+      });
+      return;
+    }
+    // TODO: Remove test manifest download after validation testing
+    downloadManifestForTesting(hostedResultA2a.manifestJson);
+    let manifestFile;
+    let a2aManifestFile;
     try {
-      void JSON.stringify(mergedForValidate);
-      void JSON.stringify(uploadedA2aConfig);
+      manifestFile = new File(
+        [hostedResultA2a.manifestJson],
+        "hostedagentmanifesttemplate.json",
+        { type: "application/json" }
+      );
+      a2aManifestFile = new File(
+        [JSON.stringify(uploadedA2aConfig, null, 2)],
+        "a2a-manifest.json",
+        { type: "application/json" }
+      );
     } catch {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedNoUiValidate.badPayload", {
@@ -1269,8 +1336,8 @@ export function useDeployedAgentRegistration({
       });
     }
     try {
-      const { data, error: gqlErr } = await validateDeployedAgent({
-        variables: { input: { manifest: mergedForValidate, a2aConfig: uploadedA2aConfig } },
+      const { data, error: gqlErr } = await validateA2aAgent({
+        variables: { a2aconfig: a2aManifestFile, manifestFile },
       });
       if (gqlErr) {
         setDeployedAgentValidatePassed(false);
@@ -1285,7 +1352,7 @@ export function useDeployedAgentRegistration({
         deployedAgentApiToastFailed(toast, "", genericNetwork);
         return;
       }
-      const result = data?.validateAgent;
+      const result = data?.validateA2AAgent;
       if (!result || typeof result !== "object") {
         setDeployedAgentValidatePassed(false);
         setDeployedValidateDialog({
@@ -1308,13 +1375,8 @@ export function useDeployedAgentRegistration({
       }
       const statusCode = result?.statusCode;
       const statusMessage = String(result?.statusMessage || "").trim();
-      const inner = result?.data && typeof result.data === "object" ? result.data : {};
-      const validManifest = Boolean(inner.validManifest);
-      const errList = deployedValidateAsStringList(inner.errors);
-      const agentName = inner.agentName != null ? String(inner.agentName).trim() : "";
-      const healthStatus = inner.healthStatus != null ? String(inner.healthStatus).trim() : "";
       const httpOk = Number(statusCode) === 200;
-      const success = httpOk && validManifest && errList.length === 0;
+      const success = httpOk;
       setDeployedAgentValidatePassed(success);
       if (success) {
         const desc =
@@ -1326,7 +1388,7 @@ export function useDeployedAgentRegistration({
           variant: "success",
           title: tr("ppl.registerActivate.deployedNoUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
           description: desc,
-          bullets: deployedValidateSuccessSummaryBullets(agentName, healthStatus, tr),
+          bullets: [],
         });
         setDeployedValidateDialogOpen(true);
         deployedAgentApiToastSuccess(
@@ -1369,7 +1431,7 @@ export function useDeployedAgentRegistration({
       setDeployedValidateDialogOpen(true);
       deployedAgentApiToastFailed(toast, "", msg);
     }
-  }, [getContext, validateBasicTab, validateValidationTab, validateDeployedAgent, tr, toast]);
+  }, [getContext, validateBasicTab, validateValidationTab, validateA2aAgent, tr, toast]);
 
   const handleDeployedUiValidate = useCallback(async () => {
     const ctxPre = getContext();
@@ -1377,7 +1439,7 @@ export function useDeployedAgentRegistration({
     if (ctxPre.basicInfo?.hasUI !== "yes") return;
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
-    const { manifestData, basicInfo, validationForm } = ctxPre;
+    const { manifestData, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm } = ctxPre;
     const uploadedManifest = manifestData;
     if (!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) {
       setDeployedUiValidatePassed(false);
@@ -1398,7 +1460,10 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
-    const mergedForValidate = buildDeployedManifestWithUiEdits(uploadedManifest, basicInfo, { validationForm });
+    const mergedForValidate = buildDeployedFinalManifest(
+      uploadedManifest,
+      { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm }
+    );
     if (!mergedForValidate) {
       setDeployedUiValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
@@ -1418,8 +1483,35 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
+    const hostedResultUi = buildHostedManifestJsonForObjectStore(mergedForValidate, { assetType: "deployed", contributionType: "Deployed" });
+    if (!hostedResultUi.ok) {
+      setDeployedUiValidatePassed(false);
+      const desc = tr("ppl.registerActivate.deployedUiValidate.badPayload", {
+        defaultValue: "Could not serialize manifest for validation.",
+      });
+      setDeployedValidateDialog({
+        variant: "destructive",
+        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: desc,
+        bullets: [],
+      });
+      setDeployedValidateDialogOpen(true);
+      toast({
+        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        description: desc,
+        variant: "destructive",
+      });
+      return;
+    }
+    // TODO: Remove test manifest download after validation testing
+    downloadManifestForTesting(hostedResultUi.manifestJson);
+    let manifestFile;
     try {
-      void JSON.stringify(mergedForValidate);
+      manifestFile = new File(
+        [hostedResultUi.manifestJson],
+        "hostedagentmanifesttemplate.json",
+        { type: "application/json" }
+      );
     } catch {
       setDeployedUiValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedUiValidate.badPayload", {
@@ -1441,7 +1533,7 @@ export function useDeployedAgentRegistration({
     }
     try {
       const { data, error: gqlErr } = await validateDeployedAgent({
-        variables: { input: { manifest: mergedForValidate } },
+        variables: { manifestFile },
       });
       if (gqlErr) {
         setDeployedUiValidatePassed(false);
@@ -1479,13 +1571,8 @@ export function useDeployedAgentRegistration({
       }
       const statusCode = result?.statusCode;
       const statusMessage = String(result?.statusMessage || "").trim();
-      const inner = result?.data && typeof result.data === "object" ? result.data : {};
-      const validManifest = Boolean(inner.validManifest);
-      const errList = deployedValidateAsStringList(inner.errors);
-      const agentName = inner.agentName != null ? String(inner.agentName).trim() : "";
-      const healthStatus = inner.healthStatus != null ? String(inner.healthStatus).trim() : "";
       const httpOk = Number(statusCode) === 200;
-      const success = httpOk && validManifest && errList.length === 0;
+      const success = httpOk;
       setDeployedUiValidatePassed(success);
       if (success) {
         const desc =
@@ -1497,7 +1584,7 @@ export function useDeployedAgentRegistration({
           variant: "success",
           title: tr("ppl.registerActivate.deployedUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
           description: desc,
-          bullets: deployedValidateSuccessSummaryBullets(agentName, healthStatus, tr),
+          bullets: [],
         });
         setDeployedValidateDialogOpen(true);
         deployedAgentApiToastSuccess(
@@ -1562,6 +1649,8 @@ export function useDeployedAgentRegistration({
         manifestData,
         basicInfo,
         roiValue,
+        additionalInfo,
+        catalogPolicy,
         validationForm,
         selectedDepartmentApiId,
         contributionId,
@@ -1617,16 +1706,6 @@ export function useDeployedAgentRegistration({
       const domainIds = basicInfo.domains
         .map((domainId) => Number.parseInt(domainId, 10))
         .filter((id) => Number.isFinite(id));
-      if (!domainIds.length) {
-        toast({
-          title: tr("ppl.registerActivate.deployedAddAgent.noDomainsTitle", { defaultValue: "Domain required" }),
-          description: tr("ppl.registerActivate.deployedAddAgent.noDomainsDesc", {
-            defaultValue: "Select at least one domain.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
       const createdBy = String(userUsername || userEmail || user || "").trim() || "unknown";
       const contributionIdStr = contributionId != null ? String(contributionId).trim() : "";
       const contributionIdForInput = isUuidString(contributionIdStr) ? contributionIdStr : newUuid();
@@ -1824,11 +1903,12 @@ export function useDeployedAgentRegistration({
             }
           }
           const includeMcpClientForStore = basicInfo?.hasUI === "no" && isDeployedAgentMcpProtocol(basicInfo);
-          const manifestCoreForStore = buildDeployedManifestWithUiEdits(manifestData, basicInfo, {
-            includeMcpClientConfig: includeMcpClientForStore,
-            preserveEndpointFields: true,
-          });
-          if (!manifestCoreForStore) {
+          const finalManifestForStore = buildDeployedFinalManifest(
+            manifestData,
+            { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm },
+            { includeMcpClientConfig: includeMcpClientForStore, preserveEndpointFields: true }
+          );
+          if (!finalManifestForStore) {
             toast({
               title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
                 defaultValue: "Manifest storage failed",
@@ -1840,39 +1920,8 @@ export function useDeployedAgentRegistration({
             });
             return;
           }
-          const finalManifestForStore = mergeDeployedRoiValidationForObjectStore(
-            manifestCoreForStore,
-            roiValue,
-            validationForm
-          );
-          if (!finalManifestForStore) {
-            toast({
-              title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
-                defaultValue: "Manifest storage failed",
-              }),
-              description: tr("ppl.registerActivate.deployedAgent.manifestEnrichFailed", {
-                defaultValue: "Could not prepare manifest data for storage.",
-              }),
-              variant: "destructive",
-            });
-            return;
-          }
-          let manifestJsonString = "";
-          try {
-            manifestJsonString = JSON.stringify(finalManifestForStore);
-          } catch {
-            toast({
-              title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
-                defaultValue: "Manifest storage failed",
-              }),
-              description: tr("ppl.registerActivate.deployedAgent.manifestSerializeFailed", {
-                defaultValue: "Could not serialize final manifest for storage.",
-              }),
-              variant: "destructive",
-            });
-            return;
-          }
-          if (!String(manifestJsonString).trim()) {
+          const hostedResult = buildHostedManifestJsonForObjectStore(finalManifestForStore, { assetType: "deployed", contributionType: "Deployed" });
+          if (!hostedResult.ok) {
             toast({
               title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
                 defaultValue: "Manifest storage failed",
@@ -1889,7 +1938,7 @@ export function useDeployedAgentRegistration({
               variables: {
                 agentId: parsedAgentId,
                 contributionId: contributionIdForInput,
-                manifest: manifestJsonString,
+                manifest: hostedResult.manifestJson,
               },
             });
             const osGraphErrors = osResponse?.errors;
@@ -2009,7 +2058,7 @@ export function useDeployedAgentRegistration({
   return {
     deployedAgentValidatePassed,
     deployedUiValidatePassed,
-    validateDeployedAgentLoading,
+    validateDeployedAgentLoading: validateDeployedAgentLoading || validateMCPAgentLoading || validateA2aAgentLoading,
     addAgentLoading,
     addManifestToObjectStoreLoading,
     createAgentAuthenticationLoading,

@@ -992,6 +992,237 @@ export const buildValidateAgentRequestPayload = ({
   };
 };
 
+// ─── Final Manifest Builder ────────────────────────────────────────────────────
+
+/**
+ * Safe coerce helpers for UI state → manifest field conversions.
+ * These respect falsy values (0, false, "", [], {}) per the manifest priority spec.
+ */
+function uiToStr(value) {
+  if (value === undefined || value === null) return undefined;
+  return String(value);
+}
+
+function uiToNum(value) {
+  if (value === undefined || value === null || String(value).trim() === "") return undefined;
+  const n = Number(String(value).replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function uiToBool(value) {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "boolean") return value;
+  const s = String(value).trim().toLowerCase();
+  if (s === "true") return true;
+  if (s === "false") return false;
+  return undefined;
+}
+
+function safeSetStr(obj, key, value) {
+  const v = uiToStr(value);
+  if (v !== undefined) obj[key] = v;
+}
+
+function safeSetNum(obj, key, value) {
+  const v = uiToNum(value);
+  if (v !== undefined) obj[key] = v;
+}
+
+function safeSetBool(obj, key, value) {
+  const v = uiToBool(value);
+  if (v !== undefined) obj[key] = v;
+}
+
+function safeSetArr(obj, key, value) {
+  if (Array.isArray(value)) obj[key] = value;
+}
+
+function ensureNestedObj(target, key) {
+  if (!target[key] || typeof target[key] !== "object" || Array.isArray(target[key])) {
+    target[key] = {};
+  }
+  return target[key];
+}
+
+/**
+ * Apply roiValue UI state to manifest.roiAndValue in-place.
+ */
+function applyRoiToManifest(manifest, roiValue) {
+  if (!roiValue || typeof roiValue !== "object") return;
+  const rv = ensureNestedObj(manifest, "roiAndValue");
+
+  const bo = ensureNestedObj(rv, "businessOutcomes");
+  safeSetStr(bo, "expectedBusinessOutcome", roiValue.expectedBusinessOutcome);
+  safeSetStr(bo, "problemBeingSolved", roiValue.problemBeingSolved);
+
+  const pricing = ensureNestedObj(rv, "pricing");
+  safeSetStr(pricing, "pricingModel", roiValue.pricingModel);
+  safeSetStr(pricing, "basePrice", roiValue.basePrice);
+  safeSetStr(pricing, "pricePerRun", roiValue.pricePerRun);
+  safeSetStr(pricing, "timeSavedPerRun", roiValue.timeSavedPerRun);
+  safeSetStr(pricing, "estimatedRunsPerMonth", roiValue.estimatedRunsPerMonth);
+  safeSetStr(pricing, "estimatedMonthlyPrice", roiValue.estimatedMonthlyPrice);
+
+  const baseline = ensureNestedObj(rv, "currentBaseline");
+  safeSetStr(baseline, "monthlyManualCost", roiValue.monthlyManualCost);
+  safeSetStr(baseline, "monthlyManualHours", roiValue.monthlyManualHours);
+
+  const roi = ensureNestedObj(rv, "roi");
+  safeSetStr(roi, "monthlyCostSaved", roiValue.monthlySavings);
+}
+
+/**
+ * Apply additionalInfo UI state to manifest in-place.
+ * Maps to: deployment.health, deployment.rate_limit, deployment.error_handling,
+ * observability, monitoring, permissions.
+ */
+function applyAdditionalInfoToManifest(manifest, additionalInfo) {
+  if (!additionalInfo || typeof additionalInfo !== "object") return;
+
+  const dep = ensureNestedObj(manifest, "deployment");
+
+  // ── Health ────────────────────────────────────────────────────────────────
+  const health = ensureNestedObj(dep, "health");
+  const readiness = ensureNestedObj(health, "readiness");
+  safeSetStr(readiness, "path", additionalInfo.readinessPath);
+  safeSetStr(readiness, "method", additionalInfo.readinessMethod);
+  safeSetNum(readiness, "initial_delay_seconds", additionalInfo.readinessInitialDelaySeconds);
+  safeSetNum(readiness, "timeout_seconds", additionalInfo.readinessTimeoutSeconds);
+  safeSetNum(readiness, "expected_status_code", additionalInfo.readinessExpectedStatusCode);
+
+  const liveness = ensureNestedObj(health, "liveness");
+  safeSetStr(liveness, "path", additionalInfo.livenessPath);
+  safeSetStr(liveness, "method", additionalInfo.livenessMethod);
+  safeSetNum(liveness, "period_seconds", additionalInfo.livenessPeriodSeconds);
+  safeSetNum(liveness, "timeout_seconds", additionalInfo.livenessTimeoutSeconds);
+  safeSetNum(liveness, "failure_threshold", additionalInfo.livenessFailureThreshold);
+
+  // ── Rate Limit ────────────────────────────────────────────────────────────
+  if (additionalInfo.rate_limit && typeof additionalInfo.rate_limit === "object") {
+    const rl = ensureNestedObj(dep, "rate_limit");
+    safeSetNum(rl, "requests_per_minute", additionalInfo.rate_limit.requests_per_minute);
+    safeSetNum(rl, "requests_per_hour", additionalInfo.rate_limit.requests_per_hour);
+    safeSetNum(rl, "requests_per_day", additionalInfo.rate_limit.requests_per_day);
+    safeSetNum(rl, "burst_limit", additionalInfo.rate_limit.burst_limit);
+    safeSetBool(rl, "throttle_on_exceed", additionalInfo.rate_limit.throttle_on_exceed);
+  }
+
+  // ── Error Handling ────────────────────────────────────────────────────────
+  if (additionalInfo.error_handling && typeof additionalInfo.error_handling === "object") {
+    const eh = ensureNestedObj(dep, "error_handling");
+    safeSetArr(eh, "retryable_status_codes", additionalInfo.error_handling.retryable_status_codes);
+    safeSetArr(eh, "non_retryable_status_codes", additionalInfo.error_handling.non_retryable_status_codes);
+    if (
+      additionalInfo.error_handling.error_mapping !== undefined &&
+      additionalInfo.error_handling.error_mapping !== null &&
+      typeof additionalInfo.error_handling.error_mapping === "object" &&
+      !Array.isArray(additionalInfo.error_handling.error_mapping)
+    ) {
+      eh.error_mapping = additionalInfo.error_handling.error_mapping;
+    }
+  }
+
+  // ── Observability ─────────────────────────────────────────────────────────
+  const obs = ensureNestedObj(manifest, "observability");
+  const logging = ensureNestedObj(obs, "logging");
+  safeSetStr(logging, "level", additionalInfo.loggingLevel);
+  safeSetStr(logging, "framework", additionalInfo.loggingFramework);
+  safeSetBool(ensureNestedObj(obs, "metrics"), "enabled", additionalInfo.loggingMetrics);
+  safeSetBool(ensureNestedObj(obs, "tracing"), "enabled", additionalInfo.loggingTracing);
+
+  // ── Monitoring ────────────────────────────────────────────────────────────
+  const mon = ensureNestedObj(manifest, "monitoring");
+  safeSetStr(mon, "metrics_endpoint", additionalInfo.monitoringMetricsEndpoint);
+  safeSetStr(mon, "logs_endpoint", additionalInfo.monitoringLogsEndpoint);
+  safeSetBool(mon, "tracing_enabled", additionalInfo.monitoringTracingEnabled);
+  const alerting = ensureNestedObj(mon, "alerting");
+  safeSetBool(alerting, "enabled", additionalInfo.monitoringAlerting);
+  const thresholds = ensureNestedObj(alerting, "thresholds");
+  safeSetStr(thresholds, "error_rate", additionalInfo.alertingErrorRate);
+  safeSetStr(thresholds, "response_time", additionalInfo.alertingResponseTime);
+  safeSetStr(thresholds, "availability", additionalInfo.alertingAvailability);
+
+  // ── Permissions ───────────────────────────────────────────────────────────
+  const perms = ensureNestedObj(manifest, "permissions");
+  const network = ensureNestedObj(perms, "network");
+  safeSetStr(network, "default_deny", additionalInfo.networkDefaultDenyNetwork);
+  safeSetArr(network, "allow", additionalInfo.networkAllowNetwork);
+  const dataPerms = ensureNestedObj(perms, "data");
+  safeSetArr(dataPerms, "classification", additionalInfo.dataClassification);
+  safeSetNum(dataPerms, "retention_days", additionalInfo.networkDataRetentionDays);
+  safeSetArr(dataPerms, "log_redaction", additionalInfo.logRedaction);
+  const encryption = ensureNestedObj(dataPerms, "encryption");
+  safeSetBool(encryption, "in_transit", additionalInfo.dataEncryptionInTransit);
+  safeSetBool(encryption, "at_rest", additionalInfo.dataEncryptionAtRest);
+}
+
+/**
+ * Apply catalogPolicy UI state to manifest.catalogPolicies in-place.
+ */
+function applyCatalogPolicyToManifest(manifest, catalogPolicy) {
+  if (!catalogPolicy || typeof catalogPolicy !== "object") return;
+  const cp = ensureNestedObj(manifest, "catalogPolicies");
+
+  const media = ensureNestedObj(cp, "media");
+  safeSetStr(media, "coverImage", catalogPolicy.mediaCoverImages);
+  safeSetStr(media, "demoVideo", catalogPolicy.mediaDemoVideo);
+  safeSetArr(media, "galleryImages", catalogPolicy.mediaGalleryImages);
+
+  const docs = ensureNestedObj(cp, "documentation");
+  safeSetStr(docs, "wiki", catalogPolicy.documentationWiki);
+  safeSetStr(docs, "userGuide", catalogPolicy.documentationUserGuide);
+  safeSetStr(docs, "apiDocumentation", catalogPolicy.documentationApiDocumentation);
+
+  const maa = ensureNestedObj(cp, "metricsandAnalytics");
+  safeSetStr(maa, "roiMetrics", catalogPolicy.metricsRoiMetrics);
+  safeSetStr(maa, "usageMetrics", catalogPolicy.metricsUsageMetrics);
+  safeSetStr(maa, "slaDefinitions", catalogPolicy.metricsSlaDefinitions);
+  safeSetStr(maa, "costModel", catalogPolicy.metricsCostModel);
+
+  const meta = ensureNestedObj(cp, "metaData");
+  safeSetStr(meta, "ownerContact", catalogPolicy.metaOwnerContact);
+  safeSetStr(meta, "supportChannel", catalogPolicy.metaSupportChannel);
+  // Template key is "tagsAndkeywords" (lowercase k in keywords)
+  safeSetArr(meta, "tagsAndkeywords", catalogPolicy.metaTagsAndKeywords);
+}
+
+/**
+ * Build the final manifest by applying all UI section states on top of the uploaded manifest.
+ *
+ * Priority: uploaded manifest < UI state (UI always wins for defined non-null values).
+ *
+ * @param {object} uploadedManifest - the uploaded/resolved manifest (base)
+ * @param {object} uiState - { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm }
+ * @param {object} [options] - options forwarded to buildDeployedManifestWithUiEdits
+ *   - includeMcpClientConfig: boolean
+ *   - preserveEndpointFields: boolean
+ * @returns {object|null}
+ */
+export function buildDeployedFinalManifest(uploadedManifest, uiState = {}, options = {}) {
+  const {
+    basicInfo = {},
+    roiValue = {},
+    additionalInfo = {},
+    catalogPolicy = {},
+    validationForm = {},
+  } = uiState;
+
+  // Step 1: Apply basicInfo + validationForm (name, desc, version, capabilities, hasUI, endpoint, audience)
+  const base = buildDeployedManifestWithUiEdits(uploadedManifest, basicInfo, { ...options, validationForm });
+  if (!base) return null;
+
+  // Step 2: Apply ROI values (roiAndValue section)
+  applyRoiToManifest(base, roiValue);
+
+  // Step 3: Apply additional info (health, rate_limit, error_handling, observability, monitoring, permissions)
+  applyAdditionalInfoToManifest(base, additionalInfo);
+
+  // Step 4: Apply catalog policy (catalogPolicies section)
+  applyCatalogPolicyToManifest(base, catalogPolicy);
+
+  return base;
+}
+
 export const deployedValidateAsStringList = (arr) => {
   if (!Array.isArray(arr)) return [];
   return arr

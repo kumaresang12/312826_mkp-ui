@@ -1,7 +1,10 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+/** Fixed "External Agent" option — always present and the only selectable option in Deployed Agent mode. */
+const EXTERNAL_AGENT_OPTION = { value: "external_agent", label: "External Agent" };
 
 /** Dummy runtime targets when API list is not used (Deployed Agent registration). */
 const RUNTIME_OPTIONS = [
@@ -32,12 +35,29 @@ export function RegisterActivateDeployedAgentRuntimeStep({
   dropdownOnly = false,
 }) {
   const useApiList = apiRuntimeOptions !== undefined;
-  const items = useApiList ? apiRuntimeOptions : RUNTIME_OPTIONS;
+  const baseItems = useApiList ? apiRuntimeOptions : RUNTIME_OPTIONS;
+
+  /**
+   * Deployed Agent mode (dropdownOnly): always prepend "External Agent" as the only selectable option.
+   * All other items from the API list are shown but disabled.
+   */
+  const items = dropdownOnly
+    ? [EXTERNAL_AGENT_OPTION, ...baseItems]
+    : baseItems;
+
+  /** Auto-select "External Agent" as the default when no runtime is selected (Deployed Agent mode). */
+  useEffect(() => {
+    if (dropdownOnly && !selectedRuntime) {
+      onRuntimeChange(EXTERNAL_AGENT_OPTION.value);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dropdownOnly]);
+
   const selectDisabled =
-    apiRuntimeOptionsLoading || (useApiList && items.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
+    apiRuntimeOptionsLoading || (useApiList && baseItems.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
   const placeholder = apiRuntimeOptionsLoading
     ? tr("ppl.registerActivate.runtime.loadingRuntimes", { defaultValue: "Loading runtimes…" })
-    : useApiList && items.length === 0
+    : useApiList && baseItems.length === 0
       ? apiRuntimeFetchError
         ? tr("ppl.registerActivate.runtime.noRuntimesError", { defaultValue: "Runtimes unavailable" })
         : apiRuntimeListEmpty
@@ -88,6 +108,7 @@ export function RegisterActivateDeployedAgentRuntimeStep({
               <SelectItem
                 key={`${String(opt.value)}-${String(opt.label ?? "")}-${idx}`}
                 value={opt.value}
+                disabled={dropdownOnly && opt.value !== EXTERNAL_AGENT_OPTION.value}
               >
                 {opt.label}
               </SelectItem>

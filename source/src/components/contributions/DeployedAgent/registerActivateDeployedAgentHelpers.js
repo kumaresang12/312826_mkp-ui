@@ -8,6 +8,7 @@ import {
   joinAppUrlAndInvocationRoute,
   roundToOneDecimal,
 } from "./deployedAgentRegistrationUtils";
+import { validateManifestAgainstTemplate } from "./validateDeployedManifestSchema";
 
 /** Remove trailing commas before } or ] (respects JSON double-quoted strings). */
 function removeTrailingCommasFromJsonLike(str) {
@@ -127,7 +128,89 @@ export function usesDeployedStyleRoiEstimates(selectedMode) {
   return isDeployedAgentMode(selectedMode) || isPackagedAgentMode(selectedMode);
 }
 
-export const DEPLOYED_AGENT_FORM_TAB_ORDER = ["technical", "basic", "roi", "validation", "runtime"];
+export const DEPLOYED_AGENT_FORM_TAB_ORDER = [
+  "technical",
+  "basic",
+  "additional-info",
+  "roi",
+  "catalog-policy",
+  "validation",
+  "runtime",
+];
+
+/** Initial state for the Additional Info tab (Deployed Agent only). */
+export const DEPLOYED_AGENT_ADDITIONAL_INFO_INITIAL_STATE = {
+  // Health – Readiness
+  readinessPath: "",
+  readinessMethod: "",
+  readinessInitialDelaySeconds: "0.0",
+  readinessTimeoutSeconds: "0.0",
+  readinessExpectedStatusCode: "200",
+  // Health – Liveness
+  livenessPath: "",
+  livenessMethod: "",
+  livenessPeriodSeconds: "0.0",
+  livenessTimeoutSeconds: "0.0",
+  livenessFailureThreshold: "0.0",
+  // Observability – Logging
+  loggingLevel: "0",
+  loggingFramework: "",
+  loggingMetrics: "false",
+  loggingTracing: "false",
+  // Monitoring
+  monitoringMetricsEndpoint: "",
+  monitoringLogsEndpoint: "",
+  monitoringTracingEnabled: "false",
+  monitoringAlerting: "false",
+  // Alerting sub-fields (shown only when monitoringAlerting === "true")
+  alertingErrorRate: "0",
+  alertingResponseTime: "0.0",
+  alertingAvailability: "0",
+  // Permissions – Network
+  networkDefaultDenyNetwork: "",
+  networkDataRetentionDays: "0",
+  networkAllowNetwork: [],
+  // Permissions – Data
+  dataClassification: [],
+  logRedaction: [],
+  dataEncryptionInTransit: "false",
+  dataEncryptionAtRest: "false",
+  // Rate Limit
+  rate_limit: {
+    requests_per_minute: "60",
+    requests_per_hour: "1000",
+    requests_per_day: "10000",
+    burst_limit: "5",
+    throttle_on_exceed: "false",
+  },
+  // Error Handling
+  error_handling: {
+    retryable_status_codes: [],
+    non_retryable_status_codes: [],
+    error_mapping: {},
+  },
+};
+
+/** Initial state for the Catalog-Policy tab (Deployed Agent only). */
+export const DEPLOYED_AGENT_CATALOG_POLICY_INITIAL_STATE = {
+  // Media
+  mediaCoverImages: "",
+  mediaDemoVideo: "",
+  mediaGalleryImages: [],
+  // Documentation
+  documentationWiki: "",
+  documentationUserGuide: "",
+  documentationApiDocumentation: "",
+  // Metrics And Analytics
+  metricsRoiMetrics: "",
+  metricsUsageMetrics: "",
+  metricsSlaDefinitions: "",
+  metricsCostModel: "",
+  // Meta Data
+  metaOwnerContact: "",
+  metaSupportChannel: "",
+  metaTagsAndKeywords: [],
+};
 
 /** DB `authentication_type` values for MCP when Has UI = No (Deployed Agent; Basic auth removed from UI). */
 export const DEPLOYED_AGENT_MCP_AUTH_TYPES = {
@@ -778,6 +861,103 @@ export function getDeployedAgentEndpointFieldForManifestForm(parsedManifest, pre
   return combined || prevEndpoint;
 }
 
+/**
+ * Validates that a parsed Deployed Agent main manifest contains all required top-level
+ * keys and essential nested structures per the new manifest template.
+ * Returns true if valid, false otherwise.
+ */
+/** Splits a full deployment URL into base_url (origin) + route (path). */
+function splitDeployedUrl(url) {
+  const s = String(url ?? "").trim();
+  if (!s) return { baseUrl: "", route: "" };
+  const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  try {
+    const u = new URL(withProto);
+    const path = u.pathname.replace(/\/+$/, "");
+    return { baseUrl: u.origin, route: path && path !== "/" ? path : "" };
+  } catch {
+    return { baseUrl: s, route: "" };
+  }
+}
+
+/**
+ * Normalizes a new-format uploaded manifest (agentName, deployment.url) to the internal
+ * representation used by all downstream code. Old-format manifests are passed through unchanged.
+ */
+function normalizeUploadedDeployedManifest(parsed) {
+  if (!parsed || typeof parsed !== "object" || !("agentName" in parsed)) return parsed;
+  const out = { ...parsed };
+
+  // agentName → stepName (internal field used by final manifest generation)
+  if (!out.stepName) out.stepName = String(out.agentName ?? "").trim();
+
+  // Defaults for fields not present in new format
+  if (!String(out.version ?? "").trim()) out.version = "1.0.0";
+  if (!("domain" in out)) out.domain = [];
+  if (!("department" in out)) out.department = "";
+  if (!("category" in out)) out.category = [];
+  if (!("validations" in out)) out.validations = { audience: [], complianceChecks: [] };
+
+  // Split deployment.url → service_endpoint.base_url + invocation_endpoint.route
+  const dep = out.deployment && typeof out.deployment === "object" && !Array.isArray(out.deployment)
+    ? { ...out.deployment }
+    : {};
+  const urlRaw = String(dep.url ?? "").trim();
+  if (urlRaw) {
+    const { baseUrl, route } = splitDeployedUrl(urlRaw);
+    dep.service_endpoint = { base_url: baseUrl };
+    dep.invocation_endpoint = { type: "http", route: route || "" };
+    out.deployment = dep;
+  }
+
+  // Map sample_request → input_prompt.chat_test (for downstream input_prompt readers)
+  const io = out.input_output;
+  if (io && typeof io === "object" && io.input && typeof io.input === "object" && !Array.isArray(io.input)) {
+    const inputBlock = { ...io.input };
+    const sample = inputBlock.sample_request;
+    if (sample && typeof sample === "object" && !Array.isArray(sample) && !inputBlock.input_prompt) {
+      const route = out.deployment?.invocation_endpoint?.route ?? "";
+      inputBlock.input_prompt = {
+        chat_test: {
+          endpoint: route,
+          method: String(sample.method ?? "").trim(),
+          request_body: sample.request_body && typeof sample.request_body === "object"
+            ? { ...sample.request_body }
+            : { message: "" },
+        },
+      };
+      out.input_output = { ...io, input: inputBlock };
+    }
+  }
+
+  return out;
+}
+
+function validateMainManifestShape(parsed) {
+  if (!parsed.input_output || typeof parsed.input_output !== "object" || Array.isArray(parsed.input_output)) return false;
+  if (!parsed.input_output.input || typeof parsed.input_output.input !== "object") return false;
+  if (!parsed.input_output.output || typeof parsed.input_output.output !== "object") return false;
+  if (!parsed.deployment || typeof parsed.deployment !== "object" || Array.isArray(parsed.deployment)) return false;
+  if (!("hasUI" in parsed.deployment)) return false;
+
+  // New format: agentName + deployment.url
+  if ("agentName" in parsed) {
+    return ["description", "capabilities", "integration", "usecases", "input_output", "deployment"]
+      .every((key) => key in parsed);
+  }
+
+  // Old format: stepName + service_endpoint + invocation_endpoint + validations + category
+  return (
+    ["assetType", "contributionType", "stepName", "description", "version",
+     "publisher", "license", "lastUpdated", "capabilities", "integration",
+     "category", "usecases", "validations", "input_output", "deployment"].every((key) => key in parsed) &&
+    parsed.validations && typeof parsed.validations === "object" && !Array.isArray(parsed.validations) &&
+    "audience" in parsed.validations && "complianceChecks" in parsed.validations &&
+    parsed.deployment.service_endpoint && typeof parsed.deployment.service_endpoint === "object" &&
+    parsed.deployment.invocation_endpoint && typeof parsed.deployment.invocation_endpoint === "object"
+  );
+}
+
 function stripJsonComments(jsonLike) {
   const input = String(jsonLike || "");
   let output = "";
@@ -874,6 +1054,31 @@ export function parseDeployedManifestUploadText(manifestFileContent, tr) {
       errors: [
         tr("ppl.registerActivate.manifest.errors.invalidDeployed", {
           defaultValue: "Invalid manifest file.",
+        }),
+      ],
+    };
+  }
+
+  // Strict schema validation — only for new-format manifests (agentName present).
+  // These are the ones clients download from the UI and are expected to match exactly.
+  // Old-format manifests (stepName/assetType) and A2A configs fall through to the
+  // existing validateMainManifestShape check below.
+  if ("agentName" in parsedManifest) {
+    const schemaResult = validateManifestAgainstTemplate(parsedManifest);
+    if (!schemaResult.isValid) {
+      // Pass the raw result back so the caller can display it as a structured popup toast.
+      return { ok: false, errors: [], schemaValidationResult: schemaResult };
+    }
+  }
+
+  parsedManifest = normalizeUploadedDeployedManifest(parsedManifest);
+  if (!validateMainManifestShape(parsedManifest)) {
+    return {
+      ok: false,
+      errors: [
+        tr("ppl.registerActivate.manifest.errors.invalidDeployedShape", {
+          defaultValue:
+            "Manifest is missing required sections. Ensure it matches the downloadable template.",
         }),
       ],
     };
@@ -1005,6 +1210,9 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
 
 export function getDeployedAgentRoiFieldErrors(roiValue, tr) {
   const errors = {};
+  if (!String(roiValue.basePrice ?? "").trim()) {
+    errors.basePrice = tr("ppl.registerActivate.roi.errors.deployed.basePrice", { defaultValue: "Base price is required." });
+  }
   if (!String(roiValue.pricePerRun ?? "").trim()) {
     errors.pricePerRun = tr("ppl.registerActivate.roi.errors.deployed.pricePerRun", { defaultValue: "Price per run is required." });
   }
@@ -1129,6 +1337,11 @@ export function applyDeployedAgentSaveManifestPatch(manifestPayload, { baseManif
       value_metrics: {
         ...(prevRoi.value_metrics || {}),
         ...(savingsTrimmed ? { monthly_savings: roiValue.monthlySavings } : {}),
+      },
+      pricing: {
+        ...(prevRoi.pricing || {}),
+        pricingModel: roiValue.pricingModel,
+        basePrice: roiValue.basePrice,
       },
     };
   }
