@@ -36,6 +36,7 @@ module.exports = {
       KEYCLOAK_URL: "###KEYCLOAK_URL###",
       KEYCLOAK_REALM: "###KEYCLOAK_REALM###",
       KEYCLOAK_CLIENT_ID: "###KEYCLOAK_CLIENT_ID###",
+      KEYCLOAK_AUDIENCE_CLIENT_ID: "###KEYCLOAK_AUDIENCE_CLIENT_ID###",
       KEYCLOAK_IP_ALIAS: "###KEYCLOAK_IP_ALIAS###",
       CDN_URL: "###CDN_URL###",
       KEYCLOAK_URL: "###KEYCLOAK_URL###",
@@ -43,7 +44,8 @@ module.exports = {
       KEYCLOAK_CLIENT_ID: "###KEYCLOAK_CLIENT_ID###",
       KEYCLOAK_IP_ALIAS: "###KEYCLOAK_IP_ALIAS###",
       AUTH_BASE_PATH: "###AUTH_BASE_PATH###",
-      RUN_AGENT_ENDPOINT: "###RUN_AGENT_ENDPOINT###"
+      RUN_AGENT_ENDPOINT: "###RUN_AGENT_ENDPOINT###",
+      CORS_ORIGINS: "###CORS_ORIGINS###",
     }),
     new CleanWebpackPlugin({ cleanOnceBeforeBuildPatterns: [paths.outputPath] }),
   ],

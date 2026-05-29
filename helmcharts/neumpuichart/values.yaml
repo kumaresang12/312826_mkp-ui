@@ -22,7 +22,9 @@ global:
     KEYCLOAK_URL: ""
     KEYCLOAK_REALM: ""
     KEYCLOAK_CLIENT_ID: ""
+    KEYCLOAK_AUDIENCE_CLIENT_ID: ""
     KEYCLOAK_IP_ALIAS: ""
+    CORS_ORIGINS: ""
     AUTH_BASE_PATH: ""      # "auth" or "keycloak"
     RUN_AGENT_PATH: ""
     
@@ -110,7 +112,9 @@ configmap:
     KEYCLOAK_URL: "{{- .Values.global.config.KEYCLOAK_URL }}"
     KEYCLOAK_REALM: "{{- .Values.global.config.KEYCLOAK_REALM }}"
     KEYCLOAK_CLIENT_ID: "{{- .Values.global.config.KEYCLOAK_CLIENT_ID }}"
+    KEYCLOAK_AUDIENCE_CLIENT_ID: "{{- .Values.global.config.KEYCLOAK_AUDIENCE_CLIENT_ID }}"
     KEYCLOAK_IP_ALIAS: "{{- .Values.global.config.KEYCLOAK_IP_ALIAS }}"
+    CORS_ORIGINS: "{{- .Values.global.config.CORS_ORIGINS }}"
     AUTH_BASE_PATH: "{{- .Values.global.config.AUTH_BASE_PATH }}"
     RUN_AGENT_PATH: "{{- .Values.global.config.RUN_AGENT_PATH }}"
 
