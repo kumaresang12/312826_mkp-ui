@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchDepartmentsQuery, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
-import { reviewContribution } from "@/helpers/GraphQL/Mutations";
+import { fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchDepartmentsQuery, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
+import { reviewContribution, reviewSkillContribution } from "@/helpers/GraphQL/Mutations";
 import { DepartmentSummaryCard } from './DepartmentSummaryCard';
 import { ContributionStatusTable } from './ContributionStatusTable';
 
@@ -46,14 +46,18 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const [selectedDept, setSelectedDept] = useState('_all');
   const [selectedStatus, setSelectedStatus] = useState('_all');
   const [selectedFailure, setSelectedFailure] = useState('_all');
-  const [selectedAssetType, setSelectedAssetType] = useState(
-    String(queryAssetType || "agent").trim().toLowerCase() === "mcp" ? "mcp" : "agent"
-  );
+  const [selectedAssetType, setSelectedAssetType] = useState(() => {
+    const normalized = String(queryAssetType || "agent").trim().toLowerCase();
+    if (normalized === "mcp") return "mcp";
+    if (normalized === "skill") return "skill";
+    return "agent";
+  });
   const [search, setSearch] = useState('');
   const { groups = [] } = useSelector((state) => state.UserReducer);
   const usergroups = groups ;
   const { toast } = useToast();
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
+  const [runReviewSkillContribution, { loading: reviewSkillFromDashboardLoading }] = useMutation(reviewSkillContribution);
   const { data: countResponse, error: countError, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
   const { data: departmentResponse, error: departmentError, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
   const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
@@ -89,10 +93,26 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
   });
+  const {
+    data: skillContributionsResponse,
+    error: skillContributionsError,
+    loading: skillContributionsLoading,
+    refetch: refetchSkillContributions,
+  } = useQuery(fetchContributionSkill, {
+    variables: {
+      skillName: search || null,
+      departments: selectedDept !== "_all" ? [selectedDept] : null,
+      statuses: selectedStatus !== "_all" ? [selectedStatus] : null,
+    },
+    fetchPolicy: "no-cache",
+    skip: selectedAssetType !== "skill",
+  });
   const departmentRows = departmentResponse?.fetchContributionByDepartment?.data || [];
   const contributionRows = selectedAssetType === "mcp"
     ? (mcpContributionsResponse?.fetchMcpContributions?.data || [])
-    : (agentContributionsResponse?.fetchContributions?.data || []);
+    : selectedAssetType === "skill"
+      ? (skillContributionsResponse?.fetchContributionSkill?.data || [])
+      : (agentContributionsResponse?.fetchContributions?.data || []);
   const shownContributionApiFailureToastsRef = useRef(new Set());
   const toastContributionApiFailure = (operation, fallbackTitle, fallbackMessage, statusMessage = "", errorMessage = "") => {
     const resolvedMessage = String(statusMessage || "").trim() || String(errorMessage || "").trim() || fallbackMessage;
@@ -105,13 +125,16 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       variant: "destructive",
     });
   };
-  const contributionsLoading = selectedAssetType === "mcp" ? mcpContributionsLoading : agentContributionsLoading;
+  const contributionsLoading = selectedAssetType === "mcp"
+    ? mcpContributionsLoading
+    : selectedAssetType === "skill"
+      ? skillContributionsLoading
+      : agentContributionsLoading;
   useEffect(() => {
-    const nextAssetType = String(new URLSearchParams(location.search).get("assetType") || "agent").trim().toLowerCase() === "mcp"
-      ? "mcp"
-      : "agent";
+    const normalized = String(new URLSearchParams(location.search).get("assetType") || "agent").trim().toLowerCase();
+    const nextAssetType = normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : "agent";
     setSelectedAssetType(nextAssetType);
-    if (nextAssetType === "mcp") {
+    if (nextAssetType === "mcp" || nextAssetType === "skill") {
       setSelectedFailure("_all");
     }
   }, [location.search]);
@@ -195,6 +218,26 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       );
     }
   }, [mcpContributionsResponse, mcpContributionsError, selectedAssetType]);
+  useEffect(() => {
+    const payload = skillContributionsResponse?.fetchContributionSkill;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchContributionSkill",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.skillContributionsFetchFailed", { defaultValue: "Unable to load Skill contributions." }),
+        payload?.statusMessage
+      );
+    } else if (skillContributionsError && selectedAssetType === "skill") {
+      toastContributionApiFailure(
+        "fetchContributionSkill",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.skillContributionsFetchFailed", { defaultValue: "Unable to load Skill contributions." }),
+        "",
+        skillContributionsError?.message
+      );
+    }
+  }, [skillContributionsResponse, skillContributionsError, selectedAssetType]);
   const statusOptionsForAssetType = useMemo(() => {
     if (selectedAssetType === "mcp") {
       return statusOptions;
@@ -236,6 +279,26 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         department: row.departmentName || "Unknown",
         data: [],
         branch: "",
+        mergeRef: row.mergeRef,
+        enabledUser: row.enabledUser,
+        enabledForUser: row.enabledForUser,
+      }));
+    }
+    if (selectedAssetType === "skill") {
+      return contributionRows.map((row) => ({
+        id: String(row.id || row.assetId || row.contributionId || row.name || ""),
+        contributionId: row.contributionId || row.id || "",
+        agentId: row.assetId || null,
+        agentName: row.name,
+        version: row.version,
+        contributionType: String(row.skillType || "source_code").trim().toLowerCase().includes("source") ? "source" : String(row.skillType || "").trim().toLowerCase(),
+        status: row.contributionStatus,
+        durationInStatus: row.duration || 0,
+        owner: row.publisher || "Unknown",
+        department: row.departmentName || "Unknown",
+        data: [],
+        branch: row.branch || "",
+        repoUrl: row.repoUrl || row.repo_url || "",
         mergeRef: row.mergeRef,
         enabledUser: row.enabledUser,
         enabledForUser: row.enabledForUser,
@@ -365,14 +428,22 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       return;
     }
     try {
-      const response = await runReviewContribution({
-        variables: {
-          agentId: reviewAgentId,
-          branch: reviewBranch,
-          name: reviewName,
-        },
-      });
-      const payload = response?.data?.reviewContribution;
+      const response = selectedAssetType === "skill"
+        ? await runReviewSkillContribution({
+          variables: {
+            skillId: reviewAgentId,
+            branch: reviewBranch,
+            name: reviewName,
+          },
+        })
+        : await runReviewContribution({
+          variables: {
+            agentId: reviewAgentId,
+            branch: reviewBranch,
+            name: reviewName,
+          },
+        });
+      const payload = selectedAssetType === "skill" ? response?.data?.reviewSkillContribution : response?.data?.reviewContribution;
       if (Number(payload?.statusCode) !== 200) {
         toast({
           title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
@@ -387,6 +458,8 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       });
       if (selectedAssetType === "mcp") {
         refetchMcpContributions();
+      } else if (selectedAssetType === "skill") {
+        refetchSkillContributions();
       } else {
         refetchAgentContributions();
       }
@@ -496,9 +569,15 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
             <Select
               value={selectedAssetType}
               onValueChange={(value) => {
-                const normalized = String(value || "").trim().toLowerCase() === "mcp" ? "mcp" : "agent";
+                const normalizedValue = String(value || "").trim().toLowerCase();
+                const normalized =
+                  normalizedValue === "mcp"
+                    ? "mcp"
+                    : normalizedValue === "skill"
+                      ? "skill"
+                      : "agent";
                 setSelectedAssetType(normalized);
-                if (normalized === "mcp") {
+                if (normalized === "mcp" || normalized === "skill") {
                   setSelectedFailure("_all");
                 }
               }}
@@ -509,6 +588,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
               <SelectContent className="bg-card">
                 <SelectItem value="agent">{tr("common.agent", { defaultValue: "Agent" })}</SelectItem>
                 <SelectItem value="mcp">MCP</SelectItem>
+                <SelectItem value="skill">{tr("common.skill", { defaultValue: "Skill" })}</SelectItem>
               </SelectContent>
             </Select>
             {(selectedDept !== '_all' || selectedStatus !== '_all' || selectedFailure !== '_all' || search) && (
@@ -527,7 +607,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
             onPackage={handlePackage}
             onRequestReview={handleRequestReview}
             onValidate={handleValidate}
-            requestReviewLoading={reviewFromDashboardLoading}
+            requestReviewLoading={reviewFromDashboardLoading || reviewSkillFromDashboardLoading}
           />
           {!contributionsLoading && filtered.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-center">

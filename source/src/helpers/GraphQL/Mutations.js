@@ -868,5 +868,97 @@ export const PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION = gql`
     }
 }`;
 
+export const saveSkillContribution = gql`
+mutation SaveSkillContribution(
+        $createdBy: String!
+        $manifest: JSONString!
+        $name: String!
+        $skillType: String!
+        $version: String!
+        $capabilities: [String]
+        $catalog: [Int]
+        $catalogData: [Int]
+        $department: Int
+        $description: String
+        $domain: [Int]
+        $executable: Boolean
+        $integrations: [String]
+        $license: String
+        $publisher: String
+        $runtime: String
+        $updatedBy: String
+        $usage: JSONString
+    ) {
+    saveSkillContribution(
+        createdBy: $createdBy
+        manifest: $manifest
+        name: $name
+        skillType: $skillType
+        version: $version
+        capabilities: $capabilities
+        catalog: $catalog
+        catalogData: $catalogData
+        department: $department
+        description: $description
+        domain: $domain
+        executable: $executable
+        integrations: $integrations
+        license: $license
+        publisher: $publisher
+        runtime: $runtime
+        updatedBy: $updatedBy
+        usage: $usage
+    ) {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+        skillId
+        repoUrl
+        branch
+        finalManifest
+    }
+}
+`;
 
+export const validateSkillContribution = gql`
+mutation ValidateSkillContribution(
+        $branch: String!
+        $repoUrl: String!
+        $skillId: Int!
+        $contributionId: String
+        $isExecutable: Boolean
+        $endpointUrl: String
+        $name: String
+    ) {
+    validateSkillContribution(
+        branch: $branch
+        repoUrl: $repoUrl
+        skillId: $skillId
+        contributionId: $contributionId
+        isExecutable: $isExecutable
+        endpointUrl: $endpointUrl
+        name: $name
+    ) {
+        statusCode
+        statusMessage
+        result
+        skillId
+        violations {
+            section
+            line
+            message
+        }
+    }
+}
+`;
 
+export const reviewSkillContribution = gql`
+mutation ReviewSkillContribution($skillId: Int!, $branch: String, $name: String) {
+    reviewSkillContribution(skillId: $skillId, branch: $branch, name: $name) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;

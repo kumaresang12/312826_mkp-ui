@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
-import { fetchContributionCount, fetchContributions, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
+import { fetchContributionCount, fetchContributions, fetchContributionSkill, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
 import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
 import { getContributionTypeLabel } from "@/data/contributions";
@@ -507,9 +507,12 @@ export function ValidationTab() {
   const userrole = roles;
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('_all');
-  const [selectedAssetType, setSelectedAssetType] = useState(
-    String(queryAssetType || "agent").trim().toLowerCase() === "mcp" ? "mcp" : "agent"
-  );
+  const [selectedAssetType, setSelectedAssetType] = useState(() => {
+    const normalized = String(queryAssetType || "agent").trim().toLowerCase();
+    if (normalized === "mcp") return "mcp";
+    if (normalized === "skill") return "skill";
+    return "agent";
+  });
   const [reviewItems, setReviewItems] = useState([]);
   const [activateItem, setActivateItem] = useState(null);
   const [reviewDetailItem, setReviewDetailItem] = useState(null);
@@ -568,6 +571,15 @@ export function ValidationTab() {
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
   });
+  const { data: skillContributionsResponse, error: skillContributionsError, loading: skillContributionsLoading, refetch: refetchSkillContributions } = useQuery(fetchContributionSkill, {
+    variables: {
+      skillName: search || null,
+      departments: null,
+      statuses: contributionStatuses,
+    },
+    fetchPolicy: "no-cache",
+    skip: selectedAssetType !== "skill",
+  });
   const [fetchValidatorStatus, { data: validatorStatusResponse, error: validatorStatusError, loading: validatorStatusLoading }] = useLazyQuery(fetchValidatorStatusQuery, {
     fetchPolicy: "no-cache",
   });
@@ -580,10 +592,16 @@ export function ValidationTab() {
   const [updateMcpStatusContributionMutation] = useMutation(updateMcpStatusContribution);
   const [activateMcpContributionMutation] = useMutation(activateMcpContribution);
   const [activateAgentContributionMutation] = useMutation(activateAgentContribution);
-  const contributionsLoading = selectedAssetType === "mcp" ? mcpContributionsLoading : agentContributionsLoading;
+  const contributionsLoading = selectedAssetType === "mcp"
+    ? mcpContributionsLoading
+    : selectedAssetType === "skill"
+      ? skillContributionsLoading
+      : agentContributionsLoading;
   const rawContributionRows = selectedAssetType === "mcp"
     ? (mcpContributionsResponse?.fetchMcpContributions?.data || [])
-    : (contributionsResponse?.fetchContributions?.data || []);
+    : selectedAssetType === "skill"
+      ? (skillContributionsResponse?.fetchContributionSkill?.data || [])
+      : (contributionsResponse?.fetchContributions?.data || []);
   const [approveDeployedAgentContribution, { loading: approveDeployedAgentContributionLoading }] = useMutation(DEPLOYED_AGENT_UPDATE_APPROVE_STATUS);
   const [approvePackagedAgentContribution, { loading: approvePackagedAgentContributionLoading }] = useMutation(PACKAGED_AGENT_UPDATE_APPROVE_STATUS);
   const [deployPackagedAgent, {loading:deployPackagedAgentLoading}] = useMutation(PACKAGED_AGENT_DEPLOYMENT);
@@ -669,6 +687,26 @@ export function ValidationTab() {
     }
   }, [mcpContributionsResponse, mcpContributionsError, selectedAssetType]);
   useEffect(() => {
+    const payload = skillContributionsResponse?.fetchContributionSkill;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchContributionSkill",
+        tr("Unable to load data"),
+        tr("ppl.validation.errors.skillContributionsFetchFailed", { defaultValue: "Unable to load Skill contributions." }),
+        payload?.statusMessage
+      );
+    } else if (skillContributionsError && selectedAssetType === "skill") {
+      toastContributionApiFailure(
+        "fetchContributionSkill",
+        tr("Unable to load data"),
+        tr("ppl.validation.errors.skillContributionsFetchFailed", { defaultValue: "Unable to load Skill contributions." }),
+        "",
+        skillContributionsError?.message
+      );
+    }
+  }, [skillContributionsResponse, skillContributionsError, selectedAssetType]);
+  useEffect(() => {
     const payload = validatorStatusResponse?.fetchValidatorStatus;
     if (Number(payload?.statusCode) === 200) return;
     if (payload) {
@@ -725,7 +763,7 @@ export function ValidationTab() {
         || ""
       ).trim();
       const deployed = normalizeBoolean(row?.deployed);
-      const checks = (selectedAssetType === "mcp" ? [] : (row?.data || [])).map((validator, validatorIndex) => {
+      const checks = (selectedAssetType === "mcp" || selectedAssetType === "skill" ? [] : (row?.data || [])).map((validator, validatorIndex) => {
         const validatorStatus = String(validator?.validatorStatus || "").trim();
         return {
           field: validator?.validatorName || `Validation ${validatorIndex + 1}`,
@@ -737,6 +775,8 @@ export function ValidationTab() {
       const complianceScore = getComplianceScoreFromReviewStatus(reviewStatus);
       const mappedType = selectedAssetType === "mcp"
         ? String(row?.mcpType || "mcp").trim().toLowerCase()
+        : selectedAssetType === "skill"
+          ? (String(row?.skillType || "source_code").trim().toLowerCase().includes("source") ? "source" : String(row?.skillType || "").trim().toLowerCase())
         : (() => {
           const rawType = String(row?.agentType || "").trim().toLowerCase();
           if (!rawType) return "agent";
@@ -746,17 +786,19 @@ export function ValidationTab() {
         id: String(
           selectedAssetType === "mcp"
             ? (row?.id || row?.assetId || index)
-            : (row?.contributionId || row?.agentId || index)
+            : selectedAssetType === "skill"
+              ? (row?.contributionId || row?.id || row?.assetId || index)
+              : (row?.contributionId || row?.agentId || index)
         ),
-        contributionId: String(selectedAssetType === "mcp" ? (row?.id || "") : (row?.contributionId || "")),
-        agentId: selectedAssetType === "mcp" ? row?.assetId : row?.agentId,
-        agentType: selectedAssetType === "mcp" ? row?.mcpType : row?.agentType,
+        contributionId: String(selectedAssetType === "mcp" ? (row?.id || "") : (row?.contributionId || row?.id || "")),
+        agentId: selectedAssetType === "mcp" ? row?.assetId : selectedAssetType === "skill" ? row?.assetId : row?.agentId,
+        agentType: selectedAssetType === "mcp" ? row?.mcpType : selectedAssetType === "skill" ? row?.skillType : row?.agentType,
         branch: row?.branch,
         repo_url: String(row?.repo_url ?? row?.repoUrl ?? "").trim(),
         name: String(row?.name ?? row?.agentName ?? "").trim(),
         backendStatus,
         agentName: row?.name || "Unknown",
-        contributor: selectedAssetType === "mcp" ? (row?.publisher || "—") : (row?.createdBy || "—"),
+        contributor: selectedAssetType === "mcp" || selectedAssetType === "skill" ? (row?.publisher || "—") : (row?.createdBy || "—"),
         department: row?.departmentName || "—",
         submittedAt: "",
         status: reviewStatus,
@@ -778,9 +820,8 @@ export function ValidationTab() {
     return rows.filter((runtime) => runtime?.isActive !== false);
   }, [runtimesResponse]);
   useEffect(() => {
-    const nextAssetType = String(new URLSearchParams(location.search).get("assetType") || "agent").trim().toLowerCase() === "mcp"
-      ? "mcp"
-      : "agent";
+    const normalized = String(new URLSearchParams(location.search).get("assetType") || "agent").trim().toLowerCase();
+    const nextAssetType = normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : "agent";
     setSelectedAssetType(nextAssetType);
   }, [location.search]);
   useEffect(() => {
@@ -809,8 +850,10 @@ export function ValidationTab() {
   const inReviewCountFromQuery = Number(byStatusFromCountQuery.in_review || 0);
   const refreshReviewPageData = async () => {
     const refetchCalls = [refetchCount()];
-    if (selectedAssetType === "mcp") {
+      if (selectedAssetType === "mcp") {
       refetchCalls.push(refetchMcpContributions());
+      } else if (selectedAssetType === "skill") {
+        refetchCalls.push(refetchSkillContributions());
     } else {
       refetchCalls.push(refetchAgentContributions());
     }
@@ -1808,13 +1851,20 @@ export function ValidationTab() {
                 <SelectItem value="needs_changes">{tr("ppl.validation.summary.needsChanges", { defaultValue: "Needs Changes" })}</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={selectedAssetType} onValueChange={(value) => setSelectedAssetType(String(value || "").trim().toLowerCase() === "mcp" ? "mcp" : "agent")}>
+            <Select
+              value={selectedAssetType}
+              onValueChange={(value) => {
+                const normalized = String(value || "").trim().toLowerCase();
+                setSelectedAssetType(normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : "agent");
+              }}
+            >
               <SelectTrigger className="w-[150px] bg-background">
                 <SelectValue placeholder={tr("common.assetType", { defaultValue: "Asset Type" })} />
               </SelectTrigger>
               <SelectContent className="bg-card">
                 <SelectItem value="agent">{tr("common.agent", { defaultValue: "Agent" })}</SelectItem>
                 <SelectItem value="mcp">MCP</SelectItem>
+                <SelectItem value="skill">{tr("common.skill", { defaultValue: "Skill" })}</SelectItem>
               </SelectContent>
             </Select>
           </div>

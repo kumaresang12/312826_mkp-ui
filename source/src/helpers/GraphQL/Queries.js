@@ -757,5 +757,30 @@ export const FETCH_AGENT_AUTHENTICATIONS = gql`
         }
     }
 }
-
 `
+
+export const fetchContributionSkill = gql`
+query FetchContributionSkill($skillName: String, $departments: [String], $statuses: [String]) {
+    fetchContributionSkill(skillName: $skillName, departments: $departments, statuses: $statuses) {
+        statusCode
+        statusMessage
+        data {
+            id
+            contributionId
+            assetId
+            name
+            skillType
+            version
+            contributionStatus
+            mergeRef
+            duration
+            publisher
+            departmentName
+            published
+            deployed
+            usage
+            enabledForUser
+        }
+    }
+}
+`;
