@@ -26,6 +26,7 @@
     "lastRun": "Last Run",
     "risk": "Risk",
     "favorites": "Favorites",
+    "signedIn": "Signed in",
     "recentlyUsed": "Recently Used",
     "totalRuns": "Total Runs",
     "avgRating": "Avg Rating",
@@ -46,6 +47,7 @@
     "agentProxy": "Agent Proxy",
     "latency": "Latency",
     "backToOverview": "Back to overview",
+    "comingSoon": "Coming soon",
     "prev": "Prev",
     "next": "Next",
     "pagination": {
@@ -126,7 +128,6 @@
     "toggleTheme": "Toggle theme",
     "notifications": "Notifications",
     "menu": "Menu",
-    "comingSoon": "Coming soon",
     "cancel": "Cancel",
     "deploy": "Deploy",
     "close": "Close",
@@ -248,7 +249,11 @@
     },
     "reinventedLanding": {
       "hero": {
+        "bannerLabel": "AI AGENT MARKETPLACE",
+        "subtitle": "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture",
         "titleLine1": "Discover enterprise-ready",
+        "titleLine2Accent": "Agents,",
+        "titleLine2Rest": "Workflows and MCP’s, all in one place",
         "titleLine2": "Agents, Solutions, MCP's and more",
         "exploreFullCatalog": "Explore Full Catalog"
       },
@@ -269,7 +274,7 @@
         "catalog": "Catalog"
       },
       "sections": {
-        "featuredAgents": "Featured Agents",
+        "featuredAgents": "Featured AI Agents & Tools",
         "noAgentsFoundForQuery": "No agents found for \"{{query}}\"",
         "loadingFeaturedAssets": "Loading featured assets...",
         "noFeaturedAssets": "No featured assets available for the selected view.",
@@ -284,7 +289,7 @@
         "subtitle": "Why leading enterprises choose Accenture's AI Agent Marketplace.",
         "cards": {
           "speed": {
-            "title": "Speed over scratch",
+            "title": "Speed Over Scratch",
             "body": "Quickly deploy ready-made AI agents to accelerate delivery and reduce build effort.",
             "bullets": {
               "launch": "Launch solutions without starting from zero",
@@ -293,16 +298,16 @@
             }
           },
           "mix": {
-            "title": "Mix, match, scale",
+            "title": "Mix, Match, Scale",
             "body": "Flexibly combine and expand agents to meet evolving business needs at scale.",
             "bullets": {
               "tailor": "Tailor solutions for different use cases",
               "reuse": "Reuse components across teams",
-              "scale": "Scale without reengineering"
+              "scale": "Scale without re-engineering"
             }
           },
           "control": {
-            "title": "One place, full control",
+            "title": "One Place, Full Control",
             "body": "Manage, govern, and monitor all agents centrally for consistency and risk control.",
             "bullets": {
               "standards": "Enforce standards and compliance",
@@ -321,6 +326,9 @@
       "about": {
         "title": "About Marketplace",
         "body": "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes."
+      },
+      "sidebar": {
+        "browseByCategories": "Browse by Categories"
       },
       "footer": {
         "columns": {
@@ -358,6 +366,7 @@
       "main": "Main",
       "marketplace": "Marketplace",
       "myAgents": "My Agents",
+      "browseByCategories": "Browse by Categories",
       "registerActivate": "Register",
       "reviewActivate": "Review & Activate",
       "settings": "Settings"

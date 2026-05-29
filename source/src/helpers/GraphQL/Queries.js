@@ -268,6 +268,9 @@ query McpConnectContribution(
         $transport: String!
         $authenticationType: String!
         $authDetails: GenericScalar
+        $customHeaders: GenericScalar
+        $connectionSettings: GenericScalar
+        $envValues: GenericScalar
     ) {
     mcpConnectContribution(
         mcpName: $mcpName
@@ -275,6 +278,9 @@ query McpConnectContribution(
         transport: $transport
         authenticationType: $authenticationType
         authDetails: $authDetails
+        customHeaders: $customHeaders
+        connectionSettings: $connectionSettings
+        envValues: $envValues
     ) {
         status
         statusMessage
