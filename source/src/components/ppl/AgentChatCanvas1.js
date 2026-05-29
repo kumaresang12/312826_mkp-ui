@@ -1,14 +1,13 @@
 import React from "react";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { useQuery } from "@apollo/client/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
   X, Send, Bot, User, ChevronRight, Loader2,
   ArrowLeft, Sparkles, Eye, EyeOff, MessageSquare, Copy, Check,
+  Plus, MoreVertical, Pencil, Trash2,
 } from "lucide-react";
 import { enrichAgent } from "@/data/accenturePplAgents";
-import { FetchChatHistory } from "../../helpers/GraphQL/Queries";
 import { apiFetch } from "@/helpers/apiFetch";
 import { useSelector } from "react-redux";
 import { accent, usePPLTheme } from "./PPLThemeContext";
@@ -105,7 +104,6 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const { enterpriseId } = useSelector((state) => state?.UserReducer);
-  const { sessionId } = useSelector((state) => state?.UserReducer);
   const [nextPrompts, setNextPrompts] = useState([]);
   const [visibleFields, setVisibleFields] = useState({});
   // State for the SSE input_required event — fields array surfaced as an inline form.
@@ -116,34 +114,28 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
   const streamingMsgIdRef = useRef(null); // ref mirror — readable inside memoized callbacks without stale closures
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
-  const { data: chatHistoryData } = useQuery(FetchChatHistory, {
-    variables: {
-      sessionId,
-      assetId: agent?.asset_id,
-      username: enterpriseId,
-      lang: selectedLanguage,
-    },
-    skip: !sessionId || !enterpriseId || !agent?.asset_id,
-    fetchPolicy: "network-only",
-    nextFetchPolicy: "network-only",
-  });
-  useEffect(() => {
-    if (!chatHistoryData?.fetchChatHistory) return;
-    const { statusCode, data } = chatHistoryData.fetchChatHistory;
-    if (statusCode === 200 && Array.isArray(data) && data.length > 0) {
-      const session = data[0];
-      const allMessages = session.conversation.map((msg) => ({
-        id: uid(),
-        role: msg.role,
-        content: msg.content,
-        timestamp: new Date(),
-      }));
-      setMessages(allMessages);
-      setNextPrompts(session.nextPrompt.length ? session.nextPrompt : []);
-      setFlowMode(false);
-      setFlowIndex(-1);
-    }
-  }, [chatHistoryData]);
+  // ── Session management ──────────────────────────────────────────────────────
+  const [sessions, setSessions] = useState([]); // [{ id: <uuid>, name: string, dbId: number }]
+  const [activeSessionId, setActiveSessionId] = useState(null);
+  const activeSessionIdRef = useRef(null); // ref mirror for use inside async callbacks
+  const [sessionMenuOpenId, setSessionMenuOpenId] = useState(null);
+  const [renamingSessionId, setRenamingSessionId] = useState(null);
+  const [renameValue, setRenameValue] = useState("");
+  // Session list pagination
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionsHasMore, setSessionsHasMore] = useState(false);
+  const sessionsCursorRef = useRef(null); // before_id cursor (integer) for fetchsessions
+  const sessionsListEndRef = useRef(null); // bottom sentinel for sessions infinite scroll
+  // Message pagination (load older messages on scroll-to-top)
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [messagesHasMore, setMessagesHasMore] = useState(false);
+  const messagesCursorRef = useRef(null); // before_id cursor for fetchchathistory
+  const messagesTopRef = useRef(null); // top sentinel for messages infinite scroll
+  const messagesScrollRef = useRef(null); // ref to the messages scroll container
+  // Track whether the active session is newly created and needs a name generated
+  const isNewSessionRef = useRef(false);
+
+  const baseUrl = `${process.env.APP_URL}${process.env.RUN_AGENT_ENDPOINT}`;
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -157,21 +149,196 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
     scrollToBottom();
   }, [messages, scrollToBottom]);
 
-  // Initial greeting
-  useEffect(() => {
-    const greeting = {
-      id: uid(),
-      role: "assistant",
-      content: isSequence
-        ? `👋 Welcome! I'm **${agent.name}** — your AI assistant for ${agent.department}.\n\n${enriched.about}\n\nLet's walk through the setup. ${flowSteps[0]?.question}`
-        : `👋 Hi! I'm **${agent.name}** — your AI assistant for ${agent.department}.\n\n${enriched.about}\n\nHow can I help you today?`,
-      timestamp: new Date(),
-    };
-    setMessages([greeting]);
+  // ── API helpers ──────────────────────────────────────────────────────────────
+
+  /**
+   * Fetches a page of sessions for the current user+asset from the backend.
+   * Pass beforeId=null for the first page, or the cursor value for subsequent pages.
+   * @param {number|null} beforeId
+   * @returns {Promise<Array>} mapped session objects
+   */
+  const loadSessions = useCallback(async (beforeId = null) => {
+    if (!enterpriseId || !agent?.asset_id) return [];
+    setSessionsLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (beforeId != null) params.set("before_id", String(beforeId));
+      const qs = params.toString() ? `?${params}` : "";
+      const url = `${baseUrl}/fetchsessions/${encodeURIComponent(enterpriseId)}/${encodeURIComponent(agent.asset_id)}${qs}`;
+      const res = await apiFetch(url, { method: "GET" });
+      if (!res.ok) return [];
+      const data = await res.json();
+      if (data?.status_code != null) return []; // error envelope
+      const list = Array.isArray(data?.sessions) ? data.sessions : [];
+      const hasMore = Boolean(data?.has_more);
+      const mapped = list.map((s) => ({
+        id: s.session_id,
+        name: s.session_name || s.agent_name || "Untitled Chat",
+        dbId: s.id,
+      }));
+      if (beforeId != null) {
+        setSessions((prev) => [...prev, ...mapped]);
+      } else {
+        setSessions(mapped);
+      }
+      setSessionsHasMore(hasMore);
+      if (mapped.length > 0) {
+        sessionsCursorRef.current = mapped[mapped.length - 1].dbId;
+      }
+      return mapped;
+    } finally {
+      setSessionsLoading(false);
+    }
+  }, [agent?.asset_id, enterpriseId, baseUrl]);
+
+  /**
+   * Fetches chat messages for a session. Pass beforeId=null for the latest 20.
+   * When prepend=true the older messages are prepended to the existing list.
+   * @param {string} sessionId
+   * @param {number|null} beforeId
+   * @param {boolean} prepend
+   */
+  const loadChatHistory = useCallback(async (sessionId, beforeId = null, prepend = false) => {
+    if (!sessionId) return;
+    if (!prepend) setMessagesLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (beforeId != null) params.set("before_id", String(beforeId));
+      const qs = params.toString() ? `?${params}` : "";
+      const url = `${baseUrl}/fetchchathistory/${encodeURIComponent(sessionId)}${qs}`;
+      const res = await apiFetch(url, { method: "GET" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.status_code != null) return; // error envelope
+      const rawMessages = Array.isArray(data?.messages) ? data.messages : [];
+      const hasMore = Boolean(data?.has_more);
+      const mapped = rawMessages.map((m) => ({
+        id: String(m.id ?? uid()),
+        role: m.role,
+        content: m.content,
+        timestamp: m.created_at ? new Date(m.created_at) : new Date(),
+      }));
+      if (prepend) {
+        // Preserve scroll position when prepending older messages
+        const container = messagesScrollRef.current;
+        const prevHeight = container ? container.scrollHeight : 0;
+        setMessages((prev) => [...mapped, ...prev]);
+        requestAnimationFrame(() => {
+          if (container) {
+            container.scrollTop = container.scrollHeight - prevHeight;
+          }
+        });
+      } else {
+        setMessages(mapped);
+        setFlowMode(false);
+        setFlowIndex(-1);
+      }
+      setMessagesHasMore(hasMore);
+      if (mapped.length > 0) {
+        messagesCursorRef.current = mapped[0].id; // oldest id in this page (first after reverse)
+      }
+      if (!prepend && rawMessages.length > 0) {
+        const lastMeta = rawMessages[rawMessages.length - 1]?.metadata;
+        if (lastMeta?.next_prompt) setNextPrompts(lastMeta.next_prompt);
+      }
+    } finally {
+      if (!prepend) setMessagesLoading(false);
+    }
+  }, [baseUrl]);
+
+  /**
+   * Calls createSessionId API, adds the new session to state, sets it active,
+   * and populates the welcome message + suggested questions.
+   * @returns {Promise<string|null>} new session ID, or null on failure
+   */
+  const createNewSession = useCallback(async () => {
+    if (!enterpriseId || !agent?.asset_id) return null;
+    const params = new URLSearchParams({
+      asset_id: String(agent.asset_id),
+      username: String(enterpriseId),
+      asset_name: String(agent?.name ?? ""),
+    });
+    const url = `${baseUrl}/createSessionId?${params}`;
+    const res = await apiFetch(url, { method: "POST" });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data?.status_code != null) return null;
+    const newSessionId = data?.session_id;
+    if (!newSessionId) return null;
+    const newSession = { id: newSessionId, name: "Untitled Chat", dbId: null };
+    setSessions((prev) => [newSession, ...prev]);
+    setActiveSessionId(newSessionId);
+    activeSessionIdRef.current = newSessionId;
+    isNewSessionRef.current = true;
+    // Populate welcome message and suggested questions from API response
+    const welcomeContent = data?.welcome_message
+      || `👋 Hi! I'm **${agent.name}** — your AI assistant for ${agent.department}.\n\n${enriched.about}\n\nHow can I help you today?`;
+    const welcomeMsg = { id: uid(), role: "assistant", content: welcomeContent, timestamp: new Date() };
+    setMessages([welcomeMsg]);
+    setNextPrompts(Array.isArray(data?.suggested_questions) ? data.suggested_questions : []);
+    setFlowMode(isSequence);
     setFlowIndex(isSequence ? 0 : -1);
+    messagesCursorRef.current = null;
+    setMessagesHasMore(false);
     setInput("");
     setIsTyping(false);
-  }, [agent, enriched.about, flowSteps, isSequence]);
+    return newSessionId;
+  }, [agent, enriched.about, enterpriseId, baseUrl, isSequence]);
+
+  /**
+   * Fire-and-forget: generate a name for the session based on the first user prompt.
+   * Updates the session name in state once the API responds.
+   * @param {string} sessionId
+   * @param {string} firstPrompt
+   */
+  const generateSessionNameInBackground = useCallback(async (sessionId, firstPrompt) => {
+    try {
+      const params = new URLSearchParams({
+        session_id: sessionId,
+        user_prompt: firstPrompt,
+      });
+      const url = `${baseUrl}/generateSessionName?${params}`;
+      const res = await apiFetch(url, { method: "POST" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.status_code != null) return;
+      const generatedName = data?.session_name;
+      if (generatedName) {
+        setSessions((prev) =>
+          prev.map((s) => (s.id === sessionId ? { ...s, name: generatedName } : s))
+        );
+      }
+    } catch {
+      // name generation is best-effort; ignore errors
+    }
+  }, [baseUrl]);
+
+  /**
+   * On mount: fetch existing sessions for this user+asset.
+   * If sessions exist, select the latest one and load its messages.
+   * If no sessions exist, create a new one automatically.
+   */
+  useEffect(() => {
+    let cancelled = false;
+    async function init() {
+      const mapped = await loadSessions(null);
+      if (cancelled) return;
+      if (mapped && mapped.length > 0) {
+        // Select the latest session (first in the list — API returns DESC)
+        const latest = mapped[0];
+        setActiveSessionId(latest.id);
+        activeSessionIdRef.current = latest.id;
+        isNewSessionRef.current = false;
+        await loadChatHistory(latest.id, null, false);
+      } else {
+        // No sessions yet — create one
+        await createNewSession();
+      }
+    }
+    init();
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agent?.asset_id, enterpriseId]);
 
   /**
    * Sends a user message to the SSE streaming endpoint and renders the response incrementally.
@@ -192,6 +359,8 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
     async (content, { maskedContent } = {}) => {
       if (!content.trim()) return;
 
+      const currentSessionId = activeSessionIdRef.current;
+
       const userMsg = {
         id: uid(),
         role: "user",
@@ -204,6 +373,12 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
       // Dismiss any pending input_required form so it disappears when the next call starts
       setInputRequiredFields(null);
       setInputRequiredValues({});
+
+      // If this is the first message of a newly created session, generate a name
+      if (isNewSessionRef.current) {
+        isNewSessionRef.current = false;
+        generateSessionNameInBackground(currentSessionId, content);
+      }
 
       // Pre-create the assistant message so SSE chunks can be appended in-place
       const assistantMsgId = uid();
@@ -274,8 +449,8 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              session_id: sessionId,
-              agent_id: agent.asset_id,
+              session_id: currentSessionId,
+              asset_id: agent.asset_id,
               user_prompt: content,
               username: enterpriseId,
             }),
@@ -390,7 +565,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
       }
       // Success cleanup is handled by drainQueue once networkDone && charQueue is empty
     },
-    [agent, enterpriseId, sessionId]
+    [agent, enterpriseId, generateSessionNameInBackground]
   );
 
   /** Handle field changes for the SSE input_required form. */
@@ -419,6 +594,150 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
     e.preventDefault();
     addMessageNew(input);
   };
+
+  // ── Session management callbacks ──────────────────────────────────────────────
+
+  /** Create a new session via API and switch to it. */
+  const handleNewSession = useCallback(async () => {
+    setSessionMenuOpenId(null);
+    await createNewSession();
+  }, [createNewSession]);
+
+  /** Switch to a different session — load its chat history from the API. */
+  const handleSessionSwitch = useCallback(
+    async (sid) => {
+      if (sid === activeSessionIdRef.current) return;
+      setActiveSessionId(sid);
+      activeSessionIdRef.current = sid;
+      isNewSessionRef.current = false;
+      setSessionMenuOpenId(null);
+      setInput("");
+      setIsTyping(false);
+      setMessages([]);
+      setNextPrompts([]);
+      messagesCursorRef.current = null;
+      setMessagesHasMore(false);
+      await loadChatHistory(sid, null, false);
+    },
+    [loadChatHistory]
+  );
+
+  /** Begin inline rename for a session. */
+  const handleStartRename = useCallback((e, session) => {
+    e.stopPropagation();
+    setSessionMenuOpenId(null);
+    setRenamingSessionId(session.id);
+    setRenameValue(session.name);
+  }, []);
+
+  /** Commit the rename — calls updateSessionName API, then updates local state. */
+  const handleCommitRename = useCallback(async () => {
+    const trimmed = renameValue.trim();
+    const sid = renamingSessionId;
+    setRenamingSessionId(null);
+    setRenameValue("");
+    if (!trimmed || !sid) return;
+    setSessions((prev) =>
+      prev.map((s) => (s.id === sid ? { ...s, name: trimmed } : s))
+    );
+    try {
+      const params = new URLSearchParams({ session_id: sid, session_name: trimmed });
+      await apiFetch(`${baseUrl}/updateSessionName?${params}`, { method: "PUT" });
+    } catch {
+      // best-effort; local state already updated
+    }
+  }, [renameValue, renamingSessionId, baseUrl]);
+
+  /** Delete a session — calls deleteSessionId API, switches to next available session. */
+  const handleDeleteSession = useCallback(
+    async (e, sid) => {
+      e.stopPropagation();
+      setSessionMenuOpenId(null);
+      // Optimistically remove from list
+      setSessions((prev) => {
+        const remaining = prev.filter((s) => s.id !== sid);
+        const wasActive = sid === activeSessionIdRef.current;
+        if (wasActive) {
+          if (remaining.length === 0) {
+            // Will be handled after state update via createNewSession
+          } else {
+            const next = remaining[0];
+            setActiveSessionId(next.id);
+            activeSessionIdRef.current = next.id;
+            isNewSessionRef.current = false;
+            setMessages([]);
+            setNextPrompts([]);
+            messagesCursorRef.current = null;
+            setMessagesHasMore(false);
+            loadChatHistory(next.id, null, false);
+            setInput("");
+            setIsTyping(false);
+          }
+        }
+        return remaining;
+      });
+      // If no sessions remain after deletion, create a fresh one
+      setSessions((prev) => {
+        if (prev.length === 0) {
+          createNewSession();
+        }
+        return prev;
+      });
+      // Call delete API (fire-and-forget)
+      try {
+        const params = new URLSearchParams({ session_id: sid });
+        await apiFetch(`${baseUrl}/deleteSessionId?${params}`, { method: "DELETE" });
+      } catch {
+        // best-effort
+      }
+    },
+    [baseUrl, loadChatHistory, createNewSession]
+  );
+
+  // Close the session dropdown when clicking anywhere outside
+  useEffect(() => {
+    if (!sessionMenuOpenId) return;
+    const handler = () => setSessionMenuOpenId(null);
+    document.addEventListener("click", handler);
+    return () => document.removeEventListener("click", handler);
+  }, [sessionMenuOpenId]);
+
+  // ── Infinite scroll: sessions list ─────────────────────────────────────────
+  // When the user scrolls to the bottom of the sessions list, load the next page.
+  useEffect(() => {
+    const sentinel = sessionsListEndRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && sessionsHasMore && !sessionsLoading) {
+          loadSessions(sessionsCursorRef.current);
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [sessionsHasMore, sessionsLoading, loadSessions]);
+
+  // ── Infinite scroll: messages (load older) ─────────────────────────────────
+  // When the user scrolls to the top of the messages area, load older messages.
+  useEffect(() => {
+    const sentinel = messagesTopRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && messagesHasMore && !messagesLoading) {
+          const sid = activeSessionIdRef.current;
+          if (sid && messagesCursorRef.current != null) {
+            loadChatHistory(sid, messagesCursorRef.current, true);
+          }
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [messagesHasMore, messagesLoading, loadChatHistory]);
 
   const currentOptions =
     flowMode && flowIndex >= 0 && flowIndex < flowSteps.length
@@ -512,84 +831,186 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
         <div className="flex flex-1 min-h-0 overflow-hidden">
           {/* Sidebar – visible on md+ */}
           <aside
-            className={`hidden md:flex flex-col w-[220px] lg:w-[260px] shrink-0 border-r ${border} ${sidebarBg} p-5 gap-5 overflow-y-auto`}
+            className={`hidden md:flex flex-col w-[220px] lg:w-[260px] shrink-0 border-r ${border} ${sidebarBg} overflow-hidden`}
           >
-            {/* Agent avatar + name */}
-            <div className="flex flex-col items-center text-center gap-3 pt-2">
-              <div
-                className={`h-14 w-14 rounded-2xl flex items-center justify-center ${a.solidBg} shadow-md`}
-              >
-                <Bot className="h-7 w-7 text-white" />
-              </div>
-              <div>
-                <p className={`text-sm font-semibold ${textPrimary} leading-snug`}>
-                  {agent.name}
-                </p>
-                {agent.department && (
-                  <p className={`text-[11px] ${textMuted} mt-0.5`}>
-                    {agent.department}
+            {/* Agent info header */}
+            <div className="p-4 shrink-0">
+              <div className="flex flex-col items-center text-center gap-2 pt-1">
+                <div
+                  className={`h-12 w-12 rounded-2xl flex items-center justify-center ${a.solidBg} shadow-md`}
+                >
+                  <Bot className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <p className={`text-sm font-semibold ${textPrimary} leading-snug`}>
+                    {agent.name}
                   </p>
-                )}
-              </div>
-              {/* Online indicator */}
-              <div className="flex items-center gap-1.5">
-                <span
-                  className="h-2 w-2 rounded-full bg-emerald-400"
-                  aria-hidden="true"
-                />
-                <span className={`text-[11px] ${textMuted}`}>
-                  {tr("ppl.chat.online", { defaultValue: "Online" })}
-                </span>
+                  {agent.department && (
+                    <p className={`text-[11px] ${textMuted} mt-0.5`}>
+                      {agent.department}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+                  <span className={`text-[11px] ${textMuted}`}>
+                    {tr("ppl.chat.online", { defaultValue: "Online" })}
+                  </span>
+                </div>
               </div>
             </div>
 
             {/* Divider */}
-            <div className={`h-px ${isLight ? "bg-[hsl(200_15%_88%)]" : "bg-[hsl(200_28%_13%)]"}`} />
+            <div className={`h-px mx-4 shrink-0 ${isLight ? "bg-[hsl(200_15%_88%)]" : "bg-[hsl(200_28%_13%)]"}`} />
 
-            {/* About */}
-            {enriched.about && (
-              <div>
-                <p className={`text-[10px] font-semibold uppercase tracking-widest ${textMuted} mb-1.5`}>
-                  {tr("common.about", { defaultValue: "About" })}
+            {/* Sessions panel */}
+            <div className="flex flex-col flex-1 min-h-0 p-3 pt-3">
+              {/* Sessions header + new session button */}
+              <div className="flex items-center justify-between px-1 mb-2 shrink-0">
+                <p className={`text-[10px] font-semibold uppercase tracking-widest ${textMuted}`}>
+                  {tr("ppl.chat.sessions", { defaultValue: "Sessions" })}
                 </p>
-                <p className={`text-xs leading-relaxed ${textSecondary}`}>
-                  {enriched.about}
-                </p>
+                <button
+                  onClick={handleNewSession}
+                  title={tr("ppl.chat.newSession", { defaultValue: "New session" })}
+                  aria-label="New session"
+                  className="h-6 w-6 flex items-center justify-center rounded-lg text-white transition-all hover:opacity-80"
+                  style={{ background: accentColor }}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
               </div>
-            )}
 
-            {/* Meta chips */}
-            {(agent.runtime || agent.category) && (
-              <div className="flex flex-wrap gap-1.5">
-                {agent.runtime && (
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full ${metaChipBg}`}>
-                    {agent.runtime}
-                  </span>
-                )}
-                {agent.category && (
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full ${metaChipBg}`}>
-                    {agent.category}
-                  </span>
-                )}
-              </div>
-            )}
+              {/* Session list */}
+              <div className="flex-1 overflow-y-auto space-y-0.5 pr-0.5">
+                {sessions.map((session) => {
+                  const isActive = session.id === activeSessionId;
+                  return (
+                    <div
+                      key={session.id}
+                      onClick={() => handleSessionSwitch(session.id)}
+                      className={`group relative flex items-center gap-2 px-2.5 py-2 rounded-lg cursor-pointer transition-all select-none ${
+                        isActive
+                          ? isLight
+                            ? "bg-white shadow-sm"
+                            : "bg-[hsl(200_25%_14%)]"
+                          : isLight
+                          ? "hover:bg-white/60"
+                          : "hover:bg-[hsl(200_25%_12%)]"
+                      }`}
+                    >
+                      <MessageSquare
+                        className="h-3.5 w-3.5 shrink-0"
+                        style={{ color: isActive ? accentColor : undefined }}
+                      />
 
-            {/* Conversation count */}
-            <div className="mt-auto">
-              <div
-                className={`flex items-center gap-2 text-xs ${textMuted} px-3 py-2 rounded-xl border ${border}`}
-              >
-                <MessageSquare className="h-3.5 w-3.5 shrink-0" style={{ color: accentColor }} />
-                <span>{messages.length} {tr("ppl.chat.messages", { defaultValue: "messages" })}</span>
+                      {renamingSessionId === session.id ? (
+                        <input
+                          value={renameValue}
+                          onChange={(e) => setRenameValue(e.target.value)}
+                          onBlur={handleCommitRename}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleCommitRename();
+                            if (e.key === "Escape") {
+                              setRenamingSessionId(null);
+                              setRenameValue("");
+                            }
+                          }}
+                          onClick={(e) => e.stopPropagation()}
+                          autoFocus
+                          className={`flex-1 min-w-0 text-xs bg-transparent border-b outline-none ${inputBorder} ${textPrimary}`}
+                        />
+                      ) : (
+                        <span
+                          className={`flex-1 min-w-0 text-xs truncate ${
+                            isActive ? textPrimary : textSecondary
+                          }`}
+                        >
+                          {session.name}
+                        </span>
+                      )}
+
+                      {/* 3-dot menu trigger */}
+                      {renamingSessionId !== session.id && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSessionMenuOpenId(
+                              sessionMenuOpenId === session.id ? null : session.id
+                            );
+                          }}
+                          className={`flex-shrink-0 p-0.5 rounded transition-opacity ${textMuted} hover:opacity-70 opacity-0 group-hover:opacity-100 ${
+                            isActive || sessionMenuOpenId === session.id ? "!opacity-100" : ""
+                          }`}
+                          aria-label="Session options"
+                        >
+                          <MoreVertical className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+
+                      {/* Dropdown menu */}
+                      {sessionMenuOpenId === session.id && (
+                        <div
+                          className={`absolute right-0 top-full mt-1 z-20 min-w-[140px] rounded-xl shadow-lg py-1 border ${border} ${cardBg}`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            className={`flex items-center gap-2 w-full px-3 py-2 text-xs ${textSecondary} hover:opacity-70 transition-opacity`}
+                            onClick={(e) => handleStartRename(e, session)}
+                          >
+                            <Pencil className="h-3 w-3" />
+                            {tr("common.rename", { defaultValue: "Rename" })}
+                          </button>
+                          <button
+                            className="flex items-center gap-2 w-full px-3 py-2 text-xs text-red-500 hover:opacity-70 transition-opacity"
+                            onClick={(e) => handleDeleteSession(e, session.id)}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            {tr("common.delete", { defaultValue: "Delete" })}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {/* Bottom sentinel — triggers loading more sessions on scroll */}
+                <div ref={sessionsListEndRef} className="h-px" />
+                {sessionsLoading && (
+                  <div className="flex justify-center py-1">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: accentColor }} />
+                  </div>
+                )}
               </div>
             </div>
+
+            {/* About section */}
+            {enriched.about && (
+              <>
+                <div className={`h-px mx-4 shrink-0 ${isLight ? "bg-[hsl(200_15%_88%)]" : "bg-[hsl(200_28%_13%)]"}`} />
+                <div className="p-4 shrink-0">
+                  <p className={`text-[10px] font-semibold uppercase tracking-widest ${textMuted} mb-1.5`}>
+                    {tr("common.about", { defaultValue: "About" })}
+                  </p>
+                  <p className={`text-xs leading-relaxed ${textSecondary} line-clamp-3`}>
+                    {enriched.about}
+                  </p>
+                </div>
+              </>
+            )}
           </aside>
 
           {/* ── Main chat column ── */}
           <div className="flex flex-col flex-1 min-w-0 min-h-0">
             {/* Messages scroll area */}
-            <div className="flex-1 overflow-y-auto">
+            <div ref={messagesScrollRef} className="flex-1 overflow-y-auto">
               <div className="max-w-4xl mx-auto px-4 py-6 space-y-5">
+                {/* Top sentinel — triggers loading older messages when visible */}
+                <div ref={messagesTopRef} className="h-px" />
+                {messagesLoading && (
+                  <div className="flex justify-center py-2">
+                    <Loader2 className="h-4 w-4 animate-spin" style={{ color: accentColor }} />
+                  </div>
+                )}
                 <AnimatePresence>
                   {messages.map((msg) => (
                     <motion.div
