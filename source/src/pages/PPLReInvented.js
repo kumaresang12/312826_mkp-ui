@@ -535,6 +535,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [assetType, setAssetType] = useState("agents");
   const [assetTypeMenuOpen, setAssetTypeMenuOpen] = useState(false);
   const [catalogSectionId, setCatalogSectionId] = useState(null);
+  // Track if initial page data has loaded (for two-phase loading strategy)
+  const [initialPageLoaded, setInitialPageLoaded] = useState(false);
+  const previousLanguageRef = useRef(null);
   const [runcheckSessionId] = useMutation(CheckSessionId);
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
   const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
@@ -587,25 +590,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
   }), [hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
-  const fetchAllAgentsVariables = useMemo(() => ({
-    lang: selectedLanguage,
-    page: null,
-    limit: null,
-    audience,
-    catalogId: null,
-    catalogDataId: null,
-    assetIds: null,
-  }), [audience, selectedLanguage]);
-
-  const fetchAllMcpsVariables = useMemo(() => ({
-    lang: selectedLanguage,
-    page: null,
-    limit: null,
-    catalogId: null,
-    catalogDataId: null,
-    assetIds: null,
-  }), [selectedLanguage]);
-
   const { data: fetchAgentData, loading: fetchAgentLoading } = useQuery(fetchAgentQuery, {
     variables: fetchAgentsVariables,
     skip: isConsumerPersona || !selectedLanguage,
@@ -626,15 +610,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     skip: isConsumerPersona || !enterpriseId || !selectedLanguage,
   });
 
-  const { data: fetchAllAgentData } = useQuery(fetchAgentQuery, {
-    variables: fetchAllAgentsVariables,
-    skip: isConsumerPersona || !selectedLanguage,
-  });
-
-  const { data: fetchAllMcpData } = useQuery(fetchMCPsQuery, {
-    variables: fetchAllMcpsVariables,
-    skip: isConsumerPersona || !selectedLanguage,
-  });
+  // Two-phase loading: Use lazy queries for full data fetch
+  // Phase 1: Initial page (limit 9, page 1) loads first for quick display
+  // Phase 2: Full data loads in background and replaces initial data once ready
+  const [fetchAllAgents, { data: fetchAllAgentData, loading: fetchAllAgentLoading }] = useLazyQuery(fetchAgentQuery);
+  const [fetchAllMcps, { data: fetchAllMcpData, loading: fetchAllMcpLoading }] = useLazyQuery(fetchMCPsQuery);
 
   const totalAgentCount = useMemo(() => {
     const count = fetchAgentData?.fetchAgents?.totalCount;
@@ -843,6 +823,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     dispatch(setCurrentLanguage(selectedLanguage));
   }, [dispatch, selectedLanguage]);
 
+  // Two-phase loading: Reset initial page loaded state when language changes
+  useEffect(() => {
+    if (previousLanguageRef.current && previousLanguageRef.current !== selectedLanguage) {
+      setInitialPageLoaded(false);
+    }
+    previousLanguageRef.current = selectedLanguage;
+  }, [selectedLanguage]);
+
+  // Phase 1: Handle initial page data (limit 9, page 1) - quick display
   useEffect(() => {
     if (isConsumerPersona) {
       setFiltered([]);
@@ -851,14 +840,47 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
     if (fetchAgentData?.fetchAgents?.statusCode === 200) {
       const pageAgents = normalizeAgentsData(fetchAgentData?.fetchAgents?.data);
-      // dispatch(setAllAssetsDetails(pageAgents));
       setFiltered(pageAgents);
+      // Mark initial page as loaded to trigger Phase 2
+      if (!initialPageLoaded && !fetchAgentLoading) {
+        setInitialPageLoaded(true);
+      }
       return;
     }
 
     setFiltered([]);
-  }, [fetchAgentData, isConsumerPersona, persona]);
+  }, [fetchAgentData, fetchAgentLoading, initialPageLoaded, isConsumerPersona, persona]);
 
+  // Phase 2: Trigger full data fetch after initial page loads
+  useEffect(() => {
+    if (initialPageLoaded && selectedLanguage && !isConsumerPersona) {
+      // Fetch all agents with page null and limit null for complete translated data
+      fetchAllAgents({
+        variables: {
+          lang: selectedLanguage,
+          page: null,
+          limit: null,
+          audience,
+          catalogId: null,
+          catalogDataId: null,
+          assetIds: null,
+        },
+      });
+      // Fetch all MCPs with page null and limit null
+      fetchAllMcps({
+        variables: {
+          lang: selectedLanguage,
+          page: null,
+          limit: null,
+          catalogId: null,
+          catalogDataId: null,
+          assetIds: null,
+        },
+      });
+    }
+  }, [initialPageLoaded, selectedLanguage, isConsumerPersona, audience, fetchAllAgents, fetchAllMcps]);
+
+  // Phase 2 completion: Update Redux with full translated data
   useEffect(() => {
     if (fetchAllAgentData?.fetchAgents?.statusCode === 200) {
       dispatch(setAllAssetsDetails(allAgentsData));
