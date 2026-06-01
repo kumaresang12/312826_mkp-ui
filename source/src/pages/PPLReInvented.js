@@ -708,7 +708,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const fetchAllAgentsVariables = useMemo(() => ({
     lang: selectedLanguage,
-    page: null,
+    page: 1,
     limit: null,
     audience,
     catalogId: null,
@@ -718,7 +718,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const fetchAllMcpsVariables = useMemo(() => ({
     lang: selectedLanguage,
-    page: null,
+    page: 1,
     limit: null,
     catalogId: null,
     catalogDataId: null,
@@ -834,11 +834,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         whyCardBody: "text-muted-foreground",
         whyCardBullet: "text-foreground",
         whyCardBulletDot: "bg-[var(--brand-foreground)]",
-        footer: "bg-[var(--brand-surface-soft)]",
-        footerBorder: "border-t border-border",
-        footerBody: "text-muted-foreground",
-        footerHeading: "text-[var(--brand-primary)]",
-        footerLink: "text-muted-foreground",
+        footer: "bg-[#f5f5f2]",
+        footerBorder: "border-t border-[rgba(210,220,224,0.92)]",
+        footerBody: "text-[#6c726f]",
+        footerHeading: "text-[#3f718a]",
+        footerLink: "text-[#6f706d]",
       }
     : {
         header: "border-b border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.92)]",
@@ -882,7 +882,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         footer: "bg-[hsl(183_33%_9%)]",
         footerBorder: "border-t border-[hsl(183_26%_18%)] shadow-[inset_0_1px_0_rgba(114,166,171,0.12)]",
         footerBody: "text-[hsl(174_10%_62%)]",
-        footerHeading: "text-[var(--brand-accent)]",
+        footerHeading: "text-[hsl(184_34%_66%)]",
         footerLink: "text-[hsl(174_10%_68%)]",
       };
 
@@ -1849,7 +1849,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           <footer className={`px-6 py-10 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
             <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
               <div>
-                <h3 className="whitespace-nowrap text-gradient md:text-[2rem]">{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
+                <h3 className="whitespace-nowrap bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
                 <p className={`mt-4 max-w-[275px] text-[12px] leading-6 ${landingTheme.footerBody}`}>
                   {tr("ppl.reinventedLanding.about.body", { defaultValue: "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes." })}
                 </p>
