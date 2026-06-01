@@ -668,23 +668,6 @@ function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, mai
   };
 }
 
-// TODO: Remove test manifest download after validation testing
-function downloadManifestForTesting(manifestJson) {
-  try {
-    const pretty = JSON.stringify(JSON.parse(manifestJson), null, 2);
-    const blob = new Blob([pretty], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "filled-deployed-agent-manifest.json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  } catch {
-    // no-op: test download failure should not block validation
-  }
-}
 
 export function useDeployedAgentRegistration({
   tr,
@@ -1045,8 +1028,6 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
-    // TODO: Remove test manifest download after validation testing
-    downloadManifestForTesting(hostedResultMcp.manifestJson);
     let manifestFile;
     let mcpManifestFile;
     try {
@@ -1283,8 +1264,6 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
-    // TODO: Remove test manifest download after validation testing
-    downloadManifestForTesting(hostedResultA2a.manifestJson);
     let manifestFile;
     let a2aManifestFile;
     try {
@@ -1491,8 +1470,6 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
-    // TODO: Remove test manifest download after validation testing
-    downloadManifestForTesting(hostedResultUi.manifestJson);
     let manifestFile;
     try {
       manifestFile = new File(
