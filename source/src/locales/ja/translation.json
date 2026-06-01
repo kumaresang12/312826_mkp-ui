@@ -247,8 +247,12 @@
     },
     "reinventedLanding": {
       "hero": {
+        "bannerLabel": "AIエージェントマーケットプレイス",
+        "subtitle": "エージェントマーケットプレイスは、アクセンチュア全体で信頼できる\nエージェント、MCP、スキルを発見し、有効化し、管理するための場所です",
         "titleLine1": "エンタープライズ対応のソリューションを発見",
         "titleLine2": "エージェント、ソリューション、MCP など",
+        "titleLine2Accent": "エージェント、",
+        "titleLine2Rest": "ワークフローとMCPをすべて一か所で",
         "exploreFullCatalog": "カタログ全体を見る"
       },
       "assetTypes": {
@@ -268,7 +272,7 @@
         "catalog": "カタログ"
       },
       "sections": {
-        "featuredAgents": "注目のエージェント",
+        "featuredAgents": "注目の AI エージェントとツール",
         "noAgentsFoundForQuery": "「{{query}}」に一致するエージェントが見つかりません",
         "loadingFeaturedAssets": "注目アセットを読み込み中...",
         "noFeaturedAssets": "選択した表示で利用できる注目アセットはありません。",
@@ -279,8 +283,8 @@
         "seeAll": "すべて見る"
       },
       "why": {
-        "title": "Marketplaceを選ぶ理由",
-        "subtitle": "主要企業がAccentureのAI Agent Marketplaceを選ぶ理由。",
+        "title": "マーケットプレイスを選ぶ理由",
+        "subtitle": "主要企業がアクセンチュアのAIエージェントマーケットプレイスを選ぶ理由。",
         "cards": {
           "speed": {
             "title": "ゼロから始めないスピード",
@@ -297,7 +301,7 @@
             "bullets": {
               "tailor": "さまざまな用途に合わせて最適化する",
               "reuse": "チーム間でコンポーネントを再利用する",
-              "scale": "再設計なしで拡張する"
+              "scale": "再エンジニアリングなしで拡張する"
             }
           },
           "control": {
@@ -312,14 +316,14 @@
         }
       },
       "register": {
-        "title": "Agents と MCPs を登録しますか",
-        "subtitle": "Marketplace では複数の登録モデルを通じてエージェントをオンボードでき、同時にエージェントオーケストレーションに関する業界標準との整合性を確保できます。",
+        "title": "エージェントとMCPを登録しますか",
+        "subtitle": "マーケットプレイスでは複数の登録モデルを通じてエージェントをオンボードでき、同時にエージェントオーケストレーションに関する業界標準との整合性を確保できます。",
         "buttonTitle": "エージェントを登録",
         "buttonBody": "カスタム知識、ワークフロー、スキルをマーケットプレイスに追加します"
       },
       "about": {
-        "title": "Marketplaceについて",
-        "body": "AccentureのAI Agent Marketplaceは、企業チームを本番対応のAIアセットとつなぎ、イノベーションを加速し、測定可能なビジネス成果を生み出します。"
+        "title": "マーケットプレイスについて",
+        "body": "アクセンチュアのAIエージェントマーケットプレイスは、企業チームを本番対応のAIアセットとつなぎ、イノベーションを加速し、測定可能なビジネス成果を生み出します。"
       },
       "footer": {
         "columns": {
@@ -357,6 +361,7 @@
       "main": "メイン",
       "marketplace": "マーケットプレイス",
       "myAgents": "マイエージェント",
+      "browseByCategories": "カテゴリで見る",
       "registerActivate": "登録と有効化",
       "reviewActivate": "レビューと有効化",
       "validation": "検証",

@@ -248,7 +248,11 @@
     },
     "reinventedLanding": {
       "hero": {
-        "titleLine1": "Descubre soluciones empresariales listas",
+        "bannerLabel": "MARKETPLACE D'AGENTS IA",
+        "subtitle": "Le marketplace des agents est l'endroit où découvrir, activer et gérer\ndes agents, MCP et compétences de confiance dans tout Accenture.",
+        "titleLine1": "Découvrez des solutions d’entreprise prêtes",
+        "titleLine2Accent": "Agents,",
+        "titleLine2Rest": "workflows et MCP, réunis au même endroit",
         "titleLine2": "Agentes, soluciones, MCP y más",
         "exploreFullCatalog": "Explorar catálogo completo"
       },
@@ -269,7 +273,7 @@
         "catalog": "Catálogo"
       },
       "sections": {
-        "featuredAgents": "Agentes destacados",
+        "featuredAgents": "Agents et outils en vedette",
         "noAgentsFoundForQuery": "No se encontraron agentes para \"{{query}}\"",
         "loadingFeaturedAssets": "Cargando activos destacados...",
         "noFeaturedAssets": "No hay activos destacados disponibles para la vista seleccionada.",
@@ -280,8 +284,8 @@
         "seeAll": "Ver todo"
       },
       "why": {
-        "title": "Por qué Marketplace",
-        "subtitle": "Por qué las empresas líderes eligen el Marketplace de agentes de IA de Accenture.",
+        "title": "Pourquoi choisir le marketplace",
+        "subtitle": "Pourquoi les grandes entreprises choisissent le marketplace d’agents IA d’Accenture.",
         "cards": {
           "speed": {
             "title": "Velocidad sin empezar de cero",
@@ -298,7 +302,7 @@
             "bullets": {
               "tailor": "Adapta soluciones a distintos casos de uso",
               "reuse": "Reutiliza componentes entre equipos",
-              "scale": "Escala sin rediseñar"
+              "scale": "Passer à l’échelle sans ré-ingénierie"
             }
           },
           "control": {
@@ -314,13 +318,12 @@
       },
       "register": {
         "title": "¿Quieres registrar agentes y MCPs?",
-        "subtitle": "El Marketplace permite la incorporación de agentes mediante múltiples modelos de registro, garantizando al mismo tiempo la alineación con los estándares de la industria para la orquestación de agentes.",
-        "buttonTitle": "Registrar un agente",
+        "subtitle": "Le marketplace permet l’intégration des agents via plusieurs modèles d’enregistrement tout en garantissant l’alignement avec les standards du secteur pour l’orchestration des agents.",        "buttonTitle": "Registrar un agente",
         "buttonBody": "Agrega conocimiento personalizado, flujos de trabajo y habilidades al marketplace"
       },
       "about": {
-        "title": "Acerca de Marketplace",
-        "body": "El Marketplace de agentes de IA de Accenture conecta a los equipos empresariales con activos de IA listos para producción, acelerando la innovación e impulsando resultados de negocio medibles."
+        "title": "À propos du marketplace",
+        "body": "Le marketplace d’agents IA d’Accenture met en relation les équipes d’entreprise avec des actifs IA prêts pour la production, afin d’accélérer l’innovation et de générer des résultats mesurables."
       },
       "footer": {
         "columns": {
@@ -358,6 +361,7 @@
       "main": "Principal",
       "marketplace": "Marketplace",
       "myAgents": "Mis agentes",
+      "browseByCategories": "Parcourir par categories",
       "registerActivate": "Registrar y activar",
       "reviewActivate": "Revisar y activar",
       "validation": "Validación",

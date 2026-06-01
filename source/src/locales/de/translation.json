@@ -279,8 +279,8 @@
         "seeAll": "Alle anzeigen"
       },
       "why": {
-        "title": "Warum Marketplace",
-        "subtitle": "Warum führende Unternehmen den AI Agent Marketplace von Accenture wählen.",
+        "title": "Warum den Marketplace wählen",
+        "subtitle": "Warum führende Unternehmen den KI-Agenten-Marketplace von Accenture wählen.",
         "cards": {
           "speed": {
             "title": "Schneller statt von vorn",
@@ -297,7 +297,7 @@
             "bullets": {
               "tailor": "Lösungen für verschiedene Anwendungsfälle anpassen",
               "reuse": "Komponenten teamübergreifend wiederverwenden",
-              "scale": "Ohne Reengineering skalieren"
+              "scale": "Ohne Re-Engineering skalieren"
             }
           },
           "control": {
@@ -318,8 +318,8 @@
         "buttonBody": "Fügen Sie dem Marketplace eigenes Wissen, Workflows und Fähigkeiten hinzu"
       },
       "about": {
-        "title": "Über Marketplace",
-        "body": "Accentures AI Agent Marketplace verbindet Unternehmensteams mit produktionsreifen KI-Assets, beschleunigt Innovation und schafft messbare Geschäftsergebnisse."
+        "title": "Über den Marketplace",
+        "body": "Accentures KI-Agenten-Marketplace verbindet Unternehmensteams mit produktionsreifen KI-Assets, beschleunigt Innovation und schafft messbare Geschäftsergebnisse."
       },
       "footer": {
         "columns": {
@@ -357,6 +357,7 @@
       "main": "Haupt",
       "marketplace": "Marketplace",
       "myAgents": "Meine Agenten",
+      "browseByCategories": "Nach Kategorien durchsuchen",
       "registerActivate": "Registrieren & aktivieren",
       "reviewActivate": "Prüfen & aktivieren",
       "validation": "Validierung",

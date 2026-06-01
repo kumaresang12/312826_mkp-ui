@@ -268,7 +268,7 @@
         "catalog": "Catalogue"
       },
       "sections": {
-        "featuredAgents": "Agents en vedette",
+        "featuredAgents": "Agents et outils en vedette",
         "noAgentsFoundForQuery": "Aucun agent trouvé pour \"{{query}}\"",
         "loadingFeaturedAssets": "Chargement des actifs en vedette...",
         "noFeaturedAssets": "Aucun actif en vedette disponible pour la vue sélectionnée.",
@@ -279,8 +279,8 @@
         "seeAll": "Voir tout"
       },
       "why": {
-        "title": "Pourquoi Marketplace",
-        "subtitle": "Pourquoi les grandes entreprises choisissent l’AI Agent Marketplace d’Accenture.",
+        "title": "Pourquoi choisir le marketplace",
+        "subtitle": "Pourquoi les grandes entreprises choisissent le marketplace d’agents IA d’Accenture.",
         "cards": {
           "speed": {
             "title": "Aller plus vite que repartir de zéro",
@@ -297,7 +297,7 @@
             "bullets": {
               "tailor": "Adapter les solutions à différents cas d’usage",
               "reuse": "Réutiliser les composants entre les équipes",
-              "scale": "Passer à l’échelle sans réingénierie"
+              "scale": "Passer à l’échelle sans ré-ingénierie"
             }
           },
           "control": {
@@ -313,13 +313,13 @@
       },
       "register": {
         "title": "Vous souhaitez enregistrer des agents et des MCP ?",
-        "subtitle": "Le Marketplace permet l’intégration des agents via plusieurs modèles d’enregistrement tout en garantissant l’alignement avec les standards du secteur pour l’orchestration des agents.",
+        "subtitle": "Le marketplace permet l’intégration des agents via plusieurs modèles d’enregistrement tout en garantissant l’alignement avec les standards du secteur pour l’orchestration des agents.",
         "buttonTitle": "Enregistrer un agent",
         "buttonBody": "Ajoutez des connaissances personnalisées, des workflows et des compétences au marketplace"
       },
       "about": {
-        "title": "À propos de Marketplace",
-        "body": "L’AI Agent Marketplace d’Accenture met en relation les équipes d’entreprise avec des actifs IA prêts pour la production, afin d’accélérer l’innovation et de générer des résultats mesurables."
+        "title": "À propos du marketplace",
+        "body": "Le marketplace d’agents IA d’Accenture met en relation les équipes d’entreprise avec des actifs IA prêts pour la production, afin d’accélérer l’innovation et de générer des résultats mesurables."
       },
       "footer": {
         "columns": {
@@ -357,6 +357,7 @@
       "main": "Principal",
       "marketplace": "Marketplace",
       "myAgents": "Mes agents",
+      "browseByCategories": "Parcourir par categories",
       "registerActivate": "Enregistrer et activer",
       "reviewActivate": "Examiner et activer",
       "validation": "Validation",
