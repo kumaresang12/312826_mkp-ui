@@ -14,7 +14,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import { fetchContributionCount, fetchContributions, fetchContributionSkill, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
-import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution } from "@/helpers/GraphQL/Mutations";
+import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution, approveSkillContribution, rejectSkillContribution, needsChangesSkillContribution, activateSkillContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
 import { getContributionTypeLabel } from "@/data/contributions";
 import { AGENT_ADD_MANIFEST_TO_VECTOR_STORE, DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
@@ -315,12 +315,25 @@ const ReviewDetailPanel = ({
   packagedApprovedRowIds = {},
 }) => {
   const { t: tr } = useTranslation();
+  const isSkillAsset = selectedAssetType === "skill";
+  const isFixedDeployedAgent = selectedAssetType === "agent" && isDeployedAgentType(item);
   const mappedValidators = useMemo(
-    () => (validators || []).map((validator) => ({
-      ...validator,
-      mappedStatus: mapValidatorStatusToCheckStatus(validator?.validatorStatus),
-    })),
-    [validators]
+    () => {
+      if (isSkillAsset) {
+        return (item?.checks || []).map((check, checkIndex) => ({
+          validationId: `skill-validation-${checkIndex}`,
+          validatorId: `skill-validation-${checkIndex}`,
+          validatorName: check?.field || tr("common.validation", { defaultValue: "Validation" }),
+          validatorStatus: check?.status || "warning",
+          mappedStatus: mapValidatorStatusToCheckStatus(check?.status || check?.message),
+        }));
+      }
+      return (validators || []).map((validator) => ({
+        ...validator,
+        mappedStatus: mapValidatorStatusToCheckStatus(validator?.validatorStatus),
+      }));
+    },
+    [isSkillAsset, item?.checks, tr, validators]
   );
   const passed = mappedValidators.filter((validator) => validator.mappedStatus === "passed").length;
   const warnings = mappedValidators.filter((validator) => validator.mappedStatus === "warning").length;
@@ -367,7 +380,7 @@ const ReviewDetailPanel = ({
           <h3 className="text-xs font-semibold text-muted-foreground mb-3">
             {tr("ppl.validation.reviewDetail.validationResults", { defaultValue: "Validation Results" })}
           </h3>
-          {validatorStatusLoading ? (
+          {!isSkillAsset && validatorStatusLoading ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
               {tr("ppl.validation.loadingValidations", { defaultValue: "Loading validations..." })}
@@ -449,17 +462,17 @@ const ReviewDetailPanel = ({
             </Button>
           )}
           {hasAdminRole && item.status === "approved" && (
-            selectedAssetType === "agent" && item.deploymentStatus === "completed" ? (
+            (selectedAssetType === "agent" || selectedAssetType === "skill") && item.deploymentStatus === "completed" ? (
               <Button
                 size="sm"
-                variant={isDeployedAgentType(item) ? "secondary" : undefined}
+                variant={isFixedDeployedAgent ? "secondary" : undefined}
                 className={
-                  isDeployedAgentType(item)
+                  isFixedDeployedAgent
                     ? "opacity-60 cursor-not-allowed"
                     : "bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 }
                 onClick={() => onDeactivate(item)}
-                disabled={actionLoading || isDeployedAgentType(item)}
+                disabled={actionLoading || isFixedDeployedAgent}
               >
                 <XCircle className="h-3.5 w-3.5 mr-1" />
                 {tr("common.deactivate", { defaultValue: "Deactivate" })}
@@ -467,10 +480,10 @@ const ReviewDetailPanel = ({
             ) : (
               <Button
                 size="sm"
-                variant={isDeployedAgentType(item) ? "secondary" : "default"}
+                variant={isFixedDeployedAgent ? "secondary" : "default"}
                 onClick={() => onActivate(item)}
-                disabled={actionLoading || isDeployedAgentType(item)}
-                className={isDeployedAgentType(item) ? "opacity-60 cursor-not-allowed" : ""}
+                disabled={actionLoading || isFixedDeployedAgent}
+                className={isFixedDeployedAgent ? "opacity-60 cursor-not-allowed" : ""}
               >
                 <Rocket className="h-3.5 w-3.5 mr-1" />
                 {tr("common.activate", { defaultValue: "Activate" })}
@@ -589,9 +602,13 @@ export function ValidationTab() {
   const [approveContributionMutation] = useMutation(approveContribution);
   const [rejectContributionMutation] = useMutation(rejectContribution);
   const [needsChangesContributionMutation] = useMutation(needsChangesContribution);
+  const [approveSkillContributionMutation] = useMutation(approveSkillContribution);
+  const [rejectSkillContributionMutation] = useMutation(rejectSkillContribution);
+  const [needsChangesSkillContributionMutation] = useMutation(needsChangesSkillContribution);
   const [updateMcpStatusContributionMutation] = useMutation(updateMcpStatusContribution);
   const [activateMcpContributionMutation] = useMutation(activateMcpContribution);
   const [activateAgentContributionMutation] = useMutation(activateAgentContribution);
+  const [activateSkillContributionMutation] = useMutation(activateSkillContribution);
   const contributionsLoading = selectedAssetType === "mcp"
     ? mcpContributionsLoading
     : selectedAssetType === "skill"
@@ -763,15 +780,24 @@ export function ValidationTab() {
         || ""
       ).trim();
       const deployed = normalizeBoolean(row?.deployed);
-      const checks = (selectedAssetType === "mcp" || selectedAssetType === "skill" ? [] : (row?.data || [])).map((validator, validatorIndex) => {
-        const validatorStatus = String(validator?.validatorStatus || "").trim();
-        return {
-          field: validator?.validatorName || `Validation ${validatorIndex + 1}`,
-          status: mapValidatorStatusToCheckStatus(validatorStatus),
-          message: validatorStatus || "Status not available",
+      const checks = selectedAssetType === "skill"
+        ? [{
+          field: tr("ppl.validation.skill.singleValidationLabel", { defaultValue: "Skill Validation" }),
+          status: mapValidatorStatusToCheckStatus(
+            String(row?.validatorStatus || row?.validationStatus || row?.contributionStatus || "").trim()
+          ),
+          message: String(row?.validationMessage || row?.statusMessage || row?.contributionStatus || "").trim() || "Status not available",
           category: "Validation",
-        };
-      });
+        }]
+        : (selectedAssetType === "mcp" ? [] : (row?.data || [])).map((validator, validatorIndex) => {
+          const validatorStatus = String(validator?.validatorStatus || "").trim();
+          return {
+            field: validator?.validatorName || `Validation ${validatorIndex + 1}`,
+            status: mapValidatorStatusToCheckStatus(validatorStatus),
+            message: validatorStatus || "Status not available",
+            category: "Validation",
+          };
+        });
       const complianceScore = getComplianceScoreFromReviewStatus(reviewStatus);
       const mappedType = selectedAssetType === "mcp"
         ? String(row?.mcpType || "mcp").trim().toLowerCase()
@@ -787,11 +813,11 @@ export function ValidationTab() {
           selectedAssetType === "mcp"
             ? (row?.id || row?.assetId || index)
             : selectedAssetType === "skill"
-              ? (row?.contributionId || row?.id || row?.assetId || index)
+              ? (row?.id || row?.contributionId || row?.assetId || index)
               : (row?.contributionId || row?.agentId || index)
         ),
         contributionId: String(selectedAssetType === "mcp" ? (row?.id || "") : (row?.contributionId || row?.id || "")),
-        agentId: selectedAssetType === "mcp" ? row?.assetId : selectedAssetType === "skill" ? row?.assetId : row?.agentId,
+        agentId: selectedAssetType === "mcp" ? row?.assetId : selectedAssetType === "skill" ? (row?.id ?? row?.assetId) : row?.agentId,
         agentType: selectedAssetType === "mcp" ? row?.mcpType : selectedAssetType === "skill" ? row?.skillType : row?.agentType,
         branch: row?.branch,
         repo_url: String(row?.repo_url ?? row?.repoUrl ?? "").trim(),
@@ -813,7 +839,7 @@ export function ValidationTab() {
         checks,
       };
     });
-  }, [rawContributionRows, selectedAssetType]);
+  }, [rawContributionRows, selectedAssetType, tr]);
   const runtimeOptions = useMemo(() => {
     const rows = runtimesResponse?.fetchRuntimes?.data;
     if (!Array.isArray(rows)) return [];
@@ -880,6 +906,7 @@ export function ValidationTab() {
 
   const openReviewDetail = (item) => {
     setReviewDetailItem(item);
+    if (selectedAssetType === "skill") return;
     const contributionId = String(item?.contributionId || "").trim();
     if (!contributionId) return;
     fetchValidatorStatus({ variables: { contributionId } });
@@ -1023,6 +1050,35 @@ export function ValidationTab() {
         }
         return;
       }
+      if (selectedAssetType === "skill") {
+        const skillId = Number(item?.agentId || item?.id);
+        if (!Number.isFinite(skillId) || skillId <= 0) {
+          throw new Error(tr("ppl.validation.toasts.skillStatusInvalidId", { defaultValue: "Invalid Skill contribution ID." }));
+        }
+        const response = await rejectSkillContributionMutation({
+          variables: {
+            skillId,
+            mergeRef: item.mergeRef || null,
+            name: item.agentName || null,
+          },
+        });
+        const payload = response?.data?.rejectSkillContribution;
+        const isSuccess = payload?.statusCode === 200;
+        toast({
+          title: isSuccess
+            ? tr("ppl.registerActivate.dashboard.toasts.rejected.title", { defaultValue: "Contribution rejected" })
+            : tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.title", { defaultValue: "Rejection failed" }),
+          description: payload?.statusMessage || (isSuccess
+            ? tr("ppl.registerActivate.dashboard.toasts.rejected.desc", { defaultValue: "Rejected successfully." })
+            : tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.desc", { defaultValue: "Unable to reject contribution." })),
+          variant: isSuccess ? "default" : "destructive",
+        });
+        if (isSuccess) {
+          await refreshReviewPageData();
+          setReviewDetailItem(null);
+        }
+        return;
+      }
       const response = await rejectContributionMutation({
         variables: {
           agentId: Number(item.agentId),
@@ -1073,6 +1129,35 @@ export function ValidationTab() {
         });
         const payload = response?.data?.updateMcpStatusContribution;
         const isSuccess = String(payload?.status || "").toLowerCase() === "success";
+        toast({
+          title: isSuccess
+            ? tr("ppl.registerActivate.dashboard.toasts.approved.title", { defaultValue: "Contribution approved" })
+            : tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+          description: payload?.statusMessage || (isSuccess
+            ? tr("ppl.registerActivate.dashboard.toasts.approved.desc", { defaultValue: "Approved successfully." })
+            : tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." })),
+          variant: isSuccess ? "default" : "destructive",
+        });
+        if (isSuccess) {
+          await refreshReviewPageData();
+          setReviewDetailItem(null);
+        }
+        return;
+      }
+      if (selectedAssetType === "skill") {
+        const skillId = Number(item?.agentId || item?.id);
+        if (!Number.isFinite(skillId) || skillId <= 0) {
+          throw new Error(tr("ppl.validation.toasts.skillStatusInvalidId", { defaultValue: "Invalid Skill contribution ID." }));
+        }
+        const response = await approveSkillContributionMutation({
+          variables: {
+            skillId,
+            mergeRef: item.mergeRef || null,
+            name: item.agentName || null,
+          },
+        });
+        const payload = response?.data?.approveSkillContribution;
+        const isSuccess = payload?.statusCode === 200;
         toast({
           title: isSuccess
             ? tr("ppl.registerActivate.dashboard.toasts.approved.title", { defaultValue: "Contribution approved" })
@@ -1422,6 +1507,36 @@ export function ValidationTab() {
         }
         return;
       }
+      if (selectedAssetType === "skill") {
+        const skillId = Number(item?.agentId || item?.id);
+        if (!Number.isFinite(skillId) || skillId <= 0) {
+          throw new Error(tr("ppl.validation.toasts.skillStatusInvalidId", { defaultValue: "Invalid Skill contribution ID." }));
+        }
+        const response = await needsChangesSkillContributionMutation({
+          variables: {
+            skillId,
+          },
+        });
+        const payload = response?.data?.needsChangesSkillContribution;
+        const isSuccess = payload?.statusCode === 200;
+        toast({
+          title: isSuccess
+            ? tr("ppl.validation.toasts.needsChanges", {
+              defaultValue: "Marked as Needs Changes: {{agent}}",
+              agent: item.agentName,
+            })
+            : tr("ppl.validation.toasts.needsChangesFailed", { defaultValue: "Needs Changes update failed" }),
+          description: payload?.statusMessage || (isSuccess
+            ? tr("ppl.validation.toasts.needsChangesSuccessDesc", { defaultValue: "Status updated successfully." })
+            : tr("ppl.validation.toasts.needsChangesFailedDesc", { defaultValue: "Unable to update status." })),
+          variant: isSuccess ? "default" : "destructive",
+        });
+        if (isSuccess) {
+          await refreshReviewPageData();
+          setReviewDetailItem(null);
+        }
+        return;
+      }
       const response = await needsChangesContributionMutation({
         variables: {
           agentId: Number(item.agentId),
@@ -1488,6 +1603,61 @@ export function ValidationTab() {
         .then(async (response) => {
           const payload = response?.data?.activateMcpContribution;
           const isSuccess = String(payload?.status || "").toLowerCase() === "success";
+          toast({
+            title: isSuccess
+              ? tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName })
+              : tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: payload?.statusMessage || (isSuccess
+              ? tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." })
+              : tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." })),
+            variant: isSuccess ? "default" : "destructive",
+          });
+          if (isSuccess) {
+            await refreshReviewPageData();
+            setReviewDetailItem(null);
+          } else {
+            setReviewItems((prev) => prev.map((i) => (
+              i.id === item.id ? { ...i, deploymentStatus: undefined } : i
+            )));
+          }
+        })
+        .catch((error) => {
+          setReviewItems((prev) => prev.map((i) => (
+            i.id === item.id ? { ...i, deploymentStatus: undefined } : i
+          )));
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: error?.message || tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            variant: "destructive",
+          });
+        })
+        .finally(() => {
+          setActivatingRowId(null);
+          setActionLoading(false);
+        });
+      return;
+    }
+    if (selectedAssetType === "skill") {
+      const skillId = Number(item?.agentId || item?.id);
+      if (!Number.isFinite(skillId) || skillId <= 0) {
+        toast({
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+          description: tr("ppl.validation.toasts.skillStatusInvalidId", { defaultValue: "Invalid Skill contribution ID." }),
+          variant: "destructive",
+        });
+        return;
+      }
+      setActionLoading(true);
+      setActivatingRowId(item?.id || null);
+      setReviewItems((prev) => prev.map((i) => (
+        i.id === item.id ? { ...i, deploymentStatus: "deploying" } : i
+      )));
+      activateSkillContributionMutation({
+        variables: { skillId },
+      })
+        .then(async (response) => {
+          const payload = response?.data?.activateSkillContribution;
+          const isSuccess = payload?.statusCode === 200;
           toast({
             title: isSuccess
               ? tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName })
@@ -2020,18 +2190,18 @@ export function ValidationTab() {
                             </Button>
                           )}
                           {hasAdminOrReviewerRole && item.status === "approved" && (
-                            selectedAssetType === "agent" ? (
+                            (selectedAssetType === "agent" || selectedAssetType === "skill") ? (
                               item.deploymentStatus === "completed" ? (
                                 <Button
                                   size="sm"
-                                  variant={isDeployedAgentType(item) ? "secondary" : undefined}
+                                  variant={selectedAssetType === "agent" && isDeployedAgentType(item) ? "secondary" : undefined}
                                   className={
-                                    isDeployedAgentType(item)
+                                    selectedAssetType === "agent" && isDeployedAgentType(item)
                                       ? "h-8 text-xs gap-1 opacity-60 cursor-not-allowed"
                                       : "h-8 text-xs gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                   }
                                   onClick={() => handleDeactivate(item)}
-                                  disabled={actionLoading || isDeployedAgentType(item)}
+                                  disabled={actionLoading || (selectedAssetType === "agent" && isDeployedAgentType(item))}
                                 >
                                   <XCircle className="h-3.5 w-3.5" />
                                   {tr("common.deactivate", { defaultValue: "Deactivate" })}
@@ -2039,13 +2209,13 @@ export function ValidationTab() {
                               ) : (
                                 <Button
                                   size="sm"
-                                  variant={isDeployedAgentType(item) ? "secondary" : "default"}
-                                  className={`riai-button-color h-8 text-xs gap-1${isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
+                                  variant={selectedAssetType === "agent" && isDeployedAgentType(item) ? "secondary" : "default"}
+                                  className={`riai-button-color h-8 text-xs gap-1${selectedAssetType === "agent" && isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
                                   onClick={() => handleApproveActivate(item)}
                                   disabled={
                                     actionLoading ||
                                     isActivating ||
-                                    isDeployedAgentType(item) ||
+                                    (selectedAssetType === "agent" && isDeployedAgentType(item)) ||
                                     addAgentToVectorStoreLoading ||
                                     deployPackagedAgentLoading ||
                                     publishPackagedAgentContributionLoading ||
@@ -2132,7 +2302,7 @@ export function ValidationTab() {
             selectedAssetType={selectedAssetType}
             hasAdminRole={hasAdminOrReviewerRole}
             validatorStatusLoading={validatorStatusLoading}
-            validators={validatorStatusResponse?.fetchValidatorStatus?.data?.validators || []}
+            validators={selectedAssetType === "skill" ? [] : (validatorStatusResponse?.fetchValidatorStatus?.data?.validators || [])}
             onApprove={handleApprove}
             onReject={handleReject}
             onNeedsChange={handleNeedsChange}

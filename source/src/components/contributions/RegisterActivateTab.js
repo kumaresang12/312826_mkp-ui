@@ -136,6 +136,7 @@ const INITIAL_BASIC_INFO = {
   description: "",
   domains: [],
   departmentId: "",
+  executable: "no",
   hasUI: "",
   capabilities: [],
   ...DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS,
@@ -925,11 +926,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setValidationErrors,
   });
   const normalizedContributionId = String(contributionId || "").trim();
+  const shouldFetchValidatorStatus =
+    currentStep === 5 &&
+    selectedAssetType === "agent" &&
+    selectedMode === "sourcecode" &&
+    !!normalizedContributionId;
   const { data: validatorStatusResponse, error: validatorStatusError, loading: validatorStatusLoading, refetch: refetchValidatorStatus } = useQuery(fetchValidatorStatusQuery, {
     variables: { contributionId: normalizedContributionId },
     fetchPolicy: "no-cache",
     notifyOnNetworkStatusChange: true,
-    skip: !normalizedContributionId || isSkillSourceFlow,
+    skip: !shouldFetchValidatorStatus,
   });
   const [runSaveContribution, { loading: saveLoading }] = useMutation(saveContribution);
   const [runSaveSkillContribution, { loading: saveSkillLoading }] = useMutation(saveSkillContribution);
@@ -1289,10 +1295,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setActiveFormTab("catalog-policy");
     appliedResumeValidateStateRef.current.add(resumeContributionId);
   }, [resumeValidateState]);
-  useEffect(() => {
-    if (currentStep !== 5 || !normalizedContributionId) return;
-    refetchValidatorStatus({ contributionId: normalizedContributionId });
-  }, [currentStep, normalizedContributionId, refetchValidatorStatus]);
   useEffect(() => {
     const payload = validatorStatusResponse?.fetchValidatorStatus;
     if (Number(payload?.statusCode) === 200) return;
@@ -2080,6 +2082,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const manifestCapabilities = Array.isArray(capList)
       ? capList.map((c) => String(c).trim()).filter(Boolean)
       : null;
+    const skillExecutableRaw = parsedManifest?.skill_connection?.is_executable;
+    const skillExecutableSelect =
+      skillExecutableRaw === true || String(skillExecutableRaw ?? "").trim().toLowerCase() === "true"
+        ? "yes"
+        : skillExecutableRaw === false || String(skillExecutableRaw ?? "").trim().toLowerCase() === "false"
+          ? "no"
+          : "";
 
     setBasicInfo((prev) => ({
       ...prev,
@@ -2089,6 +2098,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       domains: matchedDomains.length > 0 ? matchedDomains : prev.domains,
       // Department must stay bound to Catalog Destination selection, not manifest payload.
       departmentId: prev.departmentId,
+      executable: skillExecutableSelect || prev.executable,
       hasUI: hasUISelect || prev.hasUI,
       capabilities: manifestCapabilities != null ? manifestCapabilities : prev.capabilities,
       deployedAgentEndpoint: getDeployedAgentEndpointFieldForManifestForm(parsedManifest, prev.deployedAgentEndpoint),
@@ -2661,14 +2671,29 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         });
         const payload = response?.data?.validateSkillContribution;
         const resultText = String(payload?.result || "").trim().toLowerCase();
+        const parsedViolations = (() => {
+          if (Array.isArray(payload?.violations)) return payload.violations;
+          if (typeof payload?.violations === "string") {
+            try {
+              const parsed = JSON.parse(payload.violations);
+              return Array.isArray(parsed) ? parsed : [];
+            } catch {
+              return [];
+            }
+          }
+          return [];
+        })();
         const isPassed =
           payload?.statusCode === 200 &&
           ["pass", "passed", "success", "true", "ok"].some((token) => resultText.includes(token));
         setSkillValidationResult({
           status: isPassed ? "passed" : "failed",
-          message: String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+          message: String(payload?.statusMessage || "").trim() ||
+            (parsedViolations[0]?.message
+              ? String(parsedViolations[0].message).trim()
+              : tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." })),
           result: String(payload?.result || "").trim(),
-          violations: Array.isArray(payload?.violations) ? payload.violations : [],
+          violations: parsedViolations,
         });
       } catch (error) {
         setSkillValidationResult({
@@ -3587,6 +3612,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       ""
     ).trim();
     const resolvedExecutableForApi = (() => {
+      const basicExecutable = String(basicInfo?.executable || "").trim().toLowerCase();
+      if (basicExecutable === "yes") return true;
+      if (basicExecutable === "no") return false;
       if (cleanedManifestPayload?.skill_connection?.execution?.enabled != null) {
         return Boolean(cleanedManifestPayload.skill_connection.execution.enabled);
       }
@@ -3685,18 +3713,45 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       if (selectedMode !== "deployed") {
         setIsSourceContributionSaved(false);
       }
+      const resolvedStatusDetails = (() => {
+        const raw = payload?.statusDetails;
+        if (typeof raw === "string") return raw.trim();
+        if (Array.isArray(raw)) {
+          return raw.map((entry) => String(entry || "").trim()).filter(Boolean).join(", ");
+        }
+        if (raw && typeof raw === "object") {
+          return Object.values(raw).map((entry) => String(entry || "").trim()).filter(Boolean).join(", ");
+        }
+        return "";
+      })();
       toast({
         title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
-        description: payload?.statusMessage || tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
+        description:
+          (isSkillSourceFlow ? resolvedStatusDetails : "") ||
+          String(payload?.statusMessage || "").trim() ||
+          tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
         variant: "destructive",
       });
     } catch (error) {
       if (selectedMode !== "deployed") {
         setIsSourceContributionSaved(false);
       }
+      const gqlStatusDetails = (() => {
+        const extensions = error?.graphQLErrors?.[0]?.extensions;
+        const raw = extensions?.statusDetails ?? extensions?.exception?.statusDetails;
+        if (typeof raw === "string") return raw.trim();
+        if (Array.isArray(raw)) {
+          return raw.map((entry) => String(entry || "").trim()).filter(Boolean).join(", ");
+        }
+        if (raw && typeof raw === "object") {
+          return Object.values(raw).map((entry) => String(entry || "").trim()).filter(Boolean).join(", ");
+        }
+        return "";
+      })();
       toast({
         title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
         description:
+          (isSkillSourceFlow ? gqlStatusDetails : "") ||
           String(error?.message || "").trim() ||
           tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
         variant: "destructive",
@@ -4279,6 +4334,25 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             />
                             {basicErrors.departmentId && <p className="text-xs text-destructive">{basicErrors.departmentId}</p>}
                           </div>
+                          {isSkillSourceFlow && (
+                            <div className="space-y-2">
+                              <Label>{tr("ppl.registerActivate.skill.basic.executable", { defaultValue: "Executable" })}</Label>
+                              <Select
+                                value={String(basicInfo.executable || "no")}
+                                onValueChange={(value) => {
+                                  setBasicInfo((prev) => ({ ...prev, executable: value }));
+                                }}
+                              >
+                                <SelectTrigger className="bg-background w-full">
+                                  <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
+                                </SelectTrigger>
+                                <SelectContent className="bg-card">
+                                  <SelectItem value="yes">{tr("common.yes", { defaultValue: "Yes" })}</SelectItem>
+                                  <SelectItem value="no">{tr("common.no", { defaultValue: "No" })}</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )}
                         </div>
                         {isDeployedAgentMode(selectedMode) && (
                           <RegisterActivateDeployedAgentFields
@@ -5026,7 +5100,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         {isSkillSourceFlow && activeFormTab === "basic" && (
                           <Button
                             onClick={handleNextFormTab}
-                            disabled={saveSkillLoading}
+                            disabled={
+                              saveSkillLoading ||
+                              (!isSourceContributionSaved &&
+                                String(basicInfo.executable || "").trim().toLowerCase() === "yes")
+                            }
                           >
                             {!isSourceContributionSaved
                               ? (saveSkillLoading
@@ -5223,8 +5301,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                               {skillValidationResult.result}
                             </p>
                           )}
-                          {Array.isArray(skillValidationResult.violations) && skillValidationResult.violations.length > 0 && (
+                          {skillValidationResult.status === "failed" && Array.isArray(skillValidationResult.violations) && skillValidationResult.violations.length > 0 && (
                             <div className="mt-3 space-y-2">
+                              <p className="text-xs font-semibold text-foreground">
+                                {tr("ppl.registerActivate.validationResults.violationsTitle", { defaultValue: "Violations" })}
+                              </p>
                               {skillValidationResult.violations.map((violation, index) => (
                                 <div key={`${violation?.section || "section"}-${index}`} className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs">
                                   <p className="font-medium text-foreground">

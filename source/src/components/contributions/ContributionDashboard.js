@@ -286,9 +286,9 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     }
     if (selectedAssetType === "skill") {
       return contributionRows.map((row) => ({
-        id: String(row.id || row.assetId || row.contributionId || row.name || ""),
+        id: String(row.id || ""),
         contributionId: row.contributionId || row.id || "",
-        agentId: row.assetId || null,
+        agentId: row.id || null,
         agentName: row.name,
         version: row.version,
         contributionType: String(row.skillType || "source_code").trim().toLowerCase().includes("source") ? "source" : String(row.skillType || "").trim().toLowerCase(),
@@ -416,10 +416,17 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     navigate(`${baseRoute}/register/asset/agent/catalog/sourcecode?resumeValidate=${encodeURIComponent(encodedResumePayload)}`);
   };
   const handleRequestReview = async (contribution) => {
-    const reviewAgentId = Number(contribution?.agentId);
+    const isSkillAsset = selectedAssetType === "skill";
+    const reviewAgentId = Number(
+      isSkillAsset
+        ? contribution?.id
+        : (contribution?.agentId)
+    );
     const reviewBranch = String(contribution?.branch || "").trim();
     const reviewName = String(contribution?.agentName || "").trim();
-    if (!Number.isFinite(reviewAgentId) || reviewAgentId <= 0 || !reviewBranch || !reviewName) {
+    const hasRequiredSkillFields = Number.isFinite(reviewAgentId) && reviewAgentId > 0 && !!reviewBranch && !!reviewName;
+    const hasRequiredAgentFields = hasRequiredSkillFields && !!reviewBranch && !!reviewName;
+    if (!(isSkillAsset ? hasRequiredSkillFields : hasRequiredAgentFields)) {
       toast({
         title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
         description: tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
@@ -432,8 +439,8 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         ? await runReviewSkillContribution({
           variables: {
             skillId: reviewAgentId,
-            branch: reviewBranch,
-            name: reviewName,
+            branch: reviewBranch || null,
+            name: reviewName || null,
           },
         })
         : await runReviewContribution({
@@ -535,7 +542,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
             <div className="relative flex-1 min-w-[200px] max-w-[300px]">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder={tr("ppl.registerActivate.dashboard.filters.searchPlaceholder", { defaultValue: "Search agents..." })}
+                placeholder={tr("ppl.registerActivate.dashboard.filters.searchAssetPlaceholder", { defaultValue: "Search assets..." })}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="pl-9"
@@ -602,6 +609,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
             user={user}
             contributions={filtered}
             isLoading={contributionsLoading}
+            selectedAssetType={selectedAssetType}
             onViewFix={(c) => action(tr("ppl.registerActivate.dashboard.toasts.viewingFix", { defaultValue: "Viewing fix for {{name}}", name: c.agentName }))}
             onResubmit={(c) => action(tr("ppl.registerActivate.dashboard.toasts.resubmitting", { defaultValue: "Resubmitting {{name}}", name: c.agentName }))}
             onPackage={handlePackage}

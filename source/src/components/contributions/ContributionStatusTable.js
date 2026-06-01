@@ -121,7 +121,7 @@ const normalizeReportPayload = (rawData) => {
   };
 };
 
-export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, onValidate, requestReviewLoading = false }) {
+export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, onValidate, requestReviewLoading = false, selectedAssetType = "agent" }) {
   const { t: tr } = useTranslation();
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
   const userrole = roles;
@@ -144,9 +144,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   }, [userrole]);
 
   const hasContributorRole = useMemo(() => {
-    const check = (role) => hasMarketplaceScopedRole(role, "contributor") || hasMarketplaceScopedRole(role, "admin");
+    const check = (role) => hasMarketplaceScopedRole(role, "contributor");
     if (Array.isArray(effectiveRoles)) {
-      // An admin is also considered a contributor for these actions.
       return effectiveRoles.some(check);
     }
     if (typeof effectiveRoles === 'string') {
@@ -172,6 +171,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   const failedToFetchReportMessage = tr("ppl.registerActivate.dashboard.table.failedToFetchReport", { defaultValue: "Failed to fetch report" });
   const toggle = (id) => setExpanded(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const canExpandForReport = (c) => {
+    if (String(selectedAssetType || "").trim().toLowerCase() === "skill") {
+      return false;
+    }
     const normalizedStatus = String(c?.status || '').toLowerCase().replace(/[\s-]+/g, '_');
     return normalizedStatus === 'failed';
   };
@@ -254,7 +256,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       <Table>
         <TableHeader><TableRow>
           <TableHead className="w-[40px]"></TableHead>
-          <TableHead>{tr("common.agent", { defaultValue: "Agent" })}</TableHead>
+          <TableHead>{tr("common.asset", { defaultValue: "Asset" })}</TableHead>
           <TableHead>{tr("common.type", { defaultValue: "Type" })}</TableHead>
           <TableHead>{tr("common.status", { defaultValue: "Status" })}</TableHead>
           <TableHead>{tr("common.duration", { defaultValue: "Duration" })}</TableHead>
@@ -282,14 +284,16 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                   const normalizedType = String(c.contributionType || '')
                     .toLowerCase()
                     .replace(/[\s-]+/g, '_');
+                  const isSkillAsset = String(selectedAssetType || "").trim().toLowerCase() === "skill";
+                  const reviewTargetId = Number(isSkillAsset ? c.id : c.agentId);
                   const durationHours = getDurationHours(c.durationInStatus);
                   const ownerMatched = isOwnerMatch(c.owner);
-                  const canPackage = normalizedStatus === 'validated' && hasContributorRole && ownerMatched;
-                  const canRequestReview = normalizedStatus === 'packaged'
+                  const canPackage = !isSkillAsset && normalizedStatus === 'validated' && hasContributorRole && ownerMatched;
+                  const canRequestReview = (isSkillAsset ? normalizedStatus === 'validated' : normalizedStatus === 'packaged')
                     && hasContributorRole
-                    && ownerMatched
-                    && Number.isFinite(Number(c.agentId))
-                    && Number(c.agentId) > 0
+                    && (isSkillAsset || ownerMatched)
+                    && Number.isFinite(reviewTargetId)
+                    && reviewTargetId > 0
                     && String(c.branch || "").trim().length > 0
                     && String(c.agentName || "").trim().length > 0;
                   const canFixActions = normalizedStatus === 'needs_changes' && hasContributorRole && ownerMatched;
@@ -367,7 +371,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                             )}
                             {requestReviewLoading
                               ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
-                              : tr("ppl.registerActivate.dashboard.actions.requestReview", { defaultValue: "Request Review" })}
+                              : isSkillAsset
+                                ? tr("common.review", { defaultValue: "Review" })
+                                : tr("ppl.registerActivate.dashboard.actions.requestReview", { defaultValue: "Request Review" })}
                           </Button>
                         )}
                         {canValidate && (

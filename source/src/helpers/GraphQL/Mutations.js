@@ -962,3 +962,42 @@ mutation ReviewSkillContribution($skillId: Int!, $branch: String, $name: String)
     }
 }
 `;
+
+export const approveSkillContribution = gql`
+mutation ApproveSkillContribution($skillId: Int!, $mergeRef: String, $name: String) {
+    approveSkillContribution(skillId: $skillId, mergeRef: $mergeRef, name: $name) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;
+
+export const rejectSkillContribution = gql`
+mutation RejectSkillContribution($skillId: Int!, $mergeRef: String, $name: String) {
+    rejectSkillContribution(skillId: $skillId, mergeRef: $mergeRef, name: $name) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;
+
+export const needsChangesSkillContribution = gql`
+mutation NeedsChangesSkillContribution($skillId: Int!) {
+    needsChangesSkillContribution(skillId: $skillId) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;
+
+export const activateSkillContribution = gql`
+mutation ActivateSkillContribution($skillId: Int!) {
+    activateSkillContribution(skillId: $skillId) {
+        statusCode
+        statusMessage
+    }
+}
+`;

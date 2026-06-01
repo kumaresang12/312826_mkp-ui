@@ -773,6 +773,7 @@ query FetchContributionSkill($skillName: String, $departments: [String], $status
             version
             contributionStatus
             mergeRef
+            branch
             duration
             publisher
             departmentName
