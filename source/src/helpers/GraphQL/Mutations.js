@@ -247,6 +247,7 @@ mutation SaveMcpContribution(
         $license: String
         $publisher: String
         $runtime: String
+        $authDetails: String
         $updatedBy: String
         $usage: GenericScalar
     ) {
@@ -265,6 +266,7 @@ mutation SaveMcpContribution(
         license: $license
         publisher: $publisher
         runtime: $runtime
+        authDetails: $authDetails
         updatedBy: $updatedBy
         usage: $usage
     ) {
@@ -320,7 +322,7 @@ export const deploySourceCodeContribution = gql`
 mutation DeploySourceCodeContribution(
         $agentId: Int!
         $configmapValues: JSONString!
-        $dns: String!
+        $dns: String
         $image: String!
         $namespace: String!
         $port: Int!
@@ -347,8 +349,8 @@ mutation DeploySourceCodeContribution(
 `;
 
 export const saveCustomRuntimeContribution = gql`
-mutation SaveCustomRuntimeContribution($contributionId: String!, $namespace: String!) {
-    saveCustomRuntimeContribution(contributionId: $contributionId, namespace: $namespace) {
+mutation SaveCustomRuntimeContribution($contributionId: String!, $namespace: String!, $hasUi: Boolean!) {
+    saveCustomRuntimeContribution(contributionId: $contributionId, namespace: $namespace, hasUi: $hasUi) {
         statusCode
         statusMessage
         saveRuntimeStatus
@@ -403,11 +405,10 @@ mutation ActivateMcpContribution($id: Int!) {
 `;
 
 export const activateAgentContribution = gql`
-mutation ActivateAgentContribution($agentId: Int!, $namespace: String!, $regcredName: String!) {
-    activateAgentContribution(agentId: $agentId, namespace: $namespace, regcredName: $regcredName) {
+mutation ActivateAgentContribution($agentId: Int!, $namespace: String!) {
+    activateAgentContribution(agentId: $agentId, namespace: $namespace) {
         statusCode
         statusMessage
-        route
     }
 }
 `;
@@ -867,5 +868,11 @@ export const PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION = gql`
     }
 }`;
 
-
+export const Manifest_Language_Translation = gql`
+mutation ManifestLanguageTranslation($contributionId: String!, $assetType: String!, $targetLanguage: [String!]!) {
+    manifestLanguageTranslation (contributionId: $contributionId, assetType: $assetType, targetLanguage: $targetLanguage) {
+      statusCode
+      statusMessage
+    }
+}`;
 

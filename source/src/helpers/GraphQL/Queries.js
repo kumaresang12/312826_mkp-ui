@@ -271,6 +271,9 @@ query McpConnectContribution(
         $transport: String!
         $authenticationType: String!
         $authDetails: GenericScalar
+        $customHeaders: GenericScalar
+        $connectionSettings: GenericScalar
+        $envValues: GenericScalar
         $lang:String
     ) {
     mcpConnectContribution(
@@ -279,6 +282,9 @@ query McpConnectContribution(
         transport: $transport
         authenticationType: $authenticationType
         authDetails: $authDetails
+        customHeaders: $customHeaders
+        connectionSettings: $connectionSettings
+        envValues: $envValues
         lang:$lang
     ) {
         status
@@ -634,6 +640,7 @@ export const InvokeAgentRuntime = gql`
       data {
         agentResponse
         nextPrompt
+        expectedFormat
       }
     }
   }

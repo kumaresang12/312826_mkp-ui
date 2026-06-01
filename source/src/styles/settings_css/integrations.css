@@ -23,9 +23,8 @@
   padding: 6px;
   margin: 12px 16px 0;
   border-radius: 10px;
-
-  background: #62718A; /* rail background */
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: #62718A;
+  border: 1px solid hsl(216 12% 84% / var(--tw-border-opacity, 1));
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
 }
 
@@ -35,18 +34,15 @@
   border: 1px solid transparent;
   background: transparent;
   color: rgba(255, 255, 255, 0.92);
-
   font-size: 14px;
   font-weight: 600;
   padding: 10px 18px;
   border-radius: 8px;
   cursor: pointer;
   line-height: 1;
-
   display: inline-flex;
   align-items: center;
   gap: 8px;
-
   transition: background 0.15s ease,
               box-shadow 0.15s ease,
               border-color 0.15s ease,
@@ -60,15 +56,12 @@
 
 /* Proper Active State (matches screenshot) */
 .settings-integrations-tabs-pill.is-active {
-  background: #0F1729;  /* dark navy */
+  background: #0F1729;
   color: #ffffff;
-
-  border: 1px solid rgba(255, 255, 255, 0.20);
-
+  border: 1px solid hsl(216 12% 84% / var(--tw-border-opacity, 1));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),  /* inner top highlight */
-    0 6px 14px rgba(0, 0, 0, 0.35);           /* outer shadow */
-
+    inset 0 1px 0 hsl(216 12% 84% / var(--tw-border-opacity, 1)),
+    0 6px 14px rgba(0, 0, 0, 0.35);
   transform: none;
 }
 
@@ -89,7 +82,7 @@
 /* Placeholder card */
 .settings-integrations-placeholder {
   background: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid hsl(216 12% 84% / var(--tw-border-opacity, 1));
   border-radius: 14px;
   padding: 18px;
 }
@@ -134,25 +127,25 @@ html[data-theme='light'] .settings-integrations-placeholder {
 
 html[data-theme='light'] .settings-integrations-placeholder-title {
   color: var(--mp-text) !important;
+  font-size: 15px !important;
 }
 
 html[data-theme='light'] .settings-integrations-placeholder-sub {
   color: var(--mp-text-muted) !important;
 }
 
-/* ---------------- Collapsible Integration Sections (UPDATED) ---------------- */
-/* ---------------- Collapsible Integration Sections (UPDATED + WORKS IN LIGHT) ---------------- */
+/* ---------------- Collapsible Integration Sections ---------------- */
 .settings-integration-section {
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid hsl(216 12% 84% / var(--tw-border-opacity, 1));
   border-radius: 16px;
   overflow: hidden;
-  background: #ffffff;
+  background: whitesmoke;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .settings-integration-section:hover {
-  border-color: rgba(15, 23, 42, 0.12);
+  border-color: hsl(216 12% 84% / var(--tw-border-opacity, 1));
   box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
   transform: translateY(-1px);
 }
@@ -164,6 +157,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   width: 100%;
   padding: 18px 20px;
   background: transparent;
+  outline: none;
   border: none;
   cursor: pointer;
   transition: background 0.2s ease;
@@ -175,7 +169,6 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 
 .settings-integration-section-header:focus {
   outline: none;
-  box-shadow: inset 0 0 0 2px rgba(161, 0, 255, 0.3);
 }
 
 .settings-integration-section-title-group {
@@ -186,7 +179,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 .settings-integration-section-title {
   margin: 0;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 500;
   color: rgba(18, 13, 13, 0.92);
   line-height: 1.4;
 }
@@ -226,23 +219,14 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* =========================================
-   LIGHT THEME: inner integration panel cards
-   ========================================= */
-
-/* =========================================================
-   INTEGRATION PAGE - LIGHT THEME FINAL OVERRIDES
-   Paste at the END of settings_integrations.css
-   ========================================================= */
-
-/* Outer expanded panel content */
+/* Light theme: outer expanded panel */
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-integration-section-content,
 [data-theme='light'] .settings-integration-section-content {
-  background: #ffffff !important;
+  background: whitesmoke !important;
   border-top-color: rgba(15, 23, 42, 0.08) !important;
 }
 
-/* ---------- Shared inner cards ---------- */
+/* Shared inner cards */
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-card,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-card,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-card,
@@ -253,12 +237,12 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 [data-theme='light'] .settings-db-configuration-card,
 [data-theme='light'] .settings-vector-configuration-card,
 [data-theme='light'] .settings-new-llm-configuration-card {
-  background: #f8fbff !important;
+  background: white !important;
   border: 1px solid rgba(15, 23, 42, 0.10) !important;
   box-shadow: none !important;
 }
 
-/* ---------- Titles / subtitles ---------- */
+/* Titles / subtitles */
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-title,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-title,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-title,
@@ -285,7 +269,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   color: rgba(15, 23, 42, 0.62) !important;
 }
 
-/* ---------- Labels ---------- */
+/* Labels */
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-label,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-label,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-label,
@@ -299,7 +283,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   color: rgba(15, 23, 42, 0.72) !important;
 }
 
-/* ---------- Standard inputs / selects / textarea ---------- */
+/* Inputs / selects / textarea */
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-input,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-select,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-textarea,
@@ -359,7 +343,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   color: rgba(15, 23, 42, 0.42) !important;
 }
 
-/* ---------- New LLM page controls ---------- */
+/* New LLM page controls */
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-control,
 [data-theme='light'] .settings-new-llm-configuration-control {
   background: #ffffff !important;
@@ -374,47 +358,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.10) !important;
 }
 
-/* ---------- Buttons ---------- */
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-closeBtn,
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-closeBtn,
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-closeBtn,
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-closeBtn,
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-secondary-button,
-[data-theme='light'] .settings-scm-configuration-closeBtn,
-[data-theme='light'] .settings-llm-configuration-closeBtn,
-[data-theme='light'] .settings-db-configuration-closeBtn,
-[data-theme='light'] .settings-vector-configuration-closeBtn,
-[data-theme='light'] .settings-new-llm-configuration-secondary-button {
-  background: #ffffff !important;
-  color: rgba(15, 23, 42, 0.82) !important;
-  border: 1px solid rgba(15, 23, 42, 0.14) !important;
-}
-
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-saveBtn,
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-saveBtn,
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-saveBtn,
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-saveBtn,
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-save-button,
-[data-theme='light'] .settings-scm-configuration-saveBtn,
-[data-theme='light'] .settings-llm-configuration-saveBtn,
-[data-theme='light'] .settings-db-configuration-saveBtn,
-[data-theme='light'] .settings-vector-configuration-saveBtn,
-[data-theme='light'] .settings-new-llm-configuration-save-button {
-  background: rgba(99, 102, 241, 0.10) !important;
-  color: #4338ca !important;
-  border: 1px solid rgba(99, 102, 241, 0.24) !important;
-}
-
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-saveBtn:hover,
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-saveBtn:hover,
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-save-button:hover,
-[data-theme='light'] .settings-scm-configuration-saveBtn:hover,
-[data-theme='light'] .settings-llm-configuration-saveBtn:hover,
-[data-theme='light'] .settings-new-llm-configuration-save-button:hover {
-  background: rgba(99, 102, 241, 0.16) !important;
-}
-
-/* ---------- Table/list rows for LLM/SCM ---------- */
+/* Table/list rows */
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-table-header,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-table-header,
 [data-theme='light'] .settings-llm-configuration-table-header,
@@ -436,7 +380,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-horizontal-box:hover,
 [data-theme='light'] .settings-llm-configuration-horizontal-box:hover,
 [data-theme='light'] .settings-scm-configuration-horizontal-box:hover {
-  background: #f8fbff !important;
+  background: hsl(174 33% 49%) !important;
   border-color: rgba(15, 23, 42, 0.14) !important;
 }
 
@@ -462,7 +406,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   color: rgba(15, 23, 42, 0.68) !important;
 }
 
-/* ---------- Action buttons ---------- */
+/* Action buttons */
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-editBtn,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-copyBtn,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-editBtn,
@@ -489,7 +433,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   border-color: rgba(15, 23, 42, 0.14) !important;
 }
 
-/* ---------- Radio ---------- */
+/* Radio */
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-radio,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-radio,
 [data-theme='light'] .settings-llm-configuration-radio,
@@ -497,12 +441,12 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   border-color: rgba(15, 23, 42, 0.24) !important;
 }
 
-/* ---------- Toast / status / empty ---------- */
+/* Toast / status / empty */
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-toast,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-toast,
 [data-theme='light'] .settings-llm-configuration-toast,
 [data-theme='light'] .settings-scm-configuration-toast {
-  background: #f8fbff !important;
+  background: white !important;
   border: 1px solid rgba(15, 23, 42, 0.10) !important;
   color: rgba(15, 23, 42, 0.82) !important;
 }
@@ -526,7 +470,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   border: 1px dashed rgba(15, 23, 42, 0.12) !important;
 }
 
-/* ---------- Predefined checks ---------- */
+/* Predefined checks */
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-sequenceNode,
 [data-theme='light'] .settings-scm-sequenceNode {
   background: #ffffff !important;
@@ -547,26 +491,191 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   color: rgba(15, 23, 42, 0.70) !important;
 }
 
-/* ---------- New LLM page buttons ---------- */
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-back-button,
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-secondary-button,
-[data-theme='light'] .settings-new-llm-configuration-back-button,
-[data-theme='light'] .settings-new-llm-configuration-secondary-button {
-  background: #ffffff !important;
-  color: rgba(15, 23, 42, 0.82) !important;
-  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+/* =========================================================
+   BUTTON STYLES YOU ASKED FOR
+   Save / Update / Validate = same hover as Tailwind button
+   Close = outlined light button
+   ========================================================= */
+
+/* SAVE / UPDATE / VALIDATE buttons */
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-saveBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-saveBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-saveBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-saveBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-save-button,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-updateBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-updateBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-updateBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-updateBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-update-button,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-validateBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-validateBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-validateBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-validateBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-validate-button,
+
+[data-theme='light'] .settings-scm-configuration-saveBtn,
+[data-theme='light'] .settings-llm-configuration-saveBtn,
+[data-theme='light'] .settings-db-configuration-saveBtn,
+[data-theme='light'] .settings-vector-configuration-saveBtn,
+[data-theme='light'] .settings-new-llm-configuration-save-button,
+[data-theme='light'] .settings-scm-configuration-updateBtn,
+[data-theme='light'] .settings-llm-configuration-updateBtn,
+[data-theme='light'] .settings-db-configuration-updateBtn,
+[data-theme='light'] .settings-vector-configuration-updateBtn,
+[data-theme='light'] .settings-new-llm-configuration-update-button,
+[data-theme='light'] .settings-scm-configuration-validateBtn,
+[data-theme='light'] .settings-llm-configuration-validateBtn,
+[data-theme='light'] .settings-db-configuration-validateBtn,
+[data-theme='light'] .settings-vector-configuration-validateBtn,
+[data-theme='light'] .settings-new-llm-configuration-validate-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  height: 36px !important;
+  padding: 0 16px !important;
+  border: 1px solid transparent !important;
+  border-radius: 12px !important;
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  box-shadow: 0 1px 8px hsl(187 100% 27% / 0.3) !important;
+  transition: all 0.2s ease !important;
 }
 
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-save-button,
-[data-theme='light'] .settings-new-llm-configuration-save-button {
-  background: rgba(99, 102, 241, 0.10) !important;
-  color: #4338ca !important;
-  border: 1px solid rgba(99, 102, 241, 0.24) !important;
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-saveBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-saveBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-saveBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-saveBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-save-button:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-updateBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-updateBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-updateBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-updateBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-update-button:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-validateBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-validateBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-validateBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-validateBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-validate-button:hover,
+[data-theme='light'] .settings-scm-configuration-saveBtn:hover,
+[data-theme='light'] .settings-llm-configuration-saveBtn:hover,
+[data-theme='light'] .settings-db-configuration-saveBtn:hover,
+[data-theme='light'] .settings-vector-configuration-saveBtn:hover,
+[data-theme='light'] .settings-new-llm-configuration-save-button:hover,
+[data-theme='light'] .settings-scm-configuration-updateBtn:hover,
+[data-theme='light'] .settings-llm-configuration-updateBtn:hover,
+[data-theme='light'] .settings-db-configuration-updateBtn:hover,
+[data-theme='light'] .settings-vector-configuration-updateBtn:hover,
+[data-theme='light'] .settings-new-llm-configuration-update-button:hover,
+[data-theme='light'] .settings-scm-configuration-validateBtn:hover,
+[data-theme='light'] .settings-llm-configuration-validateBtn:hover,
+[data-theme='light'] .settings-db-configuration-validateBtn:hover,
+[data-theme='light'] .settings-vector-configuration-validateBtn:hover,
+[data-theme='light'] .settings-new-llm-configuration-validate-button:hover {
+  background: hsl(187 100% 32%) !important;
+}
+
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-saveBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-saveBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-saveBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-saveBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-save-button:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-updateBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-updateBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-updateBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-updateBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-update-button:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-validateBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-validateBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-validateBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-validateBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-validate-button:active,
+[data-theme='light'] .settings-scm-configuration-saveBtn:active,
+[data-theme='light'] .settings-llm-configuration-saveBtn:active,
+[data-theme='light'] .settings-db-configuration-saveBtn:active,
+[data-theme='light'] .settings-vector-configuration-saveBtn:active,
+[data-theme='light'] .settings-new-llm-configuration-save-button:active,
+[data-theme='light'] .settings-scm-configuration-updateBtn:active,
+[data-theme='light'] .settings-llm-configuration-updateBtn:active,
+[data-theme='light'] .settings-db-configuration-updateBtn:active,
+[data-theme='light'] .settings-vector-configuration-updateBtn:active,
+[data-theme='light'] .settings-new-llm-configuration-update-button:active,
+[data-theme='light'] .settings-scm-configuration-validateBtn:active,
+[data-theme='light'] .settings-llm-configuration-validateBtn:active,
+[data-theme='light'] .settings-db-configuration-validateBtn:active,
+[data-theme='light'] .settings-vector-configuration-validateBtn:active,
+[data-theme='light'] .settings-new-llm-configuration-validate-button:active {
+  transform: scale(0.98) !important;
+}
+
+/* CLOSE button */
+/* CLOSE button - same size as Save button */
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-closeBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-closeBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-closeBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-closeBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-secondary-button,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-back-button,
+[data-theme='light'] .settings-scm-configuration-closeBtn,
+[data-theme='light'] .settings-llm-configuration-closeBtn,
+[data-theme='light'] .settings-db-configuration-closeBtn,
+[data-theme='light'] .settings-vector-configuration-closeBtn,
+[data-theme='light'] .settings-new-llm-configuration-secondary-button,
+[data-theme='light'] .settings-new-llm-configuration-back-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  height: 36px !important;
+  min-width: unset !important;
+  padding: 0 16px !important;
+  border-radius: 12px !important;
+  border: 1px solid #53bec7 !important;
+  background: #ffffff !important;
+  color: #53bec7 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease !important;
+}
+
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-closeBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-closeBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-closeBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-closeBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-secondary-button:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-back-button:hover,
+[data-theme='light'] .settings-scm-configuration-closeBtn:hover,
+[data-theme='light'] .settings-llm-configuration-closeBtn:hover,
+[data-theme='light'] .settings-db-configuration-closeBtn:hover,
+[data-theme='light'] .settings-vector-configuration-closeBtn:hover,
+[data-theme='light'] .settings-new-llm-configuration-secondary-button:hover,
+[data-theme='light'] .settings-new-llm-configuration-back-button:hover {
+  background: #f8fcfc !important;
+}
+
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-closeBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-closeBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-closeBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-closeBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-secondary-button:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-back-button:active,
+[data-theme='light'] .settings-scm-configuration-closeBtn:active,
+[data-theme='light'] .settings-llm-configuration-closeBtn:active,
+[data-theme='light'] .settings-db-configuration-closeBtn:active,
+[data-theme='light'] .settings-vector-configuration-closeBtn:active,
+[data-theme='light'] .settings-new-llm-configuration-secondary-button:active,
+[data-theme='light'] .settings-new-llm-configuration-back-button:active {
+  transform: scale(0.98) !important;
 }
 
 /* =========================================================
-   INTEGRATION PAGE - DARK THEME CARD SURFACE
-   Match the dark marketplace/settings card treatment
+   DARK THEME CARD SURFACE
    ========================================================= */
 
 :where(html, body, [data-theme='dark'])[data-theme='dark'] .settings-integration-section,

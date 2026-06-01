@@ -2,7 +2,15 @@ import React from "react";
 import { Loader2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RUNTIME_OPTIONS } from "./registerActivateRuntimeConstants";
+
+/** Dummy runtime targets when API list is not used (Deployed Agent registration). */
+const RUNTIME_OPTIONS = [
+  { value: "default", label: "Default" },
+  { value: "kubernetes", label: "Kubernetes" },
+  { value: "amazon_bedrock", label: "Amazon Bedrock" },
+  { value: "azure_ai_agent_service", label: "Azure AI Agent Service" },
+  { value: "vertex_ai_agent_builder", label: "Vertex AI Agent Builder" },
+];
 
 /**
  * Runtime tab: runtime selector; compliance loads automatically when runtime + department are set (parent hook).
@@ -20,19 +28,15 @@ export function RegisterActivateDeployedAgentRuntimeStep({
   apiRuntimeOptionsLoading = false,
   apiRuntimeFetchError = "",
   apiRuntimeListEmpty = false,
-  /** When true, only the External runtime is selectable; other API options are shown disabled. */
-  lockExternalSelection = false,
-  /** When true, only the Internal runtime is selectable; other API options are shown disabled (Packaged Agent only). */
-  lockInternalSelection = false,
   /** Deployed Agent: show only the Select Runtime label + dropdown (no spinners or extra messages). */
   dropdownOnly = false,
+  lockInternalSelection = false,
+  lockExternalSelection = false,
 }) {
   const useApiList = apiRuntimeOptions !== undefined;
   const items = useApiList ? apiRuntimeOptions : RUNTIME_OPTIONS;
   const selectDisabled =
-    lockExternalSelection || lockInternalSelection
-      ? apiRuntimeOptionsLoading && !String(selectedRuntime || "").trim()
-      : apiRuntimeOptionsLoading || (useApiList && items.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
+    apiRuntimeOptionsLoading || (useApiList && items.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
   const placeholder = apiRuntimeOptionsLoading
     ? tr("ppl.registerActivate.runtime.loadingRuntimes", { defaultValue: "Loading runtimes…" })
     : useApiList && items.length === 0
@@ -75,17 +79,7 @@ export function RegisterActivateDeployedAgentRuntimeStep({
         </div>
         <Select
           value={selectedRuntime ? selectedRuntime : undefined}
-          onValueChange={(value) => {
-            if (lockInternalSelection) {
-              const int = items.find((o) => String(o.runtimeName ?? o.label ?? "").trim().toLowerCase() === "internal");
-              if (int && value !== int.value) return;
-            }
-            if (lockExternalSelection) {
-              const ext = items.find((o) => String(o.runtimeName ?? o.label ?? "").trim().toLowerCase() === "external");
-              if (ext && value !== ext.value) return;
-            }
-            onRuntimeChange(value);
-          }}
+          onValueChange={(value) => onRuntimeChange(value)}
           disabled={selectDisabled}
         >
           <SelectTrigger id="deployed-runtime-select" className="bg-background h-10 w-full min-w-0">
@@ -96,6 +90,7 @@ export function RegisterActivateDeployedAgentRuntimeStep({
               const nameLc = String(opt.runtimeName ?? opt.label ?? "").trim().toLowerCase();
               const isExternal = nameLc === "external";
               const isInternal = nameLc === "internal";
+              const optionLabel = opt.labelKey ? tr(opt.labelKey) : opt.label;
               return (
                 <SelectItem
                   key={opt.value}
@@ -104,7 +99,7 @@ export function RegisterActivateDeployedAgentRuntimeStep({
                     (lockInternalSelection && !isInternal) || (lockExternalSelection && !isExternal)
                   )}
                 >
-                  {opt.label}
+                  {optionLabel}
                 </SelectItem>
               );
             })}

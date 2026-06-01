@@ -4,7 +4,6 @@ import { useSelector } from "react-redux";
 import { useQuery } from "@apollo/client/react";
 
 import AgentDetailPanel from "@/components/ppl/AgentDetailPanel";
-import { handleAgentRunNavigation } from "@/helpers/agentEndpointUrl";
 import { fetchAgentsWithAssetIdQuery } from "@/helpers/GraphQL/Queries";
 import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
 
@@ -38,7 +37,7 @@ export default function PPLReInventedAssetDetails() {
 
   if (!agent) return <Navigate to="../marketplace" replace />;
 
-  const hasFrom = Boolean(location.state?.from);
+  const returnPath = location.state?.from || "../marketplace";
   const view = location.state?.view || "agents";
 
   return (
@@ -46,8 +45,13 @@ export default function PPLReInventedAssetDetails() {
       agent={agent}
       light={light}
       t={t}
-      onBack={() => navigate("../marketplace", { replace: true, state: { view } })}
-      onRun={(a) => handleAgentRunNavigation(a, null, setRunningAgent)}
+      onBack={() => {
+        navigate(returnPath, {
+          replace: true,
+          state: { view }
+        });
+      }}
+      onRun={() => setRunningAgent(agent)}
     />
   );
 }

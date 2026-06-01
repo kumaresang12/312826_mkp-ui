@@ -45,13 +45,25 @@ const getDurationHours = (value) => {
   return (Number.isFinite(days) ? days * 24 : 0) + (Number.isFinite(hours) ? hours : 0);
 };
 
-const formatDuration = (value) => {
+const formatDuration = (value, tr) => {
   if (typeof value === 'string' && Number.isNaN(Number.parseFloat(value))) {
-    return value.trim() || '0h';
+    return value.trim() || tr("ppl.registerActivate.dashboard.table.duration.zeroHours", { defaultValue: '0h' });
   }
   const h = getDurationHours(value);
-  if (!Number.isFinite(h)) return '0h';
-  return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d${h % 24 ? ` ${h % 24}h` : ''}`;
+  if (!Number.isFinite(h)) {
+    return tr("ppl.registerActivate.dashboard.table.duration.zeroHours", { defaultValue: '0h' });
+  }
+  if (h < 24) {
+    return tr("ppl.registerActivate.dashboard.table.duration.hours", {
+      defaultValue: "{{hours}}h",
+      hours: h,
+    });
+  }
+  return tr("ppl.registerActivate.dashboard.table.duration.daysHours", {
+    defaultValue: "{{days}}d{{hoursPart}}",
+    days: Math.floor(h / 24),
+    hoursPart: h % 24 ? ` ${h % 24}h` : "",
+  });
 };
 
 const normalizeDeepJson = (value, depth = 0) => {
@@ -76,14 +88,14 @@ const normalizeDeepJson = (value, depth = 0) => {
   }
   return value;
 };
-const normalizeReportPayload = (rawData) => {
+const normalizeReportPayload = (rawData, tr) => {
   const normalized = normalizeDeepJson(rawData);
   if (normalized == null) return null;
   if (typeof normalized === "string") {
     const text = normalized.trim();
     if (!text) return null;
     return {
-      name: "Report",
+      name: tr("ppl.registerActivate.dashboard.genAiFix.fallbackReportName", { defaultValue: "Report" }),
       summary: text,
       checks: text,
     };
@@ -91,7 +103,7 @@ const normalizeReportPayload = (rawData) => {
   if (Array.isArray(normalized)) {
     if (normalized.length === 0) return null;
     return {
-      name: "Report",
+      name: tr("ppl.registerActivate.dashboard.genAiFix.fallbackReportName", { defaultValue: "Report" }),
       summary: "",
       checks: normalized,
     };
@@ -115,13 +127,15 @@ const normalizeReportPayload = (rawData) => {
     (typeof nestedNormalized === "string" ? nestedNormalized : null);
   return {
     ...base,
-    name: String(base?.name ?? base?.reportName ?? base?.title ?? "Report").trim() || "Report",
+    name:
+      String(base?.name ?? base?.reportName ?? base?.title ?? "").trim() ||
+      tr("ppl.registerActivate.dashboard.genAiFix.fallbackReportName", { defaultValue: "Report" }),
     summary: fallbackSummary,
     checks: fallbackChecks,
   };
 };
 
-export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, requestReviewLoading = false }) {
+export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, onValidate, requestReviewLoading = false }) {
   const { t: tr } = useTranslation();
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
@@ -135,11 +149,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     }
     return "";
   };
-  const hasMarketplaceScopedRole = (role, suffix) => {
+  const hasMarketplaceScopedRole = (role, roleName) => {
     const normalized = normalizeRoleValue(role);
-    if (!normalized) return false;
-    const matcher = new RegExp(`riai-marketplace-n-${suffix}(?:$|\\b)`);
-    return matcher.test(normalized);
+    return normalized === roleName;
   };
   const effectiveRoles = useMemo(() => {
     const normalizedUserRole = Array.isArray(userrole) ? userrole : [userrole];
@@ -147,11 +159,23 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   }, [userrole]);
 
   const hasContributorRole = useMemo(() => {
+    const check = (role) => hasMarketplaceScopedRole(role, "contributor") || hasMarketplaceScopedRole(role, "admin");
     if (Array.isArray(effectiveRoles)) {
-      return effectiveRoles.some((role) => hasMarketplaceScopedRole(role, "contributor"));
+      // An admin is also considered a contributor for these actions.
+      return effectiveRoles.some(check);
     }
     if (typeof effectiveRoles === 'string') {
-      return hasMarketplaceScopedRole(effectiveRoles, "contributor");
+      return check(effectiveRoles);
+    }
+    return false;
+  }, [effectiveRoles]);
+
+  const hasAdminRole = useMemo(() => {
+    if (Array.isArray(effectiveRoles)) {
+      return effectiveRoles.some((role) => hasMarketplaceScopedRole(role, "admin"));
+    }
+    if (typeof effectiveRoles === 'string') {
+      return hasMarketplaceScopedRole(effectiveRoles, "admin");
     }
     return false;
   }, [effectiveRoles]);
@@ -171,6 +195,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   const isOwnerMatch = (owner) => {
     const normalizedOwner = normalizeIdentity(owner);
     if (!normalizedOwner || !currentUser) return false;
+    // Admins can operate on any contribution.
+    if (hasAdminRole) return true;
     return normalizedOwner === currentUser;
   };
   const handleReportDisplay = async (contributionId, validationId) => {
@@ -185,14 +211,15 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
         },
       });
       const payload = response?.data?.fetchDataHubFileContent;
-      const parsedReport = normalizeReportPayload(payload?.data);
+      const parsedReport = normalizeReportPayload(payload?.data, tr);
       const isSuccess = Number(payload?.statusCode) === 200 && parsedReport;
       if (!isSuccess) {
+        const resolvedMessage = String(payload?.statusMessage || "").trim() || failedToFetchReportMessage;
         setReportStateMap((prev) => ({
           ...prev,
           [contributionId]: {
             loading: false,
-            error: failedToFetchReportMessage,
+            error: resolvedMessage,
             data: null,
           },
         }));
@@ -282,6 +309,11 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                     && String(c.branch || "").trim().length > 0
                     && String(c.agentName || "").trim().length > 0;
                   const canFixActions = normalizedStatus === 'needs_changes' && hasContributorRole && ownerMatched;
+                  const canValidate = normalizedStatus === "submitted"
+                    && normalizedType === "source"
+                    && hasContributorRole
+                    && ownerMatched
+                    && String(c.contributionId || "").trim().length > 0;
                   return (
                     <TableRow className={cn("transition-colors", canExpandForReport(c) && "bg-destructive/5", expanded.has(c.id) && "border-b-0", !isRowEnabled && "opacity-60")}>
                       <TableCell>{canExpandForReport(c) && isRowEnabled && <CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => handleToggle(c)}>{expanded.has(c.id) ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button></CollapsibleTrigger>}</TableCell>
@@ -291,7 +323,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                           {getTypeIcon(normalizedType)}
                           <span className="text-sm">
                             {tr(`ppl.registerActivate.dashboard.contributionTypes.${normalizedType}`, {
-                              defaultValue: getContributionTypeLabel(c.contributionType) || String(c.contributionType || ""),
+                              defaultValue: getContributionTypeLabel(c.contributionType, tr) || String(c.contributionType || ""),
                             })}
                           </span>
                         </div>
@@ -304,12 +336,12 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                             className={cn(normalizedStatus === 'approved' && "bg-emerald-500")}
                           >
                             {tr(`ppl.registerActivate.dashboard.status.${normalizedStatus}`, {
-                              defaultValue: getStatusLabel(c.status) || String(c.status || ""),
+                              defaultValue: getStatusLabel(c.status, tr) || String(c.status || ""),
                             })}
                           </Badge>
                         </div>
                       </TableCell>
-                      <TableCell><div className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-muted-foreground" /><span className={cn("text-sm", durationHours > 72 && "text-amber-600 font-medium", durationHours > 120 && "text-destructive font-medium")}>{formatDuration(c.durationInStatus)}</span></div></TableCell>
+                      <TableCell><div className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-muted-foreground" /><span className={cn("text-sm", durationHours > 72 && "text-amber-600 font-medium", durationHours > 120 && "text-destructive font-medium")}>{formatDuration(c.durationInStatus, tr)}</span></div></TableCell>
                       <TableCell><span className="text-sm text-muted-foreground">{c.owner}</span></TableCell>
                       <TableCell className="text-right"><div className="flex items-center justify-end gap-1">
                         {canFixActions && (
@@ -352,6 +384,18 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                             {requestReviewLoading
                               ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
                               : tr("ppl.registerActivate.dashboard.actions.requestReview", { defaultValue: "Request Review" })}
+                          </Button>
+                        )}
+                        {canValidate && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 gap-1 text-xs"
+                            disabled={!isRowEnabled}
+                            onClick={() => onValidate?.(c)}
+                          >
+                            <CircleCheck className="h-3.5 w-3.5" />
+                            {tr("common.validate", { defaultValue: "Validate" })}
                           </Button>
                         )}
                       </div></TableCell>

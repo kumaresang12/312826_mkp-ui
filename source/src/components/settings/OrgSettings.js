@@ -200,7 +200,7 @@ export function OrgSettings() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-600 dark:text-gray-400">
+        <h1 className="riai-header pb-1 text-[2.6rem] font-light leading-[1.16] tracking-[-0.035em] md:text-[2rem]">
           {tr('settings.orgSettings.title', { defaultValue: 'Organization Settings' })}
         </h1>
         <p className="tk.textSecondary text-gray-600 dark:text-gray-400">

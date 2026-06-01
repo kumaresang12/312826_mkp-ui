@@ -18,6 +18,19 @@ const ASSET_ICON_MAP = {
   methods: BookOpen,
 };
 
+const ASSET_LABEL_DEFAULTS = {
+  agent: "Agent",
+  agents: "Agent",
+  mcp: "MCP",
+  mcps: "MCP",
+  product: "Product",
+  products: "Products",
+  skill: "Skill",
+  skills: "Skills",
+  method: "Method",
+  methods: "Methods",
+};
+
 const styleForType = (normalized) => {
   if (normalized === "mcp") return { color: "text-blue-600", bgColor: "bg-blue-500/10" };
   if (normalized === "product" || normalized === "products") return { color: "text-purple-600", bgColor: "bg-purple-500/10" };
@@ -36,10 +49,28 @@ const toCanonicalId = (value = "") => {
   return normalized;
 };
 
-const normalizeFetchedTypes = (types = []) =>
+const getTranslatedTypeTitle = (rawValue, tr) => {
+  const normalized = (rawValue || "").toLowerCase().trim();
+  const defaultLabel = ASSET_LABEL_DEFAULTS[normalized];
+
+  if (!normalized) {
+    return tr("ppl.registerActivate.assetTypeSelector.assetTypes.asset", {
+      defaultValue: "Asset",
+    });
+  }
+
+  if (!defaultLabel) return rawValue;
+
+  return tr(`ppl.registerActivate.assetTypeSelector.assetTypes.${normalized}`, {
+    defaultValue: defaultLabel,
+  });
+};
+
+const normalizeFetchedTypes = (types = [], tr) =>
   types.map((type) => {
-    const displayName = type?.assetTypeName || type?.label || "Asset";
-    const normalizedName = displayName.toLowerCase().trim();
+    const rawDisplayName = type?.assetTypeName || type?.label || "";
+    const normalizedName = rawDisplayName.toLowerCase().trim();
+    const displayName = getTranslatedTypeTitle(rawDisplayName, tr);
     const Icon = ASSET_ICON_MAP[normalizedName] || Bot;
     const { color, bgColor } = styleForType(normalizedName);
     const canonicalId = toCanonicalId(type?.assetTypeName || type?.label || type?.assetTypeId || "");
@@ -56,7 +87,7 @@ const normalizeFetchedTypes = (types = []) =>
 
 export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedAssetTypes = [], isLoading = false, isError = false, enabledTypeIds = [] }) {
   const { t: tr } = useTranslation();
-  const normalizedFetchedTypes = normalizeFetchedTypes(fetchedAssetTypes);
+  const normalizedFetchedTypes = normalizeFetchedTypes(fetchedAssetTypes, tr);
   const displayAssetTypes = normalizedFetchedTypes;
   const hasEnabledConstraint = enabledTypeIds.length > 0;
 
@@ -92,12 +123,12 @@ export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedA
           {tr("ppl.registerActivate.assetTypeSelector.empty", { defaultValue: "No asset types available." })}
         </p>
       )}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 md:auto-rows-fr lg:grid-cols-3">
         {displayAssetTypes.map((type) => (
           <Card
             key={type.id}
             className={cn(
-              "transition-all",
+              "flex h-full flex-col transition-all",
               hasEnabledConstraint && !enabledTypeIds.includes(type.id)
                 ? "cursor-not-allowed opacity-50"
                 : "cursor-pointer hover:border-primary hover:shadow-md",
@@ -108,19 +139,16 @@ export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedA
               onSelect(type.id);
             }}
           >
-            <CardHeader className="pb-3">
+            <CardHeader className="flex-1 pb-3">
               <div className={cn("flex h-10 w-10 items-center justify-center rounded-lg", type.bgColor)}>
                 <type.icon className={cn("h-5 w-5", type.color)} />
               </div>
               <CardTitle className="text-base">{type.title}</CardTitle>
-              <CardDescription className="text-sm">
-                {type.description ||
-                  tr("ppl.registerActivate.assetTypeSelector.defaultDescription", {
-                    defaultValue: "Contribute this asset type",
-                  })}
+              <CardDescription className="text-sm leading-relaxed">
+                {type.description}
               </CardDescription>
             </CardHeader>
-            <CardContent className="pt-0">
+            <CardContent className="mt-auto pt-0">
               <Button
                 variant="ghost"
                 size="sm"

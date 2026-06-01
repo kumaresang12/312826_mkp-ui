@@ -1,0 +1,12 @@
+{
+  "deployment": {
+    "agentAsA2A": {
+      "enabled": true,
+       "server": {
+            "base_url": "",
+            "rpc_path": "",
+            "agent_card_path": ""
+        }
+    }
+  }
+}

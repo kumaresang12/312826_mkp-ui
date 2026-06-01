@@ -141,5 +141,5 @@ export {
     cacheManagerLocalStorage,
     encryptWithKeyIvAES,
     decryptWithKeyIvAES,
-    allImagesArray
+    allImagesArray,
 };

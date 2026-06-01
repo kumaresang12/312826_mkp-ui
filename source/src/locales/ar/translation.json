@@ -2,12 +2,19 @@
   "common": {
     "language": "اللغة",
     "changeLanguage": "تغيير اللغة",
+    "collapse": "طي",
+    "expand": "توسيع",
+    "noPermission": "دور المستخدم الحالي لا يملك الأذونات المطلوبة لتنفيذ هذا الإجراء.",
     "details": "التفاصيل",
     "runAgent": "تشغيل الوكيل",
     "addToFavorites": "إضافة إلى المفضلة",
     "removeFromFavorites": "إزالة من المفضلة",
     "search": "بحث",
+    "searchFilters": "البحث في عوامل التصفية",
     "searching": "جارٍ البحث...",
+    "clear": "مسح",
+    "filters": "عوامل التصفية",
+    "noMatchingFilters": "لا توجد عوامل تصفية مطابقة.",
     "downloadJson": "تنزيل JSON",
     "noDataFound": "لم يتم العثور على بيانات",
     "agent": "وكيل",
@@ -165,7 +172,12 @@
     "approve": "موافقة",
     "optional": "اختياري",
     "skip": "تخطي",
-    "load": "تحميل"
+    "load": "تحميل",
+    "time": {
+      "hour": "h",
+      "day": "d"
+    },
+    "unknown": "Unknown"
   },
   "ppl": {
     "brand": {
@@ -238,6 +250,109 @@
         "button": "فتح السوق"
       }
     },
+    "reinventedLanding": {
+      "hero": {
+        "titleLine1": "اكتشف حلولاً مؤسسية جاهزة",
+        "titleLine2": "وكلاء وحلول وMCP والمزيد",
+        "exploreFullCatalog": "استكشف الكتالوج الكامل"
+      },
+      "assetTypes": {
+        "agents": "وكلاء الذكاء الاصطناعي",
+        "mcps": "خوادم MCP"
+      },
+      "tabs": {
+        "all": "الكل",
+        "agents": "الوكلاء",
+        "mcps": "MCPs",
+        "skills": "المهارات"
+      },
+      "tiles": {
+        "untitled": "بدون عنوان",
+        "viewMcp": "عرض MCP",
+        "featured": "مميز",
+        "catalog": "الكتالوج"
+      },
+      "sections": {
+        "featuredAgents": "الوكلاء المميزون",
+        "noAgentsFoundForQuery": "لم يتم العثور على وكلاء لـ \"{{query}}\"",
+        "loadingFeaturedAssets": "جارٍ تحميل الأصول المميزة...",
+        "noFeaturedAssets": "لا توجد أصول مميزة متاحة للعرض المحدد.",
+        "featuredCategoriesIndustries": "الفئات والقطاعات المميزة"
+      },
+      "buttons": {
+        "exploreMore": "استكشف المزيد",
+        "seeAll": "عرض الكل"
+      },
+      "why": {
+        "title": "لماذا Marketplace",
+        "subtitle": "لماذا تختار الشركات الرائدة سوق وكلاء الذكاء الاصطناعي من Accenture.",
+        "cards": {
+          "speed": {
+            "title": "سرعة بدون البدء من الصفر",
+            "body": "انشر وكلاء ذكاء اصطناعي جاهزين بسرعة لتسريع التسليم وتقليل جهد التطوير.",
+            "bullets": {
+              "launch": "أطلق الحلول دون البدء من الصفر",
+              "cost": "قلل التكلفة وجهد التطوير",
+              "value": "سرّع الوصول إلى القيمة"
+            }
+          },
+          "mix": {
+            "title": "امزج وكيّف ووسّع",
+            "body": "اجمع الوكلاء ووسعهم بمرونة لتلبية احتياجات الأعمال المتغيرة على نطاق واسع.",
+            "bullets": {
+              "tailor": "خصص الحلول لحالات استخدام مختلفة",
+              "reuse": "أعد استخدام المكونات بين الفرق",
+              "scale": "توسع دون إعادة هندسة"
+            }
+          },
+          "control": {
+            "title": "مكان واحد وتحكم كامل",
+            "body": "أدر ووجّه وراقب جميع الوكلاء مركزياً لتحقيق الاتساق والتحكم في المخاطر.",
+            "bullets": {
+              "standards": "طبّق المعايير والامتثال",
+              "visibility": "احصل على رؤية واضحة لعمليات النشر",
+              "ops": "بسّط العمليات والإشراف"
+            }
+          }
+        }
+      },
+      "register": {
+        "title": "هل تريد تسجيل الوكلاء و MCPs؟",
+        "subtitle": "يتيح Marketplace ضم الوكلاء من خلال نماذج تسجيل متعددة مع ضمان التوافق مع معايير الصناعة الخاصة بتنظيم الوكلاء.",
+        "buttonTitle": "تسجيل وكيل",
+        "buttonBody": "أضف معرفة مخصصة وسير عمل ومهارات إلى السوق"
+      },
+      "about": {
+        "title": "حول Marketplace",
+        "body": "يربط سوق وكلاء الذكاء الاصطناعي من Accenture فرق المؤسسات بأصول ذكاء اصطناعي جاهزة للإنتاج، مما يسرّع الابتكار ويحقق نتائج أعمال قابلة للقياس."
+      },
+      "footer": {
+        "columns": {
+          "customers": "للعملاء",
+          "partners": "للشركاء",
+          "business": "الأعمال",
+          "company": "الشركة"
+        },
+        "links": {
+          "aiAgentCatalog": "كتالوج وكلاء الذكاء الاصطناعي",
+          "enterpriseSolutions": "حلول المؤسسات",
+          "pricingPlans": "خطط الأسعار",
+          "supportCenter": "مركز الدعم",
+          "partnerProgram": "برنامج الشركاء",
+          "apiDocumentation": "توثيق API",
+          "integrationHub": "مركز التكامل",
+          "developerPortal": "بوابة المطورين",
+          "caseStudies": "دراسات الحالة",
+          "industryInsights": "رؤى القطاع",
+          "responsibleAi": "الذكاء الاصطناعي المسؤول",
+          "securityCompliance": "الأمن والامتثال",
+          "aboutAccenture": "حول Accenture",
+          "careers": "الوظائف",
+          "newsroom": "الأخبار",
+          "contactUs": "اتصل بنا"
+        }
+      }
+    },
     "tabs": {
       "marketplace": "سوق الوكلاء",
       "hub": "مركز التكامل",
@@ -269,7 +384,10 @@
       "catalogMcp": "MCP الكتالوج",
       "noAgentsFound": "لم يتم العثور على وكلاء لـ \"{{query}}\"",
       "noMcpsFound": "لم يتم العثور على أي MCP لـ \"{{query}}\"",
-      "activeAgentRuns": "عمليات تشغيل الوكلاء النشطة"
+      "activeAgentRuns": "عمليات تشغيل الوكلاء النشطة",
+      "explore": {
+        "heading": "استكشاف السوق"
+      }
     },
     "myAgents": {
       "subtitle": "وكلاؤك المفضلون لعمليات الشبكة وخدمات الميدان والامتثال.",
@@ -308,7 +426,10 @@
         "subtitle": "اختر قسم الكتالوج والفئة المحددة التي سيظهر فيها أصلك في السوق.",
         "loading": "جارٍ تحميل وجهات الكتالوج...",
         "error": "تعذر جلب وجهات الكتالوج.",
-        "empty": "لا تتوفر وجهات للكتالوج."
+        "empty": "لا تتوفر وجهات للكتالوج.",
+        "selectSection": "تحديد القسم",
+        "clearSection": "مسح القسم",
+        "selectedCount": "{{count}} محدد"
       },
       "audienceSelector": {
         "title": "الجمهور المستهدف *",
@@ -322,6 +443,12 @@
         "consumer": {
           "title": "موجه للمستهلك",
           "description": "لعملاء التجزئة والمستخدمين العامّين والجمهور الخارجي",
+          "enhancedChecks": "فحوصات معززة"
+        },
+        "subtitleInternalExternal": "حدد من سيستخدم هذا الأصل. قد تتطلب الجماهير الموجهة للمستهلك فحوصات امتثال إضافية.",
+        "external": {
+          "title": "موجه للمستهلك",
+          "description": "للمستخدمين الخارجيين والشركاء والتجارب العامة",
           "enhancedChecks": "فحوصات معززة"
         }
       },
@@ -356,7 +483,8 @@
         "provideAssetDetails": "قدّم تفاصيل الأصل",
         "selectContributionMode": "اختر وضع المساهمة",
         "provideAgentDetails": "قدّم تفاصيل الوكيل ومقاييس ROI",
-        "reviewValidationResults": "راجع نتائج التحقق"
+        "reviewValidationResults": "راجع نتائج التحقق",
+        "provideMcpDetails": "تقديم تفاصيل MCP"
       },
       "bulkUpload": {
         "title": "رفع دفعي",
@@ -368,7 +496,9 @@
         "saveContribution": "حفظ المساهمة",
         "validating": "جارٍ التحقق...",
         "validateContinue": "تحقق وتابع",
-        "validatingAgent": "جارٍ التحقق من الوكيل..."
+        "validatingAgent": "جارٍ التحقق من الوكيل...",
+        "validate": "التحقق",
+        "submit": "إرسال"
       },
       "modes": {
         "bannerTitle": "المساهمة بوكيل",
@@ -401,7 +531,11 @@
         "roi": "ROI والقيمة",
         "validation": "الجمهور",
         "catalogPolicy": "سياسة الكتالوج",
-        "source": "المصدر"
+        "source": "المصدر",
+        "runtime": "بيئة التشغيل",
+        "connectionDetails": "تفاصيل الاتصال",
+        "validateConnection": "التحقق من الاتصال",
+        "audience": "الجمهور"
       },
       "technical": {
         "uploadManifest": "رفع ملف manifest",
@@ -409,7 +543,76 @@
         "dropHere": "أفلت ملف manifest.json هنا",
         "browseFile": "استعراض ملف",
         "cancelFile": "إلغاء الملف",
+        "removeFile": "إزالة الملف",
         "loadedFile": "الملف المحمّل: {{file}}"
+      },
+      "packagedAgent": {
+        "appUrlPrefix": "عنوان URL الأساسي للتطبيق (من البيئة)",
+        "invocationRoutePlaceholder": "حركة الاستدعاء (من الـ manifest)",
+        "invocationRouteEditable": "حركة الاستدعاء القابلة للتعديل",
+        "fullEndpointPreview": "الرابط الكامل:",
+        "authUnknownType": "نوع مصادقة غير مدعوم.",
+        "authEncryptEmpty": "قيمة بيانات الاعتماد فارغة ولا يمكن ترميزها.",
+        "authEncryptFailed": "تعذر ترميز بيانات الاعتماد. حاول مرة أخرى.",
+        "createAgentAuthFailed": "تعذر حفظ المصادقة",
+        "createAgentAuthNoResponse": "لا استجابة من الخادم.",
+        "createAgentAuthRejected": "لم تُقبل المصادقة.",
+        "createAgentAuthSavedGeneric": "تم حفظ المصادقة بنجاح.",
+        "createAgentAuthIdParseFailed": "Authentication was saved but auth ID could not be parsed.",
+        "copied": "Copied",
+        "copiedDesc": "Value copied to clipboard.",
+        "copyFailed": "Copy failed",
+        "copyAction": "Copy",
+        "subtitle": "Register your packaged agent: manifest, details, container image, ROI, and validation.",
+        "uploadImageTab": "Upload Image",
+        "registryUrl": "Registry URL",
+        "registryToken": "Registry Token",
+        "loadingScmConfig": "Loading SCM configuration...",
+        "scmConfigQueryFailed": "Could not load SCM configuration.",
+        "scmConfigUnavailable": "SCM configuration is not available or did not return successfully.",
+        "imageUploadConfirm": "I uploaded the image successfully.",
+        "validationInfo": "Review target audience. Load compliance checks on the next step (Runtime).",
+        "runtimeSubmit": "Submit",
+        "runtimeValidate": "Validate",
+        "uploadManifestMissing": "Manifest file required",
+        "uploadManifestMissingDesc": "Upload a manifest on the Technical step before continuing.",
+        "uploadManifestFailed": "Manifest upload failed",
+        "uploadManifestStaleOrMissing": "Manifest data is missing. Return to Technical and load your manifest again.",
+        "uploadManifestCloneFailed": "Could not prepare manifest for upload. The manifest may contain values that cannot be serialized.",
+        "manifestSerializeFailed": "Could not serialize manifest data.",
+        "manifestDataEmpty": "Manifest data is empty.",
+        "createRepoFailed": "Repository creation failed",
+        "agentNameMissing": "Agent name is required to create the image repository.",
+        "usernameMissing": "Signed-in user could not be determined. Please sign in again.",
+        "createRepoNoResponse": "No response from server.",
+        "createRepoRejected": "Repository creation was not accepted.",
+        "uploadManifestRejected": "Upload was not accepted.",
+        "uploadManifestNoResponse": "No response from server.",
+        "imageCheckFailed": "Image verification failed",
+        "invalidRegistryUrl": "Registry URL is missing or invalid. Ensure the previous step completed and the URL contains /gitlab/.",
+        "imageCheckNetworkError": "Could not verify the image.",
+        "imageCheckNoResponse": "Unexpected or incomplete response from server.",
+        "imageCheckRejected": "The image could not be verified in the registry.",
+        "generateManifestFailed": "Manifest generation failed",
+        "manifestDataMissing": "Manifest data is missing. Go back to Technical and load your manifest again.",
+        "generateManifestInvalid": "Generated manifest is not valid.",
+        "missingContributionId": "Could not generate contribution id. Try again.",
+        "addAgentIdParseFailed": "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage.",
+        "updateAuthFailed": "Agent was created, but failed to update agent authentication.",
+        "updateAuthEmptyResponse": "Agent was created, but no response was received from authentication update.",
+        "objectStoreFailed": "Agent was created and authentication was updated, but could not save manifest to object storage.",
+        "objectStoreNoResponse": "Agent was created and authentication was updated, but the manifest storage response was incomplete.",
+        "objectStoreRejected": "Agent was created and authentication was updated, but manifest was not saved to object storage.",
+        "k8sDeploy": {
+          "failedTitle": "Deployment validation failed",
+          "missingRegistryUrl": "Registry URL is missing. Complete the Upload Image step first.",
+          "invalidRegistryUrl": "Registry URL is invalid. The value from the Upload Image step must include /gitlab/ in the path.",
+          "missingAgentName": "Agent name is required from Basic Info.",
+          "noResponse": "Unexpected or incomplete response from server.",
+          "success": "Deployment validated successfully.",
+          "rejected": "Kubernetes deployment validation was not accepted.",
+          "genericError": "Unable to validate deployment."
+        }
       },
       "manifest": {
         "errors": {
@@ -439,8 +642,60 @@
           "departmentRequired": "القسم مطلوب.",
           "capabilitiesRequired": "أضف قدرة واحدة على الأقل.",
           "tabError": "يرجى إصلاح الأخطاء المميزة في المعلومات الأساسية.",
-          "toastTitle": "توجد أخطاء تحقق في المعلومات الأساسية"
-        }
+          "toastTitle": "توجد أخطاء تحقق في المعلومات الأساسية",
+          "deployedNoUiNoMcpInvalid": "بدون واجهة مستخدم، يجب تسجيل الوكيل كـ MCP أو تمكين Has UI.",
+          "mcpJsonInvalid": "JSON غير صالح. يرجى رفع ملف JSON صالح.",
+          "mcpJsonWrongShape": "يجب أن يتطابق MCP JSON مع القالب: deployment.agentAsMCP.server.authentication و .timeout.",
+          "mcpJsonReadFailed": "تعذر قراءة الملف.",
+          "mcpAuthenticationTypeRequired": "نوع المصادقة مطلوب.",
+          "mcpBearerTokenRequired": "Bearer token مطلوب.",
+          "mcpJwtTokenRequired": "JWT مطلوب.",
+          "mcpOAuthClientIdRequired": "معرّف العميل مطلوب.",
+          "mcpOAuthClientSecretRequired": "Client secret مطلوب.",
+          "mcpOAuthTokenUrlRequired": "رابط Token مطلوب.",
+          "mcpPasswordRequired": "كلمة المرور مطلوبة.",
+          "mcpUsernameRequired": "اسم المستخدم مطلوب."
+        },
+        "hasUI": "هل يحتوي على واجهة مستخدم *",
+        "hasUIPlaceholder": "Select",
+        "hasUIYes": "نعم",
+        "hasUINo": "لا",
+        "hasUiNoCanvasWarning": "إذا تم تعيين HasUI على لا، لن يتم تضمين المساهمة في Canvas.",
+        "deployedAgentEndpoint": "نقطة نهاية الوكيل *",
+        "deployedAgentEndpointPlaceholder": "عنوان URL الأساسي للخدمة وحركة الاستدعاء مجتمعَين (من الـ manifest)",
+        "isMcpAgent": "هل الوكيل من نوع MCP؟",
+        "isMcpAgentPlaceholder": "اختر",
+        "deployedInvalidConfigTitle": "تكوين غير صالح",
+        "mcpJsonUpload": "JSON لوكيل MCP",
+        "mcpTemplateDownload": "تنزيل القالب",
+        "mcpAuthenticationType": "نوع المصادقة",
+        "mcpAuthenticationTypePlaceholder": "اختر نوع المصادقة",
+        "mcpAuth": {
+          "jwt": "JWT",
+          "apiKey": "مفتاح API",
+          "bearerToken": "Bearer Token",
+          "oauth": "OAuth",
+          "basic": "أساسي"
+        },
+        "mcpApiKey": "مفتاح API *",
+        "mcpBearerToken": "Bearer Token *",
+        "mcpApiKeyPh": "أدخل مفتاح API",
+        "mcpBearerTokenPh": "أدخل Bearer Token",
+        "mcpJwtToken": "JWT *",
+        "mcpJwtTokenPh": "أدخل JWT",
+        "mcpOAuthClientId": "معرّف العميل *",
+        "mcpOAuthClientIdPh": "معرّف العميل",
+        "mcpOAuthClientSecret": "سر العميل *",
+        "mcpOAuthClientSecretPh": "سر العميل",
+        "mcpOAuthTokenUrl": "رابط Token *",
+        "mcpOAuthTokenUrlPh": "https://…",
+        "mcpUsername": "اسم المستخدم *",
+        "mcpUsernamePh": "اسم المستخدم",
+        "mcpPassword": "كلمة المرور *",
+        "mcpPasswordPh": "كلمة المرور",
+        "capabilitiesDeployed": "القدرات *",
+        "mcpAuthType": "مصادقة MCP",
+        "mcpJsonFile": "MCP JSON"
       },
       "common": {
         "validationToastDesc": "يرجى مراجعة رسائل الحقول والمحاولة مرة أخرى.",
@@ -455,10 +710,18 @@
         "addLink": "إضافة رابط",
         "provide": "توفير",
         "categories": {
-          "media": { "label": "الوسائط والمرئيات" },
-          "documentation": { "label": "الوثائق" },
-          "metrics": { "label": "المقاييس والتحليلات" },
-          "metadata": { "label": "البيانات الوصفية" }
+          "media": {
+            "label": "الوسائط والمرئيات"
+          },
+          "documentation": {
+            "label": "الوثائق"
+          },
+          "metrics": {
+            "label": "المقاييس والتحليلات"
+          },
+          "metadata": {
+            "label": "البيانات الوصفية"
+          }
         },
         "items": {
           "cover_image": {
@@ -570,6 +833,20 @@
           "manualCostRequired": "التكلفة اليدوية الشهرية مطلوبة.",
           "tabError": "يرجى إصلاح الأخطاء المميزة في ROI والقيمة.",
           "toastTitle": "توجد أخطاء تحقق في ROI والقيمة"
+        },
+        "deployed": {
+          "pricePerRun": "السعر لكل تشغيل *",
+          "pricePerRunPh": "مثال: 0.15$",
+          "timeSavedPerRun": "الوقت الموفر لكل تشغيل *",
+          "timeSavedPerRunPh": "مثال: 12 دقيقة",
+          "estimatedRunsPerMonth": "التشغيلات المقدرة شهريًا *",
+          "estimatedRunsPerMonthPh": "مثال: 15000",
+          "estimatedMonthlyPrice": "السعر الشهري المقدر *",
+          "estimatedMonthlyPricePh": "مثال: 2250$",
+          "monthlyManualCost": "التكلفة اليدوية الشهرية *",
+          "monthlyManualCostPh": "مثال: 75000$",
+          "monthlyManualHours": "الساعات اليدوية الشهرية *",
+          "monthlyManualHoursPh": "مثال: 3000 ساعة"
         }
       },
       "validation": {
@@ -597,7 +874,11 @@
       },
       "save": {
         "failedTitle": "فشل الحفظ",
-        "failedDesc": "تعذر حفظ المساهمة."
+        "failedDesc": "تعذر حفظ المساهمة.",
+        "deployedSuccessTitle": "تم حفظ المساهمة",
+        "deployedSuccessDesc": "تم حفظ مساهمة الوكيل المنشور.",
+        "successTitle": "تم حفظ المساهمة",
+        "successDesc": "تم حفظ المساهمة بنجاح."
       },
       "review": {
         "failedTitle": "فشلت المراجعة",
@@ -666,7 +947,12 @@
         },
         "table": {
           "loading": "جارٍ تحميل المساهمات...",
-          "failedToFetchReport": "تعذر جلب التقرير"
+          "failedToFetchReport": "تعذر جلب التقرير",
+          "version": "Version",
+          "type": "Type",
+          "owner": "Owner",
+          "duration": "Duration",
+          "noActionsRequired": "No actions required"
         },
         "filters": {
           "searchPlaceholder": "ابحث عن وكلاء...",
@@ -686,7 +972,9 @@
           "viewFix": "عرض الإصلاح",
           "resubmit": "إعادة الإرسال",
           "requestReview": "طلب مراجعة",
-          "approving": "جارٍ الموافقة..."
+          "approving": "جارٍ الموافقة...",
+          "validate": "تحقق",
+          "package": "تعبئة"
         },
         "genAiFix": {
           "title": "توصية إصلاح GenAI",
@@ -696,7 +984,10 @@
           "fallbackReportName": "تقرير",
           "summaryLabel": "ملخص",
           "noSummary": "لا يوجد ملخص متاح.",
-          "checksLabel": "فحوصات"
+          "checksLabel": "فحوصات",
+          "available": "GenAI fix available",
+          "failedOnDate": "Failed on {{date}}",
+          "copySummary": "Copy Summary"
         },
         "activateModal": {
           "fallbackContribution": "هذه المساهمة"
@@ -706,7 +997,9 @@
           "deployed": "منشور",
           "source": "مبني على المصدر",
           "source_code": "مبني على المصدر",
-          "packaged_agent": "وكيل مُعبّأ"
+          "packaged_agent": "وكيل مُعبّأ",
+          "agent": "Agent",
+          "mcp": "MCP"
         },
         "status": {
           "submitted": "مُرسَل",
@@ -717,7 +1010,11 @@
           "failed": "فشل",
           "not_started": "غير مبدوء",
           "in_progress": "قيد التنفيذ",
-          "stuck": "عالق"
+          "stuck": "عالق",
+          "packaged": "Packaged",
+          "rejected": "Rejected",
+          "needs_changes": "Needs Changes",
+          "draft": "Draft"
         },
         "failureTypes": {
           "a2a_non_compliance": "عدم توافق A2A",
@@ -725,7 +1022,8 @@
           "security_vulnerability": "ثغرة أمنية",
           "responsible_ai_violation": "انتهاك IA المسؤولة",
           "build_failure": "فشل البناء",
-          "deployment_failure": "فشل النشر"
+          "deployment_failure": "فشل النشر",
+          "manifest_validation_error": "Manifest Validation Error"
         },
         "toasts": {
           "exporting": "جارٍ التصدير...",
@@ -748,7 +1046,249 @@
             "fallbackRuntime": "وقت تشغيل محدد"
           },
           "viewingFix": "عرض إصلاح {{name}}",
-          "resubmitting": "إعادة إرسال {{name}}"
+          "resubmitting": "إعادة إرسال {{name}}",
+          "rejected": {
+            "title": "Contribution rejected",
+            "desc": "Rejected successfully."
+          },
+          "rejectionFailed": {
+            "title": "Rejection failed",
+            "desc": "Unable to reject contribution."
+          }
+        }
+      },
+      "deployedValidationSummary": {
+        "title": "مراجعة قبل الإرسال"
+      },
+      "runtime": {
+        "errors": {
+          "runtimesNetwork": "تعذر تحميل بيئات التشغيل.",
+          "runtimesMalformed": "استجابة بيئات التشغيل غير صالحة أو غير مكتملة.",
+          "runtimesFailed": "تعذر تحميل بيئات التشغيل.",
+          "loadFailed": "تعذر تحميل فحوصات الامتثال.",
+          "loadFailedTitle": "فشل التحميل"
+        },
+        "deployedInfo": "حدد بيئة تشغيل لتحميل فحوصات الامتثال لقسمك قبل التحقق.",
+        "selectLabel": "اختر بيئة التشغيل",
+        "loadingRuntimes": "جارٍ تحميل بيئات التشغيل...",
+        "loadingRuntimesShort": "جارٍ تحميل بيئات التشغيل...",
+        "loadingCompliance": "جارٍ التحميل...",
+        "complianceReady": "تم تحميل فحوصات الامتثال.",
+        "noRuntimesError": "بيئات التشغيل غير متاحة",
+        "noRuntimesListed": "لا توجد بيئات تشغيل متاحة",
+        "placeholder": "اختر بيئة تشغيل",
+        "emptyRuntimeList": "لم يتم إرجاع أي بيئات تشغيل. حاول لاحقًا أو تواصل مع الدعم.",
+        "options": {
+          "default": "افتراضي",
+          "kubernetes": "Kubernetes",
+          "amazonBedrock": "Amazon Bedrock",
+          "azureAiAgentService": "Azure AI Agent Service",
+          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+        },
+        "loadSuccessTitle": "تم تحميل فحوصات الامتثال",
+        "loadSuccessDesc": "بيانات الامتثال جاهزة لهذا القسم.",
+        "section": {
+          "runtime": "بيئة التشغيل",
+          "build": "بناء",
+          "deploy": "نشر"
+        },
+        "environment": "بيئة التشغيل",
+        "environmentPlaceholder": "اختر بيئة التشغيل",
+        "table": {
+          "description": "الوصف",
+          "runtimeService": "خدمة التشغيل",
+          "runtimeType": "نوع التشغيل",
+          "cloudProvider": "مزود السحابة"
+        },
+        "build": {
+          "cta": "بناء الصورة",
+          "inProgress": "جاري بناء الصورة",
+          "inProgressDesc": "بناء الصورة قيد التقدم...",
+          "failedTitle": "فشل بناء الصورة",
+          "failedDesc": "تعذر بناء الصورة.",
+          "startedTitle": "بدأ بناء الصورة",
+          "startedDesc": "بدأ بناء الصورة.",
+          "agentRequired": "يرجى حفظ المساهمة أولاً قبل بناء الصورة.",
+          "runtimeRequired": "تفاصيل بيئة التشغيل مفقودة. اختر بيئة تشغيل صالحة.",
+          "liveStatus": "حالة البناء: {{status}}",
+          "imageName": "اسم الصورة"
+        },
+        "deploy": {
+          "failedTitle": "فشل اختبار النشر",
+          "failedDesc": "تعذر تشغيل اختبار النشر.",
+          "successTitle": "نجح اختبار النشر",
+          "successDesc": "نجح اختبار النشر.",
+          "requiredFields": "معرف الوكيل واسم الصورة والمنفذ مطلوبة.",
+          "invalidConfigmapTitle": "JSON configmap غير صالح",
+          "invalidConfigmapDesc": "يجب أن يكون configmapValues JSON صالح.",
+          "cta": "اختبار النشر",
+          "port": "المنفذ",
+          "deployValues": "قيم النشر",
+          "configmap": "Configmap",
+          "dns": "DNS",
+          "namespace": "Namespace",
+          "regcred": "بيانات اعتماد السجل",
+          "invokePath": "مسار الاستدعاء",
+          "hasUi": "يحتوي على UI",
+          "configmapValues": "قيم configmap",
+          "regcredName": "بيانات اعتماد السجل",
+          "route": "المسار",
+          "loading": "جاري الاختبار..."
+        },
+        "comingSoon": "قريباً..."
+      },
+      "deployedNoUiValidate": {
+        "errorTitle": "فشل التحقق",
+        "successTitle": "تم التحقق من الوكيل بنجاح",
+        "missingMcpJson": "قم بتحميل ملف JSON لوكيل MCP في Basic Info.",
+        "invalidMcpJson": "تعذر معالجة MCP JSON. أعد تحميل ملف صالح.",
+        "invalidMcpStructure": "يجب أن يتضمن MCP JSON الحقول المطلوبة.",
+        "missingJwt": "أدخل JWT token ضمن المصادقة عند اختيار JWT.",
+        "genericPrecheck": "تعذر بناء حمولة التحقق من MCP.",
+        "badPayload": "تعذر تسلسل الـ manifest أو إعداد MCP للتحقق."
+      },
+      "deployedUiValidate": {
+        "errorTitle": "فشل التحقق",
+        "successTitle": "تم التحقق من الوكيل بنجاح",
+        "successDesc": "يمكنك الآن إرسال الوكيل المنشور للتسجيل.",
+        "errorDesc": "لم ينجح التحقق.",
+        "unexpectedError": "حدث خطأ ما.",
+        "networkError": "فشل الطلب.",
+        "emptyResponse": "لا استجابة من خدمة التحقق.",
+        "noManifest": "بيانات الـ manifest مفقودة أو غير صالحة.",
+        "incompleteManifest": "الـ manifest يفتقر إلى حقول مطلوبة للتحقق.",
+        "badPayload": "تعذر تسلسل الـ manifest للتحقق.",
+        "agentNameLine": "اسم الوكيل: {{name}}"
+      },
+      "deployedValidate": {
+        "uiReachableStatus": "واجهة المستخدم قابلة للوصول: {{status}}",
+        "validating": "جارٍ التحقق..."
+      },
+      "deployedAddAgent": {
+        "apiSuccessTitle": "نجاح",
+        "apiFailedTitle": "فشل",
+        "noManifestTitle": "الـ manifest مطلوب",
+        "noManifestDesc": "بيانات الـ manifest مفقودة.",
+        "noEndpointTitle": "نقطة نهاية الوكيل مفقودة",
+        "noEndpointDesc": "أدخل نقطة نهاية الوكيل أو قم بتحميل manifest.",
+        "noDepartmentTitle": "القسم مطلوب",
+        "noDepartmentDesc": "اختر قسماً من الدليل.",
+        "noDomainsTitle": "النطاق مطلوب",
+        "noDomainsDesc": "اختر نطاقاً واحداً على الأقل.",
+        "noCapabilitiesTitle": "القدرات مطلوبة",
+        "noCapabilitiesDesc": "أضف قدرة واحدة على الأقل.",
+        "failedTitle": "فشل إضافة الوكيل",
+        "failedDesc": "تعذر إضافة الوكيل.",
+        "emptyResponse": "لا حمولة استجابة من الخادم.",
+        "successDesc": "تم تسجيل الوكيل المنشور بنجاح.",
+        "submitting": "جارٍ الإرسال..."
+      },
+      "deployedAgent": {
+        "missingContributionId": "تعذر توليد معرّف المساهمة. حاول مرة أخرى.",
+        "objectStoreFailedTitle": "فشل تخزين الـ manifest",
+        "manifestSerializeFailed": "تعذر تسلسل بيانات الـ manifest.",
+        "manifestEmpty": "بيانات الـ manifest فارغة.",
+        "objectStoreFailed": "تعذر حفظ الـ manifest في مخزن الكائنات.",
+        "objectStoreNoResponse": "استجابة غير متوقعة من مخزن الـ manifest.",
+        "objectStoreRejected": "لم يتم حفظ الـ manifest في مخزن الكائنات.",
+        "addAgentIdParseFailed": "تم إنشاء الوكيل لكن استجابة الخادم لم تتضمن معرّف صالحاً."
+      },
+      "mcpModes": {
+        "bannerTitle": "مساهمة MCP",
+        "bannerSubtitle": "اختر كيف تريد المساهمة بـ MCP الخاص بك",
+        "packagedmcp": {
+          "title": "MCP محزم",
+          "description": "قم بتحميل ملف MCP محزم للتسجيل"
+        },
+        "deployedmcp": {
+          "title": "MCP منشور",
+          "description": "سجل MCP منشور موجود مع التحقق من البيان والاتصال"
+        },
+        "sourcecodemcp": {
+          "title": "الكود المصدري",
+          "description": "قم بتحميل الكود المصدري لـ MCP للبناء والنشر المدارين بواسطة المنصة"
+        }
+      },
+      "mcp": {
+        "step4": {
+          "title": "تسجيل MCP منشور",
+          "subtitle": "قدم المعلومات المطلوبة لتسجيل MCP الخاص بك"
+        },
+        "basic": {
+          "mcpName": "اسم MCP *",
+          "version": "الإصدار *",
+          "domain": "المجال *",
+          "domainPlaceholder": "اختر المجال",
+          "departmentPlaceholder": "اختر القسم في وجهة الكتالوج",
+          "capabilities": "القدرات",
+          "errors": {
+            "nameRequired": "اسم MCP مطلوب.",
+            "versionRequired": "الإصدار مطلوب.",
+            "versionFormat": "يجب أن يكون الإصدار بالتنسيق 1.0.0.",
+            "descriptionRequired": "الوصف مطلوب.",
+            "descriptionMin": "يجب أن يكون الوصف 300 حرفا على الأقل.",
+            "domainRequired": "اختر مجالا واحدا على الأقل.",
+            "departmentRequired": "القسم مطلوب.",
+            "capabilitiesRequired": "أضف قدرة واحدة على الأقل."
+          }
+        },
+        "connectionDetails": {
+          "title": "تفاصيل الاتصال",
+          "endpoint": "نقطة النهاية",
+          "transport": "النقل",
+          "authentication": "المصادقة",
+          "type": "النوع",
+          "authTypes": {
+            "bearer": "Bearer",
+            "api_key": "ApiKey",
+            "oauth2": "OAuth2",
+            "basic": "Basic",
+            "none": "بدون"
+          },
+          "header": "الرأس",
+          "prefix": "البادئة",
+          "bearerEnvKey": "مفتاح البيئة",
+          "keyEnv": "بيئة المفتاح",
+          "usernameEnv": "بيئة اسم المستخدم",
+          "passwordEnv": "بيئة كلمة المرور",
+          "tokenEndpoint": "نقطة نهاية الرمز",
+          "clientId": "معرف العميل",
+          "clientSecret": "سر العميل",
+          "scopes": "النطاقات",
+          "customHeaders": "رؤوس مخصصة",
+          "configuration": "الإعداد",
+          "environment": "البيئة",
+          "settingsTitle": "الإعدادات",
+          "settings": {
+            "connectionTimeout": "مهلة الاتصال",
+            "requestTimeout": "مهلة الطلب",
+            "retryAttempts": "محاولات إعادة المحاولة",
+            "retryDelay": "تأخير إعادة المحاولة",
+            "cacheEnabled": "تمكين التخزين المؤقت",
+            "maxConnections": "الحد الأقصى للاتصالات"
+          },
+          "errors": {
+            "endpointRequired": "نقطة النهاية مطلوبة.",
+            "transportRequired": "النقل مطلوب.",
+            "authTypeRequired": "نوع المصادقة مطلوب.",
+            "bearerEnvKeyRequired": "مفتاح البيئة مطلوب.",
+            "apiKeyEnvRequired": "بيئة المفتاح مطلوبة.",
+            "basicUsernameRequired": "بيئة اسم المستخدم مطلوبة.",
+            "basicPasswordRequired": "بيئة كلمة المرور مطلوبة.",
+            "oauth2TokenEndpointRequired": "نقطة نهاية الرمز مطلوبة.",
+            "oauth2ClientIdRequired": "معرف العميل مطلوب.",
+            "oauth2ClientSecretRequired": "سر العميل مطلوب.",
+            "oauth2ScopesRequired": "أضف نطاقا واحدا على الأقل."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "تحقق من اتصال MCP واكتشف الأدوات المتاحة.",
+          "validating": "جار التحقق...",
+          "cta": "تحقق",
+          "failedTitle": "فشل التحقق",
+          "failedDesc": "فشل التحقق من الاتصال.",
+          "successTitle": "تم التحقق من الاتصال",
+          "successDesc": "تم التحقق من اتصال MCP بنجاح."
         }
       }
     },
@@ -904,8 +1444,14 @@
         "function": "وظيفة",
         "system": "نظام",
         "tool": "أداة",
+        "navigation": "التنقل",
         "area": "مجال"
       }
+    },
+    "theme": {
+      "label": "السمة",
+      "light": "فاتح",
+      "dark": "داكن"
     },
     "hub": {
       "overviewTitle": "مركز التكامل — نظرة عامة",
@@ -2141,4 +2687,3 @@
     }
   }
 }
-

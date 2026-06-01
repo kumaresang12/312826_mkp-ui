@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from "react-router-dom";
@@ -9,14 +9,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
+import { fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchDepartmentsQuery, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
 import { reviewContribution } from "@/helpers/GraphQL/Mutations";
 import { DepartmentSummaryCard } from './DepartmentSummaryCard';
 import { ContributionStatusTable } from './ContributionStatusTable';
 
 const statusOptions = [
   { value: '_all', labelKey: 'ppl.registerActivate.dashboard.filters.status.all', defaultLabel: 'All Statuses' },
-  { value: 'not_started', labelKey: 'ppl.registerActivate.dashboard.status.not_started', defaultLabel: 'Not Started' },
+  { value: 'submitted', labelKey: 'ppl.registerActivate.dashboard.status.submitted', defaultLabel: 'Submitted' },
   { value: 'validating', labelKey: 'ppl.registerActivate.dashboard.status.validating', defaultLabel: 'Validating' },
   { value: 'in_review', labelKey: 'ppl.registerActivate.dashboard.status.in_review', defaultLabel: 'In Review' },
   { value: 'validated', labelKey: 'ppl.registerActivate.dashboard.status.validated', defaultLabel: 'Validated' },
@@ -39,7 +39,7 @@ const failureTypeOptions = [
 ];
 
 export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engineering" }) {
-  const { t: tr } = useTranslation();
+  const { t: tr, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const queryAssetType = new URLSearchParams(location.search).get("assetType");
@@ -55,10 +55,15 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const usergroups = groups ;
   const { toast } = useToast();
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
-  const { data: countResponse, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
-  const { data: departmentResponse, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment,{ variables:{ lang: selectedLanguage }}, { fetchPolicy: "no-cache" });
+  const { data: countResponse, error: countError, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
+  const { data: departmentResponse, error: departmentError, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
+  const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
+    fetchPolicy: "no-cache",
+    variables: { lang: selectedLanguage },
+  });
   const {
     data: agentContributionsResponse,
+    error: agentContributionsError,
     loading: agentContributionsLoading,
     refetch: refetchAgentContributions,
   } = useQuery(fetchContributions, {
@@ -74,6 +79,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   });
   const {
     data: mcpContributionsResponse,
+    error: mcpContributionsError,
     loading: mcpContributionsLoading,
     refetch: refetchMcpContributions,
   } = useQuery(fetchMcpContributions, {
@@ -90,6 +96,18 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const contributionRows = selectedAssetType === "mcp"
     ? (mcpContributionsResponse?.fetchMcpContributions?.data || [])
     : (agentContributionsResponse?.fetchContributions?.data || []);
+  const shownContributionApiFailureToastsRef = useRef(new Set());
+  const toastContributionApiFailure = (operation, fallbackTitle, fallbackMessage, statusMessage = "", errorMessage = "") => {
+    const resolvedMessage = String(statusMessage || "").trim() || String(errorMessage || "").trim() || fallbackMessage;
+    const key = `${operation}::${resolvedMessage}`;
+    if (shownContributionApiFailureToastsRef.current.has(key)) return;
+    shownContributionApiFailureToastsRef.current.add(key);
+    toast({
+      title: fallbackTitle,
+      description: resolvedMessage,
+      variant: "destructive",
+    });
+  };
   const contributionsLoading = selectedAssetType === "mcp" ? mcpContributionsLoading : agentContributionsLoading;
   useEffect(() => {
     const nextAssetType = String(new URLSearchParams(location.search).get("assetType") || "agent").trim().toLowerCase() === "mcp"
@@ -100,9 +118,89 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       setSelectedFailure("_all");
     }
   }, [location.search]);
+  useEffect(() => {
+    const payload = countResponse?.fetchContributionCount;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchContributionCount",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.countFetchFailed", { defaultValue: "Unable to load contribution counts." }),
+        payload?.statusMessage
+      );
+    } else if (countError) {
+      toastContributionApiFailure(
+        "fetchContributionCount",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.countFetchFailed", { defaultValue: "Unable to load contribution counts." }),
+        "",
+        countError?.message
+      );
+    }
+  }, [countResponse, countError]);
+  useEffect(() => {
+    const payload = departmentResponse?.fetchContributionByDepartment;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchContributionByDepartment",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.departmentFetchFailed", { defaultValue: "Unable to load department overview." }),
+        payload?.statusMessage
+      );
+    } else if (departmentError) {
+      toastContributionApiFailure(
+        "fetchContributionByDepartment",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.departmentFetchFailed", { defaultValue: "Unable to load department overview." }),
+        "",
+        departmentError?.message
+      );
+    }
+  }, [departmentResponse, departmentError]);
+  useEffect(() => {
+    const payload = agentContributionsResponse?.fetchContributions;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchContributions",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.contributionsFetchFailed", { defaultValue: "Unable to load contributions." }),
+        payload?.statusMessage
+      );
+    } else if (agentContributionsError && selectedAssetType === "agent") {
+      toastContributionApiFailure(
+        "fetchContributions",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.contributionsFetchFailed", { defaultValue: "Unable to load contributions." }),
+        "",
+        agentContributionsError?.message
+      );
+    }
+  }, [agentContributionsResponse, agentContributionsError, selectedAssetType]);
+  useEffect(() => {
+    const payload = mcpContributionsResponse?.fetchMcpContributions;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchMcpContributions",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.mcpContributionsFetchFailed", { defaultValue: "Unable to load MCP contributions." }),
+        payload?.statusMessage
+      );
+    } else if (mcpContributionsError && selectedAssetType === "mcp") {
+      toastContributionApiFailure(
+        "fetchMcpContributions",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.mcpContributionsFetchFailed", { defaultValue: "Unable to load MCP contributions." }),
+        "",
+        mcpContributionsError?.message
+      );
+    }
+  }, [mcpContributionsResponse, mcpContributionsError, selectedAssetType]);
   const statusOptionsForAssetType = useMemo(() => {
     if (selectedAssetType === "mcp") {
-      return statusOptions.filter((option) => option.value !== "not_started");
+      return statusOptions;
     }
     return statusOptions.filter((option) => option.value !== "draft");
   }, [selectedAssetType]);
@@ -137,8 +235,8 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         contributionType: String(row.mcpType || "mcp").trim().toLowerCase(),
         status: row.contributionStatus,
         durationInStatus: row.duration || 0,
-        owner: row.publisher || "Unknown",
-        department: row.departmentName || "Unknown",
+        owner: row.publisher || tr("common.unknown", { defaultValue: "Unknown" }),
+        department: row.departmentName || tr("common.unknown", { defaultValue: "Unknown" }),
         data: [],
         branch: "",
         mergeRef: row.mergeRef,
@@ -155,24 +253,32 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       contributionType: (row.agentType || "").toLowerCase().includes("source") ? "source" : (row.agentType || "").toLowerCase(),
       status: row.contributionStatus,
       durationInStatus: row.duration || 0,
-      owner: row.createdBy || "Unknown",
-      department: row.departmentName || "Unknown",
+      owner: row.createdBy || tr("common.unknown", { defaultValue: "Unknown" }),
+      department: row.departmentName || tr("common.unknown", { defaultValue: "Unknown" }),
       data: row.data || [],
       branch: row.branch || "",
+      repoUrl: row.repoUrl || row.repo_url || "",
       mergeRef: row.mergeRef,
       enabledUser: row.enabledUser,
       enabledForUser: row.enabledForUser,
     }));
-  }, [contributionRows, selectedAssetType]);
+  }, [contributionRows, selectedAssetType, tr]);
 
   const departmentOptions = useMemo(() => {
-    if (!Array.isArray(usergroups)) return [];
-    return [...new Set(
-      usergroups
+    const fromGroups = Array.isArray(usergroups)
+      ? usergroups
         .map((group) => String(group || "").replace(/^\/+/, "").trim())
         .filter(Boolean)
-    )];
-  }, [usergroups]);
+      : [];
+    if (fromGroups.length > 0) {
+      return [...new Set(fromGroups)];
+    }
+    const fromDepartmentsApi = (departmentsResponse?.fetchDepartments?.data || [])
+      .filter((department) => department?.isActive !== false)
+      .map((department) => String(department?.departmentName || "").replace(/^\/+/, "").trim())
+      .filter(Boolean);
+    return [...new Set(fromDepartmentsApi)];
+  }, [departmentsResponse, usergroups]);
 
   const departmentSummaries = useMemo(() => departmentRows.map((item) => {
     const statusMap = Object.fromEntries((item.statuses || []).map((s) => [s.status, s.count]));
@@ -215,6 +321,40 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     const encodedContributionId = encodeContributionIdForUrl(packageRoutePayload);
     navigate(`${baseRoute}/register/asset/agent/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
   };
+  const handleValidate = (contribution) => {
+    const contributionIdRaw = String(contribution?.contributionId || "").trim();
+    const contributionType = String(contribution?.contributionType || "").trim().toLowerCase();
+    if (!contributionIdRaw) {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.missingContributionDesc", {
+          defaultValue: "Unable to identify contribution for validation.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    if (contributionType !== "source") {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.sourceOnlyDesc", {
+          defaultValue: "Validate action is available only for source code contributions.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    const resumePayload = {
+      contributionId: contributionIdRaw,
+      agentId: Number.isFinite(Number(contribution?.agentId)) ? Number(contribution.agentId) : null,
+      repoUrl: String(contribution?.repoUrl || contribution?.repo_url || "").trim(),
+      branch: String(contribution?.branch || "").trim(),
+      agentName: String(contribution?.agentName || "").trim(),
+      department: String(contribution?.department || "").trim(),
+    };
+    const encodedResumePayload = encodeContributionIdForUrl(JSON.stringify(resumePayload));
+    navigate(`${baseRoute}/register/asset/agent/catalog/sourcecode?resumeValidate=${encodeURIComponent(encodedResumePayload)}`);
+  };
   const handleRequestReview = async (contribution) => {
     const reviewAgentId = Number(contribution?.agentId);
     const reviewBranch = String(contribution?.branch || "").trim();
@@ -254,17 +394,19 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         refetchAgentContributions();
       }
       refetchByDepartment();
-    } catch {
+    } catch (error) {
       toast({
         title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
-        description: tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
         variant: "destructive",
       });
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="riai-background space-y-6">
       <div className="grid gap-4 md:grid-cols-6">
         {[{ label: tr('ppl.registerActivate.dashboard.stats.total', { defaultValue: 'Total' }), val: stats.total, icon: Building2, color: 'text-primary', bg: 'bg-primary/10' },
           { label: tr('ppl.registerActivate.dashboard.status.approved', { defaultValue: 'Approved' }), val: stats.approved, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
@@ -290,7 +432,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5"
+            className="riai-button-color gap-1.5"
             onClick={() => action(tr("ppl.registerActivate.dashboard.toasts.exporting", { defaultValue: "Exporting..." }))}
           >
             <Download className="h-4 w-4" />
@@ -369,7 +511,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
               </SelectTrigger>
               <SelectContent className="bg-card">
                 <SelectItem value="agent">{tr("common.agent", { defaultValue: "Agent" })}</SelectItem>
-                <SelectItem value="mcp">MCP</SelectItem>
+                <SelectItem value="mcp">{tr("common.mcp", { defaultValue: "MCP" })}</SelectItem>
               </SelectContent>
             </Select>
             {(selectedDept !== '_all' || selectedStatus !== '_all' || selectedFailure !== '_all' || search) && (
@@ -387,6 +529,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
             onResubmit={(c) => action(tr("ppl.registerActivate.dashboard.toasts.resubmitting", { defaultValue: "Resubmitting {{name}}", name: c.agentName }))}
             onPackage={handlePackage}
             onRequestReview={handleRequestReview}
+            onValidate={handleValidate}
             requestReviewLoading={reviewFromDashboardLoading}
           />
           {!contributionsLoading && filtered.length === 0 && (
