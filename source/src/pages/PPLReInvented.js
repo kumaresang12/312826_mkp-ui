@@ -93,7 +93,7 @@ const whyMarketplaceCards = [
   {
     icon: Zap,
     titleKey: "ppl.reinventedLanding.why.cards.speed.title",
-    defaultTitle: "Speed over scratch",
+    defaultTitle: "Speed Over Scratch",
     bodyKey: "ppl.reinventedLanding.why.cards.speed.body",
     defaultBody: "Quickly deploy ready-made AI agents to accelerate delivery and reduce build effort.",
     bullets: [
@@ -105,7 +105,7 @@ const whyMarketplaceCards = [
   {
     icon: Sparkles,
     titleKey: "ppl.reinventedLanding.why.cards.mix.title",
-    defaultTitle: "Mix, match, scale",
+    defaultTitle: "Mix, Match, Scale",
     bodyKey: "ppl.reinventedLanding.why.cards.mix.body",
     defaultBody: "Flexibly combine and expand agents to meet evolving business needs at scale.",
     bullets: [
@@ -117,7 +117,7 @@ const whyMarketplaceCards = [
   {
     icon: Shield,
     titleKey: "ppl.reinventedLanding.why.cards.control.title",
-    defaultTitle: "One place, full control",
+    defaultTitle: "One Place, Full Control",
     bodyKey: "ppl.reinventedLanding.why.cards.control.body",
     defaultBody: "Manage, govern, and monitor all agents centrally for consistency and risk control.",
     bullets: [

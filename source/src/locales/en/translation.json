@@ -289,7 +289,7 @@
         "subtitle": "Why leading enterprises choose Accenture's AI Agent Marketplace.",
         "cards": {
           "speed": {
-            "title": "Speed over scratch",
+            "title": "Speed Over Scratch",
             "body": "Quickly deploy ready-made AI agents to accelerate delivery and reduce build effort.",
             "bullets": {
               "launch": "Launch solutions without starting from zero",
@@ -298,7 +298,7 @@
             }
           },
           "mix": {
-            "title": "Mix, match, scale",
+            "title": "Mix, Match, Scale",
             "body": "Flexibly combine and expand agents to meet evolving business needs at scale.",
             "bullets": {
               "tailor": "Tailor solutions for different use cases",
@@ -307,7 +307,7 @@
             }
           },
           "control": {
-            "title": "One place, full control",
+            "title": "One Place, Full Control",
             "body": "Manage, govern, and monitor all agents centrally for consistency and risk control.",
             "bullets": {
               "standards": "Enforce standards and compliance",

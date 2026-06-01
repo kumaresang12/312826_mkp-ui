@@ -16,6 +16,7 @@ import { useLocation } from "react-router-dom";
 import { fetchContributionCount, fetchContributions, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
 import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
+import { getContributionTypeLabel } from "@/data/contributions";
 import { AGENT_ADD_MANIFEST_TO_VECTOR_STORE, DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, Manifest_Language_Translation, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
 import { FETCH_AGENT_AUTHENTICATIONS } from "../../helpers/GraphQL/Queries";
 import { languageOptions } from "@/data/accenturePplAgents";
@@ -116,6 +117,13 @@ const getComplianceScoreFromReviewStatus = (reviewStatus) => {
   if (reviewStatus === "pending") return 50;
   if (reviewStatus === "rejected") return 0;
   return 0;
+};
+const normalizeContributionType = (value) => String(value || "").toLowerCase().replace(/[\s-]+/g, "_");
+const getContributionTypeDisplayLabel = (value, tr) => {
+  const normalizedType = normalizeContributionType(value);
+  return tr(`ppl.registerActivate.dashboard.contributionTypes.${normalizedType}`, {
+    defaultValue: getContributionTypeLabel(normalizedType) || String(value || "—"),
+  });
 };
 const normalizeRoleValue = (role) => {
   if (typeof role === "string") return role.trim().toLowerCase();
@@ -333,7 +341,7 @@ const ReviewDetailPanel = ({
                 defaultValue: "by {{contributor}} · {{department}} · {{type}}",
                 contributor: item.contributor,
                 department: item.department,
-                type: item.type,
+                type: getContributionTypeDisplayLabel(item.type, tr),
               })}
             </p>
           </div>
@@ -729,6 +737,13 @@ export function ValidationTab() {
         };
       });
       const complianceScore = getComplianceScoreFromReviewStatus(reviewStatus);
+      const mappedType = selectedAssetType === "mcp"
+        ? String(row?.mcpType || "mcp").trim().toLowerCase()
+        : (() => {
+          const rawType = String(row?.agentType || "").trim().toLowerCase();
+          if (!rawType) return "agent";
+          return rawType.includes("source") ? "source" : rawType;
+        })();
       return {
         id: String(
           selectedAssetType === "mcp"
@@ -737,7 +752,7 @@ export function ValidationTab() {
         ),
         contributionId: String(selectedAssetType === "mcp" ? (row?.id || "") : (row?.contributionId || "")),
         agentId: selectedAssetType === "mcp" ? row?.assetId : row?.agentId,
-        agentType: row?.agentType,
+        agentType: selectedAssetType === "mcp" ? row?.mcpType : row?.agentType,
         branch: row?.branch,
         repo_url: String(row?.repo_url ?? row?.repoUrl ?? "").trim(),
         name: String(row?.name ?? row?.agentName ?? "").trim(),
@@ -747,7 +762,7 @@ export function ValidationTab() {
         department: row?.departmentName || "—",
         submittedAt: "",
         status: reviewStatus,
-        type: selectedAssetType === "mcp" ? "MCP" : "Agent",
+        type: mappedType,
         complianceScore,
         scoreLabel: `${complianceScore}%`,
         riskLevel: getRiskLevelFromBackendStatus(backendStatus),
@@ -1847,7 +1862,7 @@ export function ValidationTab() {
                       <TableCell className="font-medium">{item.agentName}</TableCell>
                       <TableCell>{item.contributor}</TableCell>
                       <TableCell>{item.department}</TableCell>
-                      <TableCell><Badge variant="outline">{item.type}</Badge></TableCell>
+                      <TableCell><Badge variant="outline">{getContributionTypeDisplayLabel(item.type, tr)}</Badge></TableCell>
                       <TableCell>
                         <span className={`text-xs font-semibold ${item.complianceScore >= 80 ? 'text-emerald-500' : item.complianceScore >= 50 ? 'text-amber-500' : 'text-destructive'}`}>
                           {item.scoreLabel}
