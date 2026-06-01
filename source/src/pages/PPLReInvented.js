@@ -69,23 +69,12 @@ import { useTranslation } from "react-i18next";
 import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
+import { languageOptions, langNames } from "@/data/accenturePplAgents";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
-
-const languageOptions = [
-  { id: "en", label: "English", shortLabel: "EN" },
-  { id: "es", label: "Español", shortLabel: "ES" },
-  { id: "fr", label: "Français", shortLabel: "FR" },
-  { id: "de", label: "Deutsch", shortLabel: "DE" },
-  { id: "pt", label: "Português", shortLabel: "PT" },
-  { id: "it", label: "Italiano", shortLabel: "IT" },
-  { id: "ar", label: "العربية", shortLabel: "AR" },
-  { id: "ja", label: "日本語", shortLabel: "JA" },
-  { id: "ko", label: "한국어", shortLabel: "KO" },
-];
 
 const EMPTY_ASSETS = [];
 
@@ -640,17 +629,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const { t: tr, i18n } = useTranslation();
   const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language) || "en";
   const currentLanguageOption = languageOptions.find((option) => option.id === currentLanguage) || languageOptions[0];
-  const langNames = {
-    en: "English",
-    es: "Español",
-    fr: "Français",
-    de: "Deutsch",
-    pt: "Português",
-    it: "Italiano",
-    ar: "العربية",
-    ja: "日本語",
-    ko: "한국어",
-  };
   const selectedLanguage = `${currentLanguage}-${langNames[currentLanguage]}`;
   const isConsumerPersona = persona === "consumer";
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;

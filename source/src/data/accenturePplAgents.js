@@ -550,3 +550,27 @@ export const accPplActiveAgents = [
   { agent: "SCADA Modernization Agent", department: "Technology & Engineering", status: "Completed", lastRun: "1 hr ago", riskLevel: "Low" },
   { agent: "Cybersecurity Threat Monitor", department: "IT", status: "Running", lastRun: "2 min ago", riskLevel: "High" },
 ];
+
+export const languageOptions = [
+  { id: "en", label: "English", shortLabel: "EN" },
+  { id: "es", label: "Español", shortLabel: "ES" },
+  { id: "fr", label: "Français", shortLabel: "FR" },
+  { id: "de", label: "Deutsch", shortLabel: "DE" },
+  { id: "pt", label: "Português", shortLabel: "PT" },
+  { id: "it", label: "Italiano", shortLabel: "IT" },
+  { id: "ar", label: "العربية", shortLabel: "AR" },
+  { id: "ja", label: "日本語", shortLabel: "JA" },
+  { id: "ko", label: "한국어", shortLabel: "KO" },
+];
+
+export const langNames = {
+  en: "English",
+  es: "Español",
+  fr: "Français",
+  de: "Deutsch",
+  pt: "Português",
+  it: "Italiano",
+  ar: "العربية",
+  ja: "日本語",
+  ko: "한국어",
+};

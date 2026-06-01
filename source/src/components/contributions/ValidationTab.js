@@ -17,8 +17,9 @@ import { fetchContributionCount, fetchContributions, fetchMcpContributions, fetc
 import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
 import { getContributionTypeLabel } from "@/data/contributions";
-import { AGENT_ADD_MANIFEST_TO_VECTOR_STORE, DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
+import { AGENT_ADD_MANIFEST_TO_VECTOR_STORE, DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, Manifest_Language_Translation, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
 import { FETCH_AGENT_AUTHENTICATIONS } from "../../helpers/GraphQL/Queries";
+import { languageOptions } from "@/data/accenturePplAgents";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -588,6 +589,7 @@ export function ValidationTab() {
   const [approvePackagedAgentContribution, { loading: approvePackagedAgentContributionLoading }] = useMutation(PACKAGED_AGENT_UPDATE_APPROVE_STATUS);
   const [deployPackagedAgent, {loading:deployPackagedAgentLoading}] = useMutation(PACKAGED_AGENT_DEPLOYMENT);
   const [publishPackagedAgentContribution, {loading:publishPackagedAgentContributionLoading}] = useMutation(PACKAGED_AGENT_UPDATE_PUBLISH_STATUS);
+  const [manifestLanguageTranslationMutation] = useMutation(Manifest_Language_Translation);
   const {data: agentAuthenticationData, loading:  agentAuthenticationLoading, error: agentAuthenticationError} = useQuery(FETCH_AGENT_AUTHENTICATIONS, {
     fetchPolicy: "no-cache",
   });
@@ -929,6 +931,15 @@ export function ValidationTab() {
       });
       if (isSuccess) {
         await Promise.all([refetchAgentContributions(), refetchCount()]);
+        const targetLanguages = languageOptions.map((lang) => `${lang.id}-${lang.label}`);
+        // it is fire-and-forget api call, and it won't block the activation flow.
+        void manifestLanguageTranslationMutation({
+          variables: {
+            contributionId: String(item?.contributionId || "").trim() || null,
+            assetType: selectedAssetType,
+            targetLanguage: targetLanguages
+          },
+        }).catch(() => {});
       } else {
         setReviewItems((prev) => prev.map((entry) => (
           entry.id === item.id ? { ...entry, deploymentStatus: "failed" } : entry
