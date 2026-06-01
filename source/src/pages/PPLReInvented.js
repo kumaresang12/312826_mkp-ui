@@ -745,12 +745,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     skip: isConsumerPersona || !enterpriseId || !selectedLanguage,
   });
 
-  const { data: fetchAllAgentData } = useQuery(fetchAgentQuery, {
+  const { data: fetchAllAgentData, loading: fetchAllAgentLoading } = useQuery(fetchAgentQuery, {
     variables: fetchAllAgentsVariables,
     skip: isConsumerPersona || !selectedLanguage,
   });
 
-  const { data: fetchAllMcpData } = useQuery(fetchMCPsQuery, {
+  const { data: fetchAllMcpData, loading: fetchAllMcpLoading } = useQuery(fetchMCPsQuery, {
     variables: fetchAllMcpsVariables,
     skip: isConsumerPersona || !selectedLanguage,
   });
@@ -1564,7 +1564,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>
                       {tr("common.loading", { defaultValue: "Loading..." })}
                     </div>
-                  ) : (fetchMcpLoading || SearcgAgentLoading) && featuredAssets.length === 0 ? (
+                  ) : (fetchMcpLoading || SearcgAgentLoading || fetchAllAgentLoading || fetchAllMcpLoading) && featuredAssets.length === 0 ? (
                     <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>{tr("ppl.reinventedLanding.sections.loadingFeaturedAssets", { defaultValue: "Loading featured assets..." })}</div>
                   ) : featuredAssets.length === 0 ? (
                     <div className={`mt-12 rounded-[24px] border px-6 py-10 text-center text-sm ${landingTheme.emptyState}`}>
