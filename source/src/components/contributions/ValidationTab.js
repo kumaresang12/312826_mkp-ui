@@ -147,10 +147,14 @@ const getValidationBadgeClass = (status) => {
   }
   return "text-amber-500 border-amber-500/30 bg-amber-500/10";
 };
-const getValidationStatusLabel = (status) => {
-  if (status === "passed") return "Passed";
-  if (status === "failed") return "Failed";
-  return "Warning";
+const getValidationStatusLabel = (status, tr) => {
+  if (status === "passed") {
+    return tr("common.passed", { defaultValue: "Passed" });
+  }
+  if (status === "failed") {
+    return tr("ppl.agentDetails.complianceStatus.failed", { defaultValue: "Failed" });
+  }
+  return tr("common.warning", { defaultValue: "Warning" });
 };
 
 const normalizeValue = (value) => String(value || "").trim().toLowerCase();
@@ -386,7 +390,7 @@ const ReviewDetailPanel = ({
                       {validator.validatorName || tr("common.name", { defaultValue: "Validation" })}
                     </p>
                     <Badge variant="outline" className={getValidationBadgeClass(validator.mappedStatus)}>
-                      {getValidationStatusLabel(validator.mappedStatus)}
+                      {getValidationStatusLabel(validator.mappedStatus, tr)}
                     </Badge>
                   </div>
                 </div>
@@ -697,8 +701,8 @@ export function ValidationTab() {
   const response = agentAuthenticationData?.agentAuthentications;
   if (agentAuthenticationError) {
     toast({
-      title: tr("Failed to fetch the agent authentications data."),
-      description: tr("Failed to fetch the agent authentications data."),
+      title: tr("ppl.validation.toasts.authFetchFailedTitle", { defaultValue: "Unable to load data" }),
+      description: tr("ppl.validation.toasts.authFetchFailedDesc", { defaultValue: "Failed to fetch the agent authentications data." }),
       variant: "destructive",
     });
     return;
@@ -708,12 +712,12 @@ export function ValidationTab() {
     setAgentAuthData(response?.data || []);
   } else if (response) {
     toast({
-      title: tr("Unable to load data"),
-      description: tr("Failed to fetch the agent authentications data."),
+      title: tr("ppl.validation.toasts.authFetchFailedTitle", { defaultValue: "Unable to load data" }),
+      description: tr("ppl.validation.toasts.authFetchFailedDesc", { defaultValue: "Failed to fetch the agent authentications data." }),
       variant: "destructive",
     });
   }
-}, [agentAuthenticationData, agentAuthenticationError]);
+}, [agentAuthenticationData, agentAuthenticationError, agentAuthenticationLoading, toast, tr]);
 
   const mappedReviewItems = useMemo(() => {
     return rawContributionRows.map((row, index) => {
@@ -732,8 +736,8 @@ export function ValidationTab() {
         return {
           field: validator?.validatorName || `Validation ${validatorIndex + 1}`,
           status: mapValidatorStatusToCheckStatus(validatorStatus),
-          message: validatorStatus || "Status not available",
-          category: "Validation",
+          message: validatorStatus || tr("ppl.validation.validationStatus.notAvailable", { defaultValue: "Status not available" }),
+          category: tr("ppl.validation.category.validation", { defaultValue: "Validation" }),
         };
       });
       const complianceScore = getComplianceScoreFromReviewStatus(reviewStatus);
@@ -757,12 +761,12 @@ export function ValidationTab() {
         repo_url: String(row?.repo_url ?? row?.repoUrl ?? "").trim(),
         name: String(row?.name ?? row?.agentName ?? "").trim(),
         backendStatus,
-        agentName: row?.name || "Unknown",
+        agentName: row?.name || tr("common.unknown", { defaultValue: "Unknown" }),
         contributor: selectedAssetType === "mcp" ? (row?.publisher || "—") : (row?.createdBy || "—"),
         department: row?.departmentName || "—",
         submittedAt: "",
         status: reviewStatus,
-        type: mappedType,
+        type: getContributionTypeDisplayLabel(mappedType, tr),
         complianceScore,
         scoreLabel: `${complianceScore}%`,
         riskLevel: getRiskLevelFromBackendStatus(backendStatus),
@@ -773,7 +777,7 @@ export function ValidationTab() {
         checks,
       };
     });
-  }, [rawContributionRows, selectedAssetType]);
+  }, [rawContributionRows, selectedAssetType, tr]);
   const runtimeOptions = useMemo(() => {
     const rows = runtimesResponse?.fetchRuntimes?.data;
     if (!Array.isArray(rows)) return [];
@@ -1825,7 +1829,7 @@ export function ValidationTab() {
               </SelectTrigger>
               <SelectContent className="bg-card">
                 <SelectItem value="agent">{tr("common.agent", { defaultValue: "Agent" })}</SelectItem>
-                <SelectItem value="mcp">MCP</SelectItem>
+                <SelectItem value="mcp">{tr("common.mcp", { defaultValue: "MCP" })}</SelectItem>
               </SelectContent>
             </Select>
           </div>
