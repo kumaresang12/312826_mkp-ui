@@ -79,12 +79,6 @@ function getUploadedA2aConfigForValidate(manifestData) {
   if (!uploadedServer || typeof uploadedServer !== "object" || Array.isArray(uploadedServer)) {
     return { ok: false, reason: "invalid_a2a_structure" };
   }
-  if (!strTrimLoose(uploadedServer?.base_url)) {
-    return { ok: false, reason: "missing_base_url" };
-  }
-  if (!strTrimLoose(uploadedServer?.rpc_path)) {
-    return { ok: false, reason: "missing_rpc_path" };
-  }
   return {
     ok: true,
     a2aConfig: {
@@ -177,6 +171,7 @@ const INITIAL_DIALOG = {
   title: "",
   description: "",
   bullets: [],
+  sections: [],
 };
 
 function deployedAgentApiToastSuccess(toast, statusMessage, genericDescription) {
@@ -522,24 +517,22 @@ function pickDeployedA2aServerObject(manifestMaybe) {
 
 /**
  * Deployed Agent + A2A only: `agentcardEndpoint` for PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION.
- * Uses main manifest `deployment.service_endpoint.base_url` + A2A config `server.agent_card_path` only.
+ * Reads `agent_card_path_url` (full URL) from the A2A config server object.
  */
 function getDeployedAgentcardEndpointForAuthInput(basicInfo, mainManifestData, uploadedManifestData) {
   if (basicInfo?.hasUI === "yes") return "";
   if (!isDeployedAgentA2aProtocol(basicInfo)) return "";
-  if (!mainManifestData || typeof mainManifestData !== "object" || Array.isArray(mainManifestData)) return "";
-  const dep = mainManifestData.deployment && typeof mainManifestData.deployment === "object" ? mainManifestData.deployment : null;
-  const se = dep?.service_endpoint ?? dep?.serviceEndpoint;
-  if (!se || typeof se !== "object" || Array.isArray(se)) return "";
-  const baseUrl = strTrimDeployedAuth(se.base_url ?? se.baseUrl);
   const serverFromUpload = pickDeployedA2aServerObject(uploadedManifestData);
   const serverFromMain = pickDeployedA2aServerObject(mainManifestData);
-  const server =
-    serverFromUpload && strTrimDeployedAuth(serverFromUpload.agent_card_path)
-      ? serverFromUpload
-      : serverFromMain && strTrimDeployedAuth(serverFromMain.agent_card_path)
-        ? serverFromMain
-        : serverFromUpload || serverFromMain;
+  const server = serverFromUpload || serverFromMain;
+  if (!server) return "";
+  // Official template uses agent_card_path_url (full URL) — use it directly
+  const agentCardPathUrl = strTrimDeployedAuth(server?.agent_card_path_url);
+  if (agentCardPathUrl) return agentCardPathUrl;
+  // Fallback: combine base_url + agent_card_path for older manifest formats
+  const dep = mainManifestData?.deployment && typeof mainManifestData.deployment === "object" ? mainManifestData.deployment : null;
+  const se = dep?.service_endpoint ?? dep?.serviceEndpoint;
+  const baseUrl = se ? strTrimDeployedAuth(se.base_url ?? se.baseUrl) : "";
   const agentCardPath = strTrimDeployedAuth(server?.agent_card_path);
   if (!baseUrl || !agentCardPath) return "";
   return combineDeployedAgentEndpoint(baseUrl, agentCardPath);
@@ -1108,15 +1101,16 @@ export function useDeployedAgentRegistration({
         setDeployedAgentValidatePassed(false);
         setDeployedValidateDialog({
           variant: "destructive",
-          title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+          title: tr("ppl.registerActivate.deployedMcpValidate.failTitle", { defaultValue: "MCP Validation Failed" }),
           description: tr("ppl.registerActivate.deployedUiValidate.emptyResponse", {
             defaultValue: "No response from validation service.",
           }),
           bullets: [],
+          sections: [],
         });
         setDeployedValidateDialogOpen(true);
         toast({
-          title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+          title: tr("ppl.registerActivate.deployedMcpValidate.failTitle", { defaultValue: "MCP Validation Failed" }),
           description: tr("ppl.registerActivate.deployedUiValidate.emptyResponse", {
             defaultValue: "No response from validation service.",
           }),
@@ -1130,54 +1124,48 @@ export function useDeployedAgentRegistration({
       const success = httpOk;
       setDeployedAgentValidatePassed(success);
       if (success) {
-        const desc =
-          statusMessage ||
-          tr("ppl.registerActivate.deployedUiValidate.successDesc", {
-            defaultValue: "You can submit to register the deployed agent.",
-          });
+        const desc = statusMessage || tr("ppl.registerActivate.deployedMcpValidate.noStatusMsg", { defaultValue: "MCP validation completed." });
         setDeployedValidateDialog({
           variant: "success",
-          title: tr("ppl.registerActivate.deployedNoUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
+          title: tr("ppl.registerActivate.deployedMcpValidate.successTitle", { defaultValue: "MCP Validation Successful" }),
           description: desc,
           bullets: [],
+          sections: [],
         });
         setDeployedValidateDialogOpen(true);
-        deployedAgentApiToastSuccess(
-          toast,
-          statusMessage,
-          tr("ppl.registerActivate.deployedUiValidate.successDesc", {
-            defaultValue: "You can submit to register the deployed agent.",
-          })
-        );
+        deployedAgentApiToastSuccess(toast, statusMessage, desc);
         return;
       }
-      const failDesc =
-        statusMessage ||
-        tr("ppl.registerActivate.deployedUiValidate.errorDesc", {
-          defaultValue: "Validation did not succeed.",
-        });
+      const failDesc = statusMessage || tr("ppl.registerActivate.deployedMcpValidate.noStatusMsg", { defaultValue: "MCP validation completed." });
+      let mcpResponseData = result?.data;
+      if (typeof mcpResponseData === "string") {
+        try { mcpResponseData = JSON.parse(mcpResponseData); } catch { mcpResponseData = null; }
+      }
+      const mcpErrors = Array.isArray(mcpResponseData?.errors) ? mcpResponseData.errors.map(String).filter(Boolean) : [];
+      const mcpWarnings = Array.isArray(mcpResponseData?.warnings) ? mcpResponseData.warnings.map(String).filter(Boolean) : [];
+      const mcpSuggestions = Array.isArray(mcpResponseData?.suggestions) ? mcpResponseData.suggestions.map(String).filter(Boolean) : [];
+      const mcpSections = [];
+      if (mcpErrors.length > 0) mcpSections.push({ label: tr("ppl.registerActivate.deployedMcpValidate.errorsLabel", { defaultValue: "Errors" }), items: mcpErrors });
+      if (mcpWarnings.length > 0) mcpSections.push({ label: tr("ppl.registerActivate.deployedMcpValidate.warningsLabel", { defaultValue: "Warnings" }), items: mcpWarnings });
+      if (mcpSuggestions.length > 0) mcpSections.push({ label: tr("ppl.registerActivate.deployedMcpValidate.suggestionsLabel", { defaultValue: "Recommended Actions" }), items: mcpSuggestions });
       setDeployedValidateDialog({
         variant: "destructive",
-        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        title: tr("ppl.registerActivate.deployedMcpValidate.failTitle", { defaultValue: "MCP Validation Failed" }),
         description: failDesc,
         bullets: [],
+        sections: mcpSections,
       });
       setDeployedValidateDialogOpen(true);
-      deployedAgentApiToastFailed(
-        toast,
-        statusMessage,
-        tr("ppl.registerActivate.deployedUiValidate.errorDesc", {
-          defaultValue: "Validation did not succeed.",
-        })
-      );
+      deployedAgentApiToastFailed(toast, statusMessage, failDesc);
     } catch (e) {
       setDeployedAgentValidatePassed(false);
       const msg = tr("ppl.registerActivate.deployedUiValidate.unexpectedError", { defaultValue: "Something went wrong." });
       setDeployedValidateDialog({
         variant: "destructive",
-        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
+        title: tr("ppl.registerActivate.deployedMcpValidate.failTitle", { defaultValue: "MCP Validation Failed" }),
         description: msg,
         bullets: [],
+        sections: [],
       });
       setDeployedValidateDialogOpen(true);
       deployedAgentApiToastFailed(toast, "", msg);
@@ -2226,6 +2214,22 @@ export function RegisterActivateDeployedAgentValidationDialog({ open, onOpenChan
               <li key={idx}>{line}</li>
             ))}
           </ul>
+        )}
+        {dialog.sections?.length > 0 && (
+          <div className="space-y-3">
+            {dialog.sections.map((section, sIdx) =>
+              section.items?.length > 0 ? (
+                <div key={sIdx}>
+                  <p className="text-sm font-semibold text-foreground">{section.label}</p>
+                  <ul className="mt-1 max-h-32 list-disc space-y-1 overflow-y-auto pl-4 text-sm text-muted-foreground">
+                    {section.items.map((item, iIdx) => (
+                      <li key={iIdx}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null
+            )}
+          </div>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
