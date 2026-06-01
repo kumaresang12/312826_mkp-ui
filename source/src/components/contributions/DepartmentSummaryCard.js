@@ -9,6 +9,13 @@ export function DepartmentSummaryCard({ summary, onClick, isSelected }) {
   const { t: tr } = useTranslation();
   const approvalRate = summary.total > 0 ? Math.round((summary.approved / summary.total) * 100) : 0;
   const hasIssues = summary.failed > 0;
+  const departmentName = summary.department || tr("ppl.registerActivate.dashboard.departmentSummary.unknownDepartment", { defaultValue: "Unknown Department" });
+  const trendLabel = summary.trend !== 'stable'
+    ? tr("ppl.registerActivate.dashboard.departmentSummary.trendPercentage", {
+      defaultValue: "{{value}}%",
+      value: summary.trendPercentage,
+    })
+    : tr("ppl.registerActivate.dashboard.departmentSummary.stable", { defaultValue: "Stable" });
   const getTrendIcon = () => {
     if (summary.trend === 'up') return <TrendingUp className="h-4 w-4 text-emerald-500" />;
     if (summary.trend === 'down') return <TrendingDown className="h-4 w-4 text-destructive" />;
@@ -21,14 +28,12 @@ export function DepartmentSummaryCard({ summary, onClick, isSelected }) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10"><Building2 className="h-4 w-4 text-primary" /></div>
-            <CardTitle className="text-base">{summary.department}</CardTitle>
+            <CardTitle className="text-base">{departmentName}</CardTitle>
           </div>
           <div className="flex items-center gap-1 text-sm">
             {getTrendIcon()}
             <span className={cn("font-medium", summary.trend === 'up' && "text-emerald-500", summary.trend === 'down' && "text-destructive", summary.trend === 'stable' && "text-muted-foreground")}>
-              {summary.trend !== 'stable'
-                ? `${summary.trendPercentage}%`
-                : tr("ppl.registerActivate.dashboard.departmentSummary.stable", { defaultValue: "Stable" })}
+              {trendLabel}
             </span>
           </div>
         </div>
@@ -50,10 +55,26 @@ export function DepartmentSummaryCard({ summary, onClick, isSelected }) {
           <Progress value={approvalRate} className="h-1.5" />
         </div>
         <div className="grid grid-cols-4 gap-2 pt-1">
-          <div className="flex flex-col items-center rounded-lg bg-emerald-500/10 p-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /><span className="mt-0.5 text-xs font-semibold text-emerald-600">{summary.approved}</span></div>
-          <div className="flex flex-col items-center rounded-lg bg-blue-500/10 p-1.5"><Clock className="h-3.5 w-3.5 text-blue-500" /><span className="mt-0.5 text-xs font-semibold text-blue-600">{summary.inReview}</span></div>
-          <div className="flex flex-col items-center rounded-lg bg-destructive/10 p-1.5"><XCircle className="h-3.5 w-3.5 text-destructive" /><span className="mt-0.5 text-xs font-semibold text-destructive">{summary.failed}</span></div>
-          <div className="flex flex-col items-center rounded-lg bg-blue-500/10 p-1.5"><CircleCheck className="h-3.5 w-3.5 text-blue-500" /><span className="mt-0.5 text-xs font-semibold text-blue-600">{summary.validated}</span></div>
+          <div
+            className="flex flex-col items-center rounded-lg bg-emerald-500/10 p-1.5"
+            title={tr("ppl.registerActivate.dashboard.status.approved", { defaultValue: "Approved" })}
+            aria-label={tr("ppl.registerActivate.dashboard.status.approved", { defaultValue: "Approved" })}
+          ><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /><span className="mt-0.5 text-xs font-semibold text-emerald-600">{summary.approved}</span></div>
+          <div
+            className="flex flex-col items-center rounded-lg bg-blue-500/10 p-1.5"
+            title={tr("ppl.registerActivate.dashboard.status.in_review", { defaultValue: "In Review" })}
+            aria-label={tr("ppl.registerActivate.dashboard.status.in_review", { defaultValue: "In Review" })}
+          ><Clock className="h-3.5 w-3.5 text-blue-500" /><span className="mt-0.5 text-xs font-semibold text-blue-600">{summary.inReview}</span></div>
+          <div
+            className="flex flex-col items-center rounded-lg bg-destructive/10 p-1.5"
+            title={tr("ppl.registerActivate.dashboard.status.failed", { defaultValue: "Failed" })}
+            aria-label={tr("ppl.registerActivate.dashboard.status.failed", { defaultValue: "Failed" })}
+          ><XCircle className="h-3.5 w-3.5 text-destructive" /><span className="mt-0.5 text-xs font-semibold text-destructive">{summary.failed}</span></div>
+          <div
+            className="flex flex-col items-center rounded-lg bg-blue-500/10 p-1.5"
+            title={tr("ppl.registerActivate.dashboard.status.validated", { defaultValue: "Validated" })}
+            aria-label={tr("ppl.registerActivate.dashboard.status.validated", { defaultValue: "Validated" })}
+          ><CircleCheck className="h-3.5 w-3.5 text-blue-500" /><span className="mt-0.5 text-xs font-semibold text-blue-600">{summary.validated}</span></div>
         </div>
       </CardContent>
     </Card>

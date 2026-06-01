@@ -17,8 +17,9 @@ import { fetchContributionCount, fetchContributions, fetchContributionSkill, fet
 import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution, approveSkillContribution, rejectSkillContribution, needsChangesSkillContribution, activateSkillContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
 import { getContributionTypeLabel } from "@/data/contributions";
-import { AGENT_ADD_MANIFEST_TO_VECTOR_STORE, DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
+import { AGENT_ADD_MANIFEST_TO_VECTOR_STORE, DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, Manifest_Language_Translation, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
 import { FETCH_AGENT_AUTHENTICATIONS } from "../../helpers/GraphQL/Queries";
+import { languageOptions } from "@/data/accenturePplAgents";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -146,10 +147,14 @@ const getValidationBadgeClass = (status) => {
   }
   return "text-amber-500 border-amber-500/30 bg-amber-500/10";
 };
-const getValidationStatusLabel = (status) => {
-  if (status === "passed") return "Passed";
-  if (status === "failed") return "Failed";
-  return "Warning";
+const getValidationStatusLabel = (status, tr) => {
+  if (status === "passed") {
+    return tr("common.passed", { defaultValue: "Passed" });
+  }
+  if (status === "failed") {
+    return tr("ppl.agentDetails.complianceStatus.failed", { defaultValue: "Failed" });
+  }
+  return tr("common.warning", { defaultValue: "Warning" });
 };
 
 const normalizeValue = (value) => String(value || "").trim().toLowerCase();
@@ -398,7 +403,7 @@ const ReviewDetailPanel = ({
                       {validator.validatorName || tr("common.name", { defaultValue: "Validation" })}
                     </p>
                     <Badge variant="outline" className={getValidationBadgeClass(validator.mappedStatus)}>
-                      {getValidationStatusLabel(validator.mappedStatus)}
+                      {getValidationStatusLabel(validator.mappedStatus, tr)}
                     </Badge>
                   </div>
                 </div>
@@ -623,6 +628,7 @@ export function ValidationTab() {
   const [approvePackagedAgentContribution, { loading: approvePackagedAgentContributionLoading }] = useMutation(PACKAGED_AGENT_UPDATE_APPROVE_STATUS);
   const [deployPackagedAgent, {loading:deployPackagedAgentLoading}] = useMutation(PACKAGED_AGENT_DEPLOYMENT);
   const [publishPackagedAgentContribution, {loading:publishPackagedAgentContributionLoading}] = useMutation(PACKAGED_AGENT_UPDATE_PUBLISH_STATUS);
+  const [manifestLanguageTranslationMutation] = useMutation(Manifest_Language_Translation);
   const {data: agentAuthenticationData, loading:  agentAuthenticationLoading, error: agentAuthenticationError} = useQuery(FETCH_AGENT_AUTHENTICATIONS, {
     fetchPolicy: "no-cache",
   });
@@ -750,8 +756,8 @@ export function ValidationTab() {
   const response = agentAuthenticationData?.agentAuthentications;
   if (agentAuthenticationError) {
     toast({
-      title: tr("Failed to fetch the agent authentications data."),
-      description: tr("Failed to fetch the agent authentications data."),
+      title: tr("ppl.validation.toasts.authFetchFailedTitle", { defaultValue: "Unable to load data" }),
+      description: tr("ppl.validation.toasts.authFetchFailedDesc", { defaultValue: "Failed to fetch the agent authentications data." }),
       variant: "destructive",
     });
     return;
@@ -761,12 +767,12 @@ export function ValidationTab() {
     setAgentAuthData(response?.data || []);
   } else if (response) {
     toast({
-      title: tr("Unable to load data"),
-      description: tr("Failed to fetch the agent authentications data."),
+      title: tr("ppl.validation.toasts.authFetchFailedTitle", { defaultValue: "Unable to load data" }),
+      description: tr("ppl.validation.toasts.authFetchFailedDesc", { defaultValue: "Failed to fetch the agent authentications data." }),
       variant: "destructive",
     });
   }
-}, [agentAuthenticationData, agentAuthenticationError]);
+}, [agentAuthenticationData, agentAuthenticationError, agentAuthenticationLoading, toast, tr]);
 
   const mappedReviewItems = useMemo(() => {
     return rawContributionRows.map((row, index) => {
@@ -790,14 +796,14 @@ export function ValidationTab() {
           category: "Validation",
         }]
         : (selectedAssetType === "mcp" ? [] : (row?.data || [])).map((validator, validatorIndex) => {
-          const validatorStatus = String(validator?.validatorStatus || "").trim();
-          return {
-            field: validator?.validatorName || `Validation ${validatorIndex + 1}`,
-            status: mapValidatorStatusToCheckStatus(validatorStatus),
-            message: validatorStatus || "Status not available",
-            category: "Validation",
-          };
-        });
+        const validatorStatus = String(validator?.validatorStatus || "").trim();
+        return {
+          field: validator?.validatorName || `Validation ${validatorIndex + 1}`,
+          status: mapValidatorStatusToCheckStatus(validatorStatus),
+          message: validatorStatus || tr("ppl.validation.validationStatus.notAvailable", { defaultValue: "Status not available" }),
+          category: tr("ppl.validation.category.validation", { defaultValue: "Validation" }),
+        };
+      });
       const complianceScore = getComplianceScoreFromReviewStatus(reviewStatus);
       const mappedType = selectedAssetType === "mcp"
         ? String(row?.mcpType || "mcp").trim().toLowerCase()
@@ -823,12 +829,12 @@ export function ValidationTab() {
         repo_url: String(row?.repo_url ?? row?.repoUrl ?? "").trim(),
         name: String(row?.name ?? row?.agentName ?? "").trim(),
         backendStatus,
-        agentName: row?.name || "Unknown",
+        agentName: row?.name || tr("common.unknown", { defaultValue: "Unknown" }),
         contributor: selectedAssetType === "mcp" || selectedAssetType === "skill" ? (row?.publisher || "—") : (row?.createdBy || "—"),
         department: row?.departmentName || "—",
         submittedAt: "",
         status: reviewStatus,
-        type: mappedType,
+        type: getContributionTypeDisplayLabel(mappedType, tr),
         complianceScore,
         scoreLabel: `${complianceScore}%`,
         riskLevel: getRiskLevelFromBackendStatus(backendStatus),
@@ -999,6 +1005,15 @@ export function ValidationTab() {
       });
       if (isSuccess) {
         await Promise.all([refetchAgentContributions(), refetchCount()]);
+        const targetLanguages = languageOptions.map((lang) => `${lang.id}-${lang.label}`);
+        // it is fire-and-forget api call, and it won't block the activation flow.
+        void manifestLanguageTranslationMutation({
+          variables: {
+            contributionId: String(item?.contributionId || "").trim() || null,
+            assetType: selectedAssetType,
+            targetLanguage: targetLanguages
+          },
+        }).catch(() => {});
       } else {
         setReviewItems((prev) => prev.map((entry) => (
           entry.id === item.id ? { ...entry, deploymentStatus: "failed" } : entry
@@ -2033,7 +2048,7 @@ export function ValidationTab() {
               </SelectTrigger>
               <SelectContent className="bg-card">
                 <SelectItem value="agent">{tr("common.agent", { defaultValue: "Agent" })}</SelectItem>
-                <SelectItem value="mcp">MCP</SelectItem>
+                <SelectItem value="mcp">{tr("common.mcp", { defaultValue: "MCP" })}</SelectItem>
                 <SelectItem value="skill">{tr("common.skill", { defaultValue: "Skill" })}</SelectItem>
               </SelectContent>
             </Select>

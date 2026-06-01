@@ -45,13 +45,25 @@ const getDurationHours = (value) => {
   return (Number.isFinite(days) ? days * 24 : 0) + (Number.isFinite(hours) ? hours : 0);
 };
 
-const formatDuration = (value) => {
+const formatDuration = (value, tr) => {
   if (typeof value === 'string' && Number.isNaN(Number.parseFloat(value))) {
-    return value.trim() || '0h';
+    return value.trim() || tr("ppl.registerActivate.dashboard.table.duration.zeroHours", { defaultValue: '0h' });
   }
   const h = getDurationHours(value);
-  if (!Number.isFinite(h)) return '0h';
-  return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d${h % 24 ? ` ${h % 24}h` : ''}`;
+  if (!Number.isFinite(h)) {
+    return tr("ppl.registerActivate.dashboard.table.duration.zeroHours", { defaultValue: '0h' });
+  }
+  if (h < 24) {
+    return tr("ppl.registerActivate.dashboard.table.duration.hours", {
+      defaultValue: "{{hours}}h",
+      hours: h,
+    });
+  }
+  return tr("ppl.registerActivate.dashboard.table.duration.daysHours", {
+    defaultValue: "{{days}}d{{hoursPart}}",
+    days: Math.floor(h / 24),
+    hoursPart: h % 24 ? ` ${h % 24}h` : "",
+  });
 };
 
 const normalizeDeepJson = (value, depth = 0) => {
@@ -76,14 +88,14 @@ const normalizeDeepJson = (value, depth = 0) => {
   }
   return value;
 };
-const normalizeReportPayload = (rawData) => {
+const normalizeReportPayload = (rawData, tr) => {
   const normalized = normalizeDeepJson(rawData);
   if (normalized == null) return null;
   if (typeof normalized === "string") {
     const text = normalized.trim();
     if (!text) return null;
     return {
-      name: "Report",
+      name: tr("ppl.registerActivate.dashboard.genAiFix.fallbackReportName", { defaultValue: "Report" }),
       summary: text,
       checks: text,
     };
@@ -91,7 +103,7 @@ const normalizeReportPayload = (rawData) => {
   if (Array.isArray(normalized)) {
     if (normalized.length === 0) return null;
     return {
-      name: "Report",
+      name: tr("ppl.registerActivate.dashboard.genAiFix.fallbackReportName", { defaultValue: "Report" }),
       summary: "",
       checks: normalized,
     };
@@ -115,7 +127,9 @@ const normalizeReportPayload = (rawData) => {
     (typeof nestedNormalized === "string" ? nestedNormalized : null);
   return {
     ...base,
-    name: String(base?.name ?? base?.reportName ?? base?.title ?? "Report").trim() || "Report",
+    name:
+      String(base?.name ?? base?.reportName ?? base?.title ?? "").trim() ||
+      tr("ppl.registerActivate.dashboard.genAiFix.fallbackReportName", { defaultValue: "Report" }),
     summary: fallbackSummary,
     checks: fallbackChecks,
   };
@@ -197,7 +211,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
         },
       });
       const payload = response?.data?.fetchDataHubFileContent;
-      const parsedReport = normalizeReportPayload(payload?.data);
+      const parsedReport = normalizeReportPayload(payload?.data, tr);
       const isSuccess = Number(payload?.statusCode) === 200 && parsedReport;
       if (!isSuccess) {
         const resolvedMessage = String(payload?.statusMessage || "").trim() || failedToFetchReportMessage;
@@ -311,7 +325,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                           {getTypeIcon(normalizedType)}
                           <span className="text-sm">
                             {tr(`ppl.registerActivate.dashboard.contributionTypes.${normalizedType}`, {
-                              defaultValue: getContributionTypeLabel(c.contributionType) || String(c.contributionType || ""),
+                              defaultValue: getContributionTypeLabel(c.contributionType, tr) || String(c.contributionType || ""),
                             })}
                           </span>
                         </div>
@@ -324,12 +338,12 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                             className={cn(normalizedStatus === 'approved' && "bg-emerald-500")}
                           >
                             {tr(`ppl.registerActivate.dashboard.status.${normalizedStatus}`, {
-                              defaultValue: getStatusLabel(c.status) || String(c.status || ""),
+                              defaultValue: getStatusLabel(c.status, tr) || String(c.status || ""),
                             })}
                           </Badge>
                         </div>
                       </TableCell>
-                      <TableCell><div className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-muted-foreground" /><span className={cn("text-sm", durationHours > 72 && "text-amber-600 font-medium", durationHours > 120 && "text-destructive font-medium")}>{formatDuration(c.durationInStatus)}</span></div></TableCell>
+                      <TableCell><div className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-muted-foreground" /><span className={cn("text-sm", durationHours > 72 && "text-amber-600 font-medium", durationHours > 120 && "text-destructive font-medium")}>{formatDuration(c.durationInStatus, tr)}</span></div></TableCell>
                       <TableCell><span className="text-sm text-muted-foreground">{c.owner}</span></TableCell>
                       <TableCell className="text-right"><div className="flex items-center justify-end gap-1">
                         {canFixActions && (

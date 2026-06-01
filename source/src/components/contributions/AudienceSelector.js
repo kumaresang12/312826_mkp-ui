@@ -5,6 +5,9 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
+const AUDIENCE_INTERNAL = "Internal";
+const AUDIENCE_CONSUMER_FACING = "Consumer-Facing";
+
 export function AudienceSelector({
   audience = [],
   onAudienceChange,
@@ -35,6 +38,9 @@ export function AudienceSelector({
       ? "ppl.registerActivate.audienceSelector.external.enhancedChecks"
       : "ppl.registerActivate.audienceSelector.consumer.enhancedChecks";
   const secondChecksDefault = "Enhanced checks";
+  const isInternalSelected = selected.includes(AUDIENCE_INTERNAL);
+  const isConsumerSelected = selected.includes(AUDIENCE_CONSUMER_FACING);
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
@@ -59,28 +65,33 @@ export function AudienceSelector({
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <label htmlFor="audience-internal" className={cn("cursor-pointer rounded-lg border-2 p-4 transition-all hover:border-primary/50", selected.includes('Internal') ? "border-primary bg-primary/5" : "border-border bg-card")}>
+        <label htmlFor="audience-internal" className={cn("cursor-pointer rounded-lg border-2 p-4 transition-all hover:border-primary/50", isInternalSelected ? "border-primary bg-primary/5" : "border-border bg-card")}>
           <div className="flex items-start gap-3">
             <input
               type="checkbox"
               id="audience-internal"
-              checked={selected.includes("Internal")}
+              checked={isInternalSelected}
               onChange={(event) => {
                 const checked = event.target.checked;
-                const next = checked ? [...selected, "Internal"] : selected.filter((item) => item !== "Internal");
+                const next = checked
+                  ? [...selected, AUDIENCE_INTERNAL]
+                  : selected.filter((item) => item !== AUDIENCE_INTERNAL);
                 onAudienceChange(next);
               }}
+              aria-label={tr("ppl.registerActivate.audienceSelector.internal.title", {
+                defaultValue: "Internal Business User",
+              })}
               className="mt-1"
             />
-            <div className={cn("flex h-10 w-10 items-center justify-center rounded-lg", selected.includes('Internal') ? "bg-primary/10" : "bg-muted")}>
-              <Building2 className={cn("h-5 w-5", selected.includes('Internal') ? "text-primary" : "text-muted-foreground")} />
+            <div className={cn("flex h-10 w-10 items-center justify-center rounded-lg", isInternalSelected ? "bg-primary/10" : "bg-muted")}>
+              <Building2 className={cn("h-5 w-5", isInternalSelected ? "text-primary" : "text-muted-foreground")} />
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <h4 className="font-semibold text-foreground">
                   {tr("ppl.registerActivate.audienceSelector.internal.title", { defaultValue: "Internal" })}
                 </h4>
-                {selected.includes('Internal') && <CheckCircle2 className="h-4 w-4 text-primary" />}
+                {isInternalSelected && <CheckCircle2 className="h-4 w-4 text-primary" />}
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
                 {tr("ppl.registerActivate.audienceSelector.internal.description", {
@@ -95,7 +106,7 @@ export function AudienceSelector({
                   <Badge variant="outline" className="text-xs">
                     {tr("ppl.registerActivate.audienceSelector.mandatoryCount", {
                       defaultValue: "{{count}} mandatory",
-                      count: mandatoryCounts["Internal"] || 0,
+                      count: mandatoryCounts[AUDIENCE_INTERNAL] || 0,
                     })}
                   </Badge>
                 </div>
@@ -120,6 +131,9 @@ export function AudienceSelector({
                 const next = checked ? [...selected, secondKey] : selected.filter((item) => item !== secondKey);
                 onAudienceChange(next);
               }}
+              aria-label={tr("ppl.registerActivate.audienceSelector.consumer.title", {
+                defaultValue: "Consumer-Facing",
+              })}
               className="mt-1"
             />
             <div

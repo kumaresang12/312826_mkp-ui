@@ -106,22 +106,28 @@ const agentContributionModeMeta = [
 const mcpContributionModeMeta = [
   {
     id: "packagedmcp",
-    title: "Packaged MCP",
-    description: "Upload packaged MCP artifact for registration",
+    titleKey: "ppl.registerActivate.mcpModes.packagedmcp.title",
+    defaultTitle: "Packaged MCP",
+    descKey: "ppl.registerActivate.mcpModes.packagedmcp.description",
+    defaultDesc: "Upload packaged MCP artifact for registration",
     icon: FileJson,
     enabled: false,
   },
   {
     id: "deployedmcp",
-    title: "Deployed MCP",
-    description: "Register an existing deployed MCP with manifest and connection checks",
+    titleKey: "ppl.registerActivate.mcpModes.deployedmcp.title",
+    defaultTitle: "Deployed MCP",
+    descKey: "ppl.registerActivate.mcpModes.deployedmcp.description",
+    defaultDesc: "Register an existing deployed MCP with manifest and connection checks",
     icon: Server,
     enabled: true,
   },
   {
     id: "sourcecodemcp",
-    title: "Source Code",
-    description: "Upload MCP source code for platform-managed build and deployment",
+    titleKey: "ppl.registerActivate.mcpModes.sourcecodemcp.title",
+    defaultTitle: "Source Code",
+    descKey: "ppl.registerActivate.mcpModes.sourcecodemcp.description",
+    defaultDesc: "Upload MCP source code for platform-managed build and deployment",
     icon: Code,
     enabled: false,
   },
@@ -415,6 +421,13 @@ function DeployedAgentRuntimeTabContent({
 }) {
   const ctx = useContext(DeployedAgentRegistrationContext);
   const apiOptions = ctx?.deployedRuntimesResolved?.options ?? [];
+  const optionsForUi = useMemo(() => {
+    const hasExternal = apiOptions.some(
+      (o) => String(o?.runtimeName ?? o?.label ?? "").trim().toLowerCase() === "external"
+    );
+    if (hasExternal) return apiOptions;
+    return [{ value: "External", label: "External", runtimeName: "External" }, ...apiOptions];
+  }, [apiOptions]);
 
   useEffect(() => {
     if (!ctx) return;
@@ -1216,6 +1229,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         };
       }),
     [agentContributionModes, tr]
+  );
+  
+  const mcpContributionModes = useMemo(
+    () => mcpContributionModeMeta.map((mode) => ({
+      ...mode,
+      title: tr(mode.titleKey, { defaultValue: mode.defaultTitle }),
+      description: tr(mode.descKey, { defaultValue: mode.defaultDesc }),
+    })),
+    [tr]
   );
 
   useEffect(() => {
@@ -4085,7 +4107,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     </div>
                   </div>
                   <div className="grid gap-4 md:grid-cols-3">
-                    {mcpContributionModeMeta.map((mode) => (
+                    {mcpContributionModes.map((mode) => (
                       <Card
                         key={mode.id}
                         className={cn(
@@ -4883,10 +4905,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                     <table className="min-w-[760px] w-full text-sm">
                                       <thead className="sticky top-0 z-10 bg-muted/40">
                                         <tr>
-                                          <th className="px-3 py-2 text-left font-medium">description</th>
-                                          <th className="px-3 py-2 text-left font-medium">runtimeService</th>
-                                          <th className="px-3 py-2 text-left font-medium">runtimeType</th>
-                                          <th className="px-3 py-2 text-left font-medium">cloudProvider</th>
+                                          <th className="px-3 py-2 text-left font-medium">{tr("ppl.registerActivate.runtime.table.description", { defaultValue: "description" })}</th>
+                                          <th className="px-3 py-2 text-left font-medium">{tr("ppl.registerActivate.runtime.table.runtimeService", { defaultValue: "runtimeService" })}</th>
+                                          <th className="px-3 py-2 text-left font-medium">{tr("ppl.registerActivate.runtime.table.runtimeType", { defaultValue: "runtimeType" })}</th>
+                                          <th className="px-3 py-2 text-left font-medium">{tr("ppl.registerActivate.runtime.table.cloudProvider", { defaultValue: "cloudProvider" })}</th>
                                         </tr>
                                       </thead>
                                       <tbody>
@@ -4953,7 +4975,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                   </h4>
                                   <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="space-y-2">
-                                      <Label>configmapValues</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.configmapValues", { defaultValue: "configmapValues" })}</Label>
                                       <Textarea
                                         rows={4}
                                         value={deployValues.configmapValues}
@@ -4964,7 +4986,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                     </div>
                                     {isDeployHasUiEnabled ? (
                                       <div className="space-y-2">
-                                        <Label>dns</Label>
+                                        <Label>{tr("ppl.registerActivate.runtime.deploy.dns", { defaultValue: "DNS" })}</Label>
                                         <Input
                                           value={deployValues.dns}
                                           onChange={(e) => setDeployValues((prev) => ({ ...prev, dns: e.target.value }))}
@@ -4978,11 +5000,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       <Input value={deployValues.namespace} readOnly disabled />
                                     </div>
                                     <div className="space-y-2">
-                                      <Label>regcredName</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.regcredName", { defaultValue: "Registry Credential" })}</Label>
                                       <Input value={deployValues.regcredName} readOnly disabled />
                                     </div>
                                     <div className="space-y-2">
-                                      <Label>invokePath</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.invokePath", { defaultValue: "Invoke Path" })}</Label>
                                       <Input
                                         value={deployValues.invokePath}
                                         onChange={(e) => setDeployValues((prev) => ({ ...prev, invokePath: e.target.value }))}
@@ -4991,7 +5013,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       />
                                     </div>
                                     <div className="space-y-2">
-                                      <Label>hasUi</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.hasUi", { defaultValue: "Has UI" })}</Label>
                                       <Select
                                         value={deployValues.hasUi}
                                         onValueChange={(value) =>
@@ -5014,7 +5036,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       </Select>
                                     </div>
                                     <div className="space-y-2">
-                                      <Label>port</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.port", { defaultValue: "Port" })}</Label>
                                       <Input
                                         value={deployValues.port}
                                         onChange={(e) => setDeployValues((prev) => ({ ...prev, port: e.target.value }))}
@@ -5033,7 +5055,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                   </Button>
                                   {String(testDeployRoute || "").trim() ? (
                                     <div className="space-y-2">
-                                      <Label>route</Label>
+                                      <Label>{tr("ppl.registerActivate.runtime.deploy.route", { defaultValue: "Route" })}</Label>
                                       <Input value={testDeployRoute} readOnly />
                                     </div>
                                   ) : null}
@@ -5216,7 +5238,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       {tr("ppl.registerActivate.mcp.step4.title", { defaultValue: "Register Deployed MCP" })}
                     </CardTitle>
                     <CardDescription>
-                      {tr("ppl.registerActivate.step4.subtitle", {
+                      {tr("ppl.registerActivate.mcp.step4.subtitle", {
                         defaultValue: "Provide the required information to register your MCP",
                       })}
                     </CardDescription>

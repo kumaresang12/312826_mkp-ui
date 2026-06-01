@@ -172,7 +172,12 @@
     "approve": "Genehmigen",
     "optional": "Optional",
     "skip": "Überspringen",
-    "load": "Laden"
+    "load": "Laden",
+    "time": {
+      "hour": "h",
+      "day": "d"
+    },
+    "unknown": "Unknown"
   },
   "ppl": {
     "brand": {
@@ -247,11 +252,7 @@
     },
     "reinventedLanding": {
       "hero": {
-        "bannerLabel": "KI-AGENTEN-MARKTPLATZ",
-        "subtitle": "Der Agenten-Marktplatz ist der Ort, an dem Sie vertrauenswürdige Agenten,\nMCPs und Skills in ganz Accenture entdecken, aktivieren und verwalten.",
         "titleLine1": "Entdecken Sie sofort einsatzbereite Unternehmenslösungen",
-        "titleLine2Accent": "Agenten,",
-        "titleLine2Rest": "Workflows und MCPs an einem Ort",
         "titleLine2": "Agenten, Lösungen, MCPs und mehr",
         "exploreFullCatalog": "Gesamten Katalog erkunden"
       },
@@ -272,7 +273,7 @@
         "catalog": "Katalog"
       },
       "sections": {
-        "featuredAgents": "Empfohlene Agenten und Tools",
+        "featuredAgents": "Empfohlene Agenten",
         "noAgentsFoundForQuery": "Keine Agenten gefunden für \"{{query}}\"",
         "loadingFeaturedAssets": "Empfohlene Assets werden geladen...",
         "noFeaturedAssets": "Für die ausgewählte Ansicht sind keine empfohlenen Assets verfügbar.",
@@ -283,8 +284,8 @@
         "seeAll": "Alle anzeigen"
       },
       "why": {
-        "title": "Warum den Marketplace wählen",
-        "subtitle": "Warum führende Unternehmen den KI-Agenten-Marketplace von Accenture wählen.",
+        "title": "Warum Marketplace",
+        "subtitle": "Warum führende Unternehmen den AI Agent Marketplace von Accenture wählen.",
         "cards": {
           "speed": {
             "title": "Schneller statt von vorn",
@@ -301,7 +302,7 @@
             "bullets": {
               "tailor": "Lösungen für verschiedene Anwendungsfälle anpassen",
               "reuse": "Komponenten teamübergreifend wiederverwenden",
-              "scale": "Ohne Re-Engineering skalieren"
+              "scale": "Ohne Reengineering skalieren"
             }
           },
           "control": {
@@ -322,8 +323,8 @@
         "buttonBody": "Fügen Sie dem Marketplace eigenes Wissen, Workflows und Fähigkeiten hinzu"
       },
       "about": {
-        "title": "Über den Marketplace",
-        "body": "Accentures KI-Agenten-Marketplace verbindet Unternehmensteams mit produktionsreifen KI-Assets, beschleunigt Innovation und schafft messbare Geschäftsergebnisse."
+        "title": "Über Marketplace",
+        "body": "Accentures AI Agent Marketplace verbindet Unternehmensteams mit produktionsreifen KI-Assets, beschleunigt Innovation und schafft messbare Geschäftsergebnisse."
       },
       "footer": {
         "columns": {
@@ -361,7 +362,6 @@
       "main": "Haupt",
       "marketplace": "Marketplace",
       "myAgents": "Meine Agenten",
-      "browseByCategories": "Nach Kategorien durchsuchen",
       "registerActivate": "Registrieren & aktivieren",
       "reviewActivate": "Prüfen & aktivieren",
       "validation": "Validierung",
@@ -426,7 +426,10 @@
         "subtitle": "Wählen Sie den Katalogbereich und die Kategorie, in der Ihr Asset im Marketplace angezeigt wird.",
         "loading": "Katalogziele werden geladen...",
         "error": "Katalogziele konnten nicht abgerufen werden.",
-        "empty": "Keine Katalogziele verfügbar."
+        "empty": "Keine Katalogziele verfügbar.",
+        "selectSection": "Abschnitt auswählen",
+        "clearSection": "Abschnitt löschen",
+        "selectedCount": "{{count}} ausgewählt"
       },
       "audienceSelector": {
         "title": "Zielgruppe *",
@@ -440,6 +443,12 @@
         "consumer": {
           "title": "Verbraucherorientiert",
           "description": "Für Endkunden, öffentliche Nutzer und externe Zielgruppen",
+          "enhancedChecks": "Erweiterte Prüfungen"
+        },
+        "subtitleInternalExternal": "Wählen Sie aus, wer dieses Asset nutzen wird. Verbraucherorientierte Zielgruppen erfordern möglicherweise zusätzliche Compliance-Prüfungen.",
+        "external": {
+          "title": "Verbraucherorientiert",
+          "description": "Für externe Benutzer, Partner und öffentliche Erfahrungen",
           "enhancedChecks": "Erweiterte Prüfungen"
         }
       },
@@ -474,7 +483,8 @@
         "provideAssetDetails": "Asset-Details angeben",
         "selectContributionMode": "Beitragsmodus auswählen",
         "provideAgentDetails": "Agentendetails & ROI-Metriken angeben",
-        "reviewValidationResults": "Validierungsergebnisse prüfen"
+        "reviewValidationResults": "Validierungsergebnisse prüfen",
+        "provideMcpDetails": "MCP-Details angeben"
       },
       "bulkUpload": {
         "title": "Massen-Upload",
@@ -486,7 +496,9 @@
         "saveContribution": "Beitrag speichern",
         "validating": "Wird validiert...",
         "validateContinue": "Validieren & weiter",
-        "validatingAgent": "Agent wird validiert..."
+        "validatingAgent": "Agent wird validiert...",
+        "validate": "Validieren",
+        "submit": "Einreichen"
       },
       "modes": {
         "bannerTitle": "Agent beitragen",
@@ -519,7 +531,11 @@
         "roi": "ROI & Wert",
         "validation": "Zielgruppe",
         "catalogPolicy": "Katalogrichtlinie",
-        "source": "Quelle"
+        "source": "Quelle",
+        "runtime": "Laufzeitumgebung",
+        "connectionDetails": "Verbindungsdetails",
+        "validateConnection": "Verbindung validieren",
+        "audience": "Zielgruppe"
       },
       "technical": {
         "uploadManifest": "Manifestdatei hochladen",
@@ -527,7 +543,76 @@
         "dropHere": "Legen Sie Ihre manifest.json hier ab",
         "browseFile": "Datei auswählen",
         "cancelFile": "Datei verwerfen",
+        "removeFile": "Datei entfernen",
         "loadedFile": "Geladene Datei: {{file}}"
+      },
+      "packagedAgent": {
+        "appUrlPrefix": "Anwendungsbasis-URL (aus Umgebung)",
+        "invocationRoutePlaceholder": "Aufruf-Route (aus Manifest)",
+        "invocationRouteEditable": "Bearbeitbare Aufruf-Route",
+        "fullEndpointPreview": "Vollständige URL:",
+        "authUnknownType": "Nicht unterstützter Authentifizierungstyp.",
+        "authEncryptEmpty": "Der Anmeldedatenwert ist leer und kann nicht kodiert werden.",
+        "authEncryptFailed": "Anmeldedaten konnten nicht kodiert werden. Bitte erneut versuchen.",
+        "createAgentAuthFailed": "Authentifizierung konnte nicht gespeichert werden",
+        "createAgentAuthNoResponse": "Keine Antwort vom Server.",
+        "createAgentAuthRejected": "Authentifizierung wurde nicht akzeptiert.",
+        "createAgentAuthSavedGeneric": "Authentifizierung erfolgreich gespeichert.",
+        "createAgentAuthIdParseFailed": "Authentication was saved but auth ID could not be parsed.",
+        "copied": "Copied",
+        "copiedDesc": "Value copied to clipboard.",
+        "copyFailed": "Copy failed",
+        "copyAction": "Copy",
+        "subtitle": "Register your packaged agent: manifest, details, container image, ROI, and validation.",
+        "uploadImageTab": "Upload Image",
+        "registryUrl": "Registry URL",
+        "registryToken": "Registry Token",
+        "loadingScmConfig": "Loading SCM configuration...",
+        "scmConfigQueryFailed": "Could not load SCM configuration.",
+        "scmConfigUnavailable": "SCM configuration is not available or did not return successfully.",
+        "imageUploadConfirm": "I uploaded the image successfully.",
+        "validationInfo": "Review target audience. Load compliance checks on the next step (Runtime).",
+        "runtimeSubmit": "Submit",
+        "runtimeValidate": "Validate",
+        "uploadManifestMissing": "Manifest file required",
+        "uploadManifestMissingDesc": "Upload a manifest on the Technical step before continuing.",
+        "uploadManifestFailed": "Manifest upload failed",
+        "uploadManifestStaleOrMissing": "Manifest data is missing. Return to Technical and load your manifest again.",
+        "uploadManifestCloneFailed": "Could not prepare manifest for upload. The manifest may contain values that cannot be serialized.",
+        "manifestSerializeFailed": "Could not serialize manifest data.",
+        "manifestDataEmpty": "Manifest data is empty.",
+        "createRepoFailed": "Repository creation failed",
+        "agentNameMissing": "Agent name is required to create the image repository.",
+        "usernameMissing": "Signed-in user could not be determined. Please sign in again.",
+        "createRepoNoResponse": "No response from server.",
+        "createRepoRejected": "Repository creation was not accepted.",
+        "uploadManifestRejected": "Upload was not accepted.",
+        "uploadManifestNoResponse": "No response from server.",
+        "imageCheckFailed": "Image verification failed",
+        "invalidRegistryUrl": "Registry URL is missing or invalid. Ensure the previous step completed and the URL contains /gitlab/.",
+        "imageCheckNetworkError": "Could not verify the image.",
+        "imageCheckNoResponse": "Unexpected or incomplete response from server.",
+        "imageCheckRejected": "The image could not be verified in the registry.",
+        "generateManifestFailed": "Manifest generation failed",
+        "manifestDataMissing": "Manifest data is missing. Go back to Technical and load your manifest again.",
+        "generateManifestInvalid": "Generated manifest is not valid.",
+        "missingContributionId": "Could not generate contribution id. Try again.",
+        "addAgentIdParseFailed": "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage.",
+        "updateAuthFailed": "Agent was created, but failed to update agent authentication.",
+        "updateAuthEmptyResponse": "Agent was created, but no response was received from authentication update.",
+        "objectStoreFailed": "Agent was created and authentication was updated, but could not save manifest to object storage.",
+        "objectStoreNoResponse": "Agent was created and authentication was updated, but the manifest storage response was incomplete.",
+        "objectStoreRejected": "Agent was created and authentication was updated, but manifest was not saved to object storage.",
+        "k8sDeploy": {
+          "failedTitle": "Deployment validation failed",
+          "missingRegistryUrl": "Registry URL is missing. Complete the Upload Image step first.",
+          "invalidRegistryUrl": "Registry URL is invalid. The value from the Upload Image step must include /gitlab/ in the path.",
+          "missingAgentName": "Agent name is required from Basic Info.",
+          "noResponse": "Unexpected or incomplete response from server.",
+          "success": "Deployment validated successfully.",
+          "rejected": "Kubernetes deployment validation was not accepted.",
+          "genericError": "Unable to validate deployment."
+        }
       },
       "manifest": {
         "errors": {
@@ -557,8 +642,60 @@
           "departmentRequired": "Abteilung ist erforderlich.",
           "capabilitiesRequired": "Fügen Sie mindestens eine Fähigkeit hinzu.",
           "tabError": "Bitte beheben Sie die markierten Fehler in Basisinfos.",
-          "toastTitle": "Basisinfos enthält Validierungsfehler"
-        }
+          "toastTitle": "Basisinfos enthält Validierungsfehler",
+          "deployedNoUiNoMcpInvalid": "Ohne UI müssen Sie den Agenten als MCP registrieren oder Hat UI aktivieren.",
+          "mcpJsonInvalid": "Ungültiges JSON. Bitte laden Sie eine gültige JSON-Datei hoch.",
+          "mcpJsonWrongShape": "MCP JSON muss der Vorlage entsprechen: deployment.agentAsMCP.server.authentication und .timeout.",
+          "mcpJsonReadFailed": "Die Datei konnte nicht gelesen werden.",
+          "mcpAuthenticationTypeRequired": "Authentifizierungstyp ist erforderlich.",
+          "mcpBearerTokenRequired": "Bearer-Token ist erforderlich.",
+          "mcpJwtTokenRequired": "JWT ist erforderlich.",
+          "mcpOAuthClientIdRequired": "Client-ID ist erforderlich.",
+          "mcpOAuthClientSecretRequired": "Client-Secret ist erforderlich.",
+          "mcpOAuthTokenUrlRequired": "Token-URL ist erforderlich.",
+          "mcpPasswordRequired": "Passwort ist erforderlich.",
+          "mcpUsernameRequired": "Benutzername ist erforderlich."
+        },
+        "hasUI": "Hat UI *",
+        "hasUIPlaceholder": "Select",
+        "hasUIYes": "Ja",
+        "hasUINo": "Nein",
+        "hasUiNoCanvasWarning": "Wenn HasUI auf Nein gesetzt ist, wird der Beitrag nicht im Canvas angezeigt.",
+        "deployedAgentEndpoint": "Agent-Endpunkt *",
+        "deployedAgentEndpointPlaceholder": "Kombinierte Dienst-Basis-URL und Aufruf-Route (aus Manifest)",
+        "isMcpAgent": "Ist der Agent ein MCP?",
+        "isMcpAgentPlaceholder": "Auswählen",
+        "deployedInvalidConfigTitle": "Ungültige Konfiguration",
+        "mcpJsonUpload": "MCP-Agent-JSON",
+        "mcpTemplateDownload": "Vorlage herunterladen",
+        "mcpAuthenticationType": "Authentifizierungstyp",
+        "mcpAuthenticationTypePlaceholder": "Authentifizierungstyp auswählen",
+        "mcpAuth": {
+          "jwt": "JWT",
+          "apiKey": "API-Schlüssel",
+          "bearerToken": "Bearer-Token",
+          "oauth": "OAuth",
+          "basic": "Basic"
+        },
+        "mcpApiKey": "API-Schlüssel *",
+        "mcpBearerToken": "Bearer-Token *",
+        "mcpApiKeyPh": "API-Schlüssel eingeben",
+        "mcpBearerTokenPh": "Bearer-Token eingeben",
+        "mcpJwtToken": "JWT *",
+        "mcpJwtTokenPh": "JWT eingeben",
+        "mcpOAuthClientId": "Client-ID *",
+        "mcpOAuthClientIdPh": "Client-ID",
+        "mcpOAuthClientSecret": "Client-Secret *",
+        "mcpOAuthClientSecretPh": "Client-Secret",
+        "mcpOAuthTokenUrl": "Token-URL *",
+        "mcpOAuthTokenUrlPh": "https://…",
+        "mcpUsername": "Benutzername *",
+        "mcpUsernamePh": "Benutzername",
+        "mcpPassword": "Passwort *",
+        "mcpPasswordPh": "Passwort",
+        "capabilitiesDeployed": "Fähigkeiten *",
+        "mcpAuthType": "MCP-Authentifizierung",
+        "mcpJsonFile": "MCP JSON"
       },
       "common": {
         "validationToastDesc": "Bitte prüfen Sie die Feldmeldungen und versuchen Sie es erneut.",
@@ -573,10 +710,18 @@
         "addLink": "Link hinzufügen",
         "provide": "Angeben",
         "categories": {
-          "media": { "label": "Medien & Visuals" },
-          "documentation": { "label": "Dokumentation" },
-          "metrics": { "label": "Metriken & Analytik" },
-          "metadata": { "label": "Metadaten" }
+          "media": {
+            "label": "Medien & Visuals"
+          },
+          "documentation": {
+            "label": "Dokumentation"
+          },
+          "metrics": {
+            "label": "Metriken & Analytik"
+          },
+          "metadata": {
+            "label": "Metadaten"
+          }
         },
         "items": {
           "cover_image": {
@@ -688,6 +833,20 @@
           "manualCostRequired": "Monatliche manuelle Kosten sind erforderlich.",
           "tabError": "Bitte beheben Sie die markierten Fehler in ROI & Wert.",
           "toastTitle": "ROI & Wert enthält Validierungsfehler"
+        },
+        "deployed": {
+          "pricePerRun": "Preis pro Ausführung *",
+          "pricePerRunPh": "z. B. 0,15 $",
+          "timeSavedPerRun": "Gesparte Zeit pro Ausführung *",
+          "timeSavedPerRunPh": "z. B. 12 Minuten",
+          "estimatedRunsPerMonth": "Geschätzte Ausführungen pro Monat *",
+          "estimatedRunsPerMonthPh": "z. B. 15000",
+          "estimatedMonthlyPrice": "Geschätzter monatlicher Preis *",
+          "estimatedMonthlyPricePh": "z. B. 2250 $",
+          "monthlyManualCost": "Monatliche manuelle Kosten *",
+          "monthlyManualCostPh": "z. B. 75000 $",
+          "monthlyManualHours": "Monatliche manuelle Stunden *",
+          "monthlyManualHoursPh": "z. B. 3000 Stunden"
         }
       },
       "validation": {
@@ -715,7 +874,11 @@
       },
       "save": {
         "failedTitle": "Speichern fehlgeschlagen",
-        "failedDesc": "Beitrag konnte nicht gespeichert werden."
+        "failedDesc": "Beitrag konnte nicht gespeichert werden.",
+        "deployedSuccessTitle": "Beitrag gespeichert",
+        "deployedSuccessDesc": "Der Beitrag des bereitgestellten Agenten wurde gespeichert.",
+        "successTitle": "Beitrag gespeichert",
+        "successDesc": "Beitrag erfolgreich gespeichert."
       },
       "review": {
         "failedTitle": "Review fehlgeschlagen",
@@ -784,7 +947,12 @@
         },
         "table": {
           "loading": "Beiträge werden geladen...",
-          "failedToFetchReport": "Report konnte nicht abgerufen werden"
+          "failedToFetchReport": "Report konnte nicht abgerufen werden",
+          "version": "Version",
+          "type": "Type",
+          "owner": "Owner",
+          "duration": "Duration",
+          "noActionsRequired": "No actions required"
         },
         "filters": {
           "searchPlaceholder": "Agenten suchen...",
@@ -804,7 +972,9 @@
           "viewFix": "Fix ansehen",
           "resubmit": "Erneut einreichen",
           "requestReview": "Review anfordern",
-          "approving": "Wird genehmigt..."
+          "approving": "Wird genehmigt...",
+          "validate": "Validieren",
+          "package": "Paketieren"
         },
         "genAiFix": {
           "title": "GenAI-Fix-Empfehlung",
@@ -814,7 +984,10 @@
           "fallbackReportName": "Report",
           "summaryLabel": "Zusammenfassung",
           "noSummary": "Keine Zusammenfassung verfügbar.",
-          "checksLabel": "Checks"
+          "checksLabel": "Checks",
+          "available": "GenAI fix available",
+          "failedOnDate": "Failed on {{date}}",
+          "copySummary": "Copy Summary"
         },
         "activateModal": {
           "fallbackContribution": "diesen Beitrag"
@@ -824,7 +997,9 @@
           "deployed": "Bereitgestellt",
           "source": "Quellcode-basiert",
           "source_code": "Quellcode-basiert",
-          "packaged_agent": "Paketierter Agent"
+          "packaged_agent": "Paketierter Agent",
+          "agent": "Agent",
+          "mcp": "MCP"
         },
         "status": {
           "submitted": "Eingereicht",
@@ -835,7 +1010,11 @@
           "failed": "Fehlgeschlagen",
           "not_started": "Nicht gestartet",
           "in_progress": "In Bearbeitung",
-          "stuck": "Hängt"
+          "stuck": "Hängt",
+          "packaged": "Packaged",
+          "rejected": "Rejected",
+          "needs_changes": "Needs Changes",
+          "draft": "Draft"
         },
         "failureTypes": {
           "a2a_non_compliance": "A2A Nicht-Konformität",
@@ -843,7 +1022,8 @@
           "security_vulnerability": "Sicherheitslücke",
           "responsible_ai_violation": "Verstoß gegen Responsible AI",
           "build_failure": "Build-Fehler",
-          "deployment_failure": "Deployment-Fehler"
+          "deployment_failure": "Deployment-Fehler",
+          "manifest_validation_error": "Manifest Validation Error"
         },
         "toasts": {
           "exporting": "Exportiere...",
@@ -866,7 +1046,249 @@
             "fallbackRuntime": "ausgewählte Runtime"
           },
           "viewingFix": "Fix wird angezeigt für {{name}}",
-          "resubmitting": "{{name}} wird erneut eingereicht"
+          "resubmitting": "{{name}} wird erneut eingereicht",
+          "rejected": {
+            "title": "Contribution rejected",
+            "desc": "Rejected successfully."
+          },
+          "rejectionFailed": {
+            "title": "Rejection failed",
+            "desc": "Unable to reject contribution."
+          }
+        }
+      },
+      "deployedValidationSummary": {
+        "title": "Vor dem Einreichen prüfen"
+      },
+      "runtime": {
+        "errors": {
+          "runtimesNetwork": "Laufzeiten konnten nicht geladen werden.",
+          "runtimesMalformed": "Ungültige oder unvollständige Laufzeitenantwort.",
+          "runtimesFailed": "Laufzeiten konnten nicht geladen werden.",
+          "loadFailed": "Compliance-Prüfungen konnten nicht geladen werden.",
+          "loadFailedTitle": "Laden fehlgeschlagen"
+        },
+        "deployedInfo": "Wählen Sie eine Laufzeit aus, um vor der Validierung Compliance-Prüfungen für Ihre Abteilung zu laden.",
+        "selectLabel": "Laufzeit auswählen",
+        "loadingRuntimes": "Laufzeiten werden geladen...",
+        "loadingRuntimesShort": "Laufzeiten werden geladen...",
+        "loadingCompliance": "Wird geladen...",
+        "complianceReady": "Compliance-Prüfungen geladen.",
+        "noRuntimesError": "Laufzeiten nicht verfügbar",
+        "noRuntimesListed": "Keine Laufzeiten verfügbar",
+        "placeholder": "Laufzeit auswählen",
+        "emptyRuntimeList": "Es wurden keine Laufzeiten zurückgegeben. Versuchen Sie es später erneut oder kontaktieren Sie den Support.",
+        "options": {
+          "default": "Standard",
+          "kubernetes": "Kubernetes",
+          "amazonBedrock": "Amazon Bedrock",
+          "azureAiAgentService": "Azure AI Agent Service",
+          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+        },
+        "loadSuccessTitle": "Compliance-Prüfungen geladen",
+        "loadSuccessDesc": "Compliance-Daten sind für diese Abteilung bereit.",
+        "section": {
+          "runtime": "Laufzeitumgebung",
+          "build": "Build",
+          "deploy": "Bereitstellen"
+        },
+        "environment": "Laufzeitumgebung",
+        "environmentPlaceholder": "Laufzeitumgebung auswählen",
+        "table": {
+          "description": "Beschreibung",
+          "runtimeService": "Laufzeit-Service",
+          "runtimeType": "Laufzeit-Typ",
+          "cloudProvider": "Cloud-Anbieter"
+        },
+        "build": {
+          "cta": "Image erstellen",
+          "inProgress": "Image wird erstellt",
+          "inProgressDesc": "Image-Erstellung läuft...",
+          "failedTitle": "Image-Erstellung fehlgeschlagen",
+          "failedDesc": "Image konnte nicht erstellt werden.",
+          "startedTitle": "Image-Erstellung gestartet",
+          "startedDesc": "Die Image-Erstellung wurde gestartet.",
+          "agentRequired": "Bitte speichern Sie zuerst den Beitrag, bevor Sie das Image erstellen.",
+          "runtimeRequired": "Laufzeit-Details fehlen. Bitte wählen Sie eine gültige Laufzeit aus.",
+          "liveStatus": "Build-Status: {{status}}",
+          "imageName": "Image-Name"
+        },
+        "deploy": {
+          "failedTitle": "Test-Bereitstellung fehlgeschlagen",
+          "failedDesc": "Test-Bereitstellung konnte nicht ausgeführt werden.",
+          "successTitle": "Test-Bereitstellung erfolgreich",
+          "successDesc": "Die Test-Bereitstellung war erfolgreich.",
+          "requiredFields": "Agenten-ID, Image-Name und Port sind erforderlich.",
+          "invalidConfigmapTitle": "Ungültiges Configmap-JSON",
+          "invalidConfigmapDesc": "configmapValues muss gültiges JSON sein.",
+          "cta": "Bereitstellung testen",
+          "port": "Port",
+          "deployValues": "Bereitstellungswerte",
+          "configmap": "Configmap",
+          "dns": "DNS",
+          "namespace": "Namespace",
+          "regcred": "Registry-Anmeldedaten",
+          "invokePath": "Aufrufpfad",
+          "hasUi": "Hat UI",
+          "configmapValues": "Configmap-Werte",
+          "regcredName": "Registry-Anmeldedaten",
+          "route": "Route",
+          "loading": "Testen..."
+        },
+        "comingSoon": "Demnächst verfügbar..."
+      },
+      "deployedNoUiValidate": {
+        "errorTitle": "Validierung fehlgeschlagen",
+        "successTitle": "Agent erfolgreich validiert",
+        "missingMcpJson": "Laden Sie eine MCP-Agent-JSON-Datei in Basic Info hoch (Hat UI = Nein).",
+        "invalidMcpJson": "MCP JSON konnte nicht verarbeitet werden. Bitte eine gültige Datei erneut hochladen.",
+        "invalidMcpStructure": "MCP JSON muss deployment.agentAsMCP.server.authentication und .server.timeout enthalten.",
+        "missingJwt": "Geben Sie das JWT-Token unter Authentifizierung ein, wenn JWT ausgewählt ist.",
+        "genericPrecheck": "MCP-Validierungsnutzlast konnte nicht erstellt werden. Basic Info prüfen.",
+        "badPayload": "Manifest oder MCP-Konfiguration konnte nicht serialisiert werden."
+      },
+      "deployedUiValidate": {
+        "errorTitle": "Validierung fehlgeschlagen",
+        "successTitle": "Agent erfolgreich validiert",
+        "successDesc": "Sie können den bereitgestellten Agent jetzt einreichen.",
+        "errorDesc": "Validierung war nicht erfolgreich.",
+        "unexpectedError": "Ein Fehler ist aufgetreten.",
+        "networkError": "Anfrage fehlgeschlagen.",
+        "emptyResponse": "Keine Antwort vom Validierungsdienst.",
+        "noManifest": "Manifestdaten fehlen oder sind ungültig.",
+        "incompleteManifest": "Manifest fehlen erforderliche Felder für die Validierung.",
+        "badPayload": "Manifest konnte nicht für die Validierung serialisiert werden.",
+        "agentNameLine": "Agentenname: {{name}}"
+      },
+      "deployedValidate": {
+        "uiReachableStatus": "UI erreichbar: {{status}}",
+        "validating": "Wird validiert..."
+      },
+      "deployedAddAgent": {
+        "apiSuccessTitle": "Erfolg",
+        "apiFailedTitle": "Fehlgeschlagen",
+        "noManifestTitle": "Manifest erforderlich",
+        "noManifestDesc": "Manifestdaten fehlen. Bitte vom technischen Tab neu laden.",
+        "noEndpointTitle": "Agent-Endpunkt fehlt",
+        "noEndpointDesc": "Geben Sie einen Agent-Endpunkt ein oder laden Sie ein Manifest.",
+        "noDepartmentTitle": "Abteilung erforderlich",
+        "noDepartmentDesc": "Wählen Sie eine Abteilung aus dem Verzeichnis.",
+        "noDomainsTitle": "Domäne erforderlich",
+        "noDomainsDesc": "Wählen Sie mindestens eine Domäne.",
+        "noCapabilitiesTitle": "Fähigkeiten erforderlich",
+        "noCapabilitiesDesc": "Fügen Sie mindestens eine Fähigkeit in Basic Info hinzu.",
+        "failedTitle": "Agent hinzufügen fehlgeschlagen",
+        "failedDesc": "Agent konnte nicht hinzugefügt werden.",
+        "emptyResponse": "Kein Antwort-Payload vom Server.",
+        "successDesc": "Bereitgestellter Agent wurde erfolgreich registriert.",
+        "submitting": "Wird eingereicht..."
+      },
+      "deployedAgent": {
+        "missingContributionId": "Beitrags-ID konnte nicht generiert werden. Bitte erneut versuchen.",
+        "objectStoreFailedTitle": "Manifest-Speicherung fehlgeschlagen",
+        "manifestSerializeFailed": "Manifestdaten konnten nicht serialisiert werden.",
+        "manifestEmpty": "Manifestdaten sind leer.",
+        "objectStoreFailed": "Manifest konnte nicht im Objektspeicher gespeichert werden.",
+        "objectStoreNoResponse": "Unerwartete Antwort vom Manifest-Speicher.",
+        "objectStoreRejected": "Manifest wurde nicht im Objektspeicher gespeichert.",
+        "addAgentIdParseFailed": "Agent wurde erstellt, aber die Serverantwort enthielt keine gültige Agent-ID."
+      },
+      "mcpModes": {
+        "bannerTitle": "MCP beitragen",
+        "bannerSubtitle": "Wahlen Sie aus, wie Sie Ihr MCP beitragen mochten",
+        "packagedmcp": {
+          "title": "Verpacktes MCP",
+          "description": "Laden Sie ein verpacktes MCP-Artefakt zur Registrierung hoch"
+        },
+        "deployedmcp": {
+          "title": "Bereitgestelltes MCP",
+          "description": "Registrieren Sie ein vorhandenes bereitgestelltes MCP mit Manifest- und Verbindungsprufungen"
+        },
+        "sourcecodemcp": {
+          "title": "Quellcode",
+          "description": "Laden Sie MCP-Quellcode fur einen plattformverwalteten Build und die Bereitstellung hoch"
+        }
+      },
+      "mcp": {
+        "step4": {
+          "title": "Bereitgestelltes MCP registrieren",
+          "subtitle": "Geben Sie die erforderlichen Informationen an, um Ihr MCP zu registrieren"
+        },
+        "basic": {
+          "mcpName": "MCP-Name *",
+          "version": "Version *",
+          "domain": "Domane *",
+          "domainPlaceholder": "Domane auswahlen",
+          "departmentPlaceholder": "Abteilung im Katalogziel auswahlen",
+          "capabilities": "Fahigkeiten",
+          "errors": {
+            "nameRequired": "MCP-Name ist erforderlich.",
+            "versionRequired": "Version ist erforderlich.",
+            "versionFormat": "Die Version muss im Format 1.0.0 sein.",
+            "descriptionRequired": "Beschreibung ist erforderlich.",
+            "descriptionMin": "Die Beschreibung muss mindestens 300 Zeichen haben.",
+            "domainRequired": "Wahlen Sie mindestens eine Domane aus.",
+            "departmentRequired": "Abteilung ist erforderlich.",
+            "capabilitiesRequired": "Fugen Sie mindestens eine Fahigkeit hinzu."
+          }
+        },
+        "connectionDetails": {
+          "title": "Verbindungsdetails",
+          "endpoint": "Endpoint",
+          "transport": "Transport",
+          "authentication": "Authentifizierung",
+          "type": "Typ",
+          "authTypes": {
+            "bearer": "Bearer",
+            "api_key": "ApiKey",
+            "oauth2": "OAuth2",
+            "basic": "Basic",
+            "none": "Keine"
+          },
+          "header": "Header",
+          "prefix": "Prafix",
+          "bearerEnvKey": "Umgebungsschlussel",
+          "keyEnv": "Schlussel-Umgebung",
+          "usernameEnv": "Benutzer-Umgebung",
+          "passwordEnv": "Passwort-Umgebung",
+          "tokenEndpoint": "Token-Endpoint",
+          "clientId": "Client-ID",
+          "clientSecret": "Client-Secret",
+          "scopes": "Scopes",
+          "customHeaders": "Benutzerdefinierte Header",
+          "configuration": "Konfiguration",
+          "environment": "Umgebung",
+          "settingsTitle": "Einstellungen",
+          "settings": {
+            "connectionTimeout": "Verbindungs-Timeout",
+            "requestTimeout": "Anfrage-Timeout",
+            "retryAttempts": "Wiederholungsversuche",
+            "retryDelay": "Wiederholungsverzogerung",
+            "cacheEnabled": "Cache aktiviert",
+            "maxConnections": "Maximale Verbindungen"
+          },
+          "errors": {
+            "endpointRequired": "Endpoint ist erforderlich.",
+            "transportRequired": "Transport ist erforderlich.",
+            "authTypeRequired": "Authentifizierungstyp ist erforderlich.",
+            "bearerEnvKeyRequired": "Umgebungsschlussel ist erforderlich.",
+            "apiKeyEnvRequired": "Schlussel-Umgebung ist erforderlich.",
+            "basicUsernameRequired": "Benutzer-Umgebung ist erforderlich.",
+            "basicPasswordRequired": "Passwort-Umgebung ist erforderlich.",
+            "oauth2TokenEndpointRequired": "Token-Endpoint ist erforderlich.",
+            "oauth2ClientIdRequired": "Client-ID ist erforderlich.",
+            "oauth2ClientSecretRequired": "Client-Secret ist erforderlich.",
+            "oauth2ScopesRequired": "Fugen Sie mindestens einen Scope hinzu."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "Validieren Sie die MCP-Konnektivitat und entdecken Sie verfugbare Tools.",
+          "validating": "Validierung...",
+          "cta": "Validieren",
+          "failedTitle": "Validierung fehlgeschlagen",
+          "failedDesc": "Die Verbindungsvalidierung ist fehlgeschlagen.",
+          "successTitle": "Verbindung validiert",
+          "successDesc": "Die MCP-Verbindungsvalidierung war erfolgreich."
         }
       }
     },
@@ -2265,4 +2687,3 @@
     }
   }
 }
-

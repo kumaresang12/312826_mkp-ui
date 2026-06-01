@@ -1,7 +1,5 @@
-import React from "react";
-import { useState } from "react";
-import { useEffect } from "react";
-import { useMemo } from "react";
+import React, {useState, useEffect, useMemo} from "react";
+import { useSelector } from "react-redux";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
@@ -64,6 +62,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const assetType = (assetsId ?? '').split('_')[0].toLowerCase();
   // const contributionId = agent.contribution_id;
   const [data, setData] = useState({});
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
+  const s3FolderName = selectedLanguage.split('-')[0] || "en"; // e.g., 'en' from 'en-English'
 
   // Update contributionId when agent prop changes
   useEffect(() => {
@@ -80,20 +80,35 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   (async () => {
     try {
       console.log("inside")
-      const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`;
+      const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
 
       const signedUrl = await getSignedUrl(rawUrl);
       if (cancelled) return;
 
-      const res = await fetch(signedUrl, {
+      let res = await fetch(signedUrl, {
         method: "GET",
         credentials: "include",
         headers: { Accept: "application/json" },
       });
 
       if (!res.ok) {
-        const text = await res.text().catch(() => "");
-        throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+        const signedUrl = await getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`);
+        if (signedUrl) {
+          res = await fetch(signedUrl, {
+            method: "GET",
+            credentials: "include",
+            headers: { Accept: "application/json" },
+          });
+
+          if (!res.ok) {
+            const text = await res.text().catch(() => "");
+            throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+          }
+        }
+        else {
+          const text = await res.text().catch(() => "");
+          throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+        }
       }
 
       const json = await res.json();
@@ -108,7 +123,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   return () => {
     cancelled = true;
   };
-}, [contributionId, assetType]);
+}, [contributionId, assetType, s3FolderName]);
 
   const hiddenForMcp = assetType === "mcp" ? ["offers", "pricing", "roi", "compliance"] : [];
 
@@ -470,7 +485,8 @@ const remainingCount = catalogNames.length - visibleNames.length;
                 <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: data.stepName || "" })}</p>
               </div>
               <WikiDocBody
-                src={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
+                src={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/${s3FolderName}/wiki.txt`)}
+                backupSrc={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
                 t={t}
                 light={light}
                 expandedWiki={expandedWiki}

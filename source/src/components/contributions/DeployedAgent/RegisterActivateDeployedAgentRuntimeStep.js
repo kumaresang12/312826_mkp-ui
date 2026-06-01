@@ -30,6 +30,8 @@ export function RegisterActivateDeployedAgentRuntimeStep({
   apiRuntimeListEmpty = false,
   /** Deployed Agent: show only the Select Runtime label + dropdown (no spinners or extra messages). */
   dropdownOnly = false,
+  lockInternalSelection = false,
+  lockExternalSelection = false,
 }) {
   const useApiList = apiRuntimeOptions !== undefined;
   const items = useApiList ? apiRuntimeOptions : RUNTIME_OPTIONS;
@@ -84,14 +86,23 @@ export function RegisterActivateDeployedAgentRuntimeStep({
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent className="bg-card">
-            {items.map((opt, idx) => (
-              <SelectItem
-                key={`${String(opt.value)}-${String(opt.label ?? "")}-${idx}`}
-                value={opt.value}
-              >
-                {opt.label}
-              </SelectItem>
-            ))}
+            {items.map((opt) => {
+              const nameLc = String(opt.runtimeName ?? opt.label ?? "").trim().toLowerCase();
+              const isExternal = nameLc === "external";
+              const isInternal = nameLc === "internal";
+              const optionLabel = opt.labelKey ? tr(opt.labelKey) : opt.label;
+              return (
+                <SelectItem
+                  key={opt.value}
+                  value={opt.value}
+                  disabled={Boolean(
+                    (lockInternalSelection && !isInternal) || (lockExternalSelection && !isExternal)
+                  )}
+                >
+                  {optionLabel}
+                </SelectItem>
+              );
+            })}
           </SelectContent>
         </Select>
         {!dropdownOnly && useApiList && apiRuntimeFetchError && !apiRuntimeOptionsLoading && (

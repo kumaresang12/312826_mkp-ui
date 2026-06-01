@@ -952,6 +952,13 @@ mutation ValidateSkillContribution(
     }
 }
 `;
+export const Manifest_Language_Translation = gql`
+mutation ManifestLanguageTranslation($contributionId: String!, $assetType: String!, $targetLanguage: [String!]!) {
+    manifestLanguageTranslation (contributionId: $contributionId, assetType: $assetType, targetLanguage: $targetLanguage) {
+      statusCode
+      statusMessage
+    }
+}`;
 
 export const reviewSkillContribution = gql`
 mutation ReviewSkillContribution($skillId: Int!, $branch: String, $name: String) {
