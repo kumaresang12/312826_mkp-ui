@@ -471,8 +471,8 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const metaClass = light ? "text-muted-foreground" : "text-[hsl(174_12%_60%)]";
   const metaDividerClass = light ? "text-border" : "text-[hsl(183_30%_20%)]";
   const primaryButtonClass = light
-    ? "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[var(--brand-primary)] px-5 text-[var(--brand-button-text)] text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[var(--brand-primary-strong)] active:scale-[0.98] shadow-[0_1px_8px_var(--brand-primary)] riai-button-color"
-    : "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[var(--brand-primary)] px-5 text-[hsl(183_43%_8%)] text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[var(--brand-primary-strong)] active:scale-[0.98] shadow-[0_1px_8px_var(--brand-primary)] riai-button-color";
+    ? "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-white text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color"
+    : "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-[hsl(183_43%_8%)] text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color";
   const secondaryButtonClass = light
     ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[var(--brand-primary)] bg-card px-5 text-[11px] font-medium text-[var(--brand-primary)] items-center justify-center transition-all duration-200 hover:bg-secondary"
     : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[var(--brand-primary)] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[var(--brand-accent)] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
