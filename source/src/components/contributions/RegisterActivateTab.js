@@ -56,6 +56,7 @@ import {
   buildA2aTemplateValidationPopup,
   buildManifestValidationPopup,
   formatA2aTemplateErrors,
+  formatManifestSchemaErrors,
   validateA2aConfigTemplate,
 } from "./DeployedAgent/validateDeployedManifestSchema";
 import { DeployedAgentAdditionalInfoSection } from "./DeployedAgent/sections/DeployedAgentAdditionalInfoSection";
@@ -1905,20 +1906,21 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setManifestSchemaResult(null);
     try {
       const text = await file.text();
-      setManifestFileContent(text);
       if (isDeployedAgentMode(selectedMode)) {
         const parsedResult = parseManifestJsonForAgentMode(text, selectedMode, tr);
         if (!parsedResult.ok) {
           setManifestData(null);
+          setManifestFileContent("");
           if (parsedResult.schemaValidationResult) {
             setManifestSchemaResult(parsedResult.schemaValidationResult);
             toast(buildManifestValidationPopup(parsedResult.schemaValidationResult, tr));
-            setManifestErrors([]);
+            setManifestErrors(formatManifestSchemaErrors(parsedResult.schemaValidationResult, tr));
           } else {
             setManifestErrors(parsedResult.errors);
           }
           return;
         }
+        setManifestFileContent(text);
         setManifestData(parsedResult.parsed);
         if (hasDeployedManifestValidationEndpoints(parsedResult.parsed)) {
           deployedMainManifestRef.current = parsedResult.parsed;

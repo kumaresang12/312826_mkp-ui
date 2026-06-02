@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Trash2, DollarSign, Clock, FileUp, Download, Info } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import mcpAgentTemplate from "@/helpers/asset/files/mcp_agent_template.json";
 import {
   buildMcpTemplateValidationPopup,
@@ -104,7 +114,9 @@ function DeployedAgentBasicFields({
     mcpOAuthTokenUrl: "",
   });
 
-  const handleDownloadMcpTemplate = () => {
+  const [showMcpDownloadWarning, setShowMcpDownloadWarning] = useState(false);
+
+  const executeMcpDownload = () => {
     const blob = new Blob([JSON.stringify(mcpAgentTemplate, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -112,6 +124,10 @@ function DeployedAgentBasicFields({
     anchor.download = "mcp_agent_template.json";
     anchor.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadMcpTemplate = () => {
+    setShowMcpDownloadWarning(true);
   };
 
   const handleMcpJsonBrowse = async (event) => {
@@ -519,10 +535,9 @@ function DeployedAgentBasicFields({
               {basicInfo.mcpAgentJsonFileName && mcpJsonSchemaResult ? (
                 <div className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2">
                   <p className="flex-1 text-xs text-destructive">
-                    {basicErrors.mcpAgentJson ||
-                      tr("ppl.registerActivate.basic.errors.mcpJsonSchemaError", {
-                        defaultValue: "MCP JSON validation failed. Some fields are unsupported or missing.",
-                      })}
+                    {tr("ppl.registerActivate.basic.errors.mcpJsonSchemaError", {
+                      defaultValue: "MCP JSON validation failed. Some fields are unsupported or missing.",
+                    })}
                   </p>
                   <Button
                     type="button"
@@ -539,6 +554,30 @@ function DeployedAgentBasicFields({
           )}
         </>
       )}
+
+      <AlertDialog open={showMcpDownloadWarning} onOpenChange={setShowMcpDownloadWarning}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {tr("ppl.registerActivate.deployed.mcpDownloadWarningTitle", { defaultValue: "Manifest Validation Requirement" })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {tr("ppl.registerActivate.deployed.mcpDownloadWarningDesc", {
+                defaultValue: "Maintain the existing manifest structure. Only edit the provided values; do not alter keys.",
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              {tr("common.cancel", { defaultValue: "Cancel" })}
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={executeMcpDownload}>
+              {tr("ppl.registerActivate.deployed.mcpDownloadWarningOk", { defaultValue: "Download" })}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {showMcpAuthenticationSection && (
         <div className="space-y-2">
           <div className="space-y-2">

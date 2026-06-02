@@ -438,7 +438,7 @@ export function buildDeployedManifestWithUiEdits(baseManifest, basicInfo = {}, o
     const prevHas = dep.hasUI && typeof dep.hasUI === "object" && !Array.isArray(dep.hasUI) ? { ...dep.hasUI } : {};
     dep.hasUI = {
       ...prevHas,
-      enabled: hasSel === "yes" ? "true" : "false",
+      enabled: hasSel === "yes",
     };
     out.deployment = dep;
   }
@@ -772,10 +772,15 @@ function buildDeployedA2aValidateManifestFromUpload(manifestData, basicInfo) {
       ...(depIn.hasUI && typeof depIn.hasUI === "object" ? depIn.hasUI : {}),
       enabled:
         str(basicInfo?.hasUI).toLowerCase() === "yes"
-          ? "true"
+          ? true
           : str(basicInfo?.hasUI).toLowerCase() === "no"
-            ? "false"
-            : normalizeBooleanString(depIn?.hasUI?.enabled, "false"),
+            ? false
+            : (function(v) {
+                if (typeof v === "boolean") return v;
+                const s = str(v).toLowerCase();
+                if (["true", "1", "yes"].includes(s)) return true;
+                return false;
+              })(depIn?.hasUI?.enabled),
     },
     health: {
       ...(depIn.health && typeof depIn.health === "object" ? cloneJson(depIn.health) : {}),
@@ -807,7 +812,7 @@ function buildDeployedA2aValidateManifestFromUpload(manifestData, basicInfo) {
     hasUI:
       depOutNormalized.hasUI && typeof depOutNormalized.hasUI === "object"
         ? cloneJson(depOutNormalized.hasUI)
-        : { enabled: "false" },
+        : { enabled: false },
   };
 
   const { deployment: _dropUploadedDeployment, ...manifestRootRest } = source;
@@ -906,10 +911,15 @@ export const buildDeployedValidateAgentManifest = (manifestData, basicInfo = {},
           : {}),
         enabled:
           str(basicInfo?.hasUI).toLowerCase() === "yes"
-            ? "true"
+            ? true
             : str(basicInfo?.hasUI).toLowerCase() === "no"
-              ? "false"
-              : normalizeBooleanString(working?.deployment?.hasUI?.enabled, "false"),
+              ? false
+              : (function(v) {
+                  if (typeof v === "boolean") return v;
+                  const s = str(v).toLowerCase();
+                  if (["true", "1", "yes"].includes(s)) return true;
+                  return false;
+                })(working?.deployment?.hasUI?.enabled),
       },
     },
   };

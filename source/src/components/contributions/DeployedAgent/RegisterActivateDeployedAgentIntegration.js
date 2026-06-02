@@ -1031,13 +1031,22 @@ export function useDeployedAgentRegistration({
     let manifestFile;
     let mcpManifestFile;
     try {
+      const mcpConfigForApi = JSON.parse(JSON.stringify(uploadedMcpConfig));
+      if (mcpConfigForApi?.deployment?.agentAsMCP != null) {
+        const rawEnabled = mcpConfigForApi.deployment.agentAsMCP.enabled;
+        if (typeof rawEnabled !== "boolean") {
+          const s = String(rawEnabled ?? "").trim().toLowerCase();
+          mcpConfigForApi.deployment.agentAsMCP.enabled =
+            s === "" || s === "true" || s === "1" || s === "yes";
+        }
+      }
       manifestFile = new File(
         [hostedResultMcp.manifestJson],
         "hostedagentmanifesttemplate.json",
         { type: "application/json" }
       );
       mcpManifestFile = new File(
-        [JSON.stringify(uploadedMcpConfig, null, 2)],
+        [JSON.stringify(mcpConfigForApi, null, 2)],
         "mcp-manifest.json",
         { type: "application/json" }
       );
@@ -1267,13 +1276,22 @@ export function useDeployedAgentRegistration({
     let manifestFile;
     let a2aManifestFile;
     try {
+      const a2aConfigForApi = JSON.parse(JSON.stringify(uploadedA2aConfig));
+      if (a2aConfigForApi?.deployment?.agentAsA2A != null) {
+        const rawEnabled = a2aConfigForApi.deployment.agentAsA2A.enabled;
+        if (typeof rawEnabled !== "boolean") {
+          const s = String(rawEnabled ?? "").trim().toLowerCase();
+          a2aConfigForApi.deployment.agentAsA2A.enabled =
+            s === "" || s === "true" || s === "1" || s === "yes";
+        }
+      }
       manifestFile = new File(
         [hostedResultA2a.manifestJson],
         "hostedagentmanifesttemplate.json",
         { type: "application/json" }
       );
       a2aManifestFile = new File(
-        [JSON.stringify(uploadedA2aConfig, null, 2)],
+        [JSON.stringify(a2aConfigForApi, null, 2)],
         "a2a-manifest.json",
         { type: "application/json" }
       );

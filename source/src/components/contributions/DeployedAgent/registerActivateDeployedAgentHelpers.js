@@ -1059,16 +1059,15 @@ export function parseDeployedManifestUploadText(manifestFileContent, tr) {
     };
   }
 
-  // Strict schema validation — only for new-format manifests (agentName present).
-  // These are the ones clients download from the UI and are expected to match exactly.
-  // Old-format manifests (stepName/assetType) and A2A configs fall through to the
-  // existing validateMainManifestShape check below.
-  if ("agentName" in parsedManifest) {
-    const schemaResult = validateManifestAgainstTemplate(parsedManifest);
-    if (!schemaResult.isValid) {
-      // Pass the raw result back so the caller can display it as a structured popup toast.
-      return { ok: false, errors: [], schemaValidationResult: schemaResult };
-    }
+  // Strict schema validation — always enforce for Deployed Agent Technical section uploads.
+  // This ensures any file that does not match the downloadable template is rejected with
+  // a structured popup listing all missing / extra / type-error fields.
+  // Old-format manifests (stepName/assetType) and any other JSON that deviates from the
+  // template will now be caught here rather than silently falling through to the shape check.
+  const schemaResult = validateManifestAgainstTemplate(parsedManifest);
+  if (!schemaResult.isValid) {
+    // Pass the raw result back so the caller can display it as a structured popup toast.
+    return { ok: false, errors: [], schemaValidationResult: schemaResult };
   }
 
   parsedManifest = normalizeUploadedDeployedManifest(parsedManifest);

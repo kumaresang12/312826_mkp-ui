@@ -54,7 +54,8 @@ const DEPLOYED_AGENT_UPLOAD_SCHEMA = {
             description: "",
           },
         ],
-        // null = optional key: ignored whether present or absent in the uploaded manifest.
+        // null = optional key: presence is not required. If present, items are validated
+        // separately in validateManifestAgainstTemplate using DEPLOYED_AGENT_OPTIONAL_PARAM_ITEM_SCHEMA.
         optional: null,
       },
     },
@@ -87,6 +88,22 @@ const DEPLOYED_AGENT_UPLOAD_SCHEMA = {
       },
     },
   },
+};
+
+/**
+ * Expected key structure for items inside input_output.input.input_parameters.optional.
+ * Applied only when the optional array is PRESENT in the uploaded manifest.
+ * Mirrors the optional item shape from deployedagentmanifesttemplate.txt.
+ */
+const DEPLOYED_AGENT_OPTIONAL_PARAM_ITEM_SCHEMA = {
+  name: "",
+  type: "",
+  description: "",
+  pattern: "",
+  default: "",
+  schema: "",
+  min: "",
+  max: "",
 };
 
 /**
@@ -283,6 +300,43 @@ export function validateManifestAgainstTemplate(uploadedManifest) {
 
   collectIssues(uploadedManifest, DEPLOYED_AGENT_UPLOAD_SCHEMA, "", extraKeys, missingKeys, typeErrors);
 
+  // Special case: input_output.input.input_parameters.optional is allowed to be absent.
+  // However, if it IS present, validate that it is an array and that every item matches
+  // DEPLOYED_AGENT_OPTIONAL_PARAM_ITEM_SCHEMA (no extra keys, no missing keys).
+  try {
+    const inputParams = uploadedManifest?.input_output?.input?.input_parameters;
+    if (
+      inputParams !== null &&
+      inputParams !== undefined &&
+      typeof inputParams === "object" &&
+      !Array.isArray(inputParams) &&
+      "optional" in inputParams
+    ) {
+      const optionalVal = inputParams.optional;
+      const optionalPath = "input_output.input.input_parameters.optional";
+      if (!Array.isArray(optionalVal)) {
+        typeErrors.push({
+          path: optionalPath,
+          expected: "array",
+          got: optionalVal === null ? "null" : typeof optionalVal,
+        });
+      } else {
+        optionalVal.forEach((item, idx) => {
+          collectIssues(
+            item,
+            DEPLOYED_AGENT_OPTIONAL_PARAM_ITEM_SCHEMA,
+            `${optionalPath}[${idx}]`,
+            extraKeys,
+            missingKeys,
+            typeErrors
+          );
+        });
+      }
+    }
+  } catch {
+    // Best-effort guard — do not break validation on unexpected structures.
+  }
+
   return {
     isValid: extraKeys.length === 0 && missingKeys.length === 0 && typeErrors.length === 0,
     extraKeys,
@@ -404,6 +458,14 @@ export function buildManifestValidationPopup(schemaResult, tr) {
   const description = React.createElement(
     "div",
     { className: "mt-1 max-h-72 overflow-y-auto space-y-3 text-sm pr-1" },
+    React.createElement(
+      "p",
+      { className: "text-xs opacity-80 pb-1" },
+      tr("ppl.registerActivate.manifest.popup.intro", {
+        defaultValue:
+          "The uploaded manifest does not match the Deployed Agent manifest template. Please update only values and do not add, remove, or rename keys.",
+      })
+    ),
     sections.map((section, si) =>
       React.createElement(
         "div",

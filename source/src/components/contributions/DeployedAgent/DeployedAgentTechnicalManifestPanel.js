@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -189,29 +190,33 @@ export function DeployedAgentTechnicalManifestPanel({
             {tr("ppl.registerActivate.manifest.schemaError.viewErrors", { defaultValue: "View errors" })}
           </Button>
         </div>
-      ) : null}
-      {manifestErrors.map((error) => (
-        <p key={error} className="text-xs text-destructive">
-          {error}
-        </p>
-      ))}
+      ) : (
+        manifestErrors.map((error) => (
+          <p key={error} className="text-xs text-destructive">
+            {error}
+          </p>
+        ))
+      )}
 
       <AlertDialog open={showDownloadWarning} onOpenChange={setShowDownloadWarning}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {tr("ppl.registerActivate.deployed.downloadWarningTitle", { defaultValue: "Before you download" })}
+              {tr("ppl.registerActivate.deployed.downloadWarningTitle", { defaultValue: "Manifest Validation Requirement" })}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {tr("ppl.registerActivate.deployed.downloadWarningDesc", {
                 defaultValue:
-                  "Update values only. Do not add, remove, or rename any keys.\nThe file structure must remain exactly the same as the downloaded template.",
+                  "Maintain the existing manifest structure. Only edit the provided values; do not alter keys.",
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
+            <AlertDialogCancel>
+              {tr("common.cancel", { defaultValue: "Cancel" })}
+            </AlertDialogCancel>
             <AlertDialogAction onClick={executeDownloadTemplate}>
-              {tr("ppl.registerActivate.deployed.downloadWarningOk", { defaultValue: "Ok" })}
+              {tr("ppl.registerActivate.deployed.downloadWarningOk", { defaultValue: "Download" })}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
