@@ -594,12 +594,13 @@ export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
         validManifest
         errors
         warnings
+        suggestions
         agentName
         agentMode
         healthStatus
         chatStatus
         chatResponse
-        runtimeContext
+        uiValidation
         mcpDetails
         a2aDetails
         llmAnalysis
@@ -784,13 +785,27 @@ export const VALIDATE_MCP_AGENT = gql`
     }
 }`;
 
-
 export const VALIDATE_A2A_AGENT = gql`
   query ValidateA2AAgent($manifestFile: Upload!, $a2aConfig: Upload!) {
     validateA2AAgent(manifestFile: $manifestFile, a2aConfig: $a2aConfig) {
-      statusCode
-      statusMessage
-      data
+        statusCode
+        statusMessage
+        data {
+            validManifest
+            validA2Aagent
+            errors
+            warnings
+            suggestions
+            agentName
+            agentMode
+            streaming
+            inputMode
+            responseKind
+            taskState
+            agentResponseSummary
+            rawAgentResponse
+            manifestHealthResult
+        }
     }
-  }
-`;
+}
+`

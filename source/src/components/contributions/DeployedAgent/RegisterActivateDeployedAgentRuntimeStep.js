@@ -47,13 +47,14 @@ export function RegisterActivateDeployedAgentRuntimeStep({
     ? [EXTERNAL_AGENT_OPTION, ...baseItems]
     : baseItems;
 
-  /** Auto-select "External Agent" as the default when no runtime is selected (Deployed Agent mode). */
+  /** Auto-select "External Agent" as the default when no runtime is selected (Deployed Agent mode).
+   * Also re-runs when selectedRuntime is externally cleared so the default is always restored. */
   useEffect(() => {
     if (dropdownOnly && !selectedRuntime) {
       onRuntimeChange(EXTERNAL_AGENT_OPTION.value);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dropdownOnly]);
+  }, [dropdownOnly, selectedRuntime]);
 
   const selectDisabled =
     apiRuntimeOptionsLoading || (useApiList && baseItems.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
@@ -111,13 +112,19 @@ export function RegisterActivateDeployedAgentRuntimeStep({
               const isExternal = nameLc === "external";
               const isInternal = nameLc === "internal";
               const optionLabel = opt.labelKey ? tr(opt.labelKey) : opt.label;
+              // In Deployed Agent mode (dropdownOnly), only "External Agent" is selectable.
+              // All other items are shown but disabled so the user can see available runtimes
+              // without being able to choose them.
+              const isDisabledInDropdownMode =
+                dropdownOnly && opt.value !== EXTERNAL_AGENT_OPTION.value;
+              const isDisabledByLock = Boolean(
+                (lockInternalSelection && !isInternal) || (lockExternalSelection && !isExternal)
+              );
               return (
                 <SelectItem
                   key={opt.value}
                   value={opt.value}
-                  disabled={Boolean(
-                    (lockInternalSelection && !isInternal) || (lockExternalSelection && !isExternal)
-                  )}
+                  disabled={isDisabledInDropdownMode || isDisabledByLock}
                 >
                   {optionLabel}
                 </SelectItem>

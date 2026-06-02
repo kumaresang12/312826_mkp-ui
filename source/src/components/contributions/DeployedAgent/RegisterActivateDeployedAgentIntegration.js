@@ -1374,6 +1374,7 @@ export function useDeployedAgentRegistration({
           title: tr("ppl.registerActivate.deployedNoUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
           description: desc,
           bullets: [],
+          sections: [],
         });
         setDeployedValidateDialogOpen(true);
         deployedAgentApiToastSuccess(
@@ -1390,11 +1391,23 @@ export function useDeployedAgentRegistration({
         tr("ppl.registerActivate.deployedUiValidate.errorDesc", {
           defaultValue: "Validation did not succeed.",
         });
+      let a2aResponseData = result?.data;
+      if (typeof a2aResponseData === "string") {
+        try { a2aResponseData = JSON.parse(a2aResponseData); } catch { a2aResponseData = null; }
+      }
+      const a2aErrors = Array.isArray(a2aResponseData?.errors) ? a2aResponseData.errors.map(String).filter(Boolean) : [];
+      const a2aWarnings = Array.isArray(a2aResponseData?.warnings) ? a2aResponseData.warnings.map(String).filter(Boolean) : [];
+      const a2aSuggestions = Array.isArray(a2aResponseData?.suggestions) ? a2aResponseData.suggestions.map(String).filter(Boolean) : [];
+      const a2aSections = [];
+      if (a2aErrors.length > 0) a2aSections.push({ label: tr("ppl.registerActivate.deployedA2aValidate.errorsLabel", { defaultValue: "Errors" }), items: a2aErrors });
+      if (a2aWarnings.length > 0) a2aSections.push({ label: tr("ppl.registerActivate.deployedA2aValidate.warningsLabel", { defaultValue: "Warnings" }), items: a2aWarnings });
+      if (a2aSuggestions.length > 0) a2aSections.push({ label: tr("ppl.registerActivate.deployedA2aValidate.suggestionsLabel", { defaultValue: "Recommended Actions" }), items: a2aSuggestions });
       setDeployedValidateDialog({
         variant: "destructive",
         title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
         description: failDesc,
         bullets: [],
+        sections: a2aSections,
       });
       setDeployedValidateDialogOpen(true);
       deployedAgentApiToastFailed(
@@ -1412,6 +1425,7 @@ export function useDeployedAgentRegistration({
         title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
         description: msg,
         bullets: [],
+        sections: [],
       });
       setDeployedValidateDialogOpen(true);
       deployedAgentApiToastFailed(toast, "", msg);
@@ -1568,6 +1582,7 @@ export function useDeployedAgentRegistration({
           title: tr("ppl.registerActivate.deployedUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
           description: desc,
           bullets: [],
+          sections: [],
         });
         setDeployedValidateDialogOpen(true);
         deployedAgentApiToastSuccess(
@@ -1584,11 +1599,21 @@ export function useDeployedAgentRegistration({
         tr("ppl.registerActivate.deployedUiValidate.errorDesc", {
           defaultValue: "Validation did not succeed.",
         });
+      let uiResultData = result?.data;
+      if (typeof uiResultData === "string") {
+        try { uiResultData = JSON.parse(uiResultData); } catch { uiResultData = null; }
+      }
+      const uiErrors = Array.isArray(uiResultData?.errors) ? uiResultData.errors.map(String).filter(Boolean) : [];
+      const uiSuggestions = Array.isArray(uiResultData?.suggestions) ? uiResultData.suggestions.map(String).filter(Boolean) : [];
+      const uiSections = [];
+      if (uiErrors.length > 0) uiSections.push({ label: tr("ppl.registerActivate.deployedUiValidate.errorsLabel", { defaultValue: "Errors" }), items: uiErrors });
+      if (uiSuggestions.length > 0) uiSections.push({ label: tr("ppl.registerActivate.deployedUiValidate.suggestionsLabel", { defaultValue: "Recommended Actions" }), items: uiSuggestions });
       setDeployedValidateDialog({
         variant: "destructive",
         title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
         description: failDesc,
         bullets: [],
+        sections: uiSections,
       });
       setDeployedValidateDialogOpen(true);
       deployedAgentApiToastFailed(
