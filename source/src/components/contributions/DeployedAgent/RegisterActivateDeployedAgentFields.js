@@ -308,8 +308,8 @@ function DeployedAgentBasicFields({
             <SelectValue placeholder={tr("ppl.registerActivate.basic.hasUIPlaceholder", { defaultValue: "Select" })} />
           </SelectTrigger>
           <SelectContent className="bg-card">
-            <SelectItem value="yes">{tr("ppl.registerActivate.basic.hasUI.yes", { defaultValue: "Yes" })}</SelectItem>
-            <SelectItem value="no">{tr("ppl.registerActivate.basic.hasUI.no", { defaultValue: "No" })}</SelectItem>
+            <SelectItem value="yes">{tr("ppl.registerActivate.basic.hasUIYes", { defaultValue: "Yes" })}</SelectItem>
+            <SelectItem value="no">{tr("ppl.registerActivate.basic.hasUINo", { defaultValue: "No" })}</SelectItem>
           </SelectContent>
         </Select>
         {basicErrors.hasUI && <p className="text-xs text-destructive">{basicErrors.hasUI}</p>}
@@ -1024,8 +1024,8 @@ export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr }
         : "—";
   const authType = String(basicInfo.mcpAuthenticationType || "").trim();
 
-  const yes = tr("ppl.registerActivate.basic.hasUI.yes", { defaultValue: "Yes" });
-  const no = tr("ppl.registerActivate.basic.hasUI.no", { defaultValue: "No" });
+  const yes = tr("ppl.registerActivate.basic.hasUIYes", { defaultValue: "Yes" });
+  const no = tr("ppl.registerActivate.basic.hasUINo", { defaultValue: "No" });
 
   return (
     <Alert className="mb-4 border-primary/25 bg-primary/5">
