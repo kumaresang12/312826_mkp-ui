@@ -4,8 +4,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
   X, Send, Bot, User, ChevronRight, Loader2,
-  ArrowLeft, Sparkles, Eye, EyeOff, MessageSquare, Copy, Check,
-  Plus, MoreVertical, Pencil, Trash2,
+  ArrowLeft, Eye, EyeOff, MessageSquare, Copy, Check,
+  Plus, MoreVertical, Pencil, Trash2, Paperclip,
 } from "lucide-react";
 import { enrichAgent } from "@/data/accenturePplAgents";
 import { apiFetch } from "@/helpers/apiFetch";
@@ -19,40 +19,10 @@ const _motion = motion;
 /**
  * @typedef {'user'|'assistant'|'system'} ChatRole
  * @typedef {{ id: string, role: ChatRole, content: string, timestamp: Date, typing?: boolean }} ChatMessage
- * @typedef {{ label: string, description: string, question: string, options: string[] }} FlowStep
  */
 
 /* ── Helpers ── */
 const uid = () => Math.random().toString(36).slice(2, 10);
-
-/**
- * Build conversational flow steps from agent data.
- * @param {object} agent
- * @returns {FlowStep[]}
- */
-function buildFlowSteps(agent) {
-  const enriched = enrichAgent(agent, 0);
-  /** @type {FlowStep[]} */
-  const steps = [];
-
-  (enriched.inputs || []).forEach((inp) => {
-    steps.push({
-      label: inp.title,
-      description: inp.description,
-      question: `Please select your **${inp.title}**: ${inp.description}`,
-      options: inp.options,
-    });
-  });
-
-  steps.push({
-    label: "Confirm & Run",
-    description: "Review your selections and run the agent",
-    question: "Great — I have all the inputs. Ready to run the analysis?",
-    options: ["Yes, run now", "Let me adjust"],
-  });
-
-  return steps;
-}
 
 /**
  * Inline animated streaming cursor — three pulsing dots appended to the end of
@@ -81,6 +51,38 @@ function StreamingDots({ accentColor }) {
   );
 }
 
+/**
+ * Collapses long user messages beyond COLLAPSE_THRESHOLD characters.
+ * A "Show more" / "Show less" button sits at the bottom-right of the bubble.
+ * 1000 chars ≈ 150–200 words — enough context without dominating the scroll.
+ */
+const COLLAPSE_THRESHOLD = 1000;
+
+function CollapsibleUserMessage({ content }) {
+  const [expanded, setExpanded] = useState(false);
+  const isLong = content.length > COLLAPSE_THRESHOLD;
+
+  return (
+    <div>
+      <RenderMarkdown
+        text={isLong && !expanded ? content.slice(0, COLLAPSE_THRESHOLD) + "\u2026" : content}
+        isUserMessage
+      />
+      {isLong && (
+        <div className="flex justify-end mt-2">
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="text-[11px] font-semibold text-white/70 hover:text-white transition-colors underline underline-offset-2"
+          >
+            {expanded ? "Show less" : "Show more"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ── Component ── */
 /**
  * Redesigned AgentChatCanvas with a split-panel layout.
@@ -94,13 +96,9 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
   const a = accent(theme);
   const isLight = theme !== "dark";
   const enriched = useMemo(() => enrichAgent(agent, 0), [agent]);
-  const flowSteps = useMemo(() => buildFlowSteps(agent), [agent]);
-  const isSequence = flowSteps.length > 1;
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const [flowIndex, setFlowIndex] = useState(isSequence ? 0 : -1);
-  const [flowMode, setFlowMode] = useState(isSequence);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const { enterpriseId } = useSelector((state) => state?.UserReducer);
@@ -134,6 +132,13 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
   const messagesScrollRef = useRef(null); // ref to the messages scroll container
   // Track whether the active session is newly created and needs a name generated
   const isNewSessionRef = useRef(false);
+  // True while a new session is being created — clears the chat and disables the + button
+  const [isCreatingSession, setIsCreatingSession] = useState(false);
+
+  // ── File attachment state ────────────────────────────────────────────────────
+  // Each entry: { uid, name, status: 'uploading'|'ready'|'error', attachmentId: string|null }
+  const [attachments, setAttachments] = useState([]);
+  const fileInputRef = useRef(null);
 
   const baseUrl = `${process.env.APP_URL}${process.env.RUN_AGENT_ENDPOINT}`;
 
@@ -217,6 +222,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
         role: m.role,
         content: m.content,
         timestamp: m.created_at ? new Date(m.created_at) : new Date(),
+        attachments: Array.isArray(m.attachments) ? m.attachments : [],
       }));
       if (prepend) {
         // Preserve scroll position when prepending older messages
@@ -230,8 +236,6 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
         });
       } else {
         setMessages(mapped);
-        setFlowMode(false);
-        setFlowIndex(-1);
       }
       setMessagesHasMore(hasMore);
       if (mapped.length > 0) {
@@ -253,37 +257,44 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
    */
   const createNewSession = useCallback(async () => {
     if (!enterpriseId || !agent?.asset_id) return null;
-    const params = new URLSearchParams({
-      asset_id: String(agent.asset_id),
-      username: String(enterpriseId),
-      asset_name: String(agent?.name ?? ""),
-    });
-    const url = `${baseUrl}/createSessionId?${params}`;
-    const res = await apiFetch(url, { method: "POST" });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data?.status_code != null) return null;
-    const newSessionId = data?.session_id;
-    if (!newSessionId) return null;
-    const newSession = { id: newSessionId, name: "Untitled Chat", dbId: null };
-    setSessions((prev) => [newSession, ...prev]);
-    setActiveSessionId(newSessionId);
-    activeSessionIdRef.current = newSessionId;
-    isNewSessionRef.current = true;
-    // Populate welcome message and suggested questions from API response
-    const welcomeContent = data?.welcome_message
-      || `👋 Hi! I'm **${agent.name}** — your AI assistant for ${agent.department}.\n\n${enriched.about}\n\nHow can I help you today?`;
-    const welcomeMsg = { id: uid(), role: "assistant", content: welcomeContent, timestamp: new Date() };
-    setMessages([welcomeMsg]);
-    setNextPrompts(Array.isArray(data?.suggested_questions) ? data.suggested_questions : []);
-    setFlowMode(isSequence);
-    setFlowIndex(isSequence ? 0 : -1);
-    messagesCursorRef.current = null;
-    setMessagesHasMore(false);
-    setInput("");
-    setIsTyping(false);
-    return newSessionId;
-  }, [agent, enriched.about, enterpriseId, baseUrl, isSequence]);
+    // Show both skeletons while the API responds (covers the first-time-user init path
+    // where loadSessions returns empty and this is the first thing the user sees)
+    setSessionsLoading(true);
+    setMessagesLoading(true);
+    try {
+      const params = new URLSearchParams({
+        asset_id: String(agent.asset_id),
+        username: String(enterpriseId),
+        asset_name: String(agent?.name ?? ""),
+      });
+      const url = `${baseUrl}/createSessionId?${params}`;
+      const res = await apiFetch(url, { method: "POST" });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data?.status_code != null) return null;
+      const newSessionId = data?.session_id;
+      if (!newSessionId) return null;
+      const newSession = { id: newSessionId, name: "Untitled Chat", dbId: null };
+      setSessions((prev) => [newSession, ...prev]);
+      setActiveSessionId(newSessionId);
+      activeSessionIdRef.current = newSessionId;
+      isNewSessionRef.current = true;
+      // Populate welcome message and suggested questions from API response
+      const welcomeContent = data?.welcome_message
+        || `👋 Hi! I'm **${agent.name}** — your AI assistant for ${agent.department}.\n\n${enriched.about}\n\nHow can I help you today?`;
+      const welcomeMsg = { id: uid(), role: "assistant", content: welcomeContent, timestamp: new Date() };
+      setMessages([welcomeMsg]);
+      setNextPrompts(Array.isArray(data?.suggested_questions) ? data.suggested_questions : []);
+      messagesCursorRef.current = null;
+      setMessagesHasMore(false);
+      setInput("");
+      setIsTyping(false);
+      return newSessionId;
+    } finally {
+      setSessionsLoading(false);
+      setMessagesLoading(false);
+    }
+  }, [agent, enriched.about, enterpriseId, baseUrl]);
 
   /**
    * Fire-and-forget: generate a name for the session based on the first user prompt.
@@ -356,7 +367,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
    *   chat shows a readable label instead of the raw JSON payload.
    */
   const addMessageNew = useCallback(
-    async (content, { maskedContent } = {}) => {
+    async (content, { maskedContent, attachmentIds = [], attachmentMeta = [] } = {}) => {
       if (!content.trim()) return;
 
       const currentSessionId = activeSessionIdRef.current;
@@ -366,6 +377,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
         role: "user",
         content: maskedContent || content,
         timestamp: new Date(),
+        attachments: attachmentMeta,
       };
       setMessages((prev) => [...prev, userMsg]);
       setInput("");
@@ -453,6 +465,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
               asset_id: agent.asset_id,
               user_prompt: content,
               username: enterpriseId,
+              attachment_ids: attachmentIds,
             }),
           }
         );
@@ -590,18 +603,138 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
     [addMessageNew, inputRequiredFields, inputRequiredValues]
   );
 
+  /**
+   * Handles file selection: calls /presign → uploads to S3 → calls /uploadcomplete.
+   * Each file gets a local uid for chip tracking; attachmentId is populated on success.
+   */
+  const handleFileSelect = useCallback(
+    async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (!files.length) return;
+
+      const MAX_SIZE = 25 * 1024 * 1024;
+      const ALLOWED_TYPES = new Set([
+        "image/png", "image/jpeg", "image/gif", "image/webp",
+        "application/pdf",
+        "text/plain", "text/csv", "text/markdown", "application/json",
+      ]);
+
+      for (const file of files) {
+        if (!ALLOWED_TYPES.has(file.type) || file.size > MAX_SIZE || file.size <= 0) continue;
+
+        const localId = uid();
+        setAttachments((prev) => [
+          ...prev,
+          { uid: localId, name: file.name, status: "uploading", attachmentId: null },
+        ]);
+
+        try {
+          const sessionId = activeSessionIdRef.current;
+
+          // Step 1: Get presigned URL
+          const presignRes = await apiFetch(`${baseUrl}/presign`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              session_id: sessionId,
+              user_name: enterpriseId,
+              filename: file.name,
+              mime_type: file.type,
+              file_size: file.size,
+              metadata: null,
+            }),
+          });
+          if (!presignRes.ok) throw new Error("Presign request failed");
+          const presignData = await presignRes.json();
+          if (presignData?.status_code != null) throw new Error(presignData.status_message || "Presign error");
+          const { attachment_id, upload_url, required_headers } = presignData;
+
+          // Step 2: Upload directly to S3 (Content-Length is set automatically by the browser)
+          const s3Headers = {};
+          for (const [k, v] of Object.entries(required_headers)) {
+            if (k.toLowerCase() !== "content-length") s3Headers[k] = v;
+          }
+          const s3Res = await fetch(upload_url, { method: "PUT", headers: s3Headers, body: file });
+          if (!s3Res.ok) throw new Error("S3 upload failed");
+
+          // Step 3: Signal upload complete
+          const completeRes = await apiFetch(
+            `${baseUrl}/uploadcomplete/${encodeURIComponent(attachment_id)}`,
+            { method: "POST" }
+          );
+          if (!completeRes.ok) throw new Error("Upload complete request failed");
+          const completeData = await completeRes.json();
+          if (completeData?.status_code != null) throw new Error(completeData.status_message || "Upload complete error");
+
+          setAttachments((prev) =>
+            prev.map((a) =>
+              a.uid === localId ? { ...a, status: "ready", attachmentId: attachment_id } : a
+            )
+          );
+        } catch {
+          setAttachments((prev) =>
+            prev.map((a) => (a.uid === localId ? { ...a, status: "error" } : a))
+          );
+        }
+      }
+    },
+    [baseUrl, enterpriseId]
+  );
+
+  /**
+   * Removes an attachment chip. If the attachment was successfully uploaded
+   * (status === 'ready'), also calls the delete API to clean up S3 + DB.
+   * Removal from local state is optimistic — the API call is fire-and-forget.
+   */
+  const handleRemoveAttachment = useCallback(
+    (att) => {
+      // Always remove from UI immediately
+      setAttachments((prev) => prev.filter((a) => a.uid !== att.uid));
+      // Only call the API for successfully uploaded attachments
+      if (att.status === "ready" && att.attachmentId) {
+        apiFetch(
+          `${baseUrl}/deleteattachment/${encodeURIComponent(att.attachmentId)}`,
+          { method: "DELETE" }
+        ).catch(() => {
+          // best-effort; local state already cleared
+        });
+      }
+    },
+    [baseUrl]
+  );
+
+  const isUploading = attachments.some((a) => a.status === "uploading");
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    addMessageNew(input);
+    if (!input.trim() || isUploading) return;
+    const readyAttachments = attachments.filter((a) => a.status === "ready");
+    const readyIds = readyAttachments.map((a) => a.attachmentId);
+    const readyMeta = readyAttachments.map((a) => ({ attachment_id: a.attachmentId, filename: a.name }));
+    setAttachments([]);
+    addMessageNew(input, { attachmentIds: readyIds, attachmentMeta: readyMeta });
   };
 
   // ── Session management callbacks ──────────────────────────────────────────────
 
   /** Create a new session via API and switch to it. */
   const handleNewSession = useCallback(async () => {
+    if (isCreatingSession) return;
     setSessionMenuOpenId(null);
-    await createNewSession();
-  }, [createNewSession]);
+    // Immediately clear the chat view and show the skeleton while the API responds
+    setMessages([]);
+    setNextPrompts([]);
+    setInput("");
+    setIsTyping(false);
+    setAttachments([]);
+    setIsCreatingSession(true);
+    try {
+      await createNewSession();
+    } finally {
+      setIsCreatingSession(false);
+    }
+  }, [createNewSession, isCreatingSession]);
 
   /** Switch to a different session — load its chat history from the API. */
   const handleSessionSwitch = useCallback(
@@ -613,6 +746,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
       setSessionMenuOpenId(null);
       setInput("");
       setIsTyping(false);
+      setAttachments([]);
       setMessages([]);
       setNextPrompts([]);
       messagesCursorRef.current = null;
@@ -739,11 +873,6 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
     return () => observer.disconnect();
   }, [messagesHasMore, messagesLoading, loadChatHistory]);
 
-  const currentOptions =
-    flowMode && flowIndex >= 0 && flowIndex < flowSteps.length
-      ? flowSteps[flowIndex].options
-      : null;
-
   /* ── Design tokens (same color schema as original) ── */
   const panelBg = isLight ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_30%_6%)]";
   const cardBg = isLight ? "bg-white" : "bg-[hsl(200_25%_10%)]";
@@ -806,17 +935,8 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
             </div>
           </div>
 
-          {/* Right: step indicator + close */}
+          {/* Right: close */}
           <div className="flex items-center gap-2">
-            {flowMode && (
-              <div
-                className={`flex items-center gap-1.5 text-xs ${textMuted} px-2.5 py-1 rounded-full border ${border}`}
-              >
-                <Sparkles className="h-3 w-3" style={{ color: accentColor }} />
-                {tr("common.step", { defaultValue: "Step" })} {flowIndex + 1}/
-                {flowSteps.length}
-              </div>
-            )}
             <button
               onClick={onClose}
               aria-label={tr("common.close", { defaultValue: "Close" })}
@@ -874,10 +994,13 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
                   onClick={handleNewSession}
                   title={tr("ppl.chat.newSession", { defaultValue: "New session" })}
                   aria-label="New session"
-                  className="h-6 w-6 flex items-center justify-center rounded-lg text-white transition-all hover:opacity-80"
+                  disabled={isCreatingSession}
+                  className="h-6 w-6 flex items-center justify-center rounded-lg text-white transition-all hover:opacity-80 disabled:opacity-60 disabled:cursor-not-allowed"
                   style={{ background: accentColor }}
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  {isCreatingSession
+                    ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    : <Plus className="h-3.5 w-3.5" />}
                 </button>
               </div>
 
@@ -922,6 +1045,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
                         />
                       ) : (
                         <span
+                          title={session.name}
                           className={`flex-1 min-w-0 text-xs truncate ${
                             isActive ? textPrimary : textSecondary
                           }`}
@@ -976,8 +1100,18 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
                 {/* Bottom sentinel — triggers loading more sessions on scroll */}
                 <div ref={sessionsListEndRef} className="h-px" />
                 {sessionsLoading && (
-                  <div className="flex justify-center py-1">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: accentColor }} />
+                  <div className="space-y-0.5 mt-0.5 animate-pulse">
+                    {["65%", "80%"].map((w, i) => (
+                      <div key={i} className="flex items-center gap-2 px-2.5 py-2 rounded-lg">
+                        <div
+                          className={`h-3.5 w-3.5 rounded shrink-0 ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}` }
+                        />
+                        <div
+                          className={`h-2.5 rounded-full ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                          style={{ width: w }}
+                        />
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -991,7 +1125,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
                   <p className={`text-[10px] font-semibold uppercase tracking-widest ${textMuted} mb-1.5`}>
                     {tr("common.about", { defaultValue: "About" })}
                   </p>
-                  <p className={`text-xs leading-relaxed ${textSecondary} line-clamp-3`}>
+                  <p title={enriched.about} className={`text-xs leading-relaxed ${textSecondary} line-clamp-3`}>
                     {enriched.about}
                   </p>
                 </div>
@@ -1006,9 +1140,64 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
               <div className="max-w-4xl mx-auto px-4 py-6 space-y-5">
                 {/* Top sentinel — triggers loading older messages when visible */}
                 <div ref={messagesTopRef} className="h-px" />
+                {isCreatingSession && (
+                  <div className="space-y-5 animate-pulse">
+                    {/* LLM response skeleton */}
+                    <div className="flex gap-3 justify-start">
+                      <div
+                        className={`h-8 w-8 rounded-xl flex-shrink-0 ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                      />
+                      <div className="space-y-2 pt-1">
+                        <div
+                          className={`h-3 w-48 rounded-full ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                        />
+                        <div
+                          className={`h-3 w-36 rounded-full ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                        />
+                        <div
+                          className={`h-3 w-52 rounded-full ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                        />
+                      </div>
+                    </div>
+                    {/* User message skeleton */}
+                    <div className="flex gap-3 justify-end">
+                      <div
+                        className={`h-10 w-44 rounded-2xl rounded-tr-sm ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                      />
+                      <div
+                        className={`h-8 w-8 rounded-xl flex-shrink-0 ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                      />
+                    </div>
+                  </div>
+                )}
                 {messagesLoading && (
-                  <div className="flex justify-center py-2">
-                    <Loader2 className="h-4 w-4 animate-spin" style={{ color: accentColor }} />
+                  <div className="space-y-5 animate-pulse">
+                    {/* LLM response skeleton */}
+                    <div className="flex gap-3 justify-start">
+                      <div
+                        className={`h-8 w-8 rounded-xl flex-shrink-0 ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                      />
+                      <div className="space-y-2 pt-1">
+                        <div
+                          className={`h-3 w-48 rounded-full ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                        />
+                        <div
+                          className={`h-3 w-36 rounded-full ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                        />
+                        <div
+                          className={`h-3 w-52 rounded-full ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                        />
+                      </div>
+                    </div>
+                    {/* User message skeleton */}
+                    <div className="flex gap-3 justify-end">
+                      <div
+                        className={`h-10 w-44 rounded-2xl rounded-tr-sm ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                      />
+                      <div
+                        className={`h-8 w-8 rounded-xl flex-shrink-0 ${isLight ? "bg-[hsl(200_15%_82%)]" : "bg-[hsl(200_25%_20%)]"}`}
+                      />
+                    </div>
                   </div>
                 )}
                 <AnimatePresence>
@@ -1030,29 +1219,47 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
                       )}
 
                       {/* Bubble */}
-                      <div
-                        className={`max-w-[80%] text-sm leading-relaxed ${
-                          msg.role === "user"
-                            ? "rounded-2xl rounded-tr-sm text-white px-4 py-3 shadow-sm"
-                            : textPrimary
-                        }`}
-                        style={msg.role === "user" ? { background: accentColor } : undefined}
-                      >
-                        {msg.id === streamingMsgId ? (
-                          // Plain-text render during streaming avoids re-running the full
-                          // markdown parser (JSON detection, regex splits) on every chunk.
-                          // RenderMarkdown takes over once the stream ends.
-                          <span style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-                            {msg.content}
-                            <StreamingDots accentColor={accentColor} />
-                          </span>
-                        ) : (
-                          <RenderMarkdown
-                            text={msg.content}
-                            isUserMessage={msg.role === "user"}
-                          />
-                        )}
-                      </div>
+                      {msg.role === "user" ? (
+                        <div className="flex flex-col items-end gap-1.5 max-w-[80%]">
+                          <div
+                            className="text-sm leading-relaxed rounded-2xl rounded-tr-sm text-white px-4 py-3 shadow-sm"
+                            style={{ background: accentColor }}
+                          >
+                            <CollapsibleUserMessage content={msg.content} />
+                          </div>
+                          {msg.attachments?.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 justify-end">
+                              {msg.attachments.map((att) => (
+                                <div
+                                  key={att.attachment_id}
+                                  title={att.filename}
+                                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border ${border} ${cardBg} max-w-[180px]`}
+                                >
+                                  <Check className="h-3 w-3 shrink-0 text-emerald-400" />
+                                  <span className={`truncate ${textSecondary}`}>{att.filename}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className={`max-w-[80%] text-sm leading-relaxed ${textPrimary}`}>
+                          {msg.id === streamingMsgId ? (
+                            // Plain-text render during streaming avoids re-running the full
+                            // markdown parser (JSON detection, regex splits) on every chunk.
+                            // RenderMarkdown takes over once the stream ends.
+                            <span style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                              {msg.content}
+                              <StreamingDots accentColor={accentColor} />
+                            </span>
+                          ) : (
+                            <RenderMarkdown
+                              text={msg.content}
+                              isUserMessage={false}
+                            />
+                          )}
+                        </div>
+                      )}
 
                       {/* User avatar */}
                       {msg.role === "user" && (
@@ -1188,7 +1395,6 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
 
             {/* ── Suggested questions bar ── */}
             {!inputRequiredFields &&
-              !currentOptions &&
               !isTyping &&
               nextPrompts.length > 0 && (
                 <motion.div
@@ -1208,6 +1414,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
                         <button
                           key={q}
                           onClick={() => addMessageNew(q)}
+                          title={q}
                           className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border transition-all hover:opacity-80 ${border} ${cardBg} ${textSecondary}`}
                           style={{ borderColor: `${accentColor}44` }}
                         >
@@ -1225,51 +1432,103 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
 
             {/* ── Input area ── */}
             <div className={`shrink-0 border-t ${border} ${cardBg} px-4 py-3`}>
+              {/* Hidden file input — triggered by the paperclip button */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                className="hidden"
+                accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/csv,text/markdown,application/json"
+                onChange={handleFileSelect}
+              />
               <form
                 onSubmit={handleSubmit}
                 className="max-w-4xl mx-auto flex items-end gap-2"
               >
                 {/* Multi-line textarea — Enter sends, Shift+Enter inserts newline */}
                 <div
-                  className={`flex-1 flex items-end rounded-2xl border ${inputBorder} ${inputBg} px-4 py-1 gap-2 focus-within:ring-2 ${a.focusRing} transition-all`}
+                  className={`flex-1 flex flex-col rounded-2xl border ${inputBorder} ${inputBg} focus-within:ring-2 ${a.focusRing} transition-all`}
                 >
-                  <textarea
-                    ref={inputRef}
-                    value={input}
-                    rows={1}
-                    onChange={(e) => setInput(e.target.value)}
-                    onInput={(e) => {
-                      const el = e.target;
-                      el.style.height = "44px";
-                      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-                      el.style.overflowY = el.scrollHeight > 160 ? "auto" : "hidden";
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        if (input.trim() && !isTyping) addMessageNew(input);
-                      }
-                    }}
-                    placeholder={
-                      flowMode
-                        ? tr("ppl.chat.typeAnswerOrClickOption", {
-                            defaultValue: "Type your answer or click an option...",
-                          })
-                        : tr("ppl.chat.askAnything", {
-                            defaultValue: "Ask {{name}} anything...",
-                            name: agent.name,
-                          })
-                    }
-                    className={`flex-1 min-h-[44px] max-h-[160px] py-2.5 bg-transparent text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none resize-none leading-relaxed`}
-                    style={{ overflowY: "hidden", scrollbarWidth: "thin" }}
-                    disabled={isTyping}
-                  />
+                  {/* Attachment chips */}
+                  {attachments.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 px-3 pt-2.5">
+                      {attachments.map((att) => (
+                        <div
+                          key={att.uid}
+                          title={att.name}
+                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border ${border} ${cardBg} max-w-[180px]`}
+                        >
+                          {att.status === "uploading" && (
+                            <Loader2 className="h-3 w-3 shrink-0 animate-spin" style={{ color: accentColor }} />
+                          )}
+                          {att.status === "ready" && (
+                            <Check className="h-3 w-3 shrink-0 text-emerald-400" />
+                          )}
+                          {att.status === "error" && (
+                            <span className="shrink-0 text-red-400 font-bold text-[10px] leading-none">!</span>
+                          )}
+                          <span className={`truncate ${textSecondary}`}>{att.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAttachment(att)}
+                            className={`shrink-0 ${textMuted} hover:opacity-70 transition-opacity`}
+                            aria-label={`Remove ${att.name}`}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {/* Textarea row with paperclip */}
+                  <div className="flex items-center px-3 py-1 gap-2">
+                    {/* Paperclip upload button */}
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isTyping}
+                      aria-label="Attach file"
+                      className={`shrink-0 h-8 w-8 flex items-center justify-center rounded-lg transition-opacity disabled:opacity-40 ${textMuted} hover:opacity-70`}
+                    >
+                      <Paperclip className="h-4 w-4" />
+                    </button>
+                    <textarea
+                      ref={inputRef}
+                      value={input}
+                      rows={1}
+                      onChange={(e) => setInput(e.target.value)}
+                      onInput={(e) => {
+                        const el = e.target;
+                        el.style.height = "44px";
+                        el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+                        el.style.overflowY = el.scrollHeight > 160 ? "auto" : "hidden";
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          if (input.trim() && !isTyping && !isUploading) {
+                            const readyAttachments = attachments.filter((a) => a.status === "ready");
+                            const readyIds = readyAttachments.map((a) => a.attachmentId);
+                            const readyMeta = readyAttachments.map((a) => ({ attachment_id: a.attachmentId, filename: a.name }));
+                            setAttachments([]);
+                            addMessageNew(input, { attachmentIds: readyIds, attachmentMeta: readyMeta });
+                          }
+                        }
+                      }}
+                      placeholder={tr("ppl.chat.askAnything", {
+                        defaultValue: "Ask {{name}} anything...",
+                        name: agent.name,
+                      })}
+                      className={`flex-1 min-h-[44px] max-h-[160px] py-2.5 bg-transparent text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none resize-none leading-relaxed`}
+                      style={{ overflowY: "hidden", scrollbarWidth: "thin" }}
+                      disabled={isTyping}
+                    />
+                  </div>
                 </div>
 
                 {/* Send button */}
                 <button
                   type="submit"
-                  disabled={!input.trim() || isTyping}
+                  disabled={!input.trim() || isTyping || isUploading}
                   aria-label={tr("common.send", { defaultValue: "Send" })}
                   className={`h-11 w-11 rounded-full flex items-center justify-center text-white transition-all shrink-0 ${a.solidBg} ${a.solidHover} disabled:opacity-40`}
                 >

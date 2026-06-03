@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { fetchAgentQuery } from "@/helpers/GraphQL/Queries";
 import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
-import { accPplAgents } from "@/data/accenturePplAgents";
+import { accPplAgents, languageOptions } from "@/data/accenturePplAgents";
 import { getTwoInitials } from "@/helpers/util-common";
 import { normalizeLanguage } from "@/i18n";
 
@@ -55,18 +55,6 @@ function normalizeRoles(roles) {
     .map((role) => role.trim().toLowerCase())
     .filter(Boolean);
 }
-
-const languageOptions = [
-  { id: "en", label: "English", shortLabel: "EN" },
-  { id: "es", label: "Español", shortLabel: "ES" },
-  { id: "fr", label: "Français", shortLabel: "FR" },
-  { id: "de", label: "Deutsch", shortLabel: "DE" },
-  { id: "pt", label: "Português", shortLabel: "PT" },
-  { id: "it", label: "Italiano", shortLabel: "IT" },
-  { id: "ar", label: "العربية", shortLabel: "AR" },
-  { id: "ja", label: "日本語", shortLabel: "JA" },
-  { id: "ko", label: "한국어", shortLabel: "KO" },
-];
 
 const fadeUp = (delay = 0) => ({
   initial: { opacity: 0, y: 18 },

@@ -39,7 +39,7 @@ const getSectionIconByTitle = (title = "") => {
   return Briefcase;
 };
 
-const normalizeCatalogSections = (catalogData = []) =>
+const normalizeCatalogSections = (catalogData = [], tr) =>
   catalogData
     .filter((catalog) => catalog?.isActive !== false)
     .map((catalog) => {
@@ -52,7 +52,13 @@ const normalizeCatalogSections = (catalogData = []) =>
         .filter((item) => item?.isActive !== false)
         .map((item) => ({
           key: String(item?.catalogDataId ?? item?.id ?? item?.valueId ?? ""),
-          label: item?.catalogDataName || item?.name || item?.label || "Catalog Item",
+          label:
+            item?.catalogDataName ||
+            item?.name ||
+            item?.label ||
+            tr("ppl.registerActivate.catalogDestination.fallback.catalogItem", {
+              defaultValue: "Catalog Item",
+            }),
         }))
         .filter((item) => item.key);
       const fallbackItems = mappedItems.length
@@ -60,12 +66,20 @@ const normalizeCatalogSections = (catalogData = []) =>
         : [
             {
               key: `catalog-${String(catalog?.catalogId ?? "").trim()}`,
-              label: catalog?.catalogName || "Catalog",
+              label:
+                catalog?.catalogName ||
+                tr("ppl.registerActivate.catalogDestination.fallback.catalog", {
+                  defaultValue: "Catalog",
+                }),
             },
           ];
       return {
         key: String(catalog?.catalogId),
-        title: catalog?.catalogName || "Catalog",
+        title:
+          catalog?.catalogName ||
+          tr("ppl.registerActivate.catalogDestination.fallback.catalog", {
+            defaultValue: "Catalog",
+          }),
         description: catalog?.catalogDescription || "",
         items: fallbackItems,
       };
@@ -85,7 +99,7 @@ export function CatalogDestinationSelector({
 }) {
   const { t: tr } = useTranslation();
   const [expandedSection, setExpandedSection] = useState(null);
-  const apiSections = normalizeCatalogSections(catalogData);
+  const apiSections = normalizeCatalogSections(catalogData, tr);
   const sections = apiSections;
   const selectedSections = Object.keys(selectedCatalogMap).filter(
     (key) => (selectedCatalogMap[key] || []).length > 0

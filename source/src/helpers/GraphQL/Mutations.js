@@ -858,5 +858,11 @@ export const PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION = gql`
     }
 }`;
 
-
+export const Manifest_Language_Translation = gql`
+mutation ManifestLanguageTranslation($contributionId: String!, $assetType: String!, $targetLanguage: [String!]!) {
+    manifestLanguageTranslation (contributionId: $contributionId, assetType: $assetType, targetLanguage: $targetLanguage) {
+      statusCode
+      statusMessage
+    }
+}`;
 
