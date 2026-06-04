@@ -292,7 +292,16 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         agentName: row.name,
         version: row.version,
         contributionType: String(row.skillType || "source_code").trim().toLowerCase().includes("source") ? "source" : String(row.skillType || "").trim().toLowerCase(),
-        status: row.contributionStatus,
+        status: (() => {
+          const normalizedStatus = String(row?.contributionStatus || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+          const normalizedType = String(row?.skillType || "source_code").trim().toLowerCase().includes("source")
+            ? "source"
+            : String(row?.skillType || "").trim().toLowerCase();
+          if (normalizedType === "source" && (normalizedStatus === "draft" || normalizedStatus === "saved")) {
+            return "submitted";
+          }
+          return row.contributionStatus;
+        })(),
         durationInStatus: row.duration || 0,
         owner: row.publisher || "Unknown",
         department: row.departmentName || "Unknown",
@@ -384,6 +393,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const handleValidate = (contribution) => {
     const contributionIdRaw = String(contribution?.contributionId || "").trim();
     const contributionType = String(contribution?.contributionType || "").trim().toLowerCase();
+    const normalizedAssetType = String(selectedAssetType || "agent").trim().toLowerCase() === "skill" ? "skill" : "agent";
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
@@ -411,9 +421,11 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       branch: String(contribution?.branch || "").trim(),
       agentName: String(contribution?.agentName || "").trim(),
       department: String(contribution?.department || "").trim(),
+      assetType: normalizedAssetType,
+      resumeTab: "source",
     };
     const encodedResumePayload = encodeContributionIdForUrl(JSON.stringify(resumePayload));
-    navigate(`${baseRoute}/register/asset/agent/catalog/sourcecode?resumeValidate=${encodeURIComponent(encodedResumePayload)}`);
+    navigate(`${baseRoute}/register/asset/${normalizedAssetType}/catalog/sourcecode?resumeValidate=${encodeURIComponent(encodedResumePayload)}`);
   };
   const handleRequestReview = async (contribution) => {
     const isSkillAsset = selectedAssetType === "skill";
@@ -424,8 +436,8 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     );
     const reviewBranch = String(contribution?.branch || "").trim();
     const reviewName = String(contribution?.agentName || "").trim();
-    const hasRequiredSkillFields = Number.isFinite(reviewAgentId) && reviewAgentId > 0 && !!reviewBranch && !!reviewName;
-    const hasRequiredAgentFields = hasRequiredSkillFields && !!reviewBranch && !!reviewName;
+    const hasRequiredSkillFields = Number.isFinite(reviewAgentId) && reviewAgentId > 0;
+    const hasRequiredAgentFields = Number.isFinite(reviewAgentId) && reviewAgentId > 0 && !!reviewBranch && !!reviewName;
     if (!(isSkillAsset ? hasRequiredSkillFields : hasRequiredAgentFields)) {
       toast({
         title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
@@ -439,8 +451,6 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         ? await runReviewSkillContribution({
           variables: {
             skillId: reviewAgentId,
-            branch: reviewBranch || null,
-            name: reviewName || null,
           },
         })
         : await runReviewContribution({

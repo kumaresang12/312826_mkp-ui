@@ -870,7 +870,6 @@ export const PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION = gql`
 
 export const saveSkillContribution = gql`
 mutation SaveSkillContribution(
-        $createdBy: String!
         $manifest: JSONString!
         $name: String!
         $skillType: String!
@@ -884,13 +883,10 @@ mutation SaveSkillContribution(
         $executable: Boolean
         $integrations: [String]
         $license: String
-        $publisher: String
         $runtime: String
-        $updatedBy: String
         $usage: JSONString
     ) {
     saveSkillContribution(
-        createdBy: $createdBy
         manifest: $manifest
         name: $name
         skillType: $skillType
@@ -904,9 +900,7 @@ mutation SaveSkillContribution(
         executable: $executable
         integrations: $integrations
         license: $license
-        publisher: $publisher
         runtime: $runtime
-        updatedBy: $updatedBy
         usage: $usage
     ) {
         statusCode
@@ -923,22 +917,10 @@ mutation SaveSkillContribution(
 
 export const validateSkillContribution = gql`
 mutation ValidateSkillContribution(
-        $branch: String!
-        $repoUrl: String!
         $skillId: Int!
-        $contributionId: String
-        $isExecutable: Boolean
-        $endpointUrl: String
-        $name: String
     ) {
     validateSkillContribution(
-        branch: $branch
-        repoUrl: $repoUrl
         skillId: $skillId
-        contributionId: $contributionId
-        isExecutable: $isExecutable
-        endpointUrl: $endpointUrl
-        name: $name
     ) {
         statusCode
         statusMessage
@@ -961,8 +943,8 @@ mutation ManifestLanguageTranslation($contributionId: String!, $assetType: Strin
 }`;
 
 export const reviewSkillContribution = gql`
-mutation ReviewSkillContribution($skillId: Int!, $branch: String, $name: String) {
-    reviewSkillContribution(skillId: $skillId, branch: $branch, name: $name) {
+mutation ReviewSkillContribution($skillId: Int!) {
+    reviewSkillContribution(skillId: $skillId) {
         statusCode
         statusMessage
         statusDetails
@@ -971,8 +953,8 @@ mutation ReviewSkillContribution($skillId: Int!, $branch: String, $name: String)
 `;
 
 export const approveSkillContribution = gql`
-mutation ApproveSkillContribution($skillId: Int!, $mergeRef: String, $name: String) {
-    approveSkillContribution(skillId: $skillId, mergeRef: $mergeRef, name: $name) {
+mutation ApproveSkillContribution($skillId: Int!) {
+    approveSkillContribution(skillId: $skillId) {
         statusCode
         statusMessage
         statusDetails
@@ -981,8 +963,8 @@ mutation ApproveSkillContribution($skillId: Int!, $mergeRef: String, $name: Stri
 `;
 
 export const rejectSkillContribution = gql`
-mutation RejectSkillContribution($skillId: Int!, $mergeRef: String, $name: String) {
-    rejectSkillContribution(skillId: $skillId, mergeRef: $mergeRef, name: $name) {
+mutation RejectSkillContribution($skillId: Int!) {
+    rejectSkillContribution(skillId: $skillId) {
         statusCode
         statusMessage
         statusDetails
@@ -1005,6 +987,23 @@ mutation ActivateSkillContribution($skillId: Int!) {
     activateSkillContribution(skillId: $skillId) {
         statusCode
         statusMessage
+    }
+}
+`;
+
+export const validateDeployedSkillContribution = gql`
+mutation ValidateDeployedSkillContribution($manifest: JSONString!) {
+    validateDeployedSkillContribution(manifest: $manifest) {
+        statusCode
+        statusMessage
+        result
+        skillId
+        manifest
+        violations {
+            section
+            line
+            message
+        }
     }
 }
 `;

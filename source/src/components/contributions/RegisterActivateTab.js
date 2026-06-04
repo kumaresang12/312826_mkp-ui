@@ -31,6 +31,7 @@ import { ComplianceCheckList } from './ComplianceCheckList';
 import { ContributionDashboard } from './ContributionDashboard';
 import { CatalogDestinationSelector } from './CatalogDestinationSelector';
 import { McpDeployedFlow } from './McpDeployedFlow';
+import { SkillDeployedFlow } from './SkillDeployedFlow';
 import {
   RegisterActivateDeployedAgentFields
 } from "./DeployedAgent/RegisterActivateDeployedAgentFields";
@@ -566,6 +567,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         normalizedPath.endsWith("/asset/skill/catalog/sourcecode") ||
         normalizedPath.endsWith("/asset/agent/catalog/packagedagent") ||
         normalizedPath.endsWith("/asset/agent/catalog/deployed") ||
+        normalizedPath.endsWith("/asset/skill/catalog/deployed") ||
         normalizedPath.endsWith("/asset/mcp/catalog/deployedmcp")
         ? 4
         : normalizedPath.endsWith("/asset/agent/catalog") || normalizedPath.endsWith("/asset/mcp/catalog") || normalizedPath.endsWith("/asset/skill/catalog")
@@ -1220,7 +1222,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
             description: tr("ppl.registerActivate.skillModes.deployed.description", {
               defaultValue: "Register an existing deployed Skill with endpoint validation",
             }),
-            enabled: false,
+            enabled: true,
           };
         }
         return {
@@ -1295,6 +1297,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (!resumeContributionId) return;
     if (appliedResumeValidateStateRef.current.has(resumeContributionId)) return;
     const resumeAgentIdRaw = Number.parseInt(String(resumeValidateState?.agentId || ""), 10);
+    const resumeAssetType = String(resumeValidateState?.assetType || "").trim().toLowerCase();
+    const resumeTab = String(resumeValidateState?.resumeTab || "").trim().toLowerCase();
     setSelectedMode("sourcecode");
     setIsRuntimePackageMode(false);
     setValidationComplete(false);
@@ -1314,7 +1318,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       name: String(resumeValidateState?.agentName || "").trim() || prev.name,
       departmentId: String(resumeValidateState?.department || "").trim() || prev.departmentId,
     }));
-    setActiveFormTab("catalog-policy");
+    setActiveFormTab(
+      resumeAssetType === "skill" || resumeTab === "source"
+        ? "source"
+        : "catalog-policy"
+    );
     appliedResumeValidateStateRef.current.add(resumeContributionId);
   }, [resumeValidateState]);
   useEffect(() => {
@@ -1531,7 +1539,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     };
   }, [activeFormTab, contributionId, currentStep, fetchRuntimeManifestContent, liveImageGenerationEvent, liveImageGenerationStatus]);
   useEffect(() => {
-    if (currentStep !== 4 || activeFormTab !== "catalog-policy" || selectedMode !== "sourcecode") return;
+    if (currentStep !== 4 || selectedMode !== "sourcecode") return;
+    const shouldHydrateFromCatalogPolicy = activeFormTab === "catalog-policy";
+    const shouldHydrateFromSkillSource = isSkillSourceFlow && activeFormTab === "source";
+    if (!shouldHydrateFromCatalogPolicy && !shouldHydrateFromSkillSource) return;
     if (!isDashboardValidateResume) return;
     const contributionIdRaw = String(contributionId || "").trim();
     if (!contributionIdRaw) return;
@@ -1539,17 +1550,28 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (hydratingCatalogPolicyManifestContributionIdsRef.current.has(contributionIdRaw)) return;
     let isMounted = true;
     hydratingCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
-    const filePath = `contribution/agent/${contributionIdRaw}/manifest/manifest.json`;
-    fetchContributionManifestContent({
-      variables: {
-        filePath,
-        fileName: "manifest.json",
-      },
-    })
-      .then((response) => {
-        if (!isMounted) return;
-        const payload = response?.data?.fetchDataHubFileContent;
-        if (Number(payload?.statusCode) !== 200) return;
+    const assetFolder = selectedAssetType === "skill" ? "skill" : "agent";
+    const candidateManifestPaths = [
+      `contribution/${assetFolder}/${contributionIdRaw}/manifest/manifest.json`,
+      ...(assetFolder === "skill" ? [`contribution/agent/${contributionIdRaw}/manifest/manifest.json`] : []),
+    ];
+    (async () => {
+      try {
+        let payload = null;
+        for (const filePath of candidateManifestPaths) {
+          const response = await fetchContributionManifestContent({
+            variables: {
+              filePath,
+              fileName: "manifest.json",
+            },
+          });
+          const candidatePayload = response?.data?.fetchDataHubFileContent;
+          if (Number(candidatePayload?.statusCode) === 200) {
+            payload = candidatePayload;
+            break;
+          }
+        }
+        if (!isMounted || Number(payload?.statusCode) !== 200) return;
         const parsed = normalizeDeepJson(payload?.data);
         const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
         if (!manifest) return;
@@ -1567,18 +1589,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           branch: sourceFromManifest.branch || prev.branch,
         }));
         hydratedCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
-      })
-      .catch(() => {
+      } catch {
         // no-op for hydration failures
-      })
-      .finally(() => {
+      } finally {
         hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
-      });
+      }
+    })();
     return () => {
       isMounted = false;
       hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
     };
-  }, [activeFormTab, contributionId, currentStep, fetchContributionManifestContent, isDashboardValidateResume, selectedMode]);
+  }, [activeFormTab, contributionId, currentStep, fetchContributionManifestContent, isDashboardValidateResume, isSkillSourceFlow, selectedAssetType, selectedMode]);
   useEffect(() => {
     if (currentStep !== 4 || activeFormTab !== "runtime" || selectedMode === "deployed") return;
     if (!buildImageInProgress) return;
@@ -2104,7 +2125,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const manifestCapabilities = Array.isArray(capList)
       ? capList.map((c) => String(c).trim()).filter(Boolean)
       : null;
-    const skillExecutableRaw = parsedManifest?.skill_connection?.is_executable;
+    const skillExecutableRaw = parsedManifest?.isExecutable;
     const skillExecutableSelect =
       skillExecutableRaw === true || String(skillExecutableRaw ?? "").trim().toLowerCase() === "true"
         ? "yes"
@@ -2556,63 +2577,70 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   validateBasicTabRef.current = validateBasicTab;
   validateRoiTabRef.current = validateRoiTab;
   validateValidationTabRef.current = validateValidationTab;
-  const openValidationDialog = async () => {
+  const openValidationDialog = () => {
+    setIsFinalManifestOpen(true);
+  };
+  const hydrateValidationManifestIfNeeded = async () => {
     const contributionIdRaw = String(contributionId || "").trim();
     const shouldFetchManifestBeforePopup =
       Boolean(contributionIdRaw) &&
       isDashboardValidateResume;
-    if (shouldFetchManifestBeforePopup) {
-      hydratingCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
-      const filePath = `contribution/agent/${contributionIdRaw}/manifest/manifest.json`;
-      try {
-        const response = await fetchContributionManifestContent({
-          variables: {
-            filePath,
-            fileName: "manifest.json",
-          },
-        });
-        const payload = response?.data?.fetchDataHubFileContent;
-        if (Number(payload?.statusCode) === 200) {
-          const parsed = normalizeDeepJson(payload?.data);
-          const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
-          if (manifest) {
-            setManifestData(manifest);
-            setFinalManifest("");
-            try {
-              setManifestFileContent(JSON.stringify(manifest, null, 2));
-            } catch {
-              setManifestFileContent("");
-            }
-            applyManifestToFormState(manifest);
-            const sourceFromManifest = extractSourceLocationFromManifest(manifest);
-            setSavedSource((prev) => ({
-              repoUrl: sourceFromManifest.repoUrl || prev.repoUrl,
-              branch: sourceFromManifest.branch || prev.branch,
-            }));
-            hydratedCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
-          }
-        } else {
-          toast({
-            title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
-            description:
-              String(payload?.statusMessage || "").trim() ||
-              tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
-            variant: "destructive",
-          });
-        }
-      } catch {
-        toast({
-          title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
-          description: tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
-          variant: "destructive",
-        });
-      } finally {
-        hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
-      }
+    if (!shouldFetchManifestBeforePopup) {
+      return true;
     }
-    setIsFinalManifestOpen(true);
+    hydratingCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
+    const filePath = `contribution/agent/${contributionIdRaw}/manifest/manifest.json`;
+    try {
+      const response = await fetchContributionManifestContent({
+        variables: {
+          filePath,
+          fileName: "manifest.json",
+        },
+      });
+      const payload = response?.data?.fetchDataHubFileContent;
+      if (Number(payload?.statusCode) === 200) {
+        const parsed = normalizeDeepJson(payload?.data);
+        const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+        if (manifest) {
+          setManifestData(manifest);
+          setFinalManifest("");
+          try {
+            setManifestFileContent(JSON.stringify(manifest, null, 2));
+          } catch {
+            setManifestFileContent("");
+          }
+          applyManifestToFormState(manifest);
+          const sourceFromManifest = extractSourceLocationFromManifest(manifest);
+          setSavedSource((prev) => ({
+            repoUrl: sourceFromManifest.repoUrl || prev.repoUrl,
+            branch: sourceFromManifest.branch || prev.branch,
+          }));
+          hydratedCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
+        }
+        return true;
+      }
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description:
+          String(payload?.statusMessage || "").trim() ||
+          tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+        variant: "destructive",
+      });
+      return false;
+    } catch {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+        variant: "destructive",
+      });
+      return false;
+    } finally {
+      hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
+    }
   };
   const handleValidateProceed = async () => {
+    const isManifestReady = await hydrateValidationManifestIfNeeded();
+    if (!isManifestReady) return;
     const manifestDrivenValidation = extractValidationPayloadFromManifest(manifestData, departmentApiOptions);
     const resolvedRepoUrl =
       (isDashboardValidateResume ? manifestDrivenValidation.repoUrl : "") ||
@@ -2661,13 +2689,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         });
         return;
       }
-      const invokeEndpoint = (() => {
-        const endpoints = Array.isArray(manifestData?.skill_connection?.endpoints)
-          ? manifestData.skill_connection.endpoints
-          : [];
-        const invoke = endpoints.find((item) => String(item?.invoke || "").trim() || String(item?.url || "").trim());
-        return String(invoke?.url || invoke?.invoke || "").trim();
-      })();
       setValidationComplete(true);
       setIsFinalManifestOpen(false);
       setIsValidating(true);
@@ -2682,13 +2703,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       try {
         const response = await runValidateSkillContribution({
           variables: {
-            branch: resolvedBranch,
-            repoUrl: resolvedRepoUrl,
             skillId: Number(validateAgentId),
-            contributionId: String(contributionId || ""),
-            isExecutable: Boolean(manifestData?.skill_connection?.is_executable),
-            endpointUrl: invokeEndpoint || null,
-            name: String(basicInfo?.name || manifestData?.stepName || "").trim() || null,
           },
         });
         const payload = response?.data?.validateSkillContribution;
@@ -2841,9 +2856,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   };
   const handleSubmitSkillReview = async () => {
     const reviewSkillId = Number(agentId);
-    const reviewBranch = String(savedSource.branch || "").trim();
-    const reviewName = String(basicInfo.name || manifestData?.stepName || "").trim();
-    if (!Number.isFinite(reviewSkillId) || reviewSkillId <= 0 || !reviewBranch || !reviewName) {
+    if (!Number.isFinite(reviewSkillId) || reviewSkillId <= 0) {
       toast({
         title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
         description: tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
@@ -2855,8 +2868,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       const response = await runReviewSkillContribution({
         variables: {
           skillId: reviewSkillId,
-          branch: reviewBranch,
-          name: reviewName,
         },
       });
       const payload = response?.data?.reviewSkillContribution;
@@ -3495,6 +3506,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         Array.isArray(catalogCategories) && catalogCategories.length > 0
           ? catalogCategories
           : (Array.isArray(baseManifest.category) ? baseManifest.category : []);
+      if (isSkillSourceFlow) {
+        const normalizedExecutable = String(basicInfo?.executable || "").trim().toLowerCase();
+        const executableFromBasicInfo =
+          normalizedExecutable === "yes" ? true : normalizedExecutable === "no" ? false : null;
+        const executableFromManifest =
+          manifestPayload?.isExecutable != null
+            ? Boolean(manifestPayload.isExecutable)
+            : false;
+        manifestPayload.isExecutable =
+          executableFromBasicInfo != null ? executableFromBasicInfo : executableFromManifest;
+      }
       if (!isSkillSourceFlow) {
         manifestPayload.roiAndValue = {
           ...existingRoiAndValue,
@@ -3640,8 +3662,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       if (cleanedManifestPayload?.skill_connection?.execution?.enabled != null) {
         return Boolean(cleanedManifestPayload.skill_connection.execution.enabled);
       }
-      if (cleanedManifestPayload?.skill_connection?.is_executable != null) {
-        return Boolean(cleanedManifestPayload.skill_connection.is_executable);
+      if (cleanedManifestPayload?.isExecutable != null) {
+        return Boolean(cleanedManifestPayload.isExecutable);
       }
       return false;
     })();
@@ -3650,7 +3672,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       const response = isSkillSourceFlow
         ? await runSaveSkillContribution({
           variables: {
-            createdBy: String(user || "unknown"),
             manifest: JSON.stringify(cleanedManifestPayload),
             name: basicInfo.name || "Untitled",
             skillType: normalizedSkillTypeForApi,
@@ -3664,9 +3685,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
             executable: resolvedExecutableForApi,
             integrations: integrationPayload,
             license: String(cleanedManifestPayload?.license || "").trim() || null,
-            publisher: String(cleanedManifestPayload?.publisher || user || "").trim() || null,
             runtime: normalizedSkillRuntimeForApi || null,
-            updatedBy: String(user || "unknown"),
             usage: usagePayload,
           },
         })
@@ -4054,7 +4073,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       </h3>
                       <p className="text-sm text-muted-foreground">
                         {tr("ppl.registerActivate.skillModes.bannerSubtitle", {
-                          defaultValue: "Source code contribution is currently available for Skills.",
+                          defaultValue: "Choose how you want to contribute your Skill",
                         })}
                       </p>
                     </div>
@@ -4151,7 +4170,34 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                 />
               )}
 
-              {currentStep === 4 && (selectedAssetType === "agent" || selectedAssetType === "skill") && selectedMode && selectedMode !== "packagedagent" && (
+              {currentStep === 4 && selectedAssetType === "skill" && selectedMode === "deployed" && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      {tr("ppl.registerActivate.skill.step4.title.deployed", { defaultValue: "Register Deployed Skill" })}
+                    </CardTitle>
+                    <CardDescription>
+                      {tr("ppl.registerActivate.skill.step4.subtitle.deployed", {
+                        defaultValue: "Provide the required information to register your deployed Skill",
+                      })}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <SkillDeployedFlow
+                      domainApiOptions={domainApiOptions}
+                      departmentApiOptions={departmentApiOptions}
+                      selectedDepartmentId={catalogDepartmentId}
+                      selectedCatalogMap={selectedCatalogMap}
+                      catalogData={fetchedCatalogData}
+                      onExitStep={() => navigate(`${contributeBasePath}/asset/skill/catalog`)}
+                      onSavedSuccess={() => navigate(`${contributeBasePath}/dashboard?assetType=skill`)}
+                      user={String(userEmail || userUsername || user || "").trim()}
+                    />
+                  </CardContent>
+                </Card>
+              )}
+
+              {currentStep === 4 && (selectedAssetType === "agent" || selectedAssetType === "skill") && selectedMode && selectedMode !== "packagedagent" && !(selectedAssetType === "skill" && selectedMode === "deployed") && (
                 <Card>
                   <CardHeader>
                     <CardTitle>
@@ -4363,6 +4409,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                 value={String(basicInfo.executable || "no")}
                                 onValueChange={(value) => {
                                   setBasicInfo((prev) => ({ ...prev, executable: value }));
+                                  setManifestData((prev) => {
+                                    if (!prev || typeof prev !== "object") return prev;
+                                    return {
+                                      ...prev,
+                                      isExecutable: String(value || "").trim().toLowerCase() === "yes",
+                                    };
+                                  });
                                 }}
                               >
                                 <SelectTrigger className="bg-background w-full">
@@ -5265,11 +5318,21 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     <CardTitle>{tr("ppl.registerActivate.validationResults.title", { defaultValue: "Validation Results" })}</CardTitle>
                     <CardDescription>
                       {(() => {
-                        const normalizedRows = validations.map((row) => {
-                          const status = String(row.validatorStatus || "").toLowerCase();
-                          if (["not_started", "in_progress", "passed", "failed"].includes(status)) return { status };
-                          return { status: "not_started" };
-                        });
+                        const normalizedRows = isSkillSourceFlow
+                          ? [{
+                            status: (() => {
+                              const skillStatus = String(skillValidationResult?.status || "").trim().toLowerCase();
+                              if (["passed", "failed", "in_progress", "not_started"].includes(skillStatus)) {
+                                return skillStatus;
+                              }
+                              return "not_started";
+                            })(),
+                          }]
+                          : validations.map((row) => {
+                            const status = String(row.validatorStatus || "").toLowerCase();
+                            if (["not_started", "in_progress", "passed", "failed"].includes(status)) return { status };
+                            return { status: "not_started" };
+                          });
                         const passed = normalizedRows.filter(r => r.status === 'passed').length;
                         const warnings = 0;
                         const failed = normalizedRows.filter(r => r.status === 'failed').length;

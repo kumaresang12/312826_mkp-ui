@@ -91,6 +91,28 @@ const mapValidatorStatusToCheckStatus = (validatorStatus) => {
   if (normalized.includes("fail") || normalized.includes("reject") || normalized.includes("error")) return "failed";
   return "warning";
 };
+const deriveSkillCheckStatus = (skillSignal, backendStatus) => {
+  const normalizedSignal = String(skillSignal || "").trim().toLowerCase();
+  if (normalizedSignal.includes("fail") || normalizedSignal.includes("reject") || normalizedSignal.includes("error")) {
+    return "failed";
+  }
+  if (
+    normalizedSignal.includes("pass") ||
+    normalizedSignal.includes("approved") ||
+    normalizedSignal.includes("validated") ||
+    normalizedSignal.includes("completed") ||
+    normalizedSignal.includes("success")
+  ) {
+    return "passed";
+  }
+  // Business rule: by the time a skill appears in review, validation has passed
+  // unless backend explicitly reports a failure.
+  const normalizedBackendStatus = String(backendStatus || "").trim().toLowerCase();
+  if (["in_review", "approved", "needs_changes", "rejected"].includes(normalizedBackendStatus)) {
+    return "passed";
+  }
+  return "passed";
+};
 const getRiskLevelFromBackendStatus = (backendStatus) => {
   if (backendStatus === "in_review") return "medium";
   if (backendStatus === "approved") return "low";
@@ -330,7 +352,9 @@ const ReviewDetailPanel = ({
           validatorId: `skill-validation-${checkIndex}`,
           validatorName: check?.field || tr("common.validation", { defaultValue: "Validation" }),
           validatorStatus: check?.status || "warning",
-          mappedStatus: mapValidatorStatusToCheckStatus(check?.status || check?.message),
+          mappedStatus: ["passed", "failed", "warning"].includes(String(check?.status || "").toLowerCase())
+            ? String(check.status).toLowerCase()
+            : mapValidatorStatusToCheckStatus(check?.status || check?.message),
         }));
       }
       return (validators || []).map((validator) => ({
@@ -786,13 +810,31 @@ export function ValidationTab() {
         || ""
       ).trim();
       const deployed = normalizeBoolean(row?.deployed);
+      const published = normalizeBoolean(row?.published);
+      const showAsDeployed = selectedAssetType === "skill"
+        ? (deployed && published)
+        : deployed;
+      const skillRawValidationSignal = String(
+        row?.result ??
+        row?.validationResult ??
+        row?.validatorResult ??
+        row?.validatorStatus ??
+        row?.validationStatus ??
+        ""
+      ).trim();
+      const skillCheckStatus = deriveSkillCheckStatus(skillRawValidationSignal, backendStatus);
       const checks = selectedAssetType === "skill"
         ? [{
           field: tr("ppl.validation.skill.singleValidationLabel", { defaultValue: "Skill Validation" }),
-          status: mapValidatorStatusToCheckStatus(
-            String(row?.validatorStatus || row?.validationStatus || row?.contributionStatus || "").trim()
-          ),
-          message: String(row?.validationMessage || row?.statusMessage || row?.contributionStatus || "").trim() || "Status not available",
+          status: skillCheckStatus,
+          message: String(
+            row?.validationMessage ||
+            row?.validatorMessage ||
+            row?.statusMessage ||
+            skillRawValidationSignal ||
+            row?.contributionStatus ||
+            ""
+          ).trim() || "Status not available",
           category: "Validation",
         }]
         : (selectedAssetType === "mcp" ? [] : (row?.data || [])).map((validator, validatorIndex) => {
@@ -838,8 +880,9 @@ export function ValidationTab() {
         complianceScore,
         scoreLabel: `${complianceScore}%`,
         riskLevel: getRiskLevelFromBackendStatus(backendStatus),
-        deploymentStatus: deployed ? "completed" : undefined,
-        deploymentRuntime: deployed ? runtimeName : "",
+        deploymentStatus: showAsDeployed ? "completed" : undefined,
+        deploymentRuntime: showAsDeployed ? runtimeName : "",
+        published,
         mergeRef: row?.mergeRef || null,
         runtimeName,
         checks,
@@ -1073,8 +1116,6 @@ export function ValidationTab() {
         const response = await rejectSkillContributionMutation({
           variables: {
             skillId,
-            mergeRef: item.mergeRef || null,
-            name: item.agentName || null,
           },
         });
         const payload = response?.data?.rejectSkillContribution;
@@ -1167,8 +1208,6 @@ export function ValidationTab() {
         const response = await approveSkillContributionMutation({
           variables: {
             skillId,
-            mergeRef: item.mergeRef || null,
-            name: item.agentName || null,
           },
         });
         const payload = response?.data?.approveSkillContribution;

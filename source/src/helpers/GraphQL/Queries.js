@@ -770,10 +770,12 @@ query FetchContributionSkill($skillName: String, $departments: [String], $status
             assetId
             name
             skillType
+            executable
             version
             contributionStatus
-            mergeRef
+            repoUrl
             branch
+            mergeRef
             duration
             publisher
             departmentName

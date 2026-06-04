@@ -1,0 +1,120 @@
+{
+  "assetType": "Skill",
+  "contributionType": "Deployed",
+  "stepName": "",
+  "description": "",
+  "version": "",
+  "publisher": "",
+  "license": "",
+  "lastUpdated": "",
+  "domain": [
+    ""
+  ],
+  "department": "",
+  "capabilities": [
+    ""
+  ],
+  "integration": [
+    ""
+  ],
+  "isExecutable": true,
+  "category": [
+    {
+      "name": "",
+      "values": [
+        ""
+      ]
+    }
+  ],
+  "usage": {
+    "rating": "4.3/5.0",
+    "total_runs": 0
+  },
+  "skill_connection": {
+    "skill_type": "",
+    "endpoints": [
+      {
+        "invoke": "",
+        "url": "",
+        "method": ""
+      },
+      {
+        "discovery": "",
+        "url": "",
+        "method": ""
+      },
+      {
+        "health": "",
+        "url": "",
+        "method": ""
+      }
+    ],
+    "request_protocol": "",
+    "authentication": {
+      "type": "",
+      "options": {
+        "bearer": {
+          "header": "Authorization",
+          "prefix": "Bearer",
+          "token_env": ""
+        },
+        "api_key": {
+          "header": "X-API-Key",
+          "key_env": ""
+        },
+        "basic": {
+          "username_env": "",
+          "password_env": ""
+        },
+        "oauth2": {
+          "token_endpoint": "",
+          "client_id_env": "",
+          "client_secret_env": "",
+          "scopes": []
+        },
+        "none": {}
+      }
+    },
+    "request_headers": [
+      {
+        "key": "",
+        "value": ""
+      }
+    ],
+    "configuration": {
+      "settings": {
+        "connection_timeout": 0,
+        "request_timeout": 0,
+        "retry_attempts": 0,
+        "retry_delay": 0,
+        "cache_enabled": false,
+        "max_connections": 0
+      }
+    }
+  },
+  "input_schema": {
+    "type": "object",
+    "required_properties": [],
+    "properties": {
+      "property_name1": {
+        "type": "string",
+        "description": "Plain text to summarize"
+      },
+      "property_name2": {
+        "type": "object",
+        "description": "JSON data to summarize"
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "property_name1": {
+        "type": "string"
+      },
+      "property_name2": {
+        "type": "string"
+      }
+    }
+  }
+}
