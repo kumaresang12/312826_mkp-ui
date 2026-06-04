@@ -50,7 +50,7 @@ const LoginPage = () => {
               <span style={{ borderLeft: '2px solid #e0e7ef', height: 32, margin: '0 16px' }} aria-hidden="true"></span>
             <span className="login-brand-marketplace">
               <MarketplaceIcon className="login-brand-marketplace-icon" />
-              <span>RIAI Marketplace</span>
+              <span>RE<span style={{fontWeight:"200"}}>INVENTION.AI</span></span>
             </span>
           </h1>
         </div>
