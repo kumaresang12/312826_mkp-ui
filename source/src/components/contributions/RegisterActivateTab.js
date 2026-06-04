@@ -2582,14 +2582,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   };
   const hydrateValidationManifestIfNeeded = async () => {
     const contributionIdRaw = String(contributionId || "").trim();
+    const hasResumeValidateQuery = Boolean(String(encodedResumeValidateStateFromPath || "").trim());
     const shouldFetchManifestBeforePopup =
       Boolean(contributionIdRaw) &&
-      isDashboardValidateResume;
+      isDashboardValidateResume &&
+      hasResumeValidateQuery;
     if (!shouldFetchManifestBeforePopup) {
       return true;
     }
     hydratingCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
-    const filePath = `contribution/agent/${contributionIdRaw}/manifest/manifest.json`;
+    const manifestAssetFolder = selectedAssetType === "skill" ? "skill" : "agent";
+    const filePath = `contribution/${manifestAssetFolder}/${contributionIdRaw}/manifest/manifest.json`;
     try {
       const response = await fetchContributionManifestContent({
         variables: {
@@ -2641,12 +2644,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const handleValidateProceed = async () => {
     const isManifestReady = await hydrateValidationManifestIfNeeded();
     if (!isManifestReady) return;
+    const useManifestDrivenResume =
+      isDashboardValidateResume &&
+      Boolean(String(encodedResumeValidateStateFromPath || "").trim());
     const manifestDrivenValidation = extractValidationPayloadFromManifest(manifestData, departmentApiOptions);
     const resolvedRepoUrl =
-      (isDashboardValidateResume ? manifestDrivenValidation.repoUrl : "") ||
+      (useManifestDrivenResume ? manifestDrivenValidation.repoUrl : "") ||
       String(savedSource.repoUrl || "").trim();
     const resolvedBranch =
-      (isDashboardValidateResume ? manifestDrivenValidation.branch : "") ||
+      (useManifestDrivenResume ? manifestDrivenValidation.branch : "") ||
       String(savedSource.branch || "").trim();
     if (!contributionId || !resolvedRepoUrl || !resolvedBranch) return;
     const validateAgentId = Number(agentId);
@@ -2666,15 +2672,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         .filter(Boolean)
     )];
     const resolvedValidators =
-      isDashboardValidateResume && manifestDrivenValidation.validators.length > 0
+      useManifestDrivenResume && manifestDrivenValidation.validators.length > 0
         ? manifestDrivenValidation.validators
         : validators;
     const resolvedDomains =
-      isDashboardValidateResume && manifestDrivenValidation.domains.length > 0
+      useManifestDrivenResume && manifestDrivenValidation.domains.length > 0
         ? manifestDrivenValidation.domains
         : selectedDomainNames;
     const resolvedDepartmentId =
-      isDashboardValidateResume && Number.isFinite(Number(manifestDrivenValidation.departmentId))
+      useManifestDrivenResume && Number.isFinite(Number(manifestDrivenValidation.departmentId))
         ? Number(manifestDrivenValidation.departmentId)
         : selectedDepartmentApiId;
     const resolvedCreatedBy = String(user || "").trim() || "unknown";
