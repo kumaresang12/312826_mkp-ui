@@ -252,8 +252,12 @@
     },
     "reinventedLanding": {
       "hero": {
+        "bannerLabel": "KI-AGENTEN-MARKTPLATZ",
         "titleLine1": "Entdecken Sie sofort einsatzbereite Unternehmenslösungen",
+        "titleLine2Accent": "Agenten,",
+        "titleLine2Rest": "Workflows und MCPs, alles an einem Ort",
         "titleLine2": "Agenten, Lösungen, MCPs und mehr",
+        "subtitle": "Der Agent Marketplace ist Ihr Ort, um vertrauenswürdige\nAgenten, MCPs und Skills in ganz Accenture zu entdecken, zu aktivieren und zu verwalten",
         "exploreFullCatalog": "Gesamten Katalog erkunden"
       },
       "assetTypes": {
@@ -273,7 +277,7 @@
         "catalog": "Katalog"
       },
       "sections": {
-        "featuredAgents": "Empfohlene Agenten",
+        "featuredAgents": "Empfohlene KI-Agenten und Tools",
         "noAgentsFoundForQuery": "Keine Agenten gefunden für \"{{query}}\"",
         "loadingFeaturedAssets": "Empfohlene Assets werden geladen...",
         "noFeaturedAssets": "Für die ausgewählte Ansicht sind keine empfohlenen Assets verfügbar.",
@@ -360,6 +364,7 @@
     },
     "sidebar": {
       "main": "Haupt",
+      "browseByCategories": "Nach Kategorien durchsuchen",
       "marketplace": "Marketplace",
       "myAgents": "Meine Agenten",
       "registerActivate": "Registrieren & aktivieren",
