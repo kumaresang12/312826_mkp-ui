@@ -59,6 +59,7 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
   const ratingValue = Number(usage?.rating || asset?.rating || 4.8);
   const rating = Number.isFinite(ratingValue) ? ratingValue.toFixed(1) : "4.8";
   const labels = getAssetLabels(asset).slice(0, 2);
+  const runStatus= asset?.run_status
   const catalogLabel = labels.join(", ") || (type === "agents"
     ? tr("common.agent", { defaultValue: "Agent" })
     : tr("common.mcps", { defaultValue: "MCP Servers" }));
@@ -220,7 +221,7 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
         </div>
 
         <div className={`relative mt-auto flex flex-nowrap items-center justify-center gap-3 border-t pt-4 ${light ? "border-[#d9e3e8]" : "border-[hsl(183_26%_18%)]"}`}>
-          {hasPrimaryAction && (
+          {(hasPrimaryAction && runStatus) && (
             <button
               type="button"
               onClick={onPrimary}
