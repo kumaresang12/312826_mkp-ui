@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import {
   X, Send, Bot, User, ChevronRight, Loader2,
   ArrowLeft, Eye, EyeOff, MessageSquare, Copy, Check,
-  Plus, MoreVertical, Pencil, Trash2, Paperclip,
+  Plus, MoreVertical, Pencil, Trash2, Paperclip, AlertTriangle,
 } from "lucide-react";
 import { enrichAgent } from "@/data/accenturePplAgents";
 import { apiFetch } from "@/helpers/apiFetch";
@@ -139,6 +139,8 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
   // Each entry: { uid, name, status: 'uploading'|'ready'|'error', attachmentId: string|null }
   const [attachments, setAttachments] = useState([]);
   const fileInputRef = useRef(null);
+  const [showUploadDisclaimer, setShowUploadDisclaimer] = useState(false);
+  const disclaimerTimerRef = useRef(null);
 
   const baseUrl = `${process.env.APP_URL}${process.env.RUN_AGENT_ENDPOINT}`;
 
@@ -569,7 +571,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
               ? {
                   ...msg,
                   content:
-                    renderedContent || "Failed to get streaming response from agent runtime.",
+                    renderedContent || "Agent time-out",
                 }
               : msg
           )
@@ -705,6 +707,16 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
   );
 
   const isUploading = attachments.some((a) => a.status === "uploading");
+
+  // Show upload disclaimer when a file upload starts; auto-dismiss after 20s
+  useEffect(() => {
+    if (isUploading) {
+      setShowUploadDisclaimer(true);
+      clearTimeout(disclaimerTimerRef.current);
+      disclaimerTimerRef.current = setTimeout(() => setShowUploadDisclaimer(false), 20000);
+    }
+    return () => {};
+  }, [isUploading]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -994,7 +1006,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
                   onClick={handleNewSession}
                   title={tr("ppl.chat.newSession", { defaultValue: "New session" })}
                   aria-label="New session"
-                  disabled={isCreatingSession}
+                  disabled={isCreatingSession || !messages.some((m) => m.role === "user")}
                   className="h-6 w-6 flex items-center justify-center rounded-lg text-white transition-all hover:opacity-80 disabled:opacity-60 disabled:cursor-not-allowed"
                   style={{ background: accentColor }}
                 >
@@ -1134,7 +1146,28 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
           </aside>
 
           {/* ── Main chat column ── */}
-          <div className="flex flex-col flex-1 min-w-0 min-h-0">
+          <div className="relative flex flex-col flex-1 min-w-0 min-h-0">
+            {/* Upload retention disclaimer — floats top-left, auto-hides after 20s */}
+            {showUploadDisclaimer && (
+              <div className={`absolute top-3 left-3 z-20 flex items-start gap-2 max-w-[280px] px-3 py-2.5 rounded-xl border backdrop-blur-sm shadow-md ${
+                isLight
+                  ? "bg-white/80 border-[hsl(200_15%_88%)] text-[hsl(200_30%_30%)]"
+                  : "bg-[hsl(200_25%_10%)/85%] border-[hsl(200_30%_18%)] text-[hsl(200_15%_70%)]"
+              }`}>
+                <AlertTriangle className="h-4 w-4 shrink-0 text-red-500 mt-0.5" />
+                <span className="text-[11px] leading-snug flex-1">
+                  Uploaded files are stored securely and will be automatically deleted after <strong>30 days</strong>.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => { clearTimeout(disclaimerTimerRef.current); setShowUploadDisclaimer(false); }}
+                  aria-label="Dismiss"
+                  className="shrink-0 mt-0.5 opacity-50 hover:opacity-80 transition-opacity"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
             {/* Messages scroll area */}
             <div ref={messagesScrollRef} className="flex-1 overflow-y-auto">
               <div className="max-w-4xl mx-auto px-4 py-6 space-y-5">
