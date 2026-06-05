@@ -329,6 +329,23 @@ const deriveServiceEndpointFields = (baseUrlValue) => {
     invokePath: invokeSegments.join("/"),
   };
 };
+const getSafeExternalHttpUrl = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(raw);
+  } catch {
+    try {
+      parsedUrl = new URL(`https://${raw}`);
+    } catch {
+      return "";
+    }
+  }
+  const protocol = String(parsedUrl.protocol || "").toLowerCase();
+  if (protocol !== "http:" && protocol !== "https:") return "";
+  return parsedUrl.toString();
+};
 const readRuntimeDeployStateByContribution = () => {
   try {
     const raw = window?.sessionStorage?.getItem(REGISTER_ACTIVATE_RUNTIME_DEPLOY_STATE_KEY);
@@ -616,6 +633,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const sourceLikeAssetType = selectedAssetType === "skill" ? "skill" : "agent";
   const isSkillSourceFlow = selectedAssetType === "skill" && selectedMode === "sourcecode";
   const selectedSourceManifestTemplate = selectedAssetType === "skill" ? skillManifestTemplate : manifestTemplate;
+  const safeSavedSourceRepoUrl = useMemo(
+    () => getSafeExternalHttpUrl(savedSource.repoUrl),
+    [savedSource.repoUrl]
+  );
   const formTabOrder = useMemo(
     () => {
       if (isDeployedAgentMode(selectedMode)) return DEPLOYED_AGENT_FORM_TAB_ORDER;
@@ -5156,13 +5177,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                               <Label>{tr("ppl.registerActivate.source.repoUrl", { defaultValue: "Repository URL" })}</Label>
                               <div className="flex h-10 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm">
                                 <ExternalLink className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-                                {savedSource.repoUrl ? (
+                                {safeSavedSourceRepoUrl ? (
                                   <a
-                                    href={savedSource.repoUrl}
+                                    href={safeSavedSourceRepoUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="truncate text-primary underline"
-                                    title={savedSource.repoUrl}
+                                    title={safeSavedSourceRepoUrl}
                                   >
                                     {savedSource.repoUrl}
                                   </a>
