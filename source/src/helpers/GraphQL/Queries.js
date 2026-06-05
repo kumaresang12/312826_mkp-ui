@@ -586,21 +586,24 @@ export const ListLLMConfigurations = gql`
 `;
 
 export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
-  query validateAgent($input: ValidateAgentInput!) {
-    validateAgent(input: $input) {
+  query ValidateAgent($manifestFile: Upload!, $mcpManifestFile: Upload, $a2aManifestFile: Upload) {
+    validateAgent(manifestFile: $manifestFile, mcpManifestFile: $mcpManifestFile, a2aManifestFile: $a2aManifestFile) {
       statusCode
       statusMessage
       data {
         validManifest
         errors
         warnings
+        suggestions
         agentName
         agentMode
         healthStatus
         chatStatus
         chatResponse
-        runtimeContext
+        uiValidation
         mcpDetails
+        a2aDetails
+        llmAnalysis
       }
     }
   }
@@ -787,3 +790,49 @@ query FetchContributionSkill($skillName: String, $departments: [String], $status
     }
 }
 `;
+
+export const VALIDATE_MCP_AGENT = gql`
+  query ValidateMcpAgent ($manifestFile:Upload!, $mcpManifestFile: Upload!) {
+    validateMcpAgent(manifestFile: $manifestFile, mcpManifestFile: $mcpManifestFile) {
+        statusCode
+        statusMessage
+        data {
+            validManifest
+            validMcp
+            errors
+            warnings
+            suggestions
+            agentName
+            agentMode
+            chatStatus
+            chatResponse
+            runtimeContext
+            mcpDetails
+        }
+    }
+}`;
+
+export const VALIDATE_A2A_AGENT = gql`
+  query ValidateA2AAgent($manifestFile: Upload!, $a2aConfig: Upload!) {
+    validateA2AAgent(manifestFile: $manifestFile, a2aConfig: $a2aConfig) {
+        statusCode
+        statusMessage
+        data {
+            validManifest
+            validA2Aagent
+            errors
+            warnings
+            suggestions
+            agentName
+            agentMode
+            streaming
+            inputMode
+            responseKind
+            taskState
+            agentResponseSummary
+            rawAgentResponse
+            manifestHealthResult
+        }
+    }
+}
+`
