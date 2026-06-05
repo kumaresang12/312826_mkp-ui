@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLazyQuery, useMutation } from "@apollo/client/react";
 import { Download, FileUp, Trash2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,13 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import deployedMcpTemplate from "@/helpers/asset/files/deployedmcp-manifest-template.clean.json";
-import { saveMcpContribution } from "@/helpers/GraphQL/Mutations";
+import deployedSkillTemplate from "@/helpers/asset/files/deployedskill-manifest-template.clean.json";
+import {
+  reviewSkillContribution,
+  saveMcpContribution,
+  saveSkillContribution,
+  validateDeployedSkillContribution,
+} from "@/helpers/GraphQL/Mutations";
 import { mcpConnectContribution as mcpConnectContributionQuery } from "@/helpers/GraphQL/Queries";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -20,6 +26,9 @@ import { useSelector } from "react-redux";
 const MCP_TABS = ["technical", "basic", "connection-details", "validate-connection"];
 const MCP_TRANSPORT_OPTIONS = ["http", "streamable-http"];
 const DEFAULT_MCP_TRANSPORT = "streamable-http";
+const SKILL_REQUEST_PROTOCOL_OPTIONS = ["rest"];
+const DEFAULT_SKILL_REQUEST_PROTOCOL = "rest";
+const HTTP_METHOD_OPTIONS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
 const INITIAL_BASIC = {
   name: "",
@@ -27,12 +36,20 @@ const INITIAL_BASIC = {
   description: "",
   domains: [],
   departmentId: "",
+  executable: "no",
   capabilities: [],
 };
 
 const INITIAL_CONNECTION_DETAILS = {
   endpoint: "",
+  baseUrl: "",
   transport: DEFAULT_MCP_TRANSPORT,
+  invokeEndpoint: "",
+  invokeMethod: "POST",
+  healthEndpoint: "",
+  healthMethod: "GET",
+  discoveryEndpoint: "",
+  discoveryMethod: "GET",
   authType: "none",
   apiKeyHeader: "X-API-Key",
   bearerEnvKey: "",
@@ -56,7 +73,14 @@ const INITIAL_CONNECTION_DETAILS = {
 };
 const buildConnectionValidationSignature = (connectionDetails) => JSON.stringify({
   endpoint: String(connectionDetails?.endpoint || "").trim(),
+  baseUrl: String(connectionDetails?.baseUrl || "").trim(),
   transport: String(connectionDetails?.transport || "").trim(),
+  invokeEndpoint: String(connectionDetails?.invokeEndpoint || "").trim(),
+  invokeMethod: String(connectionDetails?.invokeMethod || "").trim(),
+  healthEndpoint: String(connectionDetails?.healthEndpoint || "").trim(),
+  healthMethod: String(connectionDetails?.healthMethod || "").trim(),
+  discoveryEndpoint: String(connectionDetails?.discoveryEndpoint || "").trim(),
+  discoveryMethod: String(connectionDetails?.discoveryMethod || "").trim(),
   authType: String(connectionDetails?.authType || "").trim(),
   apiKeyHeader: String(connectionDetails?.apiKeyHeader || "").trim(),
   bearerEnvKey: String(connectionDetails?.bearerEnvKey || "").trim(),
@@ -90,11 +114,22 @@ const buildConnectionValidationSignature = (connectionDetails) => JSON.stringify
   },
 });
 
-const isSubsetOfTemplate = (templateObj, dataObj) => {
+const isSchemaPropertiesPath = (pathParts) =>
+  Array.isArray(pathParts)
+  && pathParts.length === 2
+  && pathParts[1] === "properties"
+  && (pathParts[0] === "input_schema" || pathParts[0] === "output_schema");
+
+const isSubsetOfTemplate = (templateObj, dataObj, options = {}, pathParts = []) => {
   if (Array.isArray(dataObj)) return Array.isArray(templateObj);
   if (dataObj && typeof dataObj === "object") {
     if (!templateObj || typeof templateObj !== "object" || Array.isArray(templateObj)) return false;
-    return Object.keys(dataObj).every((key) => isSubsetOfTemplate(templateObj[key], dataObj[key]));
+    if (options?.allowFlexibleSchemaProperties && isSchemaPropertiesPath(pathParts)) {
+      return true;
+    }
+    return Object.keys(dataObj).every((key) => (
+      isSubsetOfTemplate(templateObj[key], dataObj[key], options, [...pathParts, key])
+    ));
   }
   return templateObj !== undefined;
 };
@@ -174,12 +209,60 @@ const removeManifestCommentKeys = (value) => {
   }
   return value;
 };
+const parseManifestFromValidation = (manifestLike) => {
+  if (manifestLike && typeof manifestLike === "object" && !Array.isArray(manifestLike)) {
+    return removeManifestCommentKeys(manifestLike);
+  }
+  let current = manifestLike;
+  for (let i = 0; i < 3; i += 1) {
+    if (current && typeof current === "object" && !Array.isArray(current)) {
+      return removeManifestCommentKeys(current);
+    }
+    if (typeof current !== "string") return null;
+    const text = String(current || "").trim();
+    if (!text) return null;
+    try {
+      current = JSON.parse(stripJsonComments(text));
+      continue;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+};
+const normalizeManifestCategory = (categories) => {
+  if (Array.isArray(categories) && categories.length > 0) {
+    return categories
+      .map((entry) => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+        return {
+          name: String(entry.name || "").trim(),
+          values: Array.isArray(entry.values)
+            ? entry.values.map((value) => String(value || "").trim()).filter(Boolean)
+            : [],
+        };
+      })
+      .filter(Boolean);
+  }
+  return [{ name: "", values: [] }];
+};
 
 const normalizeContributionUser = (value) => {
   const raw = String(value || "").trim();
   if (!raw) return "";
   const withoutDomain = raw.includes("@") ? raw.split("@")[0] : raw;
   return String(withoutDomain || "").trim();
+};
+const cloneTemplate = (template) => JSON.parse(JSON.stringify(template || {}));
+const joinBaseAndPath = (baseUrl, endpointPath) => {
+  const base = String(baseUrl || "").trim();
+  const endpoint = String(endpointPath || "").trim();
+  if (!endpoint) return "";
+  if (/^https?:\/\//i.test(endpoint)) return endpoint;
+  if (!base) return endpoint;
+  const normalizedBase = base.replace(/\/+$/, "");
+  const normalizedEndpoint = endpoint.replace(/^\/+/, "");
+  return `${normalizedBase}/${normalizedEndpoint}`;
 };
 const encodeObjectToBase64 = (value) => {
   const payloadText = JSON.stringify(value ?? {});
@@ -191,6 +274,8 @@ const encodeObjectToBase64 = (value) => {
 };
 
 export function McpDeployedFlow({
+  assetType = "mcp",
+  staticMode = false,
   domainApiOptions = [],
   departmentApiOptions = [],
   selectedDepartmentId = "",
@@ -202,15 +287,25 @@ export function McpDeployedFlow({
 }) {
   const { t: tr } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
+  const isSkillFlow = String(assetType || "").trim().toLowerCase() === "skill";
+  const isStaticMode = Boolean(staticMode);
+  const activeManifestTemplate = isSkillFlow ? deployedSkillTemplate : deployedMcpTemplate;
+  const assetLabel = isSkillFlow
+    ? tr("common.skill", { defaultValue: "Skill" })
+    : tr("common.mcp", { defaultValue: "MCP" });
   const [runMcpConnectContribution, { loading: validateConnectionLoading }] = useLazyQuery(mcpConnectContributionQuery, {
     fetchPolicy: "no-cache",
   });
   const [runSaveMcpContribution] = useMutation(saveMcpContribution);
+  const [runSaveSkillContribution] = useMutation(saveSkillContribution);
+  const [runValidateDeployedSkillContribution, { loading: validateSkillLoading }] = useMutation(validateDeployedSkillContribution);
+  const [runReviewSkillContribution, { loading: reviewSkillLoading }] = useMutation(reviewSkillContribution);
   const [activeTab, setActiveTab] = useState("technical");
   const [manifestFileName, setManifestFileName] = useState("");
   const [manifestFileContent, setManifestFileContent] = useState("");
-  const [manifestData, setManifestData] = useState(() => JSON.parse(JSON.stringify(deployedMcpTemplate)));
+  const [manifestData, setManifestData] = useState(() => cloneTemplate(activeManifestTemplate));
   const [manifestErrors, setManifestErrors] = useState([]);
   const [basicInfo, setBasicInfo] = useState(INITIAL_BASIC);
   const [basicErrors, setBasicErrors] = useState({});
@@ -224,10 +319,42 @@ export function McpDeployedFlow({
     tools: [],
   });
   const [submitEnabled, setSubmitEnabled] = useState(false);
+  const [skillSaveEnabled, setSkillSaveEnabled] = useState(false);
+  const [savedSkillId, setSavedSkillId] = useState(null);
+  const [isSkillSaved, setIsSkillSaved] = useState(false);
   const [validatedConnectionSignature, setValidatedConnectionSignature] = useState("");
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [manifestLastUpdatedAt, setManifestLastUpdatedAt] = useState("");
+  const [validatedSkillManifest, setValidatedSkillManifest] = useState(null);
+  useEffect(() => {
+    if (!isSkillFlow) return;
+    setConnectionDetails((prev) => {
+      const currentProtocol = String(prev.transport || "").trim().toLowerCase();
+      if (currentProtocol === DEFAULT_SKILL_REQUEST_PROTOCOL) return prev;
+      return { ...prev, transport: DEFAULT_SKILL_REQUEST_PROTOCOL };
+    });
+  }, [isSkillFlow]);
+  const skillIdFromRoute = useMemo(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const raw = String(searchParams.get("skillId") || "").trim();
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }, [location.search]);
+  const skillIdFromManifest = useMemo(() => {
+    const candidates = [
+      manifestData?.skillId,
+      manifestData?.skill_id,
+      manifestData?.id,
+      manifestData?.assetId,
+    ];
+    for (const candidate of candidates) {
+      const parsed = Number.parseInt(String(candidate ?? "").trim(), 10);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+    return null;
+  }, [manifestData]);
+  const resolvedSkillId = savedSkillId || skillIdFromRoute || skillIdFromManifest;
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const inputRef = useRef(null);
   const basicDepartmentDisplayValue = useMemo(() => {
@@ -273,7 +400,7 @@ export function McpDeployedFlow({
   const clearManifest = () => {
     setManifestFileName("");
     setManifestFileContent("");
-    setManifestData(JSON.parse(JSON.stringify(deployedMcpTemplate)));
+    setManifestData(cloneTemplate(activeManifestTemplate));
     setManifestErrors([]);
     if (inputRef.current) inputRef.current.value = "";
   };
@@ -295,33 +422,63 @@ export function McpDeployedFlow({
       domains: matchedDomains.length ? matchedDomains : prev.domains,
       // Department must stay bound to Catalog Destination selection, not manifest payload.
       departmentId: prev.departmentId,
+      executable:
+        isSkillFlow
+          ? (
+            manifest?.isExecutable === true ||
+            String(manifest?.isExecutable ?? "").trim().toLowerCase() === "true"
+              ? "yes"
+              : manifest?.isExecutable === false ||
+                String(manifest?.isExecutable ?? "").trim().toLowerCase() === "false"
+                ? "no"
+                : prev.executable
+          )
+          : prev.executable,
       capabilities: Array.isArray(manifest?.capabilities) ? manifest.capabilities.map((c) => String(c || "").trim()).filter(Boolean) : prev.capabilities,
     }));
   };
 
   const applyManifestToConnectionDetails = (manifest) => {
-    const connection = manifest?.mcp_connection || {};
+    const connection = isSkillFlow ? (manifest?.skill_connection || {}) : (manifest?.mcp_connection || {});
     const auth = connection?.authentication || {};
     const authType = String(auth?.type || "none").trim().toLowerCase() || "none";
     const bearer = auth?.options?.bearer || {};
     const apiKey = auth?.options?.api_key || {};
     const basic = auth?.options?.basic || {};
     const oauth2 = auth?.options?.oauth2 || {};
-    const customHeaders = Array.isArray(connection?.custom_headers) && connection.custom_headers.length
-      ? connection.custom_headers.map((item) => ({ key: String(item?.key || ""), value: String(item?.value || "") }))
+    const headersRaw = isSkillFlow ? connection?.request_headers : connection?.custom_headers;
+    const customHeaders = Array.isArray(headersRaw) && headersRaw.length
+      ? headersRaw.map((item) => ({ key: String(item?.key || ""), value: String(item?.value || "") }))
       : [{ key: "", value: "" }];
     const environment = Array.isArray(connection?.configuration?.environment) && connection.configuration.environment.length
       ? connection.configuration.environment.map((item) => ({ key: String(item?.key || ""), value: String(item?.value || "") }))
       : [{ key: "", value: "" }];
     const settings = connection?.configuration?.settings || {};
-    const manifestTransport = String(connection?.transport || "").trim().toLowerCase();
-    const resolvedTransport = MCP_TRANSPORT_OPTIONS.includes(manifestTransport)
-      ? manifestTransport
-      : DEFAULT_MCP_TRANSPORT;
+    const resolvedEndpoint = (() => {
+      if (!isSkillFlow) return String(connection?.endpoint || "").trim();
+      const endpoints = Array.isArray(connection?.endpoints) ? connection.endpoints : [];
+      const invokeEndpoint = endpoints.find((item) => item && (item.invoke != null || String(item?.url || "").trim()));
+      return String(invokeEndpoint?.url || invokeEndpoint?.invoke || connection?.endpoint || "").trim();
+    })();
+    const skillEndpoints = Array.isArray(connection?.endpoints) ? connection.endpoints : [];
+    const invokeEndpointDetails = skillEndpoints.find((item) => item && (item.invoke != null || String(item?.url || "").trim())) || {};
+    const healthEndpointDetails = skillEndpoints.find((item) => item && (item.health != null || String(item?.url || "").trim())) || {};
+    const discoveryEndpointDetails = skillEndpoints.find((item) => item && (item.discovery != null || String(item?.url || "").trim())) || {};
+    const manifestTransport = String(isSkillFlow ? (connection?.request_protocol || "") : (connection?.transport || "")).trim().toLowerCase();
+    const resolvedTransport = isSkillFlow
+      ? (SKILL_REQUEST_PROTOCOL_OPTIONS.includes(manifestTransport) ? manifestTransport : DEFAULT_SKILL_REQUEST_PROTOCOL)
+      : (MCP_TRANSPORT_OPTIONS.includes(manifestTransport) ? manifestTransport : DEFAULT_MCP_TRANSPORT);
     setConnectionDetails((prev) => ({
       ...prev,
-      endpoint: String(connection?.endpoint || prev.endpoint || ""),
+      endpoint: resolvedEndpoint || prev.endpoint || "",
+      baseUrl: String(connection?.base_url || connection?.baseUrl || "").trim(),
       transport: resolvedTransport,
+      invokeEndpoint: String(invokeEndpointDetails?.invoke || invokeEndpointDetails?.url || "").trim(),
+      invokeMethod: String(invokeEndpointDetails?.method || "POST").trim().toUpperCase(),
+      healthEndpoint: String(healthEndpointDetails?.health || healthEndpointDetails?.url || "").trim(),
+      healthMethod: String(healthEndpointDetails?.method || "GET").trim().toUpperCase(),
+      discoveryEndpoint: String(discoveryEndpointDetails?.discovery || discoveryEndpointDetails?.url || "").trim(),
+      discoveryMethod: String(discoveryEndpointDetails?.method || "GET").trim().toUpperCase(),
       authType,
       apiKeyHeader: String(apiKey?.header || "X-API-Key"),
       bearerEnvKey: String(bearer?.env_key || bearer?.token_env || ""),
@@ -352,7 +509,7 @@ export function McpDeployedFlow({
     }
     try {
       const parsed = removeManifestCommentKeys(JSON.parse(stripJsonComments(manifestFileContent)));
-      if (!isSubsetOfTemplate(deployedMcpTemplate, parsed)) {
+      if (!isSubsetOfTemplate(activeManifestTemplate, parsed, { allowFlexibleSchemaProperties: isSkillFlow })) {
         setManifestErrors([tr("ppl.registerActivate.manifest.errors.invalidSubset", { defaultValue: "Uploaded manifest is not a valid subset of template manifest." })]);
         return;
       }
@@ -368,7 +525,11 @@ export function McpDeployedFlow({
 
   const validateBasic = () => {
     const errors = {};
-    if (!basicInfo.name.trim()) errors.name = tr("ppl.registerActivate.mcp.basic.errors.nameRequired", { defaultValue: "MCP Name is required." });
+    if (!basicInfo.name.trim()) {
+      errors.name = isSkillFlow
+        ? tr("ppl.registerActivate.skill.basic.errors.nameRequired", { defaultValue: "Skill Name is required." })
+        : tr("ppl.registerActivate.mcp.basic.errors.nameRequired", { defaultValue: "MCP Name is required." });
+    }
     if (!basicInfo.version.trim()) errors.version = tr("ppl.registerActivate.mcp.basic.errors.versionRequired", { defaultValue: "Version is required." });
     else if (!/^\d+\.\d+\.\d+$/.test(basicInfo.version.trim())) errors.version = tr("ppl.registerActivate.mcp.basic.errors.versionFormat", { defaultValue: "Version must be in format 1.0.0." });
     if (!basicInfo.description.trim()) errors.description = tr("ppl.registerActivate.mcp.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
@@ -413,15 +574,45 @@ export function McpDeployedFlow({
       const parsed = Number(value);
       return Number.isFinite(parsed) && parsed >= 0;
     };
-    if (!required(connectionDetails.endpoint)) {
+    if (!isSkillFlow && !required(connectionDetails.endpoint)) {
       errors.endpoint = tr("ppl.registerActivate.mcp.connectionDetails.errors.endpointRequired", {
         defaultValue: "Endpoint is required.",
+      });
+    }
+    if (isSkillFlow && !required(connectionDetails.baseUrl)) {
+      errors.baseUrl = tr("ppl.registerActivate.skill.connectionDetails.errors.baseUrlRequired", {
+        defaultValue: "Base URL is required.",
       });
     }
     if (!required(connectionDetails.transport)) {
       errors.transport = tr("ppl.registerActivate.mcp.connectionDetails.errors.transportRequired", {
         defaultValue: "Transport is required.",
       });
+    }
+    if (isSkillFlow) {
+      const hasInvokeEndpoint = required(connectionDetails.invokeEndpoint);
+      const hasHealthEndpoint = required(connectionDetails.healthEndpoint);
+      const hasDiscoveryEndpoint = required(connectionDetails.discoveryEndpoint);
+      if (!hasInvokeEndpoint && !hasHealthEndpoint && !hasDiscoveryEndpoint) {
+        errors.invokeEndpoint = tr("ppl.registerActivate.skill.connectionDetails.errors.oneEndpointRequired", {
+          defaultValue: "Provide at least one endpoint (Invoke, Health, or Discovery).",
+        });
+      }
+      if (hasInvokeEndpoint && !required(connectionDetails.invokeMethod)) {
+        errors.invokeMethod = tr("ppl.registerActivate.skill.connectionDetails.errors.invokeMethodRequired", {
+          defaultValue: "Invoke Method is required.",
+        });
+      }
+      if (hasHealthEndpoint && !required(connectionDetails.healthMethod)) {
+        errors.healthMethod = tr("ppl.registerActivate.skill.connectionDetails.errors.healthMethodRequired", {
+          defaultValue: "Health Method is required.",
+        });
+      }
+      if (hasDiscoveryEndpoint && !required(connectionDetails.discoveryMethod)) {
+        errors.discoveryMethod = tr("ppl.registerActivate.skill.connectionDetails.errors.discoveryMethodRequired", {
+          defaultValue: "Discovery Method is required.",
+        });
+      }
     }
     if (!required(connectionDetails.authType)) {
       errors.authType = tr("ppl.registerActivate.mcp.connectionDetails.errors.authTypeRequired", {
@@ -589,7 +780,109 @@ export function McpDeployedFlow({
   const handleValidateConnection = async () => {
     if (!validateConnectionDetails({ skipOAuth2Scopes: true })) return;
     setSubmitEnabled(false);
+    if (isSkillFlow) {
+      setSkillSaveEnabled(false);
+      setIsSkillSaved(false);
+    }
     setConnectionValidationResult({ status: "", statusMessage: "", tools: [] });
+    if (isSkillFlow) {
+      setValidatedSkillManifest(null);
+      try {
+        const response = await runValidateDeployedSkillContribution({
+          variables: {
+            manifest: JSON.stringify(finalManifestPayload || {}),
+          },
+        });
+        const payload = response?.data?.validateDeployedSkillContribution;
+        const validationResult = String(payload?.result || "").trim().toUpperCase();
+        const violations = Array.isArray(payload?.violations) ? payload.violations : [];
+        const violationMessage = violations
+          .map((violation) => {
+            const section = String(violation?.section || "").trim();
+            const line = Number.isFinite(Number(violation?.line)) ? `Line ${Number(violation?.line)}` : "";
+            const message = String(violation?.message || "").trim();
+            return [section, line, message].filter(Boolean).join(" - ");
+          })
+          .filter(Boolean)
+          .join("\n");
+        const successMessage = String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.skill.validate.successDesc", {
+          defaultValue: "Skill validation completed successfully.",
+        });
+        const failedMessage = violationMessage || String(payload?.statusMessage || "").trim() || tr(
+          "ppl.registerActivate.skill.validate.failedDesc",
+          { defaultValue: "Skill validation failed." }
+        );
+        if (validationResult === "PASS") {
+          const validatedSkillId = Number.parseInt(String(payload?.skillId ?? ""), 10);
+          if (Number.isFinite(validatedSkillId) && validatedSkillId > 0) {
+            setSavedSkillId(validatedSkillId);
+          }
+          const responseManifest = payload?.manifest;
+          const parsedValidatedManifest = parseManifestFromValidation(responseManifest);
+          if (parsedValidatedManifest) {
+            setManifestData(parsedValidatedManifest);
+          }
+          setValidatedSkillManifest(responseManifest ?? null);
+          setSkillSaveEnabled(true);
+          setConnectionValidationResult({
+            status: "success",
+            statusMessage: successMessage,
+            tools: [],
+          });
+          toast({
+            title: tr("ppl.registerActivate.skill.validate.successTitle", { defaultValue: "Validation passed" }),
+            description: successMessage,
+          });
+          return;
+        }
+        setSkillSaveEnabled(false);
+        setConnectionValidationResult({
+          status: "failed",
+          statusMessage: failedMessage,
+          tools: [],
+        });
+        toast({
+          title: tr("ppl.registerActivate.skill.validate.failedTitle", { defaultValue: "Validation failed" }),
+          description: failedMessage,
+          variant: "destructive",
+        });
+      } catch (error) {
+        const failedMessage = String(error?.message || "").trim() || tr("ppl.registerActivate.skill.validate.failedDesc", {
+          defaultValue: "Skill validation failed.",
+        });
+        setSkillSaveEnabled(false);
+        setConnectionValidationResult({
+          status: "failed",
+          statusMessage: failedMessage,
+          tools: [],
+        });
+        toast({
+          title: tr("ppl.registerActivate.skill.validate.failedTitle", { defaultValue: "Validation failed" }),
+          description: failedMessage,
+          variant: "destructive",
+        });
+      }
+      return;
+    }
+    if (isStaticMode) {
+      const toolDetails = normalizeToolDetails(manifestData?.tools || []);
+      setValidatedConnectionSignature(buildConnectionValidationSignature(connectionDetails));
+      setSubmitEnabled(true);
+      setConnectionValidationResult({
+        status: "success",
+        statusMessage: tr("ppl.registerActivate.mcp.validateConnection.staticSuccess", {
+          defaultValue: "Connection validated (static mode). API integration will be added later.",
+        }),
+        tools: toolDetails,
+      });
+      toast({
+        title: tr("ppl.registerActivate.mcp.validateConnection.successTitle", { defaultValue: "Connection validated" }),
+        description: tr("ppl.registerActivate.mcp.validateConnection.staticSuccess", {
+          defaultValue: "Connection validated (static mode). API integration will be added later.",
+        }),
+      });
+      return;
+    }
     try {
       const response = await runMcpConnectContribution({
         variables: {
@@ -667,44 +960,116 @@ export function McpDeployedFlow({
   useEffect(() => {
     setManifestData((prev) => {
       if (!prev || typeof prev !== "object") return prev;
+      if (isSkillFlow) {
+        const existingSkillConnection =
+          prev?.skill_connection && typeof prev.skill_connection === "object" && !Array.isArray(prev.skill_connection)
+            ? prev.skill_connection
+            : {};
+        const invokeEndpointPath = String(connectionDetails.invokeEndpoint || "").trim();
+        const healthEndpointPath = String(connectionDetails.healthEndpoint || "").trim();
+        const discoveryEndpointPath = String(connectionDetails.discoveryEndpoint || "").trim();
+        const resolvedBaseUrl = String(connectionDetails.baseUrl || "").trim();
+        const dynamicEndpoints = [];
+        if (invokeEndpointPath) {
+          const resolvedInvokeUrl = joinBaseAndPath(resolvedBaseUrl, invokeEndpointPath);
+          dynamicEndpoints.push({
+            invoke: resolvedInvokeUrl,
+            url: resolvedInvokeUrl,
+            method: String(connectionDetails.invokeMethod || "POST").trim().toUpperCase(),
+          });
+        }
+        if (healthEndpointPath) {
+          const resolvedHealthUrl = joinBaseAndPath(resolvedBaseUrl, healthEndpointPath);
+          dynamicEndpoints.push({
+            health: resolvedHealthUrl,
+            url: resolvedHealthUrl,
+            method: String(connectionDetails.healthMethod || "GET").trim().toUpperCase(),
+          });
+        }
+        if (discoveryEndpointPath) {
+          const resolvedDiscoveryUrl = joinBaseAndPath(resolvedBaseUrl, discoveryEndpointPath);
+          dynamicEndpoints.push({
+            discovery: resolvedDiscoveryUrl,
+            url: resolvedDiscoveryUrl,
+            method: String(connectionDetails.discoveryMethod || "GET").trim().toUpperCase(),
+          });
+        }
+        return {
+          ...prev,
+          skill_connection: {
+            ...existingSkillConnection,
+            base_url: resolvedBaseUrl,
+            endpoints: dynamicEndpoints,
+            request_protocol: String(connectionDetails.transport || DEFAULT_SKILL_REQUEST_PROTOCOL).trim().toLowerCase(),
+            authentication: {
+              ...(existingSkillConnection?.authentication || {}),
+              type: connectionDetails.authType,
+              options:
+                existingSkillConnection?.authentication?.options &&
+                typeof existingSkillConnection.authentication.options === "object" &&
+                !Array.isArray(existingSkillConnection.authentication.options)
+                  ? existingSkillConnection.authentication.options
+                  : {},
+            },
+            request_headers: connectionDetails.customHeaders.map((item) => ({
+              key: String(item?.key || ""),
+              value: String(item?.value || ""),
+            })),
+            configuration: {
+              ...(existingSkillConnection?.configuration || {}),
+              environment: connectionDetails.environment.map((item) => ({
+                key: String(item?.key || ""),
+                value: String(item?.value || ""),
+              })),
+              settings: {
+                connection_timeout: Number.parseFloat(connectionDetails.settings.connectionTimeout || "0") || 0,
+                request_timeout: Number.parseFloat(connectionDetails.settings.requestTimeout || "0") || 0,
+                retry_attempts: Number.parseInt(connectionDetails.settings.retryAttempts || "0", 10) || 0,
+                retry_delay: Number.parseInt(connectionDetails.settings.retryDelay || "0", 10) || 0,
+                max_connections: Number.parseInt(connectionDetails.settings.maxConnections || "0", 10) || 0,
+              },
+            },
+          },
+        };
+      }
       return {
-      ...prev,
-      mcp_connection: {
-        ...(prev.mcp_connection || {}),
-        endpoint: connectionDetails.endpoint,
-        transport: connectionDetails.transport,
-        authentication: {
-          ...(prev.mcp_connection?.authentication || {}),
-          type: connectionDetails.authType,
-          options:
-            prev?.mcp_connection?.authentication?.options &&
-            typeof prev.mcp_connection.authentication.options === "object" &&
-            !Array.isArray(prev.mcp_connection.authentication.options)
-              ? prev.mcp_connection.authentication.options
-              : {},
-        },
-        custom_headers: connectionDetails.customHeaders.map((item) => ({
-          key: String(item?.key || ""),
-          value: String(item?.value || ""),
-        })),
-        configuration: {
-          ...(prev.mcp_connection?.configuration || {}),
-          environment: connectionDetails.environment.map((item) => ({
+        ...prev,
+        mcp_connection: {
+          ...(prev.mcp_connection || {}),
+          endpoint: connectionDetails.endpoint,
+          transport: connectionDetails.transport,
+          authentication: {
+            ...(prev.mcp_connection?.authentication || {}),
+            type: connectionDetails.authType,
+            options:
+              prev?.mcp_connection?.authentication?.options &&
+              typeof prev.mcp_connection.authentication.options === "object" &&
+              !Array.isArray(prev.mcp_connection.authentication.options)
+                ? prev.mcp_connection.authentication.options
+                : {},
+          },
+          custom_headers: connectionDetails.customHeaders.map((item) => ({
             key: String(item?.key || ""),
             value: String(item?.value || ""),
           })),
-          settings: {
-            connection_timeout: Number.parseFloat(connectionDetails.settings.connectionTimeout || "0") || 0,
-            request_timeout: Number.parseFloat(connectionDetails.settings.requestTimeout || "0") || 0,
-            retry_attempts: Number.parseInt(connectionDetails.settings.retryAttempts || "0", 10) || 0,
-            retry_delay: Number.parseInt(connectionDetails.settings.retryDelay || "0", 10) || 0,
-            max_connections: Number.parseInt(connectionDetails.settings.maxConnections || "0", 10) || 0,
+          configuration: {
+            ...(prev.mcp_connection?.configuration || {}),
+            environment: connectionDetails.environment.map((item) => ({
+              key: String(item?.key || ""),
+              value: String(item?.value || ""),
+            })),
+            settings: {
+              connection_timeout: Number.parseFloat(connectionDetails.settings.connectionTimeout || "0") || 0,
+              request_timeout: Number.parseFloat(connectionDetails.settings.requestTimeout || "0") || 0,
+              retry_attempts: Number.parseInt(connectionDetails.settings.retryAttempts || "0", 10) || 0,
+              retry_delay: Number.parseInt(connectionDetails.settings.retryDelay || "0", 10) || 0,
+              max_connections: Number.parseInt(connectionDetails.settings.maxConnections || "0", 10) || 0,
+            },
           },
         },
-      },
-    };
+      };
     });
-  }, [connectionDetails]);
+  }, [connectionDetails, isSkillFlow]);
 
   useEffect(() => {
     const selectedDomainNames = basicInfo.domains
@@ -713,6 +1078,23 @@ export function McpDeployedFlow({
     const selectedDepartmentName = departmentApiOptions.find((option) => String(option.departmentId) === String(basicInfo.departmentId))?.departmentName || "";
     setManifestData((prev) => {
       if (!prev || typeof prev !== "object") return prev;
+      if (isSkillFlow) {
+        const existingSkillConnection =
+          prev?.skill_connection && typeof prev.skill_connection === "object" && !Array.isArray(prev.skill_connection)
+            ? prev.skill_connection
+            : {};
+        return {
+          ...prev,
+          stepName: String(basicInfo.name || "").trim(),
+          description: String(basicInfo.description || "").trim(),
+          version: String(basicInfo.version || "").trim(),
+          domain: selectedDomainNames,
+          department: String(selectedDepartmentName || "").replace(/\//g, " ").trim(),
+          capabilities: [...basicInfo.capabilities],
+          isExecutable: String(basicInfo.executable || "no").trim().toLowerCase() === "yes",
+          skill_connection: existingSkillConnection,
+        };
+      }
       return {
         ...prev,
         stepName: String(basicInfo.name || "").trim(),
@@ -723,7 +1105,7 @@ export function McpDeployedFlow({
         capabilities: [...basicInfo.capabilities],
       };
     });
-  }, [basicInfo, domainApiOptions, departmentApiOptions]);
+  }, [basicInfo, domainApiOptions, departmentApiOptions, isSkillFlow]);
 
   const resolvedCatalogPayload = useMemo(() => {
     const getCatalogItemsForSection = (section) => {
@@ -791,12 +1173,23 @@ export function McpDeployedFlow({
       publisher: resolvedPublisher,
       updatedBy: resolvedUpdatedBy,
       lastUpdated: resolvedLastUpdated,
-      category: resolvedCategories,
-      tools: Array.isArray(connectionValidationResult.tools) ? connectionValidationResult.tools : [],
+      category: normalizeManifestCategory(resolvedCategories),
+      ...(isSkillFlow
+        ? {}
+        : { tools: Array.isArray(connectionValidationResult.tools) ? connectionValidationResult.tools : [] }),
     };
     return composedManifest;
-  }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories, user, manifestLastUpdatedAt]);
-  const finalManifestText = useMemo(() => JSON.stringify(finalManifestPayload, null, 2), [finalManifestPayload]);
+  }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories, user, manifestLastUpdatedAt, isSkillFlow]);
+  const finalManifestText = useMemo(() => {
+    if (isSkillFlow) {
+      const parsedValidatedManifest = parseManifestFromValidation(validatedSkillManifest);
+      if (parsedValidatedManifest && typeof parsedValidatedManifest === "object") {
+        return JSON.stringify(parsedValidatedManifest, null, 2);
+      }
+      return typeof validatedSkillManifest === "string" ? validatedSkillManifest : "";
+    }
+    return JSON.stringify(finalManifestPayload, null, 2);
+  }, [finalManifestPayload, isSkillFlow, validatedSkillManifest]);
 
   useEffect(() => {
     if (!Array.isArray(resolvedCatalogPayload.catalogCategories) || resolvedCatalogPayload.catalogCategories.length === 0) return;
@@ -812,6 +1205,21 @@ export function McpDeployedFlow({
   const handleProceedSave = async () => {
     setSubmitDialogOpen(false);
     setIsSubmitting(true);
+    if (isStaticMode) {
+      toast({
+        title: tr("ppl.registerActivate.save.successTitle", { defaultValue: "Contribution saved" }),
+        description: tr("ppl.registerActivate.save.staticSuccessDesc", {
+          defaultValue: "Saved in static mode. API integration will be added later.",
+        }),
+      });
+      if (typeof onSavedSuccess === "function") {
+        onSavedSuccess();
+      } else {
+        navigate("/ppl-reinv-engineering/register/dashboard");
+      }
+      setIsSubmitting(false);
+      return;
+    }
     try {
       const usageFromManifest =
         finalManifestPayload?.usage && typeof finalManifestPayload.usage === "object" && !Array.isArray(finalManifestPayload.usage)
@@ -821,36 +1229,64 @@ export function McpDeployedFlow({
       const usageRating = usageRatingRaw.includes("/") ? usageRatingRaw.split("/")[0].trim() : usageRatingRaw;
       const usageTotalRuns = String(usageFromManifest?.total_runs ?? "").trim();
       const authDetailsEncoded = encodeObjectToBase64(buildAuthDetailsPayload());
-      const response = await runSaveMcpContribution({
-        variables: {
-          department: Number.parseInt(String(basicInfo.departmentId || ""), 10),
-          manifest: JSON.stringify(finalManifestPayload),
-          mcpType: "deployed",
-          name: String(basicInfo.name || "").trim(),
-          version: String(basicInfo.version || "").trim() || "1.0.0",
-          capabilities: [...basicInfo.capabilities],
-          catalog: resolvedCatalogPayload.catalogIds,
-          catalogData: resolvedCatalogPayload.catalogDataIds,
-          description: String(basicInfo.description || "").trim(),
-          domain: basicInfo.domains.map((id) => Number.parseInt(String(id), 10)).filter(Number.isFinite),
-          integrations: Array.isArray(finalManifestPayload?.integration) ? finalManifestPayload.integration : [],
-          license: String(finalManifestPayload?.license || ""),
-          publisher: normalizeContributionUser(finalManifestPayload?.publisher) || normalizeContributionUser(user),
-          runtime: String(connectionDetails.transport || ""),
-          authDetails: authDetailsEncoded,
-          updatedBy: normalizeContributionUser(user),
-          usage: {
-            rating: usageRating,
-            total_runs: usageTotalRuns,
+      const response = isSkillFlow
+        ? await runSaveSkillContribution({
+          variables: {
+            manifest: JSON.stringify(finalManifestPayload),
+            name: String(basicInfo.name || "").trim() || "Untitled",
+            skillType: "deployed",
+            version: String(basicInfo.version || "").trim() || "1.0.0",
+            capabilities: [...basicInfo.capabilities],
+            catalog: resolvedCatalogPayload.catalogIds,
+            catalogData: resolvedCatalogPayload.catalogDataIds,
+            department: Number.parseInt(String(basicInfo.departmentId || ""), 10),
+            description: String(basicInfo.description || "").trim(),
+            domain: basicInfo.domains.map((id) => Number.parseInt(String(id), 10)).filter(Number.isFinite),
+            executable: Boolean(finalManifestPayload?.isExecutable),
+            integrations: Array.isArray(finalManifestPayload?.integration) ? finalManifestPayload.integration : [],
+            license: String(finalManifestPayload?.license || ""),
+            runtime: String(connectionDetails.transport || ""),
+            usage: JSON.stringify({
+              rating: usageRating,
+              total_runs: usageTotalRuns,
+            }),
           },
-        },
-      });
-      const payload = response?.data?.saveMcpContribution;
-      const ok = String(payload?.status || "").toLowerCase() === "success";
+        })
+        : await runSaveMcpContribution({
+          variables: {
+            department: Number.parseInt(String(basicInfo.departmentId || ""), 10),
+            manifest: JSON.stringify(finalManifestPayload),
+            mcpType: "deployed",
+            name: String(basicInfo.name || "").trim(),
+            version: String(basicInfo.version || "").trim() || "1.0.0",
+            capabilities: [...basicInfo.capabilities],
+            catalog: resolvedCatalogPayload.catalogIds,
+            catalogData: resolvedCatalogPayload.catalogDataIds,
+            description: String(basicInfo.description || "").trim(),
+            domain: basicInfo.domains.map((id) => Number.parseInt(String(id), 10)).filter(Number.isFinite),
+            integrations: Array.isArray(finalManifestPayload?.integration) ? finalManifestPayload.integration : [],
+            license: String(finalManifestPayload?.license || ""),
+            publisher: normalizeContributionUser(finalManifestPayload?.publisher) || normalizeContributionUser(user),
+            runtime: String(connectionDetails.transport || ""),
+            authDetails: authDetailsEncoded,
+            updatedBy: normalizeContributionUser(user),
+            usage: {
+              rating: usageRating,
+              total_runs: usageTotalRuns,
+            },
+          },
+        });
+      const payload = isSkillFlow ? response?.data?.saveSkillContribution : response?.data?.saveMcpContribution;
+      const ok = isSkillFlow
+        ? Number(payload?.statusCode) === 200
+        : String(payload?.status || "").toLowerCase() === "success";
       if (!ok) {
         toast({
           title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
-          description: payload?.statusMessage || tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
+          description:
+            String(payload?.statusDetails || "").trim() ||
+            String(payload?.statusMessage || "").trim() ||
+            tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
           variant: "destructive",
         });
         return;
@@ -859,6 +1295,15 @@ export function McpDeployedFlow({
         title: tr("ppl.registerActivate.save.successTitle", { defaultValue: "Contribution saved" }),
         description: payload?.statusMessage || tr("ppl.registerActivate.save.successDesc", { defaultValue: "Contribution saved successfully." }),
       });
+      if (isSkillFlow) {
+        const nextSkillId = Number.parseInt(String(payload?.skillId ?? ""), 10);
+        if (Number.isFinite(nextSkillId) && nextSkillId > 0) {
+          setSavedSkillId(nextSkillId);
+        }
+        setIsSkillSaved(true);
+        setSubmitEnabled(true);
+        return;
+      }
       if (typeof onSavedSuccess === "function") {
         onSavedSuccess();
       } else {
@@ -870,6 +1315,62 @@ export function McpDeployedFlow({
         description:
           String(error?.message || "").trim() ||
           tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
+        variant: "destructive",
+      });
+      if (isSkillFlow) {
+        setIsSkillSaved(false);
+        setSubmitEnabled(false);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+  const handleSubmitReview = async () => {
+    if (!isSkillFlow) return;
+    if (!Number.isFinite(resolvedSkillId) || resolvedSkillId <= 0) {
+      toast({
+        title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Submit failed" }),
+        description: tr("ppl.registerActivate.skill.review.missingSkillId", {
+          defaultValue: "Skill id is missing. Save contribution before submitting review.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const response = await runReviewSkillContribution({
+        variables: { skillId: Number(resolvedSkillId) },
+      });
+      const payload = response?.data?.reviewSkillContribution;
+      if (Number(payload?.statusCode) !== 200) {
+        toast({
+          title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Submit failed" }),
+          description:
+            String(payload?.statusDetails || "").trim() ||
+            String(payload?.statusMessage || "").trim() ||
+            tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: tr("ppl.registerActivate.review.successTitle", { defaultValue: "Submitted for review" }),
+        description:
+          String(payload?.statusMessage || "").trim() ||
+          tr("ppl.registerActivate.review.successDesc", { defaultValue: "Contribution submitted for review successfully." }),
+      });
+      if (typeof onSavedSuccess === "function") {
+        onSavedSuccess();
+      } else {
+        navigate("/ppl-reinv-engineering/register/dashboard?assetType=skill");
+      }
+    } catch (error) {
+      toast({
+        title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Submit failed" }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
         variant: "destructive",
       });
     } finally {
@@ -896,7 +1397,9 @@ export function McpDeployedFlow({
                 size="sm"
                 onClick={async () => {
                   try {
-                    const templateUrl = new URL("../../helpers/asset/files/deployedmcp-manifest-template.json", import.meta.url);
+                    const templateUrl = isSkillFlow
+                      ? new URL("../../helpers/asset/files/deployedskill-manifest-template.json", import.meta.url)
+                      : new URL("../../helpers/asset/files/deployedmcp-manifest-template.json", import.meta.url);
                     const response = await fetch(templateUrl, { cache: "no-cache" });
                     if (!response.ok) throw new Error("Template fetch failed");
                     const templateText = await response.text();
@@ -904,15 +1407,15 @@ export function McpDeployedFlow({
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement("a");
                     a.href = url;
-                    a.download = "deployedmcp-manifest-template.json";
+                    a.download = isSkillFlow ? "deployedskill-manifest-template.json" : "deployedmcp-manifest-template.json";
                     a.click();
                     URL.revokeObjectURL(url);
                   } catch {
-                    const blob = new Blob([JSON.stringify(deployedMcpTemplate, null, 2)], { type: "application/json" });
+                    const blob = new Blob([JSON.stringify(activeManifestTemplate, null, 2)], { type: "application/json" });
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement("a");
                     a.href = url;
-                    a.download = "deployedmcp-manifest-template.json";
+                    a.download = isSkillFlow ? "deployedskill-manifest-template.json" : "deployedmcp-manifest-template.json";
                     a.click();
                     URL.revokeObjectURL(url);
                   }
@@ -948,7 +1451,11 @@ export function McpDeployedFlow({
         <TabsContent value="basic" className="mt-6 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>{tr("ppl.registerActivate.mcp.basic.mcpName", { defaultValue: "MCP Name *" })}</Label>
+              <Label>
+                {isSkillFlow
+                  ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name *" })
+                  : tr("ppl.registerActivate.mcp.basic.mcpName", { defaultValue: "MCP Name *" })}
+              </Label>
               <Input value={basicInfo.name} onChange={(e) => { setBasicInfo((prev) => ({ ...prev, name: e.target.value })); setBasicErrors((prev) => ({ ...prev, name: "" })); }} />
               {basicErrors.name && <p className="text-xs text-destructive">{basicErrors.name}</p>}
             </div>
@@ -984,6 +1491,23 @@ export function McpDeployedFlow({
               />
               {basicErrors.departmentId && <p className="text-xs text-destructive">{basicErrors.departmentId}</p>}
             </div>
+            {isSkillFlow && (
+              <div className="space-y-2">
+                <Label>{tr("ppl.registerActivate.skill.basic.executable", { defaultValue: "Executable" })}</Label>
+                <Select
+                  value={String(basicInfo.executable || "no")}
+                  onValueChange={(value) => setBasicInfo((prev) => ({ ...prev, executable: value }))}
+                >
+                  <SelectTrigger className="bg-background w-full">
+                    <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
+                  </SelectTrigger>
+                  <SelectContent className="bg-card">
+                    <SelectItem value="yes">{tr("common.yes", { defaultValue: "Yes" })}</SelectItem>
+                    <SelectItem value="no">{tr("common.no", { defaultValue: "No" })}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
           <div className="space-y-2">
             <Label>{tr("ppl.registerActivate.mcp.basic.capabilities", { defaultValue: "Capabilities" })}</Label>
@@ -1034,28 +1558,130 @@ export function McpDeployedFlow({
               {tr("ppl.registerActivate.mcp.connectionDetails.title", { defaultValue: "Connection Details" })}
             </h4>
             <div className="grid gap-4 sm:grid-cols-2">
+              {!isSkillFlow && (
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.mcp.connectionDetails.endpoint", { defaultValue: "Endpoint" })}</Label>
+                  <Input value={connectionDetails.endpoint} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, endpoint: e.target.value }))} />
+                  {connectionErrors.endpoint && <p className="text-xs text-destructive">{connectionErrors.endpoint}</p>}
+                </div>
+              )}
+              {isSkillFlow && (
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.baseUrl", { defaultValue: "Base URL" })}</Label>
+                  <Input
+                    value={connectionDetails.baseUrl}
+                    placeholder="https://xyz.com"
+                    onChange={(e) => setConnectionDetails((prev) => ({ ...prev, baseUrl: e.target.value }))}
+                  />
+                  {connectionErrors.baseUrl && <p className="text-xs text-destructive">{connectionErrors.baseUrl}</p>}
+                </div>
+              )}
               <div className="space-y-2">
-                <Label>{tr("ppl.registerActivate.mcp.connectionDetails.endpoint", { defaultValue: "Endpoint" })}</Label>
-                <Input value={connectionDetails.endpoint} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, endpoint: e.target.value }))} />
-                {connectionErrors.endpoint && <p className="text-xs text-destructive">{connectionErrors.endpoint}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>{tr("ppl.registerActivate.mcp.connectionDetails.transport", { defaultValue: "Transport" })}</Label>
+                <Label>
+                  {isSkillFlow
+                    ? tr("ppl.registerActivate.skill.connectionDetails.requestProtocol", { defaultValue: "Request Protocol" })
+                    : tr("ppl.registerActivate.mcp.connectionDetails.transport", { defaultValue: "Transport" })}
+                </Label>
                 <Select
-                  value={String(connectionDetails.transport || DEFAULT_MCP_TRANSPORT)}
+                  value={String(connectionDetails.transport || (isSkillFlow ? DEFAULT_SKILL_REQUEST_PROTOCOL : DEFAULT_MCP_TRANSPORT))}
                   onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, transport: value }))}
                 >
                   <SelectTrigger className="bg-background w-full">
                     <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
                   </SelectTrigger>
                   <SelectContent className="bg-card">
-                    <SelectItem value="http">http</SelectItem>
-                    <SelectItem value="streamable-http">streamable-http</SelectItem>
+                    {(isSkillFlow ? SKILL_REQUEST_PROTOCOL_OPTIONS : MCP_TRANSPORT_OPTIONS).map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {String(option || "").toUpperCase()}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 {connectionErrors.transport && <p className="text-xs text-destructive">{connectionErrors.transport}</p>}
               </div>
             </div>
+            {isSkillFlow && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.invokeEndpoint", { defaultValue: "Invoke Endpoint" })}</Label>
+                  <Input
+                    value={connectionDetails.invokeEndpoint}
+                    placeholder="/invoke"
+                    onChange={(e) => setConnectionDetails((prev) => ({ ...prev, invokeEndpoint: e.target.value }))}
+                  />
+                  {connectionErrors.invokeEndpoint && <p className="text-xs text-destructive">{connectionErrors.invokeEndpoint}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.invokeMethod", { defaultValue: "Invoke Method" })}</Label>
+                  <Select
+                    value={String(connectionDetails.invokeMethod || "POST")}
+                    onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, invokeMethod: value }))}
+                  >
+                    <SelectTrigger className="bg-background w-full">
+                      <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
+                    </SelectTrigger>
+                    <SelectContent className="bg-card">
+                      {HTTP_METHOD_OPTIONS.map((method) => (
+                        <SelectItem key={method} value={method}>{method}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {connectionErrors.invokeMethod && <p className="text-xs text-destructive">{connectionErrors.invokeMethod}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.healthEndpoint", { defaultValue: "Health Endpoint" })}</Label>
+                  <Input
+                    value={connectionDetails.healthEndpoint}
+                    placeholder="/health"
+                    onChange={(e) => setConnectionDetails((prev) => ({ ...prev, healthEndpoint: e.target.value }))}
+                  />
+                  {connectionErrors.healthEndpoint && <p className="text-xs text-destructive">{connectionErrors.healthEndpoint}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.healthMethod", { defaultValue: "Health Method" })}</Label>
+                  <Select
+                    value={String(connectionDetails.healthMethod || "GET")}
+                    onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, healthMethod: value }))}
+                  >
+                    <SelectTrigger className="bg-background w-full">
+                      <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
+                    </SelectTrigger>
+                    <SelectContent className="bg-card">
+                      {HTTP_METHOD_OPTIONS.map((method) => (
+                        <SelectItem key={method} value={method}>{method}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {connectionErrors.healthMethod && <p className="text-xs text-destructive">{connectionErrors.healthMethod}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.discoveryEndpoint", { defaultValue: "Discovery Endpoint" })}</Label>
+                  <Input
+                    value={connectionDetails.discoveryEndpoint}
+                    placeholder="/discovery"
+                    onChange={(e) => setConnectionDetails((prev) => ({ ...prev, discoveryEndpoint: e.target.value }))}
+                  />
+                  {connectionErrors.discoveryEndpoint && <p className="text-xs text-destructive">{connectionErrors.discoveryEndpoint}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.discoveryMethod", { defaultValue: "Discovery Method" })}</Label>
+                  <Select
+                    value={String(connectionDetails.discoveryMethod || "GET")}
+                    onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, discoveryMethod: value }))}
+                  >
+                    <SelectTrigger className="bg-background w-full">
+                      <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
+                    </SelectTrigger>
+                    <SelectContent className="bg-card">
+                      {HTTP_METHOD_OPTIONS.map((method) => (
+                        <SelectItem key={method} value={method}>{method}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {connectionErrors.discoveryMethod && <p className="text-xs text-destructive">{connectionErrors.discoveryMethod}</p>}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-4">
@@ -1196,26 +1822,28 @@ export function McpDeployedFlow({
             <h4 className="text-sm font-semibold text-foreground">
               {tr("ppl.registerActivate.mcp.connectionDetails.configuration", { defaultValue: "Configuration" })}
             </h4>
-            <div className="space-y-3">
-              <Label>{tr("ppl.registerActivate.mcp.connectionDetails.environment", { defaultValue: "Environment" })}</Label>
-              {connectionDetails.environment.map((pair, index) => (
-                <div key={`env-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                  <div className="space-y-1">
-                    <Input placeholder={tr("common.key", { defaultValue: "Key" })} value={pair.key} onChange={(e) => updatePair("environment", index, "key", e.target.value)} />
-                    {connectionErrors[`environment.${index}.key`] && <p className="text-xs text-destructive">{connectionErrors[`environment.${index}.key`]}</p>}
+            {!isSkillFlow && (
+              <div className="space-y-3">
+                <Label>{tr("ppl.registerActivate.mcp.connectionDetails.environment", { defaultValue: "Environment" })}</Label>
+                {connectionDetails.environment.map((pair, index) => (
+                  <div key={`env-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                    <div className="space-y-1">
+                      <Input placeholder={tr("common.key", { defaultValue: "Key" })} value={pair.key} onChange={(e) => updatePair("environment", index, "key", e.target.value)} />
+                      {connectionErrors[`environment.${index}.key`] && <p className="text-xs text-destructive">{connectionErrors[`environment.${index}.key`]}</p>}
+                    </div>
+                    <div className="space-y-1">
+                      <Input placeholder={tr("common.value", { defaultValue: "Value" })} value={pair.value} onChange={(e) => updatePair("environment", index, "value", e.target.value)} />
+                      {connectionErrors[`environment.${index}.value`] && <p className="text-xs text-destructive">{connectionErrors[`environment.${index}.value`]}</p>}
+                    </div>
+                    <Button type="button" variant="outline" onClick={() => removePair("environment", index)}>{tr("common.remove", { defaultValue: "Remove" })}</Button>
                   </div>
-                  <div className="space-y-1">
-                    <Input placeholder={tr("common.value", { defaultValue: "Value" })} value={pair.value} onChange={(e) => updatePair("environment", index, "value", e.target.value)} />
-                    {connectionErrors[`environment.${index}.value`] && <p className="text-xs text-destructive">{connectionErrors[`environment.${index}.value`]}</p>}
-                  </div>
-                  <Button type="button" variant="outline" onClick={() => removePair("environment", index)}>{tr("common.remove", { defaultValue: "Remove" })}</Button>
-                </div>
-              ))}
-              {connectionErrors.environment && <p className="text-xs text-destructive">{connectionErrors.environment}</p>}
-              <Button type="button" variant="outline" onClick={() => addPair("environment")}>
-                {tr("common.add", { defaultValue: "Add" })}
-              </Button>
-            </div>
+                ))}
+                {connectionErrors.environment && <p className="text-xs text-destructive">{connectionErrors.environment}</p>}
+                <Button type="button" variant="outline" onClick={() => addPair("environment")}>
+                  {tr("common.add", { defaultValue: "Add" })}
+                </Button>
+              </div>
+            )}
             <div className="space-y-3">
               <Label>{tr("ppl.registerActivate.mcp.connectionDetails.settingsTitle", { defaultValue: "Settings" })}</Label>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -1233,10 +1861,16 @@ export function McpDeployedFlow({
           <div className="space-y-4">
             <div className="flex items-center justify-between rounded-lg border border-border p-3">
               <p className="text-sm text-muted-foreground">
-                {tr("ppl.registerActivate.mcp.validateConnection.oneLiner", { defaultValue: "Validate MCP connectivity and discover available tools." })}
+                {isSkillFlow
+                  ? tr("ppl.registerActivate.skill.validateConnection.oneLiner", {
+                    defaultValue: "Validate Skill connectivity and discover available endpoints.",
+                  })
+                  : tr("ppl.registerActivate.mcp.validateConnection.oneLiner", {
+                    defaultValue: `Validate ${assetLabel} connectivity and discover available tools.`,
+                  })}
               </p>
-              <Button onClick={handleValidateConnection} disabled={validateConnectionLoading}>
-                {validateConnectionLoading
+              <Button onClick={handleValidateConnection} disabled={isSkillFlow ? validateSkillLoading : validateConnectionLoading}>
+                {(isSkillFlow ? validateSkillLoading : validateConnectionLoading)
                   ? tr("ppl.registerActivate.mcp.validateConnection.validating", { defaultValue: "Validating..." })
                   : tr("ppl.registerActivate.mcp.validateConnection.cta", { defaultValue: "Validate" })}
               </Button>
@@ -1261,7 +1895,21 @@ export function McpDeployedFlow({
                 </table>
               </div>
             )}
-            {connectionValidationResult.statusMessage && connectionValidationResult.tools.length === 0 && (
+            {connectionValidationResult.statusMessage &&
+              connectionValidationResult.tools.length === 0 &&
+              ["success", "passed", "ok", "true", "200"].includes(String(connectionValidationResult.status || "").toLowerCase()) && (
+              <div className="rounded-lg border border-emerald-300/40 bg-emerald-500/10 p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                  {tr("ppl.registerActivate.mcp.validateConnection.successTitle", { defaultValue: "Validation passed" })}
+                </p>
+                <p className="mt-1 text-sm text-foreground">
+                  {String(connectionValidationResult.statusMessage || "").trim()}
+                </p>
+              </div>
+            )}
+            {connectionValidationResult.statusMessage &&
+              connectionValidationResult.tools.length === 0 &&
+              !["success", "passed", "ok", "true", "200"].includes(String(connectionValidationResult.status || "").toLowerCase()) && (
               <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-destructive">
                   {tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" })}
@@ -1301,7 +1949,9 @@ export function McpDeployedFlow({
               </button>
             </div>
             <DialogDescription>
-              {tr("ppl.registerActivate.finalManifest.subtitle", { defaultValue: "Review final manifest before proceeding." })}
+              {tr("ppl.registerActivate.finalManifest.subtitle.review", {
+                defaultValue: "Review final manifest before submitting for review.",
+              })}
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-96 overflow-auto rounded-md border bg-muted/20 p-3">
@@ -1328,6 +1978,28 @@ export function McpDeployedFlow({
             </>
           ) : activeTab !== "validate-connection" ? (
             <Button onClick={handleNext}>{tr("common.next", { defaultValue: "Next" })}</Button>
+          ) : isSkillFlow ? (
+            isSkillSaved ? (
+              <Button onClick={handleSubmitReview} disabled={!submitEnabled || isSubmitting || reviewSkillLoading}>
+                {(isSubmitting || reviewSkillLoading)
+                  ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
+                  : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })}
+              </Button>
+            ) : (
+              skillSaveEnabled ? (
+                <Button
+                  onClick={() => {
+                    setManifestLastUpdatedAt(new Date().toISOString());
+                    setSubmitDialogOpen(true);
+                  }}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting
+                    ? tr("ppl.registerActivate.save.saving", { defaultValue: "Saving..." })
+                    : tr("common.save", { defaultValue: "Save" })}
+                </Button>
+              ) : null
+            )
           ) : (
             <Button
               onClick={() => {
