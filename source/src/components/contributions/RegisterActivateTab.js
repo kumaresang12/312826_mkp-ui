@@ -411,6 +411,57 @@ const formatDeployedChatResponseSnippet = (chatResponse) => {
     return String(chatResponse);
   }
 };
+const SKILL_VALIDATION_GUIDE_MARKDOWN = `# Registering a Skill
+
+Each skill is registered from a dedicated repository. The repository must contain a skill definition file at its root.
+
+## Supported Skill Files
+
+The following filenames are supported:
+
+* \`SKILL.md\`
+* \`SKILLS.md\`
+* \`Skill.md\`
+* \`Skills.md\`
+
+## Example Repository Structure
+
+\`\`\`text
+my-skill-repository/
+├── SKILL.md
+├── references/
+├── scripts/
+└── assets/
+\`\`\`
+
+Additional files and folders are allowed.
+
+## Required Frontmatter
+
+The skill file must contain YAML frontmatter with the following required fields:
+
+\`\`\`yaml
+---
+name: markdown-converter
+description: Convert markdown into structured output.
+---
+\`\`\`
+
+Additional frontmatter fields and content may be included as needed.
+
+## Validation
+
+During registration, the platform validates:
+
+1. A supported skill file exists at the repository root.
+2. The skill file contains valid YAML frontmatter.
+3. The frontmatter includes:
+
+   * \`name\`
+   * \`description\`
+
+If any validation fails, skill registration will be rejected.
+`;
 
 /** Deployed Agent: Runtime tab (select only); must render under `RegisterActivateDeployedAgentProvider`. */
 function DeployedAgentRuntimeTabContent({
@@ -500,6 +551,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [catalogDepartmentId, setCatalogDepartmentId] = useState("");
   const manifestInputRef = useRef(null);
   const [isFinalManifestOpen, setIsFinalManifestOpen] = useState(false);
+  const [isSkillValidationGuideOpen, setIsSkillValidationGuideOpen] = useState(false);
   const documentationInputRefs = useRef({});
   const [documentationUploadMap, setDocumentationUploadMap] = useState({});
   const [documentationUploadLoadingMap, setDocumentationUploadLoadingMap] = useState({});
@@ -4432,6 +4484,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                   <SelectItem value="no">{tr("common.no", { defaultValue: "No" })}</SelectItem>
                                 </SelectContent>
                               </Select>
+                              {String(basicInfo.executable || "").trim().toLowerCase() === "yes" && (
+                                <p className="text-xs text-destructive">
+                                  {tr("ppl.registerActivate.skill.basic.executableComingSoon", {
+                                    defaultValue: "Save for executable-enabled skills is not available yet. This option will be supported soon.",
+                                  })}
+                                </p>
+                              )}
                             </div>
                           )}
                         </div>
@@ -4894,6 +4953,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                               <Label>{tr("ppl.registerActivate.source.branch", { defaultValue: "Branch" })}</Label>
                               <Input value={savedSource.branch} readOnly />
                             </div>
+                            {isSkillSourceFlow && (
+                              <div className="pt-1">
+                                <button
+                                  type="button"
+                                  className="text-sm text-primary underline underline-offset-4 hover:text-primary/90"
+                                  onClick={() => setIsSkillValidationGuideOpen(true)}
+                                >
+                                  {tr("ppl.registerActivate.source.validationGuideLink", { defaultValue: "Validation Guide" })}
+                                </button>
+                              </div>
+                            )}
                           </TabsContent>
                           {!isSkillSourceFlow && (
                             <TabsContent value="runtime" className="mt-6 space-y-6">
@@ -5144,7 +5214,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     <div className="flex justify-between pt-4">
                       {(!isRuntimePackageMode &&
                         !(selectedMode !== "deployed" && isSourceContributionSaved && activeFormTab === "catalog-policy") &&
-                        (!isSkillSourceFlow || activeFormTab === "basic")) 
+                        (!isSkillSourceFlow || activeFormTab === "basic" || activeFormTab === "technical")) 
                         ? <Button variant="outline" className="text-foreground hover:text-foreground" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
                         : <div />}
                       <div className="flex gap-2">
@@ -5583,6 +5653,21 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         : tr("ppl.registerActivate.finalManifest.proceed", { defaultValue: "Proceed" })}
                     </Button>
                   </DialogFooter>
+                </DialogContent>
+              </Dialog>
+              <Dialog open={isSkillValidationGuideOpen} onOpenChange={setIsSkillValidationGuideOpen}>
+                <DialogContent className="max-w-3xl max-h-[80vh] overflow-auto">
+                  <DialogHeader>
+                    <DialogTitle>
+                      {tr("ppl.registerActivate.source.validationGuideTitle", { defaultValue: "Validation Guide" })}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {tr("ppl.registerActivate.source.validationGuideSubtitle", { defaultValue: "Skill validation requirements and checks" })}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="rounded-md border bg-muted/20 p-4 text-sm leading-6">
+                    <ReactMarkdown>{SKILL_VALIDATION_GUIDE_MARKDOWN}</ReactMarkdown>
+                  </div>
                 </DialogContent>
               </Dialog>
             </div>

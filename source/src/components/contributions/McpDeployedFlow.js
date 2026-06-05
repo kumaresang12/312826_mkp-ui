@@ -1513,7 +1513,11 @@ export function McpDeployedFlow({
               {isSkillFlow && (
                 <div className="space-y-2">
                   <Label>{tr("ppl.registerActivate.skill.connectionDetails.baseUrl", { defaultValue: "Base URL" })}</Label>
-                  <Input value={connectionDetails.baseUrl} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, baseUrl: e.target.value }))} />
+                  <Input
+                    value={connectionDetails.baseUrl}
+                    placeholder="https://xyz.com"
+                    onChange={(e) => setConnectionDetails((prev) => ({ ...prev, baseUrl: e.target.value }))}
+                  />
                   {connectionErrors.baseUrl && <p className="text-xs text-destructive">{connectionErrors.baseUrl}</p>}
                 </div>
               )}
@@ -1545,7 +1549,11 @@ export function McpDeployedFlow({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>{tr("ppl.registerActivate.skill.connectionDetails.invokeEndpoint", { defaultValue: "Invoke Endpoint" })}</Label>
-                  <Input value={connectionDetails.invokeEndpoint} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, invokeEndpoint: e.target.value }))} />
+                  <Input
+                    value={connectionDetails.invokeEndpoint}
+                    placeholder="/invoke"
+                    onChange={(e) => setConnectionDetails((prev) => ({ ...prev, invokeEndpoint: e.target.value }))}
+                  />
                   {connectionErrors.invokeEndpoint && <p className="text-xs text-destructive">{connectionErrors.invokeEndpoint}</p>}
                 </div>
                 <div className="space-y-2">
@@ -1567,7 +1575,11 @@ export function McpDeployedFlow({
                 </div>
                 <div className="space-y-2">
                   <Label>{tr("ppl.registerActivate.skill.connectionDetails.healthEndpoint", { defaultValue: "Health Endpoint" })}</Label>
-                  <Input value={connectionDetails.healthEndpoint} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, healthEndpoint: e.target.value }))} />
+                  <Input
+                    value={connectionDetails.healthEndpoint}
+                    placeholder="/health"
+                    onChange={(e) => setConnectionDetails((prev) => ({ ...prev, healthEndpoint: e.target.value }))}
+                  />
                   {connectionErrors.healthEndpoint && <p className="text-xs text-destructive">{connectionErrors.healthEndpoint}</p>}
                 </div>
                 <div className="space-y-2">
@@ -1589,7 +1601,11 @@ export function McpDeployedFlow({
                 </div>
                 <div className="space-y-2">
                   <Label>{tr("ppl.registerActivate.skill.connectionDetails.discoveryEndpoint", { defaultValue: "Discovery Endpoint" })}</Label>
-                  <Input value={connectionDetails.discoveryEndpoint} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, discoveryEndpoint: e.target.value }))} />
+                  <Input
+                    value={connectionDetails.discoveryEndpoint}
+                    placeholder="/discovery"
+                    onChange={(e) => setConnectionDetails((prev) => ({ ...prev, discoveryEndpoint: e.target.value }))}
+                  />
                   {connectionErrors.discoveryEndpoint && <p className="text-xs text-destructive">{connectionErrors.discoveryEndpoint}</p>}
                 </div>
                 <div className="space-y-2">
@@ -1751,26 +1767,28 @@ export function McpDeployedFlow({
             <h4 className="text-sm font-semibold text-foreground">
               {tr("ppl.registerActivate.mcp.connectionDetails.configuration", { defaultValue: "Configuration" })}
             </h4>
-            <div className="space-y-3">
-              <Label>{tr("ppl.registerActivate.mcp.connectionDetails.environment", { defaultValue: "Environment" })}</Label>
-              {connectionDetails.environment.map((pair, index) => (
-                <div key={`env-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                  <div className="space-y-1">
-                    <Input placeholder={tr("common.key", { defaultValue: "Key" })} value={pair.key} onChange={(e) => updatePair("environment", index, "key", e.target.value)} />
-                    {connectionErrors[`environment.${index}.key`] && <p className="text-xs text-destructive">{connectionErrors[`environment.${index}.key`]}</p>}
+            {!isSkillFlow && (
+              <div className="space-y-3">
+                <Label>{tr("ppl.registerActivate.mcp.connectionDetails.environment", { defaultValue: "Environment" })}</Label>
+                {connectionDetails.environment.map((pair, index) => (
+                  <div key={`env-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                    <div className="space-y-1">
+                      <Input placeholder={tr("common.key", { defaultValue: "Key" })} value={pair.key} onChange={(e) => updatePair("environment", index, "key", e.target.value)} />
+                      {connectionErrors[`environment.${index}.key`] && <p className="text-xs text-destructive">{connectionErrors[`environment.${index}.key`]}</p>}
+                    </div>
+                    <div className="space-y-1">
+                      <Input placeholder={tr("common.value", { defaultValue: "Value" })} value={pair.value} onChange={(e) => updatePair("environment", index, "value", e.target.value)} />
+                      {connectionErrors[`environment.${index}.value`] && <p className="text-xs text-destructive">{connectionErrors[`environment.${index}.value`]}</p>}
+                    </div>
+                    <Button type="button" variant="outline" onClick={() => removePair("environment", index)}>{tr("common.remove", { defaultValue: "Remove" })}</Button>
                   </div>
-                  <div className="space-y-1">
-                    <Input placeholder={tr("common.value", { defaultValue: "Value" })} value={pair.value} onChange={(e) => updatePair("environment", index, "value", e.target.value)} />
-                    {connectionErrors[`environment.${index}.value`] && <p className="text-xs text-destructive">{connectionErrors[`environment.${index}.value`]}</p>}
-                  </div>
-                  <Button type="button" variant="outline" onClick={() => removePair("environment", index)}>{tr("common.remove", { defaultValue: "Remove" })}</Button>
-                </div>
-              ))}
-              {connectionErrors.environment && <p className="text-xs text-destructive">{connectionErrors.environment}</p>}
-              <Button type="button" variant="outline" onClick={() => addPair("environment")}>
-                {tr("common.add", { defaultValue: "Add" })}
-              </Button>
-            </div>
+                ))}
+                {connectionErrors.environment && <p className="text-xs text-destructive">{connectionErrors.environment}</p>}
+                <Button type="button" variant="outline" onClick={() => addPair("environment")}>
+                  {tr("common.add", { defaultValue: "Add" })}
+                </Button>
+              </div>
+            )}
             <div className="space-y-3">
               <Label>{tr("ppl.registerActivate.mcp.connectionDetails.settingsTitle", { defaultValue: "Settings" })}</Label>
               <div className="grid gap-4 sm:grid-cols-2">
