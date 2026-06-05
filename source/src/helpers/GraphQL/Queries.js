@@ -760,9 +760,36 @@ export const FETCH_AGENT_AUTHENTICATIONS = gql`
         }
     }
 }
-
 `
 
+export const fetchContributionSkill = gql`
+query FetchContributionSkill($skillName: String, $departments: [String], $statuses: [String]) {
+    fetchContributionSkill(skillName: $skillName, departments: $departments, statuses: $statuses) {
+        statusCode
+        statusMessage
+        data {
+            id
+            contributionId
+            assetId
+            name
+            skillType
+            executable
+            version
+            contributionStatus
+            repoUrl
+            branch
+            mergeRef
+            duration
+            publisher
+            departmentName
+            published
+            deployed
+            usage
+            enabledForUser
+        }
+    }
+}
+`;
 
 export const VALIDATE_MCP_AGENT = gql`
   query ValidateMcpAgent ($manifestFile:Upload!, $mcpManifestFile: Upload!) {
