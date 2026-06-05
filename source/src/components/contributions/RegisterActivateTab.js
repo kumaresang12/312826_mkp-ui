@@ -73,6 +73,7 @@ import { useDeployedAgentRuntimeCompliance } from "./DeployedAgent/useDeployedAg
 import { RegisterActivatePackagedAgentFlow } from "./PackagedAgent/RegisterActivatePackagedAgentFlow";
 import manifestTemplate from "@/helpers/asset/files/manifest-template.clean.json";
 import skillManifestTemplate from "@/helpers/asset/files/skill-manifest-template.clean.json";
+import skillSourceValidationGuide from "@/helpers/asset/files/skill-source-validation-guide.json";
 import {
   fetchActiveValidationsQuery,
   fetchAssetTypesQuery,
@@ -424,57 +425,7 @@ const formatDeployedChatResponseSnippet = (chatResponse) => {
     return String(chatResponse);
   }
 };
-const SKILL_VALIDATION_GUIDE_MARKDOWN = `# Registering a Skill
-
-Each skill is registered from a dedicated repository. The repository must contain a skill definition file at its root.
-
-## Supported Skill Files
-
-The following filenames are supported:
-
-* \`SKILL.md\`
-* \`SKILLS.md\`
-* \`Skill.md\`
-* \`Skills.md\`
-
-## Example Repository Structure
-
-\`\`\`text
-my-skill-repository/
-├── SKILL.md
-├── references/
-├── scripts/
-└── assets/
-\`\`\`
-
-Additional files and folders are allowed.
-
-## Required Frontmatter
-
-The skill file must contain YAML frontmatter with the following required fields:
-
-\`\`\`yaml
----
-name: markdown-converter
-description: Convert markdown into structured output.
----
-\`\`\`
-
-Additional frontmatter fields and content may be included as needed.
-
-## Validation
-
-During registration, the platform validates:
-
-1. A supported skill file exists at the repository root.
-2. The skill file contains valid YAML frontmatter.
-3. The frontmatter includes:
-
-   * \`name\`
-   * \`description\`
-
-If any validation fails, skill registration will be rejected.
-`;
+const SKILL_VALIDATION_GUIDE_MARKDOWN = String(skillSourceValidationGuide?.markdown || "").trim();
 
 /** Deployed Agent: Runtime tab (select only); must render under `RegisterActivateDeployedAgentProvider`. */
 function DeployedAgentRuntimeTabContent({
@@ -2092,6 +2043,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         applyManifestToFormState(parsedResult.parsed);
         return;
       }
+      // For source-code flows, keep raw file content and validate on explicit "Load".
+      setManifestFileContent(text);
       setManifestData(null);
     } catch {
       setManifestFileContent("");
