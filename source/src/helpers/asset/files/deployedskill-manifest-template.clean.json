@@ -6,30 +6,13 @@
   "version": "",
   "publisher": "",
   "license": "",
-  "lastUpdated": "",
-  "domain": [
-    ""
-  ],
-  "department": "",
   "capabilities": [
     ""
   ],
+  "isExecutable": true,
   "integration": [
     ""
   ],
-  "isExecutable": true,
-  "category": [
-    {
-      "name": "",
-      "values": [
-        ""
-      ]
-    }
-  ],
-  "usage": {
-    "rating": "4.3/5.0",
-    "total_runs": 0
-  },
   "skill_connection": {
     "skill_type": "",
     "endpoints": [

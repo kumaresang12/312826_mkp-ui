@@ -113,11 +113,22 @@ const buildConnectionValidationSignature = (connectionDetails) => JSON.stringify
   },
 });
 
-const isSubsetOfTemplate = (templateObj, dataObj) => {
+const isSchemaPropertiesPath = (pathParts) =>
+  Array.isArray(pathParts)
+  && pathParts.length === 2
+  && pathParts[1] === "properties"
+  && (pathParts[0] === "input_schema" || pathParts[0] === "output_schema");
+
+const isSubsetOfTemplate = (templateObj, dataObj, options = {}, pathParts = []) => {
   if (Array.isArray(dataObj)) return Array.isArray(templateObj);
   if (dataObj && typeof dataObj === "object") {
     if (!templateObj || typeof templateObj !== "object" || Array.isArray(templateObj)) return false;
-    return Object.keys(dataObj).every((key) => isSubsetOfTemplate(templateObj[key], dataObj[key]));
+    if (options?.allowFlexibleSchemaProperties && isSchemaPropertiesPath(pathParts)) {
+      return true;
+    }
+    return Object.keys(dataObj).every((key) => (
+      isSubsetOfTemplate(templateObj[key], dataObj[key], options, [...pathParts, key])
+    ));
   }
   return templateObj !== undefined;
 };
@@ -277,6 +288,7 @@ export function McpDeployedFlow({
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [manifestLastUpdatedAt, setManifestLastUpdatedAt] = useState("");
+  const [validatedSkillManifest, setValidatedSkillManifest] = useState(null);
   useEffect(() => {
     if (!isSkillFlow) return;
     setConnectionDetails((prev) => {
@@ -458,7 +470,7 @@ export function McpDeployedFlow({
     }
     try {
       const parsed = removeManifestCommentKeys(JSON.parse(stripJsonComments(manifestFileContent)));
-      if (!isSubsetOfTemplate(activeManifestTemplate, parsed)) {
+      if (!isSubsetOfTemplate(activeManifestTemplate, parsed, { allowFlexibleSchemaProperties: isSkillFlow })) {
         setManifestErrors([tr("ppl.registerActivate.manifest.errors.invalidSubset", { defaultValue: "Uploaded manifest is not a valid subset of template manifest." })]);
         return;
       }
@@ -735,6 +747,7 @@ export function McpDeployedFlow({
     }
     setConnectionValidationResult({ status: "", statusMessage: "", tools: [] });
     if (isSkillFlow) {
+      setValidatedSkillManifest(null);
       try {
         const response = await runValidateDeployedSkillContribution({
           variables: {
@@ -773,6 +786,7 @@ export function McpDeployedFlow({
                   : payload.manifest;
               if (manifestPayload && typeof manifestPayload === "object") {
                 setManifestData(manifestPayload);
+                setValidatedSkillManifest(manifestPayload);
               }
             } catch {
               // Ignore invalid manifest payload and keep existing form state.
@@ -1109,6 +1123,9 @@ export function McpDeployedFlow({
     };
   }, [selectedCatalogMap, catalogData]);
   const finalManifestPayload = useMemo(() => {
+    if (isSkillFlow && validatedSkillManifest && typeof validatedSkillManifest === "object") {
+      return removeManifestCommentKeys(validatedSkillManifest);
+    }
     const base =
       manifestData && typeof manifestData === "object"
         ? removeManifestCommentKeys(manifestData)
@@ -1133,7 +1150,7 @@ export function McpDeployedFlow({
         : { tools: Array.isArray(connectionValidationResult.tools) ? connectionValidationResult.tools : [] }),
     };
     return composedManifest;
-  }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories, user, manifestLastUpdatedAt, isSkillFlow]);
+  }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories, user, manifestLastUpdatedAt, isSkillFlow, validatedSkillManifest]);
   const finalManifestText = useMemo(() => JSON.stringify(finalManifestPayload, null, 2), [finalManifestPayload]);
 
   useEffect(() => {

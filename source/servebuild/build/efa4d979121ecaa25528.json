@@ -6,41 +6,28 @@
   "version": "", // Semantic version x.y.z
   "publisher": "", // Publisher/owner user id
   "license": "", // License string
-  "lastUpdated": "", // ISO timestamp
-  "domain": [""], // Domain names
-  "department": "", // Department name
-  "capabilities": [""], // Capability tags
-  "integration": [""], // Integrated systems
+  "capabilities": [ "" ], // Capability tags
   "isExecutable": true,
-  "category": [ // Catalog category mapping
-    {
-      "name": "", // Category name
-      "values": [""] // Selected category values
-    }
-  ],
-  "usage": {
-    "rating": "4.3/5.0", // Rating string
-    "total_runs": 0 // Total successful runs
-  },
+  "integration": [ "" ], // Integrated systems
   "skill_connection": { // Skill connection config
     "skill_type": "", // Skill type: API
     "endpoints": [
       {
-        "invoke": "", // Endpoint for main skill invocation
+        "invoke": "", // Endpoint http://localhost:8000/invoke for main skill invocation
         "url": "", // Endpoint URL
-        "method": "" // Request method (GET, POST, etc.)
+        "method": "" // Request method for endpoint (GET, POST, etc.)
       },
       {
-        "discovery": "", // Endpoint for skill discovery
+        "discovery": "", // Endpoint http://localhost:8000/discovery for skill discovery
         "url": "", // Endpoint URL
-        "method": "" // Request method (GET, POST, etc.)
+        "method": "" // Request method for endpoint (GET, POST, etc.)
       },
       {
-        "health": "", // Endpoint for skill health check
+        "health": "", // Endpoint http://localhost:8000/health for skill health check
         "url": "", // Endpoint URL
-        "method": "" // Request method (GET, POST, etc.)
+        "method": "" // Request method for endpoint (GET, POST, etc.)
       }
-    ],
+    ], // Skill endpoint URL
     "request_protocol": "", // Protocol type REST | gRPC | GraphQL | WebSocket | Custom
     "authentication": {
       "type": "", // Auth type: none/bearer/api_key/basic/oauth2
@@ -87,8 +74,8 @@
   "input_schema": {
     "type": "object",
     "required_properties": [], // List of required properties name in input
-    "properties": {
-      "property_name1": {
+    "properties": { // skill specifc sturcture below, LLM will use this to format the input data into this structure before sending to skill endpoint
+      "property_name1": { // Input property name
         "type": "string",
         "description": "Plain text to summarize"
       },
@@ -100,8 +87,8 @@
   },
   "output_schema": {
     "type": "object",
-    "properties": {
-      "property_name1": {
+    "properties": { // skill specifc sturcture below, LLM will expect the skill response to be in this structure
+      "property_name1": { // Output property name
         "type": "string"
       },
       "property_name2": {
