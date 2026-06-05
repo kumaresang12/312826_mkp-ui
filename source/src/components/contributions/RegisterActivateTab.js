@@ -3473,6 +3473,22 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       catalogValueLabel: catVal,
     };
   };
+  const normalizeManifestCategory = (categories) => {
+    if (Array.isArray(categories) && categories.length > 0) {
+      return categories
+        .map((entry) => {
+          if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+          return {
+            name: String(entry.name || "").trim(),
+            values: Array.isArray(entry.values)
+              ? entry.values.map((value) => String(value || "").trim()).filter(Boolean)
+              : [],
+          };
+        })
+        .filter(Boolean);
+    }
+    return [{ name: "", values: [] }];
+  };
   const executeSaveContribution = async ({ catalogIds, catalogDataIds, catalogCategories }) => {
     const validatorNames = [...new Set(
       (selectedAudienceChecks.length ? selectedAudienceChecks : normalizedChecks)
@@ -3560,10 +3576,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       manifestPayload.capabilities = Array.isArray(basicInfo.capabilities) && basicInfo.capabilities.length > 0
         ? [...basicInfo.capabilities]
         : (Array.isArray(baseManifest.capabilities) ? baseManifest.capabilities : []);
-      manifestPayload.category =
+      manifestPayload.category = normalizeManifestCategory(
         Array.isArray(catalogCategories) && catalogCategories.length > 0
           ? catalogCategories
-          : (Array.isArray(baseManifest.category) ? baseManifest.category : []);
+          : (Array.isArray(baseManifest.category) ? baseManifest.category : [])
+      );
       if (isSkillSourceFlow) {
         const normalizedExecutable = String(basicInfo?.executable || "").trim().toLowerCase();
         const executableFromBasicInfo =

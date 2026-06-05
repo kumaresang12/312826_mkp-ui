@@ -208,6 +208,43 @@ const removeManifestCommentKeys = (value) => {
   }
   return value;
 };
+const parseManifestFromValidation = (manifestLike) => {
+  if (manifestLike && typeof manifestLike === "object" && !Array.isArray(manifestLike)) {
+    return removeManifestCommentKeys(manifestLike);
+  }
+  let current = manifestLike;
+  for (let i = 0; i < 3; i += 1) {
+    if (current && typeof current === "object" && !Array.isArray(current)) {
+      return removeManifestCommentKeys(current);
+    }
+    if (typeof current !== "string") return null;
+    const text = String(current || "").trim();
+    if (!text) return null;
+    try {
+      current = JSON.parse(stripJsonComments(text));
+      continue;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+};
+const normalizeManifestCategory = (categories) => {
+  if (Array.isArray(categories) && categories.length > 0) {
+    return categories
+      .map((entry) => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+        return {
+          name: String(entry.name || "").trim(),
+          values: Array.isArray(entry.values)
+            ? entry.values.map((value) => String(value || "").trim()).filter(Boolean)
+            : [],
+        };
+      })
+      .filter(Boolean);
+  }
+  return [{ name: "", values: [] }];
+};
 
 const normalizeContributionUser = (value) => {
   const raw = String(value || "").trim();
@@ -778,20 +815,12 @@ export function McpDeployedFlow({
           if (Number.isFinite(validatedSkillId) && validatedSkillId > 0) {
             setSavedSkillId(validatedSkillId);
           }
-          if (payload?.manifest) {
-            try {
-              const manifestPayload =
-                typeof payload.manifest === "string"
-                  ? JSON.parse(payload.manifest)
-                  : payload.manifest;
-              if (manifestPayload && typeof manifestPayload === "object") {
-                setManifestData(manifestPayload);
-                setValidatedSkillManifest(manifestPayload);
-              }
-            } catch {
-              // Ignore invalid manifest payload and keep existing form state.
-            }
+          const responseManifest = payload?.manifest;
+          const parsedValidatedManifest = parseManifestFromValidation(responseManifest);
+          if (parsedValidatedManifest) {
+            setManifestData(parsedValidatedManifest);
           }
+          setValidatedSkillManifest(responseManifest ?? null);
           setSkillSaveEnabled(true);
           setConnectionValidationResult({
             status: "success",
@@ -1123,9 +1152,6 @@ export function McpDeployedFlow({
     };
   }, [selectedCatalogMap, catalogData]);
   const finalManifestPayload = useMemo(() => {
-    if (isSkillFlow && validatedSkillManifest && typeof validatedSkillManifest === "object") {
-      return removeManifestCommentKeys(validatedSkillManifest);
-    }
     const base =
       manifestData && typeof manifestData === "object"
         ? removeManifestCommentKeys(manifestData)
@@ -1144,14 +1170,23 @@ export function McpDeployedFlow({
       publisher: resolvedPublisher,
       updatedBy: resolvedUpdatedBy,
       lastUpdated: resolvedLastUpdated,
-      category: resolvedCategories,
+      category: normalizeManifestCategory(resolvedCategories),
       ...(isSkillFlow
         ? {}
         : { tools: Array.isArray(connectionValidationResult.tools) ? connectionValidationResult.tools : [] }),
     };
     return composedManifest;
-  }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories, user, manifestLastUpdatedAt, isSkillFlow, validatedSkillManifest]);
-  const finalManifestText = useMemo(() => JSON.stringify(finalManifestPayload, null, 2), [finalManifestPayload]);
+  }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories, user, manifestLastUpdatedAt, isSkillFlow]);
+  const finalManifestText = useMemo(() => {
+    if (isSkillFlow) {
+      const parsedValidatedManifest = parseManifestFromValidation(validatedSkillManifest);
+      if (parsedValidatedManifest && typeof parsedValidatedManifest === "object") {
+        return JSON.stringify(parsedValidatedManifest, null, 2);
+      }
+      return typeof validatedSkillManifest === "string" ? validatedSkillManifest : "";
+    }
+    return JSON.stringify(finalManifestPayload, null, 2);
+  }, [finalManifestPayload, isSkillFlow, validatedSkillManifest]);
 
   useEffect(() => {
     if (!Array.isArray(resolvedCatalogPayload.catalogCategories) || resolvedCatalogPayload.catalogCategories.length === 0) return;
