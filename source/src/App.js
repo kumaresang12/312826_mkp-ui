@@ -84,11 +84,12 @@ export default function App() {
         };
       }
 
-      await keycloak.updateToken(5);
+      // await keycloak.updateToken(5);
       return {
         headers: {
           ...headers,
-          Authorization: keycloak.token ? `Bearer ${keycloak.token}` : "",
+          // Authorization: keycloak.token ? `Bearer ${keycloak.token}` : "",
+          Authorization: "Bearer eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJQckZIeTdOZXE4cHd5VUY1UmFmUlJWQmFMM1doZkFXLTc2VG1wRC15VWY0In0.eyJleHAiOjE3ODAzOTc1NzIsImlhdCI6MTc4MDM5NTc3MiwiYXV0aF90aW1lIjoxNzgwMzkzNDYyLCJqdGkiOiJvbnJ0YWM6NTZkNTMxN2EtMWMwOS00NGZhLWJkNjAtMGJlZDIxZGE1NzJhIiwiaXNzIjoiaHR0cHM6Ly9yZWludmVudGlvbi1tYXJrZXRwbGFjZS5ndnNtYi5jb20vYXV0aC9yZWFsbXMvZGV2b3BzcGxhdGZvcm0iLCJhdWQiOiJtYXJrZXRwbGFjZS1iYWNrZW5kLWNvcmUiLCJzdWIiOiI3ZDQ2YzFhMy0wMDkwLTQxMWQtYjQ1My1mNGU4NmMzODk0MTEiLCJ0eXAiOiJCZWFyZXIiLCJhenAiOiJtYXJrZXRwbGFjZS13ZWItY29yZSIsInNpZCI6ImIyZWYxNzNhLWY0MGUtNDllMy1iZTUzLTQxZjY2YzQzZWNmMyIsImFjciI6IjAiLCJhbGxvd2VkLW9yaWdpbnMiOlsiaHR0cHM6Ly9yZWludmVudGlvbi1tYXJrZXRwbGFjZS5ndnNtYi5jb20vcmlhaS9tYXJrZXRwbGFjZSIsImh0dHBzOi8vYWRvYmUucmVpbnZlbnRpb24tbWFya2V0cGxhY2UuZ3ZzbWIuY29tIiwiaHR0cHM6Ly9teWlzcC5yZWludmVudGlvbi1tYXJrZXRwbGFjZS5ndnNtYi5jb20vcmlhaS9tYXJrZXRwbGFjZSIsImh0dHBzOi8vdGVzdHNoYXJlZDIucmVpbnZlbnRpb24tbWFya2V0cGxhY2UuZ3ZzbWIuY29tIiwiaHR0cHM6Ly9zYXAucmVpbnZlbnRpb24tbWFya2V0cGxhY2UuZ3ZzbWIuY29tL3JpYWkvbWFya2V0cGxhY2UiLCJodHRwczovL29yYWNsZTEucmVpbnZlbnRpb24tbWFya2V0cGxhY2UuZ3ZzbWIuY29tL3JpYWkvbWFya2V0cGxhY2UiLCJodHRwczovL3NhcC5yZWludmVudGlvbi1tYXJrZXRwbGFjZS5ndnNtYi5jb20iLCJodHRwOi8vbG9jYWxob3N0OjUwMDEiLCJodHRwczovL3Rlc3QxLnJlaW52ZW50aW9uLW1hcmtldHBsYWNlLmd2c21iLmNvbS9yaWFpL21hcmtldHBsYWNlIiwiaHR0cHM6Ly9kZXZvcHMxMS5yaWFpLWxlLmFjY2VudHVyZS5jb20vcmlhaS9tYXJrZXRwbGFjZSIsImh0dHBzOi8vdGVzdDEucmVpbnZlbnRpb24tbWFya2V0cGxhY2UuZ3ZzbWIuY29tIiwiaHR0cHM6Ly9hZG9iZS5yZWludmVudGlvbi1tYXJrZXRwbGFjZS5ndnNtYi5jb20vcmlhaS9tYXJrZXRwbGFjZSIsImh0dHBzOi8vdGVzdHNoYXJlZDIucmVpbnZlbnRpb24tbWFya2V0cGxhY2UuZ3ZzbWIuY29tL3JpYWkvbWFya2V0cGxhY2UiLCJodHRwczovL2FtcGxpZm9uLnJlaW52ZW50aW9uLW1hcmtldHBsYWNlLmd2c21iLmNvbSIsImh0dHBzOi8vYW1wbGlmb24ucmVpbnZlbnRpb24tbWFya2V0cGxhY2UuZ3ZzbWIuY29tL3JpYWkvbWFya2V0cGxhY2UiLCJodHRwczovL2NzbG1heTE0LnJlaW52ZW50aW9uLW1hcmtldHBsYWNlLmd2c21iLmNvbSIsImh0dHBzOi8vZGV2b3BzMTEucmlhaS1sZS5hY2NlbnR1cmUuY29tIiwiaHR0cHM6Ly9teWlzcC5yZWludmVudGlvbi1tYXJrZXRwbGFjZS5ndnNtYi5jb20iLCJodHRwOi8vbG9jYWxob3N0OjUwMDEvcmlhaS9tYXJrZXRwbGFjZS11aS8iLCJodHRwczovL3JlaW52ZW50aW9uLW1hcmtldHBsYWNlLmd2c21iLmNvbSIsImh0dHBzOi8vY3NsbWF5MTQucmVpbnZlbnRpb24tbWFya2V0cGxhY2UuZ3ZzbWIuY29tL3JpYWkvbWFya2V0cGxhY2UiXSwicmVzb3VyY2VfYWNjZXNzIjp7Im1hcmtldHBsYWNlLWJhY2tlbmQtY29yZSI6eyJyb2xlcyI6WyJjb250cmlidXRvciIsImFkbWluIiwicmV2aWV3ZXIiXX19LCJzY29wZSI6Im9wZW5pZCBlbWFpbCBwcm9maWxlIiwiZW1haWxfdmVyaWZpZWQiOmZhbHNlLCJuYW1lIjoiUmFta3VtYXIgTXV0aHVyYWoiLCJwcmVmZXJyZWRfdXNlcm5hbWUiOiJyYW1rdW1hci5tdXRodXJhakBhY2NlbnR1cmUuY29tIiwiZ2l2ZW5fbmFtZSI6IlJhbWt1bWFyIiwiZmFtaWx5X25hbWUiOiJNdXRodXJhaiIsImVtYWlsIjoicmFta3VtYXIubXV0aHVyYWpAYWNjZW50dXJlLmNvbSJ9.ImXOjDDMQDqE4NYk3QHqeURGgxE5bphTHLAMv9xiD8G3FPKzRKEWzTm5zjgDVq7zBW15ydtZhYMlP4ZmNE8vw9M2CxiLYI5f51oIohVqRWVPRZCUUx1s6BfeSTvsj4QNHFSOcXnRjz8mao08n9neyPd53EufhqLDxXG1u5f3LDTURFh_YWqjxvxzAUFRpKch2ZN3WPjDFf6fzSub7Wb41IvFCD4dNs3xSo7qvMl6Bq89SumQ482GI6c8bOk6jtReEjQw5ZQvlpin81gDIKhcDcFmyGPl9DbFk9A_Ugf49JsI39aXo5UudFqYFtjb3wzMxPNMg9eGDFRRb4xl8XkdGw",
         },
       };
     } catch (err) {
@@ -339,7 +340,7 @@ export default function App() {
   // }
 
   return (
-    <AuthProvider>
+    //<AuthProvider>
       <ApolloProvider client={client}>
         <TooltipProvider>
           <Toaster />
@@ -405,6 +406,6 @@ export default function App() {
           </Router>
         </TooltipProvider>
       </ApolloProvider>
-    </AuthProvider>
+    //</AuthProvider>
   );
 }

@@ -252,8 +252,12 @@
     },
     "reinventedLanding": {
       "hero": {
+        "bannerLabel": "MARKETPLACE DE AGENTES DE IA",
         "titleLine1": "Descubra soluções empresariais prontas",
+        "titleLine2Accent": "Agentes,",
+        "titleLine2Rest": "fluxos de trabalho e MCPs, tudo em um só lugar",
         "titleLine2": "Agentes, soluções, MCPs e muito mais",
+        "subtitle": "O Agent Marketplace é o seu lugar para descobrir, ativar e gerenciar\nagentes, MCPs e skills confiáveis em toda a Accenture",
         "exploreFullCatalog": "Explorar catálogo completo"
       },
       "assetTypes": {
@@ -273,7 +277,7 @@
         "catalog": "Catálogo"
       },
       "sections": {
-        "featuredAgents": "Agentes em destaque",
+        "featuredAgents": "Agentes e ferramentas de IA em destaque",
         "noAgentsFoundForQuery": "Nenhum agente encontrado para \"{{query}}\"",
         "loadingFeaturedAssets": "Carregando ativos em destaque...",
         "noFeaturedAssets": "Nenhum ativo em destaque disponível para a visualização selecionada.",
@@ -360,6 +364,7 @@
     },
     "sidebar": {
       "main": "Principal",
+      "browseByCategories": "Navegar por categorias",
       "marketplace": "Marketplace",
       "myAgents": "Meus agentes",
       "registerActivate": "Registrar e ativar",
