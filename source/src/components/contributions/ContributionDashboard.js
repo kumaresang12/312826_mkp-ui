@@ -85,7 +85,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     const rows = assetTypesResponse?.fetchAssetTypes?.data;
     const list = Array.isArray(rows) ? rows : (rows && typeof rows === "object" ? Object.values(rows) : []);
     return list
-      .filter((assetType) => assetType?.isActive === true)
+      .filter((assetType) => assetType?.isEnabled === true)
       .map((assetType) => {
         const raw = String(assetType?.assetTypeName || assetType?.label || assetType?.assetTypeId || "").trim();
         const normalized = raw.toLowerCase();

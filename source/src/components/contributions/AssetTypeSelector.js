@@ -85,7 +85,7 @@ const normalizeFetchedTypes = (types = [], tr) =>
       icon: Icon,
       color,
       bgColor,
-      isActive: type?.isActive !== false,
+      isEnabled: type?.isEnabled === true,
     };
     });
 
@@ -129,7 +129,7 @@ export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedA
       <div className="grid gap-4 md:grid-cols-2 md:auto-rows-fr lg:grid-cols-3">
         {displayAssetTypes.map((type) => (
           (() => {
-            const isDisabled = !type.isActive;
+            const isDisabled = !type.isEnabled;
             return (
           <Card
             key={type.optionKey}

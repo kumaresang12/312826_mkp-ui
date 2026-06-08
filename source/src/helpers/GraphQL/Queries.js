@@ -82,6 +82,7 @@ query FetchAssetTypes {
             referenceTableName
             label
             isActive
+            isEnabled
         }
     }
 }`;
