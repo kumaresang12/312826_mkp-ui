@@ -705,8 +705,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     audience: null,
     catalogId: null,
     catalogDataId: null,
-    assetIds: null,
-  }), [selectedLanguage]);
+    assetIds: searchTriggered ? searchIds : null,
+  }), [selectedLanguage, searchTriggered, searchIds]);
 
   const { data: fetchAgentData, loading: fetchAgentLoading } = useQuery(fetchAgentQuery, {
     variables: fetchAgentsVariables,
@@ -1009,6 +1009,45 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     return [1, "ellipsis", landingCurrentPage - 1, landingCurrentPage, landingCurrentPage + 1, "ellipsis", landingTotalPages];
   }, [landingCurrentPage, landingTotalPages]);
 
+  useEffect(() => {
+    if (!activeSearchQuery || !searchTriggered) return;
+    if (fetchAgentLoading || fetchMcpLoading || fetchSkillsLoading || SearcgAgentLoading) return;
+
+    const hasAgentResults = landingAgentResults.length > 0;
+    const hasMcpResults = landingMcpResults.length > 0;
+    const hasSkillResults = landingSkillResults.length > 0;
+
+    if (
+      (featuredTab === "agents" && hasAgentResults)
+      || (featuredTab === "mcps" && hasMcpResults)
+      || (featuredTab === "skills" && hasSkillResults)
+    ) {
+      return;
+    }
+
+    if (hasAgentResults) {
+      setFeaturedTab("agents");
+      return;
+    }
+    if (hasMcpResults) {
+      setFeaturedTab("mcps");
+      return;
+    }
+    if (hasSkillResults) {
+      setFeaturedTab("skills");
+    }
+  }, [
+    activeSearchQuery,
+    fetchAgentLoading,
+    fetchMcpLoading,
+    fetchSkillsLoading,
+    landingAgentResults.length,
+    landingMcpResults.length,
+    landingSkillResults.length,
+    SearcgAgentLoading,
+    searchTriggered,
+  ]);
+
   const handleToggleFavorite = async (asset) => {
     if (!enterpriseId || !asset?.asset_id) return;
 
@@ -1207,6 +1246,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       : { category: activeCatalogSection?.catalogId, value: item.catalogDataName, catalogDataId: item.catalogDataId };
     setActiveFilters([]);
     setSidebarFilter(nextFilter);
+    setFeaturedTab("agents");
     scrollToSection("featured-agents-section");
   };
 
@@ -1218,6 +1258,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       value: nextFilter.value,
       catalogDataId: nextFilter.catalogDataId,
     });
+    setFeaturedTab("agents");
+    setMarketplaceView("agents");
 
     if (!isDetailsRoute) {
       scrollToSection("featured-agents-section");
