@@ -58,6 +58,14 @@ function StreamingDots({ accentColor }) {
  */
 const COLLAPSE_THRESHOLD = 1000;
 
+/**
+ * Maximum number of chat sessions a user may have per agent. Enforced client-side
+ * only (the backend pagination predates this cap). New-session creation is gated
+ * on this; the auto-create recovery paths (init with zero sessions, deleting the
+ * last session) intentionally bypass it so a user is never left without a session.
+ */
+const MAX_SESSIONS = 20;
+
 function CollapsibleUserMessage({ content }) {
   const [expanded, setExpanded] = useState(false);
   const isLong = content.length > COLLAPSE_THRESHOLD;
@@ -141,6 +149,9 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
   const fileInputRef = useRef(null);
   const [showUploadDisclaimer, setShowUploadDisclaimer] = useState(false);
   const disclaimerTimerRef = useRef(null);
+  const [showAttachTooltip, setShowAttachTooltip] = useState(false);
+  const [fileErrorMsg, setFileErrorMsg] = useState(null);
+  const fileErrorTimerRef = useRef(null);
 
   const baseUrl = `${process.env.APP_URL}${process.env.RUN_AGENT_ENDPOINT}`;
 
@@ -622,8 +633,32 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
         "text/plain", "text/csv", "text/markdown", "application/json",
       ]);
 
+      const showFileError = (msg) => {
+        setFileErrorMsg(msg);
+        clearTimeout(fileErrorTimerRef.current);
+        fileErrorTimerRef.current = setTimeout(() => setFileErrorMsg(null), 30000);
+      };
+
       for (const file of files) {
-        if (!ALLOWED_TYPES.has(file.type) || file.size > MAX_SIZE || file.size <= 0) continue;
+        if (!ALLOWED_TYPES.has(file.type)) {
+          showFileError(`"${file.name}" has an unsupported file type. Supported formats: PNG, JPG, GIF, WEBP, PDF, TXT, CSV, MD, JSON.`);
+          continue;
+        }
+        if (file.size <= 0) {
+          showFileError(`"${file.name}" is empty and cannot be uploaded.`);
+          continue;
+        }
+        if (file.size > MAX_SIZE) {
+          showFileError(`"${file.name}" exceeds the 25 MB size limit.`);
+          continue;
+        }
+
+        // Snapshot current attachments to check for duplicates (setAttachments is async)
+        const currentAttachments = attachments;
+        if (currentAttachments.some((a) => a.name === file.name && a.status !== "error")) {
+          showFileError(`"${file.name}" is already attached. Remove the existing file before uploading a new version.`);
+          continue;
+        }
 
         const localId = uid();
         setAttachments((prev) => [
@@ -681,7 +716,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
         }
       }
     },
-    [baseUrl, enterpriseId]
+    [baseUrl, enterpriseId, attachments]
   );
 
   /**
@@ -713,7 +748,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
     if (isUploading) {
       setShowUploadDisclaimer(true);
       clearTimeout(disclaimerTimerRef.current);
-      disclaimerTimerRef.current = setTimeout(() => setShowUploadDisclaimer(false), 20000);
+      disclaimerTimerRef.current = setTimeout(() => setShowUploadDisclaimer(false), 40000);
     }
     return () => {};
   }, [isUploading]);
@@ -733,6 +768,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
   /** Create a new session via API and switch to it. */
   const handleNewSession = useCallback(async () => {
     if (isCreatingSession) return;
+    if (sessions.length >= MAX_SESSIONS) return;
     setSessionMenuOpenId(null);
     // Immediately clear the chat view and show the skeleton while the API responds
     setMessages([]);
@@ -746,7 +782,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
     } finally {
       setIsCreatingSession(false);
     }
-  }, [createNewSession, isCreatingSession]);
+  }, [createNewSession, isCreatingSession, sessions.length]);
 
   /** Switch to a different session — load its chat history from the API. */
   const handleSessionSwitch = useCallback(
@@ -1004,9 +1040,20 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
                 </p>
                 <button
                   onClick={handleNewSession}
-                  title={tr("ppl.chat.newSession", { defaultValue: "New session" })}
+                  title={
+                    sessions.length >= MAX_SESSIONS
+                      ? tr("ppl.chat.sessionLimitReached", {
+                          defaultValue: "Session limit reached ({{max}} max). Delete a session to start a new one.",
+                          max: MAX_SESSIONS,
+                        })
+                      : tr("ppl.chat.newSession", { defaultValue: "New session" })
+                  }
                   aria-label="New session"
-                  disabled={isCreatingSession || !messages.some((m) => m.role === "user")}
+                  disabled={
+                    isCreatingSession ||
+                    sessions.length >= MAX_SESSIONS ||
+                    !messages.some((m) => m.role === "user")
+                  }
                   className="h-6 w-6 flex items-center justify-center rounded-lg text-white transition-all hover:opacity-80 disabled:opacity-60 disabled:cursor-not-allowed"
                   style={{ background: accentColor }}
                 >
@@ -1161,6 +1208,25 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
                 <button
                   type="button"
                   onClick={() => { clearTimeout(disclaimerTimerRef.current); setShowUploadDisclaimer(false); }}
+                  aria-label="Dismiss"
+                  className="shrink-0 mt-0.5 opacity-50 hover:opacity-80 transition-opacity"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+            {/* File error popup — shown on validation failure, auto-hides after 5s */}
+            {fileErrorMsg && (
+              <div className={`absolute top-3 right-3 z-20 flex items-start gap-2 max-w-[300px] px-3 py-2.5 rounded-xl border backdrop-blur-sm shadow-md ${
+                isLight
+                  ? "bg-white/90 border-red-200 text-[hsl(200_30%_30%)]"
+                  : "bg-[hsl(200_25%_10%)/90%] border-red-900/60 text-[hsl(200_15%_70%)]"
+              }`}>
+                <AlertTriangle className="h-4 w-4 shrink-0 text-red-500 mt-0.5" />
+                <span className="text-[11px] leading-snug flex-1">{fileErrorMsg}</span>
+                <button
+                  type="button"
+                  onClick={() => { clearTimeout(fileErrorTimerRef.current); setFileErrorMsg(null); }}
                   aria-label="Dismiss"
                   className="shrink-0 mt-0.5 opacity-50 hover:opacity-80 transition-opacity"
                 >
@@ -1464,7 +1530,25 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
               )}
 
             {/* ── Input area ── */}
-            <div className={`shrink-0 border-t ${border} ${cardBg} px-4 py-3`}>
+            <div className={`relative shrink-0 border-t ${border} ${cardBg} px-4 py-3`}>
+              {/* Supported formats tooltip — shown when hovering the paperclip button */}
+              {showAttachTooltip && (
+                <div className={`absolute bottom-full left-4 mb-2 z-20 px-3 py-2.5 rounded-xl border shadow-md pointer-events-none ${
+                  isLight
+                    ? "bg-white border-[hsl(200_15%_88%)] text-[hsl(200_30%_30%)]"
+                    : "bg-[hsl(200_25%_10%)] border-[hsl(200_30%_18%)] text-[hsl(200_15%_70%)]"
+                }`}>
+                  <p className={`text-[10px] font-semibold mb-1.5 ${textMuted}`}>Supported formats</p>
+                  <div className="flex flex-wrap gap-1 max-w-[220px]">
+                    {["PNG", "JPG", "GIF", "WEBP", "PDF", "TXT", "CSV", "MD", "JSON"].map((fmt) => (
+                      <span key={fmt} className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${metaChipBg}`}>
+                        {fmt}
+                      </span>
+                    ))}
+                  </div>
+                  <p className={`text-[10px] mt-1.5 ${textMuted}`}>Max size: 25 MB per file</p>
+                </div>
+              )}
               {/* Hidden file input — triggered by the paperclip button */}
               <input
                 ref={fileInputRef}
@@ -1518,6 +1602,8 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
+                      onMouseEnter={() => setShowAttachTooltip(true)}
+                      onMouseLeave={() => setShowAttachTooltip(false)}
                       disabled={isTyping}
                       aria-label="Attach file"
                       className={`shrink-0 h-8 w-8 flex items-center justify-center rounded-lg transition-opacity disabled:opacity-40 ${textMuted} hover:opacity-70`}
