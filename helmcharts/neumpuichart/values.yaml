@@ -7,6 +7,8 @@
 ### All env values required must be defined under config ###
 
 global:
+  marketplaceui:
+    image: ""
   image:
     repository: ""
   dns:
@@ -32,10 +34,10 @@ deployment:
   annotations: {}
   replicaCount: 1
 image:
-  registry: 
-  repository:
-  name: 
-  tag: 
+  registry: ""
+  repository: ""
+  name: ""
+  tag: ""
   pullPolicy: IfNotPresent
 # Overrides the image tag whose default is the chart appVersion.
 
