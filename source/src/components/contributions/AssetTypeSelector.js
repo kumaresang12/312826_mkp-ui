@@ -44,7 +44,7 @@ const toCanonicalId = (value = "") => {
   if (normalized === "agent" || normalized === "agents") return "agent";
   if (normalized === "mcp" || normalized === "mcps") return "mcp";
   if (normalized === "product" || normalized === "products") return "products";
-  if (normalized === "skill" || normalized === "skills") return "skills";
+  if (normalized === "skill" || normalized === "skills") return "skill";
   if (normalized === "method" || normalized === "methods") return "methods";
   return normalized;
 };

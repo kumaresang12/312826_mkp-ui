@@ -596,21 +596,24 @@ export const ListLLMConfigurations = gql`
 `;
 
 export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
-  query validateAgent($input: ValidateAgentInput!) {
-    validateAgent(input: $input) {
+  query ValidateAgent($manifestFile: Upload!, $mcpManifestFile: Upload, $a2aManifestFile: Upload) {
+    validateAgent(manifestFile: $manifestFile, mcpManifestFile: $mcpManifestFile, a2aManifestFile: $a2aManifestFile) {
       statusCode
       statusMessage
       data {
         validManifest
         errors
         warnings
+        suggestions
         agentName
         agentMode
         healthStatus
         chatStatus
         chatResponse
-        runtimeContext
+        uiValidation
         mcpDetails
+        a2aDetails
+        llmAnalysis
       }
     }
   }
@@ -767,5 +770,79 @@ export const FETCH_AGENT_AUTHENTICATIONS = gql`
         }
     }
 }
+`
 
+export const fetchContributionSkill = gql`
+query FetchContributionSkill($skillName: String, $departments: [String], $statuses: [String]) {
+    fetchContributionSkill(skillName: $skillName, departments: $departments, statuses: $statuses) {
+        statusCode
+        statusMessage
+        data {
+            id
+            contributionId
+            assetId
+            name
+            skillType
+            executable
+            version
+            contributionStatus
+            repoUrl
+            branch
+            mergeRef
+            duration
+            publisher
+            departmentName
+            published
+            deployed
+            usage
+            enabledForUser
+        }
+    }
+}
+`;
+
+export const VALIDATE_MCP_AGENT = gql`
+  query ValidateMcpAgent ($manifestFile:Upload!, $mcpManifestFile: Upload!) {
+    validateMcpAgent(manifestFile: $manifestFile, mcpManifestFile: $mcpManifestFile) {
+        statusCode
+        statusMessage
+        data {
+            validManifest
+            validMcp
+            errors
+            warnings
+            suggestions
+            agentName
+            agentMode
+            chatStatus
+            chatResponse
+            runtimeContext
+            mcpDetails
+        }
+    }
+}`;
+
+export const VALIDATE_A2A_AGENT = gql`
+  query ValidateA2AAgent($manifestFile: Upload!, $a2aConfig: Upload!) {
+    validateA2AAgent(manifestFile: $manifestFile, a2aConfig: $a2aConfig) {
+        statusCode
+        statusMessage
+        data {
+            validManifest
+            validA2Aagent
+            errors
+            warnings
+            suggestions
+            agentName
+            agentMode
+            streaming
+            inputMode
+            responseKind
+            taskState
+            agentResponseSummary
+            rawAgentResponse
+            manifestHealthResult
+        }
+    }
+}
 `
