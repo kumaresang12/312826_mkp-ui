@@ -776,7 +776,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     fetchPolicy: "no-cache",
     skip: !shouldFetchAssetTypes,
   });
-  const fetchedAssetTypes = assetTypeData?.fetchAssetTypes?.data || [];
+  const fetchedAssetTypes = useMemo(() => {
+    const payload = assetTypeData?.fetchAssetTypes?.data;
+    if (Array.isArray(payload)) return payload;
+    if (payload && typeof payload === "object") return Object.values(payload);
+    return [];
+  }, [assetTypeData]);
   const { data: catalogDataResponse, loading: catalogDataLoading, error: catalogDataError } = useQuery(fetchDepartmentCatalogQuery, {
     fetchPolicy: "no-cache",
     skip: !shouldFetchCatalogData,
@@ -4207,7 +4212,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     assetTypes={fetchedAssetTypes}
                     isLoading={assetTypesLoading}
                     isError={Boolean(assetTypesError)}
-                    enabledTypeIds={["agent", "mcp", "skill"]}
                   />
                   <Card className="border-dashed opacity-60 pointer-events-none select-none">
                     <CardHeader>

@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
-import { fetchContributionCount, fetchContributions, fetchContributionSkill, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
+import { fetchAssetTypesQuery, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
 import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution, approveSkillContribution, rejectSkillContribution, needsChangesSkillContribution, activateSkillContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
 import { getContributionTypeLabel } from "@/data/contributions";
@@ -64,6 +64,23 @@ const deploymentStatusConfig = {
   deploying: { labelKey: 'ppl.validation.deploymentStatus.deploying', defaultLabel: 'Deploying', color: 'text-blue-500 bg-blue-500/10', icon: Loader2 },
   completed: { labelKey: 'ppl.validation.deploymentStatus.completed', defaultLabel: 'Deployed', color: 'text-emerald-500 bg-emerald-500/10', icon: CheckCircle2 },
   failed: { labelKey: 'ppl.validation.deploymentStatus.failed', defaultLabel: 'Failed', color: 'text-destructive bg-destructive/10', icon: XCircle },
+};
+const toCamelCaseLabel = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const loweredRaw = raw.toLowerCase();
+  if (loweredRaw === "mcp" || loweredRaw === "mcps") return "MCP";
+  const parts = raw
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean);
+  if (!parts.length) return raw;
+  return parts
+    .map((part) => {
+      const lower = part.toLowerCase();
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join("");
 };
 
 const normalizeBackendStatus = (value) => String(value || "").toLowerCase().replace(/[\s-]+/g, "_");
@@ -551,8 +568,7 @@ export function ValidationTab() {
   const [statusFilter, setStatusFilter] = useState('_all');
   const [selectedAssetType, setSelectedAssetType] = useState(() => {
     const normalized = String(queryAssetType || "agent").trim().toLowerCase();
-    if (normalized === "mcp") return "mcp";
-    if (normalized === "skill") return "skill";
+    if (normalized === "mcp" || normalized === "skill") return normalized;
     return "agent";
   });
   const [reviewItems, setReviewItems] = useState([]);
@@ -594,6 +610,25 @@ export function ValidationTab() {
     },
     fetchPolicy: "no-cache",
   });
+  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, { fetchPolicy: "no-cache" });
+  const activeAssetTypeOptions = useMemo(() => {
+    const rows = assetTypesResponse?.fetchAssetTypes?.data;
+    const list = Array.isArray(rows) ? rows : (rows && typeof rows === "object" ? Object.values(rows) : []);
+    return list
+      .filter((assetType) => assetType?.isEnabled === true)
+      .map((assetType) => {
+        const raw = String(assetType?.assetTypeName || assetType?.label || assetType?.assetTypeId || "").trim();
+        const normalized = raw.toLowerCase();
+        const value =
+          normalized === "agents" ? "agent"
+            : normalized === "mcps" ? "mcp"
+              : normalized === "skills" ? "skill"
+                : normalized;
+        const label = toCamelCaseLabel(String(assetType?.label || assetType?.assetTypeName || raw || value).trim());
+        return { value, label };
+      })
+      .filter((option) => option.value && option.label);
+  }, [assetTypesResponse]);
   const { data: contributionsResponse, error: contributionsError, loading: agentContributionsLoading, refetch: refetchAgentContributions } = useQuery(fetchContributions, {
     variables: {
       agentName: search || null,
@@ -647,7 +682,9 @@ export function ValidationTab() {
     ? (mcpContributionsResponse?.fetchMcpContributions?.data || [])
     : selectedAssetType === "skill"
       ? (skillContributionsResponse?.fetchContributionSkill?.data || [])
-      : (contributionsResponse?.fetchContributions?.data || []);
+      : selectedAssetType === "agent"
+        ? (contributionsResponse?.fetchContributions?.data || [])
+        : [];
   const [approveDeployedAgentContribution, { loading: approveDeployedAgentContributionLoading }] = useMutation(DEPLOYED_AGENT_UPDATE_APPROVE_STATUS);
   const [approvePackagedAgentContribution, { loading: approvePackagedAgentContributionLoading }] = useMutation(PACKAGED_AGENT_UPDATE_APPROVE_STATUS);
   const [deployPackagedAgent, {loading:deployPackagedAgentLoading}] = useMutation(PACKAGED_AGENT_DEPLOYMENT);
@@ -899,6 +936,13 @@ export function ValidationTab() {
     const nextAssetType = normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : "agent";
     setSelectedAssetType(nextAssetType);
   }, [location.search]);
+  useEffect(() => {
+    if (!activeAssetTypeOptions.length) return;
+    const availableValues = new Set(activeAssetTypeOptions.map((option) => option.value));
+    if (!availableValues.has(selectedAssetType)) {
+      setSelectedAssetType(activeAssetTypeOptions[0].value);
+    }
+  }, [activeAssetTypeOptions, selectedAssetType]);
   useEffect(() => {
     setReviewItems(mappedReviewItems);
   }, [mappedReviewItems]);
@@ -2079,16 +2123,18 @@ export function ValidationTab() {
               value={selectedAssetType}
               onValueChange={(value) => {
                 const normalized = String(value || "").trim().toLowerCase();
-                setSelectedAssetType(normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : "agent");
+                setSelectedAssetType(normalized || "agent");
               }}
             >
               <SelectTrigger className="w-[150px] bg-background">
                 <SelectValue placeholder={tr("common.assetType", { defaultValue: "Asset Type" })} />
               </SelectTrigger>
               <SelectContent className="bg-card">
-                <SelectItem value="agent">{tr("common.agent", { defaultValue: "Agent" })}</SelectItem>
-                <SelectItem value="mcp">{tr("common.mcp", { defaultValue: "MCP" })}</SelectItem>
-                <SelectItem value="skill">{tr("common.skill", { defaultValue: "Skill" })}</SelectItem>
+                {activeAssetTypeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
