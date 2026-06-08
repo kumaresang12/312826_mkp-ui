@@ -26,6 +26,7 @@ global:
     KEYCLOAK_IP_ALIAS: ""
     CORS_ORIGINS: ""
     AUTH_BASE_PATH: ""      # "auth" or "keycloak"
+    RUN_AGENT_ENDPOINT: ""
     
 deployment:
   # Annotations to add to deployment
@@ -115,6 +116,7 @@ configmap:
     KEYCLOAK_IP_ALIAS: "{{- .Values.global.config.KEYCLOAK_IP_ALIAS }}"
     CORS_ORIGINS: "{{- .Values.global.config.CORS_ORIGINS }}"
     AUTH_BASE_PATH: "{{- .Values.global.config.AUTH_BASE_PATH }}"
+    RUN_AGENT_ENDPOINT: "{{- .Values.global.config.RUN_AGENT_ENDPOINT }}"
 
 ############HPA (HorizontalPodAutoscaler) Section##############
 hpa:
