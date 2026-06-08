@@ -81,6 +81,7 @@ query FetchAssetTypes {
             image
             referenceTableName
             label
+            isActive
         }
     }
 }`;
