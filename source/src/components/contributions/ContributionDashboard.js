@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchDepartmentsQuery, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
+import { fetchAssetTypesQuery, fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchDepartmentsQuery, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
 import { reviewContribution, reviewSkillContribution } from "@/helpers/GraphQL/Mutations";
 import { DepartmentSummaryCard } from './DepartmentSummaryCard';
 import { ContributionStatusTable } from './ContributionStatusTable';
@@ -37,6 +37,23 @@ const failureTypeOptions = [
   { value: 'build_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.build_failure', defaultLabel: 'Build Failure' },
   { value: 'deployment_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.deployment_failure', defaultLabel: 'Deployment Failure' },
 ];
+const toCamelCaseLabel = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const loweredRaw = raw.toLowerCase();
+  if (loweredRaw === "mcp" || loweredRaw === "mcps") return "MCP";
+  const parts = raw
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean);
+  if (!parts.length) return raw;
+  return parts
+    .map((part) => {
+      const lower = part.toLowerCase();
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join("");
+};
 
 export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engineering" }) {
   const { t: tr, i18n } = useTranslation();
@@ -48,8 +65,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const [selectedFailure, setSelectedFailure] = useState('_all');
   const [selectedAssetType, setSelectedAssetType] = useState(() => {
     const normalized = String(queryAssetType || "agent").trim().toLowerCase();
-    if (normalized === "mcp") return "mcp";
-    if (normalized === "skill") return "skill";
+    if (normalized === "mcp" || normalized === "skill") return normalized;
     return "agent";
   });
   const [search, setSearch] = useState('');
@@ -64,6 +80,25 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     fetchPolicy: "no-cache",
     variables: { lang: i18n?.language || "en" },
   });
+  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, { fetchPolicy: "no-cache" });
+  const activeAssetTypeOptions = useMemo(() => {
+    const rows = assetTypesResponse?.fetchAssetTypes?.data;
+    const list = Array.isArray(rows) ? rows : (rows && typeof rows === "object" ? Object.values(rows) : []);
+    return list
+      .filter((assetType) => assetType?.isEnabled === true)
+      .map((assetType) => {
+        const raw = String(assetType?.assetTypeName || assetType?.label || assetType?.assetTypeId || "").trim();
+        const normalized = raw.toLowerCase();
+        const value =
+          normalized === "agents" ? "agent"
+            : normalized === "mcps" ? "mcp"
+              : normalized === "skills" ? "skill"
+                : normalized;
+        const label = toCamelCaseLabel(String(assetType?.label || assetType?.assetTypeName || raw || value).trim());
+        return { value, label };
+      })
+      .filter((option) => option.value && option.label);
+  }, [assetTypesResponse]);
   const {
     data: agentContributionsResponse,
     error: agentContributionsError,
@@ -112,7 +147,9 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     ? (mcpContributionsResponse?.fetchMcpContributions?.data || [])
     : selectedAssetType === "skill"
       ? (skillContributionsResponse?.fetchContributionSkill?.data || [])
-      : (agentContributionsResponse?.fetchContributions?.data || []);
+      : selectedAssetType === "agent"
+        ? (agentContributionsResponse?.fetchContributions?.data || [])
+        : [];
   const shownContributionApiFailureToastsRef = useRef(new Set());
   const toastContributionApiFailure = (operation, fallbackTitle, fallbackMessage, statusMessage = "", errorMessage = "") => {
     const resolvedMessage = String(statusMessage || "").trim() || String(errorMessage || "").trim() || fallbackMessage;
@@ -138,6 +175,14 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       setSelectedFailure("_all");
     }
   }, [location.search]);
+  useEffect(() => {
+    if (!activeAssetTypeOptions.length) return;
+    const availableValues = new Set(activeAssetTypeOptions.map((option) => option.value));
+    if (!availableValues.has(selectedAssetType)) {
+      setSelectedAssetType(activeAssetTypeOptions[0].value);
+      setSelectedFailure("_all");
+    }
+  }, [activeAssetTypeOptions, selectedAssetType]);
   useEffect(() => {
     const payload = countResponse?.fetchContributionCount;
     if (Number(payload?.statusCode) === 200) return;
@@ -587,12 +632,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
               value={selectedAssetType}
               onValueChange={(value) => {
                 const normalizedValue = String(value || "").trim().toLowerCase();
-                const normalized =
-                  normalizedValue === "mcp"
-                    ? "mcp"
-                    : normalizedValue === "skill"
-                      ? "skill"
-                      : "agent";
+                const normalized = normalizedValue || "agent";
                 setSelectedAssetType(normalized);
                 if (normalized === "mcp" || normalized === "skill") {
                   setSelectedFailure("_all");
@@ -603,9 +643,11 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
                 <SelectValue placeholder={tr("common.assetType", { defaultValue: "Asset Type" })} />
               </SelectTrigger>
               <SelectContent className="bg-card">
-                <SelectItem value="agent">{tr("common.agent", { defaultValue: "Agent" })}</SelectItem>
-                <SelectItem value="mcp">{tr("common.mcp", { defaultValue: "MCP" })}</SelectItem>
-                <SelectItem value="skill">{tr("common.skill", { defaultValue: "Skill" })}</SelectItem>
+                {activeAssetTypeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             {(selectedDept !== '_all' || selectedStatus !== '_all' || selectedFailure !== '_all' || search) && (
