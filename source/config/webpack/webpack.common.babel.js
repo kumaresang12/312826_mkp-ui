@@ -55,8 +55,8 @@ module.exports = {
           noErrorOnMissing: true,
         },
         {
-          from: path.resolve(paths.root, "src/assets/favicon.ico"),
-          to: "assets/favicon.ico",
+          from: path.resolve(paths.root, "src/assets"),
+          to: "assets",
           noErrorOnMissing: true,
         },
       ],
