@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Activity, Eye, FileCheck, Heart, Play, Server, ShieldCheck, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import appConfig from "@/config/runtimeBranding";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.article />)
 const _motion = motion;
@@ -50,9 +51,24 @@ const descriptionClampStyle = {
   overflow: "hidden",
 };
 
+function darkenHslColor(color, amount = 12) {
+  if (typeof color !== "string") return color;
+
+  const match = color.trim().match(/^hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)$/i);
+  if (!match) return color;
+
+  const [, hue, saturation, lightness] = match;
+  const darkerLightness = Math.max(0, Number(lightness) - amount);
+  return `hsl(${hue}, ${saturation}%, ${darkerLightness}%)`;
+}
+
 export default function PPLAssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
+  const [runAgentHovered, setRunAgentHovered] = useState(false);
+  const primaryColor = appConfig?.theme?.colors?.primary || "hsl(184, 53%, 54%)";
+  const runAgentHoverColor = darkenHslColor(primaryColor);
+  const runAgentTextColor = appConfig?.theme?.cta?.primaryText || appConfig?.theme?.colors?.text || "hsl(0, 0%, 100%)";
   const usage = readUsage(asset?.usage);
   const title = asset?.name || asset?.title || asset?.serverName || asset?.mcpName || tr("ppl.reinventedLanding.tiles.untitled", { defaultValue: "Untitled" });
   const description = asset?.description || asset?.summary || tr("common.noDescriptionProvided", { defaultValue: "No description provided." });
@@ -118,12 +134,10 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
   const favoriteLabel = isFavorite
     ? tr("common.removeFromFavorites", { defaultValue: "Remove from favorites" })
     : tr("common.addToFavorites", { defaultValue: "Add to favorites" });
-  const primaryButtonClass = light
-    ? "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-white text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color"
-    : "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-[hsl(183_43%_8%)] text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color";
+  const primaryButtonClass = "inline-flex h-9 w-full max-w-[200px] rounded-[8px] px-5 text-white text-[11px] font-semibold items-center justify-center active:scale-[0.97]";
   const secondaryButtonClass = light
-    ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-all duration-200 hover:bg-[#f4fcfd]"
-    : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
+    ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[var(--brand-primary)] bg-white px-5 text-[11px] font-medium text-[var(--brand-primary)] items-center justify-center transition-all duration-200 hover:bg-[hsl(var(--muted))]"
+    : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[var(--brand-primary)] bg-[hsl(var(--secondary)_/0.2)] px-5 text-[11px] font-medium text-[var(--brand-primary)] items-center justify-center transition-all duration-200 hover:bg-[hsl(var(--secondary)_/0.4)]";
 
   return (
     <motion.article
@@ -226,6 +240,14 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
               type="button"
               onClick={onPrimary}
               className={primaryButtonClass}
+              style={{
+                backgroundColor: runAgentHovered ? runAgentHoverColor : primaryColor,
+                color: runAgentTextColor,
+                boxShadow: runAgentHovered ? `0 4px 14px ${primaryColor}66` : "none",
+                transition: "background-color 0.15s ease, box-shadow 0.15s ease",
+              }}
+              onMouseEnter={() => setRunAgentHovered(true)}
+              onMouseLeave={() => setRunAgentHovered(false)}
             >
               {primaryLabel}
             </button>
