@@ -31,12 +31,15 @@ import { ComplianceCheckList } from './ComplianceCheckList';
 import { ContributionDashboard } from './ContributionDashboard';
 import { CatalogDestinationSelector } from './CatalogDestinationSelector';
 import { McpDeployedFlow } from './McpDeployedFlow';
+import { SkillDeployedFlow } from './SkillDeployedFlow';
 import {
   RegisterActivateDeployedAgentFields
 } from "./DeployedAgent/RegisterActivateDeployedAgentFields";
 import { deployedMoneyToNumber, roundToOneDecimal } from "./DeployedAgent/deployedAgentRegistrationUtils";
 import {
+  DEPLOYED_AGENT_ADDITIONAL_INFO_INITIAL_STATE,
   DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS,
+  DEPLOYED_AGENT_CATALOG_POLICY_INITIAL_STATE,
   DEPLOYED_AGENT_FORM_TAB_ORDER,
   applyDeployedAgentBasicTabValidation,
   applyDeployedAgentSaveManifestPatch,
@@ -50,6 +53,15 @@ import {
   runDeployedAgentSaveSuccessHandlers,
   useRegisterActivateRoiEstimates,
 } from "./DeployedAgent/registerActivateDeployedAgentHelpers";
+import {
+  buildA2aTemplateValidationPopup,
+  buildManifestValidationPopup,
+  formatA2aTemplateErrors,
+  formatManifestSchemaErrors,
+  validateA2aConfigTemplate,
+} from "./DeployedAgent/validateDeployedManifestSchema";
+import { DeployedAgentAdditionalInfoSection } from "./DeployedAgent/sections/DeployedAgentAdditionalInfoSection";
+import { DeployedAgentCatalogPolicySection } from "./DeployedAgent/sections/DeployedAgentCatalogPolicySection";
 import { DeployedAgentTechnicalManifestPanel } from "./DeployedAgent/DeployedAgentTechnicalManifestPanel";
 import {
   DeployedAgentRegistrationContext,
@@ -60,6 +72,8 @@ import { RegisterActivateDeployedAgentRuntimeStep } from "./DeployedAgent/Regist
 import { useDeployedAgentRuntimeCompliance } from "./DeployedAgent/useDeployedAgentRuntimeCompliance";
 import { RegisterActivatePackagedAgentFlow } from "./PackagedAgent/RegisterActivatePackagedAgentFlow";
 import manifestTemplate from "@/helpers/asset/files/manifest-template.clean.json";
+import skillManifestTemplate from "@/helpers/asset/files/skill-manifest-template.clean.json";
+import skillSourceValidationGuide from "@/helpers/asset/files/skill-source-validation-guide.json";
 import {
   fetchActiveValidationsQuery,
   fetchAssetTypesQuery,
@@ -70,7 +84,7 @@ import {
   fetchRuntimesQuery,
   fetchValidatorStatusQuery,
 } from "@/helpers/GraphQL/Queries";
-import { reviewContribution, saveContribution, validateContribution, uploadCatalogPolicies, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution } from "@/helpers/GraphQL/Mutations";
+import { reviewContribution, reviewSkillContribution, saveContribution, saveSkillContribution, validateContribution, validateSkillContribution, uploadCatalogPolicies, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution } from "@/helpers/GraphQL/Mutations";
 import { decryptWithKeyIvAES, encryptWithKeyIvAES } from "@/helpers/util-common";
 
 const agentContributionModeMeta = [
@@ -105,28 +119,35 @@ const agentContributionModeMeta = [
 const mcpContributionModeMeta = [
   {
     id: "packagedmcp",
-    title: "Packaged MCP",
-    description: "Upload packaged MCP artifact for registration",
+    titleKey: "ppl.registerActivate.mcpModes.packagedmcp.title",
+    defaultTitle: "Packaged MCP",
+    descKey: "ppl.registerActivate.mcpModes.packagedmcp.description",
+    defaultDesc: "Upload packaged MCP artifact for registration",
     icon: FileJson,
     enabled: false,
   },
   {
     id: "deployedmcp",
-    title: "Deployed MCP",
-    description: "Register an existing deployed MCP with manifest and connection checks",
+    titleKey: "ppl.registerActivate.mcpModes.deployedmcp.title",
+    defaultTitle: "Deployed MCP",
+    descKey: "ppl.registerActivate.mcpModes.deployedmcp.description",
+    defaultDesc: "Register an existing deployed MCP with manifest and connection checks",
     icon: Server,
     enabled: true,
   },
   {
     id: "sourcecodemcp",
-    title: "Source Code",
-    description: "Upload MCP source code for platform-managed build and deployment",
+    titleKey: "ppl.registerActivate.mcpModes.sourcecodemcp.title",
+    defaultTitle: "Source Code",
+    descKey: "ppl.registerActivate.mcpModes.sourcecodemcp.description",
+    defaultDesc: "Upload MCP source code for platform-managed build and deployment",
     icon: Code,
     enabled: false,
   },
 ];
 
 const FORM_TABS = ['technical', 'basic', 'roi', 'validation', 'catalog-policy', 'source', 'runtime'];
+const SKILL_FORM_TABS = ["technical", "basic", "source"];
 const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
 const INITIAL_BASIC_INFO = {
   name: "",
@@ -134,6 +155,7 @@ const INITIAL_BASIC_INFO = {
   description: "",
   domains: [],
   departmentId: "",
+  executable: "no",
   hasUI: "",
   capabilities: [],
   ...DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS,
@@ -141,6 +163,8 @@ const INITIAL_BASIC_INFO = {
 const INITIAL_ROI_VALUE = {
   expectedBusinessOutcome: "",
   problemBeingSolved: "",
+  pricingModel: "usage",
+  basePrice: "0.0",
   timeSavedPerExecution: "",
   costPerExecution: "",
   executionsPerMonth: "",
@@ -235,8 +259,8 @@ const hasManifestCatalogPolicyWikiPath = (manifest) => {
   if (!catalogPolicyRoot) return false;
   const documentationRoot =
     (catalogPolicyRoot?.documentation &&
-    typeof catalogPolicyRoot.documentation === "object" &&
-    !Array.isArray(catalogPolicyRoot.documentation))
+      typeof catalogPolicyRoot.documentation === "object" &&
+      !Array.isArray(catalogPolicyRoot.documentation))
       ? catalogPolicyRoot.documentation
       : null;
   if (!documentationRoot) return false;
@@ -304,6 +328,23 @@ const deriveServiceEndpointFields = (baseUrlValue) => {
     ingressPath,
     invokePath: invokeSegments.join("/"),
   };
+};
+const getSafeExternalHttpUrl = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(raw);
+  } catch {
+    try {
+      parsedUrl = new URL(`https://${raw}`);
+    } catch {
+      return "";
+    }
+  }
+  const protocol = String(parsedUrl.protocol || "").toLowerCase();
+  if (protocol !== "http:" && protocol !== "https:") return "";
+  return parsedUrl.toString();
 };
 const readRuntimeDeployStateByContribution = () => {
   try {
@@ -401,6 +442,7 @@ const formatDeployedChatResponseSnippet = (chatResponse) => {
     return String(chatResponse);
   }
 };
+const SKILL_VALIDATION_GUIDE_MARKDOWN = String(skillSourceValidationGuide?.markdown || "").trim();
 
 /** Deployed Agent: Runtime tab (select only); must render under `RegisterActivateDeployedAgentProvider`. */
 function DeployedAgentRuntimeTabContent({
@@ -412,12 +454,24 @@ function DeployedAgentRuntimeTabContent({
 }) {
   const ctx = useContext(DeployedAgentRegistrationContext);
   const apiOptions = ctx?.deployedRuntimesResolved?.options ?? [];
+  const optionsForUi = useMemo(() => {
+    const hasExternal = apiOptions.some(
+      (o) => String(o?.runtimeName ?? o?.label ?? "").trim().toLowerCase() === "external"
+    );
+    if (hasExternal) return apiOptions;
+    return [{ value: "External", label: "External", runtimeName: "External" }, ...apiOptions];
+  }, [apiOptions]);
 
   useEffect(() => {
     if (!ctx) return;
     setValidationForm((prev) => {
       const sel = String(prev.selectedRuntime || "").trim();
       if (!sel) return prev;
+      // "External Agent" is a fixed option not in the API list — never clear it.
+      if (sel === "external_agent") {
+        if (String(prev.packagedRuntimeName || "").trim() === "External Agent") return prev;
+        return { ...prev, packagedRuntimeName: "External Agent" };
+      }
       const found = apiOptions.find((o) => o && String(o.value) === sel);
       if (found) {
         const name = String(found.runtimeName ?? found.label ?? "").trim();
@@ -433,11 +487,14 @@ function DeployedAgentRuntimeTabContent({
       tr={tr}
       selectedRuntime={validationForm.selectedRuntime}
       onRuntimeChange={(runtimeId) => {
-        const found = apiOptions.find((o) => o && o.value === runtimeId);
+        const isExternalAgent = runtimeId === "external_agent";
+        const found = isExternalAgent ? null : apiOptions.find((o) => o && o.value === runtimeId);
         setValidationForm((prev) => ({
           ...prev,
           selectedRuntime: runtimeId || "",
-          packagedRuntimeName: found?.runtimeName ?? found?.label ?? "",
+          packagedRuntimeName: isExternalAgent
+            ? "External Agent"
+            : (found?.runtimeName ?? found?.label ?? ""),
         }));
         setValidationErrors((prev) => ({ ...prev, runtime: "" }));
       }}
@@ -480,9 +537,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [manifestFileContent, setManifestFileContent] = useState("");
   const [manifestData, setManifestData] = useState(null);
   const [manifestErrors, setManifestErrors] = useState([]);
+  const [manifestSchemaResult, setManifestSchemaResult] = useState(null);
+  const [mcpJsonSchemaResult, setMcpJsonSchemaResult] = useState(null);
   const [catalogDepartmentId, setCatalogDepartmentId] = useState("");
   const manifestInputRef = useRef(null);
   const [isFinalManifestOpen, setIsFinalManifestOpen] = useState(false);
+  const [isSkillValidationGuideOpen, setIsSkillValidationGuideOpen] = useState(false);
   const documentationInputRefs = useRef({});
   const [documentationUploadMap, setDocumentationUploadMap] = useState({});
   const [documentationUploadLoadingMap, setDocumentationUploadLoadingMap] = useState({});
@@ -515,8 +575,18 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [agentId, setAgentId] = useState(null);
   const [savedSource, setSavedSource] = useState({ repoUrl: "", branch: "" });
   const [finalManifest, setFinalManifest] = useState("");
+  const [skillValidationResult, setSkillValidationResult] = useState({
+    status: "not_started",
+    message: "",
+    result: "",
+    violations: [],
+  });
   const [basicInfo, setBasicInfo] = useState(INITIAL_BASIC_INFO);
   const [roiValue, setRoiValue] = useState(INITIAL_ROI_VALUE);
+  /** Deployed Agent only — Additional Info tab state */
+  const [additionalInfo, setAdditionalInfo] = useState(DEPLOYED_AGENT_ADDITIONAL_INFO_INITIAL_STATE);
+  /** Deployed Agent only — Catalog-Policy tab state */
+  const [catalogPolicy, setCatalogPolicy] = useState(DEPLOYED_AGENT_CATALOG_POLICY_INITIAL_STATE);
   const [roiEstimates, setRoiEstimates] = useState({
     estimatedTimeSaved: 0,
     estimatedNetValue: 0,
@@ -530,34 +600,51 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const contributeBasePath = `${baseRoute}/register`;
   const normalizedPath = location.pathname.replace(/\/+$/, "");
   const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
-  const validationRouteMatch = normalizedPath.match(/\/asset\/agent\/catalog\/sourcecode\/validation:(.+)$/);
-  const packageRouteMatch = normalizedPath.match(/\/asset\/agent\/catalog\/sourcecode\/package:(.+)$/);
+  const validationRouteMatch = normalizedPath.match(/\/asset\/(agent|skill)\/catalog\/sourcecode\/validation:(.+)$/);
+  const packageRouteMatch = normalizedPath.match(/\/asset\/(agent|skill)\/catalog\/sourcecode\/package:(.+)$/);
   const encodedResumeValidateStateFromPath = String(searchParams.get("resumeValidate") || "").trim();
-  const encryptedContributionIdFromPath = validationRouteMatch?.[1] ? decodeURIComponent(validationRouteMatch[1]) : "";
-  const encryptedContributionIdFromPackagePath = packageRouteMatch?.[1] ? decodeURIComponent(packageRouteMatch[1]) : "";
+  const encryptedContributionIdFromPath = validationRouteMatch?.[2] ? decodeURIComponent(validationRouteMatch[2]) : "";
+  const encryptedContributionIdFromPackagePath = packageRouteMatch?.[2] ? decodeURIComponent(packageRouteMatch[2]) : "";
+  const routeAssetTypeFromSourceFlow = String(validationRouteMatch?.[1] || packageRouteMatch?.[1] || "").trim().toLowerCase();
   const currentStep = validationRouteMatch
     ? 5
     : packageRouteMatch
       ? 4
-      : normalizedPath.endsWith("/asset/agent/catalog/sourcecode") || normalizedPath.endsWith("/asset/agent/catalog/packagedagent") || normalizedPath.endsWith("/asset/agent/catalog/deployed") || normalizedPath.endsWith("/asset/mcp/catalog/deployedmcp")
+      : normalizedPath.endsWith("/asset/agent/catalog/sourcecode") ||
+        normalizedPath.endsWith("/asset/skill/catalog/sourcecode") ||
+        normalizedPath.endsWith("/asset/agent/catalog/packagedagent") ||
+        normalizedPath.endsWith("/asset/agent/catalog/deployed") ||
+        normalizedPath.endsWith("/asset/skill/catalog/deployed") ||
+        normalizedPath.endsWith("/asset/mcp/catalog/deployedmcp")
         ? 4
-        : normalizedPath.endsWith("/asset/agent/catalog") || normalizedPath.endsWith("/asset/mcp/catalog")
+        : normalizedPath.endsWith("/asset/agent/catalog") || normalizedPath.endsWith("/asset/mcp/catalog") || normalizedPath.endsWith("/asset/skill/catalog")
           ? 3
-          : normalizedPath.endsWith("/asset/agent") || normalizedPath.endsWith("/asset/mcp")
+          : normalizedPath.endsWith("/asset/agent") || normalizedPath.endsWith("/asset/mcp") || normalizedPath.endsWith("/asset/skill")
             ? 2
             : 1;
   const selectedAssetType = useMemo(() => {
+    if (routeAssetTypeFromSourceFlow === "skill") return "skill";
+    if (routeAssetTypeFromSourceFlow === "agent") return "agent";
     if (normalizedPath.includes("/asset/mcp")) return "mcp";
+    if (normalizedPath.includes("/asset/skill")) return "skill";
     if (normalizedPath.includes("/asset/agent")) return "agent";
     return null;
-  }, [normalizedPath]);
+  }, [normalizedPath, routeAssetTypeFromSourceFlow]);
+  const sourceLikeAssetType = selectedAssetType === "skill" ? "skill" : "agent";
+  const isSkillSourceFlow = selectedAssetType === "skill" && selectedMode === "sourcecode";
+  const selectedSourceManifestTemplate = selectedAssetType === "skill" ? skillManifestTemplate : manifestTemplate;
+  const safeSavedSourceRepoUrl = useMemo(
+    () => getSafeExternalHttpUrl(savedSource.repoUrl),
+    [savedSource.repoUrl]
+  );
   const formTabOrder = useMemo(
     () => {
       if (isDeployedAgentMode(selectedMode)) return DEPLOYED_AGENT_FORM_TAB_ORDER;
       if (isRuntimePackageMode) return ["source", "runtime"];
+      if (isSkillSourceFlow) return SKILL_FORM_TABS;
       return FORM_TABS;
     },
-    [selectedMode, isRuntimePackageMode]
+    [isRuntimePackageMode, isSkillSourceFlow, selectedMode]
   );
   const [isValidating, setIsValidating] = useState(false);
   const [validationComplete, setValidationComplete] = useState(false);
@@ -682,14 +769,19 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const parsedCatalogDepartmentId = Number.parseInt(String(catalogDepartmentId || "").trim(), 10);
   const shouldFetchCatalogData =
     currentStep === 2 &&
-    (selectedAssetType === "agent" || selectedAssetType === "mcp") &&
+    (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "skill") &&
     Number.isFinite(parsedCatalogDepartmentId) &&
     parsedCatalogDepartmentId > 0;
   const { data: assetTypeData, loading: assetTypesLoading, error: assetTypesError } = useQuery(fetchAssetTypesQuery, {
     fetchPolicy: "no-cache",
     skip: !shouldFetchAssetTypes,
   });
-  const fetchedAssetTypes = assetTypeData?.fetchAssetTypes?.data || [];
+  const fetchedAssetTypes = useMemo(() => {
+    const payload = assetTypeData?.fetchAssetTypes?.data;
+    if (Array.isArray(payload)) return payload;
+    if (payload && typeof payload === "object") return Object.values(payload);
+    return [];
+  }, [assetTypeData]);
   const { data: catalogDataResponse, loading: catalogDataLoading, error: catalogDataError } = useQuery(fetchDepartmentCatalogQuery, {
     fetchPolicy: "no-cache",
     skip: !shouldFetchCatalogData,
@@ -764,14 +856,21 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const runtimeServiceNormalized = String(selectedRuntimeOption?.runtimeService || "").trim().toLowerCase();
     return runtimeTypeNormalized === "common" && runtimeServiceNormalized === "internal";
   }, [selectedRuntimeOption]);
+  const isDeployHasUiEnabled = useMemo(
+    () => String(deployValues?.hasUi || "false").trim().toLowerCase() === "true",
+    [deployValues?.hasUi]
+  );
   useEffect(() => {
-    if (!isAutoDnsRuntime) return;
-    if (!appUrlDnsValue) return;
+    if (!isDeployHasUiEnabled) {
+      setDeployValues((prev) => (String(prev?.dns || "").trim() ? { ...prev, dns: "" } : prev));
+      return;
+    }
+    if (!isAutoDnsRuntime || !appUrlDnsValue) return;
     setDeployValues((prev) => ({
       ...prev,
       dns: appUrlDnsValue,
     }));
-  }, [appUrlDnsValue, isAutoDnsRuntime]);
+  }, [appUrlDnsValue, isAutoDnsRuntime, isDeployHasUiEnabled]);
   useEffect(() => {
     if (!selectedRuntimeOption) return;
     const selectedNamespace = String(selectedRuntimeOption?.namespace || "").trim();
@@ -888,25 +987,33 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     fetchPolicy: "no-cache",
   });
   const complianceChecks = checksResponse?.fetchActiveValidations?.data || [];
-  const deployedRuntimeSelectedForCompliance = isDeployedAgentMode(selectedMode) ? validationForm.selectedRuntime : "";
-  const { deployedRuntimeComplianceLoaded, deployedRuntimeLoadError } = useDeployedAgentRuntimeCompliance({
+  // Compliance API is not used for the Deployed Agent flow; selectedRuntime is "" so the hook never fires.
+  useDeployedAgentRuntimeCompliance({
     tr,
     toast,
     fetchComplianceChecks,
     selectedDepartmentApiId,
-    selectedRuntime: deployedRuntimeSelectedForCompliance,
+    selectedRuntime: "",
     setValidationErrors,
   });
   const normalizedContributionId = String(contributionId || "").trim();
-  const { data: validatorStatusResponse, loading: validatorStatusLoading, refetch: refetchValidatorStatus } = useQuery(fetchValidatorStatusQuery, {
+  const shouldFetchValidatorStatus =
+    currentStep === 5 &&
+    selectedAssetType === "agent" &&
+    selectedMode === "sourcecode" &&
+    !!normalizedContributionId;
+  const { data: validatorStatusResponse, error: validatorStatusError, loading: validatorStatusLoading, refetch: refetchValidatorStatus } = useQuery(fetchValidatorStatusQuery, {
     variables: { contributionId: normalizedContributionId },
     fetchPolicy: "no-cache",
     notifyOnNetworkStatusChange: true,
-    skip: !normalizedContributionId,
+    skip: !shouldFetchValidatorStatus,
   });
   const [runSaveContribution, { loading: saveLoading }] = useMutation(saveContribution);
+  const [runSaveSkillContribution, { loading: saveSkillLoading }] = useMutation(saveSkillContribution);
   const [runValidateContribution, { loading: validateLoading }] = useMutation(validateContribution);
+  const [runValidateSkillContribution, { loading: validateSkillLoading }] = useMutation(validateSkillContribution);
   const [runReviewContribution, { loading: reviewLoading }] = useMutation(reviewContribution);
+  const [runReviewSkillContribution, { loading: reviewSkillLoading }] = useMutation(reviewSkillContribution);
   const [runUploadCatalogPolicies] = useMutation(uploadCatalogPolicies);
   const [runImageGenContribution] = useMutation(imageGenContribution);
   const [runDeploySourceCodeContribution] = useMutation(deploySourceCodeContribution);
@@ -969,6 +1076,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         manifestFileContent,
         basicInfo,
         roiValue,
+        additionalInfo,
+        catalogPolicy,
         validationForm,
         selectedDepartmentApiId,
         contributionId,
@@ -988,6 +1097,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       manifestFileContent,
       basicInfo,
       roiValue,
+      additionalInfo,
+      catalogPolicy,
       validationForm,
       selectedDepartmentApiId,
       contributionId,
@@ -1062,8 +1173,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     writeRuntimeDeployStateByContribution({});
     setSavedSource({ repoUrl: "", branch: "" });
     setFinalManifest("");
+    setSkillValidationResult({ status: "not_started", message: "", result: "", violations: [] });
     setBasicInfo(INITIAL_BASIC_INFO);
     setRoiValue(INITIAL_ROI_VALUE);
+    setAdditionalInfo(DEPLOYED_AGENT_ADDITIONAL_INFO_INITIAL_STATE);
+    setCatalogPolicy(DEPLOYED_AGENT_CATALOG_POLICY_INITIAL_STATE);
     setValidationForm(INITIAL_VALIDATION_FORM);
     setTabErrorMessage("");
     setBasicErrors({});
@@ -1075,7 +1189,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     deployedAgentApiRef.current?.resetDeployedAgentGraphqlState?.();
   };
   useEffect(() => {
-    if (selectedAssetType !== "agent" && selectedAssetType !== "mcp") return;
+    if (selectedAssetType !== "agent" && selectedAssetType !== "mcp" && selectedAssetType !== "skill") return;
     try {
       const raw = window?.sessionStorage?.getItem(REGISTER_ACTIVATE_CATALOG_SELECTION_KEY);
       if (!raw) return;
@@ -1112,7 +1226,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       const safeByAssetDepartment = byAssetDepartment && typeof byAssetDepartment === "object" && !Array.isArray(byAssetDepartment)
         ? byAssetDepartment
         : {};
-      if (selectedAssetType === "agent" || selectedAssetType === "mcp") {
+      if (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "skill") {
         safeByAsset[selectedAssetType] = selectedCatalogMap || {};
         safeByAssetDepartment[selectedAssetType] = String(catalogDepartmentId || "").trim();
         window?.sessionStorage?.setItem(
@@ -1135,6 +1249,54 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   }, [catalogDepartmentId, selectedCatalogMap, selectedAssetType]);
   const agentContributionModes = useMemo(
     () => agentContributionModeMeta.map((mode) => ({
+      ...mode,
+      title: tr(mode.titleKey, { defaultValue: mode.defaultTitle }),
+      description: tr(mode.descKey, { defaultValue: mode.defaultDesc }),
+    })),
+    [tr]
+  );
+  const skillContributionModes = useMemo(
+    () =>
+      agentContributionModes.map((mode) => {
+        if (mode.id === "sourcecode") {
+          return {
+            ...mode,
+            title: tr("ppl.registerActivate.skillModes.sourcecode.title", { defaultValue: "Source Code" }),
+            description: tr("ppl.registerActivate.skillModes.sourcecode.description", {
+              defaultValue: "Upload Skill source code for platform-managed build and deployment",
+            }),
+          };
+        }
+        if (mode.id === "packagedagent") {
+          return {
+            ...mode,
+            title: tr("ppl.registerActivate.skillModes.packaged.title", { defaultValue: "Packaged Skill" }),
+            description: tr("ppl.registerActivate.skillModes.packaged.description", {
+              defaultValue: "Upload packaged Skill artifact for registration",
+            }),
+            enabled: false,
+          };
+        }
+        if (mode.id === "deployed") {
+          return {
+            ...mode,
+            title: tr("ppl.registerActivate.skillModes.deployed.title", { defaultValue: "Deployed Skill" }),
+            description: tr("ppl.registerActivate.skillModes.deployed.description", {
+              defaultValue: "Register an existing deployed Skill with endpoint validation",
+            }),
+            enabled: true,
+          };
+        }
+        return {
+          ...mode,
+          enabled: false,
+        };
+      }),
+    [agentContributionModes, tr]
+  );
+
+  const mcpContributionModes = useMemo(
+    () => mcpContributionModeMeta.map((mode) => ({
       ...mode,
       title: tr(mode.titleKey, { defaultValue: mode.defaultTitle }),
       description: tr(mode.descKey, { defaultValue: mode.defaultDesc }),
@@ -1197,6 +1359,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (!resumeContributionId) return;
     if (appliedResumeValidateStateRef.current.has(resumeContributionId)) return;
     const resumeAgentIdRaw = Number.parseInt(String(resumeValidateState?.agentId || ""), 10);
+    const resumeAssetType = String(resumeValidateState?.assetType || "").trim().toLowerCase();
+    const resumeTab = String(resumeValidateState?.resumeTab || "").trim().toLowerCase();
     setSelectedMode("sourcecode");
     setIsRuntimePackageMode(false);
     setValidationComplete(false);
@@ -1216,13 +1380,26 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       name: String(resumeValidateState?.agentName || "").trim() || prev.name,
       departmentId: String(resumeValidateState?.department || "").trim() || prev.departmentId,
     }));
-    setActiveFormTab("catalog-policy");
+    setActiveFormTab(
+      resumeAssetType === "skill" || resumeTab === "source"
+        ? "source"
+        : "catalog-policy"
+    );
     appliedResumeValidateStateRef.current.add(resumeContributionId);
   }, [resumeValidateState]);
   useEffect(() => {
-    if (currentStep !== 5 || !normalizedContributionId) return;
-    refetchValidatorStatus({ contributionId: normalizedContributionId });
-  }, [currentStep, normalizedContributionId, refetchValidatorStatus]);
+    const payload = validatorStatusResponse?.fetchValidatorStatus;
+    if (Number(payload?.statusCode) === 200) return;
+    if (!payload && !validatorStatusError) return;
+    toast({
+      title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+      description:
+        String(payload?.statusMessage || "").trim() ||
+        String(validatorStatusError?.message || "").trim() ||
+        tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+      variant: "destructive",
+    });
+  }, [validatorStatusResponse, validatorStatusError, toast, tr]);
 
   useEffect(() => {
     if (currentStep !== 4 || activeFormTab !== "runtime" || selectedMode === "deployed") return;
@@ -1424,7 +1601,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     };
   }, [activeFormTab, contributionId, currentStep, fetchRuntimeManifestContent, liveImageGenerationEvent, liveImageGenerationStatus]);
   useEffect(() => {
-    if (currentStep !== 4 || activeFormTab !== "catalog-policy" || selectedMode !== "sourcecode") return;
+    if (currentStep !== 4 || selectedMode !== "sourcecode") return;
+    const shouldHydrateFromCatalogPolicy = activeFormTab === "catalog-policy";
+    const shouldHydrateFromSkillSource = isSkillSourceFlow && activeFormTab === "source";
+    if (!shouldHydrateFromCatalogPolicy && !shouldHydrateFromSkillSource) return;
     if (!isDashboardValidateResume) return;
     const contributionIdRaw = String(contributionId || "").trim();
     if (!contributionIdRaw) return;
@@ -1432,17 +1612,28 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (hydratingCatalogPolicyManifestContributionIdsRef.current.has(contributionIdRaw)) return;
     let isMounted = true;
     hydratingCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
-    const filePath = `contribution/agent/${contributionIdRaw}/manifest/manifest.json`;
-    fetchContributionManifestContent({
-      variables: {
-        filePath,
-        fileName: "manifest.json",
-      },
-    })
-      .then((response) => {
-        if (!isMounted) return;
-        const payload = response?.data?.fetchDataHubFileContent;
-        if (Number(payload?.statusCode) !== 200) return;
+    const assetFolder = selectedAssetType === "skill" ? "skill" : "agent";
+    const candidateManifestPaths = [
+      `contribution/${assetFolder}/${contributionIdRaw}/manifest/manifest.json`,
+      ...(assetFolder === "skill" ? [`contribution/agent/${contributionIdRaw}/manifest/manifest.json`] : []),
+    ];
+    (async () => {
+      try {
+        let payload = null;
+        for (const filePath of candidateManifestPaths) {
+          const response = await fetchContributionManifestContent({
+            variables: {
+              filePath,
+              fileName: "manifest.json",
+            },
+          });
+          const candidatePayload = response?.data?.fetchDataHubFileContent;
+          if (Number(candidatePayload?.statusCode) === 200) {
+            payload = candidatePayload;
+            break;
+          }
+        }
+        if (!isMounted || Number(payload?.statusCode) !== 200) return;
         const parsed = normalizeDeepJson(payload?.data);
         const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
         if (!manifest) return;
@@ -1460,18 +1651,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           branch: sourceFromManifest.branch || prev.branch,
         }));
         hydratedCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
-      })
-      .catch(() => {
+      } catch {
         // no-op for hydration failures
-      })
-      .finally(() => {
+      } finally {
         hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
-      });
+      }
+    })();
     return () => {
       isMounted = false;
       hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
     };
-  }, [activeFormTab, contributionId, currentStep, fetchContributionManifestContent, isDashboardValidateResume, selectedMode]);
+  }, [activeFormTab, contributionId, currentStep, fetchContributionManifestContent, isDashboardValidateResume, isSkillSourceFlow, selectedAssetType, selectedMode]);
   useEffect(() => {
     if (currentStep !== 4 || activeFormTab !== "runtime" || selectedMode === "deployed") return;
     if (!buildImageInProgress) return;
@@ -1729,11 +1919,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     fetchComplianceChecks({
       variables: {
         departmentId,
-        assetType: "Agent",
+        assetType: selectedAssetType === "skill" ? "Skill" : "Agent",
         contributionType: "source_code",
       },
     });
-  }, [activeFormTab, currentStep, fetchComplianceChecks, selectedDepartmentApiId, selectedMode]);
+  }, [activeFormTab, currentStep, fetchComplianceChecks, selectedAssetType, selectedDepartmentApiId, selectedMode]);
 
   const handleTopTabSwitch = (value) => {
     if (value === "dashboard") {
@@ -1750,8 +1940,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         ? "agent"
         : rawType === "mcp" || rawType === "mcps"
           ? "mcp"
-          : "";
-    if (normalizedType !== "agent" && normalizedType !== "mcp") return;
+          : rawType === "skill" || rawType === "skills"
+            ? "skill"
+            : "";
+    if (normalizedType !== "agent" && normalizedType !== "mcp" && normalizedType !== "skill") return;
     navigate(`${contributeBasePath}/asset/${normalizedType}`);
   };
   const handleToggleCatalogItem = (section, item) => {
@@ -1850,16 +2042,24 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (!file) return;
     setManifestFileName(file.name);
     setManifestErrors([]);
+    setManifestSchemaResult(null);
     try {
       const text = await file.text();
-      setManifestFileContent(text);
       if (isDeployedAgentMode(selectedMode)) {
         const parsedResult = parseManifestJsonForAgentMode(text, selectedMode, tr);
         if (!parsedResult.ok) {
           setManifestData(null);
-          setManifestErrors(parsedResult.errors);
+          setManifestFileContent("");
+          if (parsedResult.schemaValidationResult) {
+            setManifestSchemaResult(parsedResult.schemaValidationResult);
+            toast(buildManifestValidationPopup(parsedResult.schemaValidationResult, tr));
+            setManifestErrors(formatManifestSchemaErrors(parsedResult.schemaValidationResult, tr));
+          } else {
+            setManifestErrors(parsedResult.errors);
+          }
           return;
         }
+        setManifestFileContent(text);
         setManifestData(parsedResult.parsed);
         if (hasDeployedManifestValidationEndpoints(parsedResult.parsed)) {
           deployedMainManifestRef.current = parsedResult.parsed;
@@ -1869,6 +2069,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         applyManifestToFormState(parsedResult.parsed);
         return;
       }
+      // For source-code flows, keep raw file content and validate on explicit "Load".
+      setManifestFileContent(text);
       setManifestData(null);
     } catch {
       setManifestFileContent("");
@@ -1880,23 +2082,52 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (!file) return;
     setManifestFileName(file.name);
     setManifestErrors([]);
+    setManifestSchemaResult(null);
     try {
       const text = await file.text();
-      setManifestFileContent(text);
-      const parsedResult = parseManifestJsonForAgentMode(text, selectedMode, tr);
-      if (!parsedResult.ok) {
+      if (!String(text).trim()) {
         setManifestData(null);
-        setManifestErrors(parsedResult.errors);
+        setManifestErrors([
+          tr("ppl.registerActivate.basic.errors.a2aJsonEmpty", {
+            defaultValue: "The uploaded file is empty. Please upload a valid A2A config JSON file.",
+          }),
+        ]);
         return;
       }
-      const parsedManifest = parsedResult.parsed;
-      setManifestData(parsedManifest);
-      if (hasDeployedManifestValidationEndpoints(parsedManifest)) {
-        deployedMainManifestRef.current = parsedManifest;
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        setManifestData(null);
+        setManifestErrors([
+          tr("ppl.registerActivate.basic.errors.a2aJsonInvalid", {
+            defaultValue: "Invalid JSON. Please upload a valid A2A config JSON file.",
+          }),
+        ]);
+        return;
       }
+      if (parsed == null || typeof parsed !== "object" || Array.isArray(parsed)) {
+        setManifestData(null);
+        setManifestErrors([
+          tr("ppl.registerActivate.basic.errors.a2aJsonInvalid", {
+            defaultValue: "Invalid JSON. Please upload a valid A2A config JSON file.",
+          }),
+        ]);
+        return;
+      }
+      const schemaResult = validateA2aConfigTemplate(parsed);
+      if (!schemaResult.isValid) {
+        setManifestData(null);
+        setManifestSchemaResult(schemaResult);
+        const errorMsgs = formatA2aTemplateErrors(schemaResult, tr);
+        setManifestErrors(errorMsgs.length > 0 ? errorMsgs : []);
+        toast(buildA2aTemplateValidationPopup(schemaResult, tr));
+        return;
+      }
+      setManifestFileContent(text);
+      setManifestData(parsed);
       setManifestErrors([]);
       deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
-      applyManifestToFormState(parsedManifest);
     } catch {
       setManifestFileContent("");
       setManifestData(null);
@@ -1916,6 +2147,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       deployedMainManifestRef.current = null;
     }
     setManifestErrors([]);
+    setManifestSchemaResult(null);
     deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
     if (manifestInputRef.current) {
       manifestInputRef.current.value = "";
@@ -1995,6 +2227,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const manifestCapabilities = Array.isArray(capList)
       ? capList.map((c) => String(c).trim()).filter(Boolean)
       : null;
+    const skillExecutableRaw = parsedManifest?.isExecutable;
+    const skillExecutableSelect =
+      skillExecutableRaw === true || String(skillExecutableRaw ?? "").trim().toLowerCase() === "true"
+        ? "yes"
+        : skillExecutableRaw === false || String(skillExecutableRaw ?? "").trim().toLowerCase() === "false"
+          ? "no"
+          : "";
 
     setBasicInfo((prev) => ({
       ...prev,
@@ -2004,6 +2243,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       domains: matchedDomains.length > 0 ? matchedDomains : prev.domains,
       // Department must stay bound to Catalog Destination selection, not manifest payload.
       departmentId: prev.departmentId,
+      executable: skillExecutableSelect || prev.executable,
       hasUI: hasUISelect || prev.hasUI,
       capabilities: manifestCapabilities != null ? manifestCapabilities : prev.capabilities,
       deployedAgentEndpoint: getDeployedAgentEndpointFieldForManifestForm(parsedManifest, prev.deployedAgentEndpoint),
@@ -2056,6 +2296,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           monthlyManualCost: baselineNew.monthlyManualCost != null ? String(baselineNew.monthlyManualCost) : prev.monthlyManualCost,
           monthlyManualHours: baselineNew.monthlyManualHours != null ? String(baselineNew.monthlyManualHours) : prev.monthlyManualHours,
           monthlySavings: monthlySavingsStr || prev.monthlySavings,
+          pricingModel: pricingNew.pricingModel != null ? String(pricingNew.pricingModel) : prev.pricingModel,
+          basePrice: pricingNew.basePrice != null ? String(pricingNew.basePrice) : prev.basePrice,
         };
       }
       return {
@@ -2107,10 +2349,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         ? audienceFromValidations
         : (Array.isArray(parsedManifest?.audience?.target_audience)
           ? parsedManifest.audience.target_audience
-              .map((item) =>
-                isDeployedAgentMode(selectedMode) ? normalizeAudienceToInternalExternal(item) : normalizeAudienceValue(item)
-              )
-              .filter(Boolean)
+            .map((item) =>
+              isDeployedAgentMode(selectedMode) ? normalizeAudienceToInternalExternal(item) : normalizeAudienceValue(item)
+            )
+            .filter(Boolean)
           : prev.audience),
       a2aCompliant:
         a2aFromChecks ||
@@ -2121,6 +2363,114 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         complianceStatusFromField(parsedManifest?.compliance?.mcp_compliance) ||
         prev.mcpCompliant,
     }));
+
+    // ── Populate Additional Info from manifest (deployed agent only) ──────────
+    if (isDeployedAgentMode(selectedMode)) {
+      const ai = parsedManifest?.additional_info ?? parsedManifest?.additionalInfo ?? {};
+      const health = ai?.health ?? {};
+      const readiness = health?.readiness ?? {};
+      const liveness = health?.liveness ?? {};
+      const observability = ai?.observability ?? {};
+      const logging = observability?.logging ?? {};
+      const monitoring = ai?.monitoring ?? {};
+      const alertingConfig = monitoring?.alerting_config ?? monitoring?.alertingConfig ?? {};
+      const permissions = ai?.permissions ?? {};
+      const network = permissions?.network ?? {};
+      const rateLimitRaw = ai?.rate_limit ?? parsedManifest?.deployment?.rate_limit ?? {};
+      const errorHandlingRaw = ai?.error_handling ?? parsedManifest?.deployment?.error_handling ?? {};
+
+      const strOrDefault = (v, def = "") => v != null ? String(v) : def;
+      const arrOrDefault = (v) => Array.isArray(v) ? v.map(String).filter(Boolean) : [];
+      const boolStr = (v, def = "false") =>
+        v === true || String(v ?? "").trim().toLowerCase() === "true" ? "true" : v === false || String(v ?? "").trim().toLowerCase() === "false" ? "false" : def;
+
+      setAdditionalInfo((prev) => ({
+        ...prev,
+        readinessPath: strOrDefault(readiness.path, prev.readinessPath),
+        readinessMethod: strOrDefault(readiness.method, prev.readinessMethod),
+        readinessInitialDelaySeconds: strOrDefault(readiness.initial_delay_seconds ?? readiness.initialDelaySeconds, prev.readinessInitialDelaySeconds),
+        readinessTimeoutSeconds: strOrDefault(readiness.timeout_seconds ?? readiness.timeoutSeconds, prev.readinessTimeoutSeconds),
+        readinessExpectedStatusCode: strOrDefault(readiness.expected_status_code ?? readiness.expectedStatusCode, prev.readinessExpectedStatusCode),
+        livenessPath: strOrDefault(liveness.path, prev.livenessPath),
+        livenessMethod: strOrDefault(liveness.method, prev.livenessMethod),
+        livenessPeriodSeconds: strOrDefault(liveness.period_seconds ?? liveness.periodSeconds, prev.livenessPeriodSeconds),
+        livenessTimeoutSeconds: strOrDefault(liveness.timeout_seconds ?? liveness.timeoutSeconds, prev.livenessTimeoutSeconds),
+        livenessFailureThreshold: strOrDefault(liveness.failure_threshold ?? liveness.failureThreshold, prev.livenessFailureThreshold),
+        loggingLevel: strOrDefault(logging.level, prev.loggingLevel),
+        loggingFramework: strOrDefault(logging.framework, prev.loggingFramework),
+        loggingMetrics: boolStr(logging.metrics, prev.loggingMetrics),
+        loggingTracing: boolStr(logging.tracing, prev.loggingTracing),
+        monitoringMetricsEndpoint: strOrDefault(monitoring.metrics_endpoint ?? monitoring.metricsEndpoint, prev.monitoringMetricsEndpoint),
+        monitoringLogsEndpoint: strOrDefault(monitoring.logs_endpoint ?? monitoring.logsEndpoint, prev.monitoringLogsEndpoint),
+        monitoringTracingEnabled: boolStr(monitoring.tracing_enabled ?? monitoring.tracingEnabled, prev.monitoringTracingEnabled),
+        monitoringAlerting: boolStr(monitoring.alerting, prev.monitoringAlerting),
+        alertingErrorRate: strOrDefault(alertingConfig.error_rate ?? alertingConfig.errorRate, prev.alertingErrorRate),
+        alertingResponseTime: strOrDefault(alertingConfig.response_time ?? alertingConfig.responseTime, prev.alertingResponseTime),
+        alertingAvailability: strOrDefault(alertingConfig.availability, prev.alertingAvailability),
+        networkDefaultDenyNetwork: strOrDefault(network.default_deny_network ?? network.defaultDenyNetwork, prev.networkDefaultDenyNetwork),
+        networkDataRetentionDays: strOrDefault(network.data_retention_days ?? network.dataRetentionDays, prev.networkDataRetentionDays),
+        networkAllowNetwork: arrOrDefault(network.allow_network ?? network.allowNetwork).length > 0
+          ? arrOrDefault(network.allow_network ?? network.allowNetwork)
+          : prev.networkAllowNetwork,
+        dataClassification: arrOrDefault(network.data_classification ?? network.dataClassification ?? permissions.data_classification ?? permissions.dataClassification).length > 0
+          ? arrOrDefault(network.data_classification ?? network.dataClassification ?? permissions.data_classification ?? permissions.dataClassification)
+          : prev.dataClassification,
+        logRedaction: arrOrDefault(network.log_redaction ?? network.logRedaction ?? permissions.log_redaction ?? permissions.logRedaction).length > 0
+          ? arrOrDefault(network.log_redaction ?? network.logRedaction ?? permissions.log_redaction ?? permissions.logRedaction)
+          : prev.logRedaction,
+        dataEncryptionInTransit: boolStr(network.data_encryption_in_transit ?? network.dataEncryptionInTransit, prev.dataEncryptionInTransit),
+        dataEncryptionAtRest: boolStr(network.data_encryption_at_rest ?? network.dataEncryptionAtRest, prev.dataEncryptionAtRest),
+        rate_limit: {
+          requests_per_minute: strOrDefault(rateLimitRaw.requests_per_minute, prev.rate_limit?.requests_per_minute ?? "60"),
+          requests_per_hour: strOrDefault(rateLimitRaw.requests_per_hour, prev.rate_limit?.requests_per_hour ?? "1000"),
+          requests_per_day: strOrDefault(rateLimitRaw.requests_per_day, prev.rate_limit?.requests_per_day ?? "10000"),
+          burst_limit: strOrDefault(rateLimitRaw.burst_limit, prev.rate_limit?.burst_limit ?? "5"),
+          throttle_on_exceed: boolStr(rateLimitRaw.throttle_on_exceed, prev.rate_limit?.throttle_on_exceed ?? "false"),
+        },
+        error_handling: {
+          retryable_status_codes: Array.isArray(errorHandlingRaw.retryable_status_codes)
+            ? errorHandlingRaw.retryable_status_codes.map(Number).filter((n) => !isNaN(n))
+            : prev.error_handling?.retryable_status_codes ?? [],
+          non_retryable_status_codes: Array.isArray(errorHandlingRaw.non_retryable_status_codes)
+            ? errorHandlingRaw.non_retryable_status_codes.map(Number).filter((n) => !isNaN(n))
+            : prev.error_handling?.non_retryable_status_codes ?? [],
+          error_mapping:
+            errorHandlingRaw.error_mapping &&
+              typeof errorHandlingRaw.error_mapping === "object" &&
+              !Array.isArray(errorHandlingRaw.error_mapping)
+              ? errorHandlingRaw.error_mapping
+              : prev.error_handling?.error_mapping ?? {},
+        },
+      }));
+
+      // ── Populate Catalog Policy from manifest ──────────────────────────────
+      const cp = parsedManifest?.catalog_policies ?? parsedManifest?.catalogPolicies ?? parsedManifest?.catalogPolicy ?? {};
+      const media = cp?.media ?? {};
+      const documentation = cp?.documentation ?? {};
+      const metricsAnalytics = cp?.metrics_and_analytics ?? cp?.metricsAndAnalytics ?? {};
+      const metaData = cp?.meta_data ?? cp?.metaData ?? {};
+
+      setCatalogPolicy((prev) => ({
+        ...prev,
+        mediaCoverImages: strOrDefault(media.cover_images ?? media.coverImages, prev.mediaCoverImages),
+        mediaDemoVideo: strOrDefault(media.demo_video ?? media.demoVideo, prev.mediaDemoVideo),
+        mediaGalleryImages: arrOrDefault(media.gallery_images ?? media.galleryImages).length > 0
+          ? arrOrDefault(media.gallery_images ?? media.galleryImages)
+          : prev.mediaGalleryImages,
+        documentationWiki: strOrDefault(documentation.wiki, prev.documentationWiki),
+        documentationUserGuide: strOrDefault(documentation.user_guide ?? documentation.userGuide, prev.documentationUserGuide),
+        documentationApiDocumentation: strOrDefault(documentation.api_documentation ?? documentation.apiDocumentation, prev.documentationApiDocumentation),
+        metricsRoiMetrics: strOrDefault(metricsAnalytics.roi_metrics ?? metricsAnalytics.roiMetrics, prev.metricsRoiMetrics),
+        metricsUsageMetrics: strOrDefault(metricsAnalytics.usage_metrics ?? metricsAnalytics.usageMetrics, prev.metricsUsageMetrics),
+        metricsSlaDefinitions: strOrDefault(metricsAnalytics.sla_definitions ?? metricsAnalytics.slaDefinitions, prev.metricsSlaDefinitions),
+        metricsCostModel: strOrDefault(metricsAnalytics.cost_model ?? metricsAnalytics.costModel, prev.metricsCostModel),
+        metaOwnerContact: strOrDefault(metaData.owner_contact ?? metaData.ownerContact, prev.metaOwnerContact),
+        metaSupportChannel: strOrDefault(metaData.support_channel ?? metaData.supportChannel, prev.metaSupportChannel),
+        metaTagsAndKeywords: arrOrDefault(metaData.tags_and_keywords ?? metaData.tagsAndKeywords).length > 0
+          ? arrOrDefault(metaData.tags_and_keywords ?? metaData.tagsAndKeywords)
+          : prev.metaTagsAndKeywords,
+      }));
+    }
   };
   const loadFromManifest = () => {
     if (!manifestFileContent) {
@@ -2147,7 +2497,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       applyManifestToFormState(parsedManifest);
       return true;
     }
-    const validSubset = isSubsetOfTemplate(manifestTemplate, parsedManifest);
+    const validSubset = isSubsetOfTemplate(selectedSourceManifestTemplate, parsedManifest);
     if (!validSubset) {
       setManifestErrors([
         tr("ppl.registerActivate.manifest.errors.invalidSubset", {
@@ -2164,7 +2514,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const validateBasicTab = () => {
     const errors = {};
     if (!basicInfo.name.trim()) {
-      errors.name = tr("ppl.registerActivate.basic.errors.nameRequired", { defaultValue: "Agent Name is required." });
+      errors.name = isSkillSourceFlow
+        ? tr("ppl.registerActivate.skill.basic.errors.nameRequired", { defaultValue: "Skill Name is required." })
+        : tr("ppl.registerActivate.basic.errors.nameRequired", { defaultValue: "Agent Name is required." });
     }
     if (!basicInfo.version.trim()) {
       errors.version = tr("ppl.registerActivate.basic.errors.versionRequired", { defaultValue: "Version is required." });
@@ -2174,7 +2526,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (!basicInfo.description.trim()) {
       errors.description = tr("ppl.registerActivate.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
     }
-    if (!basicInfo.domains.length) {
+    if (!isDeployedAgentMode(selectedMode) && !basicInfo.domains.length) {
       errors.domains = tr("ppl.registerActivate.basic.errors.domainRequired", { defaultValue: "Select at least one domain." });
     }
     if (!basicInfo.departmentId) {
@@ -2312,13 +2664,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
             defaultValue: "wiki.txt has been uploaded.",
           }),
       });
-    } catch {
+    } catch (error) {
       markDocumentationUploaded(itemKey, false);
       toast({
         title: tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailed", { defaultValue: "Wiki upload failed" }),
-        description: tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailedDesc", {
-          defaultValue: "Unable to upload wiki.txt. Please try again.",
-        }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailedDesc", {
+            defaultValue: "Unable to upload wiki.txt. Please try again.",
+          }),
         variant: "destructive",
       });
     } finally {
@@ -2435,57 +2789,82 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   validateBasicTabRef.current = validateBasicTab;
   validateRoiTabRef.current = validateRoiTab;
   validateValidationTabRef.current = validateValidationTab;
-  const openValidationDialog = async () => {
-    const contributionIdRaw = String(contributionId || "").trim();
-    const shouldFetchManifestBeforePopup =
-      Boolean(contributionIdRaw) &&
-      isDashboardValidateResume;
-    if (shouldFetchManifestBeforePopup) {
-      hydratingCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
-      const filePath = `contribution/agent/${contributionIdRaw}/manifest/manifest.json`;
-      try {
-        const response = await fetchContributionManifestContent({
-          variables: {
-            filePath,
-            fileName: "manifest.json",
-          },
-        });
-        const payload = response?.data?.fetchDataHubFileContent;
-        if (Number(payload?.statusCode) === 200) {
-          const parsed = normalizeDeepJson(payload?.data);
-          const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
-          if (manifest) {
-            setManifestData(manifest);
-            setFinalManifest("");
-            try {
-              setManifestFileContent(JSON.stringify(manifest, null, 2));
-            } catch {
-              setManifestFileContent("");
-            }
-            applyManifestToFormState(manifest);
-            const sourceFromManifest = extractSourceLocationFromManifest(manifest);
-            setSavedSource((prev) => ({
-              repoUrl: sourceFromManifest.repoUrl || prev.repoUrl,
-              branch: sourceFromManifest.branch || prev.branch,
-            }));
-            hydratedCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
-          }
-        }
-      } catch {
-        // no-op for hydration failures
-      } finally {
-        hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
-      }
-    }
+  const openValidationDialog = () => {
     setIsFinalManifestOpen(true);
   };
+  const hydrateValidationManifestIfNeeded = async () => {
+    const contributionIdRaw = String(contributionId || "").trim();
+    const hasResumeValidateQuery = Boolean(String(encodedResumeValidateStateFromPath || "").trim());
+    const shouldFetchManifestBeforePopup =
+      Boolean(contributionIdRaw) &&
+      isDashboardValidateResume &&
+      hasResumeValidateQuery;
+    if (!shouldFetchManifestBeforePopup) {
+      return true;
+    }
+    hydratingCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
+    const manifestAssetFolder = selectedAssetType === "skill" ? "skill" : "agent";
+    const filePath = `contribution/${manifestAssetFolder}/${contributionIdRaw}/manifest/manifest.json`;
+    try {
+      const response = await fetchContributionManifestContent({
+        variables: {
+          filePath,
+          fileName: "manifest.json",
+        },
+      });
+      const payload = response?.data?.fetchDataHubFileContent;
+      if (Number(payload?.statusCode) === 200) {
+        const parsed = normalizeDeepJson(payload?.data);
+        const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+        if (manifest) {
+          setManifestData(manifest);
+          setFinalManifest("");
+          try {
+            setManifestFileContent(JSON.stringify(manifest, null, 2));
+          } catch {
+            setManifestFileContent("");
+          }
+          applyManifestToFormState(manifest);
+          const sourceFromManifest = extractSourceLocationFromManifest(manifest);
+          setSavedSource((prev) => ({
+            repoUrl: sourceFromManifest.repoUrl || prev.repoUrl,
+            branch: sourceFromManifest.branch || prev.branch,
+          }));
+          hydratedCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
+        }
+        return true;
+      }
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description:
+          String(payload?.statusMessage || "").trim() ||
+          tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+        variant: "destructive",
+      });
+      return false;
+    } catch {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+        variant: "destructive",
+      });
+      return false;
+    } finally {
+      hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
+    }
+  };
   const handleValidateProceed = async () => {
+    const isManifestReady = await hydrateValidationManifestIfNeeded();
+    if (!isManifestReady) return;
+    const useManifestDrivenResume =
+      isDashboardValidateResume &&
+      Boolean(String(encodedResumeValidateStateFromPath || "").trim());
     const manifestDrivenValidation = extractValidationPayloadFromManifest(manifestData, departmentApiOptions);
     const resolvedRepoUrl =
-      (isDashboardValidateResume ? manifestDrivenValidation.repoUrl : "") ||
+      (useManifestDrivenResume ? manifestDrivenValidation.repoUrl : "") ||
       String(savedSource.repoUrl || "").trim();
     const resolvedBranch =
-      (isDashboardValidateResume ? manifestDrivenValidation.branch : "") ||
+      (useManifestDrivenResume ? manifestDrivenValidation.branch : "") ||
       String(savedSource.branch || "").trim();
     if (!contributionId || !resolvedRepoUrl || !resolvedBranch) return;
     const validateAgentId = Number(agentId);
@@ -2505,18 +2884,86 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         .filter(Boolean)
     )];
     const resolvedValidators =
-      isDashboardValidateResume && manifestDrivenValidation.validators.length > 0
+      useManifestDrivenResume && manifestDrivenValidation.validators.length > 0
         ? manifestDrivenValidation.validators
         : validators;
     const resolvedDomains =
-      isDashboardValidateResume && manifestDrivenValidation.domains.length > 0
+      useManifestDrivenResume && manifestDrivenValidation.domains.length > 0
         ? manifestDrivenValidation.domains
         : selectedDomainNames;
     const resolvedDepartmentId =
-      isDashboardValidateResume && Number.isFinite(Number(manifestDrivenValidation.departmentId))
+      useManifestDrivenResume && Number.isFinite(Number(manifestDrivenValidation.departmentId))
         ? Number(manifestDrivenValidation.departmentId)
         : selectedDepartmentApiId;
     const resolvedCreatedBy = String(user || "").trim() || "unknown";
+    if (isSkillSourceFlow) {
+      if (!Number.isFinite(validateAgentId) || validateAgentId <= 0) {
+        toast({
+          title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+          description: tr("ppl.registerActivate.validation.missingAgentDesc", {
+            defaultValue: "Unable to identify agent for validation.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      setValidationComplete(true);
+      setIsFinalManifestOpen(false);
+      setIsValidating(true);
+      setSkillValidationResult({
+        status: "in_progress",
+        message: tr("ppl.registerActivate.validationResults.inProgress", { defaultValue: "Validation in progress" }),
+        result: "",
+        violations: [],
+      });
+      const encryptedContributionId = encodeContributionIdForUrl(String(contributionId));
+      navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode/validation:${encodeURIComponent(encryptedContributionId)}`);
+      try {
+        const response = await runValidateSkillContribution({
+          variables: {
+            skillId: Number(validateAgentId),
+          },
+        });
+        const payload = response?.data?.validateSkillContribution;
+        const resultText = String(payload?.result || "").trim().toLowerCase();
+        const parsedViolations = (() => {
+          if (Array.isArray(payload?.violations)) return payload.violations;
+          if (typeof payload?.violations === "string") {
+            try {
+              const parsed = JSON.parse(payload.violations);
+              return Array.isArray(parsed) ? parsed : [];
+            } catch {
+              return [];
+            }
+          }
+          return [];
+        })();
+        const isPassed =
+          payload?.statusCode === 200 &&
+          ["pass", "passed", "success", "true", "ok"].some((token) => resultText.includes(token));
+        setSkillValidationResult({
+          status: isPassed ? "passed" : "failed",
+          message: String(payload?.statusMessage || "").trim() ||
+            (parsedViolations[0]?.message
+              ? String(parsedViolations[0].message).trim()
+              : tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." })),
+          result: String(payload?.result || "").trim(),
+          violations: parsedViolations,
+        });
+      } catch (error) {
+        setSkillValidationResult({
+          status: "failed",
+          message:
+            String(error?.message || "").trim() ||
+            tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+          result: "",
+          violations: [],
+        });
+      } finally {
+        setIsValidating(false);
+      }
+      return;
+    }
     setIsValidating(true);
     try {
       const response = await runValidateContribution({
@@ -2537,7 +2984,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         const encryptedContributionId = encodeContributionIdForUrl(String(contributionId));
         setValidationComplete(true);
         setIsFinalManifestOpen(false);
-        navigate(`${contributeBasePath}/asset/agent/catalog/sourcecode/validation:${encodeURIComponent(encryptedContributionId)}`);
+        navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode/validation:${encodeURIComponent(encryptedContributionId)}`);
         return;
       }
       const statusMessage = String(payload?.statusMessage || "");
@@ -2558,10 +3005,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         description: statusMessage || tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
         variant: "destructive",
       });
-    } catch {
+    } catch (error) {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
-        description: tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
         variant: "destructive",
       });
     } finally {
@@ -2613,10 +3062,56 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           variant: "destructive",
         });
       }
-    } catch {
+    } catch (error) {
+      toast({
+        title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
+        variant: "destructive",
+      });
+    }
+  };
+  const handleSubmitSkillReview = async () => {
+    const reviewSkillId = Number(agentId);
+    if (!Number.isFinite(reviewSkillId) || reviewSkillId <= 0) {
       toast({
         title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
         description: tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      const response = await runReviewSkillContribution({
+        variables: {
+          skillId: reviewSkillId,
+        },
+      });
+      const payload = response?.data?.reviewSkillContribution;
+      if (Number(payload?.statusCode) !== 200) {
+        toast({
+          title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
+          description: payload?.statusMessage || tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const toastRef = toast({
+        title: tr("ppl.registerActivate.review.submittedTitle", { defaultValue: "Review submitted" }),
+        description: payload?.statusMessage || tr("ppl.registerActivate.review.submittedDesc", { defaultValue: "Submitted for review." }),
+        duration: 2000,
+      });
+      setTimeout(() => {
+        toastRef.dismiss();
+        navigate(`${contributeBasePath}/dashboard?assetType=skill`);
+      }, 2100);
+    } catch (error) {
+      toast({
+        title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
         variant: "destructive",
       });
     }
@@ -2647,7 +3142,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       return;
     }
     const encodedContributionId = encodeContributionIdForUrl(`${contributionIdRaw}::${agentIdRaw}`);
-    navigate(`${contributeBasePath}/asset/agent/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
+    navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
   };
   const handleBack = () => {
     setTabErrorMessage("");
@@ -2656,10 +3151,14 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     else if (currentStep === 3) navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}`);
     else if (currentStep === 5) {
       setValidationComplete(false);
-      navigate(`${contributeBasePath}/asset/agent/catalog/sourcecode`);
+      navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode`);
     }
     else if (currentStep === 4) {
-      if (selectedMode !== "deployed" && isSourceContributionSaved) {
+      if (isSkillSourceFlow && activeFormTab === "source") {
+        setActiveFormTab("basic");
+        return;
+      }
+      if (!isSkillSourceFlow && selectedMode !== "deployed" && isSourceContributionSaved) {
         if (activeFormTab === "runtime") {
           setActiveFormTab("source");
           return;
@@ -2759,7 +3258,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           defaultValue: "Image build started.",
         }),
       });
-    } catch {
+    } catch (error) {
       const errorMessage = tr("ppl.registerActivate.runtime.build.failedDesc", {
         defaultValue: "Unable to build image.",
       });
@@ -2769,7 +3268,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       setBuildImageRequestStartedAt(null);
       toast({
         title: tr("ppl.registerActivate.runtime.build.failedTitle", { defaultValue: "Build image failed" }),
-        description: errorMessage,
+        description: String(error?.message || "").trim() || errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -2804,18 +3303,22 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
     setTestDeployLoading(true);
     try {
+      const hasUiEnabled = String(deployValues.hasUi || "false").trim().toLowerCase() === "true";
+      const deployVariables = {
+        agentId: Number(agentIdRaw),
+        configmapValues: configmapText,
+        image: imageNameRaw,
+        namespace: String(deployValues.namespace || "").trim(),
+        port: parsedPort,
+        regcredName: String(deployValues.regcredName || "").trim(),
+        hasUi: hasUiEnabled,
+        invokePath: String(deployValues.invokePath || "").trim(),
+      };
+      if (hasUiEnabled) {
+        deployVariables.dns = String(deployValues.dns || "").trim();
+      }
       const response = await runDeploySourceCodeContribution({
-        variables: {
-            agentId: Number(agentIdRaw),
-            configmapValues: configmapText,
-            dns: String(deployValues.dns || "").trim(),
-            image: imageNameRaw,
-            namespace: String(deployValues.namespace || "").trim(),
-            port: parsedPort,
-            regcredName: String(deployValues.regcredName || "").trim(),
-            hasUi: String(deployValues.hasUi || "false").trim().toLowerCase() === "true",
-            invokePath: String(deployValues.invokePath || "").trim(),
-        },
+        variables: deployVariables,
       });
       const payload = response?.data?.deploySourceCodeContribution;
       if (Number(payload?.statusCode) !== 200) {
@@ -2838,13 +3341,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           defaultValue: "Deployment check passed. You can now submit review.",
         }),
       });
-    } catch {
+    } catch (error) {
       setTestDeploySuccess(false);
       setTestDeployRoute("");
       setRuntimeSaveSuccess(false);
       toast({
         title: tr("ppl.registerActivate.runtime.deploy.failedTitle", { defaultValue: "Test deploy failed" }),
-        description: tr("ppl.registerActivate.runtime.deploy.failedDesc", { defaultValue: "Unable to run test deploy." }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.runtime.deploy.failedDesc", { defaultValue: "Unable to run test deploy." }),
         variant: "destructive",
       });
     } finally {
@@ -2854,6 +3359,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const handleSaveCustomRuntime = async () => {
     const contributionIdRaw = String(contributionId || "").trim();
     const namespaceRaw = String(deployValues.namespace || "").trim();
+    const hasUiEnabled = String(deployValues.hasUi || "false").trim().toLowerCase() === "true";
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.runtime.save.failedTitle", { defaultValue: "Save failed" }),
@@ -2879,6 +3385,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         variables: {
           contributionId: contributionIdRaw,
           namespace: namespaceRaw,
+          hasUi: hasUiEnabled,
         },
       });
       const payload = response?.data?.saveCustomRuntimeContribution;
@@ -2900,18 +3407,32 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           defaultValue: "Runtime configuration saved successfully.",
         }),
       });
-    } catch {
+    } catch (error) {
       setRuntimeSaveSuccess(false);
       toast({
         title: tr("ppl.registerActivate.runtime.save.failedTitle", { defaultValue: "Save failed" }),
-        description: tr("ppl.registerActivate.runtime.save.failedDesc", {
-          defaultValue: "Unable to save runtime configuration.",
-        }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.runtime.save.failedDesc", {
+            defaultValue: "Unable to save runtime configuration.",
+          }),
         variant: "destructive",
       });
     }
   };
   const handleFormTabChange = (nextTab) => {
+    if (isSkillSourceFlow) {
+      if (nextTab === "technical" || nextTab === "basic") {
+        setTabErrorMessage("");
+        setActiveFormTab(nextTab);
+        return;
+      }
+      if (nextTab === "source" && isSourceContributionSaved) {
+        setTabErrorMessage("");
+        setActiveFormTab("source");
+      }
+      return;
+    }
     if (isDeployedAgentMode(selectedMode)) {
       return;
     }
@@ -2962,19 +3483,30 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     return validatorRows.map((row) => {
       const rowValidationId = String(row?.validationId ?? row?.id ?? "");
       const liveData = rowValidationId ? liveValidationMap?.[rowValidationId] : null;
-      const rawStatus = liveData?.status ?? row?.validatorStatus ?? "not_started";
+      // Keep query-reported failures sticky without waiting for websocket updates.
+      const queryStatusNormalized = String(row?.validatorStatus || "").trim().toLowerCase();
+      const queryReportedFailed = queryStatusNormalized === "failed";
+      const rawStatus = queryReportedFailed
+        ? "failed"
+        : (liveData?.status ?? row?.validatorStatus ?? "not_started");
       const normalizedStatus = String(rawStatus || "").toLowerCase();
       const status = ["not_started", "in_progress", "passed", "failed"].includes(normalizedStatus)
         ? normalizedStatus
         : "not_started";
+      const queryMessage = String(row?.message ?? row?.validatorMessage ?? row?.statusMessage ?? "").trim();
+      const resolvedMessage = queryReportedFailed
+        ? queryMessage
+        : String(liveData?.message ?? queryMessage).trim();
       return {
         ...row,
         validationId: row?.validationId ?? row?.id,
         validatorStatus: status,
+        validatorStatusMessage: resolvedMessage,
       };
     });
   }, [validatorRows, validatorStatusMap, contributionId]);
   const allChecksPassed = validations.length > 0 && validations.every((row) => (row.validatorStatus || "").toLowerCase() === "passed");
+  const isSkillValidationPassed = skillValidationResult.status === "passed";
   const manifestDownloadPayload = useMemo(() => {
     if (isDashboardValidateResume && hasManifestContent(manifestData)) {
       return JSON.stringify(removeManifestCommentKeys(manifestData || {}), null, 2);
@@ -3101,6 +3633,22 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       catalogValueLabel: catVal,
     };
   };
+  const normalizeManifestCategory = (categories) => {
+    if (Array.isArray(categories) && categories.length > 0) {
+      return categories
+        .map((entry) => {
+          if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+          return {
+            name: String(entry.name || "").trim(),
+            values: Array.isArray(entry.values)
+              ? entry.values.map((value) => String(value || "").trim()).filter(Boolean)
+              : [],
+          };
+        })
+        .filter(Boolean);
+    }
+    return [{ name: "", values: [] }];
+  };
   const executeSaveContribution = async ({ catalogIds, catalogDataIds, catalogCategories }) => {
     const validatorNames = [...new Set(
       (selectedAudienceChecks.length ? selectedAudienceChecks : normalizedChecks)
@@ -3166,9 +3714,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const manifestPayload = {
       ...baseManifest,
     };
-    manifestPayload.lastUpdated = new Date().toISOString();
+    if (!isSkillSourceFlow) {
+      manifestPayload.lastUpdated = new Date().toISOString();
+    }
     if (!isDeployedAgentMode(selectedMode)) {
-      manifestPayload.assetType = "Agent";
+      manifestPayload.assetType = selectedAssetType === "skill" ? "Skill" : "Agent";
       manifestPayload.contributionType = "SourceCode";
       manifestPayload.stepName = String(basicInfo.name || baseManifest.stepName || "").trim();
       manifestPayload.description = String(basicInfo.description || baseManifest.description || "").trim();
@@ -3186,77 +3736,91 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       manifestPayload.capabilities = Array.isArray(basicInfo.capabilities) && basicInfo.capabilities.length > 0
         ? [...basicInfo.capabilities]
         : (Array.isArray(baseManifest.capabilities) ? baseManifest.capabilities : []);
-      manifestPayload.category =
+      manifestPayload.category = normalizeManifestCategory(
         Array.isArray(catalogCategories) && catalogCategories.length > 0
           ? catalogCategories
-          : (Array.isArray(baseManifest.category) ? baseManifest.category : []);
-      manifestPayload.roiAndValue = {
-        ...existingRoiAndValue,
-        businessOutcomes: {
-          ...(existingRoiAndValue.businessOutcomes || {}),
-          expectedBusinessOutcome:
-            String(
-              roiValue.expectedBusinessOutcome ||
-              oldBusiness.expected_business_outcome ||
-              existingRoiAndValue?.businessOutcomes?.expectedBusinessOutcome ||
-              ""
-            ).trim(),
-          problemBeingSolved:
-            String(
-              roiValue.problemBeingSolved ||
-              oldBusiness.problem_being_solved ||
-              existingRoiAndValue?.businessOutcomes?.problemBeingSolved ||
-              ""
-            ).trim(),
-        },
-        currentBaseline: {
-          ...(existingRoiAndValue.currentBaseline || {}),
-          monthlyManualCost: String(
-            roiValue.monthlyManualCost ||
-            oldBaseline.monthly_manual_cost ||
-            existingRoiAndValue?.currentBaseline?.monthlyManualCost ||
-            "0"
-          ),
-          monthlyManualHours: String(
-            roiValue.monthlyManualEffort ||
-            oldBaseline.monthly_manual_effort ||
-            existingRoiAndValue?.currentBaseline?.monthlyManualHours ||
-            "0"
-          ),
-        },
-        pricing: {
-          ...(existingRoiAndValue.pricing || {}),
-          pricePerRun: String(
-            roiValue.costPerExecution ||
-            oldValueMetrics.cost_per_execution ||
-            existingRoiAndValue?.pricing?.pricePerRun ||
-            "0"
-          ),
-          timeSavedPerRun: String(
-            roiValue.timeSavedPerExecution ||
-            oldValueMetrics.time_saved_per_execution ||
-            existingRoiAndValue?.pricing?.timeSavedPerRun ||
-            "0"
-          ),
-          estimatedRunsPerMonth: String(
-            roiValue.executionsPerMonth ||
-            oldValueMetrics.executions_per_month ||
-            existingRoiAndValue?.pricing?.estimatedRunsPerMonth ||
-            "0"
-          ),
-        },
-        roi: {
-          ...(existingRoiAndValue.roi || {}),
-          monthlyCostSaved: String(roundedEstimatedNetValue),
-          hoursSavedPerMonth: String(roundedEstimatedTimeSaved),
-          calculatedRoi: String(roundedEstimatedRoi),
-        },
-      };
-      manifestPayload.validations = {
-        ...existingValidations,
-        audience: mappedAudience,
-        complianceChecks: mappedComplianceChecks,
-      };
+          : (Array.isArray(baseManifest.category) ? baseManifest.category : [])
+      );
+      if (isSkillSourceFlow) {
+        const normalizedExecutable = String(basicInfo?.executable || "").trim().toLowerCase();
+        const executableFromBasicInfo =
+          normalizedExecutable === "yes" ? true : normalizedExecutable === "no" ? false : null;
+        const executableFromManifest =
+          manifestPayload?.isExecutable != null
+            ? Boolean(manifestPayload.isExecutable)
+            : false;
+        manifestPayload.isExecutable =
+          executableFromBasicInfo != null ? executableFromBasicInfo : executableFromManifest;
+      }
+      if (!isSkillSourceFlow) {
+        manifestPayload.roiAndValue = {
+          ...existingRoiAndValue,
+          businessOutcomes: {
+            ...(existingRoiAndValue.businessOutcomes || {}),
+            expectedBusinessOutcome:
+              String(
+                roiValue.expectedBusinessOutcome ||
+                oldBusiness.expected_business_outcome ||
+                existingRoiAndValue?.businessOutcomes?.expectedBusinessOutcome ||
+                ""
+              ).trim(),
+            problemBeingSolved:
+              String(
+                roiValue.problemBeingSolved ||
+                oldBusiness.problem_being_solved ||
+                existingRoiAndValue?.businessOutcomes?.problemBeingSolved ||
+                ""
+              ).trim(),
+          },
+          currentBaseline: {
+            ...(existingRoiAndValue.currentBaseline || {}),
+            monthlyManualCost: String(
+              roiValue.monthlyManualCost ||
+              oldBaseline.monthly_manual_cost ||
+              existingRoiAndValue?.currentBaseline?.monthlyManualCost ||
+              "0"
+            ),
+            monthlyManualHours: String(
+              roiValue.monthlyManualEffort ||
+              oldBaseline.monthly_manual_effort ||
+              existingRoiAndValue?.currentBaseline?.monthlyManualHours ||
+              "0"
+            ),
+          },
+          pricing: {
+            ...(existingRoiAndValue.pricing || {}),
+            pricePerRun: String(
+              roiValue.costPerExecution ||
+              oldValueMetrics.cost_per_execution ||
+              existingRoiAndValue?.pricing?.pricePerRun ||
+              "0"
+            ),
+            timeSavedPerRun: String(
+              roiValue.timeSavedPerExecution ||
+              oldValueMetrics.time_saved_per_execution ||
+              existingRoiAndValue?.pricing?.timeSavedPerRun ||
+              "0"
+            ),
+            estimatedRunsPerMonth: String(
+              roiValue.executionsPerMonth ||
+              oldValueMetrics.executions_per_month ||
+              existingRoiAndValue?.pricing?.estimatedRunsPerMonth ||
+              "0"
+            ),
+          },
+          roi: {
+            ...(existingRoiAndValue.roi || {}),
+            monthlyCostSaved: String(roundedEstimatedNetValue),
+            hoursSavedPerMonth: String(roundedEstimatedTimeSaved),
+            calculatedRoi: String(roundedEstimatedRoi),
+          },
+        };
+        manifestPayload.validations = {
+          ...existingValidations,
+          audience: mappedAudience,
+          complianceChecks: mappedComplianceChecks,
+        };
+      }
     }
     if (isDeployedAgentMode(selectedMode)) {
       applyDeployedAgentSaveManifestPatch(manifestPayload, { baseManifest, basicInfo, roiValue });
@@ -3297,38 +3861,100 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       }
     })();
     const cleanedManifestPayload = removeManifestCommentKeys(manifestPayload);
+    const fallbackCatalogIdsFromSelection = Object.keys(selectedCatalogMap || {})
+      .map((sectionId) => Number.parseInt(String(sectionId || ""), 10))
+      .filter(Number.isFinite);
+    const fallbackCatalogDataIdsFromSelection = Object.values(selectedCatalogMap || {})
+      .flatMap((items) => (Array.isArray(items) ? items : []))
+      .map((itemId) => Number.parseInt(String(itemId || ""), 10))
+      .filter(Number.isFinite);
+    const resolvedCatalogIds =
+      Array.isArray(catalogIds) && catalogIds.length > 0
+        ? catalogIds
+        : [...new Set(fallbackCatalogIdsFromSelection)];
+    const resolvedCatalogDataIds =
+      Array.isArray(catalogDataIds) && catalogDataIds.length > 0
+        ? catalogDataIds
+        : [...new Set(fallbackCatalogDataIdsFromSelection)];
+    const normalizedSkillTypeForApi = (() => {
+      const contributionTypeRaw = String(cleanedManifestPayload?.contributionType || "").trim().toLowerCase();
+      if (!contributionTypeRaw) return "source_code";
+      if (contributionTypeRaw === "sourcecode" || contributionTypeRaw === "source_code" || contributionTypeRaw.includes("source")) {
+        return "source_code";
+      }
+      return contributionTypeRaw.replace(/[\s-]+/g, "_");
+    })();
+    const normalizedSkillRuntimeForApi = String(
+      cleanedManifestPayload?.runtime ??
+      cleanedManifestPayload?.skill_connection?.runtime ??
+      cleanedManifestPayload?.skill_connection?.request_protocol ??
+      ""
+    ).trim();
+    const resolvedExecutableForApi = (() => {
+      const basicExecutable = String(basicInfo?.executable || "").trim().toLowerCase();
+      if (basicExecutable === "yes") return true;
+      if (basicExecutable === "no") return false;
+      if (cleanedManifestPayload?.skill_connection?.execution?.enabled != null) {
+        return Boolean(cleanedManifestPayload.skill_connection.execution.enabled);
+      }
+      if (cleanedManifestPayload?.isExecutable != null) {
+        return Boolean(cleanedManifestPayload.isExecutable);
+      }
+      return false;
+    })();
     try {
-      const response = await runSaveContribution({
-        variables: {
-          agentType: "source_code",
-          createdBy: user || "unknown",
-          manifest: JSON.stringify(cleanedManifestPayload),
-          name: basicInfo.name || "Untitled",
-          a2aCompliant: validationForm.a2aCompliant === "compliant",
-          audience: validationForm.audience.map(toApiAudienceValue),
-          capabilities: basicInfo.capabilities,
-          costPerExec: Number.parseFloat(roiValue.costPerExecution || 0),
-          departmentId: selectedDepartmentApiId,
-          description: basicInfo.description || "",
-          domainIds: basicInfo.domains.map((domainId) => Number.parseInt(domainId, 10)).filter(Number.isFinite),
-          estNetValPerMonth: roundedEstimatedNetValue,
-          estRoi: roundedEstimatedRoi,
-          estTimePerMonth: roundedEstimatedTimeSaved,
-          mcpCompliant: validationForm.mcpCompliant === "compliant",
-          timeSavedPerExec: Number.parseFloat(roiValue.timeSavedPerExecution || 0),
-          integration: integrationPayload,
-          usage: usagePayload,
-          version: basicInfo.version || "1.0.0",
-          catalogId: Array.isArray(catalogIds) ? catalogIds : [],
-          catalogDataId: Array.isArray(catalogDataIds) ? catalogDataIds : [],
-        },
-      });
-      const payload = response?.data?.saveContribution;
+      const domainIds = basicInfo.domains.map((domainId) => Number.parseInt(domainId, 10)).filter(Number.isFinite);
+      const response = isSkillSourceFlow
+        ? await runSaveSkillContribution({
+          variables: {
+            manifest: JSON.stringify(cleanedManifestPayload),
+            name: basicInfo.name || "Untitled",
+            skillType: normalizedSkillTypeForApi,
+            version: basicInfo.version || "1.0.0",
+            capabilities: basicInfo.capabilities,
+            catalog: resolvedCatalogIds,
+            catalogData: resolvedCatalogDataIds,
+            department: Number.isFinite(Number(selectedDepartmentApiId)) ? Number(selectedDepartmentApiId) : null,
+            description: basicInfo.description || "",
+            domain: domainIds,
+            executable: resolvedExecutableForApi,
+            integrations: integrationPayload,
+            license: String(cleanedManifestPayload?.license || "").trim() || null,
+            runtime: normalizedSkillRuntimeForApi || null,
+            usage: usagePayload,
+          },
+        })
+        : await runSaveContribution({
+          variables: {
+            agentType: "source_code",
+            createdBy: user || "unknown",
+            manifest: JSON.stringify(cleanedManifestPayload),
+            name: basicInfo.name || "Untitled",
+            a2aCompliant: validationForm.a2aCompliant === "compliant",
+            audience: validationForm.audience.map(toApiAudienceValue),
+            capabilities: basicInfo.capabilities,
+            costPerExec: Number.parseFloat(roiValue.costPerExecution || 0),
+            departmentId: selectedDepartmentApiId,
+            description: basicInfo.description || "",
+            domainIds,
+            estNetValPerMonth: roundedEstimatedNetValue,
+            estRoi: roundedEstimatedRoi,
+            estTimePerMonth: roundedEstimatedTimeSaved,
+            mcpCompliant: validationForm.mcpCompliant === "compliant",
+            timeSavedPerExec: Number.parseFloat(roiValue.timeSavedPerExecution || 0),
+            integration: integrationPayload,
+            usage: usagePayload,
+            version: basicInfo.version || "1.0.0",
+            catalogId: resolvedCatalogIds,
+            catalogDataId: resolvedCatalogDataIds,
+          },
+        });
+      const payload = isSkillSourceFlow ? response?.data?.saveSkillContribution : response?.data?.saveContribution;
       const ok = payload?.statusCode === 200;
       const repoReady = Boolean(payload?.repoUrl && payload?.branch);
       if (ok && (isDeployedAgentMode(selectedMode) || repoReady)) {
         setContributionId(payload?.contributionId || null);
-        setAgentId(payload?.agentId ?? null);
+        setAgentId(payload?.agentId ?? payload?.skillId ?? null);
         if (repoReady) {
           setSavedSource({ repoUrl: payload.repoUrl, branch: payload.branch });
           setFinalManifest(payload?.finalManifest || "");
@@ -3343,12 +3969,19 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           });
         } else {
           setIsSourceContributionSaved(true);
-          setActiveFormTab("catalog-policy");
+          setActiveFormTab(isSkillSourceFlow ? "basic" : "catalog-policy");
           toast({
             title: tr("ppl.registerActivate.save.successTitle", { defaultValue: "Contribution saved" }),
-            description: payload?.statusMessage || tr("ppl.registerActivate.save.successDesc", {
-              defaultValue: "Contribution saved successfully. You can now upload Wiki documentation.",
-            }),
+            description: payload?.statusMessage || tr(
+              isSkillSourceFlow
+                ? "ppl.registerActivate.save.skillSuccessDesc"
+                : "ppl.registerActivate.save.successDesc",
+              {
+                defaultValue: isSkillSourceFlow
+                  ? "Contribution saved successfully. Click Next to continue to Source."
+                  : "Contribution saved successfully. You can now upload Wiki documentation.",
+              }
+            ),
           });
         }
         return;
@@ -3356,18 +3989,47 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       if (selectedMode !== "deployed") {
         setIsSourceContributionSaved(false);
       }
+      const resolvedStatusDetails = (() => {
+        const raw = payload?.statusDetails;
+        if (typeof raw === "string") return raw.trim();
+        if (Array.isArray(raw)) {
+          return raw.map((entry) => String(entry || "").trim()).filter(Boolean).join(", ");
+        }
+        if (raw && typeof raw === "object") {
+          return Object.values(raw).map((entry) => String(entry || "").trim()).filter(Boolean).join(", ");
+        }
+        return "";
+      })();
       toast({
         title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
-        description: payload?.statusMessage || tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
+        description:
+          (isSkillSourceFlow ? resolvedStatusDetails : "") ||
+          String(payload?.statusMessage || "").trim() ||
+          tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
         variant: "destructive",
       });
-    } catch {
+    } catch (error) {
       if (selectedMode !== "deployed") {
         setIsSourceContributionSaved(false);
       }
+      const gqlStatusDetails = (() => {
+        const extensions = error?.graphQLErrors?.[0]?.extensions;
+        const raw = extensions?.statusDetails ?? extensions?.exception?.statusDetails;
+        if (typeof raw === "string") return raw.trim();
+        if (Array.isArray(raw)) {
+          return raw.map((entry) => String(entry || "").trim()).filter(Boolean).join(", ");
+        }
+        if (raw && typeof raw === "object") {
+          return Object.values(raw).map((entry) => String(entry || "").trim()).filter(Boolean).join(", ");
+        }
+        return "";
+      })();
       toast({
         title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
-        description: tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
+        description:
+          (isSkillSourceFlow ? gqlStatusDetails : "") ||
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
         variant: "destructive",
       });
     }
@@ -3381,6 +4043,23 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (activeFormTab === "basic") {
       if (!validateBasicTab()) return;
       setTabErrorMessage("");
+      if (isSkillSourceFlow) {
+        if (!isSourceContributionSaved) {
+          await executeSaveContribution(resolveCatalogFromSelectedMap());
+          return;
+        }
+        setActiveFormTab("source");
+        return;
+      }
+      // Deployed agent: Next on Basic is intercepted by RegisterActivateDeployedAgentValidationFooterButton
+      // which calls runDeployedBasicNextStep → navigates to "additional-info".
+      // For non-deployed modes this path is followed directly.
+      setActiveFormTab("roi");
+      return;
+    }
+    // ── Deployed Agent: Additional Info → ROI ──────────────────────────────
+    if (activeFormTab === "additional-info") {
+      setTabErrorMessage("");
       setActiveFormTab("roi");
       return;
     }
@@ -3389,6 +4068,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       setTabErrorMessage("");
       if (isDeployedAgentMode(selectedMode)) {
         deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
+        // Deployed Agent: ROI → Catalog-Policy (deployed) → Audience → Runtime
+        setActiveFormTab("catalog-policy");
+        return;
       }
       setActiveFormTab("validation");
       return;
@@ -3404,6 +4086,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       return;
     }
     if (activeFormTab === "catalog-policy") {
+      // Deployed Agent: Catalog-Policy → Audience (validation)
+      if (isDeployedAgentMode(selectedMode)) {
+        setTabErrorMessage("");
+        setActiveFormTab("validation");
+        return;
+      }
+      // Non-deployed: existing save-contribution behavior
       if (isSourceContributionSaved) {
         setActiveFormTab("source");
         return;
@@ -3412,6 +4101,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       return;
     }
     if (activeFormTab === "source") {
+      if (isSkillSourceFlow) return;
       setActiveFormTab("runtime");
     }
   };
@@ -3440,13 +4130,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       ? tr("ppl.registerActivate.steps.selectAssetType", { defaultValue: "Select asset type" })
       : currentStep === 2
         ? tr("ppl.registerActivate.steps.selectCatalogDestination", { defaultValue: "Select catalog destination" })
-        : currentStep === 3 && (selectedAssetType === "agent" || selectedAssetType === "mcp")
+        : currentStep === 3 && (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "skill")
           ? tr("ppl.registerActivate.steps.selectContributionMode", { defaultValue: "Select contribution mode" })
           : currentStep === 4
             ? (selectedAssetType === "mcp"
               ? tr("ppl.registerActivate.steps.provideMcpDetails", { defaultValue: "Provide MCP details" })
-              : tr("ppl.registerActivate.steps.provideAgentDetails", { defaultValue: "Provide agent details & ROI metrics" }))
-            : selectedAssetType !== 'agent' && selectedAssetType !== "mcp"
+              : selectedAssetType === "skill"
+                ? tr("ppl.registerActivate.steps.provideSkillDetails", { defaultValue: "Provide skill details" })
+                : tr("ppl.registerActivate.steps.provideAgentDetails", { defaultValue: "Provide agent details & ROI metrics" }))
+            : selectedAssetType !== 'agent' && selectedAssetType !== "mcp" && selectedAssetType !== "skill"
               ? tr("ppl.registerActivate.steps.provideAssetDetails", { defaultValue: "Provide asset details" })
               : tr("ppl.registerActivate.steps.reviewValidationResults", { defaultValue: "Review validation results" });
 
@@ -3520,7 +4212,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     assetTypes={fetchedAssetTypes}
                     isLoading={assetTypesLoading}
                     isError={Boolean(assetTypesError)}
-                    enabledTypeIds={["agent", "mcp"]}
                   />
                   <Card className="border-dashed opacity-60 pointer-events-none select-none">
                     <CardHeader>
@@ -3621,7 +4312,54 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       </Card>
                     ))}
                   </div>
-                  <Button variant="outline" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
+                  <Button variant="outline" className="text-foreground hover:text-foreground" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
+                </div>
+              )}
+
+              {currentStep === 3 && selectedAssetType === "skill" && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+                    <Sparkles className="h-6 w-6 text-primary" />
+                    <div>
+                      <h3 className="font-semibold text-foreground">
+                        {tr("ppl.registerActivate.skillModes.bannerTitle", { defaultValue: "Contribute Skill" })}
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        {tr("ppl.registerActivate.skillModes.bannerSubtitle", {
+                          defaultValue: "Choose how you want to contribute your Skill",
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-3">
+                    {skillContributionModes.map((mode) => (
+                      <Card
+                        key={mode.id}
+                        className={cn(
+                          "transition-all",
+                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-help opacity-50",
+                          selectedMode === mode.id && mode.enabled && "border-primary ring-2 ring-primary/20"
+                        )}
+                        title={!mode.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
+                        onClick={() => handleModeSelect(mode)}
+                      >
+                        <CardHeader>
+                          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <mode.icon className="h-6 w-6" />
+                          </div>
+                          <CardTitle className="text-lg">{mode.title}</CardTitle>
+                          <CardDescription>{mode.description}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <Button variant="ghost" disabled={!mode.enabled} className="w-full gap-2">
+                            {tr("common.select", { defaultValue: "Select" })}
+                            <ChevronRight className="h-4 w-4" />
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                  <Button variant="outline" className="text-foreground hover:text-foreground" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
                 </div>
               )}
 
@@ -3641,7 +4379,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     </div>
                   </div>
                   <div className="grid gap-4 md:grid-cols-3">
-                    {mcpContributionModeMeta.map((mode) => (
+                    {mcpContributionModes.map((mode) => (
                       <Card
                         key={mode.id}
                         className={cn(
@@ -3668,7 +4406,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       </Card>
                     ))}
                   </div>
-                  <Button variant="outline" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
+                  <Button variant="outline" className="text-foreground hover:text-foreground" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
                 </div>
               )}
 
@@ -3685,18 +4423,51 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                 />
               )}
 
-              {currentStep === 4 && selectedAssetType === 'agent' && selectedMode && selectedMode !== "packagedagent" && (
+              {currentStep === 4 && selectedAssetType === "skill" && selectedMode === "deployed" && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      {tr("ppl.registerActivate.skill.step4.title.deployed", { defaultValue: "Register Deployed Skill" })}
+                    </CardTitle>
+                    <CardDescription>
+                      {tr("ppl.registerActivate.skill.step4.subtitle.deployed", {
+                        defaultValue: "Provide the required information to register your deployed Skill",
+                      })}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <SkillDeployedFlow
+                      domainApiOptions={domainApiOptions}
+                      departmentApiOptions={departmentApiOptions}
+                      selectedDepartmentId={catalogDepartmentId}
+                      selectedCatalogMap={selectedCatalogMap}
+                      catalogData={fetchedCatalogData}
+                      onExitStep={() => navigate(`${contributeBasePath}/asset/skill/catalog`)}
+                      onSavedSuccess={() => navigate(`${contributeBasePath}/dashboard?assetType=skill`)}
+                      user={String(userEmail || userUsername || user || "").trim()}
+                    />
+                  </CardContent>
+                </Card>
+              )}
+
+              {currentStep === 4 && (selectedAssetType === "agent" || selectedAssetType === "skill") && selectedMode && selectedMode !== "packagedagent" && !(selectedAssetType === "skill" && selectedMode === "deployed") && (
                 <Card>
                   <CardHeader>
                     <CardTitle>
                       {isDeployedAgentMode(selectedMode)
                         ? tr("ppl.registerActivate.step4.title.deployed", { defaultValue: "Register Deployed Agent" })
-                        : tr("ppl.registerActivate.step4.title.sourcecode", { defaultValue: "Upload Source Code" })}
+                        : selectedAssetType === "skill"
+                          ? tr("ppl.registerActivate.step4.title.sourcecodeSkill", { defaultValue: "Upload Skill Source Code" })
+                          : tr("ppl.registerActivate.step4.title.sourcecode", { defaultValue: "Upload Source Code" })}
                     </CardTitle>
                     <CardDescription>
-                      {tr("ppl.registerActivate.step4.subtitle", {
-                        defaultValue: "Provide the required information to register your MCP",
-                      })}
+                      {isSkillSourceFlow
+                        ? tr("ppl.registerActivate.skill.step4.subtitle", {
+                          defaultValue: "Provide the required information to register your skill",
+                        })
+                        : tr("ppl.registerActivate.step4.subtitle", {
+                          defaultValue: "Provide the required information to register your agent",
+                        })}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
@@ -3709,33 +4480,68 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       <TabsList
                         className={cn(
                           "grid w-full",
-                          isDeployedAgentMode(selectedMode) && formTabOrder.length === 5
-                            ? "grid-cols-5"
-                            : formTabOrder.length === 4
-                              ? "grid-cols-4"
-                              : "grid-cols-7"
+                          formTabOrder.length === 3
+                            ? "grid-cols-3"
+                            : isDeployedAgentMode(selectedMode) && formTabOrder.length === 7
+                              ? "grid-cols-7"
+                              : isDeployedAgentMode(selectedMode) && formTabOrder.length === 5
+                                ? "grid-cols-5"
+                                : formTabOrder.length === 4
+                                  ? "grid-cols-4"
+                                  : "grid-cols-7"
                         )}
                       >
                         <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
                         <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
-                        <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
-                        <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="validation">
-                          {isDeployedAgentMode(selectedMode)
-                            ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
-                            : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
-                        </TabsTrigger>
-                        {isDeployedAgentMode(selectedMode) ? (
-                          <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="runtime">
-                            {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
-                          </TabsTrigger>
-                        ) : null}
-                        {!isDeployedAgentMode(selectedMode) && (
+                        {!isSkillSourceFlow &&
+                          <>
+                            {isDeployedAgentMode(selectedMode) && (
+                              <TabsTrigger disabled={isDeployedAgentMode(selectedMode)} value="additional-info">
+                                {tr("ppl.registerActivate.formTabs.additionalInfo", { defaultValue: "Additional Info" })}
+                              </TabsTrigger>
+                            )}
+                            <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
+                            {isDeployedAgentMode(selectedMode) && (
+                              <TabsTrigger disabled={isDeployedAgentMode(selectedMode)} value="catalog-policy">
+                                {tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog-Policy" })}
+                              </TabsTrigger>
+                            )}
+                            <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="validation">
+                              {isDeployedAgentMode(selectedMode)
+                                ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
+                                : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
+                            </TabsTrigger>
+                            {isDeployedAgentMode(selectedMode) ? (
+                              <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="runtime">
+                                {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
+                              </TabsTrigger>
+                            ) : null}
+                            {!isDeployedAgentMode(selectedMode) && (
+                              <>
+                                <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
+                                <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="validation">
+                                  {isDeployedAgentMode(selectedMode)
+                                    ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
+                                    : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
+                                </TabsTrigger>
+                              </>
+                            )}
+                          </>}
+                        {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && (
                           <>
                             <TabsTrigger disabled={isRuntimePackageMode} value="catalog-policy">{tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog Policy" })}</TabsTrigger>
                             <TabsTrigger disabled={isRuntimePackageMode} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
                             <TabsTrigger value="runtime">{tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}</TabsTrigger>
                           </>
                         )}
+                        {isSkillSourceFlow && (
+                          <TabsTrigger disabled={!isSourceContributionSaved} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
+                        )}
+                        {isDeployedAgentMode(selectedMode) ? (
+                          <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="runtime">
+                            {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
+                          </TabsTrigger>
+                        ) : null}
                       </TabsList>
 
                       <TabsContent value="technical" className="mt-6 space-y-4">
@@ -3746,6 +4552,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             protocolBasicInfo={basicInfo}
                             manifestFileName={manifestFileName}
                             manifestErrors={manifestErrors}
+                            manifestSchemaResult={manifestSchemaResult}
                             manifestInputRef={manifestInputRef}
                             onManifestBrowse={handleManifestBrowse}
                             onClearManifest={clearManifestFile}
@@ -3757,29 +4564,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={async () => {
+                                onClick={() => {
                                   const downloadName = "manifest-template.json";
-                                  try {
-                                    const templateUrl = new URL("../../helpers/asset/files/manifest-template.json", import.meta.url);
-                                    const response = await fetch(templateUrl, { cache: "no-cache" });
-                                    if (!response.ok) throw new Error("Template fetch failed");
-                                    const templateText = await response.text();
-                                    const blob = new Blob([templateText], { type: "application/json" });
-                                    const url = URL.createObjectURL(blob);
-                                    const anchor = document.createElement("a");
-                                    anchor.href = url;
-                                    anchor.download = downloadName;
-                                    anchor.click();
-                                    URL.revokeObjectURL(url);
-                                  } catch {
-                                    const blob = new Blob([JSON.stringify(manifestTemplate, null, 2)], { type: "application/json" });
-                                    const url = URL.createObjectURL(blob);
-                                    const anchor = document.createElement("a");
-                                    anchor.href = url;
-                                    anchor.download = downloadName;
-                                    anchor.click();
-                                    URL.revokeObjectURL(url);
-                                  }
+                                  const blob = new Blob([JSON.stringify(selectedSourceManifestTemplate, null, 2)], { type: "application/json" });
+                                  const url = URL.createObjectURL(blob);
+                                  const anchor = document.createElement("a");
+                                  anchor.href = url;
+                                  anchor.download = downloadName;
+                                  anchor.click();
+                                  URL.revokeObjectURL(url);
                                 }}
                               >
                                 {tr("ppl.registerActivate.technical.downloadTemplate", { defaultValue: "Download Manifest Template" })}
@@ -3820,9 +4613,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       <TabsContent value="basic" className="mt-6 space-y-4">
                         <div className="grid gap-4 sm:grid-cols-2">
                           <div className="space-y-2">
-                            <Label>{tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name *" })}</Label>
+                            <Label>
+                              {isSkillSourceFlow
+                                ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name *" })
+                                : tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name *" })}
+                            </Label>
                             <Input
-                              placeholder={tr("ppl.registerActivate.basic.agentNamePlaceholder", { defaultValue: "e.g., Customer Insights Analyzer" })}
+                              placeholder={isSkillSourceFlow
+                                ? tr("ppl.registerActivate.skill.basic.namePlaceholder", { defaultValue: "e.g., Incident Summarization Skill" })
+                                : tr("ppl.registerActivate.basic.agentNamePlaceholder", { defaultValue: "e.g., Customer Insights Analyzer" })}
                               value={basicInfo.name}
                               onChange={(e) => { setBasicInfo((prev) => ({ ...prev, name: e.target.value })); setBasicErrors((prev) => ({ ...prev, name: "" })); }}
                             />
@@ -3841,7 +4640,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         <div className="space-y-2">
                           <Label>{tr("common.description", { defaultValue: "Description" })} *</Label>
                           <Textarea
-                            placeholder={tr("ppl.registerActivate.basic.descriptionPlaceholder", { defaultValue: "Describe what your agent does..." })}
+                            placeholder={isSkillSourceFlow
+                              ? tr("ppl.registerActivate.skill.basic.descriptionPlaceholder", { defaultValue: "Describe what your skill does..." })
+                              : tr("ppl.registerActivate.basic.descriptionPlaceholder", { defaultValue: "Describe what your agent does..." })}
                             rows={3}
                             value={basicInfo.description}
                             onChange={(e) => { setBasicInfo((prev) => ({ ...prev, description: e.target.value })); setBasicErrors((prev) => ({ ...prev, description: "" })); }}
@@ -3849,29 +4650,31 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                           {basicErrors.description && <p className="text-xs text-destructive">{basicErrors.description}</p>}
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
-                          <div className="space-y-2">
-                            <Label>{tr("ppl.registerActivate.basic.domain", { defaultValue: "Domain *" })}</Label>
-                            <Select
-                              value={basicInfo.domains[0] || ""}
-                              onValueChange={(value) => {
-                                setBasicInfo((prev) => ({ ...prev, domains: [value] }));
-                                setBasicErrors((prev) => ({ ...prev, domains: "" }));
-                              }}
-                            >
-                              <SelectTrigger className="bg-background w-full">
-                                <SelectValue placeholder={tr("ppl.registerActivate.basic.domainPlaceholder", { defaultValue: "Select domain" })} />
-                              </SelectTrigger>
-                              <SelectContent className="bg-card">
-                                {domainApiOptions.map((domain) => (
-                                  <SelectItem key={String(domain.domainId)} value={String(domain.domainId)}>
-                                    {domain.domainName}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            {basicErrors.domains && <p className="text-xs text-destructive">{basicErrors.domains}</p>}
-                          </div>
-                          <div className="space-y-2">
+                          {!isDeployedAgentMode(selectedMode) && (
+                            <div className="space-y-2">
+                              <Label>{tr("ppl.registerActivate.basic.domain", { defaultValue: "Domain *" })}</Label>
+                              <Select
+                                value={basicInfo.domains[0] || ""}
+                                onValueChange={(value) => {
+                                  setBasicInfo((prev) => ({ ...prev, domains: [value] }));
+                                  setBasicErrors((prev) => ({ ...prev, domains: "" }));
+                                }}
+                              >
+                                <SelectTrigger className="bg-background w-full">
+                                  <SelectValue placeholder={tr("ppl.registerActivate.basic.domainPlaceholder", { defaultValue: "Select domain" })} />
+                                </SelectTrigger>
+                                <SelectContent className="bg-card">
+                                  {domainApiOptions.map((domain) => (
+                                    <SelectItem key={String(domain.domainId)} value={String(domain.domainId)}>
+                                      {domain.domainName}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              {basicErrors.domains && <p className="text-xs text-destructive">{basicErrors.domains}</p>}
+                            </div>
+                          )}
+                          <div className={isDeployedAgentMode(selectedMode) ? "space-y-2 sm:col-span-2" : "space-y-2"}>
                             <Label>{tr("common.department", { defaultValue: "Department" })} *</Label>
                             <Input
                               value={basicInfoDepartmentName}
@@ -3881,6 +4684,39 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             />
                             {basicErrors.departmentId && <p className="text-xs text-destructive">{basicErrors.departmentId}</p>}
                           </div>
+                          {isSkillSourceFlow && (
+                            <div className="space-y-2">
+                              <Label>{tr("ppl.registerActivate.skill.basic.executable", { defaultValue: "Executable" })}</Label>
+                              <Select
+                                value={String(basicInfo.executable || "no")}
+                                onValueChange={(value) => {
+                                  setBasicInfo((prev) => ({ ...prev, executable: value }));
+                                  setManifestData((prev) => {
+                                    if (!prev || typeof prev !== "object") return prev;
+                                    return {
+                                      ...prev,
+                                      isExecutable: String(value || "").trim().toLowerCase() === "yes",
+                                    };
+                                  });
+                                }}
+                              >
+                                <SelectTrigger className="bg-background w-full">
+                                  <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
+                                </SelectTrigger>
+                                <SelectContent className="bg-card">
+                                  <SelectItem value="yes">{tr("common.yes", { defaultValue: "Yes" })}</SelectItem>
+                                  <SelectItem value="no">{tr("common.no", { defaultValue: "No" })}</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              {String(basicInfo.executable || "").trim().toLowerCase() === "yes" && (
+                                <p className="text-xs text-destructive">
+                                  {tr("ppl.registerActivate.skill.basic.executableComingSoon", {
+                                    defaultValue: "Save for executable-enabled skills is not available yet. This option will be supported soon.",
+                                  })}
+                                </p>
+                              )}
+                            </div>
+                          )}
                         </div>
                         {isDeployedAgentMode(selectedMode) && (
                           <RegisterActivateDeployedAgentFields
@@ -3897,9 +4733,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             setCapabilityInput={setCapabilityInput}
                             manifestFileName={manifestFileName}
                             manifestErrors={manifestErrors}
+                            manifestSchemaResult={manifestSchemaResult}
                             manifestInputRef={manifestInputRef}
                             onManifestBrowse={handleDeployedBasicManifestBrowse}
                             onClearManifest={clearManifestFile}
+                            mcpJsonSchemaResult={mcpJsonSchemaResult}
+                            setMcpJsonSchemaResult={setMcpJsonSchemaResult}
                           />
                         )}
                         {!isDeployedAgentMode(selectedMode) && (
@@ -3955,7 +4794,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         )}
                       </TabsContent>
 
-                      {!isDeployedAgentMode(selectedMode) && (
+                      {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && (
                         <TabsContent value="catalog-policy" className="mt-6 space-y-6">
                           <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
                             <div className="flex gap-3">
@@ -4078,190 +4917,215 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         </TabsContent>
                       )}
 
-                      <TabsContent value="roi" className="mt-6 space-y-6">
-                        <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-                          <div className="flex gap-3">
-                            <Lightbulb className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                            <div>
-                              <p className="font-medium text-foreground">
-                                {tr("ppl.registerActivate.roi.bannerTitle", { defaultValue: "Why ROI Metrics Matter" })}
-                              </p>
-                              <p className="text-sm text-muted-foreground mt-1">
-                                {tr("ppl.registerActivate.roi.bannerSubtitle", {
-                                  defaultValue: "Providing accurate ROI metrics helps calculate expected vs actual return on investment.",
-                                })}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="space-y-4">
-                          <div className="flex items-center gap-2">
-                            <Target className="h-5 w-5 text-primary" />
-                            <h3 className="font-semibold text-foreground">
-                              {tr("ppl.registerActivate.roi.businessOutcomeTitle", { defaultValue: "Business Outcome" })}
-                            </h3>
-                          </div>
-                          <div className="space-y-2">
-                            <Label>{tr("ppl.registerActivate.roi.expectedOutcome", { defaultValue: "Expected Business Outcome *" })}</Label>
-                            <Textarea
-                              placeholder={tr("ppl.registerActivate.roi.expectedOutcomePlaceholder", {
-                                defaultValue: "e.g., Reduce time-to-insight from days to minutes",
-                              })}
-                              rows={2}
-                              value={roiValue.expectedBusinessOutcome}
-                              onChange={(e) => { setRoiValue((prev) => ({ ...prev, expectedBusinessOutcome: e.target.value })); setRoiErrors((prev) => ({ ...prev, expectedBusinessOutcome: "" })); }}
-                            />
-                            {roiErrors.expectedBusinessOutcome && <p className="text-xs text-destructive">{roiErrors.expectedBusinessOutcome}</p>}
-                          </div>
-                          <div className="space-y-2">
-                            <Label>{tr("ppl.registerActivate.roi.problemBeingSolved", { defaultValue: "Problem Being Solved *" })}</Label>
-                            <Textarea
-                              placeholder={tr("ppl.registerActivate.roi.problemBeingSolvedPlaceholder", {
-                                defaultValue: "e.g., Marketing teams spend 2+ days manually analyzing customer data",
-                              })}
-                              rows={2}
-                              value={roiValue.problemBeingSolved}
-                              onChange={(e) => { setRoiValue((prev) => ({ ...prev, problemBeingSolved: e.target.value })); setRoiErrors((prev) => ({ ...prev, problemBeingSolved: "" })); }}
-                            />
-                            {roiErrors.problemBeingSolved && <p className="text-xs text-destructive">{roiErrors.problemBeingSolved}</p>}
-                          </div>
-                        </div>
-                        <Separator />
-                        {isDeployedAgentMode(selectedMode) ? (
-                          <RegisterActivateDeployedAgentFields
-                            variant="roi"
+                      {/* Additional Info tab — Deployed Agent only */}
+                      {isDeployedAgentMode(selectedMode) && (
+                        <TabsContent value="additional-info" className="mt-6 space-y-4">
+                          <DeployedAgentAdditionalInfoSection
+                            additionalInfo={additionalInfo}
+                            setAdditionalInfo={setAdditionalInfo}
                             tr={tr}
-                            roiValue={roiValue}
-                            setRoiValue={setRoiValue}
-                            roiErrors={roiErrors}
-                            setRoiErrors={setRoiErrors}
                           />
-                        ) : (
-                          <>
-                            <div className="space-y-4">
-                              <div className="flex items-center gap-2">
-                                <DollarSign className="h-5 w-5 text-primary" />
-                                <h3 className="font-semibold text-foreground">
-                                  {tr("ppl.registerActivate.roi.valueMetricsTitle", { defaultValue: "Value Metrics" })}
-                                </h3>
-                              </div>
-                              <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="space-y-2">
-                                  <Label>{tr("ppl.registerActivate.roi.timeSavedMinutes", { defaultValue: "Time Saved per Execution (minutes) *" })}</Label>
-                                  <Input
-                                    type="number"
-                                    placeholder={tr("ppl.registerActivate.roi.timeSavedPlaceholder", { defaultValue: "e.g., 45" })}
-                                    value={roiValue.timeSavedPerExecution}
-                                    onChange={(e) => { setRoiValue((prev) => ({ ...prev, timeSavedPerExecution: e.target.value })); setRoiErrors((prev) => ({ ...prev, timeSavedPerExecution: "" })); }}
-                                  />
-                                  {roiErrors.timeSavedPerExecution && <p className="text-xs text-destructive">{roiErrors.timeSavedPerExecution}</p>}
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>{tr("ppl.registerActivate.roi.costPerExecution", { defaultValue: "Cost per Execution ($) *" })}</Label>
-                                  <Input
-                                    type="number"
-                                    step="0.01"
-                                    placeholder={tr("ppl.registerActivate.roi.costPerExecutionPlaceholder", { defaultValue: "e.g., 12.50" })}
-                                    value={roiValue.costPerExecution}
-                                    onChange={(e) => { setRoiValue((prev) => ({ ...prev, costPerExecution: e.target.value })); setRoiErrors((prev) => ({ ...prev, costPerExecution: "" })); }}
-                                  />
-                                  {roiErrors.costPerExecution && <p className="text-xs text-destructive">{roiErrors.costPerExecution}</p>}
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>{tr("ppl.registerActivate.roi.executionsPerMonth", { defaultValue: "Executions per month *" })}</Label>
-                                  <Input
-                                    type="number"
-                                    placeholder={tr("ppl.registerActivate.roi.executionsPerMonthPlaceholder", { defaultValue: "e.g., 150" })}
-                                    value={roiValue.executionsPerMonth}
-                                    onChange={(e) => { setRoiValue((prev) => ({ ...prev, executionsPerMonth: e.target.value })); setRoiErrors((prev) => ({ ...prev, executionsPerMonth: "" })); }}
-                                  />
-                                  {roiErrors.executionsPerMonth && <p className="text-xs text-destructive">{roiErrors.executionsPerMonth}</p>}
-                                </div>
-                              </div>
-                            </div>
-                            <Separator />
-                            <div className="space-y-4">
-                              <div className="flex items-center gap-2">
-                                <Clock className="h-5 w-5 text-primary" />
-                                <h3 className="font-semibold text-foreground">
-                                  {tr("ppl.registerActivate.roi.currentBaselineTitle", { defaultValue: "Current Baseline" })}
-                                </h3>
-                              </div>
-                              <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="space-y-2">
-                                  <Label>{tr("ppl.registerActivate.roi.monthlyManualEffortHours", { defaultValue: "Monthly Manual Effort (hours) *" })}</Label>
-                                  <Input
-                                    type="number"
-                                    placeholder={tr("ppl.registerActivate.roi.monthlyManualEffortPlaceholder", { defaultValue: "e.g., 480" })}
-                                    value={roiValue.monthlyManualEffort}
-                                    onChange={(e) => { setRoiValue((prev) => ({ ...prev, monthlyManualEffort: e.target.value })); setRoiErrors((prev) => ({ ...prev, monthlyManualEffort: "" })); }}
-                                  />
-                                  {roiErrors.monthlyManualEffort && <p className="text-xs text-destructive">{roiErrors.monthlyManualEffort}</p>}
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>{tr("ppl.registerActivate.roi.monthlyManualCost", { defaultValue: "Monthly Manual Cost ($) *" })}</Label>
-                                  <Input
-                                    type="number"
-                                    placeholder={tr("ppl.registerActivate.roi.monthlyManualCostPlaceholder", { defaultValue: "e.g., 28800" })}
-                                    value={roiValue.monthlyManualCost}
-                                    onChange={(e) => { setRoiValue((prev) => ({ ...prev, monthlyManualCost: e.target.value })); setRoiErrors((prev) => ({ ...prev, monthlyManualCost: "" })); }}
-                                  />
-                                  {roiErrors.monthlyManualCost && <p className="text-xs text-destructive">{roiErrors.monthlyManualCost}</p>}
-                                </div>
-                              </div>
-                            </div>
-                          </>
-                        )}
-                        <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
-                          <CardHeader className="pb-3">
-                            <CardTitle className="flex items-center gap-2 text-base">
-                              <TrendingUp className="h-5 w-5 text-primary" />
-                              {tr("ppl.registerActivate.roi.preview.title", { defaultValue: "Estimated ROI Preview" })}
-                            </CardTitle>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="grid gap-4 sm:grid-cols-3">
-                              <div className="rounded-lg bg-background/50 p-3 text-center"><p className="text-2xl font-bold text-emerald-600">{formatOneDecimal(roiEstimates.estimatedRoi)}%</p><p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.roi.preview.estimatedRoi", { defaultValue: "Estimated ROI" })}</p></div>
-                              <div className="rounded-lg bg-background/50 p-3 text-center"><p className="text-2xl font-bold text-foreground">{formatOneDecimal(roiEstimates.estimatedTimeSaved)}h</p><p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.roi.preview.estimatedTimeSaved", { defaultValue: "Est. Time Saved/mo" })}</p></div>
-                              <div className="rounded-lg bg-background/50 p-3 text-center"><p className="text-2xl font-bold text-foreground">${formatOneDecimal(roiEstimates.estimatedNetValue)}</p><p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.roi.preview.estimatedNetValue", { defaultValue: "Est. Net Value/mo" })}</p></div>
-                            </div>
-                            <p className="mt-3 text-xs text-muted-foreground text-center">
-                              {tr("ppl.registerActivate.roi.preview.footnote", {
-                                defaultValue: "* Estimates based on provided metrics. Actual ROI will be calculated from real usage data.",
-                              })}
-                            </p>
-                          </CardContent>
-                        </Card>
-                      </TabsContent>
+                        </TabsContent>
+                      )}
 
-                      <TabsContent value="validation" className="mt-6 space-y-4">
-                        <AudienceSelector
-                          audience={validationForm.audience}
-                          mandatoryCounts={mandatoryCountsByAudience}
-                          selectionOnly={isDeployedAgentMode(selectedMode)}
-                          audienceVariant={isDeployedAgentMode(selectedMode) ? "internalExternal" : "consumerFacing"}
-                          onAudienceChange={(nextAudience) => {
-                            setValidationForm((prev) => ({ ...prev, audience: nextAudience }));
-                            setValidationErrors((prev) => ({ ...prev, audience: "" }));
-                          }}
-                        />
-                        {validationErrors.audience && <p className="text-xs text-destructive">{validationErrors.audience}</p>}
-                        {!isDeployedAgentMode(selectedMode) && validationForm.audience.length > 0 && (
-                          <>
-                            <Separator />
-                            <div className="flex items-center justify-between">
-                              <Label>{tr("ppl.registerActivate.validation.complianceChecks", { defaultValue: "Compliance Checks" })}</Label>
-                              <Badge variant="outline">
-                                {tr("ppl.registerActivate.validation.mandatoryCount", {
-                                  defaultValue: "{{count}} mandatory",
-                                  count: selectedMandatoryChecks.length,
-                                })}
-                              </Badge>
+                      {!isSkillSourceFlow && (
+                        <TabsContent value="roi" className="mt-6 space-y-6">
+                          <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
+                            <div className="flex gap-3">
+                              <Lightbulb className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+                              <div>
+                                <p className="font-medium text-foreground">
+                                  {tr("ppl.registerActivate.roi.bannerTitle", { defaultValue: "Why ROI Metrics Matter" })}
+                                </p>
+                                <p className="text-sm text-muted-foreground mt-1">
+                                  {tr("ppl.registerActivate.roi.bannerSubtitle", {
+                                    defaultValue: "Providing accurate ROI metrics helps calculate expected vs actual return on investment.",
+                                  })}
+                                </p>
+                              </div>
                             </div>
-                            <ComplianceCheckList audience={validationForm.audience} checks={normalizedChecks} />
-                          </>
-                        )}
-                        {/* {!isDeployedAgentMode(selectedMode) && (
+                          </div>
+                          <div className="space-y-4">
+                            <div className="flex items-center gap-2">
+                              <Target className="h-5 w-5 text-primary" />
+                              <h3 className="font-semibold text-foreground">
+                                {tr("ppl.registerActivate.roi.businessOutcomeTitle", { defaultValue: "Business Outcome" })}
+                              </h3>
+                            </div>
+                            <div className="space-y-2">
+                              <Label>{tr("ppl.registerActivate.roi.expectedOutcome", { defaultValue: "Expected Business Outcome" })}</Label>
+                              <Textarea
+                                placeholder={tr("ppl.registerActivate.roi.expectedOutcomePlaceholder", {
+                                  defaultValue: "e.g., Reduce time-to-insight from days to minutes",
+                                })}
+                                rows={2}
+                                value={roiValue.expectedBusinessOutcome}
+                                onChange={(e) => { setRoiValue((prev) => ({ ...prev, expectedBusinessOutcome: e.target.value })); setRoiErrors((prev) => ({ ...prev, expectedBusinessOutcome: "" })); }}
+                              />
+                              {roiErrors.expectedBusinessOutcome && <p className="text-xs text-destructive">{roiErrors.expectedBusinessOutcome}</p>}
+                            </div>
+                            <div className="space-y-2">
+                              <Label>{tr("ppl.registerActivate.roi.problemBeingSolved", { defaultValue: "Problem Being Solved" })}</Label>
+                              <Textarea
+                                placeholder={tr("ppl.registerActivate.roi.problemBeingSolvedPlaceholder", {
+                                  defaultValue: "e.g., Marketing teams spend 2+ days manually analyzing customer data",
+                                })}
+                                rows={2}
+                                value={roiValue.problemBeingSolved}
+                                onChange={(e) => { setRoiValue((prev) => ({ ...prev, problemBeingSolved: e.target.value })); setRoiErrors((prev) => ({ ...prev, problemBeingSolved: "" })); }}
+                              />
+                              {roiErrors.problemBeingSolved && <p className="text-xs text-destructive">{roiErrors.problemBeingSolved}</p>}
+                            </div>
+                          </div>
+                          <Separator />
+                          {isDeployedAgentMode(selectedMode) ? (
+                            <RegisterActivateDeployedAgentFields
+                              variant="roi"
+                              tr={tr}
+                              roiValue={roiValue}
+                              setRoiValue={setRoiValue}
+                              roiErrors={roiErrors}
+                              setRoiErrors={setRoiErrors}
+                            />
+                          ) : (
+                            <>
+                              <div className="space-y-4">
+                                <div className="flex items-center gap-2">
+                                  <DollarSign className="h-5 w-5 text-primary" />
+                                  <h3 className="font-semibold text-foreground">
+                                    {tr("ppl.registerActivate.roi.valueMetricsTitle", { defaultValue: "Value Metrics" })}
+                                  </h3>
+                                </div>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                  <div className="space-y-2">
+                                    <Label>{tr("ppl.registerActivate.roi.timeSavedMinutes", { defaultValue: "Time Saved per Execution (minutes)" })} <span className="text-foreground">*</span></Label>
+                                    <Input
+                                      type="number"
+                                      placeholder={tr("ppl.registerActivate.roi.timeSavedPlaceholder", { defaultValue: "e.g., 45" })}
+                                      value={roiValue.timeSavedPerExecution}
+                                      onChange={(e) => { setRoiValue((prev) => ({ ...prev, timeSavedPerExecution: e.target.value })); setRoiErrors((prev) => ({ ...prev, timeSavedPerExecution: "" })); }}
+                                    />
+                                    {roiErrors.timeSavedPerExecution && <p className="text-xs text-destructive">{roiErrors.timeSavedPerExecution}</p>}
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label>{tr("ppl.registerActivate.roi.costPerExecution", { defaultValue: "Cost per Execution ($)" })} <span className="text-foreground">*</span></Label>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      placeholder={tr("ppl.registerActivate.roi.costPerExecutionPlaceholder", { defaultValue: "e.g., 12.50" })}
+                                      value={roiValue.costPerExecution}
+                                      onChange={(e) => { setRoiValue((prev) => ({ ...prev, costPerExecution: e.target.value })); setRoiErrors((prev) => ({ ...prev, costPerExecution: "" })); }}
+                                    />
+                                    {roiErrors.costPerExecution && <p className="text-xs text-destructive">{roiErrors.costPerExecution}</p>}
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label>{tr("ppl.registerActivate.roi.executionsPerMonth", { defaultValue: "Executions per month" })} <span className="text-foreground">*</span></Label>
+                                    <Input
+                                      type="number"
+                                      placeholder={tr("ppl.registerActivate.roi.executionsPerMonthPlaceholder", { defaultValue: "e.g., 150" })}
+                                      value={roiValue.executionsPerMonth}
+                                      onChange={(e) => { setRoiValue((prev) => ({ ...prev, executionsPerMonth: e.target.value })); setRoiErrors((prev) => ({ ...prev, executionsPerMonth: "" })); }}
+                                    />
+                                    {roiErrors.executionsPerMonth && <p className="text-xs text-destructive">{roiErrors.executionsPerMonth}</p>}
+                                  </div>
+                                </div>
+                              </div>
+                              <Separator />
+                              <div className="space-y-4">
+                                <div className="flex items-center gap-2">
+                                  <Clock className="h-5 w-5 text-primary" />
+                                  <h3 className="font-semibold text-foreground">
+                                    {tr("ppl.registerActivate.roi.currentBaselineTitle", { defaultValue: "Current Baseline" })}
+                                  </h3>
+                                </div>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                  <div className="space-y-2">
+                                    <Label>{tr("ppl.registerActivate.roi.monthlyManualEffortHours", { defaultValue: "Monthly Manual Effort (hours)" })} <span className="text-foreground">*</span></Label>
+                                    <Input
+                                      type="number"
+                                      placeholder={tr("ppl.registerActivate.roi.monthlyManualEffortPlaceholder", { defaultValue: "e.g., 480" })}
+                                      value={roiValue.monthlyManualEffort}
+                                      onChange={(e) => { setRoiValue((prev) => ({ ...prev, monthlyManualEffort: e.target.value })); setRoiErrors((prev) => ({ ...prev, monthlyManualEffort: "" })); }}
+                                    />
+                                    {roiErrors.monthlyManualEffort && <p className="text-xs text-destructive">{roiErrors.monthlyManualEffort}</p>}
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label>{tr("ppl.registerActivate.roi.monthlyManualCost", { defaultValue: "Monthly Manual Cost ($)" })} <span className="text-foreground">*</span></Label>
+                                    <Input
+                                      type="number"
+                                      placeholder={tr("ppl.registerActivate.roi.monthlyManualCostPlaceholder", { defaultValue: "e.g., 28800" })}
+                                      value={roiValue.monthlyManualCost}
+                                      onChange={(e) => { setRoiValue((prev) => ({ ...prev, monthlyManualCost: e.target.value })); setRoiErrors((prev) => ({ ...prev, monthlyManualCost: "" })); }}
+                                    />
+                                    {roiErrors.monthlyManualCost && <p className="text-xs text-destructive">{roiErrors.monthlyManualCost}</p>}
+                                  </div>
+                                </div>
+                              </div>
+                            </>
+                          )}
+                          <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
+                            <CardHeader className="pb-3">
+                              <CardTitle className="flex items-center gap-2 text-base">
+                                <TrendingUp className="h-5 w-5 text-primary" />
+                                {tr("ppl.registerActivate.roi.preview.title", { defaultValue: "Estimated ROI Preview" })}
+                              </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                              <div className="grid gap-4 sm:grid-cols-3">
+                                <div className="rounded-lg bg-background/50 p-3 text-center"><p className="text-2xl font-bold text-emerald-600">{formatOneDecimal(roiEstimates.estimatedRoi)}%</p><p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.roi.preview.estimatedRoi", { defaultValue: "Estimated ROI" })}</p></div>
+                                <div className="rounded-lg bg-background/50 p-3 text-center"><p className="text-2xl font-bold text-foreground">{formatOneDecimal(roiEstimates.estimatedTimeSaved)}h</p><p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.roi.preview.estimatedTimeSaved", { defaultValue: "Est. Time Saved/mo" })}</p></div>
+                                <div className="rounded-lg bg-background/50 p-3 text-center"><p className="text-2xl font-bold text-foreground">${formatOneDecimal(roiEstimates.estimatedNetValue)}</p><p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.roi.preview.estimatedNetValue", { defaultValue: "Est. Net Value/mo" })}</p></div>
+                              </div>
+                              <p className="mt-3 text-xs text-muted-foreground text-center">
+                                {tr("ppl.registerActivate.roi.preview.footnote", {
+                                  defaultValue: "* Estimates based on provided metrics. Actual ROI will be calculated from real usage data.",
+                                })}
+                              </p>
+                            </CardContent>
+                          </Card>
+                        </TabsContent>
+                      )}
+
+                      {/* Catalog-Policy tab — Deployed Agent only */}
+                      {isDeployedAgentMode(selectedMode) && (
+                        <TabsContent value="catalog-policy" className="mt-6 space-y-4">
+                          <DeployedAgentCatalogPolicySection
+                            catalogPolicy={catalogPolicy}
+                            setCatalogPolicy={setCatalogPolicy}
+                            tr={tr}
+                          />
+                        </TabsContent>
+                      )}
+
+                      {!isSkillSourceFlow && (
+                        <TabsContent value="validation" className="mt-6 space-y-4">
+                          <AudienceSelector
+                            audience={validationForm.audience}
+                            mandatoryCounts={mandatoryCountsByAudience}
+                            selectionOnly={isDeployedAgentMode(selectedMode)}
+                            audienceVariant={isDeployedAgentMode(selectedMode) ? "internalExternal" : "consumerFacing"}
+                            onAudienceChange={(nextAudience) => {
+                              setValidationForm((prev) => ({ ...prev, audience: nextAudience }));
+                              setValidationErrors((prev) => ({ ...prev, audience: "" }));
+                            }}
+                          />
+                          {validationErrors.audience && <p className="text-xs text-destructive">{validationErrors.audience}</p>}
+                          {!isDeployedAgentMode(selectedMode) && validationForm.audience.length > 0 && (
+                            <>
+                              <Separator />
+                              <div className="flex items-center justify-between">
+                                <Label>{tr("ppl.registerActivate.validation.complianceChecks", { defaultValue: "Compliance Checks" })}</Label>
+                                <Badge variant="outline">
+                                  {tr("ppl.registerActivate.validation.mandatoryCount", {
+                                    defaultValue: "{{count}} mandatory",
+                                    count: selectedMandatoryChecks.length,
+                                  })}
+                                </Badge>
+                              </div>
+                              <ComplianceCheckList audience={validationForm.audience} checks={normalizedChecks} />
+                            </>
+                          )}
+                          {/* {!isDeployedAgentMode(selectedMode) && (
                           <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
                               <Label>{tr("ppl.registerActivate.validation.a2aLabel", { defaultValue: "A2A Protocol Compliance" })}</Label>
@@ -4297,7 +5161,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             </div>
                           </div>
                         )} */}
-                      </TabsContent>
+                        </TabsContent>
+                      )}
                       {isDeployedAgentMode(selectedMode) && (
                         <TabsContent value="runtime" className="mt-6 space-y-4">
                           <DeployedAgentRuntimeTabContent
@@ -4316,13 +5181,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                               <Label>{tr("ppl.registerActivate.source.repoUrl", { defaultValue: "Repository URL" })}</Label>
                               <div className="flex h-10 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm">
                                 <ExternalLink className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-                                {savedSource.repoUrl ? (
+                                {safeSavedSourceRepoUrl ? (
                                   <a
-                                    href={savedSource.repoUrl}
+                                    href={safeSavedSourceRepoUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="truncate text-primary underline"
-                                    title={savedSource.repoUrl}
+                                    title={safeSavedSourceRepoUrl}
                                   >
                                     {savedSource.repoUrl}
                                   </a>
@@ -4337,243 +5202,269 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                               <Label>{tr("ppl.registerActivate.source.branch", { defaultValue: "Branch" })}</Label>
                               <Input value={savedSource.branch} readOnly />
                             </div>
-                          </TabsContent>
-                          <TabsContent value="runtime" className="mt-6 space-y-6">
-                            <div className="space-y-4">
-                              <h4 className="text-sm font-semibold text-foreground">
-                                {tr("ppl.registerActivate.runtime.section.runtime", { defaultValue: "Runtime" })}
-                              </h4>
-                              <div className="grid gap-2 md:grid-cols-[220px_minmax(0,1fr)] md:items-center">
-                                <Label className="text-left">
-                                  {tr("ppl.registerActivate.runtime.environment", { defaultValue: "Runtime environment" })}
-                                </Label>
-                                <Select
-                                  value={runtimeEnvironment}
-                                    disabled={isRuntimeManifestReadOnly}
-                                  onValueChange={(value) => {
-                                    setRuntimeEnvironment(value);
-                                      setIsRuntimeManifestReadOnly(false);
-                                    setBuildImageSuccess(false);
-                                    setBuildImageInProgress(false);
-                                    setBuildImageRequestStartedAt(null);
-                                    setBuildImageError("");
-                                    setBuildImageResult({ imageName: "" });
-                                    const selectedRuntime = runtimeApiOptions.find(
-                                      (runtime) => String(runtime?.runtimeId ?? runtime?.runtimeName ?? "") === String(value)
-                                    );
-                                    const selectedRuntimeType = String(selectedRuntime?.runtimeType || "").trim().toLowerCase();
-                                    const selectedRuntimeService = String(selectedRuntime?.runtimeService || "").trim().toLowerCase();
-                                    const autoDnsForSelectedRuntime =
-                                      selectedRuntimeType === "common" && selectedRuntimeService === "internal"
-                                        ? appUrlDnsValue
-                                        : "";
-                                    const selectedNamespace = String(selectedRuntime?.namespace || "").trim();
-                                    const selectedRegcredName = extractRuntimeImageSecret(selectedRuntime);
-                                    setDeployValues({
-                                      configmapValues: "{}",
-                                      dns: autoDnsForSelectedRuntime,
-                                      namespace: selectedNamespace,
-                                      regcredName: selectedRegcredName,
-                                      invokePath: "",
-                                      hasUi: "false",
-                                      port: "",
-                                    });
-                                    setTestDeploySuccess(false);
-                                    setTestDeployRoute("");
-                                    setRuntimeSaveSuccess(false);
-                                  }}
+                            {isSkillSourceFlow && (
+                              <div className="pt-1">
+                                <button
+                                  type="button"
+                                  className="text-sm text-primary underline underline-offset-4 hover:text-primary/90"
+                                  onClick={() => setIsSkillValidationGuideOpen(true)}
                                 >
-                                  <SelectTrigger className="bg-background w-full">
-                                    <SelectValue placeholder={tr("ppl.registerActivate.runtime.environmentPlaceholder", { defaultValue: "Select runtime environment" })} />
-                                  </SelectTrigger>
-                                  <SelectContent className="bg-card">
-                                    {runtimeApiOptions.map((runtime) => {
-                                      const runtimeValue = String(runtime?.runtimeId ?? runtime?.runtimeName ?? "");
-                                      const runtimeLabel = String(runtime?.runtimeName || runtimeValue || "").trim();
-                                      if (!runtimeValue || !runtimeLabel) return null;
-                                      return (
-                                        <SelectItem key={runtimeValue} value={runtimeValue}>
-                                          {runtimeLabel}
-                                        </SelectItem>
-                                      );
-                                    })}
-                                  </SelectContent>
-                                </Select>
+                                  {tr("ppl.registerActivate.source.validationGuideLink", { defaultValue: "Validation Guide" })}
+                                </button>
                               </div>
-                              {runtimeEnvironment && selectedRuntimeOption ? (
-                                <div className="rounded-lg border border-border">
-                                  <div className="max-h-56 overflow-y-auto overflow-x-auto">
-                                    <table className="min-w-[760px] w-full text-sm">
-                                      <thead className="sticky top-0 z-10 bg-muted/40">
-                                        <tr>
-                                          <th className="px-3 py-2 text-left font-medium">description</th>
-                                          <th className="px-3 py-2 text-left font-medium">runtimeService</th>
-                                          <th className="px-3 py-2 text-left font-medium">runtimeType</th>
-                                          <th className="px-3 py-2 text-left font-medium">cloudProvider</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody>
-                                        <tr className="border-t border-border">
-                                          <td className="px-3 py-2 align-top">{String(selectedRuntimeOption?.description || "-")}</td>
-                                          <td className="px-3 py-2 align-top">{String(selectedRuntimeOption?.runtimeService || "-")}</td>
-                                          <td className="px-3 py-2 align-top">{String(selectedRuntimeOption?.runtimeType || "-")}</td>
-                                          <td className="px-3 py-2 align-top">{String(selectedRuntimeOption?.cloudProvider || "-")}</td>
-                                        </tr>
-                                      </tbody>
-                                    </table>
+                            )}
+                          </TabsContent>
+                          {!isSkillSourceFlow && (
+                            <TabsContent value="runtime" className="mt-6 space-y-6">
+                              <div className="space-y-4">
+                                <h4 className="text-sm font-semibold text-foreground">
+                                  {tr("ppl.registerActivate.runtime.section.runtime", { defaultValue: "Runtime" })}
+                                </h4>
+                                <div className="grid gap-2 md:grid-cols-[220px_minmax(0,1fr)] md:items-center">
+                                  <Label className="text-left">
+                                    {tr("ppl.registerActivate.runtime.environment", { defaultValue: "Runtime environment" })}
+                                  </Label>
+                                  <Select
+                                    value={runtimeEnvironment}
+                                    disabled={isRuntimeManifestReadOnly}
+                                    onValueChange={(value) => {
+                                      setRuntimeEnvironment(value);
+                                      setIsRuntimeManifestReadOnly(false);
+                                      setBuildImageSuccess(false);
+                                      setBuildImageInProgress(false);
+                                      setBuildImageRequestStartedAt(null);
+                                      setBuildImageError("");
+                                      setBuildImageResult({ imageName: "" });
+                                      const selectedRuntime = runtimeApiOptions.find(
+                                        (runtime) => String(runtime?.runtimeId ?? runtime?.runtimeName ?? "") === String(value)
+                                      );
+                                      const selectedRuntimeType = String(selectedRuntime?.runtimeType || "").trim().toLowerCase();
+                                      const selectedRuntimeService = String(selectedRuntime?.runtimeService || "").trim().toLowerCase();
+                                      const autoDnsForSelectedRuntime =
+                                        selectedRuntimeType === "common" && selectedRuntimeService === "internal"
+                                          ? appUrlDnsValue
+                                          : "";
+                                      const selectedNamespace = String(selectedRuntime?.namespace || "").trim();
+                                      const selectedRegcredName = extractRuntimeImageSecret(selectedRuntime);
+                                      setDeployValues({
+                                        configmapValues: "{}",
+                                        dns: autoDnsForSelectedRuntime,
+                                        namespace: selectedNamespace,
+                                        regcredName: selectedRegcredName,
+                                        invokePath: "",
+                                        hasUi: "false",
+                                        port: "",
+                                      });
+                                      setTestDeploySuccess(false);
+                                      setTestDeployRoute("");
+                                      setRuntimeSaveSuccess(false);
+                                    }}
+                                  >
+                                    <SelectTrigger className="bg-background w-full">
+                                      <SelectValue placeholder={tr("ppl.registerActivate.runtime.environmentPlaceholder", { defaultValue: "Select runtime environment" })} />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-card">
+                                      {runtimeApiOptions.map((runtime) => {
+                                        const runtimeValue = String(runtime?.runtimeId ?? runtime?.runtimeName ?? "");
+                                        const runtimeLabel = String(runtime?.runtimeName || runtimeValue || "").trim();
+                                        if (!runtimeValue || !runtimeLabel) return null;
+                                        return (
+                                          <SelectItem key={runtimeValue} value={runtimeValue}>
+                                            {runtimeLabel}
+                                          </SelectItem>
+                                        );
+                                      })}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                {runtimeEnvironment && selectedRuntimeOption ? (
+                                  <div className="rounded-lg border border-border">
+                                    <div className="max-h-56 overflow-y-auto overflow-x-auto">
+                                      <table className="min-w-[760px] w-full text-sm">
+                                        <thead className="sticky top-0 z-10 bg-muted/40">
+                                          <tr>
+                                            <th className="px-3 py-2 text-left font-medium">{tr("ppl.registerActivate.runtime.table.description", { defaultValue: "description" })}</th>
+                                            <th className="px-3 py-2 text-left font-medium">{tr("ppl.registerActivate.runtime.table.runtimeService", { defaultValue: "runtimeService" })}</th>
+                                            <th className="px-3 py-2 text-left font-medium">{tr("ppl.registerActivate.runtime.table.runtimeType", { defaultValue: "runtimeType" })}</th>
+                                            <th className="px-3 py-2 text-left font-medium">{tr("ppl.registerActivate.runtime.table.cloudProvider", { defaultValue: "cloudProvider" })}</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          <tr className="border-t border-border">
+                                            <td className="px-3 py-2 align-top">{String(selectedRuntimeOption?.description || "-")}</td>
+                                            <td className="px-3 py-2 align-top">{String(selectedRuntimeOption?.runtimeService || "-")}</td>
+                                            <td className="px-3 py-2 align-top">{String(selectedRuntimeOption?.runtimeType || "-")}</td>
+                                            <td className="px-3 py-2 align-top">{String(selectedRuntimeOption?.cloudProvider || "-")}</td>
+                                          </tr>
+                                        </tbody>
+                                      </table>
+                                    </div>
                                   </div>
+                                ) : null}
+                              </div>
+                              {runtimeEnvironment && isCommonRuntimeSelected ? (
+                                <>
+                                  <Separator />
+                                  <div className="space-y-3">
+                                    <h4 className="text-sm font-semibold text-foreground">
+                                      {tr("ppl.registerActivate.runtime.section.build", { defaultValue: "Build" })}
+                                    </h4>
+                                    <Button onClick={handleBuildImage} disabled={buildImageLoading || buildImageInProgress || buildImageSuccess}>
+                                      {buildImageLoading || buildImageInProgress
+                                        ? tr("ppl.registerActivate.runtime.build.inProgress", { defaultValue: "Building Image" })
+                                        : tr("ppl.registerActivate.runtime.build.cta", { defaultValue: "Build Image" })}
+                                    </Button>
+                                    {buildImageError ? (
+                                      <p className="text-sm text-destructive">{buildImageError}</p>
+                                    ) : null}
+                                    {buildImageInProgress ? (
+                                      <p className="inline-flex items-center gap-2 text-sm text-primary">
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        {tr("ppl.registerActivate.runtime.build.inProgressDesc", { defaultValue: "Image build in progress..." })}
+                                      </p>
+                                    ) : null}
+                                    {(buildImageInProgress || buildImageSuccess || Boolean(buildImageError)) && effectiveBuildStatus ? (
+                                      <p className="text-xs text-muted-foreground">
+                                        {tr("ppl.registerActivate.runtime.build.liveStatus", {
+                                          defaultValue: "Build status: {{status}}",
+                                          status: effectiveBuildStatus,
+                                        })}
+                                      </p>
+                                    ) : null}
+                                    {buildImageSuccess && (
+                                      <div className="space-y-2">
+                                        <Label>{tr("ppl.registerActivate.runtime.build.imageName", { defaultValue: "Image name" })}</Label>
+                                        <Input value={buildImageResult.imageName} readOnly />
+                                      </div>
+                                    )}
+                                  </div>
+                                </>
+                              ) : runtimeEnvironment ? (
+                                <div className="rounded-md border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
+                                  {tr("ppl.registerActivate.runtime.comingSoon", { defaultValue: "Coming soon..." })}
                                 </div>
                               ) : null}
-                            </div>
-                            {runtimeEnvironment && isCommonRuntimeSelected ? (
-                              <>
-                                <Separator />
-                                <div className="space-y-3">
-                                  <h4 className="text-sm font-semibold text-foreground">
-                                    {tr("ppl.registerActivate.runtime.section.build", { defaultValue: "Build" })}
-                                  </h4>
-                                  <Button onClick={handleBuildImage} disabled={buildImageLoading || buildImageInProgress || buildImageSuccess}>
-                                    {buildImageLoading || buildImageInProgress
-                                      ? tr("ppl.registerActivate.runtime.build.inProgress", { defaultValue: "Building Image" })
-                                      : tr("ppl.registerActivate.runtime.build.cta", { defaultValue: "Build Image" })}
-                                  </Button>
-                                  {buildImageError ? (
-                                    <p className="text-sm text-destructive">{buildImageError}</p>
-                                  ) : null}
-                                  {buildImageInProgress ? (
-                                    <p className="inline-flex items-center gap-2 text-sm text-primary">
-                                      <Loader2 className="h-4 w-4 animate-spin" />
-                                      {tr("ppl.registerActivate.runtime.build.inProgressDesc", { defaultValue: "Image build in progress..." })}
-                                    </p>
-                                  ) : null}
-                                  {(buildImageInProgress || buildImageSuccess || Boolean(buildImageError)) && effectiveBuildStatus ? (
-                                    <p className="text-xs text-muted-foreground">
-                                      {tr("ppl.registerActivate.runtime.build.liveStatus", {
-                                        defaultValue: "Build status: {{status}}",
-                                        status: effectiveBuildStatus,
-                                      })}
-                                    </p>
-                                  ) : null}
-                                  {buildImageSuccess && (
-                                    <div className="space-y-2">
-                                      <Label>{tr("ppl.registerActivate.runtime.build.imageName", { defaultValue: "Image name" })}</Label>
-                                      <Input value={buildImageResult.imageName} readOnly />
+                              {(buildImageSuccess || Boolean(String(testDeployRoute || "").trim())) && isCommonRuntimeSelected ? (
+                                <>
+                                  <Separator />
+                                  <div className="space-y-3">
+                                    <h4 className="text-sm font-semibold text-foreground">
+                                      {tr("ppl.registerActivate.runtime.section.deploy", { defaultValue: "Deploy" })}
+                                    </h4>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                      <div className="space-y-2">
+                                        <Label>{tr("ppl.registerActivate.runtime.deploy.configmapValues", { defaultValue: "configmapValues" })}</Label>
+                                        <Textarea
+                                          rows={4}
+                                          value={deployValues.configmapValues}
+                                          onChange={(e) => setDeployValues((prev) => ({ ...prev, configmapValues: e.target.value }))}
+                                          readOnly={isRuntimeManifestReadOnly}
+                                          disabled={isRuntimeManifestReadOnly}
+                                        />
+                                      </div>
+                                      {isDeployHasUiEnabled ? (
+                                        <div className="space-y-2">
+                                          <Label>{tr("ppl.registerActivate.runtime.deploy.dns", { defaultValue: "DNS" })}</Label>
+                                          <Input
+                                            value={deployValues.dns}
+                                            onChange={(e) => setDeployValues((prev) => ({ ...prev, dns: e.target.value }))}
+                                            readOnly={isRuntimeManifestReadOnly || isAutoDnsRuntime}
+                                            disabled={isRuntimeManifestReadOnly || isAutoDnsRuntime}
+                                          />
+                                        </div>
+                                      ) : null}
+                                      <div className="space-y-2">
+                                        <Label>{tr("ppl.registerActivate.runtime.deploy.namespace", { defaultValue: "Namespace" })}</Label>
+                                        <Input value={deployValues.namespace} readOnly disabled />
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label>{tr("ppl.registerActivate.runtime.deploy.regcredName", { defaultValue: "Registry Credential" })}</Label>
+                                        <Input value={deployValues.regcredName} readOnly disabled />
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label>{tr("ppl.registerActivate.runtime.deploy.invokePath", { defaultValue: "Invoke Path" })}</Label>
+                                        <Input
+                                          value={deployValues.invokePath}
+                                          onChange={(e) => setDeployValues((prev) => ({ ...prev, invokePath: e.target.value }))}
+                                          readOnly={isRuntimeManifestReadOnly}
+                                          disabled={isRuntimeManifestReadOnly}
+                                        />
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label>{tr("ppl.registerActivate.runtime.deploy.hasUi", { defaultValue: "Has UI" })}</Label>
+                                        <Select
+                                          value={deployValues.hasUi}
+                                          onValueChange={(value) =>
+                                            setDeployValues((prev) => {
+                                              const nextHasUi = String(value || "").trim().toLowerCase() === "true" ? "true" : "false";
+                                              if (nextHasUi === "true") {
+                                                const nextDns = isAutoDnsRuntime ? String(appUrlDnsValue || "").trim() : String(prev?.dns || "").trim();
+                                                return { ...prev, hasUi: "true", dns: nextDns };
+                                              }
+                                              return { ...prev, hasUi: "false", dns: "" };
+                                            })
+                                          }
+                                          disabled={isRuntimeManifestReadOnly}
+                                        >
+                                          <SelectTrigger className="bg-background"><SelectValue placeholder="Select" /></SelectTrigger>
+                                          <SelectContent className="bg-card">
+                                            <SelectItem value="true">true</SelectItem>
+                                            <SelectItem value="false">false</SelectItem>
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label>{tr("ppl.registerActivate.runtime.deploy.port", { defaultValue: "Port" })}</Label>
+                                        <Input
+                                          value={deployValues.port}
+                                          onChange={(e) => setDeployValues((prev) => ({ ...prev, port: e.target.value }))}
+                                          readOnly={isRuntimeManifestReadOnly}
+                                          disabled={isRuntimeManifestReadOnly}
+                                        />
+                                      </div>
                                     </div>
-                                  )}
-                                </div>
-                              </>
-                            ) : runtimeEnvironment ? (
-                              <div className="rounded-md border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
-                                {tr("ppl.registerActivate.runtime.comingSoon", { defaultValue: "Coming soon..." })}
-                              </div>
-                            ) : null}
-                            {(buildImageSuccess || Boolean(String(testDeployRoute || "").trim())) && isCommonRuntimeSelected ? (
-                              <>
-                                <Separator />
-                                <div className="space-y-3">
-                                  <h4 className="text-sm font-semibold text-foreground">
-                                    {tr("ppl.registerActivate.runtime.section.deploy", { defaultValue: "Deploy" })}
-                                  </h4>
-                                  <div className="grid gap-4 sm:grid-cols-2">
-                                    <div className="space-y-2">
-                                      <Label>configmapValues</Label>
-                                      <Textarea
-                                        rows={4}
-                                        value={deployValues.configmapValues}
-                                        onChange={(e) => setDeployValues((prev) => ({ ...prev, configmapValues: e.target.value }))}
-                                        readOnly={isRuntimeManifestReadOnly}
-                                        disabled={isRuntimeManifestReadOnly}
-                                      />
-                                    </div>
-                                    <div className="space-y-2">
-                                      <Label>dns</Label>
-                                      <Input
-                                        value={deployValues.dns}
-                                        onChange={(e) => setDeployValues((prev) => ({ ...prev, dns: e.target.value }))}
-                                        readOnly={isRuntimeManifestReadOnly || isAutoDnsRuntime}
-                                        disabled={isRuntimeManifestReadOnly || isAutoDnsRuntime}
-                                      />
-                                    </div>
-                                    <div className="space-y-2">
-                                      <Label>{tr("ppl.registerActivate.runtime.deploy.namespace", { defaultValue: "Namespace" })}</Label>
-                                      <Input value={deployValues.namespace} readOnly disabled />
-                                    </div>
-                                    <div className="space-y-2">
-                                      <Label>regcredName</Label>
-                                      <Input value={deployValues.regcredName} readOnly disabled />
-                                    </div>
-                                    <div className="space-y-2">
-                                      <Label>invokePath</Label>
-                                      <Input
-                                        value={deployValues.invokePath}
-                                        onChange={(e) => setDeployValues((prev) => ({ ...prev, invokePath: e.target.value }))}
-                                        readOnly={isRuntimeManifestReadOnly}
-                                        disabled={isRuntimeManifestReadOnly}
-                                      />
-                                    </div>
-                                    <div className="space-y-2">
-                                      <Label>hasUi</Label>
-                                      <Select
-                                        value={deployValues.hasUi}
-                                        onValueChange={(value) => setDeployValues((prev) => ({ ...prev, hasUi: value }))}
-                                        disabled={isRuntimeManifestReadOnly}
-                                      >
-                                        <SelectTrigger className="bg-background"><SelectValue placeholder="Select" /></SelectTrigger>
-                                        <SelectContent className="bg-card">
-                                          <SelectItem value="true">true</SelectItem>
-                                          <SelectItem value="false">false</SelectItem>
-                                        </SelectContent>
-                                      </Select>
-                                    </div>
-                                    <div className="space-y-2">
-                                      <Label>port</Label>
-                                      <Input
-                                        value={deployValues.port}
-                                        onChange={(e) => setDeployValues((prev) => ({ ...prev, port: e.target.value }))}
-                                        readOnly={isRuntimeManifestReadOnly}
-                                        disabled={isRuntimeManifestReadOnly}
-                                      />
-                                    </div>
-                                  </div>
-                                  <Button
-                                    onClick={handleTestDeploy}
-                                    disabled={testDeployLoading || testDeploySuccess || Boolean(String(testDeployRoute || "").trim())}
-                                  >
-                                    {testDeployLoading
-                                      ? tr("ppl.registerActivate.runtime.deploy.loading", { defaultValue: "Testing..." })
-                                      : tr("ppl.registerActivate.runtime.deploy.cta", { defaultValue: "Test Deploy" })}
-                                  </Button>
-                                  {String(testDeployRoute || "").trim() ? (
-                                    <div className="space-y-2">
-                                      <Label>route</Label>
-                                      <Input value={testDeployRoute} readOnly />
-                                    </div>
-                                  ) : null}
-                                  {String(testDeployRoute || "").trim() ? (
                                     <Button
-                                      onClick={handleSaveCustomRuntime}
-                                      disabled={
-                                        saveCustomRuntimeLoading ||
-                                        runtimeSaveSuccess ||
-                                        (isRuntimePackageMode && runtimeSaveSuccess && !reviewLoading)
-                                      }
+                                      onClick={handleTestDeploy}
+                                      disabled={testDeployLoading || testDeploySuccess || Boolean(String(testDeployRoute || "").trim())}
                                     >
-                                      {saveCustomRuntimeLoading
-                                        ? tr("common.saving", { defaultValue: "Saving..." })
-                                        : tr("common.save", { defaultValue: "Save" })}
+                                      {testDeployLoading
+                                        ? tr("ppl.registerActivate.runtime.deploy.loading", { defaultValue: "Testing..." })
+                                        : tr("ppl.registerActivate.runtime.deploy.cta", { defaultValue: "Test Deploy" })}
                                     </Button>
-                                  ) : null}
-                                </div>
-                              </>
-                            ) : null}
-                          </TabsContent>
+                                    {String(testDeployRoute || "").trim() ? (
+                                      <div className="space-y-2">
+                                        <Label>{tr("ppl.registerActivate.runtime.deploy.route", { defaultValue: "Route" })}</Label>
+                                        <Input value={testDeployRoute} readOnly />
+                                      </div>
+                                    ) : null}
+                                    {String(testDeployRoute || "").trim() ? (
+                                      <Button
+                                        onClick={handleSaveCustomRuntime}
+                                        disabled={
+                                          saveCustomRuntimeLoading ||
+                                          runtimeSaveSuccess ||
+                                          (isRuntimePackageMode && runtimeSaveSuccess && !reviewLoading)
+                                        }
+                                      >
+                                        {saveCustomRuntimeLoading
+                                          ? tr("common.saving", { defaultValue: "Saving..." })
+                                          : tr("common.save", { defaultValue: "Save" })}
+                                      </Button>
+                                    ) : null}
+                                  </div>
+                                </>
+                              ) : null}
+                            </TabsContent>
+                          )}
                         </>
                       )}
                     </Tabs>
 
                     <div className="flex justify-between pt-4">
-                      {!isRuntimePackageMode && !(selectedMode !== "deployed" && isSourceContributionSaved && activeFormTab === "catalog-policy")
-                        ? <Button variant="outline" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
+                      {(!isRuntimePackageMode &&
+                        !(selectedMode !== "deployed" && isSourceContributionSaved && activeFormTab === "catalog-policy") &&
+                        (!isSkillSourceFlow || activeFormTab === "basic" || activeFormTab === "technical"))
+                        ? <Button variant="outline" className="text-foreground hover:text-foreground" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
                         : <div />}
                       <div className="flex gap-2">
                         {activeFormTab === "technical" && (
@@ -4586,7 +5477,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             </Button>
                           </>
                         )}
-                        {!isDeployedAgentMode(selectedMode) && activeFormTab === "source" && (
+                        {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && activeFormTab === "source" && (
                           isRuntimePackageMode ? (
                             <Button onClick={() => setActiveFormTab("runtime")}>
                               {tr("common.next", { defaultValue: "Next" })}
@@ -4606,81 +5497,110 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                               : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })}
                           </Button>
                         )}
+                        {isSkillSourceFlow && activeFormTab === "basic" && (
+                          <Button
+                            onClick={handleNextFormTab}
+                            disabled={
+                              saveSkillLoading ||
+                              (!isSourceContributionSaved &&
+                                String(basicInfo.executable || "").trim().toLowerCase() === "yes")
+                            }
+                          >
+                            {!isSourceContributionSaved
+                              ? (saveSkillLoading
+                                ? tr("common.saving", { defaultValue: "Saving..." })
+                                : tr("ppl.registerActivate.buttons.saveContribution", { defaultValue: "Save Contribution" }))
+                              : tr("common.next", { defaultValue: "Next" })}
+                          </Button>
+                        )}
+                        {isSkillSourceFlow && activeFormTab === "source" && (
+                          <Button onClick={openValidationDialog} disabled={!savedSource.repoUrl || !savedSource.branch || validateLoading}>
+                            {validateLoading
+                              ? tr("ppl.registerActivate.buttons.validating", { defaultValue: "Validating..." })
+                              : tr("ppl.registerActivate.buttons.validate", { defaultValue: "Validate" })}
+                          </Button>
+                        )}
                         {activeFormTab !== "technical" &&
                           activeFormTab !== "source" &&
                           (activeFormTab !== "runtime" || isDeployedAgentMode(selectedMode)) && (
-                          <RegisterActivateDeployedAgentValidationFooterButton
-                            tr={tr}
-                            activeFormTab={activeFormTab}
-                            selectedMode={selectedMode}
-                            basicInfo={basicInfo}
-                            runtimeComplianceReady={
-                              !isDeployedAgentMode(selectedMode) ||
-                              activeFormTab !== "runtime" ||
-                              deployedRuntimeComplianceLoaded
-                            }
-                            fallback={
-                              isDeployedBasicNoUiMcpComingSoon ? (
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className="inline-flex cursor-not-allowed">
-                                      <Button type="button" disabled className="opacity-50">
-                                        {tr("common.next", { defaultValue: "Next" })}
+                            !isSkillSourceFlow && (
+                              <RegisterActivateDeployedAgentValidationFooterButton
+                                tr={tr}
+                                activeFormTab={activeFormTab}
+                                selectedMode={selectedMode}
+                                basicInfo={basicInfo}
+                                runtimeComplianceReady={
+                                  !isDeployedAgentMode(selectedMode) ||
+                                  activeFormTab !== "runtime" ||
+                                  true /* Deployed Agent: compliance check not required; validate always ready */
+                                }
+                                fallback={
+                                  isDeployedBasicNoUiMcpComingSoon ? (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <span className="inline-flex cursor-not-allowed">
+                                          <Button type="button" disabled className="opacity-50">
+                                            {tr("common.next", { defaultValue: "Next" })}
+                                          </Button>
+                                        </span>
+                                      </TooltipTrigger>
+                                      <TooltipContent>
+                                        <p>
+                                          {tr("ppl.registerActivate.deployedBasic.comingSoonNext", {
+                                            defaultValue: "Coming soon...",
+                                          })}
+                                        </p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  ) :
+                                    // (
+                                    //   <Button
+                                    //     onClick={handleNextFormTab}
+                                    //     disabled={
+                                    //       saveLoading ||
+                                    //       (isDeployedAgentMode(selectedMode) &&
+                                    //         activeFormTab === "basic" &&
+                                    //         isDeployedAgentInvalidNoUiNoMcp(basicInfo))
+                                    //     }
+                                    //   >
+                                    //     {activeFormTab === "catalog-policy"
+                                    //       ? saveLoading
+                                    //         ? tr("common.saving", { defaultValue: "Saving..." })
+                                    //         : tr("ppl.registerActivate.buttons.saveContribution", {
+                                    //             defaultValue: "Save Contribution",
+                                    //           })
+                                    //       : tr("common.next", { defaultValue: "Next" })}
+                                    //   </Button>
+                                    // )
+                                    (
+                                      <Button onClick={handleNextFormTab} disabled={saveLoading ||
+                                        (isDeployedAgentMode(selectedMode) &&
+                                          activeFormTab === "basic" &&
+                                          isDeployedAgentBasicInfoNextBlocked(basicInfo))}>
+                                        {activeFormTab === "catalog-policy"
+                                          ? (isDeployedAgentMode(selectedMode)
+                                            ? tr("common.next", { defaultValue: "Next" })
+                                            : saveLoading
+                                              ? tr("common.saving", { defaultValue: "Saving..." })
+                                              : isSourceContributionSaved
+                                                ? tr("common.next", { defaultValue: "Next" })
+                                                : tr("ppl.registerActivate.buttons.saveContribution", { defaultValue: "Save Contribution" }))
+                                          : tr("common.next", { defaultValue: "Next" })}
                                       </Button>
-                                    </span>
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                    <p>
-                                      {tr("ppl.registerActivate.deployedBasic.comingSoonNext", {
-                                        defaultValue: "Coming soon...",
-                                      })}
-                                    </p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              ) :
-                                // (
-                                //   <Button
-                                //     onClick={handleNextFormTab}
-                                //     disabled={
-                                //       saveLoading ||
-                                //       (isDeployedAgentMode(selectedMode) &&
-                                //         activeFormTab === "basic" &&
-                                //         isDeployedAgentInvalidNoUiNoMcp(basicInfo))
-                                //     }
-                                //   >
-                                //     {activeFormTab === "catalog-policy"
-                                //       ? saveLoading
-                                //         ? tr("common.saving", { defaultValue: "Saving..." })
-                                //         : tr("ppl.registerActivate.buttons.saveContribution", {
-                                //             defaultValue: "Save Contribution",
-                                //           })
-                                //       : tr("common.next", { defaultValue: "Next" })}
-                                //   </Button>
-                                // )
-                                (
-                                  <Button onClick={handleNextFormTab} disabled={saveLoading||
-                                    (isDeployedAgentMode(selectedMode) &&
-                                      activeFormTab === "basic" &&
-                                      isDeployedAgentBasicInfoNextBlocked(basicInfo))}>
-                                    {activeFormTab === "catalog-policy"
-                                      ? (saveLoading
-                                        ? tr("common.saving", { defaultValue: "Saving..." })
-                                        : (isSourceContributionSaved
-                                          ? tr("common.next", { defaultValue: "Next" })
-                                          : tr("ppl.registerActivate.buttons.saveContribution", { defaultValue: "Save Contribution" })))
-                                      : tr("common.next", { defaultValue: "Next" })}
-                                  </Button>
-                                )
-                            }
-                          />
-                        )}
+                                    )
+                                }
+                              />
+                            )
+                          )}
                       </div>
                     </div>
                     {isValidating && (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">
-                            {tr("ppl.registerActivate.buttons.validatingAgent", { defaultValue: "Validating agent..." })}
+                            {isSkillSourceFlow
+                              ? tr("ppl.registerActivate.buttons.validatingSkill", { defaultValue: "Validating skill..." })
+                              : tr("ppl.registerActivate.buttons.validatingAgent", { defaultValue: "Validating agent..." })}
                           </span>
                           <span className="text-foreground">45%</span>
                         </div>
@@ -4698,7 +5618,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       {tr("ppl.registerActivate.mcp.step4.title", { defaultValue: "Register Deployed MCP" })}
                     </CardTitle>
                     <CardDescription>
-                      {tr("ppl.registerActivate.step4.subtitle", {
+                      {tr("ppl.registerActivate.mcp.step4.subtitle", {
                         defaultValue: "Provide the required information to register your MCP",
                       })}
                     </CardDescription>
@@ -4725,11 +5645,21 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     <CardTitle>{tr("ppl.registerActivate.validationResults.title", { defaultValue: "Validation Results" })}</CardTitle>
                     <CardDescription>
                       {(() => {
-                        const normalizedRows = validations.map((row) => {
-                          const status = String(row.validatorStatus || "").toLowerCase();
-                          if (["not_started", "in_progress", "passed", "failed"].includes(status)) return { status };
-                          return { status: "not_started" };
-                        });
+                        const normalizedRows = isSkillSourceFlow
+                          ? [{
+                            status: (() => {
+                              const skillStatus = String(skillValidationResult?.status || "").trim().toLowerCase();
+                              if (["passed", "failed", "in_progress", "not_started"].includes(skillStatus)) {
+                                return skillStatus;
+                              }
+                              return "not_started";
+                            })(),
+                          }]
+                          : validations.map((row) => {
+                            const status = String(row.validatorStatus || "").toLowerCase();
+                            if (["not_started", "in_progress", "passed", "failed"].includes(status)) return { status };
+                            return { status: "not_started" };
+                          });
                         const passed = normalizedRows.filter(r => r.status === 'passed').length;
                         const warnings = 0;
                         const failed = normalizedRows.filter(r => r.status === 'failed').length;
@@ -4747,132 +5677,192 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    {validatorStatusLoading && (
-                      <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
-                        {tr("ppl.registerActivate.validationResults.loading", { defaultValue: "Loading validation results..." })}
-                      </div>
-                    )}
-                    {/* Summary bar */}
-                    <div className="flex gap-3">
-                      {[
-                        { label: tr("common.passed", { defaultValue: "Passed" }), count: validations.filter((row) => String(row.validatorStatus || "").toLowerCase() === "passed").length, color: 'text-emerald-500', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
-                        { label: tr("common.warnings", { defaultValue: "Warnings" }), count: 0, color: 'text-amber-500', bg: 'bg-amber-500/10', border: 'border-amber-500/20' },
-                        { label: tr("ppl.registerActivate.validationResults.failedLabel", { defaultValue: "Failed" }), count: validations.filter((row) => String(row.validatorStatus || "").toLowerCase() === "failed").length, color: 'text-destructive', bg: 'bg-destructive/10', border: 'border-destructive/20' },
-                      ].map(s => (
-                        <div key={s.label} className={`flex-1 rounded-xl border ${s.border} ${s.bg} p-3 text-center`}>
-                          <p className={`text-xl font-bold ${s.color}`}>{s.count}</p>
-                          <p className="text-xs text-muted-foreground">{s.label}</p>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Grouped by category */}
-                    {(() => {
-                      const enhanced = validations.map((row) => {
-                        const status = String(row.validatorStatus || "").toLowerCase();
-                        const contributionKey = String(contributionId || "");
-                        const validationKey = String(row?.validationId ?? row?.id ?? "");
-                        const liveEntry = contributionKey && validationKey
-                          ? validatorStatusMap?.[contributionKey]?.[validationKey]
-                          : null;
-                        const hasLiveMessage = Boolean(liveEntry && typeof liveEntry.message === "string" && liveEntry.message.length > 0);
-                        return {
-                          field: row.validatorName,
-                          validationId: row.validationId,
-                          status: ["not_started", "in_progress", "passed", "failed"].includes(status) ? status : "not_started",
-                          message: hasLiveMessage
-                            ? liveEntry.message
-                            : row.updatedAt
-                              ? tr("ppl.registerActivate.validationResults.updatedAt", {
-                                defaultValue: "Updated at {{value}}",
-                                value: row.updatedAt,
-                              })
-                              : tr("ppl.registerActivate.validationResults.inProgress", { defaultValue: "Validation in progress" }),
-                          category: tr("ppl.registerActivate.validationResults.category.validations", { defaultValue: "Validations" }),
-                        };
-                      });
-                      const categories = [...new Set(enhanced.map(r => r.category || 'Other'))];
-                      return categories.map(cat => {
-                        const items = enhanced.filter(r => (r.category || 'Other') === cat);
-                        const aggregateStatus = getValidationAggregateStatus(items);
-                        return (
-                          <div key={cat} className="space-y-2">
+                    {isSkillSourceFlow ? (
+                      <>
+                        {(isValidating || validateSkillLoading || skillValidationResult.status === "in_progress") && (
+                          <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground inline-flex items-center gap-2">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            {tr("ppl.registerActivate.validationResults.loading", { defaultValue: "Loading validation results..." })}
+                          </div>
+                        )}
+                        <div className="rounded-xl border p-4">
+                          <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2">
-                              {aggregateStatus === "passed" ? (
+                              {skillValidationResult.status === "passed" ? (
                                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                              ) : aggregateStatus === "failed" ? (
+                              ) : skillValidationResult.status === "failed" ? (
                                 <XCircle className="h-4 w-4 text-destructive" />
                               ) : (
                                 <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />
                               )}
-                              <h4 className="text-sm font-semibold text-foreground">{cat}</h4>
-                              <Badge variant="outline" className="text-[10px] ml-auto">
-                                {tr("ppl.registerActivate.validationResults.passedOfTotal", {
-                                  defaultValue: "{{passed}}/{{total}} passed",
-                                  passed: items.filter(r => r.status === 'passed').length,
-                                  total: items.length,
-                                })}
-                              </Badge>
+                              <span className="text-sm font-medium text-foreground">
+                                {tr("ppl.registerActivate.validationResults.skillValidationName", { defaultValue: "Skill Validation" })}
+                              </span>
                             </div>
-                            <div className="space-y-2 ml-6">
-                              {items.map((r, i) => (
-                                <div key={i} className={`rounded-xl border p-3 transition-colors ${r.status === 'failed' ? 'border-destructive/30 bg-destructive/5' :
-                                    r.status === 'in_progress' ? 'border-blue-500/30 bg-blue-500/5' :
-                                      r.status === 'not_started' ? 'border-muted bg-muted/30' :
-                                        'border-border'
-                                  }`}>
-                                  <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                      {getValidationStatusIcon(r.status)}
-                                      <span className="text-sm font-medium text-foreground">
-                                        {String(r.field || "").replace(
-                                          /\s*Agent$/,
-                                          tr("ppl.registerActivate.validationResults.fieldSuffixValidation", {
-                                            defaultValue: " Validation",
-                                          })
-                                        )}
-                                      </span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                      {r.autoFixable && (
-                                        <Badge variant="secondary" className="text-[10px] gap-1">
-                                          <Sparkles className="h-2.5 w-2.5" />
-                                          {tr("ppl.registerActivate.validationResults.autoFixable", { defaultValue: "Auto-fixable" })}
-                                        </Badge>
-                                      )}
-                                      <Badge variant={r.status === 'passed' ? 'default' : r.status === 'failed' ? 'destructive' : 'secondary'}>
-                                        {tr(`ppl.registerActivate.validationResults.status.${r.status}`, { defaultValue: r.status })}
-                                      </Badge>
-                                    </div>
-                                  </div>
-                                  <p className="text-xs text-muted-foreground mt-1 ml-6">{r.message}</p>
-                                  {r.suggestion && (
-                                    <div className="mt-2 ml-6 rounded-lg border border-primary/20 bg-primary/5 p-2.5">
-                                      <div className="flex gap-2">
-                                        <Lightbulb className="h-3.5 w-3.5 text-primary flex-shrink-0 mt-0.5" />
-                                        <div>
-                                          <p className="text-[11px] font-semibold text-primary">
-                                            {tr("ppl.registerActivate.validationResults.suggestedFix", { defaultValue: "Suggested Fix" })}
-                                          </p>
-                                          <p className="text-[11px] text-muted-foreground mt-0.5">{r.suggestion}</p>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  )}
+                            <Badge variant={skillValidationResult.status === "passed" ? "default" : skillValidationResult.status === "failed" ? "destructive" : "secondary"}>
+                              {tr(`ppl.registerActivate.validationResults.status.${skillValidationResult.status || "in_progress"}`, {
+                                defaultValue: String(skillValidationResult.status || "in_progress"),
+                              })}
+                            </Badge>
+                          </div>
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            {skillValidationResult.message || tr("ppl.registerActivate.validationResults.inProgress", { defaultValue: "Validation in progress" })}
+                          </p>
+                          {String(skillValidationResult.result || "").trim() && (
+                            <p className="mt-2 text-xs text-muted-foreground whitespace-pre-wrap">
+                              {skillValidationResult.result}
+                            </p>
+                          )}
+                          {skillValidationResult.status === "failed" && Array.isArray(skillValidationResult.violations) && skillValidationResult.violations.length > 0 && (
+                            <div className="mt-3 space-y-2">
+                              <p className="text-xs font-semibold text-foreground">
+                                {tr("ppl.registerActivate.validationResults.violationsTitle", { defaultValue: "Violations" })}
+                              </p>
+                              {skillValidationResult.violations.map((violation, index) => (
+                                <div key={`${violation?.section || "section"}-${index}`} className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs">
+                                  <p className="font-medium text-foreground">
+                                    {String(violation?.section || tr("common.section", { defaultValue: "Section" }))}
+                                    {violation?.line != null ? ` · ${tr("common.line", { defaultValue: "Line" })} ${violation.line}` : ""}
+                                  </p>
+                                  <p className="text-muted-foreground">{String(violation?.message || "")}</p>
                                 </div>
                               ))}
                             </div>
+                          )}
+                        </div>
+                        <div className="flex justify-end pt-4">
+                          <Button onClick={handleSubmitSkillReview} disabled={!isSkillValidationPassed || reviewSkillLoading}>
+                            {reviewSkillLoading
+                              ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
+                              : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })}
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {validatorStatusLoading && (
+                          <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+                            {tr("ppl.registerActivate.validationResults.loading", { defaultValue: "Loading validation results..." })}
                           </div>
-                        );
-                      });
-                    })()}
+                        )}
+                        {/* Summary bar */}
+                        <div className="flex gap-3">
+                          {[
+                            { label: tr("common.passed", { defaultValue: "Passed" }), count: validations.filter((row) => String(row.validatorStatus || "").toLowerCase() === "passed").length, color: 'text-emerald-500', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+                            { label: tr("common.warnings", { defaultValue: "Warnings" }), count: 0, color: 'text-amber-500', bg: 'bg-amber-500/10', border: 'border-amber-500/20' },
+                            { label: tr("ppl.registerActivate.validationResults.failedLabel", { defaultValue: "Failed" }), count: validations.filter((row) => String(row.validatorStatus || "").toLowerCase() === "failed").length, color: 'text-destructive', bg: 'bg-destructive/10', border: 'border-destructive/20' },
+                          ].map(s => (
+                            <div key={s.label} className={`flex-1 rounded-xl border ${s.border} ${s.bg} p-3 text-center`}>
+                              <p className={`text-xl font-bold ${s.color}`}>{s.count}</p>
+                              <p className="text-xs text-muted-foreground">{s.label}</p>
+                            </div>
+                          ))}
+                        </div>
 
-                    <div className="flex justify-between pt-4">
-                      <Button variant="outline" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
-                      <Button onClick={handlePackageFromValidation} disabled={!allChecksPassed}>
-                        {tr("ppl.registerActivate.dashboard.actions.package", { defaultValue: "Package" })}
-                      </Button>
-                    </div>
+                        {/* Grouped by category */}
+                        {(() => {
+                          const enhanced = validations.map((row) => {
+                            const status = String(row.validatorStatus || "").toLowerCase();
+                            const statusMessage = String(row?.validatorStatusMessage || "").trim();
+                            const hasStatusMessage = Boolean(statusMessage);
+                            return {
+                              field: row.validatorName,
+                              validationId: row.validationId,
+                              status: ["not_started", "in_progress", "passed", "failed"].includes(status) ? status : "not_started",
+                              message: hasStatusMessage
+                                ? statusMessage
+                                : row.updatedAt
+                                  ? tr("ppl.registerActivate.validationResults.updatedAt", {
+                                    defaultValue: "Updated at {{value}}",
+                                    value: row.updatedAt,
+                                  })
+                                  : tr("ppl.registerActivate.validationResults.inProgress", { defaultValue: "Validation in progress" }),
+                              category: tr("ppl.registerActivate.validationResults.category.validations", { defaultValue: "Validations" }),
+                            };
+                          });
+                          const categories = [...new Set(enhanced.map(r => r.category || 'Other'))];
+                          return categories.map(cat => {
+                            const items = enhanced.filter(r => (r.category || 'Other') === cat);
+                            const aggregateStatus = getValidationAggregateStatus(items);
+                            return (
+                              <div key={cat} className="space-y-2">
+                                <div className="flex items-center gap-2">
+                                  {aggregateStatus === "passed" ? (
+                                    <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                                  ) : aggregateStatus === "failed" ? (
+                                    <XCircle className="h-4 w-4 text-destructive" />
+                                  ) : (
+                                    <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />
+                                  )}
+                                  <h4 className="text-sm font-semibold text-foreground">{cat}</h4>
+                                  <Badge variant="outline" className="text-[10px] ml-auto">
+                                    {tr("ppl.registerActivate.validationResults.passedOfTotal", {
+                                      defaultValue: "{{passed}}/{{total}} passed",
+                                      passed: items.filter(r => r.status === 'passed').length,
+                                      total: items.length,
+                                    })}
+                                  </Badge>
+                                </div>
+                                <div className="space-y-2 ml-6">
+                                  {items.map((r, i) => (
+                                    <div key={i} className={`rounded-xl border p-3 transition-colors ${r.status === 'failed' ? 'border-destructive/30 bg-destructive/5' :
+                                      r.status === 'in_progress' ? 'border-blue-500/30 bg-blue-500/5' :
+                                        r.status === 'not_started' ? 'border-muted bg-muted/30' :
+                                          'border-border'
+                                      }`}>
+                                      <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-2">
+                                          {getValidationStatusIcon(r.status)}
+                                          <span className="text-sm font-medium text-foreground">
+                                            {String(r.field || "").replace(
+                                              /\s*Agent$/,
+                                              tr("ppl.registerActivate.validationResults.fieldSuffixValidation", {
+                                                defaultValue: " Validation",
+                                              })
+                                            )}
+                                          </span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                          {r.autoFixable && (
+                                            <Badge variant="secondary" className="text-[10px] gap-1">
+                                              <Sparkles className="h-2.5 w-2.5" />
+                                              {tr("ppl.registerActivate.validationResults.autoFixable", { defaultValue: "Auto-fixable" })}
+                                            </Badge>
+                                          )}
+                                          <Badge variant={r.status === 'passed' ? 'default' : r.status === 'failed' ? 'destructive' : 'secondary'}>
+                                            {tr(`ppl.registerActivate.validationResults.status.${r.status}`, { defaultValue: r.status })}
+                                          </Badge>
+                                        </div>
+                                      </div>
+                                      <p className="text-xs text-muted-foreground mt-1 ml-6">{r.message}</p>
+                                      {r.suggestion && (
+                                        <div className="mt-2 ml-6 rounded-lg border border-primary/20 bg-primary/5 p-2.5">
+                                          <div className="flex gap-2">
+                                            <Lightbulb className="h-3.5 w-3.5 text-primary flex-shrink-0 mt-0.5" />
+                                            <div>
+                                              <p className="text-[11px] font-semibold text-primary">
+                                                {tr("ppl.registerActivate.validationResults.suggestedFix", { defaultValue: "Suggested Fix" })}
+                                              </p>
+                                              <p className="text-[11px] text-muted-foreground mt-0.5">{r.suggestion}</p>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          });
+                        })()}
+
+                        <div className="flex justify-end pt-4">
+                          <Button onClick={handlePackageFromValidation} disabled={!allChecksPassed}>
+                            {tr("ppl.registerActivate.dashboard.actions.package", { defaultValue: "Package" })}
+                          </Button>
+                        </div>
+                      </>
+                    )}
                   </CardContent>
                 </Card>
               )}
@@ -4908,12 +5898,27 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                   </div>
                   <DialogFooter>
                     <Button variant="outline" onClick={() => setIsFinalManifestOpen(false)}>{tr("common.cancel", { defaultValue: "Cancel" })}</Button>
-                    <Button onClick={handleValidateProceed} disabled={validateLoading}>
-                      {validateLoading
+                    <Button onClick={handleValidateProceed} disabled={validateLoading || validateSkillLoading}>
+                      {validateLoading || validateSkillLoading
                         ? tr("ppl.registerActivate.finalManifest.processing", { defaultValue: "Processing..." })
                         : tr("ppl.registerActivate.finalManifest.proceed", { defaultValue: "Proceed" })}
                     </Button>
                   </DialogFooter>
+                </DialogContent>
+              </Dialog>
+              <Dialog open={isSkillValidationGuideOpen} onOpenChange={setIsSkillValidationGuideOpen}>
+                <DialogContent className="max-w-3xl max-h-[80vh] overflow-auto">
+                  <DialogHeader>
+                    <DialogTitle>
+                      {tr("ppl.registerActivate.source.validationGuideTitle", { defaultValue: "Validation Guide" })}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {tr("ppl.registerActivate.source.validationGuideSubtitle", { defaultValue: "Skill validation requirements and checks" })}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="rounded-md border bg-muted/20 p-4 text-sm leading-6">
+                    <ReactMarkdown>{SKILL_VALIDATION_GUIDE_MARKDOWN}</ReactMarkdown>
+                  </div>
                 </DialogContent>
               </Dialog>
             </div>

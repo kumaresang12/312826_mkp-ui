@@ -242,7 +242,7 @@ const catalogLabel = sortedNames.join(", ");
           <button type="button" onClick={handleRunAgent}
             className={primaryButtonClass}>
             {tr("common.runAgent", { defaultValue: "Run Agent" })}
-          </button>
+          </button> 
         )}
         <button onClick={() => onDetails?.(agent)}
           className={secondaryButtonClass}>

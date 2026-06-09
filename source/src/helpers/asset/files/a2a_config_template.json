@@ -2,11 +2,17 @@
   "deployment": {
     "agentAsA2A": {
       "enabled": true,
-       "server": {
-            "base_url": "",
-            "rpc_path": "",
-            "agent_card_path": ""
+      "server": {
+        "agent_card_path_url": "",
+        "authentication": {
+          "enabled": true,
+          "type": "",
+          "headers": {
+            "Content-Type": "application/json",
+            "": ""
+          }
         }
+      }
     }
   }
 }

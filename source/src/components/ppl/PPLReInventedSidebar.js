@@ -33,7 +33,7 @@ import {
   LogOut,
   DollarSign,
   Zap,
-  CircuitBoard,
+  CircuitBoard
 } from "lucide-react";
 
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
@@ -128,10 +128,10 @@ export default function ReInventedSidebar({
   const hasContributorRole = normalizedRoles.includes("contributor");
   const hasReviewerRole = normalizedRoles.includes("reviewer");
   const initials = username ? getTwoInitials(username) : "";
+  const isConsumer = persona === "consumer";
   const isOrgAdmin = persona === "orgadmin";
   const isEngineering = persona === "engineering";
   const isDetailsRoute = location.pathname.includes("/details/");
-  const isConsumer = persona === "consumer";
   const [expandedSectionId, setExpandedSectionId] = useState(null);
 
   const navItems = useMemo(() => {
@@ -229,12 +229,12 @@ export default function ReInventedSidebar({
   );
 
   useEffect(() => {
-    if (collapsed || !isMarketplaceSelected || sidebarCatalogSections.length === 0) {
-      return;
-    }
+    if (collapsed || !isMarketplaceSelected || sidebarCatalogSections.length === 0) return;
+
     setExpandedSectionId((prev) => {
-      if (prev !== null) {
-        return prev;
+      if (prev != null) {
+        const sectionStillExists = sidebarCatalogSections.some((section) => section.catalogId === prev);
+        return sectionStillExists ? prev : sidebarCatalogSections[0].catalogId;
       }
       return sidebarCatalogSections[0].catalogId;
     });
@@ -300,135 +300,135 @@ export default function ReInventedSidebar({
           })}
         </nav>
 
-          {collapsed && isMarketplaceSelected && collapsedCatalogItems.length > 0 && (
-            <div className="flex min-h-0 flex-1 flex-col items-center overflow-hidden pt-1">
-              <span
-                aria-hidden="true"
-                className={`mb-2 h-px w-7 shrink-0 ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[hsl(205_18%_88%)]"}`}
-              />
-              <div className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto pb-2 pt-1 mb-2">
-                {collapsedCatalogItems.map((item) => {
-                  const isActive = effectiveFilters.some(
-                    (filter) =>
-                      Number(filter?.category) === Number(item.category) &&
-                      Number(filter?.catalogDataId) === Number(item.catalogDataId),
-                  );
-                  const Icon = getCatalogIcon(item.icon);
+        {collapsed && isMarketplaceSelected && collapsedCatalogItems.length > 0 && (
+          <div className="flex min-h-0 flex-1 flex-col items-center overflow-hidden pt-1">
+            <span
+              aria-hidden="true"
+              className={`mb-2 h-px w-7 shrink-0 ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[hsl(205_18%_88%)]"}`}
+            />
+            <div className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto pb-2 pt-1 mb-2">
+              {collapsedCatalogItems.map((item) => {
+                const isActive = effectiveFilters.some(
+                  (filter) =>
+                    Number(filter?.category) === Number(item.category) &&
+                    Number(filter?.catalogDataId) === Number(item.catalogDataId),
+                );
+                const Icon = getCatalogIcon(item.icon);
 
-                  return (
-                    <button
-                      key={`collapsed-${item.category}-${item.catalogDataId}`}
-                      type="button"
-                      onClick={() => handleSidebarCatalogClick({ catalogId: item.category }, item)}
-                      title={item.catalogDataName}
-                      aria-label={item.catalogDataName}
-                      className={[
-                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors",
-                        isActive
-                          ? dark
-                            ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
-                            : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
-                          : dark
+                return (
+                  <button
+                    key={`collapsed-${item.category}-${item.catalogDataId}`}
+                    type="button"
+                    onClick={() => handleSidebarCatalogClick({ catalogId: item.category }, item)}
+                    title={item.catalogDataName}
+                    aria-label={item.catalogDataName}
+                    className={[
+                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors",
+                      isActive
+                        ? dark
+                          ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
+                          : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
+                        : dark
                           ? "text-[hsl(174_12%_68%)] hover:bg-[hsl(183_30%_16%)]"
                           : "text-[hsl(183_24%_44%)] hover:bg-[hsl(180_27%_96%)]",
-                      ].join(" ")}
-                    >
-                      {Icon ? (
-                        <Icon className="h-4 w-4" />
-                      ) : (
-                        <span className={`h-3 w-3 rounded-full ${isActive ? "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`} />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+                    ].join(" ")}
+                  >
+                    {Icon ? (
+                      <Icon className="h-4 w-4" />
+                    ) : (
+                      <span className={`h-3 w-3 rounded-full ${isActive ? "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`} />
+                    )}
+                  </button>
+                );
+              })}
             </div>
-          )}
+          </div>
+        )}
 
-          {!collapsed && isMarketplaceSelected && sidebarCatalogSections.length > 0 && (
-            <div className="flex min-h-0 flex-1 flex-col">
-              <span
-                aria-hidden="true"
-                className={`mb-2 h-px shrink-0 ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[hsl(205_18%_88%)]"}`}
-              />
-              <div
-                className={`px-2 pb-3 pt-3 text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}
-              >
-                {tr("ppl.sidebar.browseByCategories", { defaultValue: "Browse by Categories" })}
-              </div>
-              <div className="min-h-0 flex-1 overflow-hidden px-2 pt-2">
-                <div className="h-full overflow-y-auto pr-1">
-                  <div className="space-y-5 pb-3">
-                    {sidebarCatalogSections.map((section) => {
-                      const isExpanded = expandedSectionId === section.catalogId;
-                      return (
-                        <div key={section.catalogId || section.catalogName} className="space-y-2">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleSection(section.catalogId)}
-                            className={`flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-[-0.04em] ${dark ? "text-[hsl(174_12%_60%)]" : "text-[hsl(205_10%_63%)]"}`}
-                          >
-                            <span className="truncate text-left">{section.catalogName}</span>
-                            <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
-                          </button>
+        {!collapsed && isMarketplaceSelected && sidebarCatalogSections.length > 0 && (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <span
+              aria-hidden="true"
+              className={`mb-2 h-px shrink-0 ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[hsl(205_18%_88%)]"}`}
+            />
+            <div
+              className={`px-2 pb-3 pt-3 text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}
+            >
+              {tr("ppl.sidebar.browseByCategories", { defaultValue: "Browse by Categories" })}
+            </div>
+            <div className="min-h-0 flex-1 overflow-hidden px-2 pt-2">
+              <div className="h-full overflow-y-auto pr-1">
+                <div className="space-y-5 pb-3">
+                  {sidebarCatalogSections.map((section) => {
+                    const isExpanded = expandedSectionId === section.catalogId;
+                    return (
+                      <div key={section.catalogId || section.catalogName} className="space-y-2">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSection(section.catalogId)}
+                          className={`flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] ${dark ? "text-[hsl(174_12%_60%)]" : "text-[hsl(205_10%_63%)]"}`}
+                        >
+                          <span className="truncate text-left">{section.catalogName}</span>
+                          <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                        </button>
 
-                          {isExpanded && (
-                            <div className="space-y-1">
-                              {section.catalogData.map((item) => {
-                                const isActive = effectiveFilters.some(
-                                  (filter) =>
-                                    Number(filter?.category) === Number(section.catalogId) &&
-                                    Number(filter?.catalogDataId) === Number(item.catalogDataId),
-                                );
-                                const Icon = getCatalogIcon(item.icon);
+                        {isExpanded && (
+                          <div className="space-y-1">
+                            {section.catalogData.map((item) => {
+                              const isActive = effectiveFilters.some(
+                                (filter) =>
+                                  Number(filter?.category) === Number(section.catalogId) &&
+                                  Number(filter?.catalogDataId) === Number(item.catalogDataId),
+                              );
+                              const Icon = getCatalogIcon(item.icon);
 
-                                return (
-                                  <button
-                                    key={`${section.catalogId}-${item.catalogDataId}`}
-                                    type="button"
-                                    onClick={() => handleSidebarCatalogClick(section, item)}
-                                    className={[
-                                      "flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[12px] transition-colors",
-                                      isActive
-                                        ? dark
+                              return (
+                                <button
+                                  key={`${section.catalogId}-${item.catalogDataId}`}
+                                  type="button"
+                                  onClick={() => handleSidebarCatalogClick(section, item)}
+                                  className={[
+                                    "flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[12px] transition-colors",
+                                    isActive
+                                      ? dark
                                         ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
                                         : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
-                                        : dark
+                                      : dark
                                         ? "text-[hsl(174_12%_74%)] hover:bg-[hsl(183_30%_16%)]"
                                         : "text-[hsl(183_34%_36%)] hover:bg-[hsl(180_27%_96%)]",
-                                    ].join(" ")}
-                                    title={item.catalogDataName}
-                                  >
-                                    {Icon ? (
-                                      <Icon
-                                        className={[
-                                          "h-4 w-4 shrink-0",
-                                          isActive
-                                            ? dark
+                                  ].join(" ")}
+                                  title={item.catalogDataName}
+                                >
+                                  {Icon ? (
+                                    <Icon
+                                      className={[
+                                        "h-4 w-4 shrink-0",
+                                        isActive
+                                          ? dark
                                             ? "text-[hsl(174_34%_82%)]"
                                             : "text-[hsl(183_43%_18%)]"
-                                            : dark
+                                          : dark
                                             ? "text-[hsl(174_12%_64%)]"
                                             : "text-[hsl(183_24%_58%)]",
-                                        ].join(" ")}
-                                      />
-                                    ) : (
-                                      <span className={`mt-[1px] h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`} />
-                                    )}
-                                    <span className="truncate">{item.catalogDataName}</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                                      ].join(" ")}
+                                    />
+                                  ) : (
+                                    <span className={`mt-[1px] h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`} />
+                                  )}
+                                  <span className="truncate">{item.catalogDataName}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
-          )}
+          </div>
+        )}
       </div>
 
       <div className="flex w-full flex-col gap-2">

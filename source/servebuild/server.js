@@ -6,8 +6,29 @@ const app = express();
 const APP_NAME = 'neump';
 const buildDir = path.join(__dirname, 'build');
 
+
+const ALLOWED_ORIGINS = [
+  process.env.APP_URL,
+  ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',') : []),
+].filter(Boolean);
+
+/**
+ * CORS middleware — handles both simple and preflight cross-origin requests.
+ * Only origins in ALLOWED_ORIGINS receive CORS headers (OWASP A05).
+ */
 app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
+  const origin = req.headers.origin;
+  if (ALLOWED_ORIGINS.includes(origin)) {
+    res.header('Access-Control-Allow-Origin', origin);
+    res.header('Vary', 'Origin');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Origin, Content-Type, Authorization, X-Requested-With');
+    res.header('Access-Control-Allow-Credentials', 'true');
+  }
+  // Respond immediately to preflight OPTIONS requests
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
   return next();
 });
 

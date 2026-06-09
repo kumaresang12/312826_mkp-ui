@@ -1,7 +1,10 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+/** Fixed "External Agent" option — always present and the only selectable option in Deployed Agent mode. */
+const EXTERNAL_AGENT_OPTION = { value: "external_agent", label: "External Agent" };
 
 /** Dummy runtime targets when API list is not used (Deployed Agent registration). */
 const RUNTIME_OPTIONS = [
@@ -30,14 +33,34 @@ export function RegisterActivateDeployedAgentRuntimeStep({
   apiRuntimeListEmpty = false,
   /** Deployed Agent: show only the Select Runtime label + dropdown (no spinners or extra messages). */
   dropdownOnly = false,
+  lockInternalSelection = false,
+  lockExternalSelection = false,
 }) {
   const useApiList = apiRuntimeOptions !== undefined;
-  const items = useApiList ? apiRuntimeOptions : RUNTIME_OPTIONS;
+  const baseItems = useApiList ? apiRuntimeOptions : RUNTIME_OPTIONS;
+
+  /**
+   * Deployed Agent mode (dropdownOnly): always prepend "External Agent" as the only selectable option.
+   * All other items from the API list are shown but disabled.
+   */
+  const items = dropdownOnly
+    ? [EXTERNAL_AGENT_OPTION, ...baseItems]
+    : baseItems;
+
+  /** Auto-select "External Agent" as the default when no runtime is selected (Deployed Agent mode).
+   * Also re-runs when selectedRuntime is externally cleared so the default is always restored. */
+  useEffect(() => {
+    if (dropdownOnly && !selectedRuntime) {
+      onRuntimeChange(EXTERNAL_AGENT_OPTION.value);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dropdownOnly, selectedRuntime]);
+
   const selectDisabled =
-    apiRuntimeOptionsLoading || (useApiList && items.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
+    apiRuntimeOptionsLoading || (useApiList && baseItems.length === 0 && Boolean(apiRuntimeFetchError || apiRuntimeListEmpty));
   const placeholder = apiRuntimeOptionsLoading
     ? tr("ppl.registerActivate.runtime.loadingRuntimes", { defaultValue: "Loading runtimes…" })
-    : useApiList && items.length === 0
+    : useApiList && baseItems.length === 0
       ? apiRuntimeFetchError
         ? tr("ppl.registerActivate.runtime.noRuntimesError", { defaultValue: "Runtimes unavailable" })
         : apiRuntimeListEmpty
@@ -84,14 +107,29 @@ export function RegisterActivateDeployedAgentRuntimeStep({
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent className="bg-card">
-            {items.map((opt, idx) => (
-              <SelectItem
-                key={`${String(opt.value)}-${String(opt.label ?? "")}-${idx}`}
-                value={opt.value}
-              >
-                {opt.label}
-              </SelectItem>
-            ))}
+            {items.map((opt) => {
+              const nameLc = String(opt.runtimeName ?? opt.label ?? "").trim().toLowerCase();
+              const isExternal = nameLc === "external";
+              const isInternal = nameLc === "internal";
+              const optionLabel = opt.labelKey ? tr(opt.labelKey) : opt.label;
+              // In Deployed Agent mode (dropdownOnly), only "External Agent" is selectable.
+              // All other items are shown but disabled so the user can see available runtimes
+              // without being able to choose them.
+              const isDisabledInDropdownMode =
+                dropdownOnly && opt.value !== EXTERNAL_AGENT_OPTION.value;
+              const isDisabledByLock = Boolean(
+                (lockInternalSelection && !isInternal) || (lockExternalSelection && !isExternal)
+              );
+              return (
+                <SelectItem
+                  key={opt.value}
+                  value={opt.value}
+                  disabled={isDisabledInDropdownMode || isDisabledByLock}
+                >
+                  {optionLabel}
+                </SelectItem>
+              );
+            })}
           </SelectContent>
         </Select>
         {!dropdownOnly && useApiList && apiRuntimeFetchError && !apiRuntimeOptionsLoading && (
