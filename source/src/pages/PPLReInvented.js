@@ -80,6 +80,17 @@ const _motion = motion;
 
 const EMPTY_ASSETS = [];
 
+function darkenHslColor(color, amount = 12) {
+  if (typeof color !== "string") return color;
+
+  const match = color.trim().match(/^hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)$/i);
+  if (!match) return color;
+
+  const [, hue, saturation, lightness] = match;
+  const darkerLightness = Math.max(0, Number(lightness) - amount);
+  return `hsl(${hue}, ${saturation}%, ${darkerLightness}%)`;
+}
+
 const assetTypeOptions = [
   { id: "agents", labelKey: "ppl.reinventedLanding.assetTypes.agents", defaultLabel: "AI Agents" },
   { id: "mcps", labelKey: "ppl.reinventedLanding.assetTypes.mcps", defaultLabel: "MCP Servers" },
@@ -463,7 +474,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     : "bg-[hsl(39_42%_20%)] text-[hsl(39_82%_82%)]";
   const metaClass = light ? "text-muted-foreground" : "text-[hsl(174_12%_60%)]";
   const metaDividerClass = light ? "text-border" : "text-[hsl(183_30%_20%)]";
-  const primaryButtonClass = "inline-flex h-9 w-full max-w-[200px] rounded-[8px] px-5 text-[11px] font-semibold items-center justify-center active:scale-[0.98]";
+  const primaryButtonClass = "inline-flex h-9 w-full max-w-[200px] rounded-[8px] px-5 text-white text-[11px] font-semibold items-center justify-center active:scale-[0.97]";
   const secondaryButtonClass = light
     ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[var(--brand-primary)] bg-card px-5 text-[11px] font-medium text-[var(--brand-primary)] items-center justify-center transition-all duration-200 hover:bg-secondary"
     : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[var(--brand-primary)] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[var(--brand-accent)] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
@@ -1598,7 +1609,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                 setLandingPage(landingCurrentPage - 1);
                               }
                             }}
-                            className={`mr-1 h-7 rounded-none border-r border-border px-2 text-[12px] text-muted-foreground hover:bg-transparent ${landingCurrentPage <= 1 ? "pointer-events-none opacity-50" : ""}`}
+                            className={`mr-1 h-7 rounded-none border-r border-[hsl(var(--border))] px-2 text-[12px] text-[hsl(var(--muted-foreground))] hover:bg-transparent ${landingCurrentPage <= 1 ? "pointer-events-none opacity-50" : ""}`}
                           />
                         </PaginationItem>
 
@@ -1624,17 +1635,17 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                 onMouseEnter={() => setLandingHoveredPaginationItem(item)}
                                 onMouseLeave={() => setLandingHoveredPaginationItem(null)}
                                 style={landingCurrentPage === item ? {
-                                  border: "1px solid var(--brand-primary)",
-                                  backgroundColor: landingHoveredPaginationItem === item ? paginationHoverColor : paginationPrimaryColor,
-                                  color: paginationTextColor,
-                                  transition: "background-color 0.15s ease, color 0.15s ease",
-                                } : {
-                                  color: landingHoveredPaginationItem === item ? paginationHoverColor : undefined,
-                                  transition: "color 0.15s ease",
-                                }}
+                                  border: "2px solid transparent",
+                                  backgroundImage: light
+                                    ? "linear-gradient(#ffffff,#ffffff), var(--brand-gradient)"
+                                    : "linear-gradient(hsl(var(--secondary)),hsl(var(--secondary))), var(--brand-gradient)",
+                                  backgroundOrigin: "border-box",
+                                  backgroundClip: "padding-box, border-box",
+                                  color: light ? "hsl(var(--foreground))" : "hsl(0 0% 96%)",
+                                } : undefined}
                                 className={landingCurrentPage === item
-                                  ? "mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold text-[var(--brand-button-text)]"
-                                  : "mx-[1px] h-7 w-7 rounded-full bg-transparent text-[12px] text-muted-foreground hover:bg-transparent"}
+                                  ? `mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold hover:bg-transparent ${light ? "text-[hsl(var(--foreground))]" : "text-[hsl(0_0%_96%)]"}`
+                                  : "mx-[1px] h-7 w-7 rounded-full bg-transparent text-[12px] text-[hsl(var(--muted-foreground))] hover:bg-transparent"}
                               >
                                 {item}
                               </PaginationLink>
@@ -1660,7 +1671,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                 setLandingPage(landingCurrentPage + 1);
                               }
                             }}
-                            className={`ml-1 h-7 rounded-none border-l border-border px-2 text-[12px] text-muted-foreground hover:bg-transparent ${landingCurrentPage >= landingTotalPages ? "pointer-events-none opacity-50" : ""}`}
+                            className={`ml-1 h-7 rounded-none border-l border-[hsl(var(--border))] px-2 text-[12px] text-[hsl(var(--muted-foreground))] hover:bg-transparent ${landingCurrentPage >= landingTotalPages ? "pointer-events-none opacity-50" : ""}`}
                           />
                         </PaginationItem>
                       </PaginationContent>

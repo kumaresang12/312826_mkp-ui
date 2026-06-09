@@ -285,7 +285,7 @@ export default function ReInventedSidebar({
                 key={item.to}
                 to={item.to}
                 title={item.label}
-                className={`flex items-center transition-all ${collapsed ? "h-8 w-8 justify-center rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3"} ${selected ? "text-[hsl(var(--primary))]" : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))] hover:text-white"}`}
+                className={`flex items-center transition-all ${collapsed ? "h-8 w-8 justify-center rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3"} ${selected ? "text-[hsl(var(--primary))]" : dark ? "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))] hover:text-white" : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))] hover:text-white"}`}
               >
                 {selected ? (
                   <span className="flex items-center justify-center h-8 w-8 rounded-full bg-[hsl(var(--primary))]">
@@ -325,8 +325,12 @@ export default function ReInventedSidebar({
                     className={[
                       "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors",
                       isActive
-                        ? "bg-[hsl(var(--primary))] text-white"
-                        : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))] hover:text-white",
+                        ? dark
+                          ? "bg-[hsl(var(--primary))] text-white"
+                          : "bg-[hsl(var(--primary))] text-white"
+                        : dark
+                          ? "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))] hover:text-white"
+                          : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))] hover:text-white",
                     ].join(" ")}
                   >
                     {Icon ? (
@@ -362,7 +366,7 @@ export default function ReInventedSidebar({
                         <button
                           type="button"
                           onClick={() => handleToggleSection(section.catalogId)}
-                          className={`flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] ${dark ? "text-[hsl(174_12%_60%)]" : "text-[hsl(205_10%_63%)]"}`}
+                        className={`flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] ${dark ? "text-[hsl(var(--muted-foreground))]" : "text-[hsl(var(--muted-foreground))]"}`}
                         >
                           <span className="truncate text-left">{section.catalogName}</span>
                           <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
@@ -386,8 +390,12 @@ export default function ReInventedSidebar({
                                   className={[
                                     "group flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[12px] transition-colors",
                                     isActive
-                                      ? "bg-[hsl(var(--primary))] text-white"
-                                      : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))] hover:text-white",
+                                      ? dark
+                                        ? "bg-[hsl(var(--primary))] text-white"
+                                        : "bg-[hsl(var(--primary))] text-white"
+                                      : dark
+                                        ? "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))] hover:text-white"
+                                        : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))] hover:text-white",
                                   ].join(" ")}
                                   title={item.catalogDataName}
                                 >
@@ -396,7 +404,11 @@ export default function ReInventedSidebar({
                                       className={[
                                         "h-4 w-4 shrink-0",
                                         isActive
+                                          ? dark
                                           ? "text-white"
+                                          : "text-white"
+                                        : dark
+                                          ? "text-[hsl(var(--muted-foreground))] group-hover:text-white"
                                           : "text-[hsl(var(--muted-foreground))] group-hover:text-white",
                                       ].join(" ")}
                                     />

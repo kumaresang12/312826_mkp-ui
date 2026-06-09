@@ -134,10 +134,10 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
   const favoriteLabel = isFavorite
     ? tr("common.removeFromFavorites", { defaultValue: "Remove from favorites" })
     : tr("common.addToFavorites", { defaultValue: "Add to favorites" });
-  const primaryButtonClass = "inline-flex h-9 w-full max-w-[200px] rounded-[8px] px-5 text-[11px] font-semibold items-center justify-center active:scale-[0.98]";
+  const primaryButtonClass = "inline-flex h-9 w-full max-w-[200px] rounded-[8px] px-5 text-white text-[11px] font-semibold items-center justify-center active:scale-[0.97]";
   const secondaryButtonClass = light
-    ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-all duration-200 hover:bg-[#f4fcfd]"
-    : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
+    ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[var(--brand-primary)] bg-white px-5 text-[11px] font-medium text-[var(--brand-primary)] items-center justify-center transition-all duration-200 hover:bg-[hsl(var(--muted))]"
+    : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[var(--brand-primary)] bg-[hsl(var(--secondary)_/0.2)] px-5 text-[11px] font-medium text-[var(--brand-primary)] items-center justify-center transition-all duration-200 hover:bg-[hsl(var(--secondary)_/0.4)]";
 
   return (
     <motion.article
