@@ -80,6 +80,17 @@ const _motion = motion;
 
 const EMPTY_ASSETS = [];
 
+function darkenHslColor(color, amount = 12) {
+  if (typeof color !== "string") return color;
+
+  const match = color.trim().match(/^hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)$/i);
+  if (!match) return color;
+
+  const [, hue, saturation, lightness] = match;
+  const darkerLightness = Math.max(0, Number(lightness) - amount);
+  return `hsl(${hue}, ${saturation}%, ${darkerLightness}%)`;
+}
+
 const assetTypeOptions = [
   { id: "agents", labelKey: "ppl.reinventedLanding.assetTypes.agents", defaultLabel: "AI Agents" },
   { id: "mcps", labelKey: "ppl.reinventedLanding.assetTypes.mcps", defaultLabel: "MCP Servers" },
@@ -397,6 +408,10 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
 function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
+  const [runAgentHovered, setRunAgentHovered] = useState(false);
+  const primaryColor = appConfig?.theme?.colors?.primary || "hsl(184, 53%, 54%)";
+  const runAgentHoverColor = darkenHslColor(primaryColor);
+  const runAgentTextColor = appConfig?.theme?.cta?.primaryText || appConfig?.theme?.colors?.text || "hsl(0, 0%, 100%)";
   const usage = readUsage(asset?.usage);
   const title = asset?.name || asset?.title || asset?.serverName || asset?.mcpName || tr("ppl.reinventedLanding.tiles.untitled", { defaultValue: "Untitled" });
   const description = asset?.description || asset?.summary || tr("common.noDescriptionProvided", { defaultValue: "No description provided." });
@@ -459,9 +474,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     : "bg-[hsl(39_42%_20%)] text-[hsl(39_82%_82%)]";
   const metaClass = light ? "text-muted-foreground" : "text-[hsl(174_12%_60%)]";
   const metaDividerClass = light ? "text-border" : "text-[hsl(183_30%_20%)]";
-  const primaryButtonClass = light
-    ? "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-white text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color"
-    : "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-[hsl(183_43%_8%)] text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color";
+  const primaryButtonClass = "inline-flex h-9 w-full max-w-[200px] rounded-[8px] px-5 text-white text-[11px] font-semibold items-center justify-center active:scale-[0.97]";
   const secondaryButtonClass = light
     ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[var(--brand-primary)] bg-card px-5 text-[11px] font-medium text-[var(--brand-primary)] items-center justify-center transition-all duration-200 hover:bg-secondary"
     : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[var(--brand-primary)] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[var(--brand-accent)] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
@@ -574,6 +587,14 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
               type="button"
               onClick={onPrimary}
               className={primaryButtonClass}
+              style={{
+                backgroundColor: runAgentHovered ? runAgentHoverColor : primaryColor,
+                color: runAgentTextColor,
+                boxShadow: runAgentHovered ? `0 4px 14px ${primaryColor}66` : "none",
+                transition: "background-color 0.15s ease, box-shadow 0.15s ease",
+              }}
+              onMouseEnter={() => setRunAgentHovered(true)}
+              onMouseLeave={() => setRunAgentHovered(false)}
             >
               {primaryLabel}
             </button>
@@ -612,6 +633,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const { enterpriseId } = useSelector((state) => state?.UserReducer || {});
   const { theme, setTheme } = usePPLTheme();
   const light = theme === "light";
+  const _bannerImage = appConfig.branding?.bannerImageUrl || "";
+  const _bannerColor = appConfig.branding?.bannerColor || "";
+  const hasBrandBanner = light && (
+    (_bannerImage && /^https?:\/\/.+/i.test(_bannerImage.trim())) ||
+    (_bannerColor && typeof CSS !== "undefined" && CSS.supports("background", _bannerColor.trim()))
+  );
+  const heroBannerTextColor = hasBrandBanner ? (appConfig.branding?.bannerTextColor || "") : "";
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null, catalogDataId: null });
   const [activeFilters, setActiveFilters] = useState([]);
@@ -1305,22 +1333,26 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             </div>
           </header>
 
-        <ReInventedSidebar
-          persona={persona}
-          collapsed={sidebarCollapsed}
-          setCollapsed={setSidebarCollapsed}
-          catalogSections={catalogSections}
-          activeFilter={sidebarFilter}
-          activeFilters={activeFilters}
-          onCatalogSelect={handleSidebarCatalogSelect}
-        />
+        <ReInventedSidebar persona={persona} collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
 
         <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
           {showMarketplaceLanding ? (
             <main className="relative z-10">
               <section className="relative overflow-hidden px-6 pb-12 pt-16 md:px-10 lg:px-12 lg:pt-20">
                 <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                  {light ? (
+                  {(() => {
+                    const bannerImage = appConfig.branding?.bannerImageUrl;
+                    const bannerColor = appConfig.branding?.bannerColor;
+                    const isValidUrl = bannerImage && /^https?:\/\/.+/i.test(bannerImage.trim());
+                    const isValidColor = bannerColor && bannerColor.trim() && typeof CSS !== "undefined" && CSS.supports("background", bannerColor.trim());
+                    if (isValidUrl || isValidColor) return (
+                      <>
+                        {isValidColor && <div className="absolute inset-0" style={{ background: light ? bannerColor : "hsl(220, 20%, 10%)" }} />}
+                        {isValidUrl && <img src={bannerImage} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                      </>
+                    );
+                    return null;
+                  })() || (light ? (
                     <>
                       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.99)_0%,rgba(255,255,255,0.97)_24%,rgba(237,247,249,0.76)_52%,rgba(247,241,227,0.42)_73%,rgba(250,250,249,1)_100%)]" />
                       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(184,230,239,0.26)_0%,rgba(184,230,239,0.06)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(234,214,155,0.08)_76%,rgba(189,229,237,0.16)_100%)]" />
@@ -1348,7 +1380,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-[rgba(208,173,97,0.24)] bg-transparent shadow-[0_0_10px_rgba(204,168,92,0.18),0_0_20px_rgba(12,34,37,0.24)]" />
                       <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_8px_rgba(67,140,148,0.22),0_0_14px_rgba(12,34,37,0.22)]" />
                     </>
-                  )}
+                  ))}
                 </div>
                 <div className="relative z-10 mx-auto flex max-w-[1220px] flex-col items-center text-center">
                   <motion.div
@@ -1360,11 +1392,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     <div className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block text-gradient">
                       {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT MARKETPLACE" })}
                     </div>
-                    <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-foreground" : "text-[hsl(0_0%_96%)]"}`}>
+                    <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-foreground" : "text-[hsl(0_0%_96%)]"}`} style={heroBannerTextColor ? { color: heroBannerTextColor } : undefined}>
                       {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
                     </h1>
                     <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-muted-foreground md:text-[2rem]">
-                      <span className="inline-block text-gradient">
+                      <span className="inline-block text-gradient" style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined}>
                         {tr("ppl.reinventedLanding.hero.titleLine2Accent", { defaultValue: "Agents," })}
                       </span>
                       <span>{" "}</span>
@@ -1578,7 +1610,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                 setLandingPage(landingCurrentPage - 1);
                               }
                             }}
-                            className={`mr-1 h-7 rounded-none border-r border-[#d4dbe0] px-2 text-[12px] text-[#4f5f6d] hover:bg-transparent ${landingCurrentPage <= 1 ? "pointer-events-none opacity-50" : ""}`}
+                            className={`mr-1 h-7 rounded-none border-r border-[hsl(var(--border))] px-2 text-[12px] text-[hsl(var(--muted-foreground))] hover:bg-transparent ${landingCurrentPage <= 1 ? "pointer-events-none opacity-50" : ""}`}
                           />
                         </PaginationItem>
 
@@ -1604,15 +1636,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                 style={landingCurrentPage === item ? {
                                   border: "2px solid transparent",
                                   backgroundImage: light
-                                    ? "linear-gradient(#ffffff,#ffffff), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"
-                                    : "linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)",
+                                    ? "linear-gradient(#ffffff,#ffffff), var(--brand-gradient)"
+                                    : "linear-gradient(hsl(var(--secondary)),hsl(var(--secondary))), var(--brand-gradient)",
                                   backgroundOrigin: "border-box",
                                   backgroundClip: "padding-box, border-box",
-                                  color: light ? "#2f2947" : "hsl(0 0% 96%)",
+                                  color: light ? "hsl(var(--foreground))" : "hsl(0 0% 96%)",
                                 } : undefined}
                                 className={landingCurrentPage === item
-                                  ? `mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_96%)]"}`
-                                  : "mx-[1px] h-7 w-7 rounded-full bg-transparent text-[12px] text-[#4a5f6c] hover:bg-transparent"}
+                                  ? `mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold hover:bg-transparent ${light ? "text-[hsl(var(--foreground))]" : "text-[hsl(0_0%_96%)]"}`
+                                  : "mx-[1px] h-7 w-7 rounded-full bg-transparent text-[12px] text-[hsl(var(--muted-foreground))] hover:bg-transparent"}
                               >
                                 {item}
                               </PaginationLink>
@@ -1632,7 +1664,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                 setLandingPage(landingCurrentPage + 1);
                               }
                             }}
-                            className={`ml-1 h-7 rounded-none border-l border-[#d4dbe0] px-2 text-[12px] text-[#4f5f6d] hover:bg-transparent ${landingCurrentPage >= landingTotalPages ? "pointer-events-none opacity-50" : ""}`}
+                            className={`ml-1 h-7 rounded-none border-l border-[hsl(var(--border))] px-2 text-[12px] text-[hsl(var(--muted-foreground))] hover:bg-transparent ${landingCurrentPage >= landingTotalPages ? "pointer-events-none opacity-50" : ""}`}
                           />
                         </PaginationItem>
                       </PaginationContent>

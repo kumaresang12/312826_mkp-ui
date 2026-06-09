@@ -165,8 +165,8 @@
 @layer utilities {
   /* PPL pagination theming (scoped via data-ppl-theme) */
   [data-ppl-theme="light"] .ppl-pagination-link:hover {
-    background-color: hsl(174 33% 49%);
-    color: white;
+    background-color: hsl(var(--primary) / 0.12);
+    color: hsl(var(--primary));
   }
 
   [data-ppl-theme="dark"] .ppl-pagination-link {
@@ -182,7 +182,7 @@
 
   [data-ppl-theme="dark"] .ppl-pagination-link:hover {
     /* Match profile icon accent on hover */
-    background-color: hsl(174 33% 49%);
+    background-color: hsl(var(--primary) / 0.2);
     color: hsl(0 0% 100%);
   }
 }
