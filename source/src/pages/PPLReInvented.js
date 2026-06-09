@@ -398,7 +398,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
       <span className="flex min-w-0 items-center gap-[14px]">
         <MarketplaceIcon className="h-[22px] w-[22px] shrink-0" />
         <span title={secondaryLabel} className={`text-[15px] font-medium uppercase tracking-[0.31em] truncate ${light ? "text-[var(--brand-foreground)]" : "text-[hsl(0_0%_94%)]"}`}>
-          <strong>{secondaryLabel.slice(0,2)}</strong>{secondaryLabel.slice(2)}
+          {secondaryLabel}
         </span>
       </span>
     </div>
@@ -635,10 +635,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const light = theme === "light";
   const _bannerImage = appConfig.branding?.bannerImageUrl || "";
   const _bannerColor = appConfig.branding?.bannerColor || "";
-  const hasUsableBannerImage = typeof _bannerImage === "string" && _bannerImage.trim().length > 0;
-  const bannerImageSrc = hasUsableBannerImage ? _bannerImage.trim() : "";
   const hasBrandBanner = light && (
-    hasUsableBannerImage ||
+    (_bannerImage && /^https?:\/\/.+/i.test(_bannerImage.trim())) ||
     (_bannerColor && typeof CSS !== "undefined" && CSS.supports("background", _bannerColor.trim()))
   );
   const heroBannerTextColor = hasBrandBanner ? (appConfig.branding?.bannerTextColor || "") : "";
@@ -655,6 +653,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [agentPage, setAgentPage] = useState(1);
   const [landingPage, setLandingPage] = useState(1);
   const [landingMcpPage, setLandingMcpPage] = useState(1);
+  const [landingHoveredPaginationItem, setLandingHoveredPaginationItem] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [searchData, setSearchData] = useState([]);
   const [searchTriggered, setSearchTriggered] = useState(false);
@@ -998,6 +997,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
     return [1, "ellipsis", landingCurrentPage - 1, landingCurrentPage, landingCurrentPage + 1, "ellipsis", landingTotalPages];
   }, [landingCurrentPage, landingTotalPages]);
+  const paginationPrimaryColor = appConfig?.theme?.colors?.primary || "hsl(184, 53%, 54%)";
+  const paginationHoverColor = darkenHslColor(paginationPrimaryColor);
+  const paginationTextColor = appConfig?.theme?.cta?.primaryText || appConfig?.theme?.colors?.text || "hsl(0, 0%, 100%)";
 
   const handleToggleFavorite = async (asset) => {
     if (!enterpriseId || !asset?.asset_id) return;
@@ -1340,13 +1342,19 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
           {showMarketplaceLanding ? (
             <main className="relative z-10">
-              <section className={`relative overflow-hidden px-6 pb-12 md:px-10 lg:px-12 ${bannerImageSrc ? "pt-0" : "pt-16 lg:pt-20"}`}>
+              <section className="relative overflow-hidden px-6 pb-12 pt-16 md:px-10 lg:px-12 lg:pt-20">
                 <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
                   {(() => {
+                    const bannerImage = appConfig.branding?.bannerImageUrl;
                     const bannerColor = appConfig.branding?.bannerColor;
+                    const isValidUrl = bannerImage && /^https?:\/\/.+/i.test(bannerImage.trim());
                     const isValidColor = bannerColor && bannerColor.trim() && typeof CSS !== "undefined" && CSS.supports("background", bannerColor.trim());
-                    if (bannerImageSrc) return null;
-                    if (isValidColor) return <div className="absolute inset-0" style={{ background: light ? bannerColor : "hsl(220, 20%, 10%)" }} />;
+                    if (isValidUrl || isValidColor) return (
+                      <>
+                        {isValidColor && <div className="absolute inset-0" style={{ background: light ? bannerColor : "hsl(220, 20%, 10%)" }} />}
+                        {isValidUrl && <img src={bannerImage} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                      </>
+                    );
                     return null;
                   })() || (light ? (
                     <>
@@ -1379,105 +1387,38 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   ))}
                 </div>
                 <div className="relative z-10 mx-auto flex max-w-[1220px] flex-col items-center text-center">
-                  {bannerImageSrc ? (
-                    <motion.div
-                      initial={{ opacity: 0, y: 16 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                      className="mb-8"
-                      style={{
-                        width: `calc(100vw - ${sidebarCollapsed ? 60 : 210}px)`,
-                        marginLeft: `calc(50% - 50vw + ${(sidebarCollapsed ? 60 : 210) / 2}px)`,
-                      }}
-                    >
-                      <div className="relative">
-                        <img src={bannerImageSrc} alt="" className="block h-auto w-full max-w-none" />
-                        <div className="absolute inset-0 flex items-center justify-center px-6 text-center md:px-10">
-                          <div className="mx-auto max-w-[940px]">
-                            <div style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined} className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block text-gradient">
-                              {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT MARKETPLACE" })}
-                            </div>
-                            <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-foreground" : "text-[hsl(0_0%_96%)]"}`} style={heroBannerTextColor ? { color: heroBannerTextColor } : undefined}>
-                              {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
-                            </h1>
-                            <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-muted-foreground md:text-[2rem]">
-                              <span className="inline-block text-gradient" style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined}>
-                                {tr("ppl.reinventedLanding.hero.titleLine2Accent", { defaultValue: "Agents," })}
-                              </span>
-                              <span>{" "}</span>
-                              <span style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined}>
-                                {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP's, all in one place" })}
-                              </span>
-                            </div>
-                            <p style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined} className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-muted-foreground md:text-[1rem]">
-                              {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture" })}
-                            </p>
+                  <motion.div
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                    className="mx-auto max-w-[940px]"
+                  >
+                    <div className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block text-gradient">
+                      {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT MARKETPLACE" })}
+                    </div>
+                    <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-foreground" : "text-[hsl(0_0%_96%)]"}`} style={heroBannerTextColor ? { color: heroBannerTextColor } : undefined}>
+                      {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
+                    </h1>
+                    <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-muted-foreground md:text-[2rem]">
+                      <span className="inline-block text-gradient" style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined}>
+                        {tr("ppl.reinventedLanding.hero.titleLine2Accent", { defaultValue: "Agents," })}
+                      </span>
+                      <span>{" "}</span>
+                      <span>
+                        {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP's, all in one place" })}
+                      </span>
+                    </div>
+                    <p className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-muted-foreground md:text-[1rem]">
+                      {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture" })}
+                    </p>
+                  </motion.div>
 
-                            <div className="mx-auto mt-10 flex w-full max-w-[600px] flex-col gap-3 md:flex-row md:items-center">
-                              <div className="relative flex-1 rounded-[12px] bg-[image:var(--brand-gradient)] p-px">
-                                <div className={`relative overflow-hidden rounded-[11px] ${landingTheme.heroSearchShell}`}>
-                                  <Search className={`absolute left-6 top-1/2 h-6 w-6 -translate-y-1/2 ${landingTheme.heroSearchIcon}`} />
-                                  <input
-                                    type="text"
-                                    placeholder={tr("common.search", { defaultValue: "Search" })}
-                                    value={searchText}
-                                    onChange={(event) => setSearchText(event.target.value)}
-                                    onKeyDown={handleHeroSearch}
-                                    className={`h-[55px] w-full bg-transparent pl-[58px] pr-14 text-[16px] focus:outline-none ${landingTheme.heroSearchInput}`}
-                                  />
-                                  {searchText && (
-                                    <button
-                                      type="button"
-                                      onClick={clearSearch}
-                                      className={`absolute right-4 top-1/2 -translate-y-1/2 hover:opacity-70 ${landingTheme.heroSearchClear}`}
-                                    >
-                                      <XCircle className="h-5 w-5" />
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  ) : null}
-
-                  {!bannerImageSrc ? (
-                    <motion.div
-                      initial={{ opacity: 0, y: 18 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                      className="mx-auto max-w-[940px]"
-                    >
-                      <div style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined} className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block text-gradient">
-                        {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT MARKETPLACE" })}
-                      </div>
-                      <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-foreground" : "text-[hsl(0_0%_96%)]"}`} style={heroBannerTextColor ? { color: heroBannerTextColor } : undefined}>
-                        {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
-                      </h1>
-                      <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-muted-foreground md:text-[2rem]">
-                        <span className="inline-block text-gradient" style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined}>
-                          {tr("ppl.reinventedLanding.hero.titleLine2Accent", { defaultValue: "Agents," })}
-                        </span>
-                        <span>{" "}</span>
-                        <span style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined}>
-                          {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP's, all in one place" })}
-                        </span>
-                      </div>
-                      <p style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined} className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-muted-foreground md:text-[1rem]">
-                        {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture" })}
-                      </p>
-                    </motion.div>
-                  ) : null}
-
-                  {!bannerImageSrc ? (
-                    <motion.div
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.55, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-                      className="mx-auto mt-10 flex w-full max-w-[600px] flex-col gap-3 md:flex-row md:items-center"
-                    >
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.55, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+                    className="mx-auto mt-10 flex w-full max-w-[600px] flex-col gap-3 md:flex-row md:items-center"
+                  >
                     {/* <DropdownMenu open={assetTypeMenuOpen} onOpenChange={setAssetTypeMenuOpen}>
                       <DropdownMenuTrigger asChild>
                         <div className={`rounded-[12px] p-px md:w-[210px] ${landingTheme.heroSelectShell}`}>
@@ -1534,8 +1475,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       )}
                       </div>
                     </div>
-                    </motion.div>
-                  ) : null}
+                  </motion.div>
 
                   {/* <motion.div
                     initial={{ opacity: 0, y: 16 }}
@@ -1665,6 +1605,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                         <PaginationItem>
                           <PaginationPrevious
                             href="#featured-agents-section"
+                            style={{
+                              color: landingHoveredPaginationItem === "previous" ? paginationHoverColor : undefined,
+                              transition: "color 0.15s ease",
+                            }}
+                            onMouseEnter={() => setLandingHoveredPaginationItem("previous")}
+                            onMouseLeave={() => setLandingHoveredPaginationItem(null)}
                             onClick={(event) => {
                               event.preventDefault();
                               if (landingCurrentPage <= 1) return;
@@ -1697,6 +1643,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                     setLandingPage(item);
                                   }
                                 }}
+                                onMouseEnter={() => setLandingHoveredPaginationItem(item)}
+                                onMouseLeave={() => setLandingHoveredPaginationItem(null)}
                                 style={landingCurrentPage === item ? {
                                   border: "2px solid transparent",
                                   backgroundImage: light
@@ -1719,6 +1667,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                         <PaginationItem>
                           <PaginationNext
                             href="#featured-agents-section"
+                            style={{
+                              color: landingHoveredPaginationItem === "next" ? paginationHoverColor : undefined,
+                              transition: "color 0.15s ease",
+                            }}
+                            onMouseEnter={() => setLandingHoveredPaginationItem("next")}
+                            onMouseLeave={() => setLandingHoveredPaginationItem(null)}
                             onClick={(event) => {
                               event.preventDefault();
                               if (landingCurrentPage >= landingTotalPages) return;

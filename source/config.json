@@ -6,14 +6,12 @@
     "brandCode": "best-digital-hearing-aid-store-in-india",
     "logoGlyph": ">",
     "logoImageUrl": "https://logowik.com/content/uploads/images/adobe-inc-a878.logowik.com.webp",
-    "faviconUrl": "https://logowik.com/content/uploads/images/adobe-inc-a878.logowik.com.webp",
+    "faviconUrl": "/assets/favicon.ico",
     "documentTitle": "Adobe Business",
-    "bannerImageUrl": "/assets/adobebanner.png",
+    "bannerImageUrl": "",
     "bannerColor": "",
     "navPrimaryLabel" : "Adobe",
-    "navSecondaryLabel":"REINVENTION.AI",
-    "bannerTextColor": "#000000"
-    
+    "navSecondaryLabel":"REINVENTION.AI"
   },
   "theme": {
     "mode": "light",
