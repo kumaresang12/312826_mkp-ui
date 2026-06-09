@@ -2049,7 +2049,9 @@ export function McpDeployedFlow({
         <div className="flex gap-2">
           {activeTab === "technical" ? (
             <>
-              <Button variant="outline" onClick={handleNext}>{tr("common.skip", { defaultValue: "Skip" })}</Button>
+              {!isSkillFlow && (
+                <Button variant="outline" onClick={handleNext}>{tr("common.skip", { defaultValue: "Skip" })}</Button>
+              )}
               <Button onClick={handleLoadManifest} disabled={!manifestFileName || isManifestFileReading}>
                 {tr("common.load", { defaultValue: "Load" })}
               </Button>
