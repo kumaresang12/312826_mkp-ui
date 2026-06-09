@@ -10,7 +10,9 @@
     "logoGlyph": "",
     "logoImageUrl": "",
     "faviconUrl": "/assets/favicon.ico",
-    "documentTitle": "Marketplace - Reinvention.AI"
+    "documentTitle": "Marketplace - Reinvention.AI",
+    "bannerImageUrl": "",
+    "bannerColor": ""
   },
   "theme": {
     "mode": "light",
