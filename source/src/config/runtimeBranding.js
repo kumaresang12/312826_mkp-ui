@@ -233,6 +233,9 @@ export function applyRuntimeBranding() {
   setCssVariable("--brand-surface-soft", surfaceSoft);
   setCssVariable("--brand-icon-accent", iconAccent);
 
+  // Banner text color — from the brand's hero/banner computed text color (banner.color in agent response).
+  if (branding.bannerTextColor) setCssVariable("--banner-text", branding.bannerTextColor);
+
   root.dataset.brandCode = branding.brandCode || "default";
   root.dataset.theme = mode || "light";
   root.classList.toggle("dark", mode === "dark");
