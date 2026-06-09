@@ -285,10 +285,10 @@ export default function ReInventedSidebar({
                 key={item.to}
                 to={item.to}
                 title={item.label}
-                className={`flex items-center transition-all ${collapsed ? "h-8 w-8 justify-center rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3"} ${selected ? (dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(183_43%_18%)]") : dark ? "text-[hsl(174_12%_64%)] hover:bg-[hsl(183_30%_16%)] hover:text-[hsl(0_0%_96%)]" : "text-[hsl(205_11%_58%)] hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)]"}`}
+                className={`flex items-center transition-all ${collapsed ? "h-8 w-8 justify-center rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3"} ${selected ? "text-[hsl(var(--primary))]" : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))] hover:text-white"}`}
               >
                 {selected ? (
-                  <span className="flex items-center justify-center h-8 w-8 rounded-full bg-[image:var(--brand-gradient)]">
+                  <span className="flex items-center justify-center h-8 w-8 rounded-full bg-[hsl(var(--primary))]">
                     <Icon className="h-4 w-4 text-white" />
                   </span>
                 ) : (
@@ -325,18 +325,14 @@ export default function ReInventedSidebar({
                     className={[
                       "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors",
                       isActive
-                        ? dark
-                          ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
-                          : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
-                        : dark
-                          ? "text-[hsl(174_12%_68%)] hover:bg-[hsl(183_30%_16%)]"
-                          : "text-[hsl(183_24%_44%)] hover:bg-[hsl(180_27%_96%)]",
+                        ? "bg-[hsl(var(--primary))] text-white"
+                        : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))] hover:text-white",
                     ].join(" ")}
                   >
                     {Icon ? (
                       <Icon className="h-4 w-4" />
                     ) : (
-                      <span className={`h-3 w-3 rounded-full ${isActive ? "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`} />
+                      <span className={`h-3 w-3 rounded-full ${isActive ? "bg-white" : dark ? "bg-[hsl(var(--secondary))]" : "bg-[hsl(var(--muted))]"}`} />
                     )}
                   </button>
                 );
@@ -388,14 +384,10 @@ export default function ReInventedSidebar({
                                   type="button"
                                   onClick={() => handleSidebarCatalogClick(section, item)}
                                   className={[
-                                    "flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[12px] transition-colors",
+                                    "group flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[12px] transition-colors",
                                     isActive
-                                      ? dark
-                                        ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
-                                        : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
-                                      : dark
-                                        ? "text-[hsl(174_12%_74%)] hover:bg-[hsl(183_30%_16%)]"
-                                        : "text-[hsl(183_34%_36%)] hover:bg-[hsl(180_27%_96%)]",
+                                      ? "bg-[hsl(var(--primary))] text-white"
+                                      : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))] hover:text-white",
                                   ].join(" ")}
                                   title={item.catalogDataName}
                                 >
@@ -404,16 +396,12 @@ export default function ReInventedSidebar({
                                       className={[
                                         "h-4 w-4 shrink-0",
                                         isActive
-                                          ? dark
-                                            ? "text-[hsl(174_34%_82%)]"
-                                            : "text-[hsl(183_43%_18%)]"
-                                          : dark
-                                            ? "text-[hsl(174_12%_64%)]"
-                                            : "text-[hsl(183_24%_58%)]",
+                                          ? "text-white"
+                                          : "text-[hsl(var(--muted-foreground))] group-hover:text-white",
                                       ].join(" ")}
                                     />
                                   ) : (
-                                    <span className={`mt-[1px] h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`} />
+                                    <span className={`mt-[1px] h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "bg-white" : dark ? "bg-[hsl(var(--secondary))] group-hover:bg-white" : "bg-[hsl(var(--muted))] group-hover:bg-white"}`} />
                                   )}
                                   <span className="truncate">{item.catalogDataName}</span>
                                 </button>
@@ -439,7 +427,7 @@ export default function ReInventedSidebar({
               title={tr("ppl.persona.label", { defaultValue: "Persona" })}
               className={`flex items-center transition-all ${dark ? "border border-[hsl(183_26%_20%)] bg-[hsl(183_30%_13%)] text-[hsl(0_0%_96%)] shadow-[0_10px_22px_rgba(4,16,18,0.26)]" : "border border-border bg-card text-foreground shadow-enterprise-sm"} ${collapsed ? "mx-auto h-8 w-8 justify-center rounded-full text-[10px] font-medium" : "w-full gap-3 rounded-xl px-3 py-2 text-left"}`}
             >
-              <span className={`flex shrink-0 items-center justify-center rounded-full font-medium ${dark ? "bg-[hsl(183_24%_18%)] text-[hsl(174_30%_86%)]" : "bg-secondary text-foreground"} ${collapsed ? "h-8 w-8 text-[10px]" : "h-9 w-9 text-[10px]"}`}>{initials}</span>
+              <span className={`flex shrink-0 items-center justify-center rounded-full bg-[hsl(var(--primary))] font-medium text-white ${collapsed ? "h-8 w-8 text-[10px]" : "h-9 w-9 text-[10px]"}`}>{initials}</span>
               {!collapsed && (
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-xs ${dark ? "text-[hsl(174_12%_62%)]" : "text-muted-foreground"}`}>{tr("ppl.persona.label", { defaultValue: "Persona" })}</span>
