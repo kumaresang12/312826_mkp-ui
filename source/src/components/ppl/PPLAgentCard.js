@@ -42,7 +42,6 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
 
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
   const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
-  const [runcheckSessionId] = useMutation(CheckSessionId);
   const usageData = (() => {
     if (!agent?.usage) return null;
     if (typeof agent.usage === "object") return agent.usage;
