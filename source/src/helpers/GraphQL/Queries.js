@@ -81,6 +81,8 @@ query FetchAssetTypes($lang: String) {
             image
             referenceTableName
             label
+            isActive
+            isEnabled
         }
     }
 }`;
