@@ -8,6 +8,8 @@
     "logoImageUrl": "https://logowik.com/content/uploads/images/adobe-inc-a878.logowik.com.webp",
     "faviconUrl": "/assets/favicon.ico",
     "documentTitle": "Adobe Business",
+    "bannerImageUrl": "",
+    "bannerColor": "",
     "navPrimaryLabel" : "Adobe",
     "navSecondaryLabel":"REINVENTION.AI"
   },
@@ -70,5 +72,5 @@
       "rightsText": "© 2026 Business. All rights reserved."
     }
   }
-  
+
 }
