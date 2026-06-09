@@ -72,7 +72,7 @@ import { RegisterActivateDeployedAgentRuntimeStep } from "./DeployedAgent/Regist
 import { useDeployedAgentRuntimeCompliance } from "./DeployedAgent/useDeployedAgentRuntimeCompliance";
 import { RegisterActivatePackagedAgentFlow } from "./PackagedAgent/RegisterActivatePackagedAgentFlow";
 import manifestTemplate from "@/helpers/asset/files/manifest-template.clean.json";
-import skillManifestTemplate from "@/helpers/asset/files/skill-manifest-template.clean.json";
+import skillManifestTemplate from "@/helpers/asset/files/sourcecodeskill-manifest-template.clean.json";
 import skillSourceValidationGuide from "@/helpers/asset/files/skill-source-validation-guide.json";
 import {
   fetchActiveValidationsQuery,
@@ -2140,6 +2140,24 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   };
   const clearManifestFile = (options = {}) => {
     const preserveMainManifest = Boolean(options?.preserveMainManifest);
+    const resetSourceSkillManifestLoadedState = () => {
+      if (!isSkillSourceFlow) return;
+      setBasicInfo((prev) => ({
+        ...INITIAL_BASIC_INFO,
+        departmentId: String(prev?.departmentId || ""),
+      }));
+      setRoiValue(INITIAL_ROI_VALUE);
+      setValidationForm(INITIAL_VALIDATION_FORM);
+      setBasicErrors({});
+      setRoiErrors({});
+      setValidationErrors({});
+      setTabErrorMessage("");
+      setCapabilityInput("");
+      setIsCapabilityInputOpen(false);
+      setSavedSource({ repoUrl: "", branch: "" });
+      setValidationComplete(false);
+      setIsSourceContributionSaved(false);
+    };
     setManifestFileName("");
     setManifestFileContent("");
     setManifestData(null);
@@ -2148,6 +2166,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
     setManifestErrors([]);
     setManifestSchemaResult(null);
+    resetSourceSkillManifestLoadedState();
     deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
     if (manifestInputRef.current) {
       manifestInputRef.current.value = "";
@@ -2487,6 +2506,23 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       return false;
     }
     const parsedManifest = parsedResult.parsed;
+    if (isSkillSourceFlow) {
+      setBasicInfo((prev) => ({
+        ...INITIAL_BASIC_INFO,
+        departmentId: String(prev?.departmentId || ""),
+      }));
+      setRoiValue(INITIAL_ROI_VALUE);
+      setValidationForm(INITIAL_VALIDATION_FORM);
+      setBasicErrors({});
+      setRoiErrors({});
+      setValidationErrors({});
+      setTabErrorMessage("");
+      setCapabilityInput("");
+      setIsCapabilityInputOpen(false);
+      setSavedSource({ repoUrl: "", branch: "" });
+      setValidationComplete(false);
+      setIsSourceContributionSaved(false);
+    }
     if (isDeployedAgentMode(selectedMode)) {
       setManifestErrors([]);
       setManifestData(parsedManifest);
@@ -4565,7 +4601,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                 variant="outline"
                                 size="sm"
                                 onClick={() => {
-                                  const downloadName = "manifest-template.json";
+                                  const downloadName = isSkillSourceFlow
+                                    ? "sourcecodeskill-manifest-template.json"
+                                    : "manifest-template.json";
                                   const blob = new Blob([JSON.stringify(selectedSourceManifestTemplate, null, 2)], { type: "application/json" });
                                   const url = URL.createObjectURL(blob);
                                   const anchor = document.createElement("a");
