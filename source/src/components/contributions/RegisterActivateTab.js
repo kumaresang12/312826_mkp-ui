@@ -3543,7 +3543,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       getContext={getDeployedAgentContext}
       apiRef={deployedAgentApiRef}
     >
-      <div className="riai-background space-y-6">
+      <div className="register-riai-background space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="riai-header pb-1 text-[2.6rem] font-light leading-[1.16] tracking-[-0.035em] md:text-[2rem]">

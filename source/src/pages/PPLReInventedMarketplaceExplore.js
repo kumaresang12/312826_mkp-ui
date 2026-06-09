@@ -160,7 +160,7 @@ export default function PPLReInventedMarketplaceExplore() {
     if (!hasPrefill) {
       appliedPrefillNavKeysRef.current.add(location.key);
       return;
-    }
+    } 
 
     if (prefillView && typeof setMarketplaceView === "function" && marketplaceView !== prefillView) {
       setMarketplaceView(prefillView);
