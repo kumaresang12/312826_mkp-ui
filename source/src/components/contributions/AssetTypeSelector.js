@@ -40,11 +40,11 @@ const styleForType = (normalized) => {
 };
 
 const toCanonicalId = (value = "") => {
-  const normalized = value.toLowerCase().trim();
+  const normalized = String(value || "").toLowerCase().trim();
   if (normalized === "agent" || normalized === "agents") return "agent";
   if (normalized === "mcp" || normalized === "mcps") return "mcp";
   if (normalized === "product" || normalized === "products") return "products";
-  if (normalized === "skill" || normalized === "skills") return "skills";
+  if (normalized === "skill" || normalized === "skills") return "skill";
   if (normalized === "method" || normalized === "methods") return "methods";
   return normalized;
 };
@@ -67,29 +67,32 @@ const getTranslatedTypeTitle = (rawValue, tr) => {
 };
 
 const normalizeFetchedTypes = (types = [], tr) =>
-  types.map((type) => {
-    const rawDisplayName = type?.assetTypeName || type?.label || "";
+  (Array.isArray(types) ? types : [])
+    .map((type, index) => {
+    const rawDisplayName = String(type?.assetTypeName || type?.label || "").trim();
     const normalizedName = rawDisplayName.toLowerCase().trim();
-    const displayName = getTranslatedTypeTitle(rawDisplayName, tr);
+    const displayName = getTranslatedTypeTitle(rawDisplayName || `Asset ${index + 1}`, tr);
     const Icon = ASSET_ICON_MAP[normalizedName] || Bot;
     const { color, bgColor } = styleForType(normalizedName);
     const canonicalId = toCanonicalId(type?.assetTypeName || type?.label || type?.assetTypeId || "");
+    const safeId = canonicalId || `asset-type-${String(type?.assetTypeId ?? index).trim()}`;
 
     return {
-      id: canonicalId,
+      id: safeId,
+      optionKey: `${String(type?.assetTypeId ?? "").trim() || "na"}-${safeId}-${index}`,
       title: displayName,
       description: type?.description || "",
       icon: Icon,
       color,
       bgColor,
+      isEnabled: type?.isEnabled === true,
     };
-  }).filter((type) => type.id);
+    });
 
-export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedAssetTypes = [], isLoading = false, isError = false, enabledTypeIds = [] }) {
+export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedAssetTypes = [], isLoading = false, isError = false }) {
   const { t: tr } = useTranslation();
   const normalizedFetchedTypes = normalizeFetchedTypes(fetchedAssetTypes, tr);
   const displayAssetTypes = normalizedFetchedTypes;
-  const hasEnabledConstraint = enabledTypeIds.length > 0;
 
   return (
     <div className="space-y-4">
@@ -125,17 +128,20 @@ export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedA
       )}
       <div className="grid gap-4 md:grid-cols-2 md:auto-rows-fr lg:grid-cols-3">
         {displayAssetTypes.map((type) => (
+          (() => {
+            const isDisabled = !type.isEnabled;
+            return (
           <Card
-            key={type.id}
+            key={type.optionKey}
             className={cn(
               "flex h-full flex-col transition-all",
-              hasEnabledConstraint && !enabledTypeIds.includes(type.id)
+              isDisabled
                 ? "cursor-not-allowed opacity-50"
                 : "cursor-pointer hover:border-primary hover:shadow-md",
               selectedType === type.id && "border-primary ring-2 ring-primary/20"
             )}
             onClick={() => {
-              if (hasEnabledConstraint && !enabledTypeIds.includes(type.id)) return;
+              if (isDisabled) return;
               onSelect(type.id);
             }}
           >
@@ -152,7 +158,7 @@ export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedA
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={hasEnabledConstraint && !enabledTypeIds.includes(type.id)}
+                disabled={isDisabled}
                 className="w-full gap-2"
               >
                 {tr("common.select", { defaultValue: "Select" })}
@@ -160,6 +166,8 @@ export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedA
               </Button>
             </CardContent>
           </Card>
+            );
+          })()
         ))}
       </div>
     </div>

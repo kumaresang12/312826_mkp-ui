@@ -13,8 +13,8 @@ import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
-import { fetchContributionCount, fetchContributions, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
-import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution } from "@/helpers/GraphQL/Mutations";
+import { fetchAssetTypesQuery, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
+import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution, approveSkillContribution, rejectSkillContribution, needsChangesSkillContribution, activateSkillContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
 import { getContributionTypeLabel } from "@/data/contributions";
 import { AGENT_ADD_MANIFEST_TO_VECTOR_STORE, DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, Manifest_Language_Translation, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
@@ -65,6 +65,23 @@ const deploymentStatusConfig = {
   completed: { labelKey: 'ppl.validation.deploymentStatus.completed', defaultLabel: 'Deployed', color: 'text-emerald-500 bg-emerald-500/10', icon: CheckCircle2 },
   failed: { labelKey: 'ppl.validation.deploymentStatus.failed', defaultLabel: 'Failed', color: 'text-destructive bg-destructive/10', icon: XCircle },
 };
+const toCamelCaseLabel = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const loweredRaw = raw.toLowerCase();
+  if (loweredRaw === "mcp" || loweredRaw === "mcps") return "MCP";
+  const parts = raw
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean);
+  if (!parts.length) return raw;
+  return parts
+    .map((part) => {
+      const lower = part.toLowerCase();
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join("");
+};
 
 const normalizeBackendStatus = (value) => String(value || "").toLowerCase().replace(/[\s-]+/g, "_");
 /** Deployed agent row in review (shows a disabled Activate alongside review actions). */
@@ -90,6 +107,28 @@ const mapValidatorStatusToCheckStatus = (validatorStatus) => {
   if (normalized.includes("pass") || normalized.includes("approved") || normalized.includes("validated") || normalized.includes("completed")) return "passed";
   if (normalized.includes("fail") || normalized.includes("reject") || normalized.includes("error")) return "failed";
   return "warning";
+};
+const deriveSkillCheckStatus = (skillSignal, backendStatus) => {
+  const normalizedSignal = String(skillSignal || "").trim().toLowerCase();
+  if (normalizedSignal.includes("fail") || normalizedSignal.includes("reject") || normalizedSignal.includes("error")) {
+    return "failed";
+  }
+  if (
+    normalizedSignal.includes("pass") ||
+    normalizedSignal.includes("approved") ||
+    normalizedSignal.includes("validated") ||
+    normalizedSignal.includes("completed") ||
+    normalizedSignal.includes("success")
+  ) {
+    return "passed";
+  }
+  // Business rule: by the time a skill appears in review, validation has passed
+  // unless backend explicitly reports a failure.
+  const normalizedBackendStatus = String(backendStatus || "").trim().toLowerCase();
+  if (["in_review", "approved", "needs_changes", "rejected"].includes(normalizedBackendStatus)) {
+    return "passed";
+  }
+  return "passed";
 };
 const getRiskLevelFromBackendStatus = (backendStatus) => {
   if (backendStatus === "in_review") return "medium";
@@ -320,12 +359,27 @@ const ReviewDetailPanel = ({
   packagedApprovedRowIds = {},
 }) => {
   const { t: tr } = useTranslation();
+  const isSkillAsset = selectedAssetType === "skill";
+  const isFixedDeployedAgent = selectedAssetType === "agent" && isDeployedAgentType(item);
   const mappedValidators = useMemo(
-    () => (validators || []).map((validator) => ({
-      ...validator,
-      mappedStatus: mapValidatorStatusToCheckStatus(validator?.validatorStatus),
-    })),
-    [validators]
+    () => {
+      if (isSkillAsset) {
+        return (item?.checks || []).map((check, checkIndex) => ({
+          validationId: `skill-validation-${checkIndex}`,
+          validatorId: `skill-validation-${checkIndex}`,
+          validatorName: check?.field || tr("common.validation", { defaultValue: "Validation" }),
+          validatorStatus: check?.status || "warning",
+          mappedStatus: ["passed", "failed", "warning"].includes(String(check?.status || "").toLowerCase())
+            ? String(check.status).toLowerCase()
+            : mapValidatorStatusToCheckStatus(check?.status || check?.message),
+        }));
+      }
+      return (validators || []).map((validator) => ({
+        ...validator,
+        mappedStatus: mapValidatorStatusToCheckStatus(validator?.validatorStatus),
+      }));
+    },
+    [isSkillAsset, item?.checks, tr, validators]
   );
   const passed = mappedValidators.filter((validator) => validator.mappedStatus === "passed").length;
   const warnings = mappedValidators.filter((validator) => validator.mappedStatus === "warning").length;
@@ -372,7 +426,7 @@ const ReviewDetailPanel = ({
           <h3 className="text-xs font-semibold text-muted-foreground mb-3">
             {tr("ppl.validation.reviewDetail.validationResults", { defaultValue: "Validation Results" })}
           </h3>
-          {validatorStatusLoading ? (
+          {!isSkillAsset && validatorStatusLoading ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
               {tr("ppl.validation.loadingValidations", { defaultValue: "Loading validations..." })}
@@ -454,17 +508,17 @@ const ReviewDetailPanel = ({
             </Button>
           )}
           {hasAdminRole && item.status === "approved" && (
-            selectedAssetType === "agent" && item.deploymentStatus === "completed" ? (
+            (selectedAssetType === "agent" || selectedAssetType === "skill") && item.deploymentStatus === "completed" ? (
               <Button
                 size="sm"
-                variant={isDeployedAgentType(item) ? "secondary" : undefined}
+                variant={isFixedDeployedAgent ? "secondary" : undefined}
                 className={
-                  isDeployedAgentType(item)
+                  isFixedDeployedAgent
                     ? "opacity-60 cursor-not-allowed"
                     : "bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 }
                 onClick={() => onDeactivate(item)}
-                disabled={actionLoading || isDeployedAgentType(item)}
+                disabled={actionLoading || isFixedDeployedAgent}
               >
                 <XCircle className="h-3.5 w-3.5 mr-1" />
                 {tr("common.deactivate", { defaultValue: "Deactivate" })}
@@ -472,10 +526,10 @@ const ReviewDetailPanel = ({
             ) : (
               <Button
                 size="sm"
-                variant={isDeployedAgentType(item) ? "secondary" : "default"}
+                variant={isFixedDeployedAgent ? "secondary" : "default"}
                 onClick={() => onActivate(item)}
-                disabled={actionLoading || isDeployedAgentType(item)}
-                className={isDeployedAgentType(item) ? "opacity-60 cursor-not-allowed" : ""}
+                disabled={actionLoading || isFixedDeployedAgent}
+                className={isFixedDeployedAgent ? "opacity-60 cursor-not-allowed" : ""}
               >
                 <Rocket className="h-3.5 w-3.5 mr-1" />
                 {tr("common.activate", { defaultValue: "Activate" })}
@@ -512,9 +566,11 @@ export function ValidationTab() {
   const userrole = roles;
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('_all');
-  const [selectedAssetType, setSelectedAssetType] = useState(
-    String(queryAssetType || "agent").trim().toLowerCase() === "mcp" ? "mcp" : "agent"
-  );
+  const [selectedAssetType, setSelectedAssetType] = useState(() => {
+    const normalized = String(queryAssetType || "agent").trim().toLowerCase();
+    if (normalized === "mcp" || normalized === "skill") return normalized;
+    return "agent";
+  });
   const [reviewItems, setReviewItems] = useState([]);
   const [activateItem, setActivateItem] = useState(null);
   const [reviewDetailItem, setReviewDetailItem] = useState(null);
@@ -554,6 +610,25 @@ export function ValidationTab() {
     },
     fetchPolicy: "no-cache",
   });
+  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, { fetchPolicy: "no-cache" });
+  const activeAssetTypeOptions = useMemo(() => {
+    const rows = assetTypesResponse?.fetchAssetTypes?.data;
+    const list = Array.isArray(rows) ? rows : (rows && typeof rows === "object" ? Object.values(rows) : []);
+    return list
+      .filter((assetType) => assetType?.isEnabled === true)
+      .map((assetType) => {
+        const raw = String(assetType?.assetTypeName || assetType?.label || assetType?.assetTypeId || "").trim();
+        const normalized = raw.toLowerCase();
+        const value =
+          normalized === "agents" ? "agent"
+            : normalized === "mcps" ? "mcp"
+              : normalized === "skills" ? "skill"
+                : normalized;
+        const label = toCamelCaseLabel(String(assetType?.label || assetType?.assetTypeName || raw || value).trim());
+        return { value, label };
+      })
+      .filter((option) => option.value && option.label);
+  }, [assetTypesResponse]);
   const { data: contributionsResponse, error: contributionsError, loading: agentContributionsLoading, refetch: refetchAgentContributions } = useQuery(fetchContributions, {
     variables: {
       agentName: search || null,
@@ -573,6 +648,15 @@ export function ValidationTab() {
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
   });
+  const { data: skillContributionsResponse, error: skillContributionsError, loading: skillContributionsLoading, refetch: refetchSkillContributions } = useQuery(fetchContributionSkill, {
+    variables: {
+      skillName: search || null,
+      departments: null,
+      statuses: contributionStatuses,
+    },
+    fetchPolicy: "no-cache",
+    skip: selectedAssetType !== "skill",
+  });
   const [fetchValidatorStatus, { data: validatorStatusResponse, error: validatorStatusError, loading: validatorStatusLoading }] = useLazyQuery(fetchValidatorStatusQuery, {
     fetchPolicy: "no-cache",
   });
@@ -582,13 +666,25 @@ export function ValidationTab() {
   const [approveContributionMutation] = useMutation(approveContribution);
   const [rejectContributionMutation] = useMutation(rejectContribution);
   const [needsChangesContributionMutation] = useMutation(needsChangesContribution);
+  const [approveSkillContributionMutation] = useMutation(approveSkillContribution);
+  const [rejectSkillContributionMutation] = useMutation(rejectSkillContribution);
+  const [needsChangesSkillContributionMutation] = useMutation(needsChangesSkillContribution);
   const [updateMcpStatusContributionMutation] = useMutation(updateMcpStatusContribution);
   const [activateMcpContributionMutation] = useMutation(activateMcpContribution);
   const [activateAgentContributionMutation] = useMutation(activateAgentContribution);
-  const contributionsLoading = selectedAssetType === "mcp" ? mcpContributionsLoading : agentContributionsLoading;
+  const [activateSkillContributionMutation] = useMutation(activateSkillContribution);
+  const contributionsLoading = selectedAssetType === "mcp"
+    ? mcpContributionsLoading
+    : selectedAssetType === "skill"
+      ? skillContributionsLoading
+      : agentContributionsLoading;
   const rawContributionRows = selectedAssetType === "mcp"
     ? (mcpContributionsResponse?.fetchMcpContributions?.data || [])
-    : (contributionsResponse?.fetchContributions?.data || []);
+    : selectedAssetType === "skill"
+      ? (skillContributionsResponse?.fetchContributionSkill?.data || [])
+      : selectedAssetType === "agent"
+        ? (contributionsResponse?.fetchContributions?.data || [])
+        : [];
   const [approveDeployedAgentContribution, { loading: approveDeployedAgentContributionLoading }] = useMutation(DEPLOYED_AGENT_UPDATE_APPROVE_STATUS);
   const [approvePackagedAgentContribution, { loading: approvePackagedAgentContributionLoading }] = useMutation(PACKAGED_AGENT_UPDATE_APPROVE_STATUS);
   const [deployPackagedAgent, {loading:deployPackagedAgentLoading}] = useMutation(PACKAGED_AGENT_DEPLOYMENT);
@@ -675,6 +771,26 @@ export function ValidationTab() {
     }
   }, [mcpContributionsResponse, mcpContributionsError, selectedAssetType]);
   useEffect(() => {
+    const payload = skillContributionsResponse?.fetchContributionSkill;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchContributionSkill",
+        tr("Unable to load data"),
+        tr("ppl.validation.errors.skillContributionsFetchFailed", { defaultValue: "Unable to load Skill contributions." }),
+        payload?.statusMessage
+      );
+    } else if (skillContributionsError && selectedAssetType === "skill") {
+      toastContributionApiFailure(
+        "fetchContributionSkill",
+        tr("Unable to load data"),
+        tr("ppl.validation.errors.skillContributionsFetchFailed", { defaultValue: "Unable to load Skill contributions." }),
+        "",
+        skillContributionsError?.message
+      );
+    }
+  }, [skillContributionsResponse, skillContributionsError, selectedAssetType]);
+  useEffect(() => {
     const payload = validatorStatusResponse?.fetchValidatorStatus;
     if (Number(payload?.statusCode) === 200) return;
     if (payload) {
@@ -731,7 +847,34 @@ export function ValidationTab() {
         || ""
       ).trim();
       const deployed = normalizeBoolean(row?.deployed);
-      const checks = (selectedAssetType === "mcp" ? [] : (row?.data || [])).map((validator, validatorIndex) => {
+      const published = normalizeBoolean(row?.published);
+      const showAsDeployed = selectedAssetType === "skill"
+        ? (deployed && published)
+        : deployed;
+      const skillRawValidationSignal = String(
+        row?.result ??
+        row?.validationResult ??
+        row?.validatorResult ??
+        row?.validatorStatus ??
+        row?.validationStatus ??
+        ""
+      ).trim();
+      const skillCheckStatus = deriveSkillCheckStatus(skillRawValidationSignal, backendStatus);
+      const checks = selectedAssetType === "skill"
+        ? [{
+          field: tr("ppl.validation.skill.singleValidationLabel", { defaultValue: "Skill Validation" }),
+          status: skillCheckStatus,
+          message: String(
+            row?.validationMessage ||
+            row?.validatorMessage ||
+            row?.statusMessage ||
+            skillRawValidationSignal ||
+            row?.contributionStatus ||
+            ""
+          ).trim() || "Status not available",
+          category: "Validation",
+        }]
+        : (selectedAssetType === "mcp" ? [] : (row?.data || [])).map((validator, validatorIndex) => {
         const validatorStatus = String(validator?.validatorStatus || "").trim();
         return {
           field: validator?.validatorName || `Validation ${validatorIndex + 1}`,
@@ -743,6 +886,8 @@ export function ValidationTab() {
       const complianceScore = getComplianceScoreFromReviewStatus(reviewStatus);
       const mappedType = selectedAssetType === "mcp"
         ? String(row?.mcpType || "mcp").trim().toLowerCase()
+        : selectedAssetType === "skill"
+          ? (String(row?.skillType || "source_code").trim().toLowerCase().includes("source") ? "source" : String(row?.skillType || "").trim().toLowerCase())
         : (() => {
           const rawType = String(row?.agentType || "").trim().toLowerCase();
           if (!rawType) return "agent";
@@ -752,17 +897,19 @@ export function ValidationTab() {
         id: String(
           selectedAssetType === "mcp"
             ? (row?.id || row?.assetId || index)
-            : (row?.contributionId || row?.agentId || index)
+            : selectedAssetType === "skill"
+              ? (row?.id || row?.contributionId || row?.assetId || index)
+              : (row?.contributionId || row?.agentId || index)
         ),
-        contributionId: String(selectedAssetType === "mcp" ? (row?.id || "") : (row?.contributionId || "")),
-        agentId: selectedAssetType === "mcp" ? row?.assetId : row?.agentId,
-        agentType: selectedAssetType === "mcp" ? row?.mcpType : row?.agentType,
+        contributionId: String(selectedAssetType === "mcp" ? (row?.id || "") : (row?.contributionId || row?.id || "")),
+        agentId: selectedAssetType === "mcp" ? row?.assetId : selectedAssetType === "skill" ? (row?.id ?? row?.assetId) : row?.agentId,
+        agentType: selectedAssetType === "mcp" ? row?.mcpType : selectedAssetType === "skill" ? row?.skillType : row?.agentType,
         branch: row?.branch,
         repo_url: String(row?.repo_url ?? row?.repoUrl ?? "").trim(),
         name: String(row?.name ?? row?.agentName ?? "").trim(),
         backendStatus,
         agentName: row?.name || tr("common.unknown", { defaultValue: "Unknown" }),
-        contributor: selectedAssetType === "mcp" ? (row?.publisher || "—") : (row?.createdBy || "—"),
+        contributor: selectedAssetType === "mcp" || selectedAssetType === "skill" ? (row?.publisher || "—") : (row?.createdBy || "—"),
         department: row?.departmentName || "—",
         submittedAt: "",
         status: reviewStatus,
@@ -770,8 +917,9 @@ export function ValidationTab() {
         complianceScore,
         scoreLabel: `${complianceScore}%`,
         riskLevel: getRiskLevelFromBackendStatus(backendStatus),
-        deploymentStatus: deployed ? "completed" : undefined,
-        deploymentRuntime: deployed ? runtimeName : "",
+        deploymentStatus: showAsDeployed ? "completed" : undefined,
+        deploymentRuntime: showAsDeployed ? runtimeName : "",
+        published,
         mergeRef: row?.mergeRef || null,
         runtimeName,
         checks,
@@ -784,11 +932,17 @@ export function ValidationTab() {
     return rows.filter((runtime) => runtime?.isActive !== false);
   }, [runtimesResponse]);
   useEffect(() => {
-    const nextAssetType = String(new URLSearchParams(location.search).get("assetType") || "agent").trim().toLowerCase() === "mcp"
-      ? "mcp"
-      : "agent";
+    const normalized = String(new URLSearchParams(location.search).get("assetType") || "agent").trim().toLowerCase();
+    const nextAssetType = normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : "agent";
     setSelectedAssetType(nextAssetType);
   }, [location.search]);
+  useEffect(() => {
+    if (!activeAssetTypeOptions.length) return;
+    const availableValues = new Set(activeAssetTypeOptions.map((option) => option.value));
+    if (!availableValues.has(selectedAssetType)) {
+      setSelectedAssetType(activeAssetTypeOptions[0].value);
+    }
+  }, [activeAssetTypeOptions, selectedAssetType]);
   useEffect(() => {
     setReviewItems(mappedReviewItems);
   }, [mappedReviewItems]);
@@ -815,8 +969,10 @@ export function ValidationTab() {
   const inReviewCountFromQuery = Number(byStatusFromCountQuery.in_review || 0);
   const refreshReviewPageData = async () => {
     const refetchCalls = [refetchCount()];
-    if (selectedAssetType === "mcp") {
+      if (selectedAssetType === "mcp") {
       refetchCalls.push(refetchMcpContributions());
+      } else if (selectedAssetType === "skill") {
+        refetchCalls.push(refetchSkillContributions());
     } else {
       refetchCalls.push(refetchAgentContributions());
     }
@@ -843,6 +999,7 @@ export function ValidationTab() {
 
   const openReviewDetail = (item) => {
     setReviewDetailItem(item);
+    if (selectedAssetType === "skill") return;
     const contributionId = String(item?.contributionId || "").trim();
     if (!contributionId) return;
     fetchValidatorStatus({ variables: { contributionId } });
@@ -995,6 +1152,33 @@ export function ValidationTab() {
         }
         return;
       }
+      if (selectedAssetType === "skill") {
+        const skillId = Number(item?.agentId || item?.id);
+        if (!Number.isFinite(skillId) || skillId <= 0) {
+          throw new Error(tr("ppl.validation.toasts.skillStatusInvalidId", { defaultValue: "Invalid Skill contribution ID." }));
+        }
+        const response = await rejectSkillContributionMutation({
+          variables: {
+            skillId,
+          },
+        });
+        const payload = response?.data?.rejectSkillContribution;
+        const isSuccess = payload?.statusCode === 200;
+        toast({
+          title: isSuccess
+            ? tr("ppl.registerActivate.dashboard.toasts.rejected.title", { defaultValue: "Contribution rejected" })
+            : tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.title", { defaultValue: "Rejection failed" }),
+          description: payload?.statusMessage || (isSuccess
+            ? tr("ppl.registerActivate.dashboard.toasts.rejected.desc", { defaultValue: "Rejected successfully." })
+            : tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.desc", { defaultValue: "Unable to reject contribution." })),
+          variant: isSuccess ? "default" : "destructive",
+        });
+        if (isSuccess) {
+          await refreshReviewPageData();
+          setReviewDetailItem(null);
+        }
+        return;
+      }
       const response = await rejectContributionMutation({
         variables: {
           agentId: Number(item.agentId),
@@ -1045,6 +1229,33 @@ export function ValidationTab() {
         });
         const payload = response?.data?.updateMcpStatusContribution;
         const isSuccess = String(payload?.status || "").toLowerCase() === "success";
+        toast({
+          title: isSuccess
+            ? tr("ppl.registerActivate.dashboard.toasts.approved.title", { defaultValue: "Contribution approved" })
+            : tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+          description: payload?.statusMessage || (isSuccess
+            ? tr("ppl.registerActivate.dashboard.toasts.approved.desc", { defaultValue: "Approved successfully." })
+            : tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." })),
+          variant: isSuccess ? "default" : "destructive",
+        });
+        if (isSuccess) {
+          await refreshReviewPageData();
+          setReviewDetailItem(null);
+        }
+        return;
+      }
+      if (selectedAssetType === "skill") {
+        const skillId = Number(item?.agentId || item?.id);
+        if (!Number.isFinite(skillId) || skillId <= 0) {
+          throw new Error(tr("ppl.validation.toasts.skillStatusInvalidId", { defaultValue: "Invalid Skill contribution ID." }));
+        }
+        const response = await approveSkillContributionMutation({
+          variables: {
+            skillId,
+          },
+        });
+        const payload = response?.data?.approveSkillContribution;
+        const isSuccess = payload?.statusCode === 200;
         toast({
           title: isSuccess
             ? tr("ppl.registerActivate.dashboard.toasts.approved.title", { defaultValue: "Contribution approved" })
@@ -1394,6 +1605,36 @@ export function ValidationTab() {
         }
         return;
       }
+      if (selectedAssetType === "skill") {
+        const skillId = Number(item?.agentId || item?.id);
+        if (!Number.isFinite(skillId) || skillId <= 0) {
+          throw new Error(tr("ppl.validation.toasts.skillStatusInvalidId", { defaultValue: "Invalid Skill contribution ID." }));
+        }
+        const response = await needsChangesSkillContributionMutation({
+          variables: {
+            skillId,
+          },
+        });
+        const payload = response?.data?.needsChangesSkillContribution;
+        const isSuccess = payload?.statusCode === 200;
+        toast({
+          title: isSuccess
+            ? tr("ppl.validation.toasts.needsChanges", {
+              defaultValue: "Marked as Needs Changes: {{agent}}",
+              agent: item.agentName,
+            })
+            : tr("ppl.validation.toasts.needsChangesFailed", { defaultValue: "Needs Changes update failed" }),
+          description: payload?.statusMessage || (isSuccess
+            ? tr("ppl.validation.toasts.needsChangesSuccessDesc", { defaultValue: "Status updated successfully." })
+            : tr("ppl.validation.toasts.needsChangesFailedDesc", { defaultValue: "Unable to update status." })),
+          variant: isSuccess ? "default" : "destructive",
+        });
+        if (isSuccess) {
+          await refreshReviewPageData();
+          setReviewDetailItem(null);
+        }
+        return;
+      }
       const response = await needsChangesContributionMutation({
         variables: {
           agentId: Number(item.agentId),
@@ -1460,6 +1701,61 @@ export function ValidationTab() {
         .then(async (response) => {
           const payload = response?.data?.activateMcpContribution;
           const isSuccess = String(payload?.status || "").toLowerCase() === "success";
+          toast({
+            title: isSuccess
+              ? tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName })
+              : tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: payload?.statusMessage || (isSuccess
+              ? tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." })
+              : tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." })),
+            variant: isSuccess ? "default" : "destructive",
+          });
+          if (isSuccess) {
+            await refreshReviewPageData();
+            setReviewDetailItem(null);
+          } else {
+            setReviewItems((prev) => prev.map((i) => (
+              i.id === item.id ? { ...i, deploymentStatus: undefined } : i
+            )));
+          }
+        })
+        .catch((error) => {
+          setReviewItems((prev) => prev.map((i) => (
+            i.id === item.id ? { ...i, deploymentStatus: undefined } : i
+          )));
+          toast({
+            title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+            description: error?.message || tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+            variant: "destructive",
+          });
+        })
+        .finally(() => {
+          setActivatingRowId(null);
+          setActionLoading(false);
+        });
+      return;
+    }
+    if (selectedAssetType === "skill") {
+      const skillId = Number(item?.agentId || item?.id);
+      if (!Number.isFinite(skillId) || skillId <= 0) {
+        toast({
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+          description: tr("ppl.validation.toasts.skillStatusInvalidId", { defaultValue: "Invalid Skill contribution ID." }),
+          variant: "destructive",
+        });
+        return;
+      }
+      setActionLoading(true);
+      setActivatingRowId(item?.id || null);
+      setReviewItems((prev) => prev.map((i) => (
+        i.id === item.id ? { ...i, deploymentStatus: "deploying" } : i
+      )));
+      activateSkillContributionMutation({
+        variables: { skillId },
+      })
+        .then(async (response) => {
+          const payload = response?.data?.activateSkillContribution;
+          const isSuccess = payload?.statusCode === 200;
           toast({
             title: isSuccess
               ? tr("ppl.validation.toasts.deployed", { defaultValue: "{{agent}} deployed successfully!", agent: item.agentName })
@@ -1823,13 +2119,22 @@ export function ValidationTab() {
                 <SelectItem value="needs_changes">{tr("ppl.validation.summary.needsChanges", { defaultValue: "Needs Changes" })}</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={selectedAssetType} onValueChange={(value) => setSelectedAssetType(String(value || "").trim().toLowerCase() === "mcp" ? "mcp" : "agent")}>
+            <Select
+              value={selectedAssetType}
+              onValueChange={(value) => {
+                const normalized = String(value || "").trim().toLowerCase();
+                setSelectedAssetType(normalized || "agent");
+              }}
+            >
               <SelectTrigger className="w-[150px] bg-background">
                 <SelectValue placeholder={tr("common.assetType", { defaultValue: "Asset Type" })} />
               </SelectTrigger>
               <SelectContent className="bg-card">
-                <SelectItem value="agent">{tr("common.agent", { defaultValue: "Agent" })}</SelectItem>
-                <SelectItem value="mcp">{tr("common.mcp", { defaultValue: "MCP" })}</SelectItem>
+                {activeAssetTypeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -1985,18 +2290,18 @@ export function ValidationTab() {
                             </Button>
                           )}
                           {hasAdminOrReviewerRole && item.status === "approved" && (
-                            selectedAssetType === "agent" ? (
+                            (selectedAssetType === "agent" || selectedAssetType === "skill") ? (
                               item.deploymentStatus === "completed" ? (
                                 <Button
                                   size="sm"
-                                  variant={isDeployedAgentType(item) ? "secondary" : undefined}
+                                  variant={selectedAssetType === "agent" && isDeployedAgentType(item) ? "secondary" : undefined}
                                   className={
-                                    isDeployedAgentType(item)
+                                    selectedAssetType === "agent" && isDeployedAgentType(item)
                                       ? "h-8 text-xs gap-1 opacity-60 cursor-not-allowed"
                                       : "h-8 text-xs gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                   }
                                   onClick={() => handleDeactivate(item)}
-                                  disabled={actionLoading || isDeployedAgentType(item)}
+                                  disabled={actionLoading || (selectedAssetType === "agent" && isDeployedAgentType(item))}
                                 >
                                   <XCircle className="h-3.5 w-3.5" />
                                   {tr("common.deactivate", { defaultValue: "Deactivate" })}
@@ -2004,13 +2309,13 @@ export function ValidationTab() {
                               ) : (
                                 <Button
                                   size="sm"
-                                  variant={isDeployedAgentType(item) ? "secondary" : "default"}
-                                  className={`riai-button-color h-8 text-xs gap-1${isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
+                                  variant={selectedAssetType === "agent" && isDeployedAgentType(item) ? "secondary" : "default"}
+                                  className={`riai-button-color h-8 text-xs gap-1${selectedAssetType === "agent" && isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
                                   onClick={() => handleApproveActivate(item)}
                                   disabled={
                                     actionLoading ||
                                     isActivating ||
-                                    isDeployedAgentType(item) ||
+                                    (selectedAssetType === "agent" && isDeployedAgentType(item)) ||
                                     addAgentToVectorStoreLoading ||
                                     deployPackagedAgentLoading ||
                                     publishPackagedAgentContributionLoading ||
@@ -2097,7 +2402,7 @@ export function ValidationTab() {
             selectedAssetType={selectedAssetType}
             hasAdminRole={hasAdminOrReviewerRole}
             validatorStatusLoading={validatorStatusLoading}
-            validators={validatorStatusResponse?.fetchValidatorStatus?.data?.validators || []}
+            validators={selectedAssetType === "skill" ? [] : (validatorStatusResponse?.fetchValidatorStatus?.data?.validators || [])}
             onApprove={handleApprove}
             onReject={handleReject}
             onNeedsChange={handleNeedsChange}
