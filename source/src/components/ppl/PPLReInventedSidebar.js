@@ -1,20 +1,39 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import {
   Activity,
+  BarChart3,
+  Building2,
+  ChevronDown,
   ChevronLeft,
+  Cpu,
+  Factory,
+  FlaskConical,
   CheckCircle2,
   Globe,
   HardHat,
   Heart,
+  HeartPulse,
   LayoutDashboard,
+  Lightbulb,
+  Monitor,
+  Palette as PaletteIcon,
+  Phone,
+  RefreshCw,
+  Rocket,
+  Server,
   Settings2,
   Shield,
   Sparkles,
   Users,
+  Wand2,
+  Wrench,
   LogOut,
+  DollarSign,
+  Zap,
+  CircuitBoard
 } from "lucide-react";
 
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
@@ -34,6 +53,42 @@ import keycloak from "@/helpers/auth/keycloak";
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
 /**
+ * @typedef {{ catalogId?: number|string, catalogName?: string, catalogData?: Array<{ catalogDataId?: number|string, catalogDataName?: string, icon?: string }> }} SidebarCatalogSection
+ */
+
+const catalogBackendIconMap = {
+  Wrench,
+  DollarSign,
+  Zap,
+  Monitor,
+  Shield,
+  HardHat,
+  Users,
+  Phone,
+  Rocket,
+  Lightbulb,
+  RefreshCw,
+  Palette: PaletteIcon,
+  Settings2,
+  Sparkles,
+  Wand2,
+  Globe,
+  FlaskConical,
+  Server,
+  Cpu,
+  Building2,
+  BarChart3,
+  Factory,
+  HeartPulse,
+  CircuitBoard,
+};
+
+function getCatalogIcon(iconName) {
+  if (!iconName) return null;
+  return catalogBackendIconMap[String(iconName).trim()] || null;
+}
+
+/**
  * @param {unknown} roles
  * @returns {string[]}
  */
@@ -50,7 +105,15 @@ function normalizeRoles(roles) {
     .filter(Boolean);
 }
 
-export default function ReInventedSidebar({ persona = "employee", collapsed = true, setCollapsed = () => { } }) {
+export default function ReInventedSidebar({
+  persona = "employee",
+  collapsed = true,
+  setCollapsed = () => { },
+  catalogSections = [],
+  activeFilter = null,
+  activeFilters = [],
+  onCatalogSelect = null,
+}) {
   const { theme } = usePPLTheme();
   const tokens = accent(theme);
   const dark = theme === "dark";
@@ -65,9 +128,11 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
   const hasContributorRole = normalizedRoles.includes("contributor");
   const hasReviewerRole = normalizedRoles.includes("reviewer");
   const initials = username ? getTwoInitials(username) : "";
+  const isConsumer = persona === "consumer";
   const isOrgAdmin = persona === "orgadmin";
   const isEngineering = persona === "engineering";
   const isDetailsRoute = location.pathname.includes("/details/");
+  const [expandedSectionId, setExpandedSectionId] = useState(null);
 
   const navItems = useMemo(() => {
     const items = [
@@ -77,13 +142,15 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
         icon: LayoutDashboard,
         active: (pathname) => pathname.includes("/marketplace") || pathname.endsWith("/ppl-reinv") || pathname.endsWith("/ppl-reinv-orgadmin") || pathname.endsWith("/ppl-reinv-engineering") || isDetailsRoute,
       },
-      {
+    ];
+    if (!isConsumer) {
+      items.push({
         to: "myagents",
         label: tr("common.favorites", { defaultValue: "Favorites" }),
         icon: Heart,
         active: (pathname) => pathname.includes("/myagents"),
-      },
-    ];
+      });
+    }
 
     if (isEngineering) {
       if (hasContributorRole) {
@@ -119,7 +186,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
     }
 
     return items;
-  }, [hasContributorRole, hasReviewerRole, isDetailsRoute, isEngineering, isOrgAdmin, tr]);
+  }, [hasContributorRole, hasReviewerRole, isConsumer, isDetailsRoute, isEngineering, isOrgAdmin, tr]);
 
   const personaOptions = useMemo(
     () => ([
@@ -136,6 +203,55 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
     [hasAdminRole, hasContributorRole, hasReviewerRole, normalizedRoles],
   );
 
+  const sidebarCatalogSections = useMemo(() => {
+    if (!Array.isArray(catalogSections)) return [];
+    return catalogSections.filter((section) => Array.isArray(section?.catalogData) && section.catalogData.length > 0);
+  }, [catalogSections]);
+
+  const collapsedCatalogItems = useMemo(() => (
+    sidebarCatalogSections.flatMap((section) =>
+      (section.catalogData || []).map((item) => ({
+        ...item,
+        category: section.catalogId,
+      }))
+    )
+  ), [sidebarCatalogSections]);
+
+  const effectiveFilters = useMemo(() => {
+    if (Array.isArray(activeFilters) && activeFilters.length > 0) return activeFilters;
+    if (activeFilter?.category != null && activeFilter?.catalogDataId != null) return [activeFilter];
+    return [];
+  }, [activeFilter, activeFilters]);
+
+  const isMarketplaceSelected = useMemo(
+    () => navItems.some((item) => item.to === "marketplace" && item.active(location.pathname)),
+    [location.pathname, navItems],
+  );
+
+  useEffect(() => {
+    if (collapsed || !isMarketplaceSelected || sidebarCatalogSections.length === 0) return;
+
+    setExpandedSectionId((prev) => {
+      if (prev != null) {
+        const sectionStillExists = sidebarCatalogSections.some((section) => section.catalogId === prev);
+        return sectionStillExists ? prev : sidebarCatalogSections[0].catalogId;
+      }
+      return sidebarCatalogSections[0].catalogId;
+    });
+  }, [collapsed, isMarketplaceSelected, sidebarCatalogSections]);
+
+  const handleSidebarCatalogClick = (section, item) => {
+    onCatalogSelect?.({
+      category: section.catalogId,
+      value: item.catalogDataName,
+      catalogDataId: item.catalogDataId,
+    });
+  };
+
+  const handleToggleSection = (sectionId) => {
+    setExpandedSectionId((prev) => (prev === sectionId ? null : sectionId));
+  };
+
   const handleLogout = () => {
     dispatch(setUser(null));
 
@@ -147,8 +263,8 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
   };
 
   return (
-    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`}>
-      <div className="flex w-full flex-col gap-3">
+    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`} style={{paddingBottom:"0.5rem"}}>
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
         {/* <div className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
           <div className="flex items-center gap-3 min-w-0">
             <div className={`flex h-11 w-11 items-center justify-center rounded-[18px] ${dark ? "bg-[hsl(183_30%_14%)] shadow-[0_12px_28px_rgba(3,15,18,0.32)]" : "bg-white shadow-[0_10px_24px_rgba(200,216,222,0.22)]"}`}>
@@ -183,6 +299,136 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
             );
           })}
         </nav>
+
+        {collapsed && isMarketplaceSelected && collapsedCatalogItems.length > 0 && (
+          <div className="flex min-h-0 flex-1 flex-col items-center overflow-hidden pt-1">
+            <span
+              aria-hidden="true"
+              className={`mb-2 h-px w-7 shrink-0 ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[hsl(205_18%_88%)]"}`}
+            />
+            <div className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto pb-2 pt-1 mb-2">
+              {collapsedCatalogItems.map((item) => {
+                const isActive = effectiveFilters.some(
+                  (filter) =>
+                    Number(filter?.category) === Number(item.category) &&
+                    Number(filter?.catalogDataId) === Number(item.catalogDataId),
+                );
+                const Icon = getCatalogIcon(item.icon);
+
+                return (
+                  <button
+                    key={`collapsed-${item.category}-${item.catalogDataId}`}
+                    type="button"
+                    onClick={() => handleSidebarCatalogClick({ catalogId: item.category }, item)}
+                    title={item.catalogDataName}
+                    aria-label={item.catalogDataName}
+                    className={[
+                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors",
+                      isActive
+                        ? dark
+                          ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
+                          : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
+                        : dark
+                          ? "text-[hsl(174_12%_68%)] hover:bg-[hsl(183_30%_16%)]"
+                          : "text-[hsl(183_24%_44%)] hover:bg-[hsl(180_27%_96%)]",
+                    ].join(" ")}
+                  >
+                    {Icon ? (
+                      <Icon className="h-4 w-4" />
+                    ) : (
+                      <span className={`h-3 w-3 rounded-full ${isActive ? "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`} />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {!collapsed && isMarketplaceSelected && sidebarCatalogSections.length > 0 && (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <span
+              aria-hidden="true"
+              className={`mb-2 h-px shrink-0 ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[hsl(205_18%_88%)]"}`}
+            />
+            <div
+              className={`px-2 pb-3 pt-3 text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}
+            >
+              {tr("ppl.sidebar.browseByCategories", { defaultValue: "Browse by Categories" })}
+            </div>
+            <div className="min-h-0 flex-1 overflow-hidden px-2 pt-2">
+              <div className="h-full overflow-y-auto pr-1">
+                <div className="space-y-5 pb-3">
+                  {sidebarCatalogSections.map((section) => {
+                    const isExpanded = expandedSectionId === section.catalogId;
+                    return (
+                      <div key={section.catalogId || section.catalogName} className="space-y-2">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSection(section.catalogId)}
+                          className={`flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] ${dark ? "text-[hsl(174_12%_60%)]" : "text-[hsl(205_10%_63%)]"}`}
+                        >
+                          <span className="truncate text-left">{section.catalogName}</span>
+                          <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                        </button>
+
+                        {isExpanded && (
+                          <div className="space-y-1">
+                            {section.catalogData.map((item) => {
+                              const isActive = effectiveFilters.some(
+                                (filter) =>
+                                  Number(filter?.category) === Number(section.catalogId) &&
+                                  Number(filter?.catalogDataId) === Number(item.catalogDataId),
+                              );
+                              const Icon = getCatalogIcon(item.icon);
+
+                              return (
+                                <button
+                                  key={`${section.catalogId}-${item.catalogDataId}`}
+                                  type="button"
+                                  onClick={() => handleSidebarCatalogClick(section, item)}
+                                  className={[
+                                    "flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[12px] transition-colors",
+                                    isActive
+                                      ? dark
+                                        ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
+                                        : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
+                                      : dark
+                                        ? "text-[hsl(174_12%_74%)] hover:bg-[hsl(183_30%_16%)]"
+                                        : "text-[hsl(183_34%_36%)] hover:bg-[hsl(180_27%_96%)]",
+                                  ].join(" ")}
+                                  title={item.catalogDataName}
+                                >
+                                  {Icon ? (
+                                    <Icon
+                                      className={[
+                                        "h-4 w-4 shrink-0",
+                                        isActive
+                                          ? dark
+                                            ? "text-[hsl(174_34%_82%)]"
+                                            : "text-[hsl(183_43%_18%)]"
+                                          : dark
+                                            ? "text-[hsl(174_12%_64%)]"
+                                            : "text-[hsl(183_24%_58%)]",
+                                      ].join(" ")}
+                                    />
+                                  ) : (
+                                    <span className={`mt-[1px] h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`} />
+                                  )}
+                                  <span className="truncate">{item.catalogDataName}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="flex w-full flex-col gap-2">
@@ -210,7 +456,7 @@ export default function ReInventedSidebar({ persona = "employee", collapsed = tr
             {username && (
               <DropdownMenuLabel className={`px-4 pt-3 pb-2 ${dark ? "" : ""}`}>
                 <div className={`text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-gray-900"}`}>{username}</div>
-                <div className={`text-xs font-normal ${dark ? "text-[hsl(174_12%_62%)]" : "text-gray-500"}`}>Signed in</div>
+                <div className={`text-xs font-normal ${dark ? "text-[hsl(174_12%_62%)]" : "text-gray-500"}`}>{tr("common.signedIn", { defaultValue: "Signed in" })}</div>
               </DropdownMenuLabel>
             )}
             <DropdownMenuLabel className={`px-4 pt-2 text-[12px] font-semibold uppercase tracking-wide ${dark ? "text-[hsl(174_12%_64%)]" : "text-gray-400"}`}>

@@ -14,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { addFavoriteAssetMutation, CheckSessionId, removeFavoriteAssetMutation } from "../helpers/GraphQL/Mutations";
+import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../helpers/GraphQL/Mutations";
 import { setSelectedFavorite } from "../store/actions/common.action";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
 import { buildPrioritizedSearchIds } from "@/components/ppl/PPLReInventedUtils";
@@ -190,7 +190,6 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
   const activeView = marketplaceView || marketplaceLocation.state?.view || "agents";
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
   const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
-  const [runcheckSessionId] = useMutation(CheckSessionId);
 
   const handleViewChange = (value) => {
     if (typeof setMarketplaceView === "function" && value !== activeView) {
@@ -254,7 +253,6 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
       await runAgentFlow({
         agent,
         enterpriseId,
-        runcheckSessionId,
         dispatch,
         onRunNoUi: setRunningAgent,
       });

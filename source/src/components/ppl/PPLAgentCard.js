@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { usePPLTheme, p, accent } from "./PPLThemeContext";
 import { useMutation } from "@apollo/client/react";
 import { useDispatch, useSelector } from 'react-redux';
-import { addFavoriteAssetMutation, removeFavoriteAssetMutation, CheckSessionId } from "../../helpers/GraphQL/Mutations";
+import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../../helpers/GraphQL/Mutations";
 import { useTranslation } from "react-i18next";
 import { runAgentFlow } from "../../helpers/runAgentFlow";
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
@@ -42,7 +42,6 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
 
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
   const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
-  const [runcheckSessionId] = useMutation(CheckSessionId);
   const usageData = agent?.usage ? JSON.parse(agent.usage) : null;
   const singleLineClampStyle = {
     display: "-webkit-box",
@@ -63,7 +62,6 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
       await runAgentFlow({
         agent,
         enterpriseId,
-        runcheckSessionId,
         dispatch,
         onRunNoUi: onRun,
       });
@@ -244,7 +242,7 @@ const catalogLabel = sortedNames.join(", ");
           <button type="button" onClick={handleRunAgent}
             className={primaryButtonClass}>
             {tr("common.runAgent", { defaultValue: "Run Agent" })}
-          </button>
+          </button> 
         )}
         <button onClick={() => onDetails?.(agent)}
           className={secondaryButtonClass}>

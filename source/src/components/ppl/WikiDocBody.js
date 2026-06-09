@@ -37,7 +37,7 @@ function parseTxtToSections(text) {
   return sections;
 }
 
-export default function WikiDocBody({ src, content, t, light, expandedWiki, setExpandedWiki }) {
+export default function WikiDocBody({ src, backupSrc, content, t, light, expandedWiki, setExpandedWiki }) {
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const [sections, setSections] = useState([]);
@@ -62,14 +62,27 @@ export default function WikiDocBody({ src, content, t, light, expandedWiki, setE
     (async () => {
       try {
         if (cancelled) return;
-        const res = await fetch(src, {
+        let res = await fetch(src, {
           method: "GET",
           credentials: "include",
           headers: { Accept: "text/plain" },
         });
         if (!res.ok) {
-          const text = await res.text().catch(() => "");
-          throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+          if (backupSrc) {
+            res = await fetch(backupSrc, {
+              method: "GET",
+              credentials: "include",
+              headers: { Accept: "text/plain" },
+            });
+            if (!res.ok) {
+              const text = await res.text().catch(() => "");
+              throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+            }
+          }
+          else {
+            const text = await res.text().catch(() => "");
+            throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+          }
         }
         const text = await res.text();
         if (!cancelled) {
@@ -85,7 +98,7 @@ export default function WikiDocBody({ src, content, t, light, expandedWiki, setE
     })();
 
     return () => { cancelled = true; };
-  }, [src, content]);
+  }, [src, content, backupSrc]);
 
   if (loading) {
     return (

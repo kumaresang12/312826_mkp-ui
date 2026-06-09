@@ -7,6 +7,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { HashRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { ApolloClient, ApolloLink, InMemoryCache, Observable } from "@apollo/client";
 import { HttpLink } from "@apollo/client";
+import UploadHttpLink from "apollo-upload-client/UploadHttpLink.mjs";
 import { ApolloProvider } from "@apollo/client/react";
 import { onError } from "@apollo/client/link/error";
 import { CombinedGraphQLErrors, ServerError } from "@apollo/client/errors";
@@ -96,7 +97,15 @@ export default function App() {
     }
   });
 
-  const httpLink = new HttpLink({
+  // const httpLink = new HttpLink({
+  //   uri: `${process.env.API_URL}/graphql/`,
+  //   fetch: async (uri, options) => {
+  //     const response = await fetch(uri, options);
+  //     return response;
+  //   }
+  // });
+
+  const httpLink = new UploadHttpLink({
     uri: `${process.env.API_URL}/graphql/`,
     fetch: async (uri, options) => {
       const response = await fetch(uri, options);
