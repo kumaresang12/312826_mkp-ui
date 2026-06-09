@@ -1258,8 +1258,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       value: nextFilter.value,
       catalogDataId: nextFilter.catalogDataId,
     });
-    setFeaturedTab("agents");
-    setMarketplaceView("agents");
 
     if (!isDetailsRoute) {
       scrollToSection("featured-agents-section");
