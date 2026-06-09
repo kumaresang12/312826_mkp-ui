@@ -1,73 +1,50 @@
 {
   "branding": {
-    "appName": "Adobe Business",
+    "appName": "Marketplace",
     "appSubtitle": "",
-    "heroBadge": "",
-    "brandCode": "best-digital-hearing-aid-store-in-india",
-    "logoGlyph": ">",
-    "logoImageUrl": "https://logowik.com/content/uploads/images/adobe-inc-a878.logowik.com.webp",
+    "brandLabel": "RIAI Marketplace",
+    "navPrimaryLabel": "RIAI",
+    "navSecondaryLabel": "Marketplace",
+    "heroBadge": "AI-DRIVEN",
+    "brandCode": "riai-marketplace",
+    "logoGlyph": "",
+    "logoImageUrl": "",
     "faviconUrl": "/assets/favicon.ico",
-    "documentTitle": "Adobe Business",
-    "navPrimaryLabel" : "Adobe",
-    "navSecondaryLabel":"REINVENTION.AI"
+    "documentTitle": "Marketplace - Reinvention.AI"
   },
   "theme": {
     "mode": "light",
     "allowToggle": true,
     "fonts": {
-      "body": "Manrope, system-ui, -apple-system, sans-serif",
-      "display": "Playfair Display, system-ui, -apple-system, sans-serif"
+      "body": "Inter, system-ui, -apple-system, sans-serif",
+      "display": "Inter, system-ui, -apple-system, sans-serif"
     },
     "colors": {
-      "primary": "hsl(216, 84%, 52%)",
-      "secondary": "hsl(221, 39%, 11%)",
-      "primaryStrong": "hsl(221, 39%, 11%)",
-      "accent": "hsl(216, 84%, 61%)",
-      "surface": "hsl(210, 6%, 93%)",
-      "panel": "hsl(216, 86%, 94%)",
-      "text": "hsl(0, 0%, 100%)",
-      "foreground": "hsl(183, 43%, 13%)",
-      "mutedText": "hsl(240, 1%, 76%)",
-      "headerBg": "hsl(221, 39%, 11%)",
-      "headerText": "hsl(0, 0%, 100%)",
-      "footerBg": "hsl(221, 39%, 11%)",
-      "footerText": "hsl(0, 0%, 100%)",
-      "utilityBg": "hsl(0, 0%, 100%)",
-      "utilityText": "hsl(0, 0%, 100%)"
-    },
-    "rawColors": {
-      "primary": "#1F6FEB",
-      "secondary": "#111827",
-      "accent": "#4789EF",
-      "surface": "#ECEDEE",
-      "panel": "#E4EEFD",
-      "text": "#FFFFFF",
-      "mutedText": "#C2C2C3",
-      "headerBg": "#111827",
-      "headerText": "#FFFFFF",
-      "headerBorder": "#EBEBEB",
-      "footerBg": "#111827",
-      "footerText": "#FFFFFF",
-      "footerBorder": "#DFDFDF",
-      "utilityBg": "#FFFFFF",
-      "utilityText": "#FFFFFF"
-    },
-    "radius": {
-      "cta": "14px"
-    },
-    "cta": {
-      "primaryBg": "#1F6FEB",
-      "primaryText": "#FFFFFF",
-      "radius": "14px"
+      "background": "hsl(180, 27%, 98%)",
+      "card": "hsl(0, 0%, 100%)",
+      "primary": "hsl(184, 53%, 54%)",
+      "foreground": "hsl(183, 43%, 18%)",
+      "secondary": "hsl(180, 27%, 96%)",
+      "muted": "hsl(180, 18%, 95%)",
+      "mutedForeground": "hsl(210, 10%, 45%)",
+      "border": "hsl(177, 20%, 84%)",
+      "input": "hsl(177, 20%, 84%)",
+      "primaryStrong": "hsl(184, 48%, 48%)",
+      "accent": "hsl(39, 64%, 51%)",
+      "buttonText": "hsl(0, 0%, 100%)",
+      "divider": "hsl(177, 18%, 86%)",
+      "surfaceSoft": "hsl(191, 24%, 91%)",
+      "iconAccent": "hsl(39, 64%, 51%)"
     }
   },
   "external": {
     "header": {
-      "subtitle": "Business",
-      "sourceUrl": "https://business.adobe.com/products/"
+      "title": "PPL Electric",
+      "subtitle": "Utilities",
+      "phone": "1-800-342-5775"
     },
     "footer": {
-      "rightsText": "© 2026 Business. All rights reserved."
+      "rightsText": "© 2026 PPL Electric Utilities. All rights reserved."
     }
   }
 }
