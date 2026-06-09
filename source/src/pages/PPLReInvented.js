@@ -1380,14 +1380,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                     className="mx-auto max-w-[940px]"
                   >
-                    <div className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent">
+                    <div className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block text-gradient">
                       {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT MARKETPLACE" })}
                     </div>
-                    <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-[#121417]" : "text-[hsl(0_0%_96%)]"}`}>
+                    <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-foreground" : "text-[hsl(0_0%_96%)]"}`}>
                       {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
                     </h1>
-                    <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-[#70767d] md:text-[2rem]">
-                      <span className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent">
+                    <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-muted-foreground md:text-[2rem]">
+                      <span className="inline-block text-gradient">
                         {tr("ppl.reinventedLanding.hero.titleLine2Accent", { defaultValue: "Agents," })}
                       </span>
                       <span>{" "}</span>
@@ -1395,7 +1395,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                         {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP's, all in one place" })}
                       </span>
                     </div>
-                    <p className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-[#67727b] md:text-[1rem]">
+                    <p className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-muted-foreground md:text-[1rem]">
                       {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture" })}
                     </p>
                   </motion.div>
@@ -1440,7 +1440,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       </DropdownMenuContent>
                     </DropdownMenu> */}
 
-                    <div className="relative flex-1 rounded-[12px] bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)] p-px">
+                    <div className="relative flex-1 rounded-[12px] bg-[image:var(--brand-gradient)] p-px">
                       <div className={`relative overflow-hidden rounded-[11px] ${landingTheme.heroSearchShell}`}>
                       <Search className={`absolute left-6 top-1/2 h-6 w-6 -translate-y-1/2 ${landingTheme.heroSearchIcon}`} />
                       <input
@@ -1847,7 +1847,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           <footer className={`px-6 py-10 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
             <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
               <div>
-                <h3 className="whitespace-nowrap bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
+                <h3 className="whitespace-nowrap text-gradient md:text-[2rem]">{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
                 <p className={`mt-4 max-w-[275px] text-[12px] leading-6 ${landingTheme.footerBody}`}>
                   {tr("ppl.reinventedLanding.about.body", { defaultValue: "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes." })}
                 </p>
