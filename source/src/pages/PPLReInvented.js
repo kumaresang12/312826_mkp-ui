@@ -359,7 +359,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
   const { t: tr } = useTranslation();
   return (
     <div className="relative h-full flex-1 min-w-0">
-      <span aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2">
+      {/* <span aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2">
         <AccentureMark />
       </span>
 
@@ -369,16 +369,17 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
         >
           RIAI
         </span>
-      )}
+      )} */}
 
-      <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `${dividerLeft}px` }} />
+      {/* <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `${dividerLeft}px` }} /> */}
 
-      <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}>
+      {/* <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}> */}
+      < span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `16px` }}>
         <MarketplaceIcon className="h-[22px] w-[22px]" />
-        <span className={`text-[15px] font-medium uppercase tracking-[0.31em] ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>
-          {tr("ppl.sidebar.reinventionAI", { defaultValue: "REINVENTION.AI" })}
+        <span className={`text-[15px] font-medium uppercase ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>
+          RE<span style={{fontWeight:"200"}}>INVENTION.AI</span>
+          </span>
         </span>
-      </span>
     </div>
   );
 }
