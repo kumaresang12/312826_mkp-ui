@@ -991,7 +991,6 @@ mutation ValidateDeployedSkillContribution($manifest: JSONString!) {
         manifest
         violations {
             section
-            line
             message
         }
     }

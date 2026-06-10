@@ -65,31 +65,15 @@ const deploymentStatusConfig = {
   completed: { labelKey: 'ppl.validation.deploymentStatus.completed', defaultLabel: 'Deployed', color: 'text-emerald-500 bg-emerald-500/10', icon: CheckCircle2 },
   failed: { labelKey: 'ppl.validation.deploymentStatus.failed', defaultLabel: 'Failed', color: 'text-destructive bg-destructive/10', icon: XCircle },
 };
-const toCamelCaseLabel = (value) => {
-  const raw = String(value || "").trim();
-  if (!raw) return "";
-  const loweredRaw = raw.toLowerCase();
-  if (loweredRaw === "mcp" || loweredRaw === "mcps") return "MCP";
-  const parts = raw
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .split(/[^a-zA-Z0-9]+/)
-    .filter(Boolean);
-  if (!parts.length) return raw;
-  return parts
-    .map((part) => {
-      const lower = part.toLowerCase();
-      return lower.charAt(0).toUpperCase() + lower.slice(1);
-    })
-    .join("");
-};
-
 const normalizeBackendStatus = (value) => String(value || "").toLowerCase().replace(/[\s-]+/g, "_");
 /** Deployed agent row in review (shows a disabled Activate alongside review actions). */
-const isDeployedAgentType = (item) => String(item?.agentType ?? "").trim().toLowerCase() === "deployed";
+const isDeployedAgentType = (item) => (
+  String(item?.assetType || "").trim().toLowerCase() === "agent" &&
+  String(item?.agentType ?? "").trim().toLowerCase() === "deployed"
+);
 const isDeployedAgentInReview = (item) => {
   if (item?.backendStatus !== "in_review") return false;
-  const t = String(item?.agentType ?? "").toLowerCase();
-  return t === "deployed";
+  return isDeployedAgentType(item);
 };
 const isPackagedAgentType = (item) => {
   const t = String(item?.agentType ?? "").toLowerCase();
@@ -618,14 +602,14 @@ export function ValidationTab() {
     return list
       .filter((assetType) => assetType?.isEnabled === true)
       .map((assetType) => {
-        const raw = String(assetType?.assetTypeName || assetType?.label || assetType?.assetTypeId || "").trim();
+        const raw = String(assetType?.assetTypeName || "").trim();
         const normalized = raw.toLowerCase();
         const value =
           normalized === "agents" ? "agent"
             : normalized === "mcps" ? "mcp"
               : normalized === "skills" ? "skill"
                 : normalized;
-        const label = toCamelCaseLabel(String(assetType?.label || assetType?.assetTypeName || raw || value).trim());
+        const label = raw;
         return { value, label };
       })
       .filter((option) => option.value && option.label);
@@ -905,6 +889,7 @@ export function ValidationTab() {
         contributionId: String(selectedAssetType === "mcp" ? (row?.id || "") : (row?.contributionId || row?.id || "")),
         agentId: selectedAssetType === "mcp" ? row?.assetId : selectedAssetType === "skill" ? (row?.id ?? row?.assetId) : row?.agentId,
         agentType: selectedAssetType === "mcp" ? row?.mcpType : selectedAssetType === "skill" ? row?.skillType : row?.agentType,
+        assetType: selectedAssetType,
         branch: row?.branch,
         repo_url: String(row?.repo_url ?? row?.repoUrl ?? "").trim(),
         name: String(row?.name ?? row?.agentName ?? "").trim(),
@@ -2175,7 +2160,7 @@ export function ValidationTab() {
                   const isNeedsChanging = needsChangingRowId === item.id;
                   const isActivating = activatingRowId === item.id;
                   return (
-                    <TableRow key={item.id} className="cursor-pointer hover:bg-muted/30" onClick={() => openReviewDetail(item)}>
+                    <TableRow key={item.id} className="hover:bg-muted/30">
                       <TableCell className="font-medium">{item.agentName}</TableCell>
                       <TableCell>{item.contributor}</TableCell>
                       <TableCell>{item.department}</TableCell>
