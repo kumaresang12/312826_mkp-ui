@@ -918,7 +918,6 @@ mutation ValidateSkillContribution(
         skillId
         violations {
             section
-            line
             message
         }
     }
