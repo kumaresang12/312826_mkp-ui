@@ -1646,16 +1646,17 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                 onMouseEnter={() => setLandingHoveredPaginationItem(item)}
                                 onMouseLeave={() => setLandingHoveredPaginationItem(null)}
                                 style={landingCurrentPage === item ? {
-                                  border: "2px solid transparent",
-                                  backgroundImage: light
-                                    ? "linear-gradient(#ffffff,#ffffff), var(--brand-gradient)"
-                                    : "linear-gradient(hsl(var(--secondary)),hsl(var(--secondary))), var(--brand-gradient)",
-                                  backgroundOrigin: "border-box",
-                                  backgroundClip: "padding-box, border-box",
-                                  color: light ? "hsl(var(--foreground))" : "hsl(0 0% 96%)",
-                                } : undefined}
+                                  border: "1px solid var(--brand-primary)",
+                                  backgroundColor: landingHoveredPaginationItem === item ? paginationHoverColor : paginationPrimaryColor,
+                                  color: paginationTextColor,
+                                  transition: "background-color 0.15s ease, color 0.15s ease",
+                                } : {
+                                  backgroundColor: landingHoveredPaginationItem === item ? paginationHoverColor : undefined,
+                                  color: landingHoveredPaginationItem === item ? paginationTextColor : undefined,
+                                  transition: "background-color 0.15s ease, color 0.15s ease",
+                                }}
                                 className={landingCurrentPage === item
-                                  ? `mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold hover:bg-transparent ${light ? "text-[hsl(var(--foreground))]" : "text-[hsl(0_0%_96%)]"}`
+                                  ? "mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold text-[var(--brand-button-text)] hover:bg-transparent"
                                   : "mx-[1px] h-7 w-7 rounded-full bg-transparent text-[12px] text-[hsl(var(--muted-foreground))] hover:bg-transparent"}
                               >
                                 {item}
