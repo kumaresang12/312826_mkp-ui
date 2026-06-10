@@ -185,6 +185,11 @@ const INITIAL_VALIDATION_FORM = {
   selectedRuntime: "",
   packagedRuntimeName: "",
 };
+const withRequiredAsterisk = (label, required = true) => {
+  const text = String(label || "").trimEnd();
+  if (!required) return text;
+  return text.endsWith("*") ? text : `${text} *`;
+};
 const formatOneDecimal = (value) => roundToOneDecimal(value).toFixed(1);
 
 const combineDeployedAgentEndpoint = (baseUrl, route) => {
@@ -4652,9 +4657,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         <div className="grid gap-4 sm:grid-cols-2">
                           <div className="space-y-2">
                             <Label>
-                              {isSkillSourceFlow
-                                ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name *" })
-                                : tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name *" })}
+                              {withRequiredAsterisk(isSkillSourceFlow
+                                ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name" })
+                                : tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name" }))}
                             </Label>
                             <Input
                               placeholder={isSkillSourceFlow
@@ -4666,7 +4671,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             {basicErrors.name && <p className="text-xs text-destructive">{basicErrors.name}</p>}
                           </div>
                           <div className="space-y-2">
-                            <Label>{tr("ppl.registerActivate.basic.version", { defaultValue: "Version *" })}</Label>
+                            <Label>{withRequiredAsterisk(tr("ppl.registerActivate.basic.version", { defaultValue: "Version" }))}</Label>
                             <Input
                               placeholder={tr("ppl.registerActivate.basic.versionPlaceholder", { defaultValue: "e.g., 1.0.0" })}
                               value={basicInfo.version}
@@ -4676,7 +4681,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                           </div>
                         </div>
                         <div className="space-y-2">
-                          <Label>{tr("common.description", { defaultValue: "Description" })} *</Label>
+                          <Label>{withRequiredAsterisk(tr("common.description", { defaultValue: "Description" }))}</Label>
                           <Textarea
                             placeholder={isSkillSourceFlow
                               ? tr("ppl.registerActivate.skill.basic.descriptionPlaceholder", { defaultValue: "Describe what your skill does..." })
@@ -4690,7 +4695,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         <div className="grid gap-4 sm:grid-cols-2">
                           {!isDeployedAgentMode(selectedMode) && (
                             <div className="space-y-2">
-                              <Label>{tr("ppl.registerActivate.basic.domain", { defaultValue: "Domain *" })}</Label>
+                              <Label>{withRequiredAsterisk(tr("ppl.registerActivate.basic.domain", { defaultValue: "Domain" }))}</Label>
                               <Select
                                 value={basicInfo.domains[0] || ""}
                                 onValueChange={(value) => {
@@ -4713,7 +4718,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             </div>
                           )}
                           <div className={isDeployedAgentMode(selectedMode) ? "space-y-2 sm:col-span-2" : "space-y-2"}>
-                            <Label>{tr("common.department", { defaultValue: "Department" })} *</Label>
+                            <Label>{withRequiredAsterisk(tr("common.department", { defaultValue: "Department" }))}</Label>
                             <Input
                               value={basicInfoDepartmentName}
                               readOnly
@@ -4781,7 +4786,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         )}
                         {!isDeployedAgentMode(selectedMode) && (
                           <div className="space-y-2">
-                            <Label>{tr("ppl.registerActivate.basic.capabilities", { defaultValue: "Capabilities" })}</Label>
+                            <Label>{withRequiredAsterisk(tr("ppl.registerActivate.basic.capabilities", { defaultValue: "Capabilities" }))}</Label>
                             <div className="flex flex-wrap gap-2">
                               {basicInfo.capabilities.map((capability) => (
                                 <Badge key={capability} variant="secondary" className="gap-1">
@@ -4815,6 +4820,19 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       const value = capabilityInput.trim();
                                       if (!value) {
                                         setIsCapabilityInputOpen(false);
+                                        return;
+                                      }
+                                      const normalizedValue = value.toLowerCase();
+                                      const alreadyExists = basicInfo.capabilities.some(
+                                        (item) => String(item || "").trim().toLowerCase() === normalizedValue
+                                      );
+                                      if (alreadyExists) {
+                                        setBasicErrors((prev) => ({
+                                          ...prev,
+                                          capabilities: tr("ppl.registerActivate.basic.errors.capabilityDuplicate", {
+                                            defaultValue: "Capability already added.",
+                                          }),
+                                        }));
                                         return;
                                       }
                                       setBasicInfo((prev) => ({ ...prev, capabilities: [...prev.capabilities, value] }));

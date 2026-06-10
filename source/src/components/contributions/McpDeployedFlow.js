@@ -30,6 +30,11 @@ const DEFAULT_SKILL_REQUEST_PROTOCOL = "rest";
 const HTTP_METHOD_OPTIONS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const SKILL_INVOKE_METHOD_OPTIONS = ["GET", "POST"];
 const SKILL_HEALTH_DISCOVERY_METHOD_OPTIONS = ["GET"];
+const withRequiredAsterisk = (label, required = true) => {
+  const text = String(label || "").trimEnd();
+  if (!required) return text;
+  return text.endsWith("*") ? text : `${text} *`;
+};
 
 const INITIAL_BASIC = {
   name: "",
@@ -1528,27 +1533,27 @@ export function McpDeployedFlow({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>
-                {isSkillFlow
-                  ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name *" })
-                  : tr("ppl.registerActivate.mcp.basic.mcpName", { defaultValue: "MCP Name *" })}
+                {withRequiredAsterisk(isSkillFlow
+                  ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name" })
+                  : tr("ppl.registerActivate.mcp.basic.mcpName", { defaultValue: "MCP Name" }))}
               </Label>
               <Input value={basicInfo.name} onChange={(e) => { setBasicInfo((prev) => ({ ...prev, name: e.target.value })); setBasicErrors((prev) => ({ ...prev, name: "" })); }} />
               {basicErrors.name && <p className="text-xs text-destructive">{basicErrors.name}</p>}
             </div>
             <div className="space-y-2">
-              <Label>{tr("ppl.registerActivate.mcp.basic.version", { defaultValue: "Version *" })}</Label>
+              <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.basic.version", { defaultValue: "Version" }))}</Label>
               <Input value={basicInfo.version} onChange={(e) => { setBasicInfo((prev) => ({ ...prev, version: e.target.value })); setBasicErrors((prev) => ({ ...prev, version: "" })); }} />
               {basicErrors.version && <p className="text-xs text-destructive">{basicErrors.version}</p>}
             </div>
           </div>
           <div className="space-y-2">
-            <Label>{tr("common.description", { defaultValue: "Description" })} *</Label>
+            <Label>{withRequiredAsterisk(tr("common.description", { defaultValue: "Description" }))}</Label>
             <Textarea rows={3} value={basicInfo.description} onChange={(e) => { setBasicInfo((prev) => ({ ...prev, description: e.target.value })); setBasicErrors((prev) => ({ ...prev, description: "" })); }} />
             {basicErrors.description && <p className="text-xs text-destructive">{basicErrors.description}</p>}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>{tr("ppl.registerActivate.mcp.basic.domain", { defaultValue: "Domain *" })}</Label>
+              <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.basic.domain", { defaultValue: "Domain" }))}</Label>
               <Select value={basicInfo.domains[0] || ""} onValueChange={(value) => { setBasicInfo((prev) => ({ ...prev, domains: [value] })); setBasicErrors((prev) => ({ ...prev, domains: "" })); }}>
                 <SelectTrigger className="bg-background w-full"><SelectValue placeholder={tr("ppl.registerActivate.mcp.basic.domainPlaceholder", { defaultValue: "Select domain" })} /></SelectTrigger>
                 <SelectContent className="bg-card">
@@ -1558,7 +1563,7 @@ export function McpDeployedFlow({
               {basicErrors.domains && <p className="text-xs text-destructive">{basicErrors.domains}</p>}
             </div>
             <div className="space-y-2">
-              <Label>{tr("common.department", { defaultValue: "Department" })} *</Label>
+              <Label>{withRequiredAsterisk(tr("common.department", { defaultValue: "Department" }))}</Label>
               <Input
                 value={basicDepartmentDisplayValue}
                 readOnly
@@ -1586,7 +1591,7 @@ export function McpDeployedFlow({
             )}
           </div>
           <div className="space-y-2">
-            <Label>{tr("ppl.registerActivate.mcp.basic.capabilities", { defaultValue: "Capabilities" })}</Label>
+            <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.basic.capabilities", { defaultValue: "Capabilities" }))}</Label>
             <div className="flex flex-wrap gap-2">
               {basicInfo.capabilities.map((capability) => (
                 <Badge key={capability} variant="secondary" className="gap-1">
@@ -1612,6 +1617,19 @@ export function McpDeployedFlow({
                       const value = capabilityInput.trim();
                       if (!value) {
                         setIsCapabilityInputOpen(false);
+                        return;
+                      }
+                      const normalizedValue = value.toLowerCase();
+                      const alreadyExists = basicInfo.capabilities.some(
+                        (item) => String(item || "").trim().toLowerCase() === normalizedValue
+                      );
+                      if (alreadyExists) {
+                        setBasicErrors((prev) => ({
+                          ...prev,
+                          capabilities: tr("ppl.registerActivate.mcp.basic.errors.capabilityDuplicate", {
+                            defaultValue: "Capability already added.",
+                          }),
+                        }));
                         return;
                       }
                       setBasicInfo((prev) => ({ ...prev, capabilities: [...prev.capabilities, value] }));
@@ -1643,7 +1661,7 @@ export function McpDeployedFlow({
               )}
               {isSkillFlow && (
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.baseUrl", { defaultValue: "Base URL" })}</Label>
+                  <Label>{withRequiredAsterisk(tr("ppl.registerActivate.skill.connectionDetails.baseUrl", { defaultValue: "Base URL" }))}</Label>
                   <Input
                     value={connectionDetails.baseUrl}
                     placeholder="https://xyz.com"
@@ -1654,9 +1672,9 @@ export function McpDeployedFlow({
               )}
               <div className="space-y-2">
                 <Label>
-                  {isSkillFlow
+                  {withRequiredAsterisk(isSkillFlow
                     ? tr("ppl.registerActivate.skill.connectionDetails.requestProtocol", { defaultValue: "Request Protocol" })
-                    : tr("ppl.registerActivate.mcp.connectionDetails.transport", { defaultValue: "Transport" })}
+                    : tr("ppl.registerActivate.mcp.connectionDetails.transport", { defaultValue: "Transport" }))}
                 </Label>
                 <Select
                   value={String(connectionDetails.transport || (isSkillFlow ? DEFAULT_SKILL_REQUEST_PROTOCOL : DEFAULT_MCP_TRANSPORT))}
@@ -1679,7 +1697,7 @@ export function McpDeployedFlow({
             {isSkillFlow && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.healthEndpoint", { defaultValue: "Health Endpoint" })}</Label>
+                  <Label>{withRequiredAsterisk(tr("ppl.registerActivate.skill.connectionDetails.healthEndpoint", { defaultValue: "Health Endpoint" }))}</Label>
                   <Input
                     value={connectionDetails.healthEndpoint}
                     placeholder="/health"
@@ -1688,7 +1706,7 @@ export function McpDeployedFlow({
                   {connectionErrors.healthEndpoint && <p className="text-xs text-destructive">{connectionErrors.healthEndpoint}</p>}
                 </div>
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.healthMethod", { defaultValue: "Health Method" })}</Label>
+                  <Label>{withRequiredAsterisk(tr("ppl.registerActivate.skill.connectionDetails.healthMethod", { defaultValue: "Health Method" }))}</Label>
                   <Select
                     value={String(connectionDetails.healthMethod || "GET")}
                     onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, healthMethod: value }))}
@@ -1705,7 +1723,7 @@ export function McpDeployedFlow({
                   {connectionErrors.healthMethod && <p className="text-xs text-destructive">{connectionErrors.healthMethod}</p>}
                 </div>
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.discoveryEndpoint", { defaultValue: "Discovery Endpoint" })}</Label>
+                  <Label>{withRequiredAsterisk(tr("ppl.registerActivate.skill.connectionDetails.discoveryEndpoint", { defaultValue: "Discovery Endpoint" }))}</Label>
                   <Input
                     value={connectionDetails.discoveryEndpoint}
                     placeholder="/discovery"
@@ -1714,7 +1732,7 @@ export function McpDeployedFlow({
                   {connectionErrors.discoveryEndpoint && <p className="text-xs text-destructive">{connectionErrors.discoveryEndpoint}</p>}
                 </div>
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.discoveryMethod", { defaultValue: "Discovery Method" })}</Label>
+                  <Label>{withRequiredAsterisk(tr("ppl.registerActivate.skill.connectionDetails.discoveryMethod", { defaultValue: "Discovery Method" }))}</Label>
                   <Select
                     value={String(connectionDetails.discoveryMethod || "GET")}
                     onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, discoveryMethod: value }))}
@@ -1731,7 +1749,12 @@ export function McpDeployedFlow({
                   {connectionErrors.discoveryMethod && <p className="text-xs text-destructive">{connectionErrors.discoveryMethod}</p>}
                 </div>
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.invokeEndpoint", { defaultValue: "Invoke Endpoint" })}</Label>
+                  <Label>
+                    {withRequiredAsterisk(
+                      tr("ppl.registerActivate.skill.connectionDetails.invokeEndpoint", { defaultValue: "Invoke Endpoint" }),
+                      String(basicInfo.executable || "").trim().toLowerCase() === "yes"
+                    )}
+                  </Label>
                   <Input
                     value={connectionDetails.invokeEndpoint}
                     placeholder="/invoke"
@@ -1740,7 +1763,12 @@ export function McpDeployedFlow({
                   {connectionErrors.invokeEndpoint && <p className="text-xs text-destructive">{connectionErrors.invokeEndpoint}</p>}
                 </div>
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.skill.connectionDetails.invokeMethod", { defaultValue: "Invoke Method" })}</Label>
+                  <Label>
+                    {withRequiredAsterisk(
+                      tr("ppl.registerActivate.skill.connectionDetails.invokeMethod", { defaultValue: "Invoke Method" }),
+                      String(basicInfo.executable || "").trim().toLowerCase() === "yes"
+                    )}
+                  </Label>
                   <Select
                     value={String(connectionDetails.invokeMethod || "POST")}
                     onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, invokeMethod: value }))}
@@ -1765,7 +1793,7 @@ export function McpDeployedFlow({
               {tr("ppl.registerActivate.mcp.connectionDetails.authentication", { defaultValue: "Authentication" })}
             </h4>
             <div className="space-y-2">
-              <Label>{tr("ppl.registerActivate.mcp.connectionDetails.type", { defaultValue: "Type" })}</Label>
+              <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.type", { defaultValue: "Type" }))}</Label>
               <Select value={connectionDetails.authType} onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, authType: value }))}>
                 <SelectTrigger className="bg-background w-full">
                   <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
@@ -1786,7 +1814,7 @@ export function McpDeployedFlow({
                 <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.header", { defaultValue: "Header" })}</Label><Input value="Authorization" readOnly /></div>
                 <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.prefix", { defaultValue: "Prefix" })}</Label><Input value="Bearer" readOnly /></div>
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.mcp.connectionDetails.bearerEnvKey", { defaultValue: "Token" })}</Label>
+                  <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.bearerEnvKey", { defaultValue: "Token" }))}</Label>
                   <Input type="password" autoComplete="off" value={connectionDetails.bearerEnvKey} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, bearerEnvKey: e.target.value }))} />
                   {connectionErrors.bearerEnvKey && <p className="text-xs text-destructive">{connectionErrors.bearerEnvKey}</p>}
                 </div>
@@ -1795,12 +1823,12 @@ export function McpDeployedFlow({
             {connectionDetails.authType === "api_key" && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.mcp.connectionDetails.header", { defaultValue: "Header" })}</Label>
+                  <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.header", { defaultValue: "Header" }))}</Label>
                   <Input value={connectionDetails.apiKeyHeader} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, apiKeyHeader: e.target.value }))} />
                   {connectionErrors.apiKeyHeader && <p className="text-xs text-destructive">{connectionErrors.apiKeyHeader}</p>}
                 </div>
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.mcp.connectionDetails.keyEnv", { defaultValue: "Api Key" })}</Label>
+                  <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.keyEnv", { defaultValue: "Api Key" }))}</Label>
                   <Input type="password" autoComplete="off" value={connectionDetails.apiKeyEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, apiKeyEnv: e.target.value }))} />
                   {connectionErrors.apiKeyEnv && <p className="text-xs text-destructive">{connectionErrors.apiKeyEnv}</p>}
                 </div>
@@ -1809,12 +1837,12 @@ export function McpDeployedFlow({
             {connectionDetails.authType === "basic" && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.mcp.connectionDetails.usernameEnv", { defaultValue: "Username" })}</Label>
+                  <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.usernameEnv", { defaultValue: "Username" }))}</Label>
                   <Input value={connectionDetails.basicUsernameEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, basicUsernameEnv: e.target.value }))} />
                   {connectionErrors.basicUsernameEnv && <p className="text-xs text-destructive">{connectionErrors.basicUsernameEnv}</p>}
                 </div>
                 <div className="space-y-2">
-                  <Label>{tr("ppl.registerActivate.mcp.connectionDetails.passwordEnv", { defaultValue: "Password" })}</Label>
+                  <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.passwordEnv", { defaultValue: "Password" }))}</Label>
                   <Input type="password" autoComplete="off" value={connectionDetails.basicPasswordEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, basicPasswordEnv: e.target.value }))} />
                   {connectionErrors.basicPasswordEnv && <p className="text-xs text-destructive">{connectionErrors.basicPasswordEnv}</p>}
                 </div>
@@ -1824,17 +1852,17 @@ export function McpDeployedFlow({
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label>{tr("ppl.registerActivate.mcp.connectionDetails.tokenEndpoint", { defaultValue: "Token Endpoint" })}</Label>
+                    <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.tokenEndpoint", { defaultValue: "Token Endpoint" }))}</Label>
                     <Input value={connectionDetails.oauth2TokenEndpoint} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, oauth2TokenEndpoint: e.target.value }))} />
                     {connectionErrors.oauth2TokenEndpoint && <p className="text-xs text-destructive">{connectionErrors.oauth2TokenEndpoint}</p>}
                   </div>
                   <div className="space-y-2">
-                    <Label>{tr("ppl.registerActivate.mcp.connectionDetails.clientId", { defaultValue: "Client Id" })}</Label>
+                    <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.clientId", { defaultValue: "Client Id" }))}</Label>
                     <Input value={connectionDetails.oauth2ClientIdEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, oauth2ClientIdEnv: e.target.value }))} />
                     {connectionErrors.oauth2ClientIdEnv && <p className="text-xs text-destructive">{connectionErrors.oauth2ClientIdEnv}</p>}
                   </div>
                   <div className="space-y-2">
-                    <Label>{tr("ppl.registerActivate.mcp.connectionDetails.clientSecret", { defaultValue: "Client Secret" })}</Label>
+                    <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.clientSecret", { defaultValue: "Client Secret" }))}</Label>
                     <Input type="password" autoComplete="off" value={connectionDetails.oauth2ClientSecretEnv} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, oauth2ClientSecretEnv: e.target.value }))} />
                     {connectionErrors.oauth2ClientSecretEnv && <p className="text-xs text-destructive">{connectionErrors.oauth2ClientSecretEnv}</p>}
                   </div>
