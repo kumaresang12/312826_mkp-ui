@@ -1478,11 +1478,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         const parsed = normalizeDeepJson(payload?.data);
         const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
         if (!manifest) return;
+        setManifestData(manifest);
         const runtimeRoot = manifest?.runtime && typeof manifest.runtime === "object" ? manifest.runtime : {};
         const runtimeImage = runtimeRoot?.image && typeof runtimeRoot.image === "object" ? runtimeRoot.image : {};
         const runtimePlatforms = runtimeRoot?.runtime_platforms && typeof runtimeRoot.runtime_platforms === "object" ? runtimeRoot.runtime_platforms : {};
         const environmentRoot = manifest?.environment && typeof manifest.environment === "object" ? manifest.environment : {};
         const deploymentRoot = manifest?.deployment && typeof manifest.deployment === "object" ? manifest.deployment : {};
+        const invocationEndpoint =
+          deploymentRoot?.invocation_endpoint && typeof deploymentRoot.invocation_endpoint === "object"
+            ? deploymentRoot.invocation_endpoint
+            : {};
         const serviceEndpoint = deploymentRoot?.service_endpoint && typeof deploymentRoot.service_endpoint === "object"
           ? deploymentRoot.service_endpoint
           : {};
@@ -1515,7 +1520,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           deploymentRoot?.service_port ??
           persistedDeployValues?.port;
         const resolvedPort = resolvedPortRaw == null ? "" : String(resolvedPortRaw).trim();
-        const configmapValuesRaw = environmentRoot?.configmap_values;
+        const configmapValuesRaw =
+          environmentRoot?.configmap_values ??
+          environmentRoot?.configmapValues ??
+          deploymentRoot?.configmap_values ??
+          deploymentRoot?.configmapValues;
         const configmapValues = typeof configmapValuesRaw === "string"
           ? decodeBase64ConfigmapValue(configmapValuesRaw)
           : configmapValuesRaw != null
@@ -1551,6 +1560,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         const invokePathFromManifest = String(
           deploymentRoot?.invokePath ??
           deploymentRoot?.invoke_path ??
+          invocationEndpoint?.route ??
+          invocationEndpoint?.path ??
           derived.invokePath ??
           persistedDeployValues?.invokePath ??
           ""
@@ -1580,7 +1591,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         setTestDeployLoading((prev) => (routeFromManifest ? false : prev));
         setTestDeploySuccess((prev) => prev || Boolean(routeFromManifest));
         setTestDeployRoute((prev) => String(prev || routeFromManifest || "").trim());
-        setRuntimeSaveSuccess(false);
+        const sourceFromManifest = extractSourceLocationFromManifest(manifest);
+        setSavedSource((prev) => ({
+          repoUrl: sourceFromManifest.repoUrl || prev.repoUrl,
+          branch: sourceFromManifest.branch || prev.branch,
+        }));
+        setBasicInfo((prev) => ({
+          ...prev,
+          name: String(manifest?.stepName || manifest?.name || "").trim() || prev.name,
+        }));
+        setRuntimeSaveSuccess((prev) => prev || Boolean(String(routeFromManifest || "").trim()));
         setIsRuntimeManifestReadOnly(Boolean(String(routeFromManifest || "").trim()));
         setDeployValues((prev) => ({
           ...prev,
@@ -3060,11 +3080,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   };
   const handleSubmitReview = async () => {
     const validationData = validatorStatusResponse?.fetchValidatorStatus?.data;
+    const sourceFromManifest = extractSourceLocationFromManifest(manifestData || {});
     // Prioritize server-fetched validation context for the selected contribution
     // to avoid stale values from local form state.
     const resolvedAgentId = validationData?.agentId ?? agentId;
-    const resolvedBranch = validationData?.branch || savedSource.branch || "";
-    const resolvedName = validationData?.name || basicInfo.name || "";
+    const resolvedBranch = validationData?.branch || savedSource.branch || sourceFromManifest.branch || "";
+    const resolvedName =
+      validationData?.name ||
+      basicInfo.name ||
+      String(manifestData?.stepName || manifestData?.name || "").trim() ||
+      "";
     const reviewAgentId = Number(resolvedAgentId);
 
     if (!Number.isFinite(reviewAgentId) || reviewAgentId <= 0) {
@@ -4557,16 +4582,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                 {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
                               </TabsTrigger>
                             ) : null}
-                            {!isDeployedAgentMode(selectedMode) && (
-                              <>
-                                <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
-                                <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="validation">
-                                  {isDeployedAgentMode(selectedMode)
-                                    ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
-                                    : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
-                                </TabsTrigger>
-                              </>
-                            )}
                           </>}
                         {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && (
                           <>
@@ -4578,11 +4593,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         {isSkillSourceFlow && (
                           <TabsTrigger disabled={!isSourceContributionSaved} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
                         )}
-                        {isDeployedAgentMode(selectedMode) ? (
-                          <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="runtime">
-                            {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
-                          </TabsTrigger>
-                        ) : null}
                       </TabsList>
 
                       <TabsContent value="technical" className="mt-6 space-y-4">
@@ -5400,7 +5410,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                   {tr("ppl.registerActivate.runtime.comingSoon", { defaultValue: "Coming soon..." })}
                                 </div>
                               ) : null}
-                              {(buildImageSuccess || Boolean(String(testDeployRoute || "").trim())) && isCommonRuntimeSelected ? (
+                              {(buildImageSuccess ||
+                                Boolean(String(testDeployRoute || "").trim()) ||
+                                runtimeSaveSuccess ||
+                                String(deployValues.invokePath || "").trim().length > 0 ||
+                                String(deployValues.configmapValues || "").trim().length > 2) && isCommonRuntimeSelected ? (
                                 <>
                                   <Separator />
                                   <div className="space-y-3">

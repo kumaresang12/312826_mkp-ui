@@ -2152,7 +2152,7 @@ export function ValidationTab() {
                   const isNeedsChanging = needsChangingRowId === item.id;
                   const isActivating = activatingRowId === item.id;
                   return (
-                    <TableRow key={item.id} className="cursor-pointer hover:bg-muted/30" onClick={() => openReviewDetail(item)}>
+                    <TableRow key={item.id} className="hover:bg-muted/30">
                       <TableCell className="font-medium">{item.agentName}</TableCell>
                       <TableCell>{item.contributor}</TableCell>
                       <TableCell>{item.department}</TableCell>
