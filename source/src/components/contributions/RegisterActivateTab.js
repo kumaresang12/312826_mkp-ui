@@ -1629,7 +1629,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (currentStep !== 4 || selectedMode !== "sourcecode") return;
     const shouldHydrateFromCatalogPolicy = activeFormTab === "catalog-policy";
     const shouldHydrateFromSkillSource = isSkillSourceFlow && activeFormTab === "source";
-    if (!shouldHydrateFromCatalogPolicy && !shouldHydrateFromSkillSource) return;
+    const shouldHydrateFromAgentSource = !isSkillSourceFlow && activeFormTab === "source";
+    if (!shouldHydrateFromCatalogPolicy && !shouldHydrateFromSkillSource && !shouldHydrateFromAgentSource) return;
     if (!isDashboardValidateResume) return;
     const contributionIdRaw = String(contributionId || "").trim();
     if (!contributionIdRaw) return;

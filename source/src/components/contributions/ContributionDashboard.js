@@ -403,6 +403,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const handlePackage = (contribution) => {
     const contributionIdRaw = String(contribution?.contributionId || "").trim();
     const agentIdRaw = String(contribution?.agentId || "").trim();
+    const packageAssetType = String(selectedAssetType || "agent").trim().toLowerCase() === "skill" ? "skill" : "agent";
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.package.failedTitle", { defaultValue: "Package failed" }),
@@ -415,7 +416,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     }
     const packageRoutePayload = `${contributionIdRaw}::${agentIdRaw}`;
     const encodedContributionId = encodeContributionIdForUrl(packageRoutePayload);
-    navigate(`${baseRoute}/register/asset/agent/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
+    navigate(`${baseRoute}/register/asset/${packageAssetType}/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
   };
   const handleValidate = (contribution) => {
     const contributionIdRaw = String(contribution?.contributionId || "").trim();
