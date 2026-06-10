@@ -70,6 +70,7 @@ import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, norm
 import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
 import { languageOptions, langNames } from "@/data/accenturePplAgents";
+import { setRefetchAllAgents, setRefetchAllMcps, setRefetchAllSkills } from "../store/actions/common.action";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -717,7 +718,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     skip: isConsumerPersona || !selectedLanguage,
   });
 
-  const { data: fetchSkillsData, loading: fetchSkillsLoading } = useQuery(fetchSkillsQuery, {
+  const { data: fetchSkillsData, loading: fetchSkillsLoading, refetch: refetchAllSkills } = useQuery(fetchSkillsQuery, {
     variables: fetchAllSkillsVariables,
     skip: isConsumerPersona || !selectedLanguage,
   });
@@ -732,12 +733,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     skip: isConsumerPersona || !enterpriseId || !selectedLanguage,
   });
 
-  const { data: fetchAllAgentData } = useQuery(fetchAgentQuery, {
+  const { data: fetchAllAgentData, refetch: refetchAllAgents } = useQuery(fetchAgentQuery, {
     variables: fetchAllAgentsVariables,
     skip: isConsumerPersona || !selectedLanguage,
   });
 
-  const { data: fetchAllMcpData } = useQuery(fetchMCPsQuery, {
+  const { data: fetchAllMcpData, refetch: refetchAllMcps } = useQuery(fetchMCPsQuery, {
     variables: fetchAllMcpsVariables,
     skip: isConsumerPersona || !selectedLanguage,
   });
@@ -748,8 +749,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [fetchAgentData]);
 
   const allAgentsData = useMemo(
-    () => normalizeAgentsData(fetchAllAgentData?.fetchAgents?.data),
-    [fetchAllAgentData],
+    () => normalizeAgentsData(fetchAllAgentData?.fetchAgents?.data || fetchAgentData?.fetchAgents?.data),
+    [fetchAllAgentData, fetchAgentData],
   );
   const allMcpsData = useMemo(
     () => normalizeMcpsData(fetchAllMcpData?.fetchMCPs?.data),
@@ -900,6 +901,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const isAgentResultsLoading = !isSearchLoading && fetchAgentLoading && featuredTab === "agents";
   const onClearFilter = () => setSidebarFilter({ category: null, value: null, catalogDataId: null });
   const onClearActiveFilters = () => setActiveFilters([]);
+
+  useEffect(() => {
+    dispatch(setRefetchAllAgents(refetchAllAgents));
+    dispatch(setRefetchAllMcps(refetchAllMcps));
+    dispatch(setRefetchAllSkills(refetchAllSkills));
+  },[dispatch, refetchAllAgents, refetchAllMcps, refetchAllSkills]);
 
   useEffect(() => {
     if (fetchFavoriteAgentsData?.fetchFavoriteAgents?.statusCode === 200) {

@@ -585,6 +585,7 @@ export function ValidationTab() {
   const { toast } = useToast();
   const { t: tr } = useTranslation();
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
+  const {refetchAllAgents, refetchAllSkills, refetchAllMcps} = useSelector((state) => state?.commonReducer);
   const effectiveRoles = useMemo(() => {
     const normalizedUserRole = Array.isArray(userrole) ? userrole : [userrole];
     return normalizedUserRole.filter(Boolean);
@@ -1092,6 +1093,13 @@ export function ValidationTab() {
       });
       if (isSuccess) {
         await Promise.all([refetchAgentContributions(), refetchCount()]);
+        if (selectedAssetType === "agent") {
+          refetchAllAgents();
+        }else if (selectedAssetType === "skill") {
+          refetchAllSkills();
+        }else if (selectedAssetType === "mcp") {
+          refetchAllMcps();
+        }
         const targetLanguages = languageOptions.map((lang) => `${lang.id}-${lang.label}`);
         // it is fire-and-forget api call, and it won't block the activation flow.
         void manifestLanguageTranslationMutation({
