@@ -79,6 +79,10 @@ const INITIAL_CONNECTION_DETAILS = {
     maxConnections: "",
   },
 };
+const getInitialConnectionDetails = (isSkillFlow) => ({
+  ...INITIAL_CONNECTION_DETAILS,
+  transport: isSkillFlow ? DEFAULT_SKILL_REQUEST_PROTOCOL : DEFAULT_MCP_TRANSPORT,
+});
 const buildConnectionValidationSignature = (connectionDetails) => JSON.stringify({
   endpoint: String(connectionDetails?.endpoint || "").trim(),
   baseUrl: String(connectionDetails?.baseUrl || "").trim(),
@@ -284,6 +288,20 @@ const parseSchemaDraft = (value) => {
     return null;
   }
 };
+const getUniqueCapabilities = (values) => {
+  if (!Array.isArray(values)) return [];
+  const seen = new Set();
+  const unique = [];
+  values.forEach((value) => {
+    const normalized = String(value || "").trim();
+    if (!normalized) return;
+    const key = normalized.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    unique.push(normalized);
+  });
+  return unique;
+};
 const validatePropertiesTree = (propertiesValue, schemaName) => {
   if (!propertiesValue || typeof propertiesValue !== "object" || Array.isArray(propertiesValue)) {
     return `${schemaName}: properties must be an object.`;
@@ -425,7 +443,7 @@ export function McpDeployedFlow({
   const [basicErrors, setBasicErrors] = useState({});
   const [capabilityInput, setCapabilityInput] = useState("");
   const [isCapabilityInputOpen, setIsCapabilityInputOpen] = useState(false);
-  const [connectionDetails, setConnectionDetails] = useState(INITIAL_CONNECTION_DETAILS);
+  const [connectionDetails, setConnectionDetails] = useState(() => getInitialConnectionDetails(isSkillFlow));
   const [connectionErrors, setConnectionErrors] = useState({});
   const [connectionValidationResult, setConnectionValidationResult] = useState({
     status: "",
@@ -536,7 +554,7 @@ export function McpDeployedFlow({
     setBasicErrors({});
     setCapabilityInput("");
     setIsCapabilityInputOpen(false);
-    setConnectionDetails({ ...INITIAL_CONNECTION_DETAILS });
+    setConnectionDetails(getInitialConnectionDetails(isSkillFlow));
     setConnectionErrors({});
     setConnectionValidationResult({ status: "", statusMessage: "", tools: [] });
     setValidatedConnectionSignature("");
@@ -577,9 +595,7 @@ export function McpDeployedFlow({
                 : INITIAL_BASIC.executable
           )
           : prev.executable,
-      capabilities: Array.isArray(manifest?.capabilities)
-        ? manifest.capabilities.map((c) => String(c || "").trim()).filter(Boolean)
-        : [],
+      capabilities: getUniqueCapabilities(manifest?.capabilities),
     }));
   };
 
@@ -683,7 +699,7 @@ export function McpDeployedFlow({
       setBasicErrors({});
       setCapabilityInput("");
       setIsCapabilityInputOpen(false);
-      setConnectionDetails({ ...INITIAL_CONNECTION_DETAILS });
+      setConnectionDetails(getInitialConnectionDetails(isSkillFlow));
       setConnectionErrors({});
       setConnectionValidationResult({ status: "", statusMessage: "", tools: [] });
       setValidatedConnectionSignature("");
@@ -1300,7 +1316,7 @@ export function McpDeployedFlow({
           version: String(basicInfo.version || "").trim(),
           domain: selectedDomainNames,
           department: String(selectedDepartmentName || "").replace(/\//g, " ").trim(),
-          capabilities: [...basicInfo.capabilities],
+          capabilities: getUniqueCapabilities(basicInfo.capabilities),
           isExecutable: String(basicInfo.executable || "no").trim().toLowerCase() === "yes",
           skill_connection: existingSkillConnection,
         };
