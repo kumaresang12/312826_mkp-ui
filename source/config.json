@@ -8,11 +8,11 @@
     "logoImageUrl": "/assets/adobeicon.png",
     "faviconUrl": "/assets/adobeicon.png",
     "documentTitle": "Adobe Business",
-    "bannerImageUrl": "/assets/adobebanner.png",
-    "bannerColor": "",
+    "bannerImageUrl": "",
+    "bannerColor": "#000000",
     "navPrimaryLabel" : "Adobe",
     "navSecondaryLabel":"REINVENTION.AI",
-    "bannerTextColor":"#000000"
+    "bannerTextColor":"#FFFFFF"
     
 
   },
