@@ -31,13 +31,13 @@ values:
   # GitHub Secrets (sensitive configuration)
   # These are repo-level secrets that are injected at deploy time
   # ═══════════════════════════════════════════════════════════════════════════
-  MYWD_IV: "secret://MYWD_IV"
-  MYWD_KEY: "secret://MYWD_KEY"
-  CDN_URL: "secret://CDN_URL"
-  KEYCLOAK_IP_ALIAS: "secret://KEYCLOAK_IP_ALIAS"
-  AUTH_BASE_PATH: "secret://AUTH_BASE_PATH"
-  KEYCLOAK_AUDIENCE_CLIENT_ID: "secret://KEYCLOAK_AUDIENCE_CLIENT_ID"
-  CORS_ORIGINS: "secret://CORS_ORIGINS"
+  MYWD_IV: "secret://MKP_MYWD_IV"
+  MYWD_KEY: "secret://MKP_MYWD_KEY"
+  CDN_URL: "secret://MKP_CDN_URL"
+  KEYCLOAK_IP_ALIAS: "secret://MKP_KEYCLOAK_IP_ALIAS"
+  AUTH_BASE_PATH: "secret://MKP_AUTH_BASE_PATH"
+  KEYCLOAK_AUDIENCE_CLIENT_ID: "secret://MKP_KEYCLOAK_AUDIENCE_CLIENT_ID"
+  CORS_ORIGINS: "secret://MKP_CORS_ORIGINS"
 
 # =============================================================================
 # Local Development Defaults
