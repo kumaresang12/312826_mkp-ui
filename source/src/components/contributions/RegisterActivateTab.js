@@ -2989,11 +2989,25 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         const payload = response?.data?.validateSkillContribution;
         const resultText = String(payload?.result || "").trim().toLowerCase();
         const parsedViolations = (() => {
-          if (Array.isArray(payload?.violations)) return payload.violations;
+          if (Array.isArray(payload?.violations)) {
+            return payload.violations
+              .map((violation) => ({
+                section: String(violation?.section || "").trim(),
+                message: String(violation?.message || "").trim(),
+              }))
+              .filter((violation) => violation.section || violation.message);
+          }
           if (typeof payload?.violations === "string") {
             try {
               const parsed = JSON.parse(payload.violations);
-              return Array.isArray(parsed) ? parsed : [];
+              return Array.isArray(parsed)
+                ? parsed
+                  .map((violation) => ({
+                    section: String(violation?.section || "").trim(),
+                    message: String(violation?.message || "").trim(),
+                  }))
+                  .filter((violation) => violation.section || violation.message)
+                : [];
             } catch {
               return [];
             }
@@ -5793,7 +5807,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                 <div key={`${violation?.section || "section"}-${index}`} className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs">
                                   <p className="font-medium text-foreground">
                                     {String(violation?.section || tr("common.section", { defaultValue: "Section" }))}
-                                    {violation?.line != null ? ` · ${tr("common.line", { defaultValue: "Line" })} ${violation.line}` : ""}
                                   </p>
                                   <p className="text-muted-foreground">{String(violation?.message || "")}</p>
                                 </div>
