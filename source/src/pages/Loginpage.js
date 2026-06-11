@@ -50,7 +50,7 @@ const LoginPage = () => {
               <span style={{ borderLeft: '2px solid #e0e7ef', height: 32, margin: '0 16px' }} aria-hidden="true"></span>
             <span className="login-brand-marketplace">
               <MarketplaceIcon className="login-brand-marketplace-icon" />
-              <span>RE<span style={{fontWeight:"200"}}>INVENTION.AI</span></span>
+              <span>MyISP</span>
             </span>
           </h1>
         </div>
@@ -67,7 +67,7 @@ const LoginPage = () => {
               AI-DRIVEN
             </div>
  
-            <h1 className="login-hero-title">Marketplace</h1>
+            <h1 className="login-hero-title">MyISP</h1>
             {/* <p className="login-hero-subtitle">Accelerate Innovation with AI Agents</p> */}
  
             <div className="login-features">
@@ -155,7 +155,7 @@ const LoginPage = () => {
  
       {/* Footer */}
       <div className="login-footer">
-        © 2026 Accenture. All rights reserved.
+        © 2026 PPL Electric Utilities. All rights reserved.
       </div>
     </div>
   );
