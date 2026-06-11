@@ -39,7 +39,7 @@ image:
   pullPolicy: IfNotPresent
 # Overrides the image tag whose default is the chart appVersion.
 
-ui_base_path: "/riai/marketplace-ui(/|$)(.*)"
+ui_base_path: "/{{- .Values.env.BASE_PATH }}/marketplace-ui(/|$)(.*)"
 approotingress_base_path: "/"
 
 imagePullSecrets:
@@ -107,7 +107,7 @@ configmap:
     MYWD_IV: "{{- .Values.env.MYWD_IV }}"
     MYWD_KEY: "{{- .Values.env.MYWD_KEY }}"
     API_URL: "{{- .Values.env.HOST }}/riai/marketplace-api"
-    WEBSOCKET_URL: 'wss://{{ .Values.env.HOST | default "" | trimPrefix "https://" | trimPrefix "http://" }}/riai/marketplace-api'
+    WEBSOCKET_URL: 'wss://{{ .Values.env.HOST | default "" | trimPrefix "https://" | trimPrefix "http://" }}/{{- .Values.env.BASE_PATH }}/marketplace-api'
     CDN_URL: "{{- .Values.env.CDN_URL }}"
     KEYCLOAK_URL: "{{- .Values.env.KEYCLOAK_URL }}"
     KEYCLOAK_REALM: "{{- .Values.env.KEYCLOAK_REALM }}"
@@ -185,7 +185,7 @@ ingress:
     nginx.ingress.kubernetes.io/proxy-connect-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/rewrite-target: /$2
-  path: "/riai/marketplace-ui(/|$)(.*)"
+  path: "/{{- .Values.env.BASE_PATH }}/marketplace-ui(/|$)(.*)"
   hosts:
     - host: '{{ .Values.env.HOST | default "" | trimPrefix "https://" | trimPrefix "http://" }}'
       paths:
