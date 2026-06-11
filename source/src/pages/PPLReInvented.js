@@ -1447,10 +1447,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                     className="mx-auto max-w-[940px]"
                   >
-                    <div
-                      className="inline-block text-[0.82rem] font-semibold uppercase tracking-[0.03em] text-gradient"
-                      style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined}
-                    >
+                    <div style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined} className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block text-gradient">
                       {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT MARKETPLACE" })}
                     </div>
                     <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-foreground" : "text-[hsl(0_0%_96%)]"}`} style={heroBannerTextColor ? { color: heroBannerTextColor } : undefined}>
@@ -1461,11 +1458,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                         {tr("ppl.reinventedLanding.hero.titleLine2Accent", { defaultValue: "Agents," })}
                       </span>
                       <span>{" "}</span>
-                      <span>
+                      <span style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined}>
                         {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP's, all in one place" })}
                       </span>
                     </div>
-                    <p className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-muted-foreground md:text-[1rem]" style={heroBannerTextColor ? { color: heroBannerTextColor } : undefined}>
+                    <p style={heroBannerTextColor ? { color: heroBannerTextColor, WebkitTextFillColor: heroBannerTextColor, background: "none" } : undefined} className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-muted-foreground md:text-[1rem]">
                       {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture" })}
                     </p>
                   </motion.div>
