@@ -6,6 +6,8 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import { AWS_REGION_GROUPS } from "../../../helpers/common-modal";
 import { FETCH_SECRET_STORE_CONFIGURATIONS } from "../../../helpers/GraphQL/Queries";
 import { SaveSecretStoreConfiguration,SecretStoreValidation } from "../../../helpers/GraphQL/Mutations";
+import IntegrationResultModal from "./IntegrationResultModal";
+import ValidationProgress from "./ValidationProgress";
 
 const STEP_MESSAGE_DEFS = {
   create_secret: {
@@ -90,6 +92,8 @@ const ConfigureNewSecretStore = ({ onClose}) => {
   const [validationItems, setValidationItems] = useState(createInitialSteps());
   const [isValidating, setIsValidating] = useState(false);
   const [isValidated, setIsValidated] = useState(false);
+  const [showChecks, setShowChecks] = useState(false);
+  const [popup, setPopup] = useState({ open: false, type: "success", message: "" });
 
   const [hasExistingData,setHasExistingData]=useState(false)
 
@@ -165,6 +169,7 @@ const ConfigureNewSecretStore = ({ onClose}) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: "" }));
     setValidationItems(createInitialSteps());
+    setShowChecks(false);
     setIsValidated(false);
   };
 
@@ -271,7 +276,8 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
       return {
         success,
-        secretName: result?.secretName
+        secretName: result?.secretName,
+        message
       };
 
     } catch {
@@ -287,7 +293,7 @@ const ConfigureNewSecretStore = ({ onClose}) => {
         )
       );
 
-      return { success: false };
+      return { success: false, message };
     }
   };
 
@@ -299,6 +305,7 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
     setIsValidating(true);
     setIsValidated(false);
+    setShowChecks(true);
     setValidationItems(createInitialSteps());
 
     const steps = [
@@ -310,10 +317,11 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
     let secret = null;
     let allPassed = true;
+    let failureMessage = "";
 
     for (let step of steps) {
 
-      const { success, secretName } =
+      const { success, secretName, message } =
         await runStep(step, secret);
 
       if (step === "create_secret" && success) {
@@ -322,12 +330,27 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
       if (!success) {
         allPassed = false;
+        failureMessage = message;
         break;
       }
     }
 
     setIsValidated(allPassed);
     setIsValidating(false);
+
+    if (!allPassed) {
+      setPopup({
+        open: true,
+        type: "error",
+        message:
+          failureMessage ||
+          tr("settings.integrations.secretStore.validation.failed", {
+            defaultValue: "Validation failed.",
+          }),
+      });
+      setShowChecks(false);
+      setValidationItems(createInitialSteps());
+    }
   } ;
 
   /* ----- Save secrets ----- */
@@ -365,6 +388,7 @@ const ConfigureNewSecretStore = ({ onClose}) => {
         );
         setIsValidating(false)
         setIsValidated(false)
+        setShowChecks(false)
         setValidationItems(createInitialSteps());
         setHasExistingData(true)
         onClose();
@@ -561,7 +585,7 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
       </Section>
 
-      {(isValidating || validationItems.some(i => i.status !== "pending")) && (
+      {showChecks && (
 
         <Section
           title={tr("settings.integrations.secretStore.sectionTitles.validationResults", {
@@ -572,7 +596,14 @@ const ConfigureNewSecretStore = ({ onClose}) => {
               "Review the validation results before saving secret store details",
           })}
         >
-          <ValidationList items={validationItems} />
+          <ValidationProgress
+            items={validationItems.map((item) => ({
+              key: item.stepName,
+              label: tr(item.labelKey, { defaultValue: item.defaultLabel }),
+              status: item.status,
+              message: item.message,
+            }))}
+          />
 
           <div className="objectstorage-actions">
 
@@ -593,6 +624,13 @@ const ConfigureNewSecretStore = ({ onClose}) => {
 
       )}
       </>}
+
+      <IntegrationResultModal
+        open={popup.open}
+        type={popup.type}
+        message={popup.message}
+        onClose={() => setPopup((p) => ({ ...p, open: false }))}
+      />
 
     </div>
   );
@@ -741,53 +779,5 @@ const ProviderSelect = ({ value, onChange, placeholder = "Select Provider Type" 
     </option>
   </select>
 );
-
-function ValidationList({ items }) {
-  const { t: tr } = useTranslation();
-
-  return (
-    <div className="objectstorage-validation-list">
-
-      {items.map((item) => (
-
-        <div
-          key={item.stepName}
-          className="objectstorage-validation-row"
-        >
-          <div className="objectstorage-validation-text">
-
-            <div className="objectstorage-validation-label">
-              {tr(item.labelKey, { defaultValue: item.defaultLabel })}
-            </div>
-
-            <div className="objectstorage-validation-note">
-              {item.message}
-            </div>
-
-          </div>
-
-          <span className={`objectstorage-pill ${item.status}`}>
-            {item.status === "pending" &&
-              tr("settings.integrations.secretStore.validation.status.pending", {
-                defaultValue: "Pending",
-              })}
-            {item.status === "in_progress" &&
-              tr("settings.integrations.secretStore.validation.status.inProgress", {
-                defaultValue: "In Progress",
-              })}
-            {item.status === "pass" &&
-              tr("settings.integrations.secretStore.validation.status.pass", {
-                defaultValue: "Pass",
-              })}
-            {item.status === "error" &&
-              tr("settings.integrations.secretStore.validation.status.error", {
-                defaultValue: "Error",
-              })}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export default ConfigureNewSecretStore;

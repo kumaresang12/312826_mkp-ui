@@ -1,22 +1,17 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useSelector } from "react-redux";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import IntegrationResultModal from "./IntegrationResultModal";
+import ValidationProgress from "./ValidationProgress";
 import "@/styles/settings_css/vectorstore.css";
-import { useMutation, useQuery } from "@apollo/client/react";
+import "@/styles/settings_css/objectstore.css";
+import { useLazyQuery, useMutation } from "@apollo/client/react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import {
-  EditVectorConfiguration,
-  InsertVectorConfiguration,
+  InsertDBConfiguration,
+  UpdateAppConfig,
   ValidateVectorConfigMutation,
 } from "../../../helpers/GraphQL/Mutations";
-import { ListVectorConfigurations } from "../../../helpers/GraphQL/Queries";
+import { FETCH_CONFIG_BY_TYPE_AND_NAME } from "../../../helpers/GraphQL/Queries";
 
 const VECTOR_TYPE_OPTIONS = [{ value: "Milvus", label: "Milvus" }];
 
@@ -64,6 +59,12 @@ const INITIAL_CHECKS = [
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function parseData(raw) {
+  if (!raw) return {};
+  if (typeof raw === "object") return raw;
+  try { return JSON.parse(raw); } catch { return {}; }
+}
 
 function getErrorMessage(err) {
   if (!err) return i18n.t("common.unknownError", { defaultValue: "Unknown error" });
@@ -120,6 +121,7 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
   const [vectorType, setVectorType] = useState("Milvus");
   const [url, setUrl] = useState("");
   const [port, setPort] = useState("");
+  const [collection, setCollection] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
@@ -131,38 +133,18 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
 
   const [isValidating, setIsValidating] = useState(false);
   const [isVectorSaved, setIsVectorSaved] = useState(false);
-  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+  const [popup, setPopup] = useState({ open: false, type: "success", message: "" });
 
-  const [validationError, setValidationError] = useState("");
-  const [savingError, setSavingError] = useState("");
-  const [failedAt, setFailedAt] = useState(null);
-  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
-
-  const {
-    data: listData,
-    loading: listLoading,
-    error: listError,
-    refetch: refetchList,
-  } = useQuery(ListVectorConfigurations, {
-    variables: {lang: selectedLanguage},
-    fetchPolicy: "network-only",
-  });
-
-  const [validateVectorConfigurationAPI] = useMutation(
-    ValidateVectorConfigMutation
-  );
-  const [createVectorConfigurationAPI] = useMutation(InsertVectorConfiguration);
-  const [editVectorConfigurationAPI] = useMutation(EditVectorConfiguration);
-
-  const existingConfig = useMemo(() => {
-    const out = listData?.listVectorConfig;
-    if (Number(out?.statusCode) !== 200) return null;
-
-    const rows = Array.isArray(out?.data) ? out.data : [];
-    return rows.length > 0 ? rows[0] : null;
-  }, [listData]);
-
+  const [existingConfig, setExistingConfig] = useState(null);
   const isEditMode = !!existingConfig;
+
+  const [fetchVectorConfig, { loading: listLoading }] = useLazyQuery(
+    FETCH_CONFIG_BY_TYPE_AND_NAME,
+    { fetchPolicy: "network-only" }
+  );
+  const [validateVectorConfigurationAPI] = useMutation(ValidateVectorConfigMutation);
+  const [createVectorConfigurationAPI] = useMutation(InsertDBConfiguration);
+  const [editVectorConfigurationAPI] = useMutation(UpdateAppConfig);
 
   const allSuccess = useMemo(
     () => checks.length > 0 && checks.every((c) => c.status === "success"),
@@ -170,38 +152,46 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
   );
 
   useEffect(() => {
-    if (listLoading) return;
+    if (!vectorType) return;
 
-    if (existingConfig) {
-      setVectorType(existingConfig?.vectorType || "Milvus");
-      setUrl(existingConfig?.url || "");
-      setPort(
-        existingConfig?.port !== undefined && existingConfig?.port !== null
-          ? String(existingConfig.port)
-          : ""
-      );
-      setUsername(existingConfig?.username || "");
-      setPassword("");
-      return;
-    }
-
-    setVectorType("Milvus");
     setUrl("");
     setPort("");
+    setCollection("");
     setUsername("");
     setPassword("");
-  }, [existingConfig, listLoading]);
+    setExistingConfig(null);
+    setFieldError({});
+    resetValidationUI();
+
+    fetchVectorConfig({
+      variables: { configType: "VECTOR", configName: vectorType.toUpperCase() },
+    }).then(({ data, error: fetchErr }) => {
+      if (fetchErr) return;
+      const res = data?.fetchConfigByTypeAndName;
+      if (!res || Number(res.statusCode) !== 200 || !res.data) return;
+      const row = res.data;
+      const configData = parseData(row.configData);
+      const secretData = parseData(row.secretData);
+      setUrl(configData.url || "");
+      setPort(configData.port ? String(configData.port) : "");
+      setCollection(configData.collection || "");
+      setUsername(secretData.username || "");
+      setPassword("");
+      setExistingConfig(row);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vectorType]);
 
   const config = useMemo(
     () => ({
-      vectorConfigId: existingConfig?.vectorConfigId,
       vectorType,
       url: url.trim(),
       port,
+      collection: collection.trim(),
       username: username.trim(),
       password,
     }),
-    [existingConfig, vectorType, url, port, username, password]
+    [vectorType, url, port, collection, username, password]
   );
 
   const validateFields = () => {
@@ -236,18 +226,11 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
     setChecks(INITIAL_CHECKS);
     setDisplayCheck(false);
     setValidationCompleted(false);
-    setValidationError("");
-    setSavingError("");
     setIsVectorSaved(false);
     setIsValidating(false);
-    setFailedAt(null);
   };
 
   const clearErrorsOnChange = () => {
-    if (validationError) setValidationError("");
-    if (savingError) setSavingError("");
-    if (failedAt) setFailedAt(null);
-
     if (displayCheck) {
       setDisplayCheck(false);
       setValidationCompleted(false);
@@ -257,10 +240,6 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
 
   const handleValidate = async () => {
     if (isValidating || listLoading) return;
-
-    setValidationError("");
-    setSavingError("");
-    setFailedAt(null);
 
     if (!validateFields()) return;
 
@@ -294,25 +273,16 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
         const msg =
           out?.statusMessage ||
           out?.message ||
-          tr("settings.integrations.vectorStore.errors.validationFailed", {
-            defaultValue: "Validation failed.",
-          });
-        setValidationError(msg);
-        setFailedAt({
-          stepLabel: tr("settings.integrations.vectorStore.validationApiLabel", {
-            defaultValue: "Validation API",
-          }),
-          stepApiName: "validateVectorConfig",
-          reason: msg,
-        });
-        setChecks((prev) =>
-          prev.map((c) => ({ ...c, status: "failed", message: msg }))
-        );
-        setValidationCompleted(true);
+          "Operation failed.";
+        setPopup({ open: true, type: "error", message: msg });
+        setDisplayCheck(false);
+        setChecks(INITIAL_CHECKS);
         return;
       }
 
       const operations = normalizeVectorValidations(out);
+
+      let failureReason = "";
 
       for (const step of INITIAL_CHECKS) {
         await sleep(600);
@@ -349,30 +319,24 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
         );
 
         if (!result || !ok) {
-          setFailedAt({
-            stepLabel: tr(step.labelKey, { defaultValue: step.defaultLabel }),
-            stepApiName: step.apiName,
-            reason,
-          });
+          failureReason = reason;
           break;
         }
+      }
+
+      if (failureReason) {
+        setPopup({ open: true, type: "error", message: failureReason });
+        setDisplayCheck(false);
+        setChecks(INITIAL_CHECKS);
+        return;
       }
 
       setValidationCompleted(true);
     } catch (e) {
       const msg = getErrorMessage(e);
-      setValidationError(msg);
-      setFailedAt({
-        stepLabel: tr("settings.integrations.vectorStore.validationApiLabel", {
-          defaultValue: "Validation API",
-        }),
-        stepApiName: "validateVectorConfig",
-        reason: msg,
-      });
-      setChecks((prev) =>
-        prev.map((c) => ({ ...c, status: "failed", message: msg }))
-      );
-      setValidationCompleted(true);
+      setPopup({ open: true, type: "error", message: msg || "Request failed. Please try again." });
+      setDisplayCheck(false);
+      setChecks(INITIAL_CHECKS);
     } finally {
       setIsValidating(false);
     }
@@ -380,7 +344,6 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
 
   const handleSaveOrUpdate = async () => {
     if (isValidating || listLoading) return;
-    setSavingError("");
 
     if (!allSuccess) return;
 
@@ -390,58 +353,49 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
       let res;
       let out;
 
+      const payload = {
+        configType: "VECTOR",
+        configName: config.vectorType.toUpperCase(),
+        configData: { url: config.url, port: config.port, collection: config.collection },
+        secretData: { username: config.username, password: config.password },
+        isActive: true,
+      };
+
       if (isEditMode) {
-        if (!config.vectorConfigId) {
-          setSavingError(
-            tr("settings.integrations.vectorStore.errors.missingConfigId", {
-              defaultValue: "Vector configuration ID is missing.",
-            })
-          );
+        const configId = Number(existingConfig?.id);
+        if (!Number.isFinite(configId) || configId <= 0) {
+          setPopup({ open: true, type: "error", message: tr("settings.integrations.vectorStore.errors.missingConfigId", { defaultValue: "Vector configuration ID is missing." }) });
           setIsValidating(false);
           return;
         }
 
         res = await editVectorConfigurationAPI({
-          variables: {
-            vectorConfigId: Number(config.vectorConfigId),
-            username: config.username,
-            password: config.password,
-          },
+          variables: { configId, input: payload },
         });
 
-        out = res?.data?.editVectorConfig;
+        out = res?.data?.updateAppConfig;
       } else {
         res = await createVectorConfigurationAPI({
-          variables: {
-            url: config.url,
-            port: Number(config.port),
-            username: config.username,
-            password: config.password,
-            vectorType: config.vectorType,
-          },
+          variables: { input: payload },
         });
 
-        out = res?.data?.addVectorConfig;
+        out = res?.data?.addAppConfig;
       }
 
-      const ok = !!out?.success && !out?.errorCode;
-
-      if (!ok) {
-        setSavingError(
-          out?.message ||
-            (isEditMode
-              ? tr("settings.integrations.vectorStore.errors.failedToUpdate", {
-                  defaultValue: "Failed to update the vector configuration.",
-                })
-              : tr("settings.integrations.vectorStore.errors.failedToSave", {
-                  defaultValue: "Failed to save the vector configuration.",
-                }))
-        );
+      if (!out || Number(out.statusCode) !== 200) {
+        setPopup({ open: true, type: "error", message: "Failed to save Vector Store data." });
         return;
       }
 
       setIsVectorSaved(true);
-      await refetchList();
+
+      const refetchRes = await fetchVectorConfig({
+        variables: { configType: "VECTOR", configName: config.vectorType.toUpperCase() },
+      });
+      const refetchData = refetchRes?.data?.fetchConfigByTypeAndName;
+      if (refetchData && Number(refetchData.statusCode) === 200 && refetchData.data) {
+        setExistingConfig(refetchData.data);
+      }
 
       if (typeof onSubmit === "function") {
         onSubmit({
@@ -450,9 +404,9 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
         });
       }
 
-      setSuccessDialogOpen(true);
+      setPopup({ open: true, type: "success", message: "Vector Store data saved successfully." });
     } catch (e) {
-      setSavingError(getErrorMessage(e));
+      setPopup({ open: true, type: "error", message: "Failed to save Vector Store data." });
     } finally {
       setIsValidating(false);
     }
@@ -464,84 +418,45 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
     if (typeof onClose === "function") onClose();
   };
 
-  const handleSuccessDialogChange = (open) => {
-    setSuccessDialogOpen(open);
-
-    if (!open) {
+  const handlePopupClose = () => {
+    const wasSuccess = popup.type === "success";
+    setPopup((p) => ({ ...p, open: false }));
+    if (wasSuccess) {
       resetValidationUI();
-      if (typeof onClose === "function") {
-        onClose();
-      }
+      if (typeof onClose === "function") onClose();
     }
   };
 
-  const pageTitle = isEditMode
-    ? tr("settings.integrations.vectorStore.pageTitle.edit", {
-        defaultValue: "Edit Vector Store",
-      })
-    : tr("settings.integrations.vectorStore.pageTitle.add", {
-        defaultValue: "Add Vector Store",
-      });
-  const pageSubtitle = isEditMode
-    ? tr("settings.integrations.vectorStore.pageSubtitle.edit", {
-        defaultValue: "Existing vector store found. Only password can be changed.",
-      })
-    : tr("settings.integrations.vectorStore.pageSubtitle.add", {
-        defaultValue: "Configure and manage vector store services used across workflows.",
-      });
-  const detailsSubtitle = isEditMode
-    ? tr("settings.integrations.vectorStore.detailsSubtitle.edit", {
-        defaultValue: "Existing details are shown below. Only password is editable.",
-      })
-    : tr("settings.integrations.vectorStore.detailsSubtitle.add", {
-        defaultValue: "Provide the necessary details to connect to your vector store.",
-      });
-  const actionButtonText = isEditMode
-    ? tr("common.update", { defaultValue: "Update" })
-    : tr("common.save", { defaultValue: "Save" });
+const actionButtonText = tr("common.save", { defaultValue: "Save" });
   const validateButtonText = isValidating
     ? tr("settings.integrations.vectorStore.buttons.validating", {
         defaultValue: "Validating...",
-      })
-    : isEditMode
-    ? tr("settings.integrations.vectorStore.buttons.validateNewPassword", {
-        defaultValue: "Validate New Password",
       })
     : tr("settings.integrations.vectorStore.buttons.validate", {
         defaultValue: "Validate",
       });
 
+  if (listLoading) {
+    return (
+      <div className="objectstorage-card" style={{ background: "white" }}>
+        <div className="objectstorage-card-body">
+          <div className="objectstorage-field-label">
+            {tr("settings.integrations.objectStore.loadingConfig", {
+              defaultValue: "Loading configuration...",
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="settings-vector-model-detail-page">
       <section
         className="settings-vector-configuration-card"
-        aria-label={pageTitle}
+        aria-label="Vector Store Configuration"
       >
-        <div className="settings-vector-configuration-head">
-          <div>
-            <div className="settings-vector-configuration-title">
-              {pageTitle}
-            </div>
-            <div className="settings-vector-configuration-subtitle">
-              {pageSubtitle}
-            </div>
-          </div>
-        </div>
-
         <div className="settings-vector-configuration-body">
-          {listLoading ? (
-            <div className="settings-vector-configuration-subtitle">
-              {tr("settings.integrations.vectorStore.loadingExisting", {
-                defaultValue: "Loading existing vector store...",
-              })}
-            </div>
-          ) : null}
-
-          {listError ? (
-            <div className="settings-vector-configuration-error">
-              {getErrorMessage(listError)}
-            </div>
-          ) : null}
 
           <div className="settings-vector-configuration-field">
             <label
@@ -581,47 +496,56 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
           defaultValue: "Connection details",
         })}
       >
-        <div className="settings-vector-configuration-head">
-          <div>
-            <div className="settings-vector-configuration-title">
-              {tr("settings.integrations.vectorStore.sectionTitles.configurationDetails", {
-                defaultValue: "Configuration Details",
-              })}
-            </div>
-            <div className="settings-vector-configuration-subtitle">
-              {detailsSubtitle}
-            </div>
-          </div>
-        </div>
-
         <div className="settings-vector-configuration-body">
+          <div className="settings-vector-configuration-field">
+            <label
+              className="settings-vector-configuration-label"
+              htmlFor="vectorUrl"
+            >
+              {tr("settings.integrations.vectorStore.labels.url", { defaultValue: "URL" })}
+            </label>
+            <input
+              id="vectorUrl"
+              className="settings-vector-configuration-input"
+              value={url}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                setFieldError((prev) => ({ ...prev, url: "" }));
+                clearErrorsOnChange();
+              }}
+              placeholder={tr("settings.integrations.vectorStore.placeholders.url", {
+                defaultValue: "https://...",
+              })}
+              disabled={isValidating || isEditMode}
+            />
+            {!!fieldError.url && (
+              <div className="settings-vector-configuration-error">
+                {fieldError.url}
+              </div>
+            )}
+          </div>
+
           <div className="settings-vector-configuration-grid-2">
             <div className="settings-vector-configuration-field">
               <label
                 className="settings-vector-configuration-label"
-                htmlFor="vectorUrl"
+                htmlFor="vectorCollection"
               >
-                {tr("settings.integrations.vectorStore.labels.url", { defaultValue: "URL" })}
+                {tr("settings.integrations.vectorStore.labels.collection", { defaultValue: "Collection" })}
               </label>
               <input
-                id="vectorUrl"
+                id="vectorCollection"
                 className="settings-vector-configuration-input"
-                value={url}
+                value={collection}
                 onChange={(e) => {
-                  setUrl(e.target.value);
-                  setFieldError((prev) => ({ ...prev, url: "" }));
+                  setCollection(e.target.value);
                   clearErrorsOnChange();
                 }}
-                placeholder={tr("settings.integrations.vectorStore.placeholders.url", {
-                  defaultValue: "https://...",
+                placeholder={tr("settings.integrations.vectorStore.placeholders.collection", {
+                  defaultValue: "Enter collection name",
                 })}
                 disabled={isValidating || isEditMode}
               />
-              {!!fieldError.url && (
-                <div className="settings-vector-configuration-error">
-                  {fieldError.url}
-                </div>
-              )}
             </div>
 
             <div className="settings-vector-configuration-field">
@@ -727,12 +651,6 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
               </button>
             </div>
           )}
-
-          {!!validationError && (
-            <div className="settings-vector-configuration-error">
-              {validationError}
-            </div>
-          )}
         </div>
       </section>
 
@@ -751,45 +669,14 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
             </span>
           </div>
 
-          <div className="settings-vector-configuration-sequenceList">
-            {checks.map((c, idx) => (
-              <VectorStepNode
-                key={c.key}
-                index={idx + 1}
-                label={tr(c.labelKey, { defaultValue: c.defaultLabel })}
-                status={c.status}
-                message={c.message}
-              />
-            ))}
-          </div>
-
-          {failedAt ? (
-            <div className="settings-vector-failed-block">
-              <div className="settings-vector-failed-title">
-                {tr("common.failedAt", { defaultValue: "Failed at" })}:
-              </div>
-              <div>
-                <span className="settings-vector-failed-step">
-                  {failedAt.stepLabel}
-                </span>{" "}
-                <span className="settings-vector-failed-api">
-                  ({failedAt.stepApiName})
-                </span>
-              </div>
-              <div className="settings-vector-failed-reason">
-                <span className="settings-vector-failed-title">
-                  {tr("common.reason", { defaultValue: "Reason" })}:
-                </span>{" "}
-                {failedAt.reason}
-              </div>
-            </div>
-          ) : null}
-
-          {!!savingError && (
-            <div className="settings-vector-configuration-error settings-vector-save-error">
-              {savingError}
-            </div>
-          )}
+          <ValidationProgress
+            items={checks.map((c) => ({
+              key: c.key,
+              label: tr(c.labelKey, { defaultValue: c.defaultLabel }),
+              status: c.status,
+              message: c.message,
+            }))}
+          />
 
           {validationCompleted && !isVectorSaved && (
             <div className="settings-vector-configuration-formActions">
@@ -799,7 +686,7 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
                 onClick={handleBack}
                 disabled={isValidating}
               >
-                {tr("common.back", { defaultValue: "Back" })}
+                {tr("common.cancel", { defaultValue: "Cancel" })}
               </button>
 
               <button
@@ -824,72 +711,12 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
         </section>
       )}
 
-      <Dialog open={successDialogOpen} onOpenChange={handleSuccessDialogChange}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>
-              {isEditMode
-                ? tr("settings.integrations.vectorStore.successDialog.updated.title", {
-                    defaultValue: "Vector Store Updated Successfully",
-                  })
-                : tr("settings.integrations.vectorStore.successDialog.added.title", {
-                    defaultValue: "Vector Store Added Successfully",
-                  })}
-            </DialogTitle>
-            <DialogDescription>
-              {isEditMode
-                ? tr("settings.integrations.vectorStore.successDialog.updated.description", {
-                    defaultValue:
-                      "Your vector store configuration has been updated successfully.",
-                  })
-                : tr("settings.integrations.vectorStore.successDialog.added.description", {
-                    defaultValue:
-                      "Your vector store configuration has been created successfully.",
-                  })}
-            </DialogDescription>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
-function VectorStepNode({ label, index, status, message }) {
-  const { t: tr } = useTranslation();
-  let normalized = String(status || "idle").toLowerCase();
-
-  if (normalized === "success") normalized = "completed";
-  if (normalized === "pending") normalized = "in_progress";
-
-  const pillText =
-    normalized === "completed"
-      ? tr("settings.integrations.vectorStore.checks.status.passed", {
-          defaultValue: "Passed",
-        })
-      : normalized === "failed"
-      ? tr("settings.integrations.vectorStore.checks.status.failed", {
-          defaultValue: "Failed",
-        })
-      : normalized === "in_progress"
-      ? tr("settings.integrations.vectorStore.checks.status.inProgress", {
-          defaultValue: "In Progress",
-        })
-      : tr("settings.integrations.vectorStore.checks.status.idle", {
-          defaultValue: "Idle",
-        });
-
-  return (
-    <div
-      className={`settings-vector-sequenceNode settings-vector-sequenceNode-${normalized}`}
-    >
-      <div className="settings-vector-sequenceBadge">{index}</div>
-      <div className="settings-vector-sequenceContent">
-        <div className="settings-vector-sequenceLabel">{label}</div>
-        {normalized === "failed" && message ? (
-          <div className="settings-vector-sequenceMessage">{message}</div>
-        ) : null}
-      </div>
-      <div className="settings-vector-sequenceStatus">{pillText}</div>
+      <IntegrationResultModal
+        open={popup.open}
+        type={popup.type}
+        message={popup.message}
+        onClose={handlePopupClose}
+      />
     </div>
   );
 }

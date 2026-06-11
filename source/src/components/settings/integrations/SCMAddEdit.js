@@ -1,17 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { useLazyQuery, useMutation } from "@apollo/client/react";
+import IntegrationResultModal from "./IntegrationResultModal";
+import ValidationProgress from "./ValidationProgress";
 import "@/styles/settings_css/scmconfiguration.css";
+import "@/styles/settings_css/objectstore.css";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
-import { insertScmConfigMutation } from "../../../helpers/GraphQL/Mutations";
-import { ValidateSCMConf, Fetchscmconfig } from "../../../helpers/GraphQL/Queries";
+import {
+  InsertDBConfiguration,
+  UpdateAppConfig,
+} from "../../../helpers/GraphQL/Mutations";
+import { ValidateSCMConf, FETCH_CONFIG_BY_TYPE_AND_NAME } from "../../../helpers/GraphQL/Queries";
+import { useSelector } from "react-redux";
 
 const SCM_TYPE_OPTIONS = [
   { value: "GitLab", label: "GitLab" },
@@ -21,7 +21,14 @@ const SCM_TYPE_OPTIONS = [
 const STEP_REVEAL_MS = 600;
 const PROGRESS_HOLD_MS = 2000;
 
-export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user }) {
+function parseData(raw) {
+  if (!raw) return {};
+  if (typeof raw === "object") return raw;
+  try { return JSON.parse(raw); } catch { return {}; }
+}
+
+export default function SCMAddEdit({ onClose, onSaved }) {
+  const user = useSelector((state) => state.UserReducer?.username);
   const { t: tr } = useTranslation();
   const [scmType, setScmType] = useState("GitLab");
   const [server] = useState("MCP");
@@ -33,11 +40,9 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
   const [urlError, setUrlError] = useState("");
   const [organizationError, setOrganizationError] = useState("");
   const [tokenError, setTokenError] = useState("");
-  const [error, setError] = useState("");
 
   const [isValidating, setIsValidating] = useState(false);
-  const [validationSuccess, setValidationSuccess] = useState("");
-  const [validationError, setValidationError] = useState("");
+  const [popup, setPopup] = useState({ open: false, type: "success", message: "" });
 
   const [validationSteps, setValidationSteps] = useState(buildInitialValidationSteps());
   const [visibleStepCount, setVisibleStepCount] = useState(0);
@@ -47,60 +52,31 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
   const timeoutsRef = useRef([]);
 
   const [isSaving, setIsSaving] = useState(false);
-  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
-
-  const [insertScmConfigAPI] = useMutation(insertScmConfigMutation);
 
   const [validateSCMConfAPI] = useLazyQuery(ValidateSCMConf, {
     fetchPolicy: "no-cache",
     errorPolicy: "all",
   });
 
-  const {
-    data: fetchedScmConfigResponse,
-    loading: fetchedScmConfigLoading,
-    error: fetchedScmConfigError,
-  } = useQuery(Fetchscmconfig, {
-    fetchPolicy: "network-only",
-  });
+  const [fetchSCMConfig, { loading: fetchedScmConfigLoading, error: fetchedScmConfigError }] = useLazyQuery(
+    FETCH_CONFIG_BY_TYPE_AND_NAME,
+    { fetchPolicy: "network-only" }
+  );
 
-  const fetchedScmConfig = useMemo(() => {
-    const raw = fetchedScmConfigResponse?.fetchscmconfig?.data;
-    return Array.isArray(raw) ? raw[0] : raw || null;
-  }, [fetchedScmConfigResponse]);
+  const [createConfigAPI] = useMutation(InsertDBConfiguration);
+  const [updateConfigAPI] = useMutation(UpdateAppConfig);
 
-  const isUpdate = useMemo(() => {
-    return Boolean(
-      !emptyData &&
-        oldData &&
-        typeof oldData === "object" &&
-        oldData.scm_id != null
-    );
-  }, [emptyData, oldData]);
-
-  const hasFetchedConfig = useMemo(() => {
-    return Boolean(
-      fetchedScmConfig &&
-        typeof fetchedScmConfig === "object" &&
-        (
-          fetchedScmConfig.scmName ||
-          fetchedScmConfig.repoUrl ||
-          fetchedScmConfig.organization ||
-          fetchedScmConfig.tokenName
-        )
-    );
-  }, [fetchedScmConfig]);
-
-  const shouldLockBaseFields = isUpdate || hasFetchedConfig;
+  const [existingConfig, setExistingConfig] = useState(null);
+  const isUpdate = !!existingConfig;
+  const shouldLockBaseFields = isUpdate;
 
   const canValidate = useMemo(() => {
-    if (!user) return false;
     if (!server) return false;
     if (!url.trim()) return false;
     if (!organization.trim()) return false;
     if (!token.trim()) return false;
     return true;
-  }, [user, server, url, organization, token]);
+  }, [server, url, organization, token]);
 
   const isValidationSuccessful = useMemo(() => {
     const steps = Array.isArray(validationSteps) ? validationSteps : [];
@@ -117,52 +93,41 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
     setShowChecks(false);
     setVisibleStepCount(0);
     setValidationSteps(buildInitialValidationSteps());
-    setValidationError("");
-    setValidationSuccess("");
-    setError("");
   }, [token, scmType, url, organization]);
 
   useEffect(() => {
+    if (!scmType) return;
+
     clearAllTimeouts();
     setVisibleStepCount(0);
     setIsValidating(false);
-
     setValidationSteps(buildInitialValidationSteps());
-    setValidationError("");
-    setValidationSuccess("");
-    setError("");
     setUrlError("");
     setOrganizationError("");
     setTokenError("");
-
-    if (isUpdate && oldData && typeof oldData === "object") {
-      setScmType(oldData.scm_type ?? oldData.scmType ?? "GitHub Enterprise");
-      setUrl(oldData.url ?? "");
-      setOrganization(oldData.organization ?? "");
-      setToken("");
-      return;
-    }
-
-    if (hasFetchedConfig) {
-      const fetchedScmName = String(fetchedScmConfig?.scmName || "").toLowerCase();
-      const resolvedScmType = fetchedScmName.includes("github")
-        ? "GitHub Enterprise"
-        : fetchedScmName.includes("gitlab")
-        ? "GitLab"
-        : "GitLab";
-
-      setScmType(resolvedScmType);
-      setUrl(fetchedScmConfig?.repoUrl ?? "");
-      setOrganization(fetchedScmConfig?.organization ?? "");
-      setToken("");
-      return;
-    }
-
-    setScmType("GitLab");
     setUrl("");
     setOrganization("");
     setToken("");
-  }, [isUpdate, oldData, hasFetchedConfig, fetchedScmConfig]);
+    setExistingConfig(null);
+
+    fetchSCMConfig({
+      variables: {
+        configType: "SCM",
+        configName: scmType.toUpperCase().replace(/\s+/g, "_"),
+      },
+    }).then(({ data, error: fetchErr }) => {
+      if (fetchErr) return;
+      const res = data?.fetchConfigByTypeAndName;
+      if (!res || Number(res.statusCode) !== 200 || !res.data) return;
+      const row = res.data;
+      const configData = parseData(row.configData);
+      setUrl(configData.repo_url || "");
+      setOrganization(configData.organization || "");
+      setToken("");
+      setExistingConfig(row);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scmType]);
 
   const clearAllTimeouts = () => {
     for (const t of timeoutsRef.current) clearTimeout(t);
@@ -214,9 +179,7 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
   };
 
   const handleValidate = async () => {
-    setError("");
-    setValidationSuccess("");
-    setValidationError("");
+    setPopup((p) => ({ ...p, open: false }));
 
     const ok = validateFields();
     if (!ok) return;
@@ -225,26 +188,31 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
     const runId = (validateRunIdRef.current += 1);
 
     if (!user) {
-      setShowChecks(true);
-      setValidationSteps(
-        buildInitialValidationSteps().map((s, idx) =>
-          idx === 0 ? { ...s, status: "failed" } : s
-        )
-      );
-      setVisibleStepCount(buildInitialValidationSteps().length);
-      setValidationError(
-        tr("settings.integrations.scm.errors.userNotAvailable", {
-          defaultValue:
-            "User is not available yet. Please refresh or re-login and try again.",
-        })
-      );
+      setShowChecks(false);
+      setValidationSteps(buildInitialValidationSteps());
+      setVisibleStepCount(0);
+        setPopup({
+          open: true,
+          type: "error",
+          message: tr("settings.integrations.scm.errors.userNotAvailable", {
+            defaultValue:
+              "User is not available yet. Please refresh or re-login and try again.",
+          }),
+        });
       return;
     }
 
     setIsValidating(true);
-    setShowChecks(false);
-    setValidationSteps(buildInitialValidationSteps());
-    setVisibleStepCount(0);
+
+    // Show steps immediately as "in_progress" before the API call so the user
+    // sees visual feedback right away, regardless of API response time.
+    const base = buildInitialValidationSteps().map((s) => ({
+      ...s,
+      status: "in_progress",
+    }));
+    setShowChecks(true);
+    setValidationSteps(base);
+    setVisibleStepCount(base.length);
 
     try {
       const trimmedUrl = url.trim();
@@ -269,7 +237,6 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
 
       let finalSteps;
       if ((parsed.steps || []).length) {
-        setShowChecks(true);
         finalSteps = mergeValidationSteps(buildInitialValidationSteps(), parsed.steps);
       } else {
         finalSteps = buildInitialValidationSteps().map((s) => ({
@@ -279,14 +246,6 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
       }
 
       if (runId !== validateRunIdRef.current) return;
-
-      const base = buildInitialValidationSteps().map((s) => ({
-        ...s,
-        status: "in_progress",
-      }));
-      setShowChecks(true);
-      setValidationSteps(base);
-      setVisibleStepCount(base.length);
 
       await delay(PROGRESS_HOLD_MS);
       if (runId !== validateRunIdRef.current) return;
@@ -307,58 +266,35 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
       if (runId !== validateRunIdRef.current) return;
 
       if (isFailure) {
-        setValidationError(
-          parsed.message ||
+        setPopup({
+          open: true,
+          type: "error",
+          message:
+            parsed.message ||
             tr("settings.integrations.scm.errors.validationFailed", {
               defaultValue: "Validation failed.",
-            })
-        );
-        setValidationSuccess("");
+            }),
+        });
+        setShowChecks(false);
+        setValidationSteps(buildInitialValidationSteps());
+        setVisibleStepCount(0);
       } else {
-        setValidationError("");
-        setValidationSuccess(
-          tr("settings.integrations.scm.messages.validationSucceeded", {
+        setPopup({
+          open: true,
+          type: "success",
+          message: tr("settings.integrations.scm.messages.validationSucceeded", {
             defaultValue: "{{scmType}} validation succeeded.",
             scmType,
-          })
-        );
+          }),
+        });
       }
     } catch (e) {
       if (runId !== validateRunIdRef.current) return;
 
-      const msg = getErrorMessage(e);
-
-      const base = buildInitialValidationSteps().map((s) => ({
-        ...s,
-        status: "in_progress",
-      }));
-      setShowChecks(true);
-      setValidationSteps(base);
-      setVisibleStepCount(base.length);
-
-      await delay(PROGRESS_HOLD_MS);
-      if (runId !== validateRunIdRef.current) return;
-
-      const finalSteps = buildInitialValidationSteps().map((s) => ({
-        ...s,
-        status: "failed",
-      }));
-
-      for (let i = 0; i < finalSteps.length; i++) {
-        if (runId !== validateRunIdRef.current) return;
-
-        setValidationSteps((prev) =>
-          prev.map((s, idx) => {
-            if (idx !== i) return s;
-            return { ...s, status: finalSteps[i].status };
-          })
-        );
-
-        await delay(STEP_REVEAL_MS);
-      }
-
-      setValidationError(msg);
-      setValidationSuccess("");
+      setPopup({ open: true, type: "error", message: getErrorMessage(e) || "Request failed. Please try again." });
+      setShowChecks(false);
+      setValidationSteps(buildInitialValidationSteps());
+      setVisibleStepCount(0);
     } finally {
       if (runId === validateRunIdRef.current) {
         setIsValidating(false);
@@ -367,15 +303,16 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
   };
 
   const handleSave = async () => {
-    setError("");
+    if (isSaving) return;
 
     if (!isValidationSuccessful) {
-      setError(
-        tr("settings.integrations.scm.errors.validateBeforeSaving", {
-          defaultValue:
-            "Please validate the configuration successfully before saving.",
-        })
-      );
+      setPopup({
+        open: true,
+        type: "error",
+        message: tr("settings.integrations.scm.errors.validateBeforeSaving", {
+          defaultValue: "Please validate the configuration successfully before saving.",
+        }),
+      });
       return;
     }
 
@@ -384,120 +321,125 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
     const trimmedToken = token.trim();
 
     if (!scmType) {
-      return setError(
-        tr("settings.integrations.scm.fieldErrors.scmTypeRequired", {
-          defaultValue: "SCM Type is required.",
-        })
-      );
+      setPopup({ open: true, type: "error", message: tr("settings.integrations.scm.fieldErrors.scmTypeRequired", { defaultValue: "SCM Type is required." }) });
+      return;
     }
     if (scmType && !server) {
-      return setError(
-        tr("settings.integrations.scm.fieldErrors.serverRequired", {
-          defaultValue: "Server is required.",
-        })
-      );
+      setPopup({ open: true, type: "error", message: tr("settings.integrations.scm.fieldErrors.serverRequired", { defaultValue: "Server is required." }) });
+      return;
     }
 
     {
       const urlErr = validateHttpsUrl(trimmedUrl);
-      if (urlErr) return setError(urlErr);
+      if (urlErr) {
+        setPopup({ open: true, type: "error", message: urlErr });
+        return;
+      }
     }
 
     if (!trimmedOrg) {
-      return setError(
-        tr("settings.integrations.scm.fieldErrors.organizationRequired", {
-          defaultValue: "Organization / Group is required.",
-        })
-      );
+      setPopup({ open: true, type: "error", message: tr("settings.integrations.scm.fieldErrors.organizationRequired", { defaultValue: "Organization / Group is required." }) });
+      return;
     }
     if (!trimmedToken) {
-      return setError(
-        tr("settings.integrations.scm.fieldErrors.tokenRequired", {
-          defaultValue: "Token is required.",
-        })
-      );
+      setPopup({ open: true, type: "error", message: tr("settings.integrations.scm.fieldErrors.tokenRequired", { defaultValue: "Token is required." }) });
+      return;
     }
 
     setIsSaving(true);
 
     try {
-      const scmName = String(scmType || "").toLowerCase().includes("github")
-        ? "GitHub"
-        : scmType;
-
-      const res = await insertScmConfigAPI({
-        variables: {
-          scmName,
-          repoUrl: trimmedUrl,
+      const configName = scmType.toUpperCase().replace(/\s+/g, "_");
+      const payload = {
+        configType: "SCM",
+        configName,
+        configData: {
+          repo_url: trimmedUrl,
           organization: trimmedOrg,
-          tokenName: trimmedToken,
+          mcp_name: server,
         },
-      });
-
-      const parsed = parseScmConfigResponse(res);
-
-      if (!parsed.ok) {
-        throw new Error(parsed.errorMessage);
-      }
-
-      const config = {
-        id: isUpdate ? `scm-${oldData.scm_id}` : `scm-${Date.now()}`,
-        scm_id: isUpdate ? oldData.scm_id : undefined,
-        scm_type: scmType,
-        scmType,
-        server,
-        mcp_name: server,
-        url: trimmedUrl,
-        organization: trimmedOrg,
-        token: "",
-        createdAt: new Date().toISOString(),
+        secretData: { token: trimmedToken },
+        isActive: true,
       };
 
-      if (typeof onSaved === "function") onSaved(config);
-      setSuccessDialogOpen(true);
+      let out;
+      if (isUpdate) {
+        const configId = Number(existingConfig?.id);
+        if (!Number.isFinite(configId) || configId <= 0) {
+          throw new Error(
+            tr("settings.integrations.scm.errors.invalidConfigId", {
+              defaultValue: "Invalid configuration ID.",
+            })
+          );
+        }
+        const res = await updateConfigAPI({
+          variables: { configId, input: payload },
+        });
+        out = res?.data?.updateAppConfig;
+      } else {
+        const res = await createConfigAPI({
+          variables: { input: payload },
+        });
+        out = res?.data?.addAppConfig;
+      }
+
+      if (!out || Number(out.statusCode) !== 200) {
+        throw new Error(
+          out?.statusMessage ||
+            tr("settings.integrations.scm.errors.failedToSaveScmConfiguration", {
+              defaultValue: "Failed to save SCM configuration",
+            })
+        );
+      }
+
+      const refetchRes = await fetchSCMConfig({
+        variables: { configType: "SCM", configName },
+      });
+      const refetchData = refetchRes?.data?.fetchConfigByTypeAndName;
+      if (refetchData && Number(refetchData.statusCode) === 200 && refetchData.data) {
+        setExistingConfig(refetchData.data);
+      }
+
+      if (typeof onSaved === "function") {
+        onSaved({
+          scm_type: scmType,
+          scmType,
+          server,
+          url: trimmedUrl,
+          organization: trimmedOrg,
+          token: "",
+        });
+      }
+      setPopup({
+        open: true,
+        type: "success",
+        message: "SCM Store data saved successfully.",
+      });
       if (typeof onClose === "function") onClose();
     } catch (e) {
-      setError(getErrorMessage(e));
+      setPopup({ open: true, type: "error", message: "Failed to save SCM Store data." });
     } finally {
       setIsSaving(false);
     }
   };
 
-  const pageTitle = shouldLockBaseFields
-    ? tr("settings.integrations.scm.pageTitle.edit", {
-        defaultValue: "Update SCM Configuration",
-      })
-    : tr("settings.integrations.scm.pageTitle.add", {
-        defaultValue: "Configure SCM",
-      });
-  const pageSubtitle = tr("settings.integrations.scm.pageSubtitle", {
-    defaultValue: "Configure and manage SCM services used across workflows.",
-  });
-  const detailsTitle = tr("settings.integrations.scm.sectionTitles.configurationDetails", {
-    defaultValue: "Configuration Details",
-  });
-  const detailsSubtitle = shouldLockBaseFields
-    ? tr("settings.integrations.scm.detailsSubtitle.edit", {
-        defaultValue: "Existing details are shown below. Only Token is editable.",
-      })
-    : tr("settings.integrations.scm.detailsSubtitle.add", {
-        defaultValue: "Provide the necessary details to connect to your SCM.",
-      });
+  if (fetchedScmConfigLoading) {
+    return (
+      <div className="objectstorage-card" style={{ background: "white" }}>
+        <div className="objectstorage-card-body">
+          <div className="objectstorage-field-label">
+            {tr("settings.integrations.objectStore.loadingConfig", {
+              defaultValue: "Loading configuration...",
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="settings-scm-model-detail-page">
-      <section className="settings-scm-configuration-card" aria-label={pageTitle}>
-        <div className="settings-scm-configuration-head">
-          <div>
-            <div className="settings-scm-configuration-title">
-              {pageTitle}
-            </div>
-            <div className="settings-scm-configuration-subtitle">
-              {pageSubtitle}
-            </div>
-          </div>
-        </div>
-
+      <section className="settings-scm-configuration-card" aria-label="SCM Configuration">
         <div className="settings-scm-configuration-body">
           <div className="settings-scm-configuration-field">
             <label className="settings-scm-configuration-label" htmlFor="scmType">
@@ -530,24 +472,7 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
           defaultValue: "Connection details",
         })}
       >
-        <div className="settings-scm-configuration-head">
-          <div>
-            <div className="settings-scm-configuration-title">{detailsTitle}</div>
-            <div className="settings-scm-configuration-subtitle">
-              {detailsSubtitle}
-            </div>
-          </div>
-        </div>
-
         <div className="settings-scm-configuration-body">
-          {fetchedScmConfigLoading ? (
-            <div className="settings-scm-configuration-subtitle">
-              {tr("settings.integrations.scm.loadingExisting", {
-                defaultValue: "Loading existing SCM configuration...",
-              })}
-            </div>
-          ) : null}
-
           {fetchedScmConfigError ? (
             <div className="settings-scm-configuration-error">
               {getErrorMessage(fetchedScmConfigError)}
@@ -671,14 +596,6 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
                   })}
             </button>
           </div>
-
-          {validationError ? (
-            <div className="settings-scm-configuration-error">{validationError}</div>
-          ) : null}
-          {validationSuccess ? (
-            <div className="settings-scm-configuration-toast">{validationSuccess}</div>
-          ) : null}
-          {error ? <div className="settings-scm-configuration-error">{error}</div> : null}
         </div>
       </section>
 
@@ -697,26 +614,22 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
             </span>
           </div>
 
-          <div className="settings-scm-configuration-sequenceList">
-            {(validationSteps || []).slice(0, visibleStepCount).map((s, idx) => (
-              <StepNode
-                key={s.key}
-                index={idx + 1}
-                labelKey={s.labelKey}
-                defaultLabel={s.defaultLabel}
-                status={s.status}
-              />
-            ))}
-          </div>
+          <ValidationProgress
+            items={(validationSteps || []).slice(0, visibleStepCount).map((s) => ({
+              key: s.key,
+              label: tr(s.labelKey, { defaultValue: s.defaultLabel }),
+              status: s.status,
+            }))}
+          />
 
           <div className="settings-scm-configuration-formActions">
             <button
               className="settings-scm-configuration-closeBtn"
               type="button"
-              onClick={onClose}
+              onClick={() => { setUrl(""); setOrganization(""); setToken(""); setUrlError(""); setOrganizationError(""); setTokenError(""); setShowChecks(false); setValidationSteps(buildInitialValidationSteps()); onClose?.(); }}
               disabled={isSaving}
             >
-              {tr("common.close", { defaultValue: "Close" })}
+              {tr("common.cancel", { defaultValue: "Cancel" })}
             </button>
 
             <button
@@ -734,40 +647,18 @@ export default function SCMAddEdit({ onClose, onSaved, oldData, emptyData, user 
             >
               {isSaving
                 ? tr("common.saving", { defaultValue: "Saving..." })
-                : shouldLockBaseFields
-                ? tr("common.update", { defaultValue: "Update" })
                 : tr("common.save", { defaultValue: "Save" })}
             </button>
           </div>
         </section>
       )}
 
-      <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>
-              {shouldLockBaseFields
-                ? tr("settings.integrations.scm.successDialog.updated.title", {
-                    defaultValue: "SCM Updated Successfully",
-                  })
-                : tr("settings.integrations.scm.successDialog.added.title", {
-                    defaultValue: "SCM Added Successfully",
-                  })}
-            </DialogTitle>
-            <DialogDescription>
-              {shouldLockBaseFields
-                ? tr("settings.integrations.scm.successDialog.updated.description", {
-                    defaultValue:
-                      "Your SCM configuration has been updated successfully.",
-                  })
-                : tr("settings.integrations.scm.successDialog.added.description", {
-                    defaultValue:
-                      "Your SCM configuration has been created successfully.",
-                  })}
-            </DialogDescription>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
+      <IntegrationResultModal
+        open={popup.open}
+        type={popup.type}
+        message={popup.message}
+        onClose={() => setPopup((p) => ({ ...p, open: false }))}
+      />
     </div>
   );
 }
@@ -827,38 +718,6 @@ function validateHttpsUrl(value) {
   return "";
 }
 
-function StepNode({ labelKey, defaultLabel, index, status }) {
-  const { t: tr } = useTranslation();
-  const normalized = String(status || "idle");
-
-  const pillText =
-    normalized === "idle"
-      ? tr("settings.integrations.scm.validation.status.pending", {
-          defaultValue: "Pending",
-        })
-      : normalized === "in_progress"
-      ? tr("settings.integrations.scm.validation.status.inProgress", {
-          defaultValue: "In Progress",
-        })
-      : normalized === "completed"
-      ? tr("settings.integrations.scm.validation.status.completed", {
-          defaultValue: "Completed",
-        })
-      : tr("settings.integrations.scm.validation.status.failed", {
-          defaultValue: "Failed",
-        });
-
-  return (
-    <div className={`settings-scm-sequenceNode settings-scm-sequenceNode-${normalized}`}>
-      <div className="settings-scm-sequenceBadge">{index}</div>
-      <div className="settings-scm-sequenceLabel">
-        {tr(labelKey, { defaultValue: defaultLabel })}
-      </div>
-      <div className="settings-scm-sequenceStatus">{pillText}</div>
-    </div>
-  );
-}
-
 function getErrorMessage(err) {
   if (!err) {
     return i18n.t("common.unknownError", { defaultValue: "Unknown error" });
@@ -881,51 +740,6 @@ function getErrorMessage(err) {
   } catch {
     return i18n.t("common.unknownError", { defaultValue: "Unknown error" });
   }
-}
-
-function parseScmConfigResponse(res) {
-  const raw =
-    res?.data?.scmconfig?.SCMConfigoutput ??
-    res?.data?.scmconfig?.scmConfigoutput ??
-    [];
-
-  const out = Array.isArray(raw) ? raw[0] : raw;
-
-  if (!out) {
-    return {
-      ok: false,
-      statusCode: null,
-      statusMessage: i18n.t("settings.integrations.scm.errors.noResponseFromServer", {
-        defaultValue: "No response from server",
-      }),
-      data: null,
-      errorMessage: i18n.t("settings.integrations.scm.errors.failedToSaveScmConfiguration", {
-        defaultValue: "Failed to save SCM configuration",
-      }),
-    };
-  }
-
-  const statusCode = out?.statusCode ?? null;
-  const statusMessage = String(out?.statusMessage || "");
-  const dataMessage = String(out?.data || "");
-  const normalizedMessage = statusMessage.toLowerCase();
-
-  const ok =
-    (statusCode != null && [0, 200].includes(Number(statusCode))) ||
-    ["success", "ok", "completed"].includes(normalizedMessage);
-
-  return {
-    ok,
-    statusCode,
-    statusMessage,
-    data: out?.data ?? null,
-    errorMessage:
-      dataMessage ||
-      statusMessage ||
-      i18n.t("settings.integrations.scm.errors.failedToSaveScmConfiguration", {
-        defaultValue: "Failed to save SCM configuration",
-      }),
-  };
 }
 
 function parseValidateSCMConfResponse(resOrData) {

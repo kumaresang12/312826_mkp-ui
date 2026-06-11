@@ -1,0 +1,92 @@
+/**
+ * Shared validation progress styles for all Settings → Integration sections.
+ * Single source of truth — reuses existing integration colors.
+ *   Passed      → green  (#10b981)
+ *   Failed      → red    (#ef4444)
+ *   In Progress → amber  (#f59e0b)
+ */
+
+.validation-progress-list {
+  display: grid;
+  gap: 10px;
+}
+
+.validation-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #1f2937);
+  border-radius: 10px;
+  background: hsl(187, 100%, 27%, 0.15);
+}
+
+.validation-progress-badge {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: #000000;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.validation-progress-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.validation-progress-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #000000;
+}
+
+.validation-progress-note {
+  font-size: 11px;
+  color: #000000;
+  margin-top: 4px;
+  word-break: break-word;
+}
+
+.validation-progress-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 96px;
+  text-align: center;
+  color: #0b1020;
+}
+
+.validation-progress-row-in_progress .validation-progress-pill {
+  background: #f59e0b;
+}
+
+.validation-progress-row-passed .validation-progress-pill {
+  background: #10b981;
+}
+
+.validation-progress-row-failed .validation-progress-pill {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .validation-progress-label,
+html[data-theme="light"] .validation-progress-badge {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .validation-progress-note {
+  color: rgba(15, 23, 42, 0.6);
+}
+
+html[data-theme="light"] .validation-progress-row {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+}

@@ -997,3 +997,13 @@ mutation ValidateDeployedSkillContribution($manifest: JSONString!) {
     }
 }
 `;
+
+export const ADD_SECRET_STORE_CONFIG = gql`
+  mutation AddAppConfigSecretstore($AppConfigSecretstoreCreateInput: AppConfigSecretstoreCreateInput!) {
+    addAppConfigSecretstore(input: $AppConfigSecretstoreCreateInput) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;
