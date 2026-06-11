@@ -22,22 +22,23 @@ values:
   # SSM Parameter Store values
   # Note: ${ENVIRONMENT} is replaced with the actual environment name (e.g., devops11, dev01)
   # ═══════════════════════════════════════════════════════════════════════════
-  HOST: "ssm:///${ENVIRONMENT}/riai/environment/base_url"
-  KEYCLOAK_URL: "ssm:///${ENVIRONMENT}/riai/keycloak/external_url"
-  KEYCLOAK_REALM: "ssm:///${ENVIRONMENT}/riai/keycloak/realm_name"
+  HOST:               "ssm:///${ENVIRONMENT}/riai/environment/base_url"
+  KEYCLOAK_URL:       "ssm:///${ENVIRONMENT}/riai/keycloak/external_url"
+  KEYCLOAK_REALM:     "ssm:///${ENVIRONMENT}/riai/keycloak/realm_name"
   KEYCLOAK_CLIENT_ID: "ssm:///${ENVIRONMENT}/riai/marketplace/keycloak/client_id"
   
   # ═══════════════════════════════════════════════════════════════════════════
   # GitHub Secrets (sensitive configuration)
   # These are repo-level secrets that are injected at deploy time
   # ═══════════════════════════════════════════════════════════════════════════
-  MYWD_IV: "secret://MKP_MYWD_IV"
-  MYWD_KEY: "secret://MKP_MYWD_KEY"
-  CDN_URL: "secret://MKP_CDN_URL"
-  KEYCLOAK_IP_ALIAS: "secret://MKP_KEYCLOAK_IP_ALIAS"
-  AUTH_BASE_PATH: "secret://MKP_AUTH_BASE_PATH"
-  KEYCLOAK_AUDIENCE_CLIENT_ID: "secret://MKP_KEYCLOAK_AUDIENCE_CLIENT_ID"
-  CORS_ORIGINS: "secret://MKP_CORS_ORIGINS"
+  MYWD_IV:                      "secret://MKP_MYWD_IV"
+  MYWD_KEY:                     "secret://MKP_MYWD_KEY"
+  CDN_URL:                      "secret://MKP_CDN_URL"
+  KEYCLOAK_IP_ALIAS:            "secret://MKP_KEYCLOAK_IP_ALIAS"
+  AUTH_BASE_PATH:               "secret://MKP_AUTH_BASE_PATH"
+  KEYCLOAK_AUDIENCE_CLIENT_ID:  "secret://MKP_KEYCLOAK_AUDIENCE_CLIENT_ID"
+  CORS_ORIGINS:                 "secret://MKP_CORS_ORIGINS"
+  BASE_PATH:                    "secret://MKP_BASE_PATH"
 
 # =============================================================================
 # Local Development Defaults
@@ -55,3 +56,4 @@ localDefaults:
   CDN_URL: ""
   MYWD_IV: "dev-iv-placeholder"
   MYWD_KEY: "dev-key-placeholder"
+  BASE_PATH: ""
