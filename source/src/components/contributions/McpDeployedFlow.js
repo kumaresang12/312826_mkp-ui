@@ -27,6 +27,14 @@ const MCP_TRANSPORT_OPTIONS = ["http", "streamable-http"];
 const DEFAULT_MCP_TRANSPORT = "streamable-http";
 const SKILL_REQUEST_PROTOCOL_OPTIONS = ["rest"];
 const DEFAULT_SKILL_REQUEST_PROTOCOL = "rest";
+const CAPABILITY_MAX_LENGTH = 50;
+const SKILL_SETTINGS_DEFAULTS = {
+  requestTimeout: "5",
+  connectionTimeout: "5",
+  retryAttempts: "1",
+  retryDelay: "1",
+  maxConnections: "2",
+};
 const HTTP_METHOD_OPTIONS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const SKILL_INVOKE_METHOD_OPTIONS = ["GET", "POST"];
 const SKILL_HEALTH_DISCOVERY_METHOD_OPTIONS = ["GET"];
@@ -82,8 +90,14 @@ const INITIAL_CONNECTION_DETAILS = {
 const getInitialConnectionDetails = (isSkillFlow) => ({
   ...INITIAL_CONNECTION_DETAILS,
   transport: isSkillFlow ? DEFAULT_SKILL_REQUEST_PROTOCOL : DEFAULT_MCP_TRANSPORT,
+  settings: isSkillFlow
+    ? {
+      ...INITIAL_CONNECTION_DETAILS.settings,
+      ...SKILL_SETTINGS_DEFAULTS,
+    }
+    : { ...INITIAL_CONNECTION_DETAILS.settings },
 });
-const buildConnectionValidationSignature = (connectionDetails) => JSON.stringify({
+const buildConnectionValidationSignature = (connectionDetails, basicInfo = null, includeBasicInfo = false) => JSON.stringify({
   endpoint: String(connectionDetails?.endpoint || "").trim(),
   baseUrl: String(connectionDetails?.baseUrl || "").trim(),
   transport: String(connectionDetails?.transport || "").trim(),
@@ -126,6 +140,17 @@ const buildConnectionValidationSignature = (connectionDetails) => JSON.stringify
     retryDelay: String(connectionDetails?.settings?.retryDelay || "").trim(),
     maxConnections: String(connectionDetails?.settings?.maxConnections || "").trim(),
   },
+  basicInfo: includeBasicInfo ? {
+    name: String(basicInfo?.name || "").trim(),
+    version: String(basicInfo?.version || "").trim(),
+    description: String(basicInfo?.description || "").trim(),
+    domains: Array.isArray(basicInfo?.domains) ? basicInfo.domains.map((domain) => String(domain || "").trim()) : [],
+    departmentId: String(basicInfo?.departmentId || "").trim(),
+    executable: String(basicInfo?.executable || "").trim().toLowerCase(),
+    capabilities: Array.isArray(basicInfo?.capabilities)
+      ? basicInfo.capabilities.map((capability) => String(capability || "").trim())
+      : [],
+  } : null,
 });
 
 const isSchemaPropertiesPath = (pathParts) =>
@@ -301,6 +326,13 @@ const getUniqueCapabilities = (values) => {
     unique.push(normalized);
   });
   return unique;
+};
+const getCapabilityLengthError = (capabilities) => {
+  const hasTooLong = Array.isArray(capabilities) && capabilities.some(
+    (capability) => String(capability || "").trim().length > CAPABILITY_MAX_LENGTH
+  );
+  if (!hasTooLong) return "";
+  return "Each capability must be 50 characters or less.";
 };
 const validatePropertiesTree = (propertiesValue, schemaName) => {
   if (!propertiesValue || typeof propertiesValue !== "object" || Array.isArray(propertiesValue)) {
@@ -556,7 +588,7 @@ export function McpDeployedFlow({
     setIsCapabilityInputOpen(false);
     setConnectionDetails(getInitialConnectionDetails(isSkillFlow));
     setConnectionErrors({});
-    setConnectionValidationResult({ status: "", statusMessage: "", tools: [] });
+    setConnectionValidationResult({ status: "", statusMessage: "", tools: [], errorLines: [] });
     setValidatedConnectionSignature("");
     setSubmitEnabled(false);
     setValidatedSkillManifest(null);
@@ -575,6 +607,7 @@ export function McpDeployedFlow({
         return matched ? String(matched.domainId) : "";
       })
       .filter(Boolean);
+    const manifestCapabilities = getUniqueCapabilities(manifest?.capabilities);
     setBasicInfo((prev) => ({
       ...prev,
       name: String(manifest?.stepName || "").trim(),
@@ -595,7 +628,11 @@ export function McpDeployedFlow({
                 : INITIAL_BASIC.executable
           )
           : prev.executable,
-      capabilities: getUniqueCapabilities(manifest?.capabilities),
+      capabilities: manifestCapabilities,
+    }));
+    setBasicErrors((prev) => ({
+      ...prev,
+      capabilities: getCapabilityLengthError(manifestCapabilities),
     }));
   };
 
@@ -615,6 +652,10 @@ export function McpDeployedFlow({
       ? connection.configuration.environment.map((item) => ({ key: String(item?.key || ""), value: String(item?.value || "") }))
       : [{ key: "", value: "" }];
     const settings = connection?.configuration?.settings || {};
+    const resolveSkillSetting = (value, fallback) => {
+      const normalized = value == null ? "" : String(value).trim();
+      return normalized || fallback;
+    };
     const resolvedEndpoint = (() => {
       if (!isSkillFlow) return String(connection?.endpoint || "").trim();
       const endpoints = Array.isArray(connection?.endpoints) ? connection.endpoints : [];
@@ -664,11 +705,21 @@ export function McpDeployedFlow({
       customHeaders,
       environment,
       settings: {
-        connectionTimeout: settings?.connection_timeout != null ? String(settings.connection_timeout) : "",
-        requestTimeout: settings?.request_timeout != null ? String(settings.request_timeout) : "",
-        retryAttempts: settings?.retry_attempts != null ? String(settings.retry_attempts) : "",
-        retryDelay: settings?.retry_delay != null ? String(settings.retry_delay) : "",
-        maxConnections: settings?.max_connections != null ? String(settings.max_connections) : "",
+        connectionTimeout: isSkillFlow
+          ? resolveSkillSetting(settings?.connection_timeout, SKILL_SETTINGS_DEFAULTS.connectionTimeout)
+          : (settings?.connection_timeout != null ? String(settings.connection_timeout) : ""),
+        requestTimeout: isSkillFlow
+          ? resolveSkillSetting(settings?.request_timeout, SKILL_SETTINGS_DEFAULTS.requestTimeout)
+          : (settings?.request_timeout != null ? String(settings.request_timeout) : ""),
+        retryAttempts: isSkillFlow
+          ? resolveSkillSetting(settings?.retry_attempts, SKILL_SETTINGS_DEFAULTS.retryAttempts)
+          : (settings?.retry_attempts != null ? String(settings.retry_attempts) : ""),
+        retryDelay: isSkillFlow
+          ? resolveSkillSetting(settings?.retry_delay, SKILL_SETTINGS_DEFAULTS.retryDelay)
+          : (settings?.retry_delay != null ? String(settings.retry_delay) : ""),
+        maxConnections: isSkillFlow
+          ? resolveSkillSetting(settings?.max_connections, SKILL_SETTINGS_DEFAULTS.maxConnections)
+          : (settings?.max_connections != null ? String(settings.max_connections) : ""),
       },
     }));
   };
@@ -701,7 +752,7 @@ export function McpDeployedFlow({
       setIsCapabilityInputOpen(false);
       setConnectionDetails(getInitialConnectionDetails(isSkillFlow));
       setConnectionErrors({});
-      setConnectionValidationResult({ status: "", statusMessage: "", tools: [] });
+      setConnectionValidationResult({ status: "", statusMessage: "", tools: [], errorLines: [] });
       setValidatedConnectionSignature("");
       setSubmitEnabled(false);
       setValidatedSkillManifest(null);
@@ -730,7 +781,14 @@ export function McpDeployedFlow({
     else if (basicInfo.description.trim().length < 300) errors.description = tr("ppl.registerActivate.mcp.basic.errors.descriptionMin", { defaultValue: "Description must be at least 300 characters." });
     if (!basicInfo.domains.length) errors.domains = tr("ppl.registerActivate.mcp.basic.errors.domainRequired", { defaultValue: "Select at least one domain." });
     if (!basicInfo.departmentId) errors.departmentId = tr("ppl.registerActivate.mcp.basic.errors.departmentRequired", { defaultValue: "Department is required." });
-    if (!basicInfo.capabilities.length) errors.capabilities = tr("ppl.registerActivate.mcp.basic.errors.capabilitiesRequired", { defaultValue: "Add at least one capability." });
+    if (!basicInfo.capabilities.length) {
+      errors.capabilities = tr("ppl.registerActivate.mcp.basic.errors.capabilitiesRequired", { defaultValue: "Add at least one capability." });
+    } else {
+      const capabilityLengthError = getCapabilityLengthError(basicInfo.capabilities);
+      if (capabilityLengthError) {
+        errors.capabilities = capabilityLengthError;
+      }
+    }
     setBasicErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -785,6 +843,25 @@ export function McpDeployedFlow({
     }
     if (isSkillFlow) {
       const executable = isExecutableSkill(basicInfo.executable);
+      const parseIntegerValue = (value) => {
+        const normalized = String(value ?? "").trim();
+        if (!normalized) return null;
+        if (!/^-?\d+$/.test(normalized)) return Number.NaN;
+        return Number.parseInt(normalized, 10);
+      };
+      const validateIntegerRange = (value, min, max, label, unit = "") => {
+        const parsed = parseIntegerValue(value);
+        if (parsed == null) {
+          return `${label} is required.`;
+        }
+        if (!Number.isFinite(parsed)) {
+          return `${label} must be an integer${unit ? ` (${unit})` : ""}.`;
+        }
+        if (parsed < min || parsed > max) {
+          return `${label} must be between ${min} and ${max}${unit ? ` ${unit}` : ""}.`;
+        }
+        return "";
+      };
       const hasInvokeEndpoint = required(connectionDetails.invokeEndpoint);
       const hasHealthEndpoint = required(connectionDetails.healthEndpoint);
       const hasDiscoveryEndpoint = required(connectionDetails.discoveryEndpoint);
@@ -839,6 +916,44 @@ export function McpDeployedFlow({
       if (outputSchemaError) {
         errors.outputSchema = outputSchemaError;
       }
+      const connectionTimeoutError = validateIntegerRange(
+        connectionDetails?.settings?.connectionTimeout,
+        1,
+        30,
+        "Connection Timeout",
+        "seconds"
+      );
+      const requestTimeoutError = validateIntegerRange(
+        connectionDetails?.settings?.requestTimeout,
+        1,
+        30,
+        "Request Timeout",
+        "seconds"
+      );
+      const retryAttemptsError = validateIntegerRange(
+        connectionDetails?.settings?.retryAttempts,
+        0,
+        5,
+        "Retry Attempts"
+      );
+      const retryDelayError = validateIntegerRange(
+        connectionDetails?.settings?.retryDelay,
+        0,
+        10,
+        "Retry Delay",
+        "seconds"
+      );
+      const maxConnectionsError = validateIntegerRange(
+        connectionDetails?.settings?.maxConnections,
+        1,
+        3,
+        "Max Connections"
+      );
+      if (connectionTimeoutError) errors.connectionTimeout = connectionTimeoutError;
+      if (requestTimeoutError) errors.requestTimeout = requestTimeoutError;
+      if (retryAttemptsError) errors.retryAttempts = retryAttemptsError;
+      if (retryDelayError) errors.retryDelay = retryDelayError;
+      if (maxConnectionsError) errors.maxConnections = maxConnectionsError;
     }
     if (!required(connectionDetails.authType)) {
       errors.authType = tr("ppl.registerActivate.mcp.connectionDetails.errors.authTypeRequired", {
@@ -989,11 +1104,15 @@ export function McpDeployedFlow({
     const parsed = Number.parseInt(String(value ?? "").trim(), 10);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   };
+  const parseNonNegativeIntOrNull = (value) => {
+    const parsed = Number.parseInt(String(value ?? "").trim(), 10);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  };
   const buildConnectionSettingsPayload = () => {
     const timeout = parsePositiveFloatOrNull(connectionDetails.settings.connectionTimeout);
     const sseReadTimeout = parsePositiveFloatOrNull(connectionDetails.settings.requestTimeout);
-    const retryAttempts = parsePositiveIntOrNull(connectionDetails.settings.retryAttempts);
-    const retryDelay = parsePositiveIntOrNull(connectionDetails.settings.retryDelay);
+    const retryAttempts = parseNonNegativeIntOrNull(connectionDetails.settings.retryAttempts);
+    const retryDelay = parseNonNegativeIntOrNull(connectionDetails.settings.retryDelay);
     const maxConnections = parsePositiveIntOrNull(connectionDetails.settings.maxConnections);
     return {
       ...(timeout != null ? { timeout } : {}),
@@ -1010,7 +1129,7 @@ export function McpDeployedFlow({
       setSkillSaveEnabled(false);
       setIsSkillSaved(false);
     }
-    setConnectionValidationResult({ status: "", statusMessage: "", tools: [] });
+    setConnectionValidationResult({ status: "", statusMessage: "", tools: [], errorLines: [] });
     if (isSkillFlow) {
       setValidatedSkillManifest(null);
       try {
@@ -1048,6 +1167,7 @@ export function McpDeployedFlow({
             setManifestData(parsedValidatedManifest);
           }
           setValidatedSkillManifest(responseManifest ?? null);
+          setValidatedConnectionSignature(buildConnectionValidationSignature(connectionDetails, basicInfo, true));
           setSkillSaveEnabled(true);
           setConnectionValidationResult({
             status: "success",
@@ -1177,12 +1297,17 @@ export function McpDeployedFlow({
 
   useEffect(() => {
     if (!validatedConnectionSignature) return;
-    const currentSignature = buildConnectionValidationSignature(connectionDetails);
+    const currentSignature = buildConnectionValidationSignature(connectionDetails, basicInfo, isSkillFlow);
     if (currentSignature === validatedConnectionSignature) return;
     setSubmitEnabled(false);
-    setConnectionValidationResult({ status: "", statusMessage: "", tools: [] });
+    setConnectionValidationResult({ status: "", statusMessage: "", tools: [], errorLines: [] });
+    if (isSkillFlow) {
+      setSkillSaveEnabled(false);
+      setIsSkillSaved(false);
+      setValidatedSkillManifest(null);
+    }
     setValidatedConnectionSignature("");
-  }, [connectionDetails, validatedConnectionSignature]);
+  }, [connectionDetails, basicInfo, isSkillFlow, validatedConnectionSignature]);
 
   useEffect(() => {
     setManifestData((prev) => {
@@ -1785,6 +1910,13 @@ export function McpDeployedFlow({
                         setIsCapabilityInputOpen(false);
                         return;
                       }
+                      if (value.length > CAPABILITY_MAX_LENGTH) {
+                        setBasicErrors((prev) => ({
+                          ...prev,
+                          capabilities: "Each capability must be 50 characters or less.",
+                        }));
+                        return;
+                      }
                       const normalizedValue = value.toLowerCase();
                       const alreadyExists = basicInfo.capabilities.some(
                         (item) => String(item || "").trim().toLowerCase() === normalizedValue
@@ -2157,11 +2289,11 @@ export function McpDeployedFlow({
             <div className="space-y-3">
               <Label>{tr("ppl.registerActivate.mcp.connectionDetails.settingsTitle", { defaultValue: "Settings" })}</Label>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.connectionTimeout", { defaultValue: "Connection Timeout" })}</Label><Input type="number" step="any" value={connectionDetails.settings.connectionTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, connectionTimeout: e.target.value } }))} />{connectionErrors.connectionTimeout && <p className="text-xs text-destructive">{connectionErrors.connectionTimeout}</p>}</div>
-                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.sseReadTimeout", { defaultValue: "SSE Read Timeout" })}</Label><Input type="number" step="any" value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
-                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.retryAttempts", { defaultValue: "Retry Attempts" })}</Label><Input type="number" value={connectionDetails.settings.retryAttempts} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryAttempts: e.target.value } }))} />{connectionErrors.retryAttempts && <p className="text-xs text-destructive">{connectionErrors.retryAttempts}</p>}</div>
-                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.retryDelay", { defaultValue: "Retry Delay" })}</Label><Input type="number" value={connectionDetails.settings.retryDelay} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryDelay: e.target.value } }))} />{connectionErrors.retryDelay && <p className="text-xs text-destructive">{connectionErrors.retryDelay}</p>}</div>
-                <div className="space-y-2"><Label>{tr("ppl.registerActivate.mcp.connectionDetails.settings.maxConnections", { defaultValue: "Max Connections" })}</Label><Input type="number" value={connectionDetails.settings.maxConnections} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, maxConnections: e.target.value } }))} />{connectionErrors.maxConnections && <p className="text-xs text-destructive">{connectionErrors.maxConnections}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.connectionTimeout", { defaultValue: "Connection Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.connectionTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, connectionTimeout: e.target.value } }))} />{connectionErrors.connectionTimeout && <p className="text-xs text-destructive">{connectionErrors.connectionTimeout}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.sseReadTimeout", { defaultValue: "SSE Read Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryAttempts", { defaultValue: "Retry Attempts" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.retryAttempts} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryAttempts: e.target.value } }))} />{connectionErrors.retryAttempts && <p className="text-xs text-destructive">{connectionErrors.retryAttempts}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryDelay", { defaultValue: "Retry Delay" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.retryDelay} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryDelay: e.target.value } }))} />{connectionErrors.retryDelay && <p className="text-xs text-destructive">{connectionErrors.retryDelay}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.maxConnections", { defaultValue: "Max Connections" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.maxConnections} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, maxConnections: e.target.value } }))} />{connectionErrors.maxConnections && <p className="text-xs text-destructive">{connectionErrors.maxConnections}</p>}</div>
               </div>
             </div>
           </div>
@@ -2179,7 +2311,13 @@ export function McpDeployedFlow({
                     defaultValue: `Validate ${assetLabel} connectivity and discover available tools.`,
                   })}
               </p>
-              <Button onClick={handleValidateConnection} disabled={isSkillFlow ? validateSkillLoading : validateConnectionLoading}>
+              <Button
+                onClick={handleValidateConnection}
+                disabled={
+                  (isSkillFlow ? validateSkillLoading : validateConnectionLoading) ||
+                  (isSkillFlow && isSkillSaved)
+                }
+              >
                 {(isSkillFlow ? validateSkillLoading : validateConnectionLoading)
                   ? tr("ppl.registerActivate.mcp.validateConnection.validating", { defaultValue: "Validating..." })
                   : tr("ppl.registerActivate.mcp.validateConnection.cta", { defaultValue: "Validate" })}
@@ -2279,9 +2417,13 @@ export function McpDeployedFlow({
       </Dialog>
 
       <div className="flex justify-between pt-2">
-        <Button variant="outline" onClick={handleBack}>
-          {tr("common.back", { defaultValue: "Back" })}
-        </Button>
+        {isSkillFlow && isSkillSaved && (activeTab === "connection-details" || activeTab === "validate-connection") ? (
+          <div />
+        ) : (
+          <Button variant="outline" onClick={handleBack}>
+            {tr("common.back", { defaultValue: "Back" })}
+          </Button>
+        )}
         <div className="flex gap-2">
           {activeTab === "technical" ? (
             <>

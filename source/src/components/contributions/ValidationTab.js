@@ -79,6 +79,10 @@ const isPackagedAgentType = (item) => {
   const t = String(item?.agentType ?? "").toLowerCase();
   return t === "packaged" || t === "packagedagent";
 };
+const isSourceCodeAgentType = (item) => (
+  String(item?.assetType || "").trim().toLowerCase() === "agent" &&
+  String(item?.agentType ?? "").trim().toLowerCase().includes("source")
+);
 const mapBackendStatusToReviewStatus = (backendStatus) => {
   if (backendStatus === "in_review") return "pending";
   if (backendStatus === "approved") return "approved";
@@ -345,6 +349,7 @@ const ReviewDetailPanel = ({
   const { t: tr } = useTranslation();
   const isSkillAsset = selectedAssetType === "skill";
   const isFixedDeployedAgent = selectedAssetType === "agent" && isDeployedAgentType(item);
+  const isSourceCodeAgent = selectedAssetType === "agent" && isSourceCodeAgentType(item);
   const mappedValidators = useMemo(
     () => {
       if (isSkillAsset) {
@@ -493,20 +498,22 @@ const ReviewDetailPanel = ({
           )}
           {hasAdminRole && item.status === "approved" && (
             (selectedAssetType === "agent" || selectedAssetType === "skill") && item.deploymentStatus === "completed" ? (
-              <Button
-                size="sm"
-                variant={isFixedDeployedAgent ? "secondary" : undefined}
-                className={
-                  isFixedDeployedAgent
-                    ? "opacity-60 cursor-not-allowed"
-                    : "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                }
-                onClick={() => onDeactivate(item)}
-                disabled={actionLoading || isFixedDeployedAgent}
-              >
-                <XCircle className="h-3.5 w-3.5 mr-1" />
-                {tr("common.deactivate", { defaultValue: "Deactivate" })}
-              </Button>
+              selectedAssetType === "skill" ? null : (
+                <Button
+                  size="sm"
+                  variant={(isFixedDeployedAgent || isSourceCodeAgent) ? "secondary" : undefined}
+                  className={
+                    (isFixedDeployedAgent || isSourceCodeAgent)
+                      ? "opacity-60 cursor-not-allowed"
+                      : "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  }
+                  onClick={() => onDeactivate(item)}
+                  disabled={actionLoading || isFixedDeployedAgent || isSourceCodeAgent}
+                >
+                  <XCircle className="h-3.5 w-3.5 mr-1" />
+                  {tr("common.deactivate", { defaultValue: "Deactivate" })}
+                </Button>
+              )
             ) : (
               <Button
                 size="sm"
@@ -2285,20 +2292,22 @@ export function ValidationTab() {
                           {hasAdminOrReviewerRole && item.status === "approved" && (
                             (selectedAssetType === "agent" || selectedAssetType === "skill") ? (
                               item.deploymentStatus === "completed" ? (
-                                <Button
-                                  size="sm"
-                                  variant={selectedAssetType === "agent" && isDeployedAgentType(item) ? "secondary" : undefined}
-                                  className={
-                                    selectedAssetType === "agent" && isDeployedAgentType(item)
-                                      ? "h-8 text-xs gap-1 opacity-60 cursor-not-allowed"
-                                      : "h-8 text-xs gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                  }
-                                  onClick={() => handleDeactivate(item)}
-                                  disabled={actionLoading || (selectedAssetType === "agent" && isDeployedAgentType(item))}
-                                >
-                                  <XCircle className="h-3.5 w-3.5" />
-                                  {tr("common.deactivate", { defaultValue: "Deactivate" })}
-                                </Button>
+                                selectedAssetType === "skill" ? null : (
+                                  <Button
+                                    size="sm"
+                                    variant={selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item)) ? "secondary" : undefined}
+                                    className={
+                                      selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item))
+                                        ? "h-8 text-xs gap-1 opacity-60 cursor-not-allowed"
+                                        : "h-8 text-xs gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    }
+                                    onClick={() => handleDeactivate(item)}
+                                    disabled={actionLoading || (selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item)))}
+                                  >
+                                    <XCircle className="h-3.5 w-3.5" />
+                                    {tr("common.deactivate", { defaultValue: "Deactivate" })}
+                                  </Button>
+                                )
                               ) : (
                                 <Button
                                   size="sm"

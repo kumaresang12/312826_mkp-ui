@@ -149,6 +149,7 @@ const mcpContributionModeMeta = [
 const FORM_TABS = ['technical', 'basic', 'roi', 'validation', 'catalog-policy', 'source', 'runtime'];
 const SKILL_FORM_TABS = ["technical", "basic", "source"];
 const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
+const CAPABILITY_MAX_LENGTH = 50;
 const INITIAL_BASIC_INFO = {
   name: "",
   version: "",
@@ -184,6 +185,15 @@ const INITIAL_VALIDATION_FORM = {
   /** Deployed Agent Runtime: `fetchRuntimes` value (`runtimeId` or name as string). */
   selectedRuntime: "",
   packagedRuntimeName: "",
+};
+const getCapabilityLengthError = (capabilities, tr) => {
+  const hasTooLong = Array.isArray(capabilities) && capabilities.some(
+    (capability) => String(capability || "").trim().length > CAPABILITY_MAX_LENGTH
+  );
+  if (!hasTooLong) return "";
+  return tr("ppl.registerActivate.basic.errors.capabilityMaxLength", {
+    defaultValue: "Each capability must be 50 characters or less.",
+  });
 };
 const withRequiredAsterisk = (label, required = true) => {
   const text = String(label || "").trimEnd();
@@ -2272,6 +2282,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const manifestCapabilities = Array.isArray(capList)
       ? capList.map((c) => String(c).trim()).filter(Boolean)
       : null;
+    const manifestCapabilitiesLengthError = isSkillSourceFlow
+      ? getCapabilityLengthError(manifestCapabilities || [], tr)
+      : "";
     const skillExecutableRaw = parsedManifest?.isExecutable;
     const skillExecutableSelect =
       skillExecutableRaw === true || String(skillExecutableRaw ?? "").trim().toLowerCase() === "true"
@@ -2292,6 +2305,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       hasUI: hasUISelect || prev.hasUI,
       capabilities: manifestCapabilities != null ? manifestCapabilities : prev.capabilities,
       deployedAgentEndpoint: getDeployedAgentEndpointFieldForManifestForm(parsedManifest, prev.deployedAgentEndpoint),
+    }));
+    setBasicErrors((prev) => ({
+      ...prev,
+      capabilities: manifestCapabilitiesLengthError,
     }));
     setRoiValue((prev) => {
       const businessOutcome = useNewRoi
@@ -2596,6 +2613,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
     if (!basicInfo.capabilities.length) {
       errors.capabilities = tr("ppl.registerActivate.basic.errors.capabilitiesRequired", { defaultValue: "Add at least one capability." });
+    } else if (isSkillSourceFlow) {
+      const capabilityLengthError = getCapabilityLengthError(basicInfo.capabilities, tr);
+      if (capabilityLengthError) {
+        errors.capabilities = capabilityLengthError;
+      }
     }
     applyDeployedAgentBasicTabValidation(errors, { selectedMode, basicInfo, tr });
     setBasicErrors(errors);
@@ -4845,6 +4867,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       const value = capabilityInput.trim();
                                       if (!value) {
                                         setIsCapabilityInputOpen(false);
+                                        return;
+                                      }
+                                      if (isSkillSourceFlow && value.length > CAPABILITY_MAX_LENGTH) {
+                                        setBasicErrors((prev) => ({
+                                          ...prev,
+                                          capabilities: tr("ppl.registerActivate.basic.errors.capabilityMaxLength", {
+                                            defaultValue: "Each capability must be 50 characters or less.",
+                                          }),
+                                        }));
                                         return;
                                       }
                                       const normalizedValue = value.toLowerCase();
