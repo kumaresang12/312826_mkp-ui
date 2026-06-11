@@ -27,6 +27,7 @@ global:
     CORS_ORIGINS: ""
     AUTH_BASE_PATH: ""      # "auth" or "keycloak"
     HOST: ""
+    BASE_PATH: ""
     
 deployment:
   # Annotations to add to deployment
@@ -116,6 +117,7 @@ configmap:
     KEYCLOAK_IP_ALIAS: "{{- .Values.env.KEYCLOAK_IP_ALIAS }}"
     CORS_ORIGINS: "{{- .Values.env.CORS_ORIGINS }}"
     AUTH_BASE_PATH: "{{- .Values.env.AUTH_BASE_PATH }}"
+    BASE_PATH: "{{- .Values.env.BASE_PATH }}"
 
 # Environment variables (populated by CI/CD workflow from deploy/values.yaml)
 env:
