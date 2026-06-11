@@ -918,7 +918,6 @@ mutation ValidateSkillContribution(
         skillId
         violations {
             section
-            line
             message
         }
     }
@@ -991,7 +990,6 @@ mutation ValidateDeployedSkillContribution($manifest: JSONString!) {
         manifest
         violations {
             section
-            line
             message
         }
     }
