@@ -1,5 +1,6 @@
 import webpack from "webpack";
 import paths from "./paths";
+import { Cross } from "lucide-react";
 
 const ESLintPlugin = require("eslint-webpack-plugin");
 
@@ -50,6 +51,7 @@ module.exports = {
       KEYCLOAK_AUDIENCE_CLIENT_ID: "###KEYCLOAK_AUDIENCE_CLIENT_ID###",
       KEYCLOAK_IP_ALIAS: "###KEYCLOAK_IP_ALIAS###",
       AUTH_BASE_PATH: "###AUTH_BASE_PATH###",
+      CORS_ORIGINS: "###CORS_ORIGINS###",
       RUN_AGENT_ENDPOINT: "###RUN_AGENT_ENDPOINT###"
     }),
     new webpack.HotModuleReplacementPlugin(),
