@@ -360,11 +360,11 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
   const { t: tr } = useTranslation();
   return (
     <div className="relative h-full flex-1 min-w-0">
-      {/* <span aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2">
+      <span aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2">
         <AccentureMark />
       </span>
 
-      {!sidebarCollapsed && (
+      {/* {!sidebarCollapsed && (
         <span
           className={`absolute left-[38px] top-1/2 -translate-y-1/2 pl-4 text-[15px] font-semibold uppercase tracking-[0.18em] ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}
         >
@@ -372,12 +372,12 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
         </span>
       )} */}
 
-      {/* <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `${dividerLeft}px` }} /> */}
+      <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `48px` }} />
 
       {/* <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}> */}
-      < span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `16px` }}>
-        <MarketplaceIcon className="h-[22px] w-[22px]" />
-        <span className={`text-[15px] font-medium uppercase ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>
+      < span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `64px` }}>
+        <MarketplaceIcon className="h-[1.2rem] w-[1.2rem]" />
+        <span className={`text-[17px] font-medium uppercase ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>
           RE<span style={{fontWeight:"200"}}>INVENTION.AI</span>
           </span>
         </span>
@@ -391,9 +391,9 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const usage = readUsage(asset?.usage);
   const title = asset?.name || asset?.title || asset?.serverName || asset?.mcpName || asset?.skillName || asset?.displayName || tr("ppl.reinventedLanding.tiles.untitled", { defaultValue: "Untitled" });
   const description = asset?.description || asset?.summary || asset?.skillDescription || asset?.shortDescription || tr("common.noDescriptionProvided", { defaultValue: "No description provided." });
-  const ratingValue = Number(usage?.rating || asset?.rating || 4.8);
+  const ratingValue = typeof usage?.rating === "string" ? Number(usage?.rating.split("/")[0] || 4.8) : 4.8;
   const rating = Number.isFinite(ratingValue) ? ratingValue.toFixed(1) : "4.8";
-  const labels = getAssetLabels(asset).slice(0, 2);
+  const labels = getAssetLabels(asset);
   const catalogLabel = labels.join(", ") || (type === "agents"
     ? tr("common.agent", { defaultValue: "Agent" })
     : type === "skills"
@@ -411,11 +411,6 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     ? integrations.map((value) => value.charAt(0).toUpperCase() + value.slice(1)).join(" · ")
     : "";
   const runCount = usage?.total_runs == null ? "-" : String(usage.total_runs);
-  const primaryLabel = type === "agents"
-    ? tr("common.runAgent", { defaultValue: "Run Agent" })
-    : type === "skills"
-      ? tr("ppl.reinventedLanding.tiles.viewSkill", { defaultValue: "View Skill" })
-      : tr("ppl.reinventedLanding.tiles.viewMcp", { defaultValue: "View MCP" });
   const hasPrimaryAction = type === "agents";
   const highlighted = emphasized || hovered;
   const shellClass = light
@@ -570,7 +565,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
               onClick={onPrimary}
               className={primaryButtonClass}
             >
-              {primaryLabel}
+              {tr("common.runAgent", { defaultValue: "Run Agent" })}
             </button>
           ) : null}
 
@@ -614,7 +609,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [runningAgent, setRunningAgent] = useState(null);
   const [filtered, setFiltered] = useState([]);
   const isExploreRoute = location.pathname.includes("/marketplace/explore");
-  const AGENT_PAGE_SIZE = 6;
+  const AGENT_PAGE_SIZE = 9;
   const LANDING_AGENT_PAGE_SIZE = 9;
   const LANDING_MCP_PAGE_SIZE = 9;
   const LANDING_SKILL_PAGE_SIZE = 9;
@@ -1924,7 +1919,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </div>
             </div>
           )}
-          <footer className={`px-6 py-10 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
+          <footer className={`px-6 pt-10 pb-4 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
             <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
               <div>
                 <h3 className="whitespace-nowrap bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
@@ -1943,6 +1938,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   </div>
                 </div>
               ))}
+            </div>
+            <div className={`mt-6 border-t pt-4 text-center text-[12px] ${landingTheme.footerCopyright} ${landingTheme.footerBody}`}>
+              © 2026 Accenture. All rights reserved.
             </div>
           </footer>
         </div>
