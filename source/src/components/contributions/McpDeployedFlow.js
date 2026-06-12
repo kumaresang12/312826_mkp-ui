@@ -501,15 +501,15 @@ const sanitizeSkillManifestForSecretPayloads = (manifest) => {
   const templateHeaderRows = Array.isArray(deployedSkillTemplate?.skill_connection?.request_headers)
     ? deployedSkillTemplate.skill_connection.request_headers
     : [{ key: "", value: "" }];
-  const existingHeaderRows = Array.isArray(skillConnection?.request_headers) ? skillConnection.request_headers : [];
-  const sanitizedRequestHeaders = (existingHeaderRows.length ? existingHeaderRows : templateHeaderRows).map((row) => {
-    if (!row || typeof row !== "object" || Array.isArray(row)) return { key: "", value: "" };
-    return {
-      ...row,
-      key: "",
-      value: "",
-    };
-  });
+  const firstTemplateHeader =
+    templateHeaderRows[0] && typeof templateHeaderRows[0] === "object" && !Array.isArray(templateHeaderRows[0])
+      ? templateHeaderRows[0]
+      : { key: "", value: "" };
+  const sanitizedRequestHeaders = [{
+    ...firstTemplateHeader,
+    key: "",
+    value: "",
+  }];
   return {
     ...manifest,
     skill_connection: {

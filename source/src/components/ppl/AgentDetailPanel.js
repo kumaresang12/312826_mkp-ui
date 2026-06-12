@@ -125,7 +125,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   };
 }, [contributionId, assetType, s3FolderName]);
 
-  const hiddenForMcp = assetType === "mcp" ? ["offers", "pricing", "roi", "compliance"] : [];
+  const hideTabs = assetType === "mcp" ? ["offers", "pricing", "roi", "compliance"] : assetType === "skill"? ["roi", "wiki"] : [];
 
   const sections = useMemo(() => ([
     { id: "about", label: tr("ppl.agentDetails.sections.about", { defaultValue: "About" }), icon: Bot },
@@ -137,7 +137,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
     { id: "techdocs", label: tr("ppl.agentDetails.sections.techdocs", { defaultValue: "Tech Docs" }), icon: FileText },
     { id: "versions", label: tr("ppl.agentDetails.sections.versions", { defaultValue: "Versions" }), icon: GitBranch },
     { id: "compliance", label: tr("ppl.agentDetails.sections.compliance", { defaultValue: "Compliance" }), icon: ShieldCheck },
-  ].filter(s => !hiddenForMcp.includes(s.id))), [tr, hiddenForMcp]);
+  ].filter(s => !hideTabs.includes(s.id))), [tr, hideTabs]);
 
   const statusColor = (s) => {
     if (s === "passed") return light ? "text-[hsl(152_60%_30%)] bg-[hsl(152_60%_40%/0.08)]" : "text-[hsl(152_60%_55%)] bg-[hsl(152_60%_40%/0.12)]";
@@ -172,6 +172,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
 const visibleNames = catalogNames.slice(0, 2);
 const remainingCount = catalogNames.length - visibleNames.length;
+const remainingNames = catalogNames.slice(2);
 
   return (
     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
@@ -198,6 +199,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
   {remainingCount > 0 && (
     <span
       className={`flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-medium shrink-0 ${a.softBg} ${a.softText}`}
+      title={remainingNames.join(", ")}
     >
       +{remainingCount}
     </span>

@@ -17,6 +17,9 @@ const initialState = {
   catalogSections: [],
   sectionPolicies: {},
   displayCardFields: {},
+  refetchAllAgents: null,
+  refetchAllMcps: null,
+  refetchAllSkills: null,
 };
 
 const reducerCommon = (state = initialState, action) => {
@@ -97,6 +100,15 @@ const reducerCommon = (state = initialState, action) => {
 
     case type.SET_DISPLAY_CARD_FIELDS:
       return { ...state, displayCardFields: action.displayCardFields };
+    
+    case type.REFETCH_ALL_AGENTS:
+          return { ...state, refetchAllAgents: action.refetchAllAgents };
+
+    case type.REFETCH_ALL_MCPS:
+        return { ...state, refetchAllMcps: action.refetchAllMcps };
+
+    case type.REFETCH_ALL_SKILLS:
+        return { ...state, refetchAllSkills: action.refetchAllSkills };
 
     default:
       return state;
