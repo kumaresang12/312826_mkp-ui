@@ -649,6 +649,9 @@ const actionButtonText = tr("common.save", { defaultValue: "Save" });
                   setFieldError((p) => ({ ...p, username: "" }));
                   clearTopErrors();
                 }}
+                placeholder={tr("settings.integrations.dbStore.placeholders.username", {
+                  defaultValue: "Enter the username",
+                })}
                 disabled={isValidating || isSaving}
               />
               {!!fieldError.username && (

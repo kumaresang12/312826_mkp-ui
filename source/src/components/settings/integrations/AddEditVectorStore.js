@@ -594,6 +594,9 @@ const actionButtonText = tr("common.save", { defaultValue: "Save" });
                   setFieldError((prev) => ({ ...prev, username: "" }));
                   clearErrorsOnChange();
                 }}
+                placeholder={tr("settings.integrations.vectorStore.placeholders.username", {
+                  defaultValue: "Enter the username",
+                })}
                 disabled={isValidating}
               />
               {!!fieldError.username && (
