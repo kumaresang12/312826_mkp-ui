@@ -113,7 +113,7 @@ const agentContributionModeMeta = [
     descKey: 'ppl.registerActivate.modes.sourcecode.description',
     defaultDesc: 'Upload source code for platform-managed build and deployment',
     icon: Code,
-    enabled: true,
+    enabled: false,
   },
 ];
 const mcpContributionModeMeta = [
