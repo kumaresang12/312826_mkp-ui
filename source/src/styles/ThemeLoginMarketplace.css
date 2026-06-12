@@ -54,8 +54,8 @@
 .login-brand-marketplace-icon {
   /* height: 1.5rem;
   width: 1.5rem; */
-  height: 1.2rem;
-  width: 1.2rem;
+  height: 22px;
+  width: 22px;
   flex-shrink: 0;
 }
 
@@ -128,7 +128,7 @@
   content: "✦";
   position: absolute;
   top: -0.5rem;
-  right: -1.3rem;
+  right: -1.2rem;
   font-size: 1rem;
   line-height: 1;
   color: #d9a63a;
@@ -165,7 +165,7 @@
 }
 
 .login-hero-title {
-  font-size: clamp(4.75rem, 6.5vw, 6.4rem);
+  font-size: clamp(4.75rem, 6vw, 6.4rem);
   font-weight: 300;
   background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%);
   -webkit-background-clip: text;
