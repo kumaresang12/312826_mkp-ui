@@ -90,7 +90,6 @@ export default function AddEditLLm({ onBack, onSaved }) {
 
       const row = res.data;
       const configData = parseData(row.configData);
-      const secretData = parseData(row.secretData);
 
       setEndpoint(configData.endpoint || "");
       setModel(configData.model || "");

@@ -206,8 +206,6 @@ const handleValidate = async () => {
           defaultValue: "Validation failed.",
         }),
     });
-    setHasValidated(false);
-    setValidationItems(createInitialSteps());
   }
 };
   /* Save Storage */
@@ -373,6 +371,7 @@ const handleUpdate = async () => {
   {tr("common.cancel", { defaultValue: "Cancel" })}
 </button>
 
+        {isValidated && (
         <button
   className="objectstorage-primary"
   onClick={handleUpdate}
@@ -382,6 +381,7 @@ const handleUpdate = async () => {
     ? tr("common.saving", { defaultValue: "Saving..." })
     : tr("common.save", { defaultValue: "Save" })}
 </button>
+        )}
       </div></>}
 
       <IntegrationResultModal

@@ -275,9 +275,6 @@ export default function SCMAddEdit({ onClose, onSaved }) {
               defaultValue: "Validation failed.",
             }),
         });
-        setShowChecks(false);
-        setValidationSteps(buildInitialValidationSteps());
-        setVisibleStepCount(0);
       } else {
         setPopup({
           open: true,
@@ -292,9 +289,8 @@ export default function SCMAddEdit({ onClose, onSaved }) {
       if (runId !== validateRunIdRef.current) return;
 
       setPopup({ open: true, type: "error", message: getErrorMessage(e) || "Request failed. Please try again." });
-      setShowChecks(false);
-      setValidationSteps(buildInitialValidationSteps());
-      setVisibleStepCount(0);
+      setShowChecks(true);
+      setValidationSteps((prev) => prev.map((s) => ({ ...s, status: "failed" })));
     } finally {
       if (runId === validateRunIdRef.current) {
         setIsValidating(false);
@@ -415,6 +411,9 @@ export default function SCMAddEdit({ onClose, onSaved }) {
         type: "success",
         message: "SCM Store data saved successfully.",
       });
+      setShowChecks(false);
+      setVisibleStepCount(0);
+      setValidationSteps(buildInitialValidationSteps());
       if (typeof onClose === "function") onClose();
     } catch (e) {
       setPopup({ open: true, type: "error", message: "Failed to save SCM Store data." });
@@ -632,6 +631,7 @@ export default function SCMAddEdit({ onClose, onSaved }) {
               {tr("common.cancel", { defaultValue: "Cancel" })}
             </button>
 
+            {isValidationSuccessful && (
             <button
               className="settings-scm-configuration-saveBtn"
               type="button"
@@ -649,6 +649,7 @@ export default function SCMAddEdit({ onClose, onSaved }) {
                 ? tr("common.saving", { defaultValue: "Saving..." })
                 : tr("common.save", { defaultValue: "Save" })}
             </button>
+            )}
           </div>
         </section>
       )}

@@ -177,6 +177,8 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
     return checks.length > 0 && checks.every((c) => c.status === "success");
   }, [checks]);
 
+  const validationFailed = validationCompleted && !allSuccess;
+
   useEffect(() => {
     setUrl("");
     setPort("");
@@ -198,12 +200,11 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
 
       const row = res.data;
       const configData = parseConfigData(row.configData);
-      const secretData = parseConfigData(row.secretData);
 
       setUrl(configData.host || "");
       setPort(configData.port !== undefined && configData.port !== null ? String(configData.port) : "");
       setDatabase(configData.database || "");
-      setUsername(secretData.username || "");
+      setUsername("");
       setPassword("");
       setExistingConfig(row);
     });
@@ -309,15 +310,15 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
 
       if (!out) {
         setPopup({ open: true, type: "error", message: "Operation failed." });
-        setDisplayCheck(false);
-        setChecks(INITIAL_CHECKS);
+        setChecks((prev) => prev.map((c) => ({ ...c, status: "failed" })));
+        setValidationCompleted(true);
         return;
       }
 
       if (statusCode !== 200) {
         setPopup({ open: true, type: "error", message: out?.statusMessage || "Operation failed." });
-        setDisplayCheck(false);
-        setChecks(INITIAL_CHECKS);
+        setChecks((prev) => prev.map((c) => ({ ...c, status: "failed" })));
+        setValidationCompleted(true);
         return;
       }
 
@@ -328,8 +329,8 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
 
       if (!backendValidations.length) {
         setPopup({ open: true, type: "error", message: out?.statusMessage || "Operation failed." });
-        setDisplayCheck(false);
-        setChecks(INITIAL_CHECKS);
+        setChecks((prev) => prev.map((c) => ({ ...c, status: "failed" })));
+        setValidationCompleted(true);
         return;
       }
 
@@ -382,27 +383,21 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
 
       if (hasMissingValidation) {
         setPopup({ open: true, type: "error", message: "Operation failed." });
-        setDisplayCheck(false);
-        setChecks(INITIAL_CHECKS);
         return;
       }
 
       if (overallStatus && overallStatus !== "success") {
         setPopup({ open: true, type: "error", message: out?.statusMessage || "Operation failed." });
-        setDisplayCheck(false);
-        setChecks(INITIAL_CHECKS);
         return;
       }
 
       if (hasFailure) {
         setPopup({ open: true, type: "error", message: "Operation failed." });
-        setDisplayCheck(false);
-        setChecks(INITIAL_CHECKS);
       }
     } catch (e) {
       setPopup({ open: true, type: "error", message: "Request failed. Please try again." });
-      setDisplayCheck(false);
-      setChecks(INITIAL_CHECKS);
+      setChecks((prev) => prev.map((c) => ({ ...c, status: "failed" })));
+      setValidationCompleted(true);
     } finally {
       setIsValidating(false);
     }
@@ -654,7 +649,7 @@ const actionButtonText = tr("common.save", { defaultValue: "Save" });
                   setFieldError((p) => ({ ...p, username: "" }));
                   clearTopErrors();
                 }}
-                disabled={isValidating || isSaving || isEditMode}
+                disabled={isValidating || isSaving}
               />
               {!!fieldError.username && (
                 <div className="settings-db-configuration-error">{fieldError.username}</div>
@@ -693,7 +688,7 @@ const actionButtonText = tr("common.save", { defaultValue: "Save" });
             </div>
           </div>
 
-          {!displayCheck && (
+          {(!displayCheck || validationFailed) && (
             <div className="settings-db-configuration-field">
               <button
                 className="settings-db-configuration-saveBtn settings-db-configuration-validateBtn"
@@ -743,25 +738,27 @@ const actionButtonText = tr("common.save", { defaultValue: "Save" });
                 {tr("common.cancel", { defaultValue: "Cancel" })}
               </button>
 
-              <button
-                className="settings-db-configuration-saveBtn"
-                type="button"
-                onClick={handleSaveOrUpdate}
-                disabled={!allSuccess || isValidating || isSaving}
-                title={
-                  !allSuccess
-                    ? tr("settings.integrations.dbStore.tooltips.completeValidationToEnable", {
-                        defaultValue:
-                          "Complete validation successfully to enable {{action}}.",
-                        action: actionButtonText,
-                      })
-                    : ""
-                }
-              >
-                {isSaving
-                  ? tr("common.saving", { defaultValue: "Saving..." })
-                  : actionButtonText}
-              </button>
+              {allSuccess && (
+                <button
+                  className="settings-db-configuration-saveBtn"
+                  type="button"
+                  onClick={handleSaveOrUpdate}
+                  disabled={!allSuccess || isValidating || isSaving}
+                  title={
+                    !allSuccess
+                      ? tr("settings.integrations.dbStore.tooltips.completeValidationToEnable", {
+                          defaultValue:
+                            "Complete validation successfully to enable {{action}}.",
+                          action: actionButtonText,
+                        })
+                      : ""
+                  }
+                >
+                  {isSaving
+                    ? tr("common.saving", { defaultValue: "Saving..." })
+                    : actionButtonText}
+                </button>
+              )}
             </div>
           )}
 

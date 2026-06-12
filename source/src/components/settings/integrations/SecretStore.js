@@ -62,11 +62,14 @@ const SecretStoreConfiguration = ({ onStatusChange }) => {
 
       const configData = res?.data?.configData;
       if (configData && typeof configData === "object") {
+        // Only populate non-secret Region from fetch. Secret fields
+        // (access_key, secret_key, kms_key) are intentionally left empty and
+        // never read from the API response or stored in state.
         setFormData({
           region: configData.region || "",
-          access_key: configData.access_key || "",
-          secret_key: configData.secret_key || "",
-          kms_key: configData.kms_key || "",
+          access_key: "",
+          secret_key: "",
+          kms_key: "",
         });
         setHasExistingData(true);
         if (onStatusChange) onStatusChange(true);

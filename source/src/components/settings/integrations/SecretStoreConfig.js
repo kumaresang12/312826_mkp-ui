@@ -348,8 +348,6 @@ const ConfigureNewSecretStore = ({ onClose}) => {
             defaultValue: "Validation failed.",
           }),
       });
-      setShowChecks(false);
-      setValidationItems(createInitialSteps());
     }
   } ;
 
@@ -608,6 +606,7 @@ const ConfigureNewSecretStore = ({ onClose}) => {
           <div className="objectstorage-actions">
 
 
+            {isValidated && (
             <button
               className="objectstorage-primary"
               onClick={handleSave}
@@ -617,6 +616,7 @@ const ConfigureNewSecretStore = ({ onClose}) => {
                 ? tr("common.saving", { defaultValue: "Saving..." })
                 : tr("common.save", { defaultValue: "Save" })}
             </button>
+            )}
 
           </div>
 

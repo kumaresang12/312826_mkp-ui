@@ -151,6 +151,8 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
     [checks]
   );
 
+  const validationFailed = validationCompleted && !allSuccess;
+
   useEffect(() => {
     if (!vectorType) return;
 
@@ -171,11 +173,10 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
       if (!res || Number(res.statusCode) !== 200 || !res.data) return;
       const row = res.data;
       const configData = parseData(row.configData);
-      const secretData = parseData(row.secretData);
       setUrl(configData.url || "");
       setPort(configData.port ? String(configData.port) : "");
       setCollection(configData.collection || "");
-      setUsername(secretData.username || "");
+      setUsername("");
       setPassword("");
       setExistingConfig(row);
     });
@@ -275,8 +276,8 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
           out?.message ||
           "Operation failed.";
         setPopup({ open: true, type: "error", message: msg });
-        setDisplayCheck(false);
-        setChecks(INITIAL_CHECKS);
+        setChecks((prev) => prev.map((c) => ({ ...c, status: "failed" })));
+        setValidationCompleted(true);
         return;
       }
 
@@ -326,8 +327,7 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
 
       if (failureReason) {
         setPopup({ open: true, type: "error", message: failureReason });
-        setDisplayCheck(false);
-        setChecks(INITIAL_CHECKS);
+        setValidationCompleted(true);
         return;
       }
 
@@ -335,8 +335,8 @@ export default function AddEditVectorStore({ onClose, onSubmit }) {
     } catch (e) {
       const msg = getErrorMessage(e);
       setPopup({ open: true, type: "error", message: msg || "Request failed. Please try again." });
-      setDisplayCheck(false);
-      setChecks(INITIAL_CHECKS);
+      setChecks((prev) => prev.map((c) => ({ ...c, status: "failed" })));
+      setValidationCompleted(true);
     } finally {
       setIsValidating(false);
     }
@@ -594,7 +594,7 @@ const actionButtonText = tr("common.save", { defaultValue: "Save" });
                   setFieldError((prev) => ({ ...prev, username: "" }));
                   clearErrorsOnChange();
                 }}
-                disabled={isValidating || isEditMode}
+                disabled={isValidating}
               />
               {!!fieldError.username && (
                 <div className="settings-vector-configuration-error">
@@ -639,7 +639,7 @@ const actionButtonText = tr("common.save", { defaultValue: "Save" });
             </div>
           </div>
 
-          {!displayCheck && (
+          {(!displayCheck || validationFailed) && (
             <div className="settings-vector-configuration-field">
               <button
                 className="settings-vector-configuration-saveBtn settings-vector-configuration-validateBtn"
@@ -689,23 +689,25 @@ const actionButtonText = tr("common.save", { defaultValue: "Save" });
                 {tr("common.cancel", { defaultValue: "Cancel" })}
               </button>
 
-              <button
-                className="settings-vector-configuration-saveBtn"
-                type="button"
-                onClick={handleSaveOrUpdate}
-                disabled={!allSuccess || isValidating}
-                title={
-                  !allSuccess
-                    ? tr("settings.integrations.vectorStore.tooltips.completeValidationToEnable", {
-                        defaultValue:
-                          "Complete validation successfully to enable {{action}}.",
-                        action: actionButtonText,
-                      })
-                    : ""
-                }
-              >
-                {actionButtonText}
-              </button>
+              {allSuccess && (
+                <button
+                  className="settings-vector-configuration-saveBtn"
+                  type="button"
+                  onClick={handleSaveOrUpdate}
+                  disabled={!allSuccess || isValidating}
+                  title={
+                    !allSuccess
+                      ? tr("settings.integrations.vectorStore.tooltips.completeValidationToEnable", {
+                          defaultValue:
+                            "Complete validation successfully to enable {{action}}.",
+                          action: actionButtonText,
+                        })
+                      : ""
+                  }
+                >
+                  {actionButtonText}
+                </button>
+              )}
             </div>
           )}
         </section>

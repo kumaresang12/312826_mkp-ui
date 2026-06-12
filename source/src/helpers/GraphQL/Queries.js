@@ -559,8 +559,6 @@ export const FETCH_CONFIG_BY_TYPE_AND_NAME = gql`
         configType
         configName
         configData
-        secretData
-        secretName
         isActive
         createdAt
         updatedAt
