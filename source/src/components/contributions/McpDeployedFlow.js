@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useLazyQuery, useMutation } from "@apollo/client/react";
+import { useMutation } from "@apollo/client/react";
 import { Download, FileUp, Trash2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -16,9 +16,9 @@ import {
   reviewSkillContribution,
   saveMcpContribution,
   saveSkillContribution,
+  validateDeployedMcpContribution,
   validateDeployedSkillContribution,
 } from "@/helpers/GraphQL/Mutations";
-import { mcpConnectContribution as mcpConnectContributionQuery } from "@/helpers/GraphQL/Queries";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -420,6 +420,108 @@ const removeSkillCacheEnabledFromManifest = (manifest) => {
     },
   };
 };
+const cloneJsonObject = (value, fallback = {}) => {
+  try {
+    const parsed = JSON.parse(JSON.stringify(value));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return fallback;
+    return parsed;
+  } catch {
+    return fallback;
+  }
+};
+const clearSensitiveAuthFields = (value) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const sensitiveKeys = new Set([
+    "token",
+    "token_env",
+    "api_key",
+    "key_env",
+    "username",
+    "username_env",
+    "password",
+    "password_env",
+    "client_id",
+    "client_id_env",
+    "client_secret",
+    "client_secret_env",
+    "scopes",
+  ]);
+  return Object.entries(value).reduce((acc, [key, fieldValue]) => {
+    const normalizedKey = String(key || "").trim().toLowerCase();
+    if (sensitiveKeys.has(normalizedKey)) {
+      acc[key] = Array.isArray(fieldValue) ? [] : "";
+      return acc;
+    }
+    if (fieldValue && typeof fieldValue === "object" && !Array.isArray(fieldValue)) {
+      acc[key] = clearSensitiveAuthFields(fieldValue);
+      return acc;
+    }
+    acc[key] = fieldValue;
+    return acc;
+  }, {});
+};
+const sanitizeSkillManifestForSecretPayloads = (manifest) => {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return manifest;
+  const skillConnection =
+    manifest?.skill_connection && typeof manifest.skill_connection === "object" && !Array.isArray(manifest.skill_connection)
+      ? manifest.skill_connection
+      : null;
+  if (!skillConnection) return manifest;
+  const authentication =
+    skillConnection?.authentication && typeof skillConnection.authentication === "object" && !Array.isArray(skillConnection.authentication)
+      ? skillConnection.authentication
+      : null;
+  const templateAuthOptions = cloneJsonObject(deployedSkillTemplate?.skill_connection?.authentication?.options, {});
+  const existingAuthOptions =
+    authentication?.options && typeof authentication.options === "object" && !Array.isArray(authentication.options)
+      ? authentication.options
+      : {};
+  const authType = String(authentication?.type || "").trim().toLowerCase();
+  const resolvedAuthType = authType || "none";
+  const selectedAuthShape =
+    existingAuthOptions?.[resolvedAuthType] &&
+    typeof existingAuthOptions[resolvedAuthType] === "object" &&
+    !Array.isArray(existingAuthOptions[resolvedAuthType])
+      ? existingAuthOptions[resolvedAuthType]
+      : templateAuthOptions?.[resolvedAuthType] &&
+          typeof templateAuthOptions[resolvedAuthType] === "object" &&
+          !Array.isArray(templateAuthOptions[resolvedAuthType])
+        ? templateAuthOptions[resolvedAuthType]
+        : {};
+  const sanitizedAuthOptions = {
+    ...templateAuthOptions,
+    [resolvedAuthType]: clearSensitiveAuthFields(selectedAuthShape),
+  };
+  const authenticationWithoutSensitiveValues = authentication
+    ? {
+      ...authentication,
+      options: sanitizedAuthOptions,
+    }
+    : authentication;
+  const templateHeaderRows = Array.isArray(deployedSkillTemplate?.skill_connection?.request_headers)
+    ? deployedSkillTemplate.skill_connection.request_headers
+    : [{ key: "", value: "" }];
+  const existingHeaderRows = Array.isArray(skillConnection?.request_headers) ? skillConnection.request_headers : [];
+  const sanitizedRequestHeaders = (existingHeaderRows.length ? existingHeaderRows : templateHeaderRows).map((row) => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) return { key: "", value: "" };
+    return {
+      ...row,
+      key: "",
+      value: "",
+    };
+  });
+  return {
+    ...manifest,
+    skill_connection: {
+      ...(() => {
+        const { base_url: _omitBaseUrl, ...skillConnectionWithoutBaseUrl } = skillConnection;
+        return skillConnectionWithoutBaseUrl;
+      })(),
+      ...(authenticationWithoutSensitiveValues ? { authentication: authenticationWithoutSensitiveValues } : {}),
+      request_headers: sanitizedRequestHeaders,
+    },
+  };
+};
 const encodeObjectToBase64 = (value) => {
   const payloadText = JSON.stringify(value ?? {});
   try {
@@ -459,9 +561,7 @@ export function McpDeployedFlow({
   const assetLabel = isSkillFlow
     ? tr("common.skill", { defaultValue: "Skill" })
     : tr("common.mcp", { defaultValue: "MCP" });
-  const [runMcpConnectContribution, { loading: validateConnectionLoading }] = useLazyQuery(mcpConnectContributionQuery, {
-    fetchPolicy: "no-cache",
-  });
+  const [runValidateDeployedMcpContribution, { loading: validateConnectionLoading }] = useMutation(validateDeployedMcpContribution);
   const [runSaveMcpContribution] = useMutation(saveMcpContribution);
   const [runSaveSkillContribution] = useMutation(saveSkillContribution);
   const [runValidateDeployedSkillContribution, { loading: validateSkillLoading }] = useMutation(validateDeployedSkillContribution);
@@ -1088,6 +1188,13 @@ export function McpDeployedFlow({
       acc[key] = value;
       return acc;
     }, {});
+  const buildRequestHeadersPairsPayload = () =>
+    connectionDetails.customHeaders
+      .map((item) => ({
+        key: String(item?.key || "").trim(),
+        value: String(item?.value || "").trim(),
+      }))
+      .filter((item) => item.key && item.value);
   const buildEnvValuesPayload = () =>
     connectionDetails.environment.reduce((acc, item) => {
       const key = String(item?.key || "").trim();
@@ -1133,9 +1240,14 @@ export function McpDeployedFlow({
     if (isSkillFlow) {
       setValidatedSkillManifest(null);
       try {
+        const sanitizedSkillManifest = sanitizeSkillManifestForSecretPayloads(finalManifestPayload || {});
+        const encodedSkillAuthDetails = encodeObjectToBase64(buildAuthDetailsPayload());
+        const encodedSkillRequestHeaders = encodeObjectToBase64(buildRequestHeadersPairsPayload());
         const response = await runValidateDeployedSkillContribution({
           variables: {
-            manifest: JSON.stringify(finalManifestPayload || {}),
+            manifest: JSON.stringify(sanitizedSkillManifest),
+            authDetails: encodedSkillAuthDetails,
+            requestHeaders: encodedSkillRequestHeaders,
           },
         });
         const payload = response?.data?.validateDeployedSkillContribution;
@@ -1232,7 +1344,7 @@ export function McpDeployedFlow({
       return;
     }
     try {
-      const response = await runMcpConnectContribution({
+      const response = await runValidateDeployedMcpContribution({
         variables: {
           authenticationType: connectionDetails.authType,
           mcpName: String(basicInfo.name || "deployed-mcp").trim(),
@@ -1244,7 +1356,7 @@ export function McpDeployedFlow({
           envValues: buildEnvValuesPayload(),
         },
       });
-      const payload = response?.data?.mcpConnectContribution;
+      const payload = response?.data?.validateDeployedMcpContribution;
       const status = String(payload?.status || "").trim().toLowerCase();
       const statusMessage = String(payload?.statusMessage || "").trim();
       const toolDetailsRaw = payload?.data?.toolDetails;
@@ -1601,10 +1713,14 @@ export function McpDeployedFlow({
       const usageRating = usageRatingRaw.includes("/") ? usageRatingRaw.split("/")[0].trim() : usageRatingRaw;
       const usageTotalRuns = String(usageFromManifest?.total_runs ?? "").trim();
       const authDetailsEncoded = encodeObjectToBase64(buildAuthDetailsPayload());
+      const requestHeadersEncoded = encodeObjectToBase64(buildRequestHeadersPairsPayload());
+      const skillManifestPayload = isSkillFlow
+        ? sanitizeSkillManifestForSecretPayloads(finalManifestPayload)
+        : finalManifestPayload;
       const response = isSkillFlow
         ? await runSaveSkillContribution({
           variables: {
-            manifest: JSON.stringify(finalManifestPayload),
+            manifest: JSON.stringify(skillManifestPayload),
             name: String(basicInfo.name || "").trim() || "Untitled",
             skillType: "deployed",
             version: String(basicInfo.version || "").trim() || "1.0.0",
@@ -1618,6 +1734,8 @@ export function McpDeployedFlow({
             integrations: Array.isArray(finalManifestPayload?.integration) ? finalManifestPayload.integration : [],
             license: String(finalManifestPayload?.license || ""),
             runtime: String(connectionDetails.transport || ""),
+            authDetails: authDetailsEncoded,
+            requestHeaders: requestHeadersEncoded,
             usage: JSON.stringify({
               rating: usageRating,
               total_runs: usageTotalRuns,

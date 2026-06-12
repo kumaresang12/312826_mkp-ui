@@ -263,41 +263,6 @@ query FetchDataHubFileContent($filePath: String!, $fileName: String!) {
 }
 `;
 
-export const mcpConnectContribution = gql`
-query McpConnectContribution(
-        $mcpName: String!
-        $url: String!
-        $transport: String!
-        $authenticationType: String!
-        $authDetails: GenericScalar
-        $customHeaders: GenericScalar
-        $connectionSettings: GenericScalar
-        $envValues: GenericScalar
-    ) {
-    mcpConnectContribution(
-        mcpName: $mcpName
-        url: $url
-        transport: $transport
-        authenticationType: $authenticationType
-        authDetails: $authDetails
-        customHeaders: $customHeaders
-        connectionSettings: $connectionSettings
-        envValues: $envValues
-    ) {
-        status
-        statusMessage
-        data {
-            toolDetails {
-                name
-                description
-                inputSchema
-                outputSchema
-            }
-        }
-    }
-}
-`;
-
 export const fetchMcpContributions = gql`
 query FetchMcpContributions($mcpName: String, $departments: [String], $statuses: [String]) {
     fetchMcpContributions(mcpName: $mcpName, departments: $departments, statuses: $statuses) {
