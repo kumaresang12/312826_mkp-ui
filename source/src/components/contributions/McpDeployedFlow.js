@@ -1046,7 +1046,7 @@ export function McpDeployedFlow({
       const maxConnectionsError = validateIntegerRange(
         connectionDetails?.settings?.maxConnections,
         1,
-        3,
+        10,
         "Max Connections"
       );
       if (connectionTimeoutError) errors.connectionTimeout = connectionTimeoutError;
