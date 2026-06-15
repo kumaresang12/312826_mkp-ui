@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { CheckCircle2, XCircle, AlertTriangle, Clock, Search, Filter, Eye, FileCheck, Rocket, Server, Loader2, X } from 'lucide-react';
+import { CheckCircle2, XCircle, AlertTriangle, Clock, Search, Filter, Eye, FileCheck, Rocket, Server, Loader2, X ,Play} from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,7 @@ import { getContributionTypeLabel } from "@/data/contributions";
 import { AGENT_ADD_MANIFEST_TO_VECTOR_STORE, DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, Manifest_Language_Translation, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
 import { FETCH_AGENT_AUTHENTICATIONS } from "../../helpers/GraphQL/Queries";
 import { languageOptions } from "@/data/accenturePplAgents";
+import AgentChatCanvas from "../ppl/AgentChatCanvas";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -566,6 +567,9 @@ export function ValidationTab() {
   /** After `PACKAGED_AGENT_UPDATE_APPROVE_STATUS` succeeds for a row, show Activate until refetch/navigation. */
   const [packagedApprovedRowIds, setPackagedApprovedRowIds] = useState({});
   const [isDeployingFromModal, setIsDeployingFromModal] = useState(false);
+  //Run Agent Button states
+  const [showAgentChat, setShowAgentChat] = useState(false);
+  const [selectedAgentForChat, setSelectedAgentForChat] = useState(null);
   const { toast } = useToast();
   const { t: tr } = useTranslation();
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
@@ -865,6 +869,15 @@ export function ValidationTab() {
               : (row?.contributionId || row?.agentId || index)
         ),
         contributionId: String(selectedAssetType === "mcp" ? (row?.id || "") : (row?.contributionId || row?.id || "")),
+        asset_id: String(row?.agentId),
+        runtime: String(row?.runtime || row?.agentRuntimeType || row?.runtimeType || ""),
+        has_ui: row?.has_ui ?? row?.hasUi ?? false,
+        agentasmcp: row?.agentasmcp ?? row?.agentAsMcp ?? false,
+        integrations: row?.integrations || [],
+        rating: row?.rating || 0,
+        badges: row?.badges || [],
+        usageCount: row?.usageCount || 0,
+        rawRow: row,
         agentId: selectedAssetType === "mcp" ? row?.assetId : selectedAssetType === "skill" ? (row?.id ?? row?.assetId) : row?.agentId,
         agentType: selectedAssetType === "mcp" ? row?.mcpType : selectedAssetType === "skill" ? row?.skillType : row?.agentType,
         branch: row?.branch,
@@ -2016,6 +2029,36 @@ export function ValidationTab() {
     }
     setActivateItem(item);
   };
+  const mapRuntimeType = (runtime) => {
+  const r = String(runtime || "").toLowerCase();
+
+  if (r.includes("external")) return "external";
+  if (r.includes("hosted")) return "hosted";
+  if (r.includes("packaged")) return "packaged";
+
+  return runtime;
+};
+  const handleRunAgent = (item) => {
+  console.log("Run Agent item:", item);
+
+  setSelectedAgentForChat({
+    ...item,
+    asset_id: String(item?.asset_id || item?.agentId || ""),
+    name: item?.name || item?.agentName || "",
+    department: item?.department || "—",
+    runtime: item?.runtime || item?.runtimeName || "",
+  });
+
+  setShowAgentChat(true);
+};
+
+ 
+
+   const handleCloseAgentChat = () => {
+  setShowAgentChat(false);
+  setSelectedAgentForChat(null);
+};
+
 
   return (
     <div className="riai-background space-y-6">
@@ -2120,6 +2163,7 @@ export function ValidationTab() {
                   const isRejecting = rejectingRowId === item.id;
                   const isNeedsChanging = needsChangingRowId === item.id;
                   const isActivating = activatingRowId === item.id;
+                  const isRunAgentRow = selectedAssetType === "agent" && isDeployedAgentInReview(item);
                   return (
                     <TableRow key={item.id} className="cursor-pointer hover:bg-muted/30" onClick={() => openReviewDetail(item)}>
                       <TableCell className="font-medium">{item.agentName}</TableCell>
@@ -2147,6 +2191,19 @@ export function ValidationTab() {
                       <TableCell className="text-right" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => openReviewDetail(item)}><Eye className="h-4 w-4" /></Button>
+                          
+                          {isRunAgentRow && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 text-xs gap-1"
+                                onClick={() => handleRunAgent(item)}
+                              >
+                                <Play className="h-3.5 w-3.5" />
+                                {tr("common.runAgent", { defaultValue: "Run Agent" })}
+                              </Button>
+                            )}
+
                           {hasAdminOrReviewerRole &&
                             item.backendStatus === "in_review" &&
                             !(isPackagedAgentType(item) && packagedApprovedRowIds[item.id]) && (
@@ -2156,7 +2213,7 @@ export function ValidationTab() {
                                 size="sm"
                                 className="h-8 text-xs gap-1 text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
                                 onClick={() => handleApprove(item)}
-                                disabled={actionLoading || isApproving}
+                                disabled={actionLoading || isApproving||isRunAgentRow}
                               >
                                 {isApproving ? (
                                   <>
@@ -2175,7 +2232,7 @@ export function ValidationTab() {
                                 size="sm"
                                 className="h-8 text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
                                 onClick={() => handleReject(item)}
-                                disabled={actionLoading || isRejecting}
+                                disabled={actionLoading || isRejecting || isRunAgentRow}
                               >
                                 {isRejecting ? (
                                   <>
@@ -2194,7 +2251,7 @@ export function ValidationTab() {
                                 size="sm"
                                 className="h-8 text-xs gap-1 text-amber-600 border-amber-500/40 hover:bg-amber-500/10"
                                 onClick={() => handleNeedsChange(item)}
-                                disabled={actionLoading || isNeedsChanging}
+                                disabled={actionLoading || isNeedsChanging||isRunAgentRow}
                               >
                                 {isNeedsChanging ? (
                                   <>
@@ -2223,6 +2280,7 @@ export function ValidationTab() {
                                 actionLoading ||
                                 isActivating ||
                                 isDeployedAgentInReview(item) ||
+                                isRunAgentRow ||
                                 addAgentToVectorStoreLoading ||
                                 approveDeployedAgentContributionLoading ||
                                 approvePackagedAgentContributionLoading ||
@@ -2366,6 +2424,13 @@ export function ValidationTab() {
             packagedApprovedRowIds={packagedApprovedRowIds}
           />
         )}
+            {showAgentChat && selectedAgentForChat && (
+      <AgentChatCanvas
+        agent={selectedAgentForChat}
+        light={false}
+        onClose={handleCloseAgentChat}
+      />
+    )}
       </AnimatePresence>
     </div>
   );

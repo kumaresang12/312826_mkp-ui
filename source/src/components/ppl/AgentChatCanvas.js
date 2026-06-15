@@ -188,7 +188,15 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   const inputRef = useRef(null);
   const [userPrompt, setUserPrompt] = useState("");
   const { enterpriseId } = useSelector((state) => state?.UserReducer);
-  const { sessionId } = useSelector((state) => state?.UserReducer);
+ // const { sessionId } = useSelector((state) => state?.UserReducer);
+  const reduxSessionId = useSelector((state) => state?.UserReducer?.sessionId);
+const [localSessionId] = useState(() =>
+  Math.random().toString(36).slice(2)
+);
+
+const sessionId = reduxSessionId || localSessionId;
+
+
   const [assistantMessages, setAssistantMessages] = useState([]);
   const [nextPrompts, setNextPrompts] = useState([]);
   // no ui and runtime hosted
@@ -199,11 +207,11 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   const [requiredFieldsValues, setRequiredFieldsValues] = useState({});
   const [visibleFields, setVisibleFields] = useState({});
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
-
+  
   const { data: chatHistoryData, loading, error } = useQuery(FetchChatHistory, {
     variables: {
       sessionId: sessionId,
-      assetId: agent?.asset_id,
+      assetId: String(agent?.asset_id||""),
       username: enterpriseId,
       lang: selectedLanguage
     },
@@ -258,104 +266,176 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
   }, [agent, enriched.about, flowSteps, isSequence]);
 
   const addMessage = useCallback(async (content, { maskedContent } = {}) => {
-    if (!content.trim()) return;
+  if (!content.trim()) return;
 
-    const userMsg = {
-      id: uid(),
-      role: "user",
-      content: maskedContent || content,
-      timestamp: new Date(),
-    };
-    setMessages(prev => [...prev, userMsg]);
-    setInput("");
-    setIsTyping(true);
+  const userMsg = {
+    id: uid(),
+    role: "user",
+    content: maskedContent || content,
+    timestamp: new Date(),
+  };
+  setMessages(prev => [...prev, userMsg]);
+  setInput("");
+  setIsTyping(true);
 
-    // Capture and clear extra variables before the API call
-    const extraVars = (Object.keys(expectedFormatValues).length || Object.keys(requiredFieldsValues).length)
-      ? { ...expectedFormatValues, ...requiredFieldsValues }
-      : null;
-    if (extraVars) {
-      setExpectedFormatValues({});
-      setRequiredFieldsValues({});
+  // Capture and clear extra variables before the API call
+  const extraVars = (Object.keys(expectedFormatValues).length || Object.keys(requiredFieldsValues).length)
+    ? { ...expectedFormatValues, ...requiredFieldsValues }
+    : null;
+
+  if (extraVars) {
+    setExpectedFormatValues({});
+    setRequiredFieldsValues({});
+  }
+
+  // ✅ MOVE THESE BEFORE using them
+  const resolvedAssetId = String(agent?.asset_id || agent?.assetId || agent?.agentId || "");
+  const resolvedRuntimeType = String(agent?.runtime || agent?.agentRuntimeType || agent?.runtimeType || "");
+
+  console.log("Sending runtime payload:", {
+    assetId: resolvedAssetId,
+    agentRuntimeType: resolvedRuntimeType,
+    username: enterpriseId,
+    sessionId,
+    lang: selectedLanguage,
+  });
+
+  if (!resolvedAssetId || !resolvedRuntimeType || !enterpriseId) {
+    setMessages(prev => [
+      ...prev,
+      {
+        id: uid(),
+        role: "assistant",
+        content:
+          `Cannot run this agent because some required values are missing.\n\n` +
+          `assetId: ${String(resolvedAssetId || "missing")}\n` +
+          `runtime: ${String(resolvedRuntimeType || "missing")}\n` +
+          `enterpriseId: ${String(enterpriseId || "missing")}\n` +
+          `sessionId: ${String(sessionId || "missing")}`,
+        timestamp: new Date(),
+      },
+    ]);
+    setIsTyping(false);
+    return;
+  }
+
+  try {
+    const { data, error } = await invokeAgentRuntime({
+      variables: {
+        assetId: resolvedAssetId,
+        agentRuntimeType: resolvedRuntimeType,
+        username: enterpriseId,
+        userPrompt: content,
+        sessionId: sessionId,
+        ...(extraVars ? { extraVariables: extraVars } : {}),
+        lang: selectedLanguage,
+      },
+    });
+
+    // ✅ FIX: use error, not errors
+    if (error) {
+      throw error;
     }
 
-    try {
-      // CALL GRAPHQL HERE
-      const { data } = await invokeAgentRuntime({
-        variables: {
-          assetId: agent.asset_id,
-          agentRuntimeType: agent.runtime,
-          username: enterpriseId,
-          userPrompt: content,
-          sessionId: sessionId,
-          ...(extraVars ? { extraVariables: extraVars } : {}),
-          lang: selectedLanguage
-        },
-      });
+    const agentResponse =
+      data?.invokeAgentRuntime?.data?.agentResponse || "No response received";
 
-      // adjust this path based on your API response shape
-      const agentResponse = data?.invokeAgentRuntime?.data?.agentResponse || "No response received";
-      const { content: responseText, requiredFields: nextRequiredFields } = parseRuntimeResponse(agentResponse);
+    const {
+      content: responseText,
+      requiredFields: nextRequiredFields,
+    } = parseRuntimeResponse(agentResponse);
 
-      // Read expectedFormat from its own sibling field; parse if it arrives as a JSON string
-      const rawExpectedFormat = data?.invokeAgentRuntime?.data?.expectedFormat;
-      let nextExpectedFormat = null;
-      if (rawExpectedFormat) {
-        const parsed = typeof rawExpectedFormat === "string" ? tryParseJson(rawExpectedFormat) : rawExpectedFormat;
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          nextExpectedFormat = parsed;
-        } else if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-          nextExpectedFormat = parsed; // fallback: legacy object shape
-        }
+    // Read expectedFormat from its own sibling field; parse if it arrives as a JSON string
+    const rawExpectedFormat = data?.invokeAgentRuntime?.data?.expectedFormat;
+    let nextExpectedFormat = null;
+
+    if (rawExpectedFormat) {
+      const parsed =
+        typeof rawExpectedFormat === "string"
+          ? tryParseJson(rawExpectedFormat)
+          : rawExpectedFormat;
+
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        nextExpectedFormat = parsed;
+      } else if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        nextExpectedFormat = parsed;
       }
-
-      const newNextPrompts =
-        data?.invokeAgentRuntime?.data?.nextPrompt || []; // if available
-
-      setNextPrompts(newNextPrompts);
-      if (nextExpectedFormat) {
-        setExpectedFormat(nextExpectedFormat);
-        if (Array.isArray(nextExpectedFormat)) {
-          setExpectedFormatValues((prev) =>
-            nextExpectedFormat.reduce((acc, field) => {
-              acc[field.name] = prev[field.name] || "";
-              return acc;
-            }, {})
-          );
-        } else {
-          setExpectedFormatValues((prev) => buildHostedFormValues(nextExpectedFormat, prev));
-        }
-      }
-      if (nextRequiredFields) {
-        setRequiredFields(nextRequiredFields);
-        setRequiredFieldsValues((prev) => buildHostedFormValues(nextRequiredFields, prev));
-      }
-
-      // When form fields are returned, don't show the raw JSON as a message
-      if (!nextExpectedFormat && !nextRequiredFields) {
-        const assistantMsg = {
-          id: uid(),
-          role: "assistant",
-          content: responseText,
-          timestamp: new Date(),
-        };
-        setMessages(prev => [...prev, assistantMsg]);
-      }
-
-    } catch (err) {
-      setMessages(prev => [
-        ...prev,
-        {
-          id: uid(),
-          role: "assistant",
-          content: "Failed to get response from agent runtime.",
-          timestamp: new Date(),
-        },
-      ]);
-    } finally {
-      setIsTyping(false);
     }
-  }, [agent, enterpriseId, sessionId, invokeAgentRuntime, expectedFormatValues, requiredFieldsValues]);
+
+    const newNextPrompts = data?.invokeAgentRuntime?.data?.nextPrompt || [];
+
+    setNextPrompts(newNextPrompts);
+
+    if (nextExpectedFormat) {
+      setExpectedFormat(nextExpectedFormat);
+      if (Array.isArray(nextExpectedFormat)) {
+        setExpectedFormatValues((prev) =>
+          nextExpectedFormat.reduce((acc, field) => {
+            acc[field.name] = prev[field.name] || "";
+            return acc;
+          }, {})
+        );
+      } else {
+        setExpectedFormatValues((prev) =>
+          buildHostedFormValues(nextExpectedFormat, prev)
+        );
+      }
+    }
+
+    if (nextRequiredFields) {
+      setRequiredFields(nextRequiredFields);
+      setRequiredFieldsValues((prev) =>
+        buildHostedFormValues(nextRequiredFields, prev)
+      );
+    }
+
+    // When form fields are returned, don't show the raw JSON as a message
+    if (!nextExpectedFormat && !nextRequiredFields) {
+      const assistantMsg = {
+        id: uid(),
+        role: "assistant",
+        content: responseText,
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, assistantMsg]);
+    }
+  } catch (err) {
+    console.error("InvokeAgentRuntime error:", err, {
+      agent,
+      assetId: agent?.asset_id,
+      agentRuntimeType: agent?.runtime,
+      enterpriseId,
+      sessionId,
+      selectedLanguage,
+    });
+
+    const errorMessage =
+      err?.graphQLErrors?.map((e) => e.message).filter(Boolean).join("; ") ||
+      err?.networkError?.message ||
+      err?.message ||
+      "Failed to get response from agent runtime.";
+
+    setMessages(prev => [
+      ...prev,
+      {
+        id: uid(),
+        role: "assistant",
+        content: `❌ Runtime error:\n${errorMessage}`,
+        timestamp: new Date(),
+      },
+    ]);
+  } finally {
+    setIsTyping(false);
+  }
+}, [
+  agent,
+  enterpriseId,
+  sessionId,
+  selectedLanguage,
+  invokeAgentRuntime,
+  expectedFormatValues,
+  requiredFieldsValues,
+]);
 
   const handleExpectedFormatChange = useCallback((key, value) => {
     setExpectedFormatValues((prev) => ({
