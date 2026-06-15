@@ -731,12 +731,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     assetIds: searchTriggered ? searchIds : null,
   }), [selectedLanguage, searchTriggered, searchIds]);
 
-  const { data: fetchAgentData, loading: fetchAgentLoading } = useQuery(fetchAgentQuery, {
+  const { data: fetchAgentData, loading: fetchAgentLoading, refetch: refetchAllAgents } = useQuery(fetchAgentQuery, {
     variables: fetchAgentsVariables,
     skip: isConsumerPersona || !selectedLanguage,
   });
 
-  const { loading: fetchMcpLoading } = useQuery(fetchMCPsQuery, {
+  const { loading: fetchMcpLoading, refetch: refetchAllMcps } = useQuery(fetchMCPsQuery, {
     variables: fetchMcpsVariables,
     skip: isConsumerPersona || !selectedLanguage,
   });
