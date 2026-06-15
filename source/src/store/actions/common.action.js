@@ -106,3 +106,24 @@ export const setDisplayCardFields = (displayCardFields) => {
     displayCardFields
   };
 };
+
+export const setRefetchAllAgents = (refetchAllAgents) => {
+  return {
+    type: type.REFETCH_ALL_AGENTS,
+    refetchAllAgents
+  };
+};
+
+export const setRefetchAllMcps = (refetchAllMcps) => {
+  return {
+    type: type.REFETCH_ALL_MCPS,
+    refetchAllMcps
+  };
+};
+
+export const setRefetchAllSkills = (refetchAllSkills) => {
+  return {
+    type: type.REFETCH_ALL_SKILLS,
+    refetchAllSkills
+  };
+};

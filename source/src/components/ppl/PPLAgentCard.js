@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { usePPLTheme, p, accent } from "./PPLThemeContext";
 import { useMutation } from "@apollo/client/react";
 import { useDispatch, useSelector } from 'react-redux';
-import { addFavoriteAssetMutation, removeFavoriteAssetMutation, CheckSessionId } from "../../helpers/GraphQL/Mutations";
+import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../../helpers/GraphQL/Mutations";
 import { useTranslation } from "react-i18next";
 import { runAgentFlow } from "../../helpers/runAgentFlow";
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
@@ -42,8 +42,24 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
 
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
   const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
-  const [runcheckSessionId] = useMutation(CheckSessionId);
-  const usageData = agent?.usage ? JSON.parse(agent.usage) : null;
+  const usageData = (() => {
+    if (!agent?.usage) return null;
+    if (typeof agent.usage === "object") return agent.usage;
+    try {
+      return JSON.parse(agent.usage);
+    } catch {
+      return null;
+    }
+  })();
+  const title = agent?.name || agent?.title || agent?.serverName || agent?.mcpName || agent?.skillName || agent?.displayName || tr("common.unnamed", { defaultValue: "Unnamed" });
+  const description = agent?.description || agent?.summary || agent?.subtitle || agent?.shortDescription || tr("common.noDescription", { defaultValue: "No description available." });
+  const integrations = Array.isArray(agent?.integration)
+    ? agent.integration
+    : Array.isArray(agent?.integrations)
+      ? agent.integrations
+      : typeof agent?.integrations === "string"
+        ? agent.integrations.split(",").map((value) => String(value).trim()).filter(Boolean)
+        : [];
   const singleLineClampStyle = {
     display: "-webkit-box",
     WebkitBoxOrient: "vertical",
@@ -63,7 +79,6 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
       await runAgentFlow({
         agent,
         enterpriseId,
-        runcheckSessionId,
         dispatch,
         onRunNoUi: onRun,
       });
@@ -173,8 +188,8 @@ const catalogLabel = sortedNames.join(", ");
 
       {/* Title & Description */}
       <div className="relative mb-3 flex-1">
-        <h3 className={`text-[15px] font-medium leading-[1.2] md:text-[17px] ${tk.textPrimary} ${titleColorClass} transition-colors duration-300 group-hover:opacity-90`} title={agent.name} style={{ ...singleLineClampStyle, width: "17rem" }}>{agent.name}</h3>
-        <p className={`mt-4 text-[12px] ${tk.textSecondary} leading-[1.5] line-clamp-2`} title={agent.description}>{agent.description}</p>
+        <h3 className={`text-[15px] font-medium leading-[1.2] md:text-[17px] ${tk.textPrimary} ${titleColorClass} transition-colors duration-300 group-hover:opacity-90`} title={title} style={{ ...singleLineClampStyle, width: "17rem" }}>{title}</h3>
+        <p className={`mt-4 text-[12px] ${tk.textSecondary} leading-[1.5] line-clamp-2`} title={description}>{description}</p>
       </div>
 
       {/* Provider / Model / Cost row 
@@ -203,8 +218,8 @@ const catalogLabel = sortedNames.join(", ");
         <span className="font-medium">{usageData?.total_runs}</span>
         <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>•</span>
         <span className="truncate">
-           {Array.isArray(agent?.integration)
-    ? agent.integration
+           {Array.isArray(integrations)
+    ? integrations
         .map(i => i.charAt(0).toUpperCase() + i.slice(1))
         .join(" · ")
     : ""}

@@ -72,7 +72,7 @@ import { RegisterActivateDeployedAgentRuntimeStep } from "./DeployedAgent/Regist
 import { useDeployedAgentRuntimeCompliance } from "./DeployedAgent/useDeployedAgentRuntimeCompliance";
 import { RegisterActivatePackagedAgentFlow } from "./PackagedAgent/RegisterActivatePackagedAgentFlow";
 import manifestTemplate from "@/helpers/asset/files/manifest-template.clean.json";
-import skillManifestTemplate from "@/helpers/asset/files/skill-manifest-template.clean.json";
+import skillManifestTemplate from "@/helpers/asset/files/sourcecodeskill-manifest-template.clean.json";
 import skillSourceValidationGuide from "@/helpers/asset/files/skill-source-validation-guide.json";
 import {
   fetchActiveValidationsQuery,
@@ -149,6 +149,7 @@ const mcpContributionModeMeta = [
 const FORM_TABS = ['technical', 'basic', 'roi', 'validation', 'catalog-policy', 'source', 'runtime'];
 const SKILL_FORM_TABS = ["technical", "basic", "source"];
 const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
+const CAPABILITY_MAX_LENGTH = 50;
 const INITIAL_BASIC_INFO = {
   name: "",
   version: "",
@@ -184,6 +185,20 @@ const INITIAL_VALIDATION_FORM = {
   /** Deployed Agent Runtime: `fetchRuntimes` value (`runtimeId` or name as string). */
   selectedRuntime: "",
   packagedRuntimeName: "",
+};
+const getCapabilityLengthError = (capabilities, tr) => {
+  const hasTooLong = Array.isArray(capabilities) && capabilities.some(
+    (capability) => String(capability || "").trim().length > CAPABILITY_MAX_LENGTH
+  );
+  if (!hasTooLong) return "";
+  return tr("ppl.registerActivate.basic.errors.capabilityMaxLength", {
+    defaultValue: "Each capability must be 50 characters or less.",
+  });
+};
+const withRequiredAsterisk = (label, required = true) => {
+  const text = String(label || "").trimEnd();
+  if (!required) return text;
+  return text.endsWith("*") ? text : `${text} *`;
 };
 const formatOneDecimal = (value) => roundToOneDecimal(value).toFixed(1);
 
@@ -776,7 +791,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     fetchPolicy: "no-cache",
     skip: !shouldFetchAssetTypes,
   });
-  const fetchedAssetTypes = assetTypeData?.fetchAssetTypes?.data || [];
+  const fetchedAssetTypes = useMemo(() => {
+    const payload = assetTypeData?.fetchAssetTypes?.data;
+    if (Array.isArray(payload)) return payload;
+    if (payload && typeof payload === "object") return Object.values(payload);
+    return [];
+  }, [assetTypeData]);
   const { data: catalogDataResponse, loading: catalogDataLoading, error: catalogDataError } = useQuery(fetchDepartmentCatalogQuery, {
     fetchPolicy: "no-cache",
     skip: !shouldFetchCatalogData,
@@ -1468,11 +1488,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         const parsed = normalizeDeepJson(payload?.data);
         const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
         if (!manifest) return;
+        setManifestData(manifest);
         const runtimeRoot = manifest?.runtime && typeof manifest.runtime === "object" ? manifest.runtime : {};
         const runtimeImage = runtimeRoot?.image && typeof runtimeRoot.image === "object" ? runtimeRoot.image : {};
         const runtimePlatforms = runtimeRoot?.runtime_platforms && typeof runtimeRoot.runtime_platforms === "object" ? runtimeRoot.runtime_platforms : {};
         const environmentRoot = manifest?.environment && typeof manifest.environment === "object" ? manifest.environment : {};
         const deploymentRoot = manifest?.deployment && typeof manifest.deployment === "object" ? manifest.deployment : {};
+        const invocationEndpoint =
+          deploymentRoot?.invocation_endpoint && typeof deploymentRoot.invocation_endpoint === "object"
+            ? deploymentRoot.invocation_endpoint
+            : {};
         const serviceEndpoint = deploymentRoot?.service_endpoint && typeof deploymentRoot.service_endpoint === "object"
           ? deploymentRoot.service_endpoint
           : {};
@@ -1505,7 +1530,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           deploymentRoot?.service_port ??
           persistedDeployValues?.port;
         const resolvedPort = resolvedPortRaw == null ? "" : String(resolvedPortRaw).trim();
-        const configmapValuesRaw = environmentRoot?.configmap_values;
+        const configmapValuesRaw =
+          environmentRoot?.configmap_values ??
+          environmentRoot?.configmapValues ??
+          deploymentRoot?.configmap_values ??
+          deploymentRoot?.configmapValues;
         const configmapValues = typeof configmapValuesRaw === "string"
           ? decodeBase64ConfigmapValue(configmapValuesRaw)
           : configmapValuesRaw != null
@@ -1541,6 +1570,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         const invokePathFromManifest = String(
           deploymentRoot?.invokePath ??
           deploymentRoot?.invoke_path ??
+          invocationEndpoint?.route ??
+          invocationEndpoint?.path ??
           derived.invokePath ??
           persistedDeployValues?.invokePath ??
           ""
@@ -1570,7 +1601,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         setTestDeployLoading((prev) => (routeFromManifest ? false : prev));
         setTestDeploySuccess((prev) => prev || Boolean(routeFromManifest));
         setTestDeployRoute((prev) => String(prev || routeFromManifest || "").trim());
-        setRuntimeSaveSuccess(false);
+        const sourceFromManifest = extractSourceLocationFromManifest(manifest);
+        setSavedSource((prev) => ({
+          repoUrl: sourceFromManifest.repoUrl || prev.repoUrl,
+          branch: sourceFromManifest.branch || prev.branch,
+        }));
+        setBasicInfo((prev) => ({
+          ...prev,
+          name: String(manifest?.stepName || manifest?.name || "").trim() || prev.name,
+        }));
+        setRuntimeSaveSuccess((prev) => prev || Boolean(String(routeFromManifest || "").trim()));
         setIsRuntimeManifestReadOnly(Boolean(String(routeFromManifest || "").trim()));
         setDeployValues((prev) => ({
           ...prev,
@@ -1599,7 +1639,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (currentStep !== 4 || selectedMode !== "sourcecode") return;
     const shouldHydrateFromCatalogPolicy = activeFormTab === "catalog-policy";
     const shouldHydrateFromSkillSource = isSkillSourceFlow && activeFormTab === "source";
-    if (!shouldHydrateFromCatalogPolicy && !shouldHydrateFromSkillSource) return;
+    const shouldHydrateFromAgentSource = !isSkillSourceFlow && activeFormTab === "source";
+    if (!shouldHydrateFromCatalogPolicy && !shouldHydrateFromSkillSource && !shouldHydrateFromAgentSource) return;
     if (!isDashboardValidateResume) return;
     const contributionIdRaw = String(contributionId || "").trim();
     if (!contributionIdRaw) return;
@@ -2135,6 +2176,24 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   };
   const clearManifestFile = (options = {}) => {
     const preserveMainManifest = Boolean(options?.preserveMainManifest);
+    const resetSourceSkillManifestLoadedState = () => {
+      if (!isSkillSourceFlow) return;
+      setBasicInfo((prev) => ({
+        ...INITIAL_BASIC_INFO,
+        departmentId: String(prev?.departmentId || ""),
+      }));
+      setRoiValue(INITIAL_ROI_VALUE);
+      setValidationForm(INITIAL_VALIDATION_FORM);
+      setBasicErrors({});
+      setRoiErrors({});
+      setValidationErrors({});
+      setTabErrorMessage("");
+      setCapabilityInput("");
+      setIsCapabilityInputOpen(false);
+      setSavedSource({ repoUrl: "", branch: "" });
+      setValidationComplete(false);
+      setIsSourceContributionSaved(false);
+    };
     setManifestFileName("");
     setManifestFileContent("");
     setManifestData(null);
@@ -2143,6 +2202,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
     setManifestErrors([]);
     setManifestSchemaResult(null);
+    resetSourceSkillManifestLoadedState();
     deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
     if (manifestInputRef.current) {
       manifestInputRef.current.value = "";
@@ -2222,6 +2282,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const manifestCapabilities = Array.isArray(capList)
       ? capList.map((c) => String(c).trim()).filter(Boolean)
       : null;
+    const manifestCapabilitiesLengthError = isSkillSourceFlow
+      ? getCapabilityLengthError(manifestCapabilities || [], tr)
+      : "";
     const skillExecutableRaw = parsedManifest?.isExecutable;
     const skillExecutableSelect =
       skillExecutableRaw === true || String(skillExecutableRaw ?? "").trim().toLowerCase() === "true"
@@ -2242,6 +2305,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       hasUI: hasUISelect || prev.hasUI,
       capabilities: manifestCapabilities != null ? manifestCapabilities : prev.capabilities,
       deployedAgentEndpoint: getDeployedAgentEndpointFieldForManifestForm(parsedManifest, prev.deployedAgentEndpoint),
+    }));
+    setBasicErrors((prev) => ({
+      ...prev,
+      capabilities: manifestCapabilitiesLengthError,
     }));
     setRoiValue((prev) => {
       const businessOutcome = useNewRoi
@@ -2482,6 +2549,23 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       return false;
     }
     const parsedManifest = parsedResult.parsed;
+    if (isSkillSourceFlow) {
+      setBasicInfo((prev) => ({
+        ...INITIAL_BASIC_INFO,
+        departmentId: String(prev?.departmentId || ""),
+      }));
+      setRoiValue(INITIAL_ROI_VALUE);
+      setValidationForm(INITIAL_VALIDATION_FORM);
+      setBasicErrors({});
+      setRoiErrors({});
+      setValidationErrors({});
+      setTabErrorMessage("");
+      setCapabilityInput("");
+      setIsCapabilityInputOpen(false);
+      setSavedSource({ repoUrl: "", branch: "" });
+      setValidationComplete(false);
+      setIsSourceContributionSaved(false);
+    }
     if (isDeployedAgentMode(selectedMode)) {
       setManifestErrors([]);
       setManifestData(parsedManifest);
@@ -2529,6 +2613,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
     if (!basicInfo.capabilities.length) {
       errors.capabilities = tr("ppl.registerActivate.basic.errors.capabilitiesRequired", { defaultValue: "Add at least one capability." });
+    } else if (isSkillSourceFlow) {
+      const capabilityLengthError = getCapabilityLengthError(basicInfo.capabilities, tr);
+      if (capabilityLengthError) {
+        errors.capabilities = capabilityLengthError;
+      }
     }
     applyDeployedAgentBasicTabValidation(errors, { selectedMode, basicInfo, tr });
     setBasicErrors(errors);
@@ -2922,11 +3011,25 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         const payload = response?.data?.validateSkillContribution;
         const resultText = String(payload?.result || "").trim().toLowerCase();
         const parsedViolations = (() => {
-          if (Array.isArray(payload?.violations)) return payload.violations;
+          if (Array.isArray(payload?.violations)) {
+            return payload.violations
+              .map((violation) => ({
+                section: String(violation?.section || "").trim(),
+                message: String(violation?.message || "").trim(),
+              }))
+              .filter((violation) => violation.section || violation.message);
+          }
           if (typeof payload?.violations === "string") {
             try {
               const parsed = JSON.parse(payload.violations);
-              return Array.isArray(parsed) ? parsed : [];
+              return Array.isArray(parsed)
+                ? parsed
+                  .map((violation) => ({
+                    section: String(violation?.section || "").trim(),
+                    message: String(violation?.message || "").trim(),
+                  }))
+                  .filter((violation) => violation.section || violation.message)
+                : [];
             } catch {
               return [];
             }
@@ -3014,11 +3117,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   };
   const handleSubmitReview = async () => {
     const validationData = validatorStatusResponse?.fetchValidatorStatus?.data;
+    const sourceFromManifest = extractSourceLocationFromManifest(manifestData || {});
     // Prioritize server-fetched validation context for the selected contribution
     // to avoid stale values from local form state.
     const resolvedAgentId = validationData?.agentId ?? agentId;
-    const resolvedBranch = validationData?.branch || savedSource.branch || "";
-    const resolvedName = validationData?.name || basicInfo.name || "";
+    const resolvedBranch = validationData?.branch || savedSource.branch || sourceFromManifest.branch || "";
+    const resolvedName =
+      validationData?.name ||
+      basicInfo.name ||
+      String(manifestData?.stepName || manifestData?.name || "").trim() ||
+      "";
     const reviewAgentId = Number(resolvedAgentId);
 
     if (!Number.isFinite(reviewAgentId) || reviewAgentId <= 0) {
@@ -4207,7 +4315,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     assetTypes={fetchedAssetTypes}
                     isLoading={assetTypesLoading}
                     isError={Boolean(assetTypesError)}
-                    enabledTypeIds={["agent", "mcp", "skill"]}
                   />
                   <Card className="border-dashed opacity-60 pointer-events-none select-none">
                     <CardHeader>
@@ -4512,16 +4619,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                 {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
                               </TabsTrigger>
                             ) : null}
-                            {!isDeployedAgentMode(selectedMode) && (
-                              <>
-                                <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
-                                <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="validation">
-                                  {isDeployedAgentMode(selectedMode)
-                                    ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
-                                    : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
-                                </TabsTrigger>
-                              </>
-                            )}
                           </>}
                         {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && (
                           <>
@@ -4533,11 +4630,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         {isSkillSourceFlow && (
                           <TabsTrigger disabled={!isSourceContributionSaved} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
                         )}
-                        {isDeployedAgentMode(selectedMode) ? (
-                          <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="runtime">
-                            {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
-                          </TabsTrigger>
-                        ) : null}
                       </TabsList>
 
                       <TabsContent value="technical" className="mt-6 space-y-4">
@@ -4561,7 +4653,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                 variant="outline"
                                 size="sm"
                                 onClick={() => {
-                                  const downloadName = "manifest-template.json";
+                                  const downloadName = isSkillSourceFlow
+                                    ? "sourcecodeskill-manifest-template.json"
+                                    : "manifest-template.json";
                                   const blob = new Blob([JSON.stringify(selectedSourceManifestTemplate, null, 2)], { type: "application/json" });
                                   const url = URL.createObjectURL(blob);
                                   const anchor = document.createElement("a");
@@ -4610,9 +4704,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         <div className="grid gap-4 sm:grid-cols-2">
                           <div className="space-y-2">
                             <Label>
-                              {isSkillSourceFlow
-                                ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name *" })
-                                : tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name *" })}
+                              {withRequiredAsterisk(isSkillSourceFlow
+                                ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name" })
+                                : tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name" }))}
                             </Label>
                             <Input
                               placeholder={isSkillSourceFlow
@@ -4624,7 +4718,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             {basicErrors.name && <p className="text-xs text-destructive">{basicErrors.name}</p>}
                           </div>
                           <div className="space-y-2">
-                            <Label>{tr("ppl.registerActivate.basic.version", { defaultValue: "Version *" })}</Label>
+                            <Label>{withRequiredAsterisk(tr("ppl.registerActivate.basic.version", { defaultValue: "Version" }))}</Label>
                             <Input
                               placeholder={tr("ppl.registerActivate.basic.versionPlaceholder", { defaultValue: "e.g., 1.0.0" })}
                               value={basicInfo.version}
@@ -4634,7 +4728,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                           </div>
                         </div>
                         <div className="space-y-2">
-                          <Label>{tr("common.description", { defaultValue: "Description" })} *</Label>
+                          <Label>{withRequiredAsterisk(tr("common.description", { defaultValue: "Description" }))}</Label>
                           <Textarea
                             placeholder={isSkillSourceFlow
                               ? tr("ppl.registerActivate.skill.basic.descriptionPlaceholder", { defaultValue: "Describe what your skill does..." })
@@ -4648,7 +4742,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         <div className="grid gap-4 sm:grid-cols-2">
                           {!isDeployedAgentMode(selectedMode) && (
                             <div className="space-y-2">
-                              <Label>{tr("ppl.registerActivate.basic.domain", { defaultValue: "Domain *" })}</Label>
+                              <Label>{withRequiredAsterisk(tr("ppl.registerActivate.basic.domain", { defaultValue: "Domain" }))}</Label>
                               <Select
                                 value={basicInfo.domains[0] || ""}
                                 onValueChange={(value) => {
@@ -4671,7 +4765,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             </div>
                           )}
                           <div className={isDeployedAgentMode(selectedMode) ? "space-y-2 sm:col-span-2" : "space-y-2"}>
-                            <Label>{tr("common.department", { defaultValue: "Department" })} *</Label>
+                            <Label>{withRequiredAsterisk(tr("common.department", { defaultValue: "Department" }))}</Label>
                             <Input
                               value={basicInfoDepartmentName}
                               readOnly
@@ -4739,7 +4833,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         )}
                         {!isDeployedAgentMode(selectedMode) && (
                           <div className="space-y-2">
-                            <Label>{tr("ppl.registerActivate.basic.capabilities", { defaultValue: "Capabilities" })}</Label>
+                            <Label>{withRequiredAsterisk(tr("ppl.registerActivate.basic.capabilities", { defaultValue: "Capabilities" }))}</Label>
                             <div className="flex flex-wrap gap-2">
                               {basicInfo.capabilities.map((capability) => (
                                 <Badge key={capability} variant="secondary" className="gap-1">
@@ -4773,6 +4867,28 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                       const value = capabilityInput.trim();
                                       if (!value) {
                                         setIsCapabilityInputOpen(false);
+                                        return;
+                                      }
+                                      if (isSkillSourceFlow && value.length > CAPABILITY_MAX_LENGTH) {
+                                        setBasicErrors((prev) => ({
+                                          ...prev,
+                                          capabilities: tr("ppl.registerActivate.basic.errors.capabilityMaxLength", {
+                                            defaultValue: "Each capability must be 50 characters or less.",
+                                          }),
+                                        }));
+                                        return;
+                                      }
+                                      const normalizedValue = value.toLowerCase();
+                                      const alreadyExists = basicInfo.capabilities.some(
+                                        (item) => String(item || "").trim().toLowerCase() === normalizedValue
+                                      );
+                                      if (alreadyExists) {
+                                        setBasicErrors((prev) => ({
+                                          ...prev,
+                                          capabilities: tr("ppl.registerActivate.basic.errors.capabilityDuplicate", {
+                                            defaultValue: "Capability already added.",
+                                          }),
+                                        }));
                                         return;
                                       }
                                       setBasicInfo((prev) => ({ ...prev, capabilities: [...prev.capabilities, value] }));
@@ -5340,7 +5456,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                   {tr("ppl.registerActivate.runtime.comingSoon", { defaultValue: "Coming soon..." })}
                                 </div>
                               ) : null}
-                              {(buildImageSuccess || Boolean(String(testDeployRoute || "").trim())) && isCommonRuntimeSelected ? (
+                              {(buildImageSuccess ||
+                                Boolean(String(testDeployRoute || "").trim()) ||
+                                runtimeSaveSuccess ||
+                                String(deployValues.invokePath || "").trim().length > 0 ||
+                                String(deployValues.configmapValues || "").trim().length > 2) && isCommonRuntimeSelected ? (
                                 <>
                                   <Separator />
                                   <div className="space-y-3">
@@ -5718,7 +5838,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                                 <div key={`${violation?.section || "section"}-${index}`} className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs">
                                   <p className="font-medium text-foreground">
                                     {String(violation?.section || tr("common.section", { defaultValue: "Section" }))}
-                                    {violation?.line != null ? ` · ${tr("common.line", { defaultValue: "Line" })} ${violation.line}` : ""}
                                   </p>
                                   <p className="text-muted-foreground">{String(violation?.message || "")}</p>
                                 </div>

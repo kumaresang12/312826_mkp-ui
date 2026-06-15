@@ -20,6 +20,16 @@ query FetchMCPs($lang: String, $page:Int, $limit:Int, $assetId:String, $assetIds
   }
 }`;
 
+export const fetchSkillsQuery = gql`
+query FetchSkills($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String], $assetIds:[String]) {
+  fetchSkills(lang:$lang, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience, assetIds:$assetIds) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
+}`;
+
 export const recommendAgentsQuery = gql`
 query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lang: String) {
     recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
@@ -81,6 +91,8 @@ query FetchAssetTypes {
             image
             referenceTableName
             label
+            isActive
+            isEnabled
         }
     }
 }`;

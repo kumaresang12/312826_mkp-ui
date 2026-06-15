@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchDepartmentsQuery, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
+import { fetchAssetTypesQuery, fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchDepartmentsQuery, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
 import { reviewContribution, reviewSkillContribution } from "@/helpers/GraphQL/Mutations";
 import { DepartmentSummaryCard } from './DepartmentSummaryCard';
 import { ContributionStatusTable } from './ContributionStatusTable';
@@ -37,7 +37,6 @@ const failureTypeOptions = [
   { value: 'build_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.build_failure', defaultLabel: 'Build Failure' },
   { value: 'deployment_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.deployment_failure', defaultLabel: 'Deployment Failure' },
 ];
-
 export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engineering" }) {
   const { t: tr, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -48,8 +47,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const [selectedFailure, setSelectedFailure] = useState('_all');
   const [selectedAssetType, setSelectedAssetType] = useState(() => {
     const normalized = String(queryAssetType || "agent").trim().toLowerCase();
-    if (normalized === "mcp") return "mcp";
-    if (normalized === "skill") return "skill";
+    if (normalized === "mcp" || normalized === "skill") return normalized;
     return "agent";
   });
   const [search, setSearch] = useState('');
@@ -64,6 +62,25 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     fetchPolicy: "no-cache",
     variables: { lang: i18n?.language || "en" },
   });
+  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, { fetchPolicy: "no-cache" });
+  const activeAssetTypeOptions = useMemo(() => {
+    const rows = assetTypesResponse?.fetchAssetTypes?.data;
+    const list = Array.isArray(rows) ? rows : (rows && typeof rows === "object" ? Object.values(rows) : []);
+    return list
+      .filter((assetType) => assetType?.isEnabled === true)
+      .map((assetType) => {
+        const raw = String(assetType?.assetTypeName || "").trim();
+        const normalized = raw.toLowerCase();
+        const value =
+          normalized === "agents" ? "agent"
+            : normalized === "mcps" ? "mcp"
+              : normalized === "skills" ? "skill"
+                : normalized;
+        const label = raw;
+        return { value, label };
+      })
+      .filter((option) => option.value && option.label);
+  }, [assetTypesResponse]);
   const {
     data: agentContributionsResponse,
     error: agentContributionsError,
@@ -112,7 +129,9 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     ? (mcpContributionsResponse?.fetchMcpContributions?.data || [])
     : selectedAssetType === "skill"
       ? (skillContributionsResponse?.fetchContributionSkill?.data || [])
-      : (agentContributionsResponse?.fetchContributions?.data || []);
+      : selectedAssetType === "agent"
+        ? (agentContributionsResponse?.fetchContributions?.data || [])
+        : [];
   const shownContributionApiFailureToastsRef = useRef(new Set());
   const toastContributionApiFailure = (operation, fallbackTitle, fallbackMessage, statusMessage = "", errorMessage = "") => {
     const resolvedMessage = String(statusMessage || "").trim() || String(errorMessage || "").trim() || fallbackMessage;
@@ -138,6 +157,14 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       setSelectedFailure("_all");
     }
   }, [location.search]);
+  useEffect(() => {
+    if (!activeAssetTypeOptions.length) return;
+    const availableValues = new Set(activeAssetTypeOptions.map((option) => option.value));
+    if (!availableValues.has(selectedAssetType)) {
+      setSelectedAssetType(activeAssetTypeOptions[0].value);
+      setSelectedFailure("_all");
+    }
+  }, [activeAssetTypeOptions, selectedAssetType]);
   useEffect(() => {
     const payload = countResponse?.fetchContributionCount;
     if (Number(payload?.statusCode) === 200) return;
@@ -376,6 +403,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const handlePackage = (contribution) => {
     const contributionIdRaw = String(contribution?.contributionId || "").trim();
     const agentIdRaw = String(contribution?.agentId || "").trim();
+    const packageAssetType = String(selectedAssetType || "agent").trim().toLowerCase() === "skill" ? "skill" : "agent";
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.package.failedTitle", { defaultValue: "Package failed" }),
@@ -388,7 +416,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     }
     const packageRoutePayload = `${contributionIdRaw}::${agentIdRaw}`;
     const encodedContributionId = encodeContributionIdForUrl(packageRoutePayload);
-    navigate(`${baseRoute}/register/asset/agent/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
+    navigate(`${baseRoute}/register/asset/${packageAssetType}/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
   };
   const handleValidate = (contribution) => {
     const contributionIdRaw = String(contribution?.contributionId || "").trim();
@@ -587,12 +615,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
               value={selectedAssetType}
               onValueChange={(value) => {
                 const normalizedValue = String(value || "").trim().toLowerCase();
-                const normalized =
-                  normalizedValue === "mcp"
-                    ? "mcp"
-                    : normalizedValue === "skill"
-                      ? "skill"
-                      : "agent";
+                const normalized = normalizedValue || "agent";
                 setSelectedAssetType(normalized);
                 if (normalized === "mcp" || normalized === "skill") {
                   setSelectedFailure("_all");
@@ -603,9 +626,11 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
                 <SelectValue placeholder={tr("common.assetType", { defaultValue: "Asset Type" })} />
               </SelectTrigger>
               <SelectContent className="bg-card">
-                <SelectItem value="agent">{tr("common.agent", { defaultValue: "Agent" })}</SelectItem>
-                <SelectItem value="mcp">{tr("common.mcp", { defaultValue: "MCP" })}</SelectItem>
-                <SelectItem value="skill">{tr("common.skill", { defaultValue: "Skill" })}</SelectItem>
+                {activeAssetTypeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             {(selectedDept !== '_all' || selectedStatus !== '_all' || selectedFailure !== '_all' || search) && (

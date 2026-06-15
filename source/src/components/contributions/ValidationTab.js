@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
-import { fetchContributionCount, fetchContributions, fetchContributionSkill, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
+import { fetchAssetTypesQuery, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
 import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution, approveSkillContribution, rejectSkillContribution, needsChangesSkillContribution, activateSkillContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
 import { getContributionTypeLabel } from "@/data/contributions";
@@ -66,19 +66,24 @@ const deploymentStatusConfig = {
   completed: { labelKey: 'ppl.validation.deploymentStatus.completed', defaultLabel: 'Deployed', color: 'text-emerald-500 bg-emerald-500/10', icon: CheckCircle2 },
   failed: { labelKey: 'ppl.validation.deploymentStatus.failed', defaultLabel: 'Failed', color: 'text-destructive bg-destructive/10', icon: XCircle },
 };
-
 const normalizeBackendStatus = (value) => String(value || "").toLowerCase().replace(/[\s-]+/g, "_");
 /** Deployed agent row in review (shows a disabled Activate alongside review actions). */
-const isDeployedAgentType = (item) => String(item?.agentType ?? "").trim().toLowerCase() === "deployed";
+const isDeployedAgentType = (item) => (
+  String(item?.assetType || "").trim().toLowerCase() === "agent" &&
+  String(item?.agentType ?? "").trim().toLowerCase() === "deployed"
+);
 const isDeployedAgentInReview = (item) => {
   if (item?.backendStatus !== "in_review") return false;
-  const t = String(item?.agentType ?? "").toLowerCase();
-  return t === "deployed";
+  return isDeployedAgentType(item);
 };
 const isPackagedAgentType = (item) => {
   const t = String(item?.agentType ?? "").toLowerCase();
   return t === "packaged" || t === "packagedagent";
 };
+const isSourceCodeAgentType = (item) => (
+  String(item?.assetType || "").trim().toLowerCase() === "agent" &&
+  String(item?.agentType ?? "").trim().toLowerCase().includes("source")
+);
 const mapBackendStatusToReviewStatus = (backendStatus) => {
   if (backendStatus === "in_review") return "pending";
   if (backendStatus === "approved") return "approved";
@@ -345,6 +350,7 @@ const ReviewDetailPanel = ({
   const { t: tr } = useTranslation();
   const isSkillAsset = selectedAssetType === "skill";
   const isFixedDeployedAgent = selectedAssetType === "agent" && isDeployedAgentType(item);
+  const isSourceCodeAgent = selectedAssetType === "agent" && isSourceCodeAgentType(item);
   const mappedValidators = useMemo(
     () => {
       if (isSkillAsset) {
@@ -493,20 +499,22 @@ const ReviewDetailPanel = ({
           )}
           {hasAdminRole && item.status === "approved" && (
             (selectedAssetType === "agent" || selectedAssetType === "skill") && item.deploymentStatus === "completed" ? (
-              <Button
-                size="sm"
-                variant={isFixedDeployedAgent ? "secondary" : undefined}
-                className={
-                  isFixedDeployedAgent
-                    ? "opacity-60 cursor-not-allowed"
-                    : "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                }
-                onClick={() => onDeactivate(item)}
-                disabled={actionLoading || isFixedDeployedAgent}
-              >
-                <XCircle className="h-3.5 w-3.5 mr-1" />
-                {tr("common.deactivate", { defaultValue: "Deactivate" })}
-              </Button>
+              selectedAssetType === "skill" ? null : (
+                <Button
+                  size="sm"
+                  variant={(isFixedDeployedAgent || isSourceCodeAgent) ? "secondary" : undefined}
+                  className={
+                    (isFixedDeployedAgent || isSourceCodeAgent)
+                      ? "opacity-60 cursor-not-allowed"
+                      : "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  }
+                  onClick={() => onDeactivate(item)}
+                  disabled={actionLoading || isFixedDeployedAgent || isSourceCodeAgent}
+                >
+                  <XCircle className="h-3.5 w-3.5 mr-1" />
+                  {tr("common.deactivate", { defaultValue: "Deactivate" })}
+                </Button>
+              )
             ) : (
               <Button
                 size="sm"
@@ -552,8 +560,7 @@ export function ValidationTab() {
   const [statusFilter, setStatusFilter] = useState('_all');
   const [selectedAssetType, setSelectedAssetType] = useState(() => {
     const normalized = String(queryAssetType || "agent").trim().toLowerCase();
-    if (normalized === "mcp") return "mcp";
-    if (normalized === "skill") return "skill";
+    if (normalized === "mcp" || normalized === "skill") return normalized;
     return "agent";
   });
   const [reviewItems, setReviewItems] = useState([]);
@@ -573,6 +580,7 @@ export function ValidationTab() {
   const { toast } = useToast();
   const { t: tr } = useTranslation();
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
+  const {refetchAllAgents, refetchAllSkills, refetchAllMcps} = useSelector((state) => state?.commonReducer);
   const effectiveRoles = useMemo(() => {
     const normalizedUserRole = Array.isArray(userrole) ? userrole : [userrole];
     return normalizedUserRole.filter(Boolean);
@@ -598,6 +606,25 @@ export function ValidationTab() {
     },
     fetchPolicy: "no-cache",
   });
+  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, { fetchPolicy: "no-cache" });
+  const activeAssetTypeOptions = useMemo(() => {
+    const rows = assetTypesResponse?.fetchAssetTypes?.data;
+    const list = Array.isArray(rows) ? rows : (rows && typeof rows === "object" ? Object.values(rows) : []);
+    return list
+      .filter((assetType) => assetType?.isEnabled === true)
+      .map((assetType) => {
+        const raw = String(assetType?.assetTypeName || "").trim();
+        const normalized = raw.toLowerCase();
+        const value =
+          normalized === "agents" ? "agent"
+            : normalized === "mcps" ? "mcp"
+              : normalized === "skills" ? "skill"
+                : normalized;
+        const label = raw;
+        return { value, label };
+      })
+      .filter((option) => option.value && option.label);
+  }, [assetTypesResponse]);
   const { data: contributionsResponse, error: contributionsError, loading: agentContributionsLoading, refetch: refetchAgentContributions } = useQuery(fetchContributions, {
     variables: {
       agentName: search || null,
@@ -651,7 +678,9 @@ export function ValidationTab() {
     ? (mcpContributionsResponse?.fetchMcpContributions?.data || [])
     : selectedAssetType === "skill"
       ? (skillContributionsResponse?.fetchContributionSkill?.data || [])
-      : (contributionsResponse?.fetchContributions?.data || []);
+      : selectedAssetType === "agent"
+        ? (contributionsResponse?.fetchContributions?.data || [])
+        : [];
   const [approveDeployedAgentContribution, { loading: approveDeployedAgentContributionLoading }] = useMutation(DEPLOYED_AGENT_UPDATE_APPROVE_STATUS);
   const [approvePackagedAgentContribution, { loading: approvePackagedAgentContributionLoading }] = useMutation(PACKAGED_AGENT_UPDATE_APPROVE_STATUS);
   const [deployPackagedAgent, {loading:deployPackagedAgentLoading}] = useMutation(PACKAGED_AGENT_DEPLOYMENT);
@@ -880,6 +909,7 @@ export function ValidationTab() {
         rawRow: row,
         agentId: selectedAssetType === "mcp" ? row?.assetId : selectedAssetType === "skill" ? (row?.id ?? row?.assetId) : row?.agentId,
         agentType: selectedAssetType === "mcp" ? row?.mcpType : selectedAssetType === "skill" ? row?.skillType : row?.agentType,
+        assetType: selectedAssetType,
         branch: row?.branch,
         repo_url: String(row?.repo_url ?? row?.repoUrl ?? "").trim(),
         name: String(row?.name ?? row?.agentName ?? "").trim(),
@@ -912,6 +942,13 @@ export function ValidationTab() {
     const nextAssetType = normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : "agent";
     setSelectedAssetType(nextAssetType);
   }, [location.search]);
+  useEffect(() => {
+    if (!activeAssetTypeOptions.length) return;
+    const availableValues = new Set(activeAssetTypeOptions.map((option) => option.value));
+    if (!availableValues.has(selectedAssetType)) {
+      setSelectedAssetType(activeAssetTypeOptions[0].value);
+    }
+  }, [activeAssetTypeOptions, selectedAssetType]);
   useEffect(() => {
     setReviewItems(mappedReviewItems);
   }, [mappedReviewItems]);
@@ -1061,6 +1098,13 @@ export function ValidationTab() {
       });
       if (isSuccess) {
         await Promise.all([refetchAgentContributions(), refetchCount()]);
+        if (selectedAssetType === "agent") {
+          refetchAllAgents();
+        }else if (selectedAssetType === "skill") {
+          refetchAllSkills();
+        }else if (selectedAssetType === "mcp") {
+          refetchAllMcps();
+        }
         const targetLanguages = languageOptions.map((lang) => `${lang.id}-${lang.label}`);
         // it is fire-and-forget api call, and it won't block the activation flow.
         void manifestLanguageTranslationMutation({
@@ -2122,16 +2166,18 @@ export function ValidationTab() {
               value={selectedAssetType}
               onValueChange={(value) => {
                 const normalized = String(value || "").trim().toLowerCase();
-                setSelectedAssetType(normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : "agent");
+                setSelectedAssetType(normalized || "agent");
               }}
             >
               <SelectTrigger className="w-[150px] bg-background">
                 <SelectValue placeholder={tr("common.assetType", { defaultValue: "Asset Type" })} />
               </SelectTrigger>
               <SelectContent className="bg-card">
-                <SelectItem value="agent">{tr("common.agent", { defaultValue: "Agent" })}</SelectItem>
-                <SelectItem value="mcp">{tr("common.mcp", { defaultValue: "MCP" })}</SelectItem>
-                <SelectItem value="skill">{tr("common.skill", { defaultValue: "Skill" })}</SelectItem>
+                {activeAssetTypeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -2165,7 +2211,7 @@ export function ValidationTab() {
                   const isActivating = activatingRowId === item.id;
                   const isRunAgentRow = selectedAssetType === "agent" && isDeployedAgentInReview(item);
                   return (
-                    <TableRow key={item.id} className="cursor-pointer hover:bg-muted/30" onClick={() => openReviewDetail(item)}>
+                    <TableRow key={item.id} className="hover:bg-muted/30">
                       <TableCell className="font-medium">{item.agentName}</TableCell>
                       <TableCell>{item.contributor}</TableCell>
                       <TableCell>{item.department}</TableCell>
@@ -2304,20 +2350,22 @@ export function ValidationTab() {
                           {hasAdminOrReviewerRole && item.status === "approved" && (
                             (selectedAssetType === "agent" || selectedAssetType === "skill") ? (
                               item.deploymentStatus === "completed" ? (
-                                <Button
-                                  size="sm"
-                                  variant={selectedAssetType === "agent" && isDeployedAgentType(item) ? "secondary" : undefined}
-                                  className={
-                                    selectedAssetType === "agent" && isDeployedAgentType(item)
-                                      ? "h-8 text-xs gap-1 opacity-60 cursor-not-allowed"
-                                      : "h-8 text-xs gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                  }
-                                  onClick={() => handleDeactivate(item)}
-                                  disabled={actionLoading || (selectedAssetType === "agent" && isDeployedAgentType(item))}
-                                >
-                                  <XCircle className="h-3.5 w-3.5" />
-                                  {tr("common.deactivate", { defaultValue: "Deactivate" })}
-                                </Button>
+                                selectedAssetType === "skill" ? null : (
+                                  <Button
+                                    size="sm"
+                                    variant={selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item)) ? "secondary" : undefined}
+                                    className={
+                                      selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item))
+                                        ? "h-8 text-xs gap-1 opacity-60 cursor-not-allowed"
+                                        : "h-8 text-xs gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    }
+                                    onClick={() => handleDeactivate(item)}
+                                    disabled={actionLoading || (selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item)))}
+                                  >
+                                    <XCircle className="h-3.5 w-3.5" />
+                                    {tr("common.deactivate", { defaultValue: "Deactivate" })}
+                                  </Button>
+                                )
                               ) : (
                                 <Button
                                   size="sm"
