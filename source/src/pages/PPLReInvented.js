@@ -309,13 +309,15 @@ function matchesCatalogFilter(asset, filter) {
   const needle = String(filter.value || "").toLowerCase().trim();
   const { catalogIds, catalogDataIds, catalogDataNames, integrations } = getAssetCatalogMetadata(asset);
 
+  const matchesCategory = Number.isFinite(category) && catalogIds.some((id) => Number(id) === category);
+
   const matchesIds =
-    Number.isFinite(category)
+    matchesCategory
     && Number.isFinite(catalogDataIdNum)
-    && catalogIds.some((id) => Number(id) === category)
     && catalogDataIds.some((id) => Number(id) === catalogDataIdNum);
 
   if (matchesIds) return true;
+  if (matchesCategory && !Number.isFinite(catalogDataIdNum) && !needle) return true;
   if (!needle) return false;
 
   const nameMatches = catalogDataNames.some((name) => String(name || "").toLowerCase().trim() === needle);
@@ -655,13 +657,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     return [];
   }, [persona]);
 
-  const hasCatalogFilter = sidebarFilter?.category != null && sidebarFilter?.catalogDataId != null;
+  const hasCatalogFilter = sidebarFilter?.category != null;
   const fetchAgentsVariables = useMemo(() => ({
     lang: selectedLanguage,
     page: isExploreRoute ? 1 : searchTriggered && searchIds.length > 0 ? null : agentPage,
     limit: isExploreRoute ? AGENT_PAGE_SIZE : searchTriggered && searchIds.length > 0 ? null : AGENT_PAGE_SIZE,
     catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    catalogDataId: sidebarFilter?.catalogDataId != null ? Number(sidebarFilter.catalogDataId) : null,
     audience,
     assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
   }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
@@ -671,7 +673,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     page: 1,
     limit: isExploreRoute ? 6 : searchTriggered && searchIds.length > 0 ? null : 9,
     catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    catalogDataId: sidebarFilter?.catalogDataId != null ? Number(sidebarFilter.catalogDataId) : null,
     assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
   }), [hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
@@ -887,7 +889,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               ? tr("ppl.filters.category.navigation", { defaultValue: "Navigation" })
               : tr("ppl.filters.category.area", { defaultValue: "Area" });
 
-  const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
+  const selectedCatalogLabel = sidebarFilter.category != null
+    ? catalogSections.find((section) => Number(section?.catalogId) === Number(sidebarFilter.category))?.catalogName
+    : null;
+  const filterValueLabel = sidebarFilter.value || selectedCatalogLabel;
+  const filterLabel = filterValueLabel ? `${filterCategoryLabel}: ${filterValueLabel}` : null;
   const isSearchLoading = Boolean(activeSearchQuery) && SearcgAgentLoading;
   const isSearchEmpty = Boolean(activeSearchQuery)
     && searchTriggered
@@ -912,9 +918,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const effectiveLandingFilters = useMemo(() => {
     if (Array.isArray(activeFilters) && activeFilters.length > 0) {
-      return activeFilters.filter((filter) => filter && (filter.catalogDataId != null || filter.value != null));
+      return activeFilters.filter((filter) => filter && filter.category != null && (filter.catalogDataId != null || filter.value != null));
     }
-    if (sidebarFilter?.category != null && sidebarFilter?.catalogDataId != null) {
+    if (sidebarFilter?.category != null) {
       return [sidebarFilter];
     }
     return [];
@@ -1253,12 +1259,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   };
 
   const handleSidebarCatalogSelect = React.useCallback((nextFilter) => {
-    if (!nextFilter?.catalogDataId) return;
     setActiveFilters([]);
     setSidebarFilter({
-      category: nextFilter.category,
-      value: nextFilter.value,
-      catalogDataId: nextFilter.catalogDataId,
+      category: nextFilter?.category ?? null,
+      value: nextFilter?.value ?? null,
+      catalogDataId: nextFilter?.catalogDataId ?? null,
     });
 
     if (!isDetailsRoute) {
