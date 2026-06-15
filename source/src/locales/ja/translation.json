@@ -533,6 +533,7 @@
       "formTabs": {
         "technical": "技術",
         "basic": "基本情報",
+        "additionalInfo": "追加情報",
         "roi": "ROI と価値",
         "validation": "オーディエンス",
         "catalogPolicy": "カタログポリシー",
@@ -797,6 +798,94 @@
             "label": "関連アセット",
             "description": "関連するエージェント/MCP/ツールへのリンク"
           }
+        },
+        "deployed": {
+          "media": {
+            "title": "メディア",
+            "coverImages": "カバー画像",
+            "demoVideo": "デモ動画",
+            "galleryImages": "ギャラリー画像"
+          },
+          "documentation": {
+            "title": "ドキュメント",
+            "wiki": "Wiki",
+            "userGuide": "ユーザーガイド",
+            "apiDocumentation": "APIドキュメント"
+          },
+          "metrics": {
+            "title": "メトリクスと分析",
+            "roiMetrics": "ROIメトリクス",
+            "usageMetrics": "利用メトリクス",
+            "slaDefinitions": "SLA定義",
+            "costModel": "コストモデル"
+          },
+          "metadata": {
+            "title": "メタデータ",
+            "ownerContact": "オーナー連絡先",
+            "supportChannel": "サポートチャンネル",
+            "tagsAndKeywords": "タグとキーワード",
+            "addTag": "タグまたはキーワードを追加"
+          }
+        }
+      },
+      "additionalInfo": {
+        "health": {
+          "title": "ヘルス",
+          "readiness": "レディネス",
+          "liveness": "ライブネス",
+          "path": "パス",
+          "method": "メソッド",
+          "initialDelaySeconds": "初期遅延（秒）",
+          "timeoutSeconds": "タイムアウト（秒）",
+          "expectedStatusCode": "期待ステータスコード",
+          "periodSeconds": "期間（秒）",
+          "failureThreshold": "失敗閾値"
+        },
+        "observability": {
+          "title": "オブザーバビリティ",
+          "logging": "ログ",
+          "level": "レベル",
+          "framework": "フレームワーク",
+          "metrics": "メトリクス",
+          "tracing": "トレース"
+        },
+        "monitoring": {
+          "title": "モニタリング",
+          "metricsEndpoint": "メトリクスエンドポイント",
+          "logsEndpoint": "ログエンドポイント",
+          "tracingEnabled": "トレース有効",
+          "alerting": "アラート",
+          "alertingSubtitle": "アラートが有効です — 以下で閾値を設定してください",
+          "errorRate": "エラー率",
+          "responseTime": "応答時間",
+          "availability": "可用性"
+        },
+        "permissions": {
+          "title": "権限",
+          "network": "ネットワーク",
+          "defaultDenyNetwork": "デフォルト拒否ネットワーク",
+          "dataRetentionDays": "データ保持日数",
+          "dataEncryptionInTransit": "転送中のデータ暗号化",
+          "dataEncryptionAtRest": "保存時のデータ暗号化",
+          "allowNetwork": "許可ネットワーク",
+          "dataClassification": "データ分類",
+          "logRedaction": "ログ編集"
+        },
+        "rateLimit": {
+          "title": "レート制限",
+          "requestsPerMinute": "毎分リクエスト数",
+          "requestsPerHour": "毎時リクエスト数",
+          "requestsPerDay": "毎日リクエスト数",
+          "burstLimit": "バースト制限",
+          "throttleOnExceed": "超過時のスロットル"
+        },
+        "errorHandling": {
+          "title": "エラーハンドリング",
+          "retryableStatusCodes": "リトライ可能ステータスコード",
+          "nonRetryableStatusCodes": "リトライ不可ステータスコード",
+          "errorMapping": "エラーマッピング",
+          "remove": "削除",
+          "addRow": "行を追加"
         }
       },
       "roi": {

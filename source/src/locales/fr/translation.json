@@ -533,6 +533,7 @@
       "formTabs": {
         "technical": "Technique",
         "basic": "Infos de base",
+        "additionalInfo": "Informations supplémentaires",
         "roi": "ROI & valeur",
         "validation": "Audience",
         "catalogPolicy": "Politique du catalogue",
@@ -797,6 +798,94 @@
             "label": "Actifs associés",
             "description": "Liens vers des agents, MCP ou outils associés"
           }
+        },
+        "deployed": {
+          "media": {
+            "title": "Médias",
+            "coverImages": "Images de couverture",
+            "demoVideo": "Vidéo de démonstration",
+            "galleryImages": "Images de galerie"
+          },
+          "documentation": {
+            "title": "Documentation",
+            "wiki": "Wiki",
+            "userGuide": "Guide utilisateur",
+            "apiDocumentation": "Documentation API"
+          },
+          "metrics": {
+            "title": "Métriques et analyses",
+            "roiMetrics": "Métriques ROI",
+            "usageMetrics": "Métriques d'utilisation",
+            "slaDefinitions": "Définitions SLA",
+            "costModel": "Modèle de coûts"
+          },
+          "metadata": {
+            "title": "Métadonnées",
+            "ownerContact": "Contact propriétaire",
+            "supportChannel": "Canal de support",
+            "tagsAndKeywords": "Tags et mots-clés",
+            "addTag": "Ajouter un tag ou mot-clé"
+          }
+        }
+      },
+      "additionalInfo": {
+        "health": {
+          "title": "Santé",
+          "readiness": "Préparation",
+          "liveness": "Activité",
+          "path": "Chemin",
+          "method": "Méthode",
+          "initialDelaySeconds": "Délai initial (secondes)",
+          "timeoutSeconds": "Délai d'expiration (secondes)",
+          "expectedStatusCode": "Code de statut attendu",
+          "periodSeconds": "Période (secondes)",
+          "failureThreshold": "Seuil d'échec"
+        },
+        "observability": {
+          "title": "Observabilité",
+          "logging": "Journalisation",
+          "level": "Niveau",
+          "framework": "Framework",
+          "metrics": "Métriques",
+          "tracing": "Traçage"
+        },
+        "monitoring": {
+          "title": "Surveillance",
+          "metricsEndpoint": "Point de terminaison métriques",
+          "logsEndpoint": "Point de terminaison journaux",
+          "tracingEnabled": "Traçage activé",
+          "alerting": "Alertes",
+          "alertingSubtitle": "Les alertes sont activées — configurez les seuils ci-dessous",
+          "errorRate": "Taux d'erreur",
+          "responseTime": "Temps de réponse",
+          "availability": "Disponibilité"
+        },
+        "permissions": {
+          "title": "Permissions",
+          "network": "Réseau",
+          "defaultDenyNetwork": "Réseau refusé par défaut",
+          "dataRetentionDays": "Jours de rétention des données",
+          "dataEncryptionInTransit": "Chiffrement des données en transit",
+          "dataEncryptionAtRest": "Chiffrement des données au repos",
+          "allowNetwork": "Autoriser réseau",
+          "dataClassification": "Classification des données",
+          "logRedaction": "Rédaction des journaux"
+        },
+        "rateLimit": {
+          "title": "Limite de débit",
+          "requestsPerMinute": "Requêtes par minute",
+          "requestsPerHour": "Requêtes par heure",
+          "requestsPerDay": "Requêtes par jour",
+          "burstLimit": "Limite de rafale",
+          "throttleOnExceed": "Limiter en cas de dépassement"
+        },
+        "errorHandling": {
+          "title": "Gestion des erreurs",
+          "retryableStatusCodes": "Codes de statut réessayables",
+          "nonRetryableStatusCodes": "Codes de statut non réessayables",
+          "errorMapping": "Mappage des erreurs",
+          "remove": "Supprimer",
+          "addRow": "Ajouter une ligne"
         }
       },
       "roi": {

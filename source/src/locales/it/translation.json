@@ -533,6 +533,7 @@
       "formTabs": {
         "technical": "Tecnico",
         "basic": "Info di base",
+        "additionalInfo": "Informazioni aggiuntive",
         "roi": "ROI e valore",
         "validation": "Pubblico",
         "catalogPolicy": "Policy del catalogo",
@@ -797,6 +798,94 @@
             "label": "Asset correlati",
             "description": "Link ad agenti, MCP o strumenti correlati"
           }
+        },
+        "deployed": {
+          "media": {
+            "title": "Media",
+            "coverImages": "Immagini di copertina",
+            "demoVideo": "Video demo",
+            "galleryImages": "Immagini galleria"
+          },
+          "documentation": {
+            "title": "Documentazione",
+            "wiki": "Wiki",
+            "userGuide": "Guida utente",
+            "apiDocumentation": "Documentazione API"
+          },
+          "metrics": {
+            "title": "Metriche e analisi",
+            "roiMetrics": "Metriche ROI",
+            "usageMetrics": "Metriche di utilizzo",
+            "slaDefinitions": "Definizioni SLA",
+            "costModel": "Modello di costo"
+          },
+          "metadata": {
+            "title": "Metadati",
+            "ownerContact": "Contatto proprietario",
+            "supportChannel": "Canale di supporto",
+            "tagsAndKeywords": "Tag e parole chiave",
+            "addTag": "Aggiungi tag o parola chiave"
+          }
+        }
+      },
+      "additionalInfo": {
+        "health": {
+          "title": "Salute",
+          "readiness": "Prontezza",
+          "liveness": "Attività",
+          "path": "Percorso",
+          "method": "Metodo",
+          "initialDelaySeconds": "Ritardo iniziale (secondi)",
+          "timeoutSeconds": "Timeout (secondi)",
+          "expectedStatusCode": "Codice di stato previsto",
+          "periodSeconds": "Periodo (secondi)",
+          "failureThreshold": "Soglia di errore"
+        },
+        "observability": {
+          "title": "Osservabilità",
+          "logging": "Registrazione",
+          "level": "Livello",
+          "framework": "Framework",
+          "metrics": "Metriche",
+          "tracing": "Tracciamento"
+        },
+        "monitoring": {
+          "title": "Monitoraggio",
+          "metricsEndpoint": "Endpoint metriche",
+          "logsEndpoint": "Endpoint log",
+          "tracingEnabled": "Tracciamento abilitato",
+          "alerting": "Avvisi",
+          "alertingSubtitle": "Gli avvisi sono abilitati — configura le soglie sotto",
+          "errorRate": "Tasso di errore",
+          "responseTime": "Tempo di risposta",
+          "availability": "Disponibilità"
+        },
+        "permissions": {
+          "title": "Permessi",
+          "network": "Rete",
+          "defaultDenyNetwork": "Rete rifiutata per default",
+          "dataRetentionDays": "Giorni di conservazione dati",
+          "dataEncryptionInTransit": "Crittografia dati in transito",
+          "dataEncryptionAtRest": "Crittografia dati a riposo",
+          "allowNetwork": "Consenti rete",
+          "dataClassification": "Classificazione dati",
+          "logRedaction": "Redazione log"
+        },
+        "rateLimit": {
+          "title": "Limite di velocità",
+          "requestsPerMinute": "Richieste al minuto",
+          "requestsPerHour": "Richieste all'ora",
+          "requestsPerDay": "Richieste al giorno",
+          "burstLimit": "Limite burst",
+          "throttleOnExceed": "Limita al superamento"
+        },
+        "errorHandling": {
+          "title": "Gestione errori",
+          "retryableStatusCodes": "Codici di stato ritentabili",
+          "nonRetryableStatusCodes": "Codici di stato non ritentabili",
+          "errorMapping": "Mappatura errori",
+          "remove": "Rimuovi",
+          "addRow": "Aggiungi riga"
         }
       },
       "roi": {

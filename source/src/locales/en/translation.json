@@ -535,6 +535,7 @@
       "formTabs": {
         "technical": "Technical",
         "basic": "Basic Info",
+        "additionalInfo": "Additional Info",
         "roi": "ROI & Value",
         "validation": "Audience",
         "catalogPolicy": "Catalog Policy",
@@ -807,6 +808,94 @@
             "label": "Related Assets",
             "description": "Links to related agents, MCPs, or tools"
           }
+        },
+        "deployed": {
+          "media": {
+            "title": "Media",
+            "coverImages": "Cover Images",
+            "demoVideo": "Demo Video",
+            "galleryImages": "Gallery Images"
+          },
+          "documentation": {
+            "title": "Documentation",
+            "wiki": "Wiki",
+            "userGuide": "User Guide",
+            "apiDocumentation": "API Documentation"
+          },
+          "metrics": {
+            "title": "Metrics And Analytics",
+            "roiMetrics": "ROI Metrics",
+            "usageMetrics": "Usage Metrics",
+            "slaDefinitions": "SLA Definitions",
+            "costModel": "Cost Model"
+          },
+          "metadata": {
+            "title": "Meta Data",
+            "ownerContact": "Owner Contact",
+            "supportChannel": "Support Channel",
+            "tagsAndKeywords": "Tags And Keywords",
+            "addTag": "Add tag or keyword"
+          }
+        }
+      },
+      "additionalInfo": {
+        "health": {
+          "title": "Health",
+          "readiness": "Readiness",
+          "liveness": "Liveness",
+          "path": "Path",
+          "method": "Method",
+          "initialDelaySeconds": "Initial Delay Seconds",
+          "timeoutSeconds": "Timeout Seconds",
+          "expectedStatusCode": "Expected Status Code",
+          "periodSeconds": "Period Seconds",
+          "failureThreshold": "Failure Threshold"
+        },
+        "observability": {
+          "title": "Observability",
+          "logging": "Logging",
+          "level": "Level",
+          "framework": "Framework",
+          "metrics": "Metrics",
+          "tracing": "Tracing"
+        },
+        "monitoring": {
+          "title": "Monitoring",
+          "metricsEndpoint": "Metrics Endpoint",
+          "logsEndpoint": "Logs Endpoint",
+          "tracingEnabled": "Tracing Enabled",
+          "alerting": "Alerting",
+          "alertingSubtitle": "Alerting is enabled — configure alert thresholds below",
+          "errorRate": "Error Rate",
+          "responseTime": "Response Time",
+          "availability": "Availability"
+        },
+        "permissions": {
+          "title": "Permissions",
+          "network": "Network",
+          "defaultDenyNetwork": "Default Deny Network",
+          "dataRetentionDays": "Data Retention Days",
+          "dataEncryptionInTransit": "Data Encryption In Transit",
+          "dataEncryptionAtRest": "Data Encryption At Rest",
+          "allowNetwork": "Allow Network",
+          "dataClassification": "Data Classification",
+          "logRedaction": "Log Redaction"
+        },
+        "rateLimit": {
+          "title": "Rate Limit",
+          "requestsPerMinute": "Requests Per Minute",
+          "requestsPerHour": "Requests Per Hour",
+          "requestsPerDay": "Requests Per Day",
+          "burstLimit": "Burst Limit",
+          "throttleOnExceed": "Throttle On Exceed"
+        },
+        "errorHandling": {
+          "title": "Error Handling",
+          "retryableStatusCodes": "Retryable Status Codes",
+          "nonRetryableStatusCodes": "Non-Retryable Status Codes",
+          "errorMapping": "Error Mapping",
+          "remove": "Remove",
+          "addRow": "Add Row"
         }
       },
       "roi": {

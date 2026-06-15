@@ -533,6 +533,7 @@
       "formTabs": {
         "technical": "تقني",
         "basic": "معلومات أساسية",
+        "additionalInfo": "معلومات إضافية",
         "roi": "ROI والقيمة",
         "validation": "الجمهور",
         "catalogPolicy": "سياسة الكتالوج",
@@ -797,6 +798,94 @@
             "label": "أصول ذات صلة",
             "description": "روابط إلى وكلاء أو MCP أو أدوات ذات صلة"
           }
+        },
+        "deployed": {
+          "media": {
+            "title": "الوسائط",
+            "coverImages": "صور الغلاف",
+            "demoVideo": "فيديو توضيحي",
+            "galleryImages": "صور المعرض"
+          },
+          "documentation": {
+            "title": "التوثيق",
+            "wiki": "ويكي",
+            "userGuide": "دليل المستخدم",
+            "apiDocumentation": "توثيق API"
+          },
+          "metrics": {
+            "title": "المقاييس والتحليلات",
+            "roiMetrics": "مقاييس ROI",
+            "usageMetrics": "مقاييس الاستخدام",
+            "slaDefinitions": "تعريفات SLA",
+            "costModel": "نموذج التكلفة"
+          },
+          "metadata": {
+            "title": "البيانات الوصفية",
+            "ownerContact": "جهة اتصال المالك",
+            "supportChannel": "قناة الدعم",
+            "tagsAndKeywords": "الوسوم والكلمات المفتاحية",
+            "addTag": "إضافة وسم أو كلمة مفتاحية"
+          }
+        }
+      },
+      "additionalInfo": {
+        "health": {
+          "title": "الصحة",
+          "readiness": "الجاهزية",
+          "liveness": "النشاط",
+          "path": "المسار",
+          "method": "الطريقة",
+          "initialDelaySeconds": "التأخير الأولي (ثواني)",
+          "timeoutSeconds": "المهلة (ثواني)",
+          "expectedStatusCode": "رمز الحالة المتوقع",
+          "periodSeconds": "الفترة (ثواني)",
+          "failureThreshold": "عتبة الفشل"
+        },
+        "observability": {
+          "title": "قابلية المراقبة",
+          "logging": "التسجيل",
+          "level": "المستوى",
+          "framework": "إطار العمل",
+          "metrics": "المقاييس",
+          "tracing": "التتبع"
+        },
+        "monitoring": {
+          "title": "المراقبة",
+          "metricsEndpoint": "نقطة نهاية المقاييس",
+          "logsEndpoint": "نقطة نهاية السجلات",
+          "tracingEnabled": "التتبع مفعّل",
+          "alerting": "التنبيهات",
+          "alertingSubtitle": "التنبيهات مفعّلة — قم بتكوين الحدود أدناه",
+          "errorRate": "معدل الخطأ",
+          "responseTime": "وقت الاستجابة",
+          "availability": "التوفر"
+        },
+        "permissions": {
+          "title": "الصلاحيات",
+          "network": "الشبكة",
+          "defaultDenyNetwork": "رفض الشبكة الافتراضي",
+          "dataRetentionDays": "أيام الاحتفاظ بالبيانات",
+          "dataEncryptionInTransit": "تشفير البيانات أثناء النقل",
+          "dataEncryptionAtRest": "تشفير البيانات في حالة السكون",
+          "allowNetwork": "السماح بالشبكة",
+          "dataClassification": "تصنيف البيانات",
+          "logRedaction": "تنقيح السجلات"
+        },
+        "rateLimit": {
+          "title": "حد المعدل",
+          "requestsPerMinute": "الطلبات في الدقيقة",
+          "requestsPerHour": "الطلبات في الساعة",
+          "requestsPerDay": "الطلبات في اليوم",
+          "burstLimit": "حد الاندفاع",
+          "throttleOnExceed": "التقييد عند التجاوز"
+        },
+        "errorHandling": {
+          "title": "معالجة الأخطاء",
+          "retryableStatusCodes": "رموز الحالة القابلة لإعادة المحاولة",
+          "nonRetryableStatusCodes": "رموز الحالة غير القابلة لإعادة المحاولة",
+          "errorMapping": "تعيين الأخطاء",
+          "remove": "إزالة",
+          "addRow": "إضافة صف"
         }
       },
       "roi": {

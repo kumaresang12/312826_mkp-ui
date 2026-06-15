@@ -533,6 +533,7 @@
       "formTabs": {
         "technical": "Technisch",
         "basic": "Basisinfos",
+        "additionalInfo": "Zusätzliche Informationen",
         "roi": "ROI & Wert",
         "validation": "Zielgruppe",
         "catalogPolicy": "Katalogrichtlinie",
@@ -797,6 +798,94 @@
             "label": "Verwandte Assets",
             "description": "Links zu verwandten Agenten, MCPs oder Tools"
           }
+        },
+        "deployed": {
+          "media": {
+            "title": "Medien",
+            "coverImages": "Titelbilder",
+            "demoVideo": "Demo-Video",
+            "galleryImages": "Galerie-Bilder"
+          },
+          "documentation": {
+            "title": "Dokumentation",
+            "wiki": "Wiki",
+            "userGuide": "Benutzerhandbuch",
+            "apiDocumentation": "API-Dokumentation"
+          },
+          "metrics": {
+            "title": "Metriken und Analysen",
+            "roiMetrics": "ROI-Metriken",
+            "usageMetrics": "Nutzungsmetriken",
+            "slaDefinitions": "SLA-Definitionen",
+            "costModel": "Kostenmodell"
+          },
+          "metadata": {
+            "title": "Metadaten",
+            "ownerContact": "Eigentümer-Kontakt",
+            "supportChannel": "Support-Kanal",
+            "tagsAndKeywords": "Tags und Schlüsselwörter",
+            "addTag": "Tag oder Schlüsselwort hinzufügen"
+          }
+        }
+      },
+      "additionalInfo": {
+        "health": {
+          "title": "Gesundheit",
+          "readiness": "Bereitschaft",
+          "liveness": "Aktivität",
+          "path": "Pfad",
+          "method": "Methode",
+          "initialDelaySeconds": "Anfangsverzögerung (Sekunden)",
+          "timeoutSeconds": "Timeout (Sekunden)",
+          "expectedStatusCode": "Erwarteter Statuscode",
+          "periodSeconds": "Periode (Sekunden)",
+          "failureThreshold": "Fehlerschwelle"
+        },
+        "observability": {
+          "title": "Beobachtbarkeit",
+          "logging": "Protokollierung",
+          "level": "Ebene",
+          "framework": "Framework",
+          "metrics": "Metriken",
+          "tracing": "Tracing"
+        },
+        "monitoring": {
+          "title": "Überwachung",
+          "metricsEndpoint": "Metriken-Endpunkt",
+          "logsEndpoint": "Protokoll-Endpunkt",
+          "tracingEnabled": "Tracing aktiviert",
+          "alerting": "Benachrichtigungen",
+          "alertingSubtitle": "Benachrichtigungen sind aktiviert — konfigurieren Sie die Schwellenwerte unten",
+          "errorRate": "Fehlerrate",
+          "responseTime": "Antwortzeit",
+          "availability": "Verfügbarkeit"
+        },
+        "permissions": {
+          "title": "Berechtigungen",
+          "network": "Netzwerk",
+          "defaultDenyNetwork": "Standard-Netzwerk verweigern",
+          "dataRetentionDays": "Datenaufbewahrungstage",
+          "dataEncryptionInTransit": "Datenverschlüsselung bei Übertragung",
+          "dataEncryptionAtRest": "Datenverschlüsselung im Ruhezustand",
+          "allowNetwork": "Netzwerk erlauben",
+          "dataClassification": "Datenklassifizierung",
+          "logRedaction": "Protokoll-Redaktion"
+        },
+        "rateLimit": {
+          "title": "Ratenbegrenzung",
+          "requestsPerMinute": "Anfragen pro Minute",
+          "requestsPerHour": "Anfragen pro Stunde",
+          "requestsPerDay": "Anfragen pro Tag",
+          "burstLimit": "Burst-Limit",
+          "throttleOnExceed": "Drosseln bei Überschreitung"
+        },
+        "errorHandling": {
+          "title": "Fehlerbehandlung",
+          "retryableStatusCodes": "Wiederholbare Statuscodes",
+          "nonRetryableStatusCodes": "Nicht wiederholbare Statuscodes",
+          "errorMapping": "Fehlerzuordnung",
+          "remove": "Entfernen",
+          "addRow": "Zeile hinzufügen"
         }
       },
       "roi": {

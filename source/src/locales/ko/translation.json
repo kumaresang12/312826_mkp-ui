@@ -533,6 +533,7 @@
       "formTabs": {
         "technical": "기술",
         "basic": "기본 정보",
+        "additionalInfo": "추가 정보",
         "roi": "ROI 및 가치",
         "validation": "오디언스",
         "catalogPolicy": "카탈로그 정책",
@@ -797,6 +798,94 @@
             "label": "관련 자산",
             "description": "관련 에이전트, MCP 또는 도구 링크"
           }
+        },
+        "deployed": {
+          "media": {
+            "title": "미디어",
+            "coverImages": "커버 이미지",
+            "demoVideo": "데모 비디오",
+            "galleryImages": "갤러리 이미지"
+          },
+          "documentation": {
+            "title": "문서",
+            "wiki": "Wiki",
+            "userGuide": "사용자 가이드",
+            "apiDocumentation": "API 문서"
+          },
+          "metrics": {
+            "title": "지표 및 분석",
+            "roiMetrics": "ROI 지표",
+            "usageMetrics": "사용 지표",
+            "slaDefinitions": "SLA 정의",
+            "costModel": "비용 모델"
+          },
+          "metadata": {
+            "title": "메타데이터",
+            "ownerContact": "소유자 연락처",
+            "supportChannel": "지원 채널",
+            "tagsAndKeywords": "태그 및 키워드",
+            "addTag": "태그 또는 키워드 추가"
+          }
+        }
+      },
+      "additionalInfo": {
+        "health": {
+          "title": "상태",
+          "readiness": "준비 상태",
+          "liveness": "활성 상태",
+          "path": "경로",
+          "method": "메서드",
+          "initialDelaySeconds": "초기 지연(초)",
+          "timeoutSeconds": "타임아웃(초)",
+          "expectedStatusCode": "예상 상태 코드",
+          "periodSeconds": "기간(초)",
+          "failureThreshold": "실패 임계값"
+        },
+        "observability": {
+          "title": "관측 가능성",
+          "logging": "로깅",
+          "level": "레벨",
+          "framework": "프레임워크",
+          "metrics": "지표",
+          "tracing": "추적"
+        },
+        "monitoring": {
+          "title": "모니터링",
+          "metricsEndpoint": "지표 엔드포인트",
+          "logsEndpoint": "로그 엔드포인트",
+          "tracingEnabled": "추적 활성화",
+          "alerting": "알림",
+          "alertingSubtitle": "알림이 활성화되었습니다 — 아래에서 임계값을 구성하세요",
+          "errorRate": "오류율",
+          "responseTime": "응답 시간",
+          "availability": "가용성"
+        },
+        "permissions": {
+          "title": "권한",
+          "network": "네트워크",
+          "defaultDenyNetwork": "기본 거부 네트워크",
+          "dataRetentionDays": "데이터 보존 일수",
+          "dataEncryptionInTransit": "전송 중 데이터 암호화",
+          "dataEncryptionAtRest": "저장 시 데이터 암호화",
+          "allowNetwork": "네트워크 허용",
+          "dataClassification": "데이터 분류",
+          "logRedaction": "로그 수정"
+        },
+        "rateLimit": {
+          "title": "속도 제한",
+          "requestsPerMinute": "분당 요청 수",
+          "requestsPerHour": "시간당 요청 수",
+          "requestsPerDay": "일일 요청 수",
+          "burstLimit": "버스트 제한",
+          "throttleOnExceed": "초과 시 제한"
+        },
+        "errorHandling": {
+          "title": "오류 처리",
+          "retryableStatusCodes": "재시도 가능 상태 코드",
+          "nonRetryableStatusCodes": "재시도 불가 상태 코드",
+          "errorMapping": "오류 매핑",
+          "remove": "삭제",
+          "addRow": "행 추가"
         }
       },
       "roi": {
