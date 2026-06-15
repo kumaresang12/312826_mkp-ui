@@ -29,8 +29,8 @@ const SKILL_REQUEST_PROTOCOL_OPTIONS = ["rest"];
 const DEFAULT_SKILL_REQUEST_PROTOCOL = "rest";
 const CAPABILITY_MAX_LENGTH = 50;
 const SKILL_SETTINGS_DEFAULTS = {
-  requestTimeout: "5",
-  connectionTimeout: "5",
+  requestTimeout: "10",
+  connectionTimeout: "10",
   retryAttempts: "1",
   retryDelay: "1",
   maxConnections: "2",
@@ -90,12 +90,7 @@ const INITIAL_CONNECTION_DETAILS = {
 const getInitialConnectionDetails = (isSkillFlow) => ({
   ...INITIAL_CONNECTION_DETAILS,
   transport: isSkillFlow ? DEFAULT_SKILL_REQUEST_PROTOCOL : DEFAULT_MCP_TRANSPORT,
-  settings: isSkillFlow
-    ? {
-      ...INITIAL_CONNECTION_DETAILS.settings,
-      ...SKILL_SETTINGS_DEFAULTS,
-    }
-    : { ...INITIAL_CONNECTION_DETAILS.settings },
+  settings: { ...INITIAL_CONNECTION_DETAILS.settings },
 });
 const buildConnectionValidationSignature = (connectionDetails, basicInfo = null, includeBasicInfo = false) => JSON.stringify({
   endpoint: String(connectionDetails?.endpoint || "").trim(),
@@ -752,10 +747,6 @@ export function McpDeployedFlow({
       ? connection.configuration.environment.map((item) => ({ key: String(item?.key || ""), value: String(item?.value || "") }))
       : [{ key: "", value: "" }];
     const settings = connection?.configuration?.settings || {};
-    const resolveSkillSetting = (value, fallback) => {
-      const normalized = value == null ? "" : String(value).trim();
-      return normalized || fallback;
-    };
     const resolvedEndpoint = (() => {
       if (!isSkillFlow) return String(connection?.endpoint || "").trim();
       const endpoints = Array.isArray(connection?.endpoints) ? connection.endpoints : [];
@@ -805,21 +796,11 @@ export function McpDeployedFlow({
       customHeaders,
       environment,
       settings: {
-        connectionTimeout: isSkillFlow
-          ? resolveSkillSetting(settings?.connection_timeout, SKILL_SETTINGS_DEFAULTS.connectionTimeout)
-          : (settings?.connection_timeout != null ? String(settings.connection_timeout) : ""),
-        requestTimeout: isSkillFlow
-          ? resolveSkillSetting(settings?.request_timeout, SKILL_SETTINGS_DEFAULTS.requestTimeout)
-          : (settings?.request_timeout != null ? String(settings.request_timeout) : ""),
-        retryAttempts: isSkillFlow
-          ? resolveSkillSetting(settings?.retry_attempts, SKILL_SETTINGS_DEFAULTS.retryAttempts)
-          : (settings?.retry_attempts != null ? String(settings.retry_attempts) : ""),
-        retryDelay: isSkillFlow
-          ? resolveSkillSetting(settings?.retry_delay, SKILL_SETTINGS_DEFAULTS.retryDelay)
-          : (settings?.retry_delay != null ? String(settings.retry_delay) : ""),
-        maxConnections: isSkillFlow
-          ? resolveSkillSetting(settings?.max_connections, SKILL_SETTINGS_DEFAULTS.maxConnections)
-          : (settings?.max_connections != null ? String(settings.max_connections) : ""),
+        connectionTimeout: settings?.connection_timeout != null ? String(settings.connection_timeout) : "",
+        requestTimeout: settings?.request_timeout != null ? String(settings.request_timeout) : "",
+        retryAttempts: settings?.retry_attempts != null ? String(settings.retry_attempts) : "",
+        retryDelay: settings?.retry_delay != null ? String(settings.retry_delay) : "",
+        maxConnections: settings?.max_connections != null ? String(settings.max_connections) : "",
       },
     }));
   };
@@ -2407,11 +2388,11 @@ export function McpDeployedFlow({
             <div className="space-y-3">
               <Label>{tr("ppl.registerActivate.mcp.connectionDetails.settingsTitle", { defaultValue: "Settings" })}</Label>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.connectionTimeout", { defaultValue: "Connection Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.connectionTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, connectionTimeout: e.target.value } }))} />{connectionErrors.connectionTimeout && <p className="text-xs text-destructive">{connectionErrors.connectionTimeout}</p>}</div>
-                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.sseReadTimeout", { defaultValue: "SSE Read Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
-                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryAttempts", { defaultValue: "Retry Attempts" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.retryAttempts} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryAttempts: e.target.value } }))} />{connectionErrors.retryAttempts && <p className="text-xs text-destructive">{connectionErrors.retryAttempts}</p>}</div>
-                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryDelay", { defaultValue: "Retry Delay" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.retryDelay} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryDelay: e.target.value } }))} />{connectionErrors.retryDelay && <p className="text-xs text-destructive">{connectionErrors.retryDelay}</p>}</div>
-                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.maxConnections", { defaultValue: "Max Connections" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.maxConnections} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, maxConnections: e.target.value } }))} />{connectionErrors.maxConnections && <p className="text-xs text-destructive">{connectionErrors.maxConnections}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.connectionTimeout", { defaultValue: "Connection Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.connectionTimeout : undefined} value={connectionDetails.settings.connectionTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, connectionTimeout: e.target.value } }))} />{connectionErrors.connectionTimeout && <p className="text-xs text-destructive">{connectionErrors.connectionTimeout}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.sseReadTimeout", { defaultValue: "SSE Read Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.requestTimeout : undefined} value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryAttempts", { defaultValue: "Retry Attempts" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.retryAttempts : undefined} value={connectionDetails.settings.retryAttempts} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryAttempts: e.target.value } }))} />{connectionErrors.retryAttempts && <p className="text-xs text-destructive">{connectionErrors.retryAttempts}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryDelay", { defaultValue: "Retry Delay" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.retryDelay : undefined} value={connectionDetails.settings.retryDelay} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryDelay: e.target.value } }))} />{connectionErrors.retryDelay && <p className="text-xs text-destructive">{connectionErrors.retryDelay}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.maxConnections", { defaultValue: "Max Connections" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.maxConnections : undefined} value={connectionDetails.settings.maxConnections} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, maxConnections: e.target.value } }))} />{connectionErrors.maxConnections && <p className="text-xs text-destructive">{connectionErrors.maxConnections}</p>}</div>
               </div>
             </div>
           </div>
