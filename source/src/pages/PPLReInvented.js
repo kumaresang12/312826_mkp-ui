@@ -49,6 +49,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import AgentChatCanvas from "@/components/ppl/AgentChatCanvas1";
 import PPLAssetPreviewCard from "@/components/ppl/PPLAssetPreviewCard";
 import ReInventedSidebar from "@/components/ppl/PPLReInventedSidebar";
+import { matchesCatalogFilter } from "@/pages/PPLReInventedMarketplace";
 import AccentureMark from "@/components/ppl/AccentureMark";
 import MarketplaceIcon from "@/components/ppl/MarketplaceIcon";
 import { PPLThemeProvider, usePPLTheme, p, accent } from "@/components/ppl/PPLThemeContext";
@@ -61,8 +62,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
-import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
+import { useMutation, useQuery } from "@apollo/client/react";
+import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
@@ -243,89 +244,6 @@ function getAssetLabels(asset) {
   if (asset?.catalog_data_name) return [asset.catalog_data_name];
   if (asset?.catalogDataName) return [asset.catalogDataName];
   return [];
-}
-
-function getAssetCatalogMetadata(asset) {
-  const catalogIds = Array.isArray(asset?.catalog_id)
-    ? asset.catalog_id
-    : Array.isArray(asset?.catalogId)
-      ? asset.catalogId
-      : Array.isArray(asset?.catalogIds)
-        ? asset.catalogIds
-        : Array.isArray(asset?.catalog)
-          ? asset.catalog
-          : asset?.catalog_id != null
-            ? [asset.catalog_id]
-            : asset?.catalogId != null
-              ? [asset.catalogId]
-              : [];
-
-  const catalogDataIds = Array.isArray(asset?.catalog_data_id)
-    ? asset.catalog_data_id
-    : Array.isArray(asset?.catalogDataId)
-      ? asset.catalogDataId
-      : Array.isArray(asset?.catalogDataIds)
-        ? asset.catalogDataIds
-        : Array.isArray(asset?.catalog_data)
-          ? asset.catalog_data
-          : Array.isArray(asset?.catalogData)
-            ? asset.catalogData
-            : asset?.catalog_data_id != null
-              ? [asset.catalog_data_id]
-              : asset?.catalogDataId != null
-                ? [asset.catalogDataId]
-                : [];
-
-  const catalogDataNames = Array.isArray(asset?.catalog_data_names)
-    ? asset.catalog_data_names
-    : asset?.catalog_data_name
-      ? [asset.catalog_data_name]
-      : Array.isArray(asset?.catalogDataNames)
-        ? asset.catalogDataNames
-        : asset?.catalogDataName
-          ? [asset.catalogDataName]
-          : [];
-
-  const integrationsRaw =
-    asset?.integrations ??
-    asset?.clients ??
-    asset?.supportedClients ??
-    asset?.supported_clients ??
-    asset?.clientConfigurations;
-
-  const integrations = Array.isArray(integrationsRaw)
-    ? integrationsRaw.filter(Boolean)
-    : typeof integrationsRaw === "string"
-      ? integrationsRaw.split(",").map((value) => String(value).trim()).filter(Boolean)
-      : [];
-
-  return { catalogIds, catalogDataIds, catalogDataNames, integrations };
-}
-
-function matchesCatalogFilter(asset, filter) {
-  if (!filter) return true;
-
-  const category = Number(filter.category);
-  const catalogDataIdNum = filter.catalogDataId == null ? Number.NaN : Number(filter.catalogDataId);
-  const needle = String(filter.value || "").toLowerCase().trim();
-  const { catalogIds, catalogDataIds, catalogDataNames, integrations } = getAssetCatalogMetadata(asset);
-
-  const matchesIds =
-    Number.isFinite(category)
-    && Number.isFinite(catalogDataIdNum)
-    && catalogIds.some((id) => Number(id) === category)
-    && catalogDataIds.some((id) => Number(id) === catalogDataIdNum);
-
-  if (matchesIds) return true;
-  if (!needle) return false;
-
-  const nameMatches = catalogDataNames.some((name) => String(name || "").toLowerCase().trim() === needle);
-
-  if (category === 4) {
-    return integrations.some((integration) => String(integration || "").toLowerCase().trim() === needle) || nameMatches;
-  }
-
-  return nameMatches;
 }
 
 const assetPreviewBadgeIcons = {
@@ -642,18 +560,19 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
 
-  const [fetchSearch, { data: searchCatalogData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
+  // Client-side search - no API call needed
+  const SearcgAgentLoading = false; // Search is instant (client-side)
 
   const activeSearchQuery = searchTriggered && searchText.trim() ? searchText.trim() : "";
   const localSearchAssets = useMemo(() => [...allAgents, ...allMcps], [allAgents, allMcps]);
 
   const searchIds = useMemo(() => {
     return buildPrioritizedSearchIds(
-      searchCatalogData?.catalogSearch?.searchResult,
+      null, // No API results - using local search only
       localSearchAssets,
       activeSearchQuery,
     );
-  }, [activeSearchQuery, localSearchAssets, searchCatalogData]);
+  }, [activeSearchQuery, localSearchAssets]);
 
   const audience = useMemo(() => {
     if (persona === "consumer") return ["external"];
@@ -664,22 +583,22 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const hasCatalogFilter = sidebarFilter?.category != null && sidebarFilter?.catalogDataId != null;
   const fetchAgentsVariables = useMemo(() => ({
     lang: selectedLanguage,
-    page: isExploreRoute ? 1 : searchTriggered && searchIds.length > 0 ? null : agentPage,
-    limit: isExploreRoute ? AGENT_PAGE_SIZE : searchTriggered && searchIds.length > 0 ? null : AGENT_PAGE_SIZE,
-    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
+    page: isExploreRoute ? 1 : agentPage,
+    limit: isExploreRoute ? AGENT_PAGE_SIZE : AGENT_PAGE_SIZE,
+    catalogId: null, // Client-side filtering from Redux data
+    catalogDataId: null, // Client-side filtering from Redux data
     audience,
-    assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
-  }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+    assetIds: null, // Client-side filtering from Redux data - no API call for search
+  }), [AGENT_PAGE_SIZE, agentPage, audience, isExploreRoute, selectedLanguage]);
 
   const fetchMcpsVariables = useMemo(() => ({
     lang: selectedLanguage,
     page: 1,
-    limit: isExploreRoute ? 6 : searchTriggered && searchIds.length > 0 ? null : 9,
-    catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
-    catalogDataId: hasCatalogFilter ? Number(sidebarFilter.catalogDataId) : null,
-    assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
-  }), [hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+    limit: isExploreRoute ? 6 : 9,
+    catalogId: null, // Client-side filtering from Redux data
+    catalogDataId: null, // Client-side filtering from Redux data
+    assetIds: null, // Client-side filtering from Redux data - no API call for search
+  }), [isExploreRoute, selectedLanguage]);
 
   // First page quick load variables (page 1, limit 9 for agents, limit 6 for MCPs)
   const fetchFirstPageAgentsVariables = useMemo(() => ({
@@ -728,8 +647,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     audience: null,
     catalogId: null,
     catalogDataId: null,
-    assetIds: searchTriggered ? searchIds : null,
-  }), [selectedLanguage, searchTriggered, searchIds]);
+    assetIds: null, // Client-side filtering from Redux data - no API call for search
+  }), [selectedLanguage]);
 
   const { data: fetchAgentData, loading: fetchAgentLoading, refetch: refetchAllAgents } = useQuery(fetchAgentQuery, {
     variables: fetchAgentsVariables,
@@ -977,11 +896,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               : tr("ppl.filters.category.area", { defaultValue: "Area" });
 
   const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
-  const isSearchLoading = Boolean(activeSearchQuery) && SearcgAgentLoading;
+  const isSearchLoading = false; // Client-side search is instant
   const isSearchEmpty = Boolean(activeSearchQuery)
     && searchTriggered
-    && !SearcgAgentLoading
-    && searchCatalogData?.catalogSearch?.statusCode === 200
     && searchIds.length === 0;
   const onClearFilter = () => setSidebarFilter({ category: null, value: null, catalogDataId: null });
   const onClearActiveFilters = () => setActiveFilters([]);
@@ -1238,15 +1155,25 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       return;
     }
 
+    // Use full data from Redux and filter client-side when category filter is active
+    const sourceData = allAgentsData || [];
+    
+    if (hasCatalogFilter) {
+      // Client-side filtering using Redux data
+      const filteredData = sourceData.filter(asset => matchesCatalogFilter(asset, sidebarFilter));
+      setFiltered(filteredData);
+      return;
+    }
+
+    // No filter - use paginated data or all data
     if (fetchAgentData?.fetchAgents?.statusCode === 200) {
       const pageAgents = normalizeAgentsData(fetchAgentData?.fetchAgents?.data);
-      // dispatch(setAllAssetsDetails(pageAgents));
       setFiltered(pageAgents);
       return;
     }
 
-    setFiltered([]);
-  }, [fetchAgentData, isConsumerPersona, persona]);
+    setFiltered(sourceData);
+  }, [fetchAgentData, isConsumerPersona, persona, allAgentsData, hasCatalogFilter, sidebarFilter]);
 
   useEffect(() => {
     if (fetchAllAgentData?.fetchAgents?.statusCode === 200) {
@@ -1260,11 +1187,27 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
   }, [allMcpsData, dispatch, fetchAllMcpData]);
 
+  // Client-side search: derive searchData from local Redux data
   useEffect(() => {
-    if (searchCatalogData?.catalogSearch?.statusCode === 200) {
-      setSearchData(searchCatalogData.catalogSearch.searchResult || []);
+    if (searchTriggered && activeSearchQuery) {
+      // Build local search results from Redux data
+      const normalizedQuery = activeSearchQuery.toLowerCase();
+      const compactQuery = normalizedQuery.replace(/\s+/g, "");
+      const localMatches = localSearchAssets
+        .filter((asset) => {
+          const assetName = String(
+            asset?.name || asset?.title || asset?.serverName || asset?.mcpName || asset?.skillName || asset?.displayName || ""
+          ).trim().toLowerCase();
+          const compactAssetName = assetName.replace(/\s+/g, "");
+          const description = String(asset?.description || asset?.shortDescription || "").toLowerCase();
+          return assetName.includes(normalizedQuery) || compactAssetName.includes(compactQuery) || description.includes(normalizedQuery);
+        })
+        .map((asset) => ({ assetId: asset?.asset_id }));
+      setSearchData(localMatches);
+    } else {
+      setSearchData([]);
     }
-  }, [searchCatalogData]);
+  }, [searchTriggered, activeSearchQuery, localSearchAssets]);
 
   useEffect(() => {
     if (!searchText || searchText.trim() === "") {
@@ -1352,10 +1295,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const nextQuery = typeof query === "string" ? query : searchText;
     const trimmedQuery = nextQuery.trim();
     setSearchTriggered(Boolean(trimmedQuery));
-    if (trimmedQuery) {
-      fetchSearch({ variables: { query: trimmedQuery } });
-    }
-  }, [fetchSearch, searchText]);
+    // Client-side search - no API call, filtering from Redux data
+  }, [searchText]);
 
   const handleHeroSearch = (event) => {
     if (isConsumerPersona || event.key !== "Enter") return;
