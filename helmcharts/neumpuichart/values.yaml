@@ -28,6 +28,7 @@ global:
     AUTH_BASE_PATH: ""      # "auth" or "keycloak"
     HOST: ""
     BASE_PATH: ""
+    RUN_AGENT_ENDPOINT: ""
     
 deployment:
   # Annotations to add to deployment
