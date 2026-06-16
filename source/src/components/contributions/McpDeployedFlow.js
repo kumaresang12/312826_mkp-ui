@@ -517,6 +517,85 @@ const sanitizeSkillManifestForSecretPayloads = (manifest) => {
     },
   };
 };
+const sanitizeMcpManifestForSecretPayloads = (manifest) => {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return manifest;
+  const mcpConnection =
+    manifest?.mcp_connection && typeof manifest.mcp_connection === "object" && !Array.isArray(manifest.mcp_connection)
+      ? manifest.mcp_connection
+      : null;
+  if (!mcpConnection) return manifest;
+  const authentication =
+    mcpConnection?.authentication && typeof mcpConnection.authentication === "object" && !Array.isArray(mcpConnection.authentication)
+      ? mcpConnection.authentication
+      : null;
+  const templateAuthOptions = cloneJsonObject(deployedMcpTemplate?.mcp_connection?.authentication?.options, {});
+  const existingAuthOptions =
+    authentication?.options && typeof authentication.options === "object" && !Array.isArray(authentication.options)
+      ? authentication.options
+      : {};
+  const authType = String(authentication?.type || "").trim().toLowerCase();
+  const resolvedAuthType = authType || "none";
+  const selectedAuthShape =
+    existingAuthOptions?.[resolvedAuthType] &&
+    typeof existingAuthOptions[resolvedAuthType] === "object" &&
+    !Array.isArray(existingAuthOptions[resolvedAuthType])
+      ? existingAuthOptions[resolvedAuthType]
+      : templateAuthOptions?.[resolvedAuthType] &&
+          typeof templateAuthOptions[resolvedAuthType] === "object" &&
+          !Array.isArray(templateAuthOptions[resolvedAuthType])
+        ? templateAuthOptions[resolvedAuthType]
+        : {};
+  const sanitizedAuthOptions = {
+    ...templateAuthOptions,
+    [resolvedAuthType]: clearSensitiveAuthFields(selectedAuthShape),
+  };
+  const authenticationWithoutSensitiveValues = authentication
+    ? {
+      ...authentication,
+      options: sanitizedAuthOptions,
+    }
+    : authentication;
+  const templateHeaderRows = Array.isArray(deployedMcpTemplate?.mcp_connection?.custom_headers)
+    ? deployedMcpTemplate.mcp_connection.custom_headers
+    : [{ key: "", value: "" }];
+  const firstTemplateHeader =
+    templateHeaderRows[0] && typeof templateHeaderRows[0] === "object" && !Array.isArray(templateHeaderRows[0])
+      ? templateHeaderRows[0]
+      : { key: "", value: "" };
+  const sanitizedCustomHeaders = [{
+    ...firstTemplateHeader,
+    key: "",
+    value: "",
+  }];
+  const existingConfiguration =
+    mcpConnection?.configuration && typeof mcpConnection.configuration === "object" && !Array.isArray(mcpConnection.configuration)
+      ? mcpConnection.configuration
+      : {};
+  const templateEnvironmentRows = Array.isArray(deployedMcpTemplate?.mcp_connection?.configuration?.environment)
+    ? deployedMcpTemplate.mcp_connection.configuration.environment
+    : [{ key: "", value: "" }];
+  const firstTemplateEnvironment =
+    templateEnvironmentRows[0] && typeof templateEnvironmentRows[0] === "object" && !Array.isArray(templateEnvironmentRows[0])
+      ? templateEnvironmentRows[0]
+      : { key: "", value: "" };
+  const sanitizedEnvironment = [{
+    ...firstTemplateEnvironment,
+    key: "",
+    value: "",
+  }];
+  return {
+    ...manifest,
+    mcp_connection: {
+      ...mcpConnection,
+      ...(authenticationWithoutSensitiveValues ? { authentication: authenticationWithoutSensitiveValues } : {}),
+      custom_headers: sanitizedCustomHeaders,
+      configuration: {
+        ...existingConfiguration,
+        environment: sanitizedEnvironment,
+      },
+    },
+  };
+};
 const encodeObjectToBase64 = (value) => {
   const payloadText = JSON.stringify(value ?? {});
   try {
@@ -1161,14 +1240,6 @@ export function McpDeployedFlow({
     }
     return {};
   };
-  const buildCustomHeadersPayload = () =>
-    connectionDetails.customHeaders.reduce((acc, item) => {
-      const key = String(item?.key || "").trim();
-      const value = String(item?.value || "").trim();
-      if (!key || !value) return acc;
-      acc[key] = value;
-      return acc;
-    }, {});
   const buildRequestHeadersPairsPayload = () =>
     connectionDetails.customHeaders
       .map((item) => ({
@@ -1325,14 +1396,17 @@ export function McpDeployedFlow({
       return;
     }
     try {
+      const encodedMcpAuthDetails = encodeObjectToBase64(buildAuthDetailsPayload());
+      const requestHeadersPayload = buildRequestHeadersPairsPayload();
+      const encodedMcpRequestHeaders = requestHeadersPayload.length ? encodeObjectToBase64(requestHeadersPayload) : "";
       const response = await runValidateDeployedMcpContribution({
         variables: {
           authenticationType: connectionDetails.authType,
           mcpName: String(basicInfo.name || "deployed-mcp").trim(),
           transport: String(connectionDetails.transport || "").trim(),
           url: String(connectionDetails.endpoint || "").trim(),
-          authDetails: buildAuthDetailsPayload(),
-          customHeaders: buildCustomHeadersPayload(),
+          authDetails: encodedMcpAuthDetails,
+          requestHeaders: encodedMcpRequestHeaders,
           connectionSettings: buildConnectionSettingsPayload(),
           envValues: buildEnvValuesPayload(),
         },
@@ -1643,7 +1717,7 @@ export function McpDeployedFlow({
       };
       return removeSkillCacheEnabledFromManifest(composedSkillManifest);
     }
-    return composedManifest;
+    return sanitizeMcpManifestForSecretPayloads(composedManifest);
   }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories, user, manifestLastUpdatedAt, isSkillFlow]);
   const finalManifestText = useMemo(() => {
     if (isSkillFlow) {
@@ -2338,7 +2412,7 @@ export function McpDeployedFlow({
 
           <div className="space-y-3">
             <h4 className="text-sm font-semibold text-foreground">
-              {tr("ppl.registerActivate.mcp.connectionDetails.customHeaders", { defaultValue: "Custom Headers" })}
+              {tr("ppl.registerActivate.mcp.connectionDetails.customHeaders", { defaultValue: "Request Headers" })}
             </h4>
             {connectionDetails.customHeaders.map((pair, index) => (
               <div key={`header-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">

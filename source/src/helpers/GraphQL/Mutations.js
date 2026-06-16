@@ -232,13 +232,13 @@ mutation NeedsChangesContribution($agentId: Int!) {
 `;
 
 export const validateDeployedMcpContribution = gql`
-query ValidateDeployedMcpContribution(
+mutation ValidateDeployedMcpContribution(
         $mcpName: String!
         $url: String!
         $transport: String!
         $authenticationType: String!
         $authDetails: GenericScalar
-        $customHeaders: GenericScalar
+        $requestHeaders: GenericScalar
         $connectionSettings: GenericScalar
         $envValues: GenericScalar
     ) {
@@ -248,7 +248,7 @@ query ValidateDeployedMcpContribution(
         transport: $transport
         authenticationType: $authenticationType
         authDetails: $authDetails
-        customHeaders: $customHeaders
+        requestHeaders: $requestHeaders
         connectionSettings: $connectionSettings
         envValues: $envValues
     ) {
