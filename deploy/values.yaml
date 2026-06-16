@@ -39,6 +39,7 @@ values:
   KEYCLOAK_AUDIENCE_CLIENT_ID:  "secret://MKP_KEYCLOAK_AUDIENCE_CLIENT_ID"
   CORS_ORIGINS:                 "secret://MKP_CORS_ORIGINS"
   BASE_PATH:                    "secret://MKP_BASE_PATH"
+  RUN_AGENT_ENDPOINT:           "secret://MKP_RUN_AGENT_ENDPOINT"
 
 # =============================================================================
 # Local Development Defaults
