@@ -342,7 +342,11 @@ const ConfigureNewSecretStore = ({ onClose}) => {
         variables: {
           input: {
             region: formData.region,
-            providerType: formData.secretProviderType
+            providerType: formData.secretProviderType,
+            accessKey: formData.accessKey,
+            secretKey: formData.secretKey,
+            kmsKey: formData.kmsEncryptionKey,
+            configMode:"create"
           }
         },
         refetchQueries: [

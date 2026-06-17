@@ -1,5 +1,28 @@
 import * as type from '../action-types';
 
+export const setUser = (user) => {
+    const payload = user
+        ? {
+            username: user.username || "",
+            email: user.email || "",
+            roles: user.roles || [],
+            groups: user.groups || [],
+            isAuthenticated: user.isAuthenticated ?? true,
+        }
+        : {
+            username: "",
+            email: "",
+            roles: [],
+            groups: [],
+            isAuthenticated: false,
+        };
+
+    return {
+        type: type.SET_USER_DATA,
+        payload
+    };
+};
+
 export const setAllAssetsDetails = (allAssetsDetails) => {
     return{
         type: type.ALL_ASSETS_DETAILS,
@@ -81,5 +104,26 @@ export const setDisplayCardFields = (displayCardFields) => {
   return {
     type: type.SET_DISPLAY_CARD_FIELDS,
     displayCardFields
+  };
+};
+
+export const setRefetchAllAgents = (refetchAllAgents) => {
+  return {
+    type: type.REFETCH_ALL_AGENTS,
+    refetchAllAgents
+  };
+};
+
+export const setRefetchAllMcps = (refetchAllMcps) => {
+  return {
+    type: type.REFETCH_ALL_MCPS,
+    refetchAllMcps
+  };
+};
+
+export const setRefetchAllSkills = (refetchAllSkills) => {
+  return {
+    type: type.REFETCH_ALL_SKILLS,
+    refetchAllSkills
   };
 };

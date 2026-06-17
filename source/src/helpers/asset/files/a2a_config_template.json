@@ -1,0 +1,18 @@
+{
+  "deployment": {
+    "agentAsA2A": {
+      "enabled": true,
+      "server": {
+        "agent_card_path_url": "",
+        "authentication": {
+          "enabled": true,
+          "type": "",
+          "headers": {
+            "Content-Type": "application/json",
+            "": ""
+          }
+        }
+      }
+    }
+  }
+}

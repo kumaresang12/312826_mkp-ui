@@ -208,6 +208,8 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
       lang: selectedLanguage
     },
     skip: !sessionId || !enterpriseId || !agent?.asset_id,
+    fetchPolicy: "network-only",
+    nextFetchPolicy: "network-only",
   });
   const [invokeAgentRuntime, { loading: agentLoading }] = useLazyQuery(InvokeAgentRuntime);
 
@@ -420,7 +422,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
               <Bot className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h2 className={`text-sm font-semibold ${textPrimary}`}>{agent.name}</h2>
+              <h2 className={`text-sm font-medium ${textPrimary}`}>{agent.name}</h2>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -440,6 +442,7 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
         {/* Messages */}
         <div className="flex-1 overflow-y-auto px-4 md:px-0">
           <div className="max-w-2xl mx-auto py-6 space-y-4">
+            {messages?.length>0?
             <AnimatePresence>
               {messages.map(msg => (
                 <motion.div
@@ -469,7 +472,23 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
                 </motion.div>
               ))}
             </AnimatePresence>
-
+:<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3">
+                <div className={`h-8 w-8 rounded-lg flex-shrink-0 flex items-center justify-center ${a.solidBg}`}>
+                  <Bot className="h-4 w-4 text-white" />
+                </div>
+                <div className={`rounded-2xl rounded-bl-md px-4 py-3 ${cardBg} border ${border}`}>
+                  <div className="flex gap-1">
+                    {[0, 1, 2].map(i => (
+                      <motion.div key={i}
+                        animate={{ opacity: [0.3, 1, 0.3] }}
+                        transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
+                        className="h-2 w-2 rounded-full" style={{ background: accentColor }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            }
             {/* Typing indicator */}
             {isTyping && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3">
@@ -628,16 +647,33 @@ export default function AgentChatCanvas({ agent, light, onClose }) {
         {/* Input */}
         <div className={`border-t ${border} ${cardBg} px-4 py-3`}>
           <form onSubmit={handleSubmit} className="max-w-2xl mx-auto flex gap-2">
-            <input
-              ref={inputRef}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              placeholder={flowMode
-                ? tr("ppl.chat.typeAnswerOrClickOption", { defaultValue: "Type your answer or click an option..." })
-                : tr("ppl.chat.askAnything", { defaultValue: "Ask {{name}} anything...", name: agent.name })}
-              className={`flex-1 h-11 px-4 rounded-xl ${inputBg} border ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 ${a.focusRing} transition-all`}
-              disabled={isTyping}
-            />
+            <div className="relative flex-1">
+  {flowMode && (
+    <div className="absolute left-4 top-1/2 -translate-y-1/2 flex gap-1">
+      <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.3s]" />
+      <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.15s]" />
+      <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
+    </div>
+  )}
+
+  <input
+    ref={inputRef}
+    value={input}
+    onChange={e => setInput(e.target.value)}
+    placeholder={
+      flowMode
+        ? ""
+        : tr("ppl.chat.askAnything", {
+            defaultValue: "Ask {{name}} anything...",
+            name: agent.name
+          })
+    }
+    className={`w-full h-11 rounded-xl border px-4 ${
+      flowMode ? "pl-14" : ""
+    } ${inputBg} ${inputBorder} text-sm ${textPrimary} placeholder:${textMuted} focus:outline-none focus:ring-2 ${a.focusRing} transition-all`}
+    disabled={isTyping}
+  />
+</div>
             <button type="submit" disabled={!input.trim() || isTyping}
               className={`h-11 w-11 rounded-xl flex items-center justify-center text-white transition-all ${a.solidBg} ${a.solidHover} disabled:opacity-40`}
             >
@@ -716,7 +752,7 @@ function JsonResponseRenderer({ data, depth = 0, isUserMessage = false }) {
         return (
           <div key={key} className={`min-w-0 ${depth === 0 ? "mb-2.5" : "mb-1.5"}`}>
             <div
-              className={`text-sm font-semibold ${labelColor} break-words`}
+              className={`text-sm font-medium ${labelColor} break-words`}
             >
               {label}
             </div>

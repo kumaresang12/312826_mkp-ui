@@ -160,7 +160,7 @@ export default function CatalogMCPPanel({ light, onClose }) {
 
           {/* Server Endpoint */}
           <div>
-            <p className={`text-xs font-semibold ${t.textMuted} uppercase tracking-wider mb-2`}>{tr("ppl.mcp.serverEndpoint", { defaultValue: "Server Endpoint" })}</p>
+            <p className={`text-xs font-medium ${t.textMuted} uppercase tracking-wider mb-2`}>{tr("ppl.mcp.serverEndpoint", { defaultValue: "Server Endpoint" })}</p>
             <div className={`flex items-center gap-2 ${t.codeBg} border ${t.codeBorder} rounded-lg px-4 py-2.5`}>
               <Plug className={`h-4 w-4 ${a.softText} flex-shrink-0`} />
               <code className={`text-sm ${t.textPrimary} flex-1 font-mono`}>{SERVER_URL}</code>
@@ -173,7 +173,7 @@ export default function CatalogMCPPanel({ light, onClose }) {
 
           {/* Client Configurations */}
           <div>
-            <p className={`text-xs font-semibold ${t.textMuted} uppercase tracking-wider mb-3`}>{tr("ppl.mcp.clientConfigurations", { defaultValue: "Client Configurations" })}</p>
+            <p className={`text-xs font-medium ${t.textMuted} uppercase tracking-wider mb-3`}>{tr("ppl.mcp.clientConfigurations", { defaultValue: "Client Configurations" })}</p>
             <div className="space-y-2">
               {Object.entries(mcpConfigs).map(([key, cfg]) => (
                 <div key={key} className={`rounded-xl border ${t.border} overflow-hidden`}>
@@ -218,7 +218,7 @@ export default function CatalogMCPPanel({ light, onClose }) {
           <div>
             <button
               onClick={() => setExpandedTools(!expandedTools)}
-              className={`flex items-center gap-2 text-xs font-semibold ${t.textMuted} uppercase tracking-wider mb-3 hover:opacity-80 transition-opacity`}
+              className={`flex items-center gap-2 text-xs font-medium ${t.textMuted} uppercase tracking-wider mb-3 hover:opacity-80 transition-opacity`}
             >
               <FileJson className="h-3.5 w-3.5" />
               <span>{tr("ppl.mcp.availableTools", { defaultValue: "Available Tools" })} ({availableTools.length})</span>
@@ -236,7 +236,7 @@ export default function CatalogMCPPanel({ light, onClose }) {
                     <div key={tool.name} className={`flex items-start gap-3 px-4 py-2.5 rounded-lg ${t.codeBg} border ${t.codeBorder}`}>
                       <Terminal className={`h-3.5 w-3.5 ${a.softText} mt-0.5 flex-shrink-0`} />
                       <div>
-                        <code className={`text-xs font-mono font-semibold ${t.textPrimary}`}>{tool.name}</code>
+                        <code className={`text-xs font-mono font-medium ${t.textPrimary}`}>{tool.name}</code>
                         <p className={`text-[11px] ${t.textMuted} mt-0.5`}>{tool.description}</p>
                       </div>
                     </div>
