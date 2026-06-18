@@ -1,4 +1,11 @@
 import React from "react";
+import { primary, secondary } from "./brandColors";
+
+// Original colors used as fallback when brand colors are not configured
+const col1 = primary || "#69a896";
+const col2 = secondary || "#ca9e4b";
+const col3 = primary || "#7fa475";
+const col4 = secondary || "#59aaa6";
 
 export default function MarketplaceIcon({ className = "h-5 w-5" }) {
   return (
@@ -9,7 +16,7 @@ export default function MarketplaceIcon({ className = "h-5 w-5" }) {
       xmlns="http://www.w3.org/2000/svg"
     >
       {/* Central Solid Circle with Inner Transparent Cutout Hole */}
-      <circle cx="16" cy="16" r="6" fill="#69a896" />
+      <circle cx="16" cy="16" r="6" fill={col1} />
       <circle cx="16" cy="16" r="1.2" fill="#ffffff" />
 
       {/* Top Outer Segment (Teal-Green) */}
@@ -18,7 +25,7 @@ export default function MarketplaceIcon({ className = "h-5 w-5" }) {
         cy="16"
         r="11.5"
         fill="none"
-        stroke="#5fa392"
+        stroke={col3}
         strokeWidth="3.8"
         strokeLinecap="round"
         strokeDasharray="12 72.2"
@@ -31,7 +38,7 @@ export default function MarketplaceIcon({ className = "h-5 w-5" }) {
         cy="16"
         r="11.5"
         fill="none"
-        stroke="#ca9e4b"
+        stroke={col2}
         strokeWidth="3.8"
         strokeLinecap="round"
         strokeDasharray="12 72.2"
@@ -44,7 +51,7 @@ export default function MarketplaceIcon({ className = "h-5 w-5" }) {
         cy="16"
         r="11.5"
         fill="none"
-        stroke="#7fa475"
+        stroke={col1}
         strokeWidth="3.8"
         strokeLinecap="round"
         strokeDasharray="12 72.2"
@@ -57,7 +64,7 @@ export default function MarketplaceIcon({ className = "h-5 w-5" }) {
         cy="16"
         r="11.5"
         fill="none"
-        stroke="#59aaa6"
+        stroke={col4}
         strokeWidth="3.8"
         strokeLinecap="round"
         strokeDasharray="12 72.2"
