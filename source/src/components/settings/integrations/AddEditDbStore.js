@@ -1,21 +1,16 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import IntegrationResultModal from "./IntegrationResultModal";
+import ValidationProgress from "./ValidationProgress";
 import "@/styles/settings_css/dbstore.css";
-import { useMutation, useQuery } from "@apollo/client/react";
+import "@/styles/settings_css/objectstore.css";
+import { useLazyQuery, useMutation } from "@apollo/client/react";
 import { useTranslation } from "react-i18next";
-import i18n from "@/i18n";
 import {
   InsertDBConfiguration,
   ValidateDBConfiguration,
   UpdateAppConfig,
 } from "../../../helpers/GraphQL/Mutations";
-import { ListDBConfigurations } from "../../../helpers/GraphQL/Queries";
+import { FETCH_CONFIG_BY_TYPE_AND_NAME } from "../../../helpers/GraphQL/Queries";
 
 const DB_TYPE_OPTIONS = [
   { value: "postgres", label: "PostgreSQL" },
@@ -67,29 +62,6 @@ const INITIAL_CHECKS = [
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function getGqlErrorMessage(err) {
-  if (!err) {
-    return i18n.t("common.unknownError", { defaultValue: "Unknown error" });
-  }
-
-  const gql = err?.graphQLErrors
-    ?.map((e) => e?.message)
-    .filter(Boolean)
-    .join(" | ");
-  if (gql) return gql;
-
-  const net = err?.networkError?.message;
-  if (net) return net;
-
-  if (err?.message) return err.message;
-
-  try {
-    return JSON.stringify(err);
-  } catch {
-    return i18n.t("common.unknownError", { defaultValue: "Unknown error" });
-  }
-}
 
 function normalizeValue(value = "") {
   return String(value).trim().toLowerCase().replace(/[\s-]+/g, "_");
@@ -156,21 +128,12 @@ function parseConfigData(raw) {
   }
 }
 
-function mapDbTypeValue(name = "") {
-  const normalized = String(name).trim().toLowerCase();
-
-  if (["postgres", "postgresql"].includes(normalized)) return "postgres";
-  if (["mysql"].includes(normalized)) return "mysql";
-  if (["mongodb", "mongo"].includes(normalized)) return "mongodb";
-
-  return DB_TYPE_OPTIONS[0].value;
-}
-
 export default function AddEditDbStore({ onClose, onSubmit }) {
   const { t: tr } = useTranslation();
   const [dbType, setDbType] = useState(DB_TYPE_OPTIONS[0].value);
   const [url, setUrl] = useState("");
   const [port, setPort] = useState("");
+  const [database, setDatabase] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
@@ -182,40 +145,18 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
 
   const [isValidating, setIsValidating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+  const [popup, setPopup] = useState({ open: false, type: "success", message: "" });
 
-  const [validationError, setValidationError] = useState("");
-  const [savingError, setSavingError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
+  const [existingConfig, setExistingConfig] = useState(null);
 
-  const {
-    data: listData,
-    loading: listLoading,
-    error: listError,
-    refetch: refetchList,
-  } = useQuery(ListDBConfigurations, {
-    variables: { configType: "DB" },
-    fetchPolicy: "network-only",
-    notifyOnNetworkStatusChange: true,
-  });
+  const [fetchDBConfig, { loading: listLoading }] = useLazyQuery(
+    FETCH_CONFIG_BY_TYPE_AND_NAME,
+    { fetchPolicy: "network-only" }
+  );
 
   const [validateDBConfigurationAPI] = useMutation(ValidateDBConfiguration);
   const [createDBConfigurationAPI] = useMutation(InsertDBConfiguration);
   const [updateDBConfigurationAPI] = useMutation(UpdateAppConfig);
-
-  const existingConfig = useMemo(() => {
-    const out = listData?.fetchConfigsByType;
-
-    if (!out) return null;
-    if (out?.statusCode != null && Number(out.statusCode) !== 200) return null;
-
-    const rows = Array.isArray(out?.data) ? out.data : [];
-    return rows.length ? rows[0] : null;
-  }, [listData]);
-
-  const parsedExistingConfigData = useMemo(() => {
-    return parseConfigData(existingConfig?.configData);
-  }, [existingConfig]);
 
   const isEditMode = Boolean(existingConfig?.id);
 
@@ -225,41 +166,50 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
       dbType,
       url: url.trim(),
       port: String(port ?? "").trim(),
+      database: database.trim(),
       username: username.trim(),
       password,
     }),
-    [existingConfig, dbType, url, port, username, password]
+    [existingConfig, dbType, url, port, database, username, password]
   );
 
   const allSuccess = useMemo(() => {
     return checks.length > 0 && checks.every((c) => c.status === "success");
   }, [checks]);
 
+  const validationFailed = validationCompleted && !allSuccess;
+
   useEffect(() => {
-    if (listLoading) return;
-
-    if (existingConfig) {
-      setDbType(mapDbTypeValue(existingConfig?.configName));
-      setUrl(parsedExistingConfigData?.host || parsedExistingConfigData?.url || "");
-      setPort(
-        parsedExistingConfigData?.port !== undefined &&
-          parsedExistingConfigData?.port !== null
-          ? String(parsedExistingConfigData.port)
-          : ""
-      );
-      setUsername(
-        parsedExistingConfigData?.user || parsedExistingConfigData?.username || ""
-      );
-      setPassword("");
-      return;
-    }
-
-    setDbType(DB_TYPE_OPTIONS[0].value);
     setUrl("");
     setPort("");
+    setDatabase("");
     setUsername("");
     setPassword("");
-  }, [existingConfig, parsedExistingConfigData, listLoading]);
+    setExistingConfig(null);
+    setChecks(INITIAL_CHECKS);
+    setDisplayCheck(false);
+    setValidationCompleted(false);
+
+    fetchDBConfig({
+      variables: { configType: "DATABASE", configName: dbType.toUpperCase() },
+    }).then(({ data, error: fetchErr }) => {
+      if (fetchErr) return;
+
+      const res = data?.fetchConfigByTypeAndName;
+      if (!res || Number(res.statusCode) !== 200 || !res.data) return;
+
+      const row = res.data;
+      const configData = parseConfigData(row.configData);
+
+      setUrl(configData.host || "");
+      setPort(configData.port !== undefined && configData.port !== null ? String(configData.port) : "");
+      setDatabase(configData.database || "");
+      setUsername("");
+      setPassword("");
+      setExistingConfig(row);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dbType]);
 
   const validateFields = () => {
     const next = {};
@@ -287,6 +237,13 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
       );
     }
 
+    if (!config.database) {
+      next.database = tr(
+        "settings.integrations.dbStore.fieldErrors.databaseRequired",
+        { defaultValue: "Database is required." }
+      );
+    }
+
     if (config.port && Number.isNaN(Number(config.port))) {
       next.port = tr("settings.integrations.dbStore.fieldErrors.portValidNumber", {
         defaultValue: "Port must be a valid number.",
@@ -301,18 +258,11 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
     setChecks(INITIAL_CHECKS);
     setDisplayCheck(false);
     setValidationCompleted(false);
-    setValidationError("");
-    setSavingError("");
-    setSuccessMessage("");
     setIsSaving(false);
     setIsValidating(false);
   };
 
   const clearTopErrors = () => {
-    if (validationError) setValidationError("");
-    if (savingError) setSavingError("");
-    if (successMessage) setSuccessMessage("");
-
     if (displayCheck) {
       setDisplayCheck(false);
       setValidationCompleted(false);
@@ -328,10 +278,6 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
 
   const handleValidate = async () => {
     if (isValidating || isSaving || listLoading) return;
-
-    setValidationError("");
-    setSavingError("");
-    setSuccessMessage("");
 
     if (!validateFields()) return;
 
@@ -352,7 +298,7 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
         port: Number(config.port),
         user: config.username,
         password: config.password,
-        database: "mecp_platform",
+        database: config.database,
       };
 
       const res = await validateDBConfigurationAPI({
@@ -363,26 +309,16 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
       const statusCode = Number(out?.statusCode);
 
       if (!out) {
-        setValidationError(
-          tr("settings.integrations.dbStore.errors.validation.emptyResponse", {
-            defaultValue: "Empty response from validation API.",
-          })
-        );
-        setDisplayCheck(false);
-        setChecks(INITIAL_CHECKS);
+        setPopup({ open: true, type: "error", message: "Operation failed." });
+        setChecks((prev) => prev.map((c) => ({ ...c, status: "failed" })));
+        setValidationCompleted(true);
         return;
       }
 
       if (statusCode !== 200) {
-        setValidationError(
-          out?.statusMessage ||
-            out?.status ||
-            tr("settings.integrations.dbStore.errors.validation.failed", {
-              defaultValue: "Validation failed.",
-            })
-        );
-        setDisplayCheck(false);
-        setChecks(INITIAL_CHECKS);
+        setPopup({ open: true, type: "error", message: out?.statusMessage || "Operation failed." });
+        setChecks((prev) => prev.map((c) => ({ ...c, status: "failed" })));
+        setValidationCompleted(true);
         return;
       }
 
@@ -392,13 +328,9 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
         : [];
 
       if (!backendValidations.length) {
-        setValidationError(
-          tr("settings.integrations.dbStore.errors.validation.noValidationsReturned", {
-            defaultValue: "No validations returned from backend.",
-          })
-        );
-        setDisplayCheck(false);
-        setChecks(INITIAL_CHECKS);
+        setPopup({ open: true, type: "error", message: out?.statusMessage || "Operation failed." });
+        setChecks((prev) => prev.map((c) => ({ ...c, status: "failed" })));
+        setValidationCompleted(true);
         return;
       }
 
@@ -450,36 +382,22 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
       setValidationCompleted(true);
 
       if (hasMissingValidation) {
-        setValidationError(
-          tr("settings.integrations.dbStore.errors.validation.someStepsMissing", {
-            defaultValue: "Some validation steps were not returned by backend.",
-          })
-        );
+        setPopup({ open: true, type: "error", message: "Operation failed." });
         return;
       }
 
       if (overallStatus && overallStatus !== "success") {
-        setValidationError(
-          out?.statusMessage ||
-            out?.status ||
-            tr("settings.integrations.dbStore.errors.validation.overallNotSuccess", {
-              defaultValue: "Validation completed, but overall status is not success.",
-            })
-        );
+        setPopup({ open: true, type: "error", message: out?.statusMessage || "Operation failed." });
         return;
       }
 
       if (hasFailure) {
-        setValidationError(
-          tr("settings.integrations.dbStore.errors.validation.oneOrMoreFailed", {
-            defaultValue: "One or more validation checks failed.",
-          })
-        );
+        setPopup({ open: true, type: "error", message: "Operation failed." });
       }
     } catch (e) {
-      setValidationError(getGqlErrorMessage(e));
-      setDisplayCheck(false);
-      setChecks(INITIAL_CHECKS);
+      setPopup({ open: true, type: "error", message: "Request failed. Please try again." });
+      setChecks((prev) => prev.map((c) => ({ ...c, status: "failed" })));
+      setValidationCompleted(true);
     } finally {
       setIsValidating(false);
     }
@@ -487,9 +405,6 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
 
   const handleSaveOrUpdate = async () => {
     if (isSaving || isValidating || listLoading) return;
-
-    setSavingError("");
-    setSuccessMessage("");
 
     if (!allSuccess) return;
 
@@ -500,15 +415,17 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
       let out;
 
       const payload = {
-        configType: "DB",
-        configName: config.dbType,
-        configData: JSON.stringify({
+        configType: "DATABASE",
+        configName: dbType.toUpperCase(),
+        configData: {
           host: config.url,
-          port: Number(config.port),
-          user: config.username,
+          port: config.port,
+          database: config.database,
+        },
+        secretData: {
+          username: config.username,
           password: config.password,
-          database: "mecp_platform",
-        }),
+        },
         isActive: true,
       };
 
@@ -523,30 +440,17 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
         out = res?.data?.updateAppConfig;
 
         if (!out) {
-          setSavingError(
-            tr("settings.integrations.dbStore.errors.save.updateEmptyResponse", {
-              defaultValue: "Update failed: empty response from server.",
-            })
-          );
+          setPopup({ open: true, type: "error", message: "Failed to save DB Store data." });
           return;
         }
 
         if (Number(out?.statusCode) !== 200) {
-          setSavingError(
-            out?.statusMessage ||
-              tr("settings.integrations.dbStore.errors.save.failedToUpdate", {
-                defaultValue: "Failed to update DB configuration.",
-              })
-          );
+          setPopup({ open: true, type: "error", message: "Failed to save DB Store data." });
           return;
         }
 
-        setSuccessMessage(
-          out?.statusMessage ||
-            tr("settings.integrations.dbStore.messages.updatedSuccessfully", {
-              defaultValue: "Updated successfully.",
-            })
-        );
+        const updateMsg = "DB Store data saved successfully.";
+        setPopup({ open: true, type: "success", message: updateMsg });
       } else {
         res = await createDBConfigurationAPI({
           variables: {
@@ -557,119 +461,73 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
         out = res?.data?.addAppConfig;
 
         if (!out) {
-          setSavingError(
-            tr("settings.integrations.dbStore.errors.save.saveEmptyResponse", {
-              defaultValue: "Save failed: empty response from server.",
-            })
-          );
+          setPopup({ open: true, type: "error", message: "Failed to save DB Store data." });
           return;
         }
 
         if (Number(out?.statusCode) !== 200) {
-          setSavingError(
-            out?.statusMessage ||
-              tr("settings.integrations.dbStore.errors.save.failedToSave", {
-                defaultValue: "Failed to save DB configuration.",
-              })
-          );
+          setPopup({ open: true, type: "error", message: "Failed to save DB Store data." });
           return;
         }
 
-        setSuccessMessage(
-          out?.statusMessage ||
-            tr("settings.integrations.dbStore.messages.savedSuccessfully", {
-              defaultValue: "Saved successfully.",
-            })
-        );
+        const saveMsg = "DB Store data saved successfully.";
+        setPopup({ open: true, type: "success", message: saveMsg });
       }
 
-      await refetchList({ configType: "DB" });
+      const refetchRes = await fetchDBConfig({
+        variables: { configType: "DATABASE", configName: dbType.toUpperCase() },
+      });
+      const refetchData = refetchRes?.data?.fetchConfigByTypeAndName;
+      if (refetchData && Number(refetchData.statusCode) === 200 && refetchData.data) {
+        setExistingConfig(refetchData.data);
+      }
 
       if (typeof onSubmit === "function") {
         await onSubmit();
       }
-
-      setSuccessDialogOpen(true);
     } catch (e) {
-      setSavingError(getGqlErrorMessage(e));
+      setPopup({ open: true, type: "error", message: "Failed to save DB Store data." });
     } finally {
       setIsSaving(false);
     }
   };
 
-
-  const handleSuccessDialogChange = (open) => {
-    setSuccessDialogOpen(open);
-
-    if (!open) {
+  const handlePopupClose = () => {
+    const wasSuccess = popup.type === "success";
+    setPopup((p) => ({ ...p, open: false }));
+    if (wasSuccess) {
       resetValidationUI();
-      if (typeof onClose === "function") {
-        onClose();
-      }
+      if (typeof onClose === "function") onClose();
     }
   };
 
-  const pageTitle = isEditMode
-    ? tr("settings.integrations.dbStore.pageTitle.edit", {
-        defaultValue: "Edit DB Store",
-      })
-    : tr("settings.integrations.dbStore.pageTitle.add", {
-        defaultValue: "Add DB Store",
-      });
-  const pageSubtitle = isEditMode
-    ? tr("settings.integrations.dbStore.pageSubtitle.edit", {
-        defaultValue:
-          "Existing DB configuration found. Only password can be changed.",
-      })
-    : tr("settings.integrations.dbStore.pageSubtitle.add", {
-        defaultValue: "Configure and manage database services used across workflows.",
-      });
-  const detailsSubtitle = isEditMode
-    ? tr("settings.integrations.dbStore.detailsSubtitle.edit", {
-        defaultValue: "Existing details are shown below. Only password is editable.",
-      })
-    : tr("settings.integrations.dbStore.detailsSubtitle.add", {
-        defaultValue: "Provide the necessary details to connect to your database.",
-      });
-  const actionButtonText = isEditMode
-    ? tr("common.update", { defaultValue: "Update" })
-    : tr("common.save", { defaultValue: "Save" });
+const actionButtonText = tr("common.save", { defaultValue: "Save" });
   const validateButtonText = isValidating
     ? tr("settings.integrations.dbStore.buttons.validating", {
         defaultValue: "Validating...",
-      })
-    : isEditMode
-    ? tr("settings.integrations.dbStore.buttons.validateNewPassword", {
-        defaultValue: "Validate New Password",
       })
     : tr("settings.integrations.dbStore.buttons.validate", {
         defaultValue: "Validate",
       });
 
-  return (
-    <div className="settings-db-model-detail-page">
-      <section className="settings-db-configuration-card" aria-label={pageTitle}>
-        <div className="settings-db-configuration-head">
-          <div>
-            <div className="settings-db-configuration-title">{pageTitle}</div>
-            <div className="settings-db-configuration-subtitle">{pageSubtitle}</div>
+  if (listLoading) {
+    return (
+      <div className="objectstorage-card" style={{ background: "white" }}>
+        <div className="objectstorage-card-body">
+          <div className="objectstorage-field-label">
+            {tr("settings.integrations.objectStore.loadingConfig", {
+              defaultValue: "Loading configuration...",
+            })}
           </div>
         </div>
+      </div>
+    );
+  }
 
+  return (
+    <div className="settings-db-model-detail-page">
+      <section className="settings-db-configuration-card" aria-label="DB Configuration">
         <div className="settings-db-configuration-body">
-          {listLoading ? (
-            <div className="settings-db-configuration-subtitle">
-              {tr("settings.integrations.dbStore.loadingExisting", {
-                defaultValue: "Loading existing DB store...",
-              })}
-            </div>
-          ) : null}
-
-          {listError ? (
-            <div className="settings-db-configuration-error">
-              {getGqlErrorMessage(listError)}
-            </div>
-          ) : null}
 
           <div className="settings-db-configuration-field">
             <label className="settings-db-configuration-label" htmlFor="dbType">
@@ -705,39 +563,51 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
           defaultValue: "Connection details",
         })}
       >
-        <div className="settings-db-configuration-head">
-          <div>
-            <div className="settings-db-configuration-title">
-              {tr("settings.integrations.dbStore.sectionTitles.configurationDetails", {
-                defaultValue: "Configuration Details",
-              })}
-            </div>
-            <div className="settings-db-configuration-subtitle">{detailsSubtitle}</div>
-          </div>
-        </div>
-
         <div className="settings-db-configuration-body">
+          <div className="settings-db-configuration-field">
+            <label className="settings-db-configuration-label" htmlFor="dbUrl">
+              {tr("settings.integrations.dbStore.labels.url", { defaultValue: "URL" })}
+            </label>
+            <input
+              id="dbUrl"
+              className="settings-db-configuration-input"
+              value={url}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                setFieldError((p) => ({ ...p, url: "" }));
+                clearTopErrors();
+              }}
+              placeholder={tr("settings.integrations.dbStore.placeholders.url", {
+                defaultValue: "postgresql-ha-pgpool / host / url",
+              })}
+              disabled={isValidating || isSaving || isEditMode}
+            />
+            {!!fieldError.url && (
+              <div className="settings-db-configuration-error">{fieldError.url}</div>
+            )}
+          </div>
+
           <div className="settings-db-configuration-grid-2">
             <div className="settings-db-configuration-field">
-              <label className="settings-db-configuration-label" htmlFor="dbUrl">
-                {tr("settings.integrations.dbStore.labels.url", { defaultValue: "URL" })}
+              <label className="settings-db-configuration-label" htmlFor="dbDatabase">
+                {tr("settings.integrations.dbStore.labels.database", { defaultValue: "Database" })}
               </label>
               <input
-                id="dbUrl"
+                id="dbDatabase"
                 className="settings-db-configuration-input"
-                value={url}
+                value={database}
                 onChange={(e) => {
-                  setUrl(e.target.value);
-                  setFieldError((p) => ({ ...p, url: "" }));
+                  setDatabase(e.target.value);
+                  setFieldError((p) => ({ ...p, database: "" }));
                   clearTopErrors();
                 }}
-                placeholder={tr("settings.integrations.dbStore.placeholders.url", {
-                  defaultValue: "postgresql-ha-pgpool / host / url",
+                placeholder={tr("settings.integrations.dbStore.placeholders.database", {
+                  defaultValue: "Enter database name",
                 })}
                 disabled={isValidating || isSaving || isEditMode}
               />
-              {!!fieldError.url && (
-                <div className="settings-db-configuration-error">{fieldError.url}</div>
+              {!!fieldError.database && (
+                <div className="settings-db-configuration-error">{fieldError.database}</div>
               )}
             </div>
 
@@ -779,7 +649,10 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
                   setFieldError((p) => ({ ...p, username: "" }));
                   clearTopErrors();
                 }}
-                disabled={isValidating || isSaving || isEditMode}
+                placeholder={tr("settings.integrations.dbStore.placeholders.username", {
+                  defaultValue: "Enter the username",
+                })}
+                disabled={isValidating || isSaving}
               />
               {!!fieldError.username && (
                 <div className="settings-db-configuration-error">{fieldError.username}</div>
@@ -818,7 +691,7 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
             </div>
           </div>
 
-          {!displayCheck && (
+          {(!displayCheck || validationFailed) && (
             <div className="settings-db-configuration-field">
               <button
                 className="settings-db-configuration-saveBtn settings-db-configuration-validateBtn"
@@ -828,18 +701,6 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
               >
                 {validateButtonText}
               </button>
-
-              {!!validationError && (
-                <div className="settings-db-configuration-error">{validationError}</div>
-              )}
-
-              {!!savingError && (
-                <div className="settings-db-configuration-error">{savingError}</div>
-              )}
-
-              {!!successMessage && (
-                <div className="settings-db-configuration-success">{successMessage}</div>
-              )}
             </div>
           )}
         </div>
@@ -860,17 +721,14 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
             </span>
           </div>
 
-          <div className="settings-db-configuration-sequenceList">
-            {checks.map((c, idx) => (
-              <DbStepNode
-                key={c.key}
-                index={idx + 1}
-                label={tr(c.labelKey, { defaultValue: c.defaultLabel })}
-                status={c.status}
-                message={c.message}
-              />
-            ))}
-          </div>
+          <ValidationProgress
+            items={checks.map((c) => ({
+              key: c.key,
+              label: tr(c.labelKey, { defaultValue: c.defaultLabel }),
+              status: c.status,
+              message: c.message,
+            }))}
+          />
 
           {validationCompleted && (
             <div className="settings-db-configuration-formActions">
@@ -880,119 +738,42 @@ export default function AddEditDbStore({ onClose, onSubmit }) {
                 onClick={handleBack}
                 disabled={isValidating || isSaving}
               >
-                {tr("common.back", { defaultValue: "Back" })}
+                {tr("common.cancel", { defaultValue: "Cancel" })}
               </button>
 
-              <button
-                className="settings-db-configuration-saveBtn"
-                type="button"
-                onClick={handleSaveOrUpdate}
-                disabled={!allSuccess || isValidating || isSaving}
-                title={
-                  !allSuccess
-                    ? tr("settings.integrations.dbStore.tooltips.completeValidationToEnable", {
-                        defaultValue:
-                          "Complete validation successfully to enable {{action}}.",
-                        action: actionButtonText,
-                      })
-                    : ""
-                }
-              >
-                {isSaving
-                  ? isEditMode
-                    ? tr("settings.integrations.dbStore.buttons.updating", {
-                        defaultValue: "Updating...",
-                      })
-                    : tr("common.saving", { defaultValue: "Saving..." })
-                  : actionButtonText}
-              </button>
+              {allSuccess && (
+                <button
+                  className="settings-db-configuration-saveBtn"
+                  type="button"
+                  onClick={handleSaveOrUpdate}
+                  disabled={!allSuccess || isValidating || isSaving}
+                  title={
+                    !allSuccess
+                      ? tr("settings.integrations.dbStore.tooltips.completeValidationToEnable", {
+                          defaultValue:
+                            "Complete validation successfully to enable {{action}}.",
+                          action: actionButtonText,
+                        })
+                      : ""
+                  }
+                >
+                  {isSaving
+                    ? tr("common.saving", { defaultValue: "Saving..." })
+                    : actionButtonText}
+                </button>
+              )}
             </div>
           )}
 
-          {!!validationError && (
-            <div className="settings-db-configuration-error settings-db-status-message">
-              {validationError}
-            </div>
-          )}
-
-          {!!savingError && (
-            <div className="settings-db-configuration-error settings-db-status-message">
-              {savingError}
-            </div>
-          )}
-
-          {!!successMessage && (
-            <div className="settings-db-configuration-success settings-db-status-message">
-              {successMessage}
-            </div>
-          )}
         </section>
       )}
 
-      <Dialog open={successDialogOpen} onOpenChange={handleSuccessDialogChange}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>
-              {isEditMode
-                ? tr("settings.integrations.dbStore.successDialog.updated.title", {
-                    defaultValue: "DB Store Updated Successfully",
-                  })
-                : tr("settings.integrations.dbStore.successDialog.added.title", {
-                    defaultValue: "DB Store Added Successfully",
-                  })}
-            </DialogTitle>
-            <DialogDescription>
-              {isEditMode
-                ? tr("settings.integrations.dbStore.successDialog.updated.description", {
-                    defaultValue:
-                      "Your DB store configuration has been updated successfully.",
-                  })
-                : tr("settings.integrations.dbStore.successDialog.added.description", {
-                    defaultValue:
-                      "Your DB store configuration has been created successfully.",
-                  })}
-            </DialogDescription>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
-function DbStepNode({ label, index, status, message }) {
-  const { t: tr } = useTranslation();
-  let normalized = String(status || "idle").toLowerCase();
-
-  if (normalized === "success") normalized = "completed";
-  if (normalized === "pending") normalized = "in_progress";
-
-  const pillText =
-    normalized === "completed"
-      ? tr("settings.integrations.dbStore.checks.status.passed", {
-          defaultValue: "Passed",
-        })
-      : normalized === "failed"
-      ? tr("settings.integrations.dbStore.checks.status.failed", {
-          defaultValue: "Failed",
-        })
-      : normalized === "in_progress"
-      ? tr("settings.integrations.dbStore.checks.status.inProgress", {
-          defaultValue: "In Progress",
-        })
-      : tr("settings.integrations.dbStore.checks.status.idle", {
-          defaultValue: "Idle",
-        });
-
-  return (
-    <div className={`settings-db-sequenceNode settings-db-sequenceNode-${normalized}`}>
-      <div className="settings-db-sequenceBadge">{index}</div>
-      <div className="settings-db-sequenceContent">
-        <div className="settings-db-sequenceLabel">{label}</div>
-        {normalized === "failed" && message ? (
-          <div className="settings-db-sequenceMessage">{message}</div>
-        ) : null}
-      </div>
-      <div className="settings-db-sequenceStatus">{pillText}</div>
+      <IntegrationResultModal
+        open={popup.open}
+        type={popup.type}
+        message={popup.message}
+        onClose={handlePopupClose}
+      />
     </div>
   );
 }
