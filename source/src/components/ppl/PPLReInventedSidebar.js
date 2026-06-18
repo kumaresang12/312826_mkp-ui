@@ -88,6 +88,42 @@ function getCatalogIcon(iconName) {
   return catalogBackendIconMap[String(iconName).trim()] || null;
 }
 
+const catalogItemCounts = {
+  "HR": 16,
+  "Engineering": 76,
+  "Finance": 23,
+  "Grid Operations": 9,
+  "Field Services": 5,
+  "Customer Service": 26,
+  "IT": 3,
+  "Safety & Compliance": 55,
+
+  //ACCENTURE TOOLS
+  "GenWizard": 10,
+  "ART": 1,
+  "SynOps": 15,
+  "MyISP": 1,
+  "MethodOne": 1,
+  "Reinvention": 3,
+
+  // PPL SYSTEM
+  "GIS": 4,
+  "OMS": 2,
+  "SAP": 4,
+  "SCADA": 6,
+  "ServiceNow": 1,
+
+
+  // SERVICE AREA
+  "Distribution": 2,
+  "Metering(AMI)": 4,
+  "Storm Response": 1,
+  "Substations": 2,
+  "Transmission": 1,
+  "Vegetation Mgmt": 2,
+};
+
+
 /**
  * @param {unknown} roles
  * @returns {string[]}
@@ -264,7 +300,7 @@ export default function ReInventedSidebar({
   };
 
   return (
-    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`} style={{paddingBottom:"0.5rem"}}>
+    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`} style={{ paddingBottom: "0.5rem" }}>
       <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
         {/* <div className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
           <div className="flex items-center gap-3 min-w-0">
@@ -370,7 +406,12 @@ export default function ReInventedSidebar({
                           className={`flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] ${dark ? "text-[hsl(174_12%_60%)]" : "text-[hsl(205_10%_63%)]"}`}
                         >
                           <span className="truncate text-left">{section.catalogName}</span>
-                          <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                          <span className="flex shrink-0 items-center gap-1.5">
+                            <span className={`text-[10px] font-medium ${dark ? "text-[hsl(174_12%_50%)]" : "text-[hsl(205_11%_58%)]"}`}>
+                              {(section.catalogData || []).reduce((sum, i) => sum + (catalogItemCounts[i.catalogDataName] ?? 0), 0)}
+                            </span>
+                            <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                          </span>
                         </button>
 
                         {isExpanded && (
@@ -416,8 +457,14 @@ export default function ReInventedSidebar({
                                   ) : (
                                     <span className={`mt-[1px] h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`} />
                                   )}
-                                  <span className="truncate">{item.catalogDataName}</span>
-                                </button>
+                                  <span className="flex min-w-0 flex-1 items-center justify-between">                                    <span className="truncate">{item.catalogDataName}</span>
+                                    <span className={`ml-auto shrink-0 text-[11px] font-medium ${isActive
+                                      ? dark ? "text-[hsl(174_34%_82%)]" : "text-[hsl(183_43%_18%)]"
+                                      : dark ? "text-[hsl(174_12%_50%)]" : "text-[hsl(205_11%_58%)]"
+                                      }`}>
+                                      {catalogItemCounts[item.catalogDataName] ?? 0}
+                                    </span>
+                                  </span>                                 </button>
                               );
                             })}
                           </div>
