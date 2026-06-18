@@ -4,6 +4,7 @@ import keycloak from '../helpers/auth/keycloak';
 import MarketplaceIcon from '../components/ppl/MarketplaceIcon';
 import '../styles/ThemeLoginMarketplace.css';
 import BrandLogo from "@/components/ppl/BrandLogo";
+import AccentureMark from "@/components/ppl/AccentureMark";
 import brandConfig from "../../config.json";
  
 const LoginPage = () => {
@@ -48,6 +49,8 @@ const LoginPage = () => {
         <div className="login-brand">
           <h1 className="login-brand-title">
               <BrandLogo className="login-brand-accenture" />
+              <span style={{ borderLeft: '2px solid #e0e7ef', height: 32, margin: '0 16px' }} aria-hidden="true"></span>
+              <AccentureMark />
               <span style={{ borderLeft: '2px solid #e0e7ef', height: 32, margin: '0 16px' }} aria-hidden="true"></span>
             <span className="login-brand-marketplace">
               <MarketplaceIcon className="login-brand-marketplace-icon" />
