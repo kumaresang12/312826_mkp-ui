@@ -364,7 +364,7 @@ export default function ReInventedSidebar({
             </div>
             <div className="min-h-0 flex-1 overflow-hidden px-2 pt-2">
               <div className="h-full overflow-y-auto pr-1">
-                <div className="space-y-5 pb-3">
+                <div className="space-y-3 pb-3">
                   {sidebarCatalogSections.map((section) => {
                     const isExpanded = expandedSectionId === section.catalogId;
                     const isSectionActive = effectiveFilters.some(
