@@ -62,8 +62,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
-import { useMutation, useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery } from "@/helpers/GraphQL/Queries";
+import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
+import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
@@ -560,19 +560,20 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
 
-  // Client-side search - no API call needed
-  const SearcgAgentLoading = false; // Search is instant (client-side)
+  // Search API call to get matching asset IDs
+  const [fetchSearch, { data: searchCatalogData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
 
   const activeSearchQuery = searchTriggered && searchText.trim() ? searchText.trim() : "";
   const localSearchAssets = useMemo(() => [...allAgents, ...allMcps], [allAgents, allMcps]);
 
+  // Get search IDs from API response, then filter from Redux data (no second API call)
   const searchIds = useMemo(() => {
     return buildPrioritizedSearchIds(
-      null, // No API results - using local search only
+      searchCatalogData?.catalogSearch?.searchResult, // IDs from search API
       localSearchAssets,
       activeSearchQuery,
     );
-  }, [activeSearchQuery, localSearchAssets]);
+  }, [activeSearchQuery, localSearchAssets, searchCatalogData]);
 
   const audience = useMemo(() => {
     if (persona === "consumer") return ["external"];
@@ -729,12 +730,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   // Full data queries (page null, limit null) - loads all data in background
   const { data: fetchAllAgentData, loading: fetchAllAgentLoading } = useQuery(fetchAgentQuery, {
     variables: fetchAllAgentsVariables,
-    skip: isConsumerPersona || !selectedLanguage,
+    skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter,
   });
 
   const { data: fetchAllMcpData, loading: fetchAllMcpLoading } = useQuery(fetchMCPsQuery, {
     variables: fetchAllMcpsVariables,
-    skip: isConsumerPersona || !selectedLanguage,
+    skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter,
   });
 
   const totalAgentCount = useMemo(() => {
@@ -896,9 +897,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               : tr("ppl.filters.category.area", { defaultValue: "Area" });
 
   const filterLabel = sidebarFilter.value ? `${filterCategoryLabel}: ${sidebarFilter.value}` : null;
-  const isSearchLoading = false; // Client-side search is instant
+  const isSearchLoading = Boolean(activeSearchQuery) && SearcgAgentLoading;
   const isSearchEmpty = Boolean(activeSearchQuery)
     && searchTriggered
+    && !SearcgAgentLoading
+    && searchCatalogData?.catalogSearch?.statusCode === 200
     && searchIds.length === 0;
   const onClearFilter = () => setSidebarFilter({ category: null, value: null, catalogDataId: null });
   const onClearActiveFilters = () => setActiveFilters([]);
@@ -1187,27 +1190,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
   }, [allMcpsData, dispatch, fetchAllMcpData]);
 
-  // Client-side search: derive searchData from local Redux data
+  // Store search results from API for use in filtering
   useEffect(() => {
-    if (searchTriggered && activeSearchQuery) {
-      // Build local search results from Redux data
-      const normalizedQuery = activeSearchQuery.toLowerCase();
-      const compactQuery = normalizedQuery.replace(/\s+/g, "");
-      const localMatches = localSearchAssets
-        .filter((asset) => {
-          const assetName = String(
-            asset?.name || asset?.title || asset?.serverName || asset?.mcpName || asset?.skillName || asset?.displayName || ""
-          ).trim().toLowerCase();
-          const compactAssetName = assetName.replace(/\s+/g, "");
-          const description = String(asset?.description || asset?.shortDescription || "").toLowerCase();
-          return assetName.includes(normalizedQuery) || compactAssetName.includes(compactQuery) || description.includes(normalizedQuery);
-        })
-        .map((asset) => ({ assetId: asset?.asset_id }));
-      setSearchData(localMatches);
-    } else {
-      setSearchData([]);
+    if (searchCatalogData?.catalogSearch?.statusCode === 200) {
+      setSearchData(searchCatalogData.catalogSearch.searchResult || []);
     }
-  }, [searchTriggered, activeSearchQuery, localSearchAssets]);
+  }, [searchCatalogData]);
 
   useEffect(() => {
     if (!searchText || searchText.trim() === "") {
@@ -1295,8 +1283,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const nextQuery = typeof query === "string" ? query : searchText;
     const trimmedQuery = nextQuery.trim();
     setSearchTriggered(Boolean(trimmedQuery));
-    // Client-side search - no API call, filtering from Redux data
-  }, [searchText]);
+    if (trimmedQuery) {
+      // Call search API to get matching asset IDs (filtering done client-side from Redux)
+      fetchSearch({ variables: { query: trimmedQuery } });
+    }
+  }, [fetchSearch, searchText]);
 
   const handleHeroSearch = (event) => {
     if (isConsumerPersona || event.key !== "Enter") return;
@@ -2026,6 +2017,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   </div>
                 </div>
               ))}
+            </div>
+             <div className={`mt-6 border-t pt-4 text-center text-[12px] ${landingTheme.footerCopyright} ${landingTheme.footerBody}`}>
+              {tr("ppl.reinventedLanding.footer.copyright", { defaultValue: "© 2026 Accenture. All rights reserved." })}
             </div>
           </footer>
         </div>
