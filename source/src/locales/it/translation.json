@@ -252,12 +252,12 @@
     },
     "reinventedLanding": {
       "hero": {
-        "bannerLabel": "MARKETPLACE DI AGENTI AI",
+        "bannerLabel": "MARKETPLACE DI AI AGENT",
         "titleLine1": "Scopri soluzioni aziendali pronte",
         "titleLine2Accent": "Agenti,",
-        "titleLine2Rest": "workflow e MCP, tutto in un unico posto",
+        "titleLine2Rest": "workflow e MCPs, tutto in un unico posto",
         "titleLine2": "Agenti, soluzioni, MCP e altro ancora",
-        "subtitle": "Agent Marketplace è il luogo in cui scoprire, attivare e gestire\nagenti, MCP e skill affidabili in tutta Accenture",
+        "subtitle": "Agent Marketplace è il luogo in cui scoprire, attivare e gestire\nagenti, MCPs e skill affidabili in tutta Accenture",
         "exploreFullCatalog": "Esplora l'intero catalogo"
       },
       "assetTypes": {
