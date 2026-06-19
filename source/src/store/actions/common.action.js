@@ -127,3 +127,10 @@ export const setRefetchAllSkills = (refetchAllSkills) => {
     refetchAllSkills
   };
 };
+
+export const setRefetchAllDataProducts = (refetchAllDataProducts) => {
+  return {
+    type: type.REFETCH_ALL_DATA_PRODUCTS,
+    refetchAllDataProducts
+  };
+};

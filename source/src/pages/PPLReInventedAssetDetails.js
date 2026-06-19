@@ -9,7 +9,7 @@ import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
 
 export default function PPLReInventedAssetDetails() {
   const { assetsId } = useParams();
-  const { t, light, setRunningAgent, allSkillsData = [] } = useOutletContext();
+  const { t, light, setRunningAgent, allSkillsData = [], allDataProductsData = [] } = useOutletContext();
   const navigate = useNavigate();
   const location = useLocation();
   const view = location.state?.view || "agents";
@@ -19,7 +19,8 @@ export default function PPLReInventedAssetDetails() {
 
   const agentFromStore = pplAgentsData.find((a) => a.asset_id === assetsId)
     || mcpsData.find((m) => m.asset_id === assetsId)
-    || (view === "skills" ? allSkillsData.find((skill) => skill.asset_id === assetsId) : null);
+    || (view === "skills" ? allSkillsData.find((skill) => skill.asset_id === assetsId) : null)
+    || (view === "data_products" ? allDataProductsData.find((dp) => dp.asset_id === assetsId) : null);
 
   const { data: fetchedAgentData, loading: fetchedAgentLoading } = useQuery(fetchAgentsWithAssetIdQuery, {
     variables: { assetId: assetsId, lang: selectedLanguage },
