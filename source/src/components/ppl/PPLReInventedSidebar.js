@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import threeDots from "../../assets/three_dots.svg";
 import { useTranslation } from "react-i18next";
 import {
   Activity,
@@ -117,6 +118,7 @@ export default function ReInventedSidebar({
   const { theme } = usePPLTheme();
   const tokens = accent(theme);
   const dark = theme === "dark";
+  const light = !dark;
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
@@ -264,7 +266,7 @@ export default function ReInventedSidebar({
   };
 
   return (
-    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`} style={{paddingBottom:"0.5rem"}}>
+    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`} style={{ paddingBottom: "0.5rem" }}>
       <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
         {/* <div className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
           <div className="flex items-center gap-3 min-w-0">
@@ -296,6 +298,7 @@ export default function ReInventedSidebar({
                   <Icon className="h-4 w-4" />
                 )}
                 {!collapsed && <span className="truncate text-sm font-medium">{item.label}</span>}
+
               </NavLink>
             );
           })}
@@ -389,7 +392,7 @@ export default function ReInventedSidebar({
                                   type="button"
                                   onClick={() => handleSidebarCatalogClick(section, item)}
                                   className={[
-                                    "flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[12px] transition-colors",
+                                    "flex w-full items-center gap-3 min-w-0 rounded-xl px-2 py-2 text-left text-[12px] transition-colors",
                                     isActive
                                       ? dark
                                         ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
@@ -416,7 +419,32 @@ export default function ReInventedSidebar({
                                   ) : (
                                     <span className={`mt-[1px] h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`} />
                                   )}
+
+
                                   <span className="truncate">{item.catalogDataName}</span>
+
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <span
+                                        onClick={(e) => e.stopPropagation()}
+                                        role="button"
+                                        tabIndex={0}
+                                        aria-label={tr("common.moreActions", { defaultValue: "More" })}
+                                        className={`ml-auto flex-shrink-0 flex items-center justify-center w-6 h-6 p-0 rounded-full transition-colors ${light ? "hover:bg-gray-200" : "hover:bg-[hsl(183_26%_20%)]"}`}
+                                      >
+                                        <img src={threeDots} alt="More" className={`h-3.5 w-3.5 ${dark ? "filter brightness-0 invert opacity-60" : ""}`} />
+                                      </span>
+                                    </DropdownMenuTrigger>
+
+                                    <DropdownMenuContent side="bottom" align="end" className={`w-40 ${dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)]" : ""}`}>
+                                      <DropdownMenuItem
+
+                                        className={`hover:!bg-[#53c0c8] focus:!bg-[#53c0c8] hover:text-white focus:text-white ${dark ? "text-gray-400" : ""}`}                                      >
+                                        {tr("common.install", { defaultValue: "Install" })}
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+
                                 </button>
                               );
                             })}

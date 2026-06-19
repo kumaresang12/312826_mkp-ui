@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import threeDots from "../assets/three_dots.svg";
 import { motion } from "framer-motion";
 import {
   Activity,
@@ -43,6 +44,7 @@ import {
   Wrench,
   XCircle,
   Zap,
+
 } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
@@ -213,12 +215,12 @@ function normalizeCatalogSections(raw) {
       catalogDescription: section?.catalogDescription,
       catalogData: Array.isArray(section?.catalogItems)
         ? section.catalogItems
-            .filter((item) => item?.isActive !== false)
-            .map((item) => ({
-              catalogDataId: item?.catalogDataId,
-              catalogDataName: item?.catalogDataName,
-              icon: item?.icon,
-            }))
+          .filter((item) => item?.isActive !== false)
+          .map((item) => ({
+            catalogDataId: item?.catalogDataId,
+            catalogDataName: item?.catalogDataName,
+            icon: item?.icon,
+          }))
         : [],
     }))
     .filter((section) => section.catalogData.length > 0);
@@ -378,9 +380,9 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
       < span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `16px` }}>
         <MarketplaceIcon className="h-[22px] w-[22px]" />
         <span className={`text-[15px] font-medium uppercase ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>
-          RE<span style={{fontWeight:"200"}}>INVENTION.AI</span>
-          </span>
+          RE<span style={{ fontWeight: "200" }}>INVENTION.AI</span>
         </span>
+      </span>
     </div>
   );
 }
@@ -389,6 +391,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
   const usage = readUsage(asset?.usage);
+  const dark = !light;
   const title = asset?.name || asset?.title || asset?.serverName || asset?.mcpName || asset?.skillName || asset?.displayName || tr("ppl.reinventedLanding.tiles.untitled", { defaultValue: "Untitled" });
   const description = asset?.description || asset?.summary || asset?.skillDescription || asset?.shortDescription || tr("common.noDescriptionProvided", { defaultValue: "No description provided." });
   const ratingValue = Number(usage?.rating || asset?.rating || 4.8);
@@ -518,6 +521,32 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
               <Star className="h-3 w-3 fill-[#d8a63c] text-[#d8a63c]" />
               <span className="text-[12px]">{rating}</span>
             </div>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <span
+                  onClick={(e) => e.stopPropagation()}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={tr("common.moreActions", { defaultValue: "More" })}
+                  className={`ml-2 p-1 rounded-full transition-colors ${light ? "hover:bg-gray-200" : "hover:bg-[hsl(183_26%_20%)]"}`}
+                >
+                  <img
+                    src={threeDots}
+                    alt="More"
+                    className={`h-4 w-4 ${dark ? "filter brightness-0 invert opacity-60" : ""}`}
+                  />
+                </span>
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent side="bottom" align="end" className={`w-40 ${dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)]" : ""}`}>
+                <DropdownMenuItem
+
+                  className={`hover:!bg-[#53c0c8] focus:!bg-[#53c0c8] hover:text-white focus:text-white ${dark ? "text-gray-400" : ""}`}                                      >
+                  {tr("common.install", { defaultValue: "Install" })}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
@@ -581,6 +610,8 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
           >
             {tr("common.details", { defaultValue: "Details" })}
           </button>
+
+
         </div>
       </div>
     </motion.article>
@@ -607,6 +638,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const { enterpriseId } = useSelector((state) => state?.UserReducer || {});
   const { theme, setTheme } = usePPLTheme();
   const light = theme === "light";
+  const dark = theme === "dark";
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null, catalogDataId: null });
   const [activeFilters, setActiveFilters] = useState([]);
@@ -789,95 +821,95 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [location.pathname]);
   const landingTheme = light
     ? {
-        header: "border-b border-[rgba(232,238,240,0.7)] bg-white/72",
-        topControlHover: "hover:bg-white/75 hover:text-[hsl(183_43%_18%)]",
-        bellButton: "text-[hsl(192_26%_33%)] hover:bg-white/75",
-        heroSelectShell: "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]",
-        heroSelectButton: "bg-white/95 text-[hsl(183_43%_18%)] shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
-        heroSearchShell: "bg-white shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
-        heroSearchIcon: "text-[hsl(210_10%_68%)]",
-        heroSearchInput: "text-[#667085] placeholder:text-[#98a2b3]",
-        heroSearchClear: "text-[hsl(210_8%_68%)]",
-        heroCta: "bg-[#49bcc4] hover:bg-[#40aeb6] text-white",
-        divider: "bg-[linear-gradient(90deg,transparent,rgba(190,210,216,0.9),transparent)]",
-        featuredSectionStyle: {
-          background:
-            "radial-gradient(circle at 18% 18%, rgba(196, 236, 244, 0.34) 0%, rgba(196, 236, 244, 0.12) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 82% 20%, rgba(197, 235, 242, 0.2) 0%, rgba(197, 235, 242, 0.08) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 78% 78%, rgba(237, 209, 142, 0.18) 0%, rgba(237, 209, 142, 0.08) 20%, rgba(255, 255, 255, 0) 42%), radial-gradient(circle at 24% 82%, rgba(237, 209, 142, 0.12) 0%, rgba(237, 209, 142, 0.05) 18%, rgba(255, 255, 255, 0) 40%), linear-gradient(180deg, rgba(252, 252, 249, 0.92) 0%, rgba(251, 251, 248, 0.98) 100%)",
-        },
-        tabsText: "text-[#3d4262]",
-        tabActive: "font-medium text-[#232946]",
-        tabInactive: "font-normal text-[#4b5170] hover:text-[#232946]",
-        filterPill: "bg-white/80 text-[hsl(212_10%_38%)] shadow-[0_12px_28px_rgba(217,226,230,0.2)]",
-        loadingText: "text-[hsl(214_10%_50%)]",
-        emptyState: "border-[hsl(190_25%_86%)] bg-white/82 text-[hsl(214_10%_48%)] shadow-[0_20px_40px_rgba(216,226,230,0.18)]",
-        exploreMore: "bg-black text-white hover:opacity-86",
-        categoriesSection: "bg-[#57bcc2]",
-        categoryChipActive: "bg-[hsl(206_60%_14%)] text-white",
-        categoryChipInactive: "bg-white text-[#8f6bc0] hover:-translate-y-[1px] hover:bg-[#fbfdfe]",
-        categorySeeAll: "bg-black text-white hover:opacity-86",
-        whySectionStyle: {
-          background:
-            "radial-gradient(circle at 17% 10%, rgba(195, 234, 241, 0.18) 0%, rgba(195, 234, 241, 0.08) 17%, rgba(255, 255, 255, 0) 39%), radial-gradient(circle at 79% 12%, rgba(231, 214, 167, 0.16) 0%, rgba(231, 214, 167, 0.07) 16%, rgba(255, 255, 255, 0) 36%), linear-gradient(180deg, #ffffff 0%, #fffdfa 100%)",
-        },
-        whySubtext: "text-[#565e71]",
-        whyCardShell: "bg-[linear-gradient(180deg,#74cdd2_0%,#e4bc67_100%)] shadow-[0_10px_26px_rgba(218,226,231,0.14)]",
-        whyCardSurface: "bg-white",
-        whyCardIcon: "bg-[#edf5f1] text-[#66beb8]",
-        whyCardTitle: "text-[#151b2f]",
-        whyCardBody: "text-[#51586a]",
-        whyCardBullet: "text-[#1f2540]",
-        whyCardBulletDot: "bg-[#232842]",
-        footer: "bg-[#f5f5f2]",
-        footerBorder: "border-t border-[rgba(210,220,224,0.92)]",
-        footerBody: "text-[#6c726f]",
-        footerHeading: "text-[#3f718a]",
-        footerLink: "text-[#6f706d]",
-      }
+      header: "border-b border-[rgba(232,238,240,0.7)] bg-white/72",
+      topControlHover: "hover:bg-white/75 hover:text-[hsl(183_43%_18%)]",
+      bellButton: "text-[hsl(192_26%_33%)] hover:bg-white/75",
+      heroSelectShell: "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]",
+      heroSelectButton: "bg-white/95 text-[hsl(183_43%_18%)] shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
+      heroSearchShell: "bg-white shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
+      heroSearchIcon: "text-[hsl(210_10%_68%)]",
+      heroSearchInput: "text-[#667085] placeholder:text-[#98a2b3]",
+      heroSearchClear: "text-[hsl(210_8%_68%)]",
+      heroCta: "bg-[#49bcc4] hover:bg-[#40aeb6] text-white",
+      divider: "bg-[linear-gradient(90deg,transparent,rgba(190,210,216,0.9),transparent)]",
+      featuredSectionStyle: {
+        background:
+          "radial-gradient(circle at 18% 18%, rgba(196, 236, 244, 0.34) 0%, rgba(196, 236, 244, 0.12) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 82% 20%, rgba(197, 235, 242, 0.2) 0%, rgba(197, 235, 242, 0.08) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 78% 78%, rgba(237, 209, 142, 0.18) 0%, rgba(237, 209, 142, 0.08) 20%, rgba(255, 255, 255, 0) 42%), radial-gradient(circle at 24% 82%, rgba(237, 209, 142, 0.12) 0%, rgba(237, 209, 142, 0.05) 18%, rgba(255, 255, 255, 0) 40%), linear-gradient(180deg, rgba(252, 252, 249, 0.92) 0%, rgba(251, 251, 248, 0.98) 100%)",
+      },
+      tabsText: "text-[#3d4262]",
+      tabActive: "font-medium text-[#232946]",
+      tabInactive: "font-normal text-[#4b5170] hover:text-[#232946]",
+      filterPill: "bg-white/80 text-[hsl(212_10%_38%)] shadow-[0_12px_28px_rgba(217,226,230,0.2)]",
+      loadingText: "text-[hsl(214_10%_50%)]",
+      emptyState: "border-[hsl(190_25%_86%)] bg-white/82 text-[hsl(214_10%_48%)] shadow-[0_20px_40px_rgba(216,226,230,0.18)]",
+      exploreMore: "bg-black text-white hover:opacity-86",
+      categoriesSection: "bg-[#57bcc2]",
+      categoryChipActive: "bg-[hsl(206_60%_14%)] text-white",
+      categoryChipInactive: "bg-white text-[#8f6bc0] hover:-translate-y-[1px] hover:bg-[#fbfdfe]",
+      categorySeeAll: "bg-black text-white hover:opacity-86",
+      whySectionStyle: {
+        background:
+          "radial-gradient(circle at 17% 10%, rgba(195, 234, 241, 0.18) 0%, rgba(195, 234, 241, 0.08) 17%, rgba(255, 255, 255, 0) 39%), radial-gradient(circle at 79% 12%, rgba(231, 214, 167, 0.16) 0%, rgba(231, 214, 167, 0.07) 16%, rgba(255, 255, 255, 0) 36%), linear-gradient(180deg, #ffffff 0%, #fffdfa 100%)",
+      },
+      whySubtext: "text-[#565e71]",
+      whyCardShell: "bg-[linear-gradient(180deg,#74cdd2_0%,#e4bc67_100%)] shadow-[0_10px_26px_rgba(218,226,231,0.14)]",
+      whyCardSurface: "bg-white",
+      whyCardIcon: "bg-[#edf5f1] text-[#66beb8]",
+      whyCardTitle: "text-[#151b2f]",
+      whyCardBody: "text-[#51586a]",
+      whyCardBullet: "text-[#1f2540]",
+      whyCardBulletDot: "bg-[#232842]",
+      footer: "bg-[#f5f5f2]",
+      footerBorder: "border-t border-[rgba(210,220,224,0.92)]",
+      footerBody: "text-[#6c726f]",
+      footerHeading: "text-[#3f718a]",
+      footerLink: "text-[#6f706d]",
+    }
     : {
-        header: "border-b border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.92)]",
-        topControlHover: "hover:bg-[hsl(183_30%_16%)] hover:text-white",
-        bellButton: "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]",
-        heroSelectShell: "bg-[linear-gradient(90deg,rgba(83,192,200,0.95)_0%,rgba(213,168,77,0.9)_100%)]",
-        heroSelectButton: "bg-[hsl(183_30%_12%)] text-[hsl(0_0%_96%)] shadow-[0_10px_28px_rgba(5,18,20,0.34)]",
-        heroSearchShell: "bg-[hsl(183_31%_10%)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]",
-        heroSearchIcon: "text-[hsl(174_12%_60%)]",
-        heroSearchInput: "text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_46%)]",
-        heroSearchClear: "text-[hsl(174_10%_62%)]",
-        heroCta: "bg-[hsl(187_54%_50%)] hover:bg-[hsl(187_54%_44%)] text-[hsl(183_43%_8%)]",
-        divider: "bg-[linear-gradient(90deg,transparent,rgba(70,111,117,0.9),transparent)]",
-        featuredSectionStyle: {
-          background:
-            "radial-gradient(circle at 18% 18%, rgba(55, 122, 131, 0.28) 0%, rgba(55, 122, 131, 0.12) 18%, rgba(7, 19, 22, 0) 42%), radial-gradient(circle at 82% 20%, rgba(196, 156, 78, 0.14) 0%, rgba(196, 156, 78, 0.05) 18%, rgba(7, 19, 22, 0) 40%), radial-gradient(circle at 78% 78%, rgba(66, 112, 118, 0.18) 0%, rgba(66, 112, 118, 0.06) 20%, rgba(7, 19, 22, 0) 44%), linear-gradient(180deg, rgba(8, 22, 24, 0.96) 0%, rgba(11, 27, 30, 0.98) 100%)",
-        },
-        tabsText: "text-[hsl(174_12%_66%)]",
-        tabActive: "font-medium text-[hsl(0_0%_96%)]",
-        tabInactive: "font-normal text-[hsl(174_12%_60%)] hover:text-[hsl(0_0%_96%)]",
-        filterPill: "bg-[hsl(183_28%_14%/0.92)] text-[hsl(174_12%_74%)] shadow-[0_14px_32px_rgba(4,16,18,0.34)]",
-        loadingText: "text-[hsl(174_12%_60%)]",
-        emptyState: "border-[hsl(183_28%_20%)] bg-[hsl(183_30%_12%)] text-[hsl(174_12%_68%)] shadow-[0_20px_40px_rgba(4,16,18,0.28)]",
-        exploreMore: "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)] hover:bg-[hsl(183_30%_20%)]",
-        categoriesSection: "bg-[linear-gradient(135deg,hsl(187_48%_34%)_0%,hsl(174_28%_28%)_55%,hsl(42_45%_39%)_100%)]",
-        categoryChipActive: "bg-[hsl(183_43%_10%)] text-white",
-        categoryChipInactive: "bg-[hsl(183_30%_12%)] text-[hsl(174_18%_80%)] hover:-translate-y-[1px] hover:bg-[hsl(183_30%_16%)]",
-        categorySeeAll: "bg-[hsl(183_43%_10%)] text-white hover:bg-[hsl(183_43%_14%)]",
-        whySectionStyle: {
-          background:
-            "radial-gradient(circle at 17% 10%, rgba(64, 125, 133, 0.22) 0%, rgba(64, 125, 133, 0.08) 18%, rgba(8, 22, 24, 0) 40%), radial-gradient(circle at 79% 12%, rgba(192, 157, 84, 0.15) 0%, rgba(192, 157, 84, 0.06) 17%, rgba(8, 22, 24, 0) 38%), linear-gradient(180deg, rgba(9, 22, 25, 1) 0%, rgba(13, 28, 31, 1) 100%)",
-        },
-        whySubtext: "text-[hsl(174_12%_64%)]",
-        whyCardShell: "bg-[linear-gradient(180deg,rgba(116,205,210,0.72)_0%,rgba(228,188,103,0.66)_100%)] shadow-[0_14px_28px_rgba(4,16,18,0.34)]",
-        whyCardSurface: "bg-[hsl(183_30%_12%)]",
-        whyCardIcon: "bg-[hsl(183_24%_18%)] text-[hsl(174_40%_65%)]",
-        whyCardTitle: "text-[hsl(0_0%_96%)]",
-        whyCardBody: "text-[hsl(174_12%_68%)]",
-        whyCardBullet: "text-[hsl(174_12%_78%)]",
-        whyCardBulletDot: "bg-[hsl(174_34%_62%)]",
-        footer: "bg-[hsl(183_33%_9%)]",
-        footerBorder: "border-t border-[hsl(183_26%_18%)] shadow-[inset_0_1px_0_rgba(114,166,171,0.12)]",
-        footerBody: "text-[hsl(174_10%_62%)]",
-        footerHeading: "text-[hsl(184_34%_66%)]",
-        footerLink: "text-[hsl(174_10%_68%)]",
-      };
+      header: "border-b border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.92)]",
+      topControlHover: "hover:bg-[hsl(183_30%_16%)] hover:text-white",
+      bellButton: "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]",
+      heroSelectShell: "bg-[linear-gradient(90deg,rgba(83,192,200,0.95)_0%,rgba(213,168,77,0.9)_100%)]",
+      heroSelectButton: "bg-[hsl(183_30%_12%)] text-[hsl(0_0%_96%)] shadow-[0_10px_28px_rgba(5,18,20,0.34)]",
+      heroSearchShell: "bg-[hsl(183_31%_10%)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]",
+      heroSearchIcon: "text-[hsl(174_12%_60%)]",
+      heroSearchInput: "text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_46%)]",
+      heroSearchClear: "text-[hsl(174_10%_62%)]",
+      heroCta: "bg-[hsl(187_54%_50%)] hover:bg-[hsl(187_54%_44%)] text-[hsl(183_43%_8%)]",
+      divider: "bg-[linear-gradient(90deg,transparent,rgba(70,111,117,0.9),transparent)]",
+      featuredSectionStyle: {
+        background:
+          "radial-gradient(circle at 18% 18%, rgba(55, 122, 131, 0.28) 0%, rgba(55, 122, 131, 0.12) 18%, rgba(7, 19, 22, 0) 42%), radial-gradient(circle at 82% 20%, rgba(196, 156, 78, 0.14) 0%, rgba(196, 156, 78, 0.05) 18%, rgba(7, 19, 22, 0) 40%), radial-gradient(circle at 78% 78%, rgba(66, 112, 118, 0.18) 0%, rgba(66, 112, 118, 0.06) 20%, rgba(7, 19, 22, 0) 44%), linear-gradient(180deg, rgba(8, 22, 24, 0.96) 0%, rgba(11, 27, 30, 0.98) 100%)",
+      },
+      tabsText: "text-[hsl(174_12%_66%)]",
+      tabActive: "font-medium text-[hsl(0_0%_96%)]",
+      tabInactive: "font-normal text-[hsl(174_12%_60%)] hover:text-[hsl(0_0%_96%)]",
+      filterPill: "bg-[hsl(183_28%_14%/0.92)] text-[hsl(174_12%_74%)] shadow-[0_14px_32px_rgba(4,16,18,0.34)]",
+      loadingText: "text-[hsl(174_12%_60%)]",
+      emptyState: "border-[hsl(183_28%_20%)] bg-[hsl(183_30%_12%)] text-[hsl(174_12%_68%)] shadow-[0_20px_40px_rgba(4,16,18,0.28)]",
+      exploreMore: "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)] hover:bg-[hsl(183_30%_20%)]",
+      categoriesSection: "bg-[linear-gradient(135deg,hsl(187_48%_34%)_0%,hsl(174_28%_28%)_55%,hsl(42_45%_39%)_100%)]",
+      categoryChipActive: "bg-[hsl(183_43%_10%)] text-white",
+      categoryChipInactive: "bg-[hsl(183_30%_12%)] text-[hsl(174_18%_80%)] hover:-translate-y-[1px] hover:bg-[hsl(183_30%_16%)]",
+      categorySeeAll: "bg-[hsl(183_43%_10%)] text-white hover:bg-[hsl(183_43%_14%)]",
+      whySectionStyle: {
+        background:
+          "radial-gradient(circle at 17% 10%, rgba(64, 125, 133, 0.22) 0%, rgba(64, 125, 133, 0.08) 18%, rgba(8, 22, 24, 0) 40%), radial-gradient(circle at 79% 12%, rgba(192, 157, 84, 0.15) 0%, rgba(192, 157, 84, 0.06) 17%, rgba(8, 22, 24, 0) 38%), linear-gradient(180deg, rgba(9, 22, 25, 1) 0%, rgba(13, 28, 31, 1) 100%)",
+      },
+      whySubtext: "text-[hsl(174_12%_64%)]",
+      whyCardShell: "bg-[linear-gradient(180deg,rgba(116,205,210,0.72)_0%,rgba(228,188,103,0.66)_100%)] shadow-[0_14px_28px_rgba(4,16,18,0.34)]",
+      whyCardSurface: "bg-[hsl(183_30%_12%)]",
+      whyCardIcon: "bg-[hsl(183_24%_18%)] text-[hsl(174_40%_65%)]",
+      whyCardTitle: "text-[hsl(0_0%_96%)]",
+      whyCardBody: "text-[hsl(174_12%_68%)]",
+      whyCardBullet: "text-[hsl(174_12%_78%)]",
+      whyCardBulletDot: "bg-[hsl(174_34%_62%)]",
+      footer: "bg-[hsl(183_33%_9%)]",
+      footerBorder: "border-t border-[hsl(183_26%_18%)] shadow-[inset_0_1px_0_rgba(114,166,171,0.12)]",
+      footerBody: "text-[hsl(174_10%_62%)]",
+      footerHeading: "text-[hsl(184_34%_66%)]",
+      footerLink: "text-[hsl(174_10%_68%)]",
+    };
 
   const filterCategoryLabel =
     sidebarFilter.category === 2
@@ -907,7 +939,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     dispatch(setRefetchAllAgents(refetchAllAgents));
     dispatch(setRefetchAllMcps(refetchAllMcps));
     dispatch(setRefetchAllSkills(refetchAllSkills));
-  },[dispatch, refetchAllAgents, refetchAllMcps, refetchAllSkills]);
+  }, [dispatch, refetchAllAgents, refetchAllMcps, refetchAllSkills]);
 
   useEffect(() => {
     if (fetchFavoriteAgentsData?.fetchFavoriteAgents?.statusCode === 200) {
@@ -1302,11 +1334,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     <>
       <div data-ppl-theme={theme} className={`relative isolate flex h-screen overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300 riai-background`}>
         <header className={`fixed inset-x-0 top-0 z-50 backdrop-blur-md ${landingTheme.header}`}>
-            <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft:0 }}>
-              <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
+          <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft: 0 }}>
+            <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
 
-              <div className="ml-auto flex items-center gap-1.5">
-                {/* <button
+            <div className="ml-auto flex items-center gap-1.5">
+              {/* <button
                   type="button"
                   title={tr("common.search", { defaultValue: "Search" })}
                   className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
@@ -1314,88 +1346,88 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   <Search className="h-[16px] w-[16px]" />
                 </button> */}
 
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                      title={tr("ppl.theme.label", { defaultValue: "Theme" })}
-                      aria-label={tr("ppl.theme.label", { defaultValue: "Theme" })}
-                      type="button"
-                    >
-                      {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
-                    </button>
-                  </DropdownMenuTrigger>
-                  {/* Old className: "w-40 rounded-2xl" */}
-                  <DropdownMenuContent
-                    align="end"
-                    className={`w-40 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
+                    title={tr("ppl.theme.label", { defaultValue: "Theme" })}
+                    aria-label={tr("ppl.theme.label", { defaultValue: "Theme" })}
+                    type="button"
                   >
-                    {[
-                      { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
-                      { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
-                    ].map((option) => (
-                      <DropdownMenuItem
-                        key={option.id}
-                        onClick={() => setTheme(option.id)}
-                        /* Old className: "cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? 'font-medium' : 'font-normal'}" */
-                        className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946]" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
-                      >
-                        <option.icon className="mr-2 h-4 w-4" />
-                        {option.label}
-                        {theme === option.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: themeAccent.color }} />}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                      title={tr("changeLanguage", { defaultValue: "Change language" })}
-                      aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
-                      type="button"
-                    >
-                      <Globe className="h-4 w-4" />
-                      <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
-                    </button>
-                  </DropdownMenuTrigger>
-                  {/* Old className: "w-52 rounded-2xl p-0 overflow-hidden" */}
-                  <DropdownMenuContent
-                    align="end"
-                    className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
-                  >
-                    {/* Old className: "px-4 py-3 text-sm font-medium" */}
-                    <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
-                      {tr("changeLanguage", { defaultValue: "Language" })}
-                    </DropdownMenuLabel>
-                    {/* Old className: default separator */}
-                    <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
-                    {languageOptions.map((option) => (
-                      <DropdownMenuItem
-                        key={option.id}
-                        onClick={() => i18n.changeLanguage(option.id)}
-                        /* Old className: "cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? 'font-medium' : 'font-normal'}" */
-                        className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
-                      >
-                        <span>{option.label}</span>
-                        {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <button
-                  className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
-                  style={{ pointerEvents: "none" }}
-                  title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
-                  type="button"
+                    {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
+                  </button>
+                </DropdownMenuTrigger>
+                {/* Old className: "w-40 rounded-2xl" */}
+                <DropdownMenuContent
+                  align="end"
+                  className={`w-40 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
                 >
-                  <Bell className="h-[18px] w-[18px]" />
-                </button>
-              </div>
+                  {[
+                    { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
+                    { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
+                  ].map((option) => (
+                    <DropdownMenuItem
+                      key={option.id}
+                      onClick={() => setTheme(option.id)}
+                      /* Old className: "cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? 'font-medium' : 'font-normal'}" */
+                      className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946]" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
+                    >
+                      <option.icon className="mr-2 h-4 w-4" />
+                      {option.label}
+                      {theme === option.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: themeAccent.color }} />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
+                    title={tr("changeLanguage", { defaultValue: "Change language" })}
+                    aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
+                    type="button"
+                  >
+                    <Globe className="h-4 w-4" />
+                    <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
+                  </button>
+                </DropdownMenuTrigger>
+                {/* Old className: "w-52 rounded-2xl p-0 overflow-hidden" */}
+                <DropdownMenuContent
+                  align="end"
+                  className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+                >
+                  {/* Old className: "px-4 py-3 text-sm font-medium" */}
+                  <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
+                    {tr("changeLanguage", { defaultValue: "Language" })}
+                  </DropdownMenuLabel>
+                  {/* Old className: default separator */}
+                  <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
+                  {languageOptions.map((option) => (
+                    <DropdownMenuItem
+                      key={option.id}
+                      onClick={() => i18n.changeLanguage(option.id)}
+                      /* Old className: "cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? 'font-medium' : 'font-normal'}" */
+                      className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
+                    >
+                      <span>{option.label}</span>
+                      {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <button
+                className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
+                style={{ pointerEvents: "none" }}
+                title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
+                type="button"
+              >
+                <Bell className="h-[18px] w-[18px]" />
+              </button>
             </div>
-          </header>
+          </div>
+        </header>
 
         <ReInventedSidebar
           persona={persona}
@@ -1821,7 +1853,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                             ? "border-[rgba(221,229,233,0.95)] bg-white hover:border-[rgba(188,218,208,0.95)] hover:shadow-[0_16px_36px_rgba(162,185,176,0.18)]"
                             : "border-[hsl(183_25%_20%)] bg-[hsl(183_29%_13%)] hover:border-[hsl(174_28%_36%)] hover:shadow-[0_16px_36px_rgba(4,16,18,0.35)]",
                         ].join(" ")}
-                        style={{pointerEvents: persona !== "engineering" ? "none" : "default"}}
+                        style={{ pointerEvents: persona !== "engineering" ? "none" : "default" }}
                       >
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[linear-gradient(135deg,#7bbd67_0%,#69a95c_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
                           <Sparkles className="h-[18px] w-[18px]" />
@@ -1867,12 +1899,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           <h3 className={`mt-6 text-[18px] font-medium tracking-[-0.02em] ${landingTheme.whyCardTitle}`}>{tr(card.titleKey, { defaultValue: card.defaultTitle })}</h3>
                           <p className={`mt-2 text-[11px] leading-[1.45] ${landingTheme.whyCardBody}`}>{tr(card.bodyKey, { defaultValue: card.defaultBody })}</p>
                           <ul className={`mx-auto mt-5 space-y-1.5 text-left text-[11px] leading-[1.55] ${landingTheme.whyCardBullet}`}>
-                          {card.bullets.map((bullet) => (
-                            <li key={bullet.key} className="flex gap-2">
-                              <span className={`mt-[7px] h-[4px] w-[4px] rounded-full ${landingTheme.whyCardBulletDot}`} />
-                              <span>{tr(bullet.key, { defaultValue: bullet.defaultText })}</span>
-                            </li>
-                          ))}
+                            {card.bullets.map((bullet) => (
+                              <li key={bullet.key} className="flex gap-2">
+                                <span className={`mt-[7px] h-[4px] w-[4px] rounded-full ${landingTheme.whyCardBulletDot}`} />
+                                <span>{tr(bullet.key, { defaultValue: bullet.defaultText })}</span>
+                              </li>
+                            ))}
                           </ul>
                         </div>
                       </div>
