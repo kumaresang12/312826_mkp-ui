@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import threeDots from "../assets/three_dots.svg";
 import { motion } from "framer-motion";
+
+import { InstallAgentToIH } from "../helpers/GraphQL/Mutations";
 import {
   Activity,
   ArrowRight,
@@ -200,6 +202,7 @@ const catalogBackendIconMap = {
   HeartPulse,
 };
 
+
 function getCatalogIcon(iconName) {
   if (!iconName) return null;
   return catalogBackendIconMap[String(iconName).trim()] || null;
@@ -238,6 +241,39 @@ function readUsage(rawUsage) {
   }
   return {};
 }
+
+
+function buildIHPayloadFromAsset(asset) {
+  return {
+    assetType: "Agent",
+    contributionId: asset.contributionId || asset.asset_id || asset.assetId || "",
+    contributionType: "Deployed",
+    assetName: asset.name || asset.title || asset.displayName || "",
+    description: asset.description || asset.summary || "",
+    version: asset.version || "1.0.0",
+    publisher: asset.publisher || asset.owner || "Unknown",
+    active: asset.active ?? true,
+    capabilities: asset.capabilities || [],
+    integration: asset.integration || asset.integrations || [],
+    a2acompliant: asset.a2acompliant ?? true,
+    agentasMCP: asset.agentAsMCP ?? false,
+    authType: asset.authType || "bearertoken",
+    hasUI: asset.hasUI ?? false,
+    usecases: Array.isArray(asset.usecases) ? asset.usecases : [],
+    input_output: asset.input_output || asset.inputOutput || {},
+    agentdetails: asset.agentdetails || { url: asset.url || "", method: asset.method || "POST" },
+    agentcarddeatils: asset.agentcarddeatils || asset.agentCardDetails || {},
+  };
+}
+
+function buildInstallAssetInput(asset) {
+  return {
+    assetId: String(asset.asset_id || asset.assetId || asset.id || `agent_${Date.now()}`),
+    type: "Agent",
+    ihPayload: buildIHPayloadFromAsset(asset),
+  };
+}
+
 
 function getAssetLabels(asset) {
   if (Array.isArray(asset?.catalog_data_names)) return asset.catalog_data_names.filter(Boolean);
@@ -377,7 +413,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
       {/* <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `${dividerLeft}px` }} /> */}
 
       {/* <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}> */}
-      < span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `16px` }}>
+      <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `16px` }}>
         <MarketplaceIcon className="h-[22px] w-[22px]" />
         <span className={`text-[15px] font-medium uppercase ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>
           RE<span style={{ fontWeight: "200" }}>INVENTION.AI</span>
@@ -479,6 +515,19 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     overflow: "hidden",
   };
 
+  async function handleInstall(asset) {
+    if (!asset) return;
+    const assets = [buildInstallAssetInput(asset)];
+    try {
+      const { data } = await installAgentToIH({ variables: { assets } });
+      const res = data?.installAgentToIH;
+      if (res?.statusCode === 200) {
+      } else {
+      }
+    } catch (err) {
+    }
+  }
+
   return (
     <motion.article
       initial={{ opacity: 0, y: 18 }}
@@ -544,7 +593,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
 
               <DropdownMenuContent side="bottom" align="end" className={`w-40 ${dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)]" : ""}`}>
                 <DropdownMenuItem
-
+                  onClick={(e) => { e.stopPropagation(); onInstall?.(asset); }}
                   className={installButtonClass}                                      >
                   {tr("common.install", { defaultValue: "Install" })}
                 </DropdownMenuItem>
@@ -675,6 +724,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const isConsumerPersona = persona === "consumer";
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
+  const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH);
 
   const [fetchSearch, { data: searchCatalogData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
 
@@ -1440,6 +1490,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           activeFilter={sidebarFilter}
           activeFilters={activeFilters}
           onCatalogSelect={handleSidebarCatalogSelect}
+          assets={[...allAgentsData, ...allMcpsData]}
+          onInstall={(asset) => handleInstall(asset)}
         />
 
         <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
@@ -1688,6 +1740,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           onToggleFavorite={handleToggleFavorite}
                           onPrimary={() => handleAssetPrimary(asset, type)}
                           onDetails={() => handleAssetDetails(asset, type)}
+                          onInstall={() => handleInstall(asset)}
                         />
                       ))}
                     </div>
