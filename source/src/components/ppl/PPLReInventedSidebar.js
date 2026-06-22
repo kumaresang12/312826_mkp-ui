@@ -89,6 +89,42 @@ function getCatalogIcon(iconName) {
   return catalogBackendIconMap[String(iconName).trim()] || null;
 }
 
+const catalogItemCounts = {
+  "HR": 16,
+  "Engineering": 76,
+  "Finance": 23,
+  "Grid Operations": 9,
+  "Field Services": 5,
+  "Customer Service": 26,
+  "IT": 3,
+  "Safety & Compliance": 55,
+
+  //ACCENTURE TOOLS
+  "GenWizard": 10,
+  "ART": 1,
+  "SynOps": 15,
+  "MyISP": 1,
+  "MethodOne": 1,
+  "Reinvention": 3,
+
+  // PPL SYSTEM
+  "GIS": 4,
+  "OMS": 2,
+  "SAP": 4,
+  "SCADA": 6,
+  "ServiceNow": 1,
+
+
+  // SERVICE AREA
+  "Distribution": 2,
+  "Metering(AMI)": 4,
+  "Storm Response": 1,
+  "Substations": 2,
+  "Transmission": 1,
+  "Vegetation Mgmt": 2,
+};
+
+
 /**
  * @param {unknown} roles
  * @returns {string[]}
@@ -376,7 +412,12 @@ export default function ReInventedSidebar({
                           className={`flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] ${dark ? "text-[hsl(174_12%_60%)]" : "text-[hsl(205_10%_63%)]"}`}
                         >
                           <span className="truncate text-left">{section.catalogName}</span>
-                          <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                          <span className="flex shrink-0 items-center gap-1.5">
+                            <span className={`text-[10px] font-medium ${dark ? "text-[hsl(174_12%_50%)]" : "text-[hsl(205_11%_58%)]"}`}>
+                              {(section.catalogData || []).reduce((sum, i) => sum + (catalogItemCounts[i.catalogDataName] ?? 0), 0)}
+                            </span>
+                            <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                          </span>
                         </button>
 
                         {isExpanded && (
