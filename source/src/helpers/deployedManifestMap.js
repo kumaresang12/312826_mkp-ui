@@ -21,8 +21,21 @@ function parseTimeToMinutes(value) {
   return n;
 }
 
+function readInputPromptMap(manifest) {
+  if (!manifest || typeof manifest !== "object") return null;
+  const rootIo = manifest.input_output && typeof manifest.input_output === "object" ? manifest.input_output : null;
+  const fromRoot = rootIo?.input?.input_prompt;
+  if (fromRoot && typeof fromRoot === "object") return fromRoot;
+  const usage = manifest.usage && typeof manifest.usage === "object" ? manifest.usage : null;
+  const usageIo = usage && (usage.input_output || usage.inputOutput);
+  const usageIoObj = usageIo && typeof usageIo === "object" ? usageIo : null;
+  const fromUsage = usageIoObj?.input?.input_prompt;
+  if (fromUsage && typeof fromUsage === "object") return fromUsage;
+  return null;
+}
+
 export function extractFirstInputPromptEndpoint(manifest) {
-  const prompts = manifest?.input_output?.input?.input_prompt;
+  const prompts = readInputPromptMap(manifest);
   if (!prompts || typeof prompts !== "object") return "";
   for (const key of Object.keys(prompts)) {
     const block = prompts[key];
@@ -64,16 +77,25 @@ export function getDeployedHealthReadinessPath(manifest) {
 const readServiceEndpointBlock = (obj) =>
   obj && typeof obj === "object" ? obj.serviceEndpoint || obj.service_endpoint : null;
 
-const readInvocationEndpointBlock = (obj) =>
-  obj && typeof obj === "object" ? obj.invocationEndpoint || obj.invocation_endpoint : null;
+const readInvocationEndpointBlock = (obj) => {
+  if (!obj || typeof obj !== "object") return null;
+  const raw = obj.invocationEndpoint ?? obj.invocation_endpoint;
+  if (raw == null) return null;
+  if (Array.isArray(raw)) return null;
+  return raw;
+};
 
 /**
  * Base URL + invocation path for deployed agents.
  * Primary source: deployment.service_endpoint.base_url (+ baseUrl) + deployment.invocation_endpoint.route.
  * deployment is preferred over root-level legacy fields. input_output / packaging paths are used only when
  * the invocation route is missing or a template placeholder — not when it is a single path segment (e.g. "PipelineMigration").
+ *
+ * @param {{ skipInputPromptRouteFallback?: boolean, skipPackagingRouteFallback?: boolean }} [options] —
+ *   If `skipInputPromptRouteFallback`, never substitute `input_prompt` / chat_test paths for the invocation route.
+ *   If `skipPackagingRouteFallback`, never substitute `packaging.entrypoint.route` (Deployed Agent A2A validation).
  */
-export function getDeployedManifestEndpoints(manifestData) {
+export function getDeployedManifestEndpoints(manifestData, options = {}) {
   if (!manifestData || typeof manifestData !== "object") return { baseUrl: "", route: "" };
   const root = manifestData;
   const dep = root.deployment && typeof root.deployment === "object" ? root.deployment : {};
@@ -81,20 +103,27 @@ export function getDeployedManifestEndpoints(manifestData) {
   const se = readServiceEndpointBlock(dep) || readServiceEndpointBlock(root);
   const ie = readInvocationEndpointBlock(dep) || readInvocationEndpointBlock(root);
 
-  let baseUrl = se && typeof se === "object" ? String(se.baseUrl ?? se.base_url ?? "").trim() : "";
-  let route = ie && typeof ie === "object" ? String(ie.route ?? ie.path ?? "").trim() : "";
+  let baseUrl = se && typeof se === "object" && !Array.isArray(se) ? String(se.baseUrl ?? se.base_url ?? "").trim() : "";
+  let route =
+    ie && typeof ie === "object" && !Array.isArray(ie) ? String(ie.route ?? ie.path ?? "").trim() : "";
 
-  const ioPath = extractFirstInputPromptEndpoint(root);
+  const skipInputPromptRouteFallback = Boolean(options.skipInputPromptRouteFallback);
+  const ioPath = skipInputPromptRouteFallback ? "" : extractFirstInputPromptEndpoint(root);
   const routeNeedsFallback = !route || isPlaceholderManifestPath(route);
   if (routeNeedsFallback && ioPath && !isPlaceholderManifestPath(ioPath)) {
     route = ioPath.startsWith("/") ? ioPath : `/${ioPath}`;
   }
 
+  const skipPackagingRouteFallback = Boolean(options.skipPackagingRouteFallback);
   const pkg = root.packaging && typeof root.packaging === "object" ? root.packaging : {};
   const entry = pkg.entrypoint && typeof pkg.entrypoint === "object" ? pkg.entrypoint : {};
   const pkgRoute = String(entry.route ?? "").trim();
   const pkgRouteOk = pkgRoute && !isPlaceholderManifestPath(pkgRoute);
-  if ((!route || isPlaceholderManifestPath(route)) && pkgRouteOk) {
+  if (
+    !skipPackagingRouteFallback &&
+    (!route || isPlaceholderManifestPath(route)) &&
+    pkgRouteOk
+  ) {
     route = pkgRoute.startsWith("/") ? pkgRoute : `/${pkgRoute}`;
   }
 

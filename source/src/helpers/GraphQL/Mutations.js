@@ -231,6 +231,41 @@ mutation NeedsChangesContribution($agentId: Int!) {
 }
 `;
 
+export const validateDeployedMcpContribution = gql`
+mutation ValidateDeployedMcpContribution(
+        $mcpName: String!
+        $url: String!
+        $transport: String!
+        $authenticationType: String!
+        $authDetails: GenericScalar
+        $requestHeaders: GenericScalar
+        $connectionSettings: GenericScalar
+        $envValues: GenericScalar
+    ) {
+    validateDeployedMcpContribution(
+        mcpName: $mcpName
+        url: $url
+        transport: $transport
+        authenticationType: $authenticationType
+        authDetails: $authDetails
+        requestHeaders: $requestHeaders
+        connectionSettings: $connectionSettings
+        envValues: $envValues
+    ) {
+        status
+        statusMessage
+        data {
+            toolDetails {
+                name
+                description
+                inputSchema
+                outputSchema
+            }
+        }
+    }
+}
+`;
+
 export const saveMcpContribution = gql`
 mutation SaveMcpContribution(
         $department: Int!
@@ -247,6 +282,7 @@ mutation SaveMcpContribution(
         $license: String
         $publisher: String
         $runtime: String
+        $authDetails: String
         $updatedBy: String
         $usage: GenericScalar
     ) {
@@ -265,6 +301,7 @@ mutation SaveMcpContribution(
         license: $license
         publisher: $publisher
         runtime: $runtime
+        authDetails: $authDetails
         updatedBy: $updatedBy
         usage: $usage
     ) {
@@ -320,7 +357,7 @@ export const deploySourceCodeContribution = gql`
 mutation DeploySourceCodeContribution(
         $agentId: Int!
         $configmapValues: JSONString!
-        $dns: String!
+        $dns: String
         $image: String!
         $namespace: String!
         $port: Int!
@@ -347,8 +384,8 @@ mutation DeploySourceCodeContribution(
 `;
 
 export const saveCustomRuntimeContribution = gql`
-mutation SaveCustomRuntimeContribution($contributionId: String!, $namespace: String!) {
-    saveCustomRuntimeContribution(contributionId: $contributionId, namespace: $namespace) {
+mutation SaveCustomRuntimeContribution($contributionId: String!, $namespace: String!, $hasUi: Boolean!) {
+    saveCustomRuntimeContribution(contributionId: $contributionId, namespace: $namespace, hasUi: $hasUi) {
         statusCode
         statusMessage
         saveRuntimeStatus
@@ -403,11 +440,10 @@ mutation ActivateMcpContribution($id: Int!) {
 `;
 
 export const activateAgentContribution = gql`
-mutation ActivateAgentContribution($agentId: Int!, $namespace: String!, $regcredName: String!) {
-    activateAgentContribution(agentId: $agentId, namespace: $namespace, regcredName: $regcredName) {
+mutation ActivateAgentContribution($agentId: Int!, $namespace: String!) {
+    activateAgentContribution(agentId: $agentId, namespace: $namespace) {
         statusCode
         statusMessage
-        route
     }
 }
 `;
@@ -672,17 +708,7 @@ export const ADD_AGENT_MUTATION = gql`
         }
     }
 `
-export const CheckSessionId = gql`
-mutation checkSessionId($agentName: String!, $assetId: String!, $username: String!) {
-  checkSessionId(agentName: $agentName, assetId: $assetId,  username: $username) {
-        statusCode
-        statusMessage
-        data {
-          sessionId
-          isNew
-      }
-    }
-}`;
+
 
 export const fetchRuntimes = gql`
 query FetchRuntimes($lang: String) {
@@ -867,5 +893,154 @@ export const PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION = gql`
     }
 }`;
 
+export const saveSkillContribution = gql`
+mutation SaveSkillContribution(
+        $manifest: JSONString!
+        $name: String!
+        $skillType: String!
+        $version: String!
+        $capabilities: [String]
+        $catalog: [Int]
+        $catalogData: [Int]
+        $department: Int
+        $description: String
+        $domain: [Int]
+        $executable: Boolean
+        $integrations: [String]
+        $license: String
+        $runtime: String
+        $usage: JSONString
+        $authDetails: String
+        $requestHeaders: String
+    ) {
+    saveSkillContribution(
+        manifest: $manifest
+        name: $name
+        skillType: $skillType
+        version: $version
+        capabilities: $capabilities
+        catalog: $catalog
+        catalogData: $catalogData
+        department: $department
+        description: $description
+        domain: $domain
+        executable: $executable
+        integrations: $integrations
+        license: $license
+        runtime: $runtime
+        usage: $usage
+        authDetails: $authDetails
+        requestHeaders: $requestHeaders
+    ) {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+        skillId
+        repoUrl
+        branch
+        finalManifest
+    }
+}
+`;
 
+export const validateSkillContribution = gql`
+mutation ValidateSkillContribution(
+        $skillId: Int!
+    ) {
+    validateSkillContribution(
+        skillId: $skillId
+    ) {
+        statusCode
+        statusMessage
+        result
+        skillId
+        violations {
+            section
+            message
+        }
+    }
+}
+`;
+export const Manifest_Language_Translation = gql`
+mutation ManifestLanguageTranslation($contributionId: String!, $assetType: String!, $targetLanguage: [String!]!) {
+    manifestLanguageTranslation (contributionId: $contributionId, assetType: $assetType, targetLanguage: $targetLanguage) {
+      statusCode
+      statusMessage
+    }
+}`;
 
+export const reviewSkillContribution = gql`
+mutation ReviewSkillContribution($skillId: Int!) {
+    reviewSkillContribution(skillId: $skillId) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;
+
+export const approveSkillContribution = gql`
+mutation ApproveSkillContribution($skillId: Int!) {
+    approveSkillContribution(skillId: $skillId) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;
+
+export const rejectSkillContribution = gql`
+mutation RejectSkillContribution($skillId: Int!) {
+    rejectSkillContribution(skillId: $skillId) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;
+
+export const needsChangesSkillContribution = gql`
+mutation NeedsChangesSkillContribution($skillId: Int!) {
+    needsChangesSkillContribution(skillId: $skillId) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;
+
+export const activateSkillContribution = gql`
+mutation ActivateSkillContribution($skillId: Int!) {
+    activateSkillContribution(skillId: $skillId) {
+        statusCode
+        statusMessage
+    }
+}
+`;
+
+export const validateDeployedSkillContribution = gql`
+mutation ValidateDeployedSkillContribution($manifest: JSONString!, $requestHeaders: String, $authDetails: String) {
+    validateDeployedSkillContribution(manifest: $manifest, requestHeaders: $requestHeaders, authDetails: $authDetails) {
+        statusCode
+        statusMessage
+        result
+        skillId
+        manifest
+        violations {
+            section
+            message
+        }
+    }
+}
+`;
+
+export const ADD_SECRET_STORE_CONFIG = gql`
+  mutation AddAppConfigSecretstore($AppConfigSecretstoreCreateInput: AppConfigSecretstoreCreateInput!) {
+    addAppConfigSecretstore(input: $AppConfigSecretstoreCreateInput) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
+`;

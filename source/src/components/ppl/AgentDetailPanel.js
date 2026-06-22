@@ -1,7 +1,5 @@
-import React from "react";
-import { useState } from "react";
-import { useEffect } from "react";
-import { useMemo } from "react";
+import React, {useState, useEffect, useMemo} from "react";
+import { useSelector } from "react-redux";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
@@ -62,9 +60,10 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   
   const { assetsId } = useParams();
   const assetType = (assetsId ?? '').split('_')[0].toLowerCase();
-  console.log("Asset Type:", assetType);
   // const contributionId = agent.contribution_id;
   const [data, setData] = useState({});
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
+  const s3FolderName = selectedLanguage.split('-')[0] || "en"; // e.g., 'en' from 'en-English'
 
   // Update contributionId when agent prop changes
   useEffect(() => {
@@ -81,20 +80,35 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   (async () => {
     try {
       console.log("inside")
-      const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`;
+      const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
 
       const signedUrl = await getSignedUrl(rawUrl);
       if (cancelled) return;
 
-      const res = await fetch(signedUrl, {
+      let res = await fetch(signedUrl, {
         method: "GET",
         credentials: "include",
         headers: { Accept: "application/json" },
       });
 
       if (!res.ok) {
-        const text = await res.text().catch(() => "");
-        throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+        const signedUrl = await getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`);
+        if (signedUrl) {
+          res = await fetch(signedUrl, {
+            method: "GET",
+            credentials: "include",
+            headers: { Accept: "application/json" },
+          });
+
+          if (!res.ok) {
+            const text = await res.text().catch(() => "");
+            throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+          }
+        }
+        else {
+          const text = await res.text().catch(() => "");
+          throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+        }
       }
 
       const json = await res.json();
@@ -109,9 +123,9 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   return () => {
     cancelled = true;
   };
-}, [contributionId, assetType]);
+}, [contributionId, assetType, s3FolderName]);
 
-  const hiddenForMcp = assetType === "mcp" ? ["offers", "pricing", "roi", "compliance"] : [];
+  const hideTabs = assetType === "mcp" ? ["offers", "pricing", "roi", "compliance"] : assetType === "skill"? ["roi", "wiki"] : [];
 
   const sections = useMemo(() => ([
     { id: "about", label: tr("ppl.agentDetails.sections.about", { defaultValue: "About" }), icon: Bot },
@@ -123,7 +137,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
     { id: "techdocs", label: tr("ppl.agentDetails.sections.techdocs", { defaultValue: "Tech Docs" }), icon: FileText },
     { id: "versions", label: tr("ppl.agentDetails.sections.versions", { defaultValue: "Versions" }), icon: GitBranch },
     { id: "compliance", label: tr("ppl.agentDetails.sections.compliance", { defaultValue: "Compliance" }), icon: ShieldCheck },
-  ].filter(s => !hiddenForMcp.includes(s.id))), [tr, hiddenForMcp]);
+  ].filter(s => !hideTabs.includes(s.id))), [tr, hideTabs]);
 
   const statusColor = (s) => {
     if (s === "passed") return light ? "text-[hsl(152_60%_30%)] bg-[hsl(152_60%_40%/0.08)]" : "text-[hsl(152_60%_55%)] bg-[hsl(152_60%_40%/0.12)]";
@@ -158,6 +172,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
 const visibleNames = catalogNames.slice(0, 2);
 const remainingCount = catalogNames.length - visibleNames.length;
+const remainingNames = catalogNames.slice(2);
 
   return (
     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
@@ -168,13 +183,13 @@ const remainingCount = catalogNames.length - visibleNames.length;
         </button>
         <div className="flex-1">
           <div className="flex items-center gap-3">
-            <h1 className={`text-2xl font-bold ${t.textPrimary}`}>{agent?.name || tr("ppl.agentDetails.fallbackTitle", { defaultValue: "Agent Details" })}</h1>
+            <h1 className={`text-2xl font-medium ${t.textPrimary}`}>{agent?.name || tr("ppl.agentDetails.fallbackTitle", { defaultValue: "Agent Details" })}</h1>
              <div className="flex items-center gap-1.5 min-w-0">
   {visibleNames.map((name) => (
     <span
       key={name}
       title={name}
-      className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase max-w-[120px] whitespace-nowrap overflow-hidden truncate ${a.softBg} ${a.softText}`}
+      className={`px-2 py-0.5 rounded-lg text-[11px] font-medium uppercase max-w-[120px] whitespace-nowrap overflow-hidden truncate ${a.softBg} ${a.softText}`}
     >
       {name}
     </span>
@@ -184,6 +199,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
   {remainingCount > 0 && (
     <span
       className={`flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-medium shrink-0 ${a.softBg} ${a.softText}`}
+      title={remainingNames.join(", ")}
     >
       +{remainingCount}
     </span>
@@ -197,7 +213,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
           {data.usage?.rating && (
             <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(25_95%_53%/0.08)]" : "bg-[hsl(25_95%_53%/0.12)]"}`}>
               <Star className="h-4 w-4 text-[hsl(25_95%_53%)] fill-[hsl(25_95%_53%)]" />
-              <span className={`text-sm font-bold ${t.textPrimary}`}>{data.usage.rating}</span>
+              <span className={`text-sm font-medium ${t.textPrimary}`}>{data.usage.rating}</span>
             </div>
           )}
           {data.usage?.total_runs != null && (
@@ -209,7 +225,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
           {/* {onRun && (
             <button
               onClick={() => onRun(agent)}
-              className={`h-11 px-7 rounded-full ${a.runAgentBg} text-white text-[15px] font-semibold flex items-center gap-2 ${a.runAgentHover} active:scale-[0.98] transition-all ${a.runAgentShadow}`}
+              className={`h-11 px-7 rounded-full ${a.runAgentBg} text-white text-[15px] font-medium flex items-center gap-2 ${a.runAgentHover} active:scale-[0.98] transition-all ${a.runAgentShadow}`}
             >
               <Play className="h-4 w-4" /> {tr("common.runAgent", { defaultValue: "Run Agent" })}
             </button>
@@ -242,7 +258,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
             (data.description || agent?.description) ? (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className={`lg:col-span-2 ${t.cardBg} rounded-2xl border ${t.border} p-6`}>
-                  <h2 className={`text-lg font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.aboutThisAgent", { defaultValue: "About This Agent" })}</h2>
+                  <h2 className={`text-lg font-medium ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.aboutThisAgent", { defaultValue: "About This Agent" })}</h2>
                   <p className={`text-sm ${t.textSecondary} leading-relaxed mb-4`}>{data.description || agent?.description}</p>
                   <div className="flex flex-wrap gap-2 mt-6">
                     {(data.capabilities || agent?.capabilities || []).map(badge => {
@@ -257,7 +273,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                 </div>
                 <div className="space-y-4">
                   <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
-                    <h3 className={`text-sm font-semibold ${t.textPrimary} mb-3`}>{tr("ppl.agentDetails.quickFacts", { defaultValue: "Quick Facts" })}</h3>
+                    <h3 className={`text-sm font-medium ${t.textPrimary} mb-3`}>{tr("ppl.agentDetails.quickFacts", { defaultValue: "Quick Facts" })}</h3>
                     {[
                       { label: tr("common.category", { defaultValue: "Category" }), value: data.category?.[0]?.values?.[0] || data.department },
                       { label: tr("common.department", { defaultValue: "Department" }), value: data.department },
@@ -275,7 +291,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                     ))}
                   </div>
                   <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
-                    <h3 className={`text-sm font-semibold ${t.textPrimary} mb-3`}>{tr("common.integrations", { defaultValue: "Integrations" })}</h3>
+                    <h3 className={`text-sm font-medium ${t.textPrimary} mb-3`}>{tr("common.integrations", { defaultValue: "Integrations" })}</h3>
                     <div className="flex flex-wrap gap-2">
                       {(data.integration || []).length > 0 ? data.integration.map(i => (
                         <span key={i} className={`px-3 py-1.5 rounded-lg text-xs font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"}`}>
@@ -298,7 +314,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
           {/* Execution Preview */}
           {activeSection === "preview" && (
             <div className={`${t.cardBg} rounded-2xl border ${t.border} p-6`}>
-              <h2 className={`text-lg font-semibold ${t.textPrimary} mb-2`}>{tr("ppl.agentDetails.executionPreview", { defaultValue: "Execution Preview" })}</h2>
+              <h2 className={`text-lg font-medium ${t.textPrimary} mb-2`}>{tr("ppl.agentDetails.executionPreview", { defaultValue: "Execution Preview" })}</h2>
               <p className={`text-sm ${t.textMuted} mb-6`}>{tr("ppl.agentDetails.simulatedRunPipelineFor", { defaultValue: "Simulated run pipeline for {{name}}", name: data.stepName || agent?.name || " " })}</p>
               <div className="space-y-3">
                 {executionSteps.map((step, i) => (
@@ -313,7 +329,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
-                        <span className={`text-sm font-semibold ${t.textPrimary}`}>{tr("common.step", { defaultValue: "Step" })} {step.step}: {step.label}</span>
+                        <span className={`text-sm font-medium ${t.textPrimary}`}>{tr("common.step", { defaultValue: "Step" })} {step.step}: {step.label}</span>
                         {step.status === "running" && (
                           <span className={`text-[10px] px-2 py-0.5 rounded-full ${a.softBg} ${a.softText} font-medium animate-pulse`}>
                             {tr("ppl.hub.status.running", { defaultValue: "Running" })}
@@ -329,7 +345,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
               <div className={`mt-6 p-4 rounded-xl ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_9%)]"} border ${t.border}`}>
                 <div className="flex items-center justify-between">
                   <span className={`text-sm font-medium ${t.textPrimary}`}>{tr("ppl.agentDetails.estimatedTotalDuration", { defaultValue: "Estimated Total Duration" })}</span>
-                  <span className={`text-sm font-bold font-mono ${t.textPrimary}`}>7.3s</span>
+                  <span className={`text-sm font-medium font-mono ${t.textPrimary}`}>7.3s</span>
                 </div>
                 <div className="mt-2 h-2 rounded-full bg-[hsl(200_15%_90%)] overflow-hidden">
                   <motion.div initial={{ width: 0 }} animate={{ width: "55%" }} transition={{ duration: 2, ease: "easeInOut" }}
@@ -349,7 +365,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                     <div className={`h-10 w-10 rounded-xl flex items-center justify-center mb-4 ${a.softBg}`}>
                       <Zap className={`h-5 w-5 ${a.softText}`} />
                     </div>
-                    <h3 className={`text-sm font-semibold ${t.textPrimary} mb-2`}>{offer.title}</h3>
+                    <h3 className={`text-sm font-medium ${t.textPrimary} mb-2`}>{offer.title}</h3>
                     <p className={`text-xs ${t.textSecondary} leading-relaxed`}>{offer.description}</p>
                   </motion.div>
                 ))}
@@ -368,7 +384,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
             (data.roiAndValue?.pricing?.pricingModel || data.roiAndValue?.pricing?.basePrice || data.roiAndValue?.pricing?.benefits?.value?.length > 0) ? (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className={`lg:col-span-2 ${t.cardBg} rounded-2xl border ${t.border} p-6`}>
-                  <h2 className={`text-lg font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.pricingModelTitle", { defaultValue: "Pricing Model" })}</h2>
+                  <h2 className={`text-lg font-medium ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.pricingModelTitle", { defaultValue: "Pricing Model" })}</h2>
                   <div className="grid grid-cols-2 gap-4 mb-6">
                     {[
                       { label: tr("ppl.agentDetails.pricingModel", { defaultValue: "Pricing Model" }), value: data.roiAndValue?.pricing?.pricingModel },
@@ -378,7 +394,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                     ].map(p => (
                       <div key={p.label} className={`p-4 rounded-xl ${light ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_25%_9%)]"} border ${t.border}`}>
                         <span className={`text-xs ${t.textMuted} block mb-1`}>{p.label}</span>
-                        <span className={`text-lg font-bold ${t.textPrimary}`}>{p.value || tr("common.na", { defaultValue: "N/A" })}</span>
+                        <span className={`text-lg font-medium ${t.textPrimary}`}>{p.value || tr("common.na", { defaultValue: "N/A" })}</span>
                       </div>
                     ))}
                   </div>
@@ -386,7 +402,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                     <div className={`p-4 rounded-xl border-2 ${a.border} ${a.softBg}`}>
                       <div className="flex items-center gap-2 mb-3">
                         <Tag className={`h-4 w-4 ${a.softText}`} />
-                        <span className={`text-sm font-semibold ${t.textPrimary}`}>{data.roiAndValue?.pricing?.benefits?.label || tr("ppl.agentDetails.enterpriseTier", { defaultValue: "Enterprise Tier" })}</span>
+                        <span className={`text-sm font-medium ${t.textPrimary}`}>{data.roiAndValue?.pricing?.benefits?.label || tr("ppl.agentDetails.enterpriseTier", { defaultValue: "Enterprise Tier" })}</span>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         {data.roiAndValue.pricing.benefits.value.map(inc => (
@@ -400,7 +416,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                   )}
                 </div>
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
-                  <h3 className={`text-sm font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.costBreakdown", { defaultValue: "Cost Breakdown" })}</h3>
+                  <h3 className={`text-sm font-medium ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.costBreakdown", { defaultValue: "Cost Breakdown" })}</h3>
                   <div className="space-y-3">
                     {Object.entries(data.roiAndValue?.pricing?.costBreakdown || {}).length > 0 ? Object.entries(data.roiAndValue.pricing.costBreakdown).map(([key, value]) => (
                       <div key={key}>
@@ -441,13 +457,13 @@ const remainingCount = catalogNames.length - visibleNames.length;
                     <motion.div key={m.label} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.06 }}
                       className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
                       <m.icon className={`h-5 w-5 ${m.color} mb-2`} />
-                      <p className={`text-2xl font-bold ${t.textPrimary}`}>{m.value || "N/A"}</p>
+                      <p className={`text-2xl font-medium ${t.textPrimary}`}>{m.value || "N/A"}</p>
                       <p className={`text-xs ${t.textMuted} mt-1`}>{m.label}</p>
                     </motion.div>
                   ))}
                 </div>
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} p-6`}>
-                  <h3 className={`text-sm font-semibold ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.roi.impactSummary", { defaultValue: "ROI Impact Summary" })}</h3>
+                  <h3 className={`text-sm font-medium ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.roi.impactSummary", { defaultValue: "ROI Impact Summary" })}</h3>
                   <p className={`text-sm ${t.textSecondary} leading-relaxed`}>{data.roiAndValue?.roi?.roiImpactSummary || tr("ppl.agentDetails.roi.noSummaryAvailable", { defaultValue: "No summary available." })}</p>
                 </div>
               </div>
@@ -466,12 +482,13 @@ const remainingCount = catalogNames.length - visibleNames.length;
               <div className="p-6 pb-3">
                 <div className="flex items-center gap-2 mb-1">
                   <BookOpen className={`h-5 w-5 ${a.softText}`} />
-                  <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("ppl.agentDetails.agentWiki", { defaultValue: "Agent Wiki" })}</h2>
+                  <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("ppl.agentDetails.agentWiki", { defaultValue: "Agent Wiki" })}</h2>
                 </div>
                 <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: data.stepName || "" })}</p>
               </div>
               <WikiDocBody
-                src={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
+                src={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/${s3FolderName}/wiki.txt`)}
+                backupSrc={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
                 t={t}
                 light={light}
                 expandedWiki={expandedWiki}
@@ -491,7 +508,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                       <doc.icon className={`h-5 w-5 ${t.textSecondary}`} />
                     </div>
                   </div>
-                  <h3 className={`text-sm font-semibold ${t.textPrimary} mb-1`}>{doc.title}</h3>
+                  <h3 className={`text-sm font-medium ${t.textPrimary} mb-1`}>{doc.title}</h3>
                   <p className={`text-xs ${t.textMuted}`}>{doc.description}</p>
                   <div className="flex gap-2 mt-4">
                     <span className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium ${light ? "bg-[hsl(38_80%_50%/0.08)] text-[hsl(38_80%_40%)]" : "bg-[hsl(38_80%_50%/0.12)] text-[hsl(38_80%_55%)]"}`}>
@@ -508,7 +525,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
             data.version ? (
               <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
                 <div className="p-6 pb-3">
-                  <h2 className={`text-lg font-semibold ${t.textPrimary}`}>{tr("ppl.agentDetails.versionHistory", { defaultValue: "Version History" })}</h2>
+                  <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("ppl.agentDetails.versionHistory", { defaultValue: "Version History" })}</h2>
                   <p className={`text-xs ${t.textMuted} mt-1`}>{tr("ppl.agentDetails.allReleasesFor", { defaultValue: "All releases for {{name}}", name: data.stepName || "" })}</p>
                 </div>
                 <div className="overflow-x-auto">
@@ -532,7 +549,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                         ].map((v, i) => (
                         <motion.tr key={v.version} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.08 }}
                           className={`border-b last:border-0 ${t.border}`}>
-                          <td className={`px-6 py-4 font-mono font-semibold ${t.textPrimary}`}>{v.version}</td>
+                          <td className={`px-6 py-4 font-mono font-medium ${t.textPrimary}`}>{v.version}</td>
                           <td className="px-6 py-4">
                             <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${versionStatusColor(v.status)}`}>{tr(`ppl.agentDetails.versionStatus.${v.status}`, { defaultValue: v.status })}</span>
                           </td>
@@ -565,7 +582,7 @@ const remainingCount = catalogNames.length - visibleNames.length;
                     { label: tr("common.na", { defaultValue: "N/A" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "not_applicable").length, color: t.textMuted, bg: light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]" },
                   ].map(s => (
                     <div key={s.label} className={`${t.cardBg} rounded-2xl border ${t.border} p-5 text-center`}>
-                      <p className={`text-3xl font-bold ${s.color}`}>{s.count}</p>
+                      <p className={`text-3xl font-medium ${s.color}`}>{s.count}</p>
                       <p className={`text-xs ${t.textMuted} mt-1`}>{s.label}</p>
                     </div>
                   ))}

@@ -2,7 +2,9 @@ import "@/styles/settings_css/objectstore.css";
 import React,{ useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "@apollo/client/react";
-import { SAVE_OBJECT_STORAGE,OBJECT_STORAGE_VALIDATION } from "../../../helpers/GraphQL/Mutations";
+import { InsertDBConfiguration, OBJECT_STORAGE_VALIDATION } from "../../../helpers/GraphQL/Mutations";
+import IntegrationResultModal from "./IntegrationResultModal";
+import ValidationProgress from "./ValidationProgress";
 
 
 const createInitialSteps = () => [
@@ -45,11 +47,11 @@ const createInitialSteps = () => [
 ];
 
 const ConfigureNewObjectStore = (props) => {
-    const {onClose, objectStoreList, onSubmit} = props;
+    const {onClose, objectStoreList, onSubmit, objectStoreType} = props;
     const { t: tr } = useTranslation();
 
     const [formData, setFormData] = useState({
-        storageType: "",
+        storageType: "s3",
         bucketName: "",
         region: "",
         accessKey: "",
@@ -62,8 +64,9 @@ const ConfigureNewObjectStore = (props) => {
   const [isValidating, setIsValidating] = useState(false);
   const [isValidated, setIsValidated] = useState(false);
   const [hasValidated, setHasValidated] = useState(false);
+  const [popup, setPopup] = useState({ open: false, type: "success", message: "" });
 
-  const [saveStorage, { loading: saveLoading }] = useMutation(SAVE_OBJECT_STORAGE);
+  const [saveStorage, { loading: saveLoading }] = useMutation(InsertDBConfiguration);
   const [validateStorage, { loading: finalValidationLoading }] =  useMutation(OBJECT_STORAGE_VALIDATION);
 
   /* Handle Field Change */
@@ -84,12 +87,6 @@ const ConfigureNewObjectStore = (props) => {
   const validateForm = () => {
     const newErrors = {};
 
-    if (!formData.storageType) {
-      newErrors.storageType = tr(
-        "settings.integrations.objectStore.fieldErrors.storageTypeRequired",
-        { defaultValue: "Storage type is required" }
-      );
-    }
     if (!formData.bucketName) {
       newErrors.bucketName = tr(
         "settings.integrations.objectStore.fieldErrors.bucketNameRequired",
@@ -152,6 +149,7 @@ const runStep = async (stepName) => {
     const finalReport = Array.isArray(report) ? report[0] : report;
 
     const success = finalReport?.status === '200' || finalReport?.status === '204';
+    const message = finalReport?.message || "";
 
     setValidationItems((prev) =>
       prev.map((step) =>
@@ -159,13 +157,13 @@ const runStep = async (stepName) => {
           ? {
               ...step,
               status: success ? "pass" : "error",
-              message: finalReport?.message || "",
+              message,
             }
           : step
       )
     );
 
-    return success;
+    return { success, message };
   } catch (error) {
     setValidationItems((prev) =>
       prev.map((step) =>
@@ -179,7 +177,7 @@ const runStep = async (stepName) => {
       )
     );
 
-    return false;
+    return { success: false, message: error.message };
   }
 };
   /* Handle Validation */
@@ -201,18 +199,32 @@ const handleValidate = async () => {
   ];
 
   let allPassed = true;
+  let failureMessage = "";
 
   for (let i = 0; i < steps.length; i++) {
-    const success = await runStep(steps[i]);
+    const { success, message } = await runStep(steps[i]);
 
     if (!success) {
       allPassed = false;
+      failureMessage = message;
       break; // stop immediately if failed
     }
   }
 
   setIsValidated(allPassed);
   setIsValidating(false);
+
+  if (!allPassed) {
+    setPopup({
+      open: true,
+      type: "error",
+      message:
+        failureMessage ||
+        tr("settings.integrations.objectStore.validation.failed", {
+          defaultValue: "Validation failed.",
+        }),
+    });
+  }
 };
   /* Save Storage */
 
@@ -220,94 +232,42 @@ const handleSave = async () => {
   if (!isValidated) return;
 
   try {
-    const isExisting = objectStoreList.some(store => store.bucketName === formData.bucketName && store.region === formData.region);
-    if(isExisting) {
-      alert(
-        tr("settings.integrations.objectStore.alerts.storeAlreadyExists", {
-          defaultValue:
-            "A store with the same bucket name and region already exists. Please edit the existing store or provide different details.",
-        })
-      );
-      return;
-    }
     const { data } = await saveStorage({
       variables: {
-        queryType: "insert",
-        storageType: formData.storageType,
-        bucketName: formData.bucketName,
-        region: formData.region,
-        accessKey: formData.accessKey,
-        secretKey: formData.secretKey,
+        input: {
+          configType: "OBJECTSTORE",
+          configName: objectStoreType || formData.storageType.toUpperCase(),
+          configData: {
+            storage_type: formData.storageType,
+            bucket_name: formData.bucketName,
+            region: formData.region,
+          },
+          secretData: {
+            access_key: formData.accessKey,
+            secret_key: formData.secretKey,
+          },
+          isActive: true,
+        },
       },
     });
 
-    const response =
-      data?.ObjectStoreConfiguration?.objectStorageConfigOutput?.[0];
+    const response = data?.addAppConfig;
 
     if (Number(response?.statusCode) === 200) {
-      alert(
-        tr("settings.integrations.objectStore.alerts.saveSuccess", {
-          defaultValue: "Store details saved successfully!",
-        })
-      );
-      setTimeout(() => {onSubmit();}, 1000);
+      setPopup({ open: true, type: "success", message: "Object Store data saved successfully." });
+      setTimeout(() => { onSubmit(); }, 1000);
     } else {
-      alert(
-        response?.data ||
-          tr("settings.integrations.objectStore.alerts.saveFailed", {
-            defaultValue: "Failed to save store details.",
-          })
-      );
+      setPopup({ open: true, type: "error", message: "Failed to save Object Store data." });
     }
   } catch (error) {
-    alert(
-      tr("settings.integrations.objectStore.alerts.saveError", {
-        defaultValue: "Error saving storage: {{message}}",
-        message: error.message,
-      })
-    );
+    setPopup({ open: true, type: "error", message: "Failed to save Object Store data." }); // network
   }
 };
 
   return (
-    <div className="objectstorage-page">
-      {/* Object Storage Type */}
-      <Section
-        title={tr("settings.integrations.objectStore.sectionTitles.objectStoreConfiguration", {
-          defaultValue: "Object Store Configuration",
-        })}
-        desc={tr("settings.integrations.objectStore.sectionDescriptions.objectStoreConfiguration", {
-          defaultValue:
-            "Configure and validate your object store connection details",
-        })}
-      >
-        <Field
-          label={tr("settings.integrations.objectStore.labels.storeType", {
-            defaultValue: "Store type",
-          })}
-          error={errors.storageType}
-        >
-          <Select
-            value={formData.storageType}
-            onChange={(e) => handleChange("storageType", e.target.value)}
-            placeholder={tr(
-              "settings.integrations.objectStore.placeholders.selectStorageType",
-              { defaultValue: "Select storage type" }
-            )}
-          />
-        </Field>
-      </Section>
-
+    <>
       {/* Storage Details */}
-      <Section
-        title={tr("settings.integrations.objectStore.sectionTitles.configurationDetails", {
-          defaultValue: "Configuration Details",
-        })}
-        desc={tr("settings.integrations.objectStore.sectionDescriptions.configurationDetails", {
-          defaultValue:
-            "Provide the necessary details to connect to your object store",
-        })}
-      >
+      <Section>
         <div className="objectstorage-grid-2">
           <Field
             label={tr("settings.integrations.objectStore.labels.region", {
@@ -387,21 +347,29 @@ const handleSave = async () => {
       </Section>
 
       {/* Validation Section */}
-      {hasValidated && <><Section
-        title={tr("settings.integrations.objectStore.sectionTitles.validationResults", {
-          defaultValue: "Validation Results",
-        })}
-        desc={tr("settings.integrations.objectStore.sectionDescriptions.validationResults", {
-          defaultValue:
-            "Review the validation results before saving storage details",
-        })}
-      >
-        <ValidationList items={validationItems} />
+      {hasValidated && <><Section>
+        <ValidationProgress
+          items={validationItems.map((item) => ({
+            key: item.stepName,
+            label: tr(item.labelKey, { defaultValue: item.defaultLabel }),
+            status: item.status,
+            message: item.message,
+          }))}
+        />
       </Section>
 
       {/* Save Button */}
       <div className="objectstorage-actions">
     
+        <button
+  className="objectstorage-secondary"
+  type="button"
+  onClick={() => { setFormData({ storageType: formData.storageType, bucketName: "", region: "", accessKey: "", secretKey: "" }); setErrors({}); }}
+>
+  {tr("common.cancel", { defaultValue: "Cancel" })}
+</button>
+
+        {isValidated && (
         <button
   className="objectstorage-primary"
   onClick={handleSave}
@@ -411,8 +379,16 @@ const handleSave = async () => {
     ? tr("common.saving", { defaultValue: "Saving..." })
     : tr("common.save", { defaultValue: "Save" })}
 </button>
+        )}
       </div></>}
-    </div>
+
+      <IntegrationResultModal
+        open={popup.open}
+        type={popup.type}
+        message={popup.message}
+        onClose={() => setPopup((p) => ({ ...p, open: false }))}
+      />
+    </>
   );
 };
 
@@ -420,25 +396,8 @@ export default ConfigureNewObjectStore;
 
 /* ---------- Reusable Components ---------- */
 
-const Section = ({ title, desc, button, disabled, onButtonClick, children }) => (
+const Section = ({ button, disabled, onButtonClick, children }) => (
   <div className="objectstorage-card">
-    <div className="objectstorage-card-header">
-      <div className="objectstorage-card-title">
-        <span>{title}</span>
-        {button && (
-          <div style={{ marginLeft: "auto" }}>
-            <button
-              className="objectstorage-primary"
-              onClick={onButtonClick}
-              disabled={disabled}
-            >
-              {button}
-            </button>
-          </div>
-        )}
-      </div>
-      {desc && <div className="objectstorage-card-desc">{desc}</div>}
-    </div>
     <div className="objectstorage-card-body">{children}</div>
   </div>
 );
@@ -477,46 +436,3 @@ const Select = ({ value, onChange, placeholder = "Select storage type" }) => (
     <option value="s3">s3</option>
   </select>
 );
-
-function ValidationList({ items }) {
-  const { t: tr } = useTranslation();
-  return (
-    <div className="objectstorage-validation-list">
-      {items.map((item) => (
-        <div
-          className="objectstorage-validation-row"
-          key={item.stepName}
-        >
-          <div className="objectstorage-validation-text">
-            <div className="objectstorage-validation-label">
-              {tr(item.labelKey, { defaultValue: item.defaultLabel })}
-            </div>
-            <div className="objectstorage-validation-note">
-              {item.message ||
-                tr(item.messageKey, { defaultValue: item.defaultMessage })}
-            </div>
-          </div>
-          <span className={`objectstorage-pill ${item.status}`}>
-            {item.status === "pending" &&
-              tr("settings.integrations.objectStore.validation.status.pending", {
-                defaultValue: "Pending",
-              })}
-            {item.status === "in_progress" &&
-              tr(
-                "settings.integrations.objectStore.validation.status.inProgress",
-                { defaultValue: "In Progress" }
-              )}
-            {item.status === "pass" &&
-              tr("settings.integrations.objectStore.validation.status.pass", {
-                defaultValue: "Pass",
-              })}
-            {item.status === "error" &&
-              tr("settings.integrations.objectStore.validation.status.error", {
-                defaultValue: "Error",
-              })}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}

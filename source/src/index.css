@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -202,4 +202,90 @@
 
 *::-webkit-scrollbar-thumb:hover {
   background: hsl(220 13% 60% / 0.6);
+}
+
+/* Custom scrollbar for filters popover */
+.filters-popover-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.filters-popover-scroll::-webkit-scrollbar-track {
+  background: hsl(220 20% 94%);
+  border-radius: 4px;
+}
+
+.filters-popover-scroll::-webkit-scrollbar-thumb {
+  background: hsl(220 13% 60%);
+  border-radius: 4px;
+}
+
+.filters-popover-scroll::-webkit-scrollbar-thumb:hover {
+  background: hsl(220 13% 50%);
+}
+
+.dark .filters-popover-scroll::-webkit-scrollbar-track,
+[data-theme="dark"] .filters-popover-scroll::-webkit-scrollbar-track,
+[data-ppl-theme="dark"] .filters-popover-scroll::-webkit-scrollbar-track {
+  background: hsl(220 13% 20%);
+}
+
+.dark .filters-popover-scroll::-webkit-scrollbar-thumb,
+[data-theme="dark"] .filters-popover-scroll::-webkit-scrollbar-thumb,
+[data-ppl-theme="dark"] .filters-popover-scroll::-webkit-scrollbar-thumb {
+  background: hsl(220 13% 40%);
+}
+
+.dark .filters-popover-scroll::-webkit-scrollbar-thumb:hover,
+[data-theme="dark"] .filters-popover-scroll::-webkit-scrollbar-thumb:hover,
+[data-ppl-theme="dark"] .filters-popover-scroll::-webkit-scrollbar-thumb:hover {
+  background: hsl(220 13% 50%);
+}
+
+/* Firefox scrollbar */
+.filters-popover-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(220 13% 60%) hsl(220 20% 94%);
+}
+
+.dark .filters-popover-scroll,
+[data-theme="dark"] .filters-popover-scroll,
+[data-ppl-theme="dark"] .filters-popover-scroll {
+  scrollbar-color: hsl(220 13% 40%) hsl(220 13% 20%);
+}
+
+/* for new theme  */
+
+.riai-header {
+  display: inline-block;
+  background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.riai-background {
+  --primary: 185 52% 54%;
+  --ring: 185 52% 54%;
+  --accent: 185 52% 54%;
+  --sidebar-primary: 185 52% 54%;
+  background: radial-gradient(circle at 17% 10%, rgba(195, 234, 241, 0.18) 0%, rgba(195, 234, 241, 0.08) 17%, rgba(255, 255, 255, 0) 39%), radial-gradient(circle at 79% 12%, rgba(231, 214, 167, 0.16) 0%, rgba(231, 214, 167, 0.07) 16%, rgba(255, 255, 255, 0) 36%), linear-gradient(180deg, #ffffff 0%, #fffdfa 100%);
+  transition: background 0.3s ease;
+}
+
+[data-ppl-theme="dark"].riai-background,
+[data-ppl-theme="dark"] .riai-background,
+[data-theme="dark"].riai-background,
+[data-theme="dark"] .riai-background,
+.dark .riai-background {
+  --primary: 185 52% 54%;
+  --ring: 185 52% 54%;
+  --accent: 185 52% 54%;
+  --sidebar-primary: 185 52% 54%;
+  background: radial-gradient(circle at 17% 10%, rgba(64, 125, 133, 0.22) 0%, rgba(64, 125, 133, 0.08) 18%, rgba(8, 22, 24, 0) 40%), radial-gradient(circle at 79% 12%, rgba(192, 157, 84, 0.15) 0%, rgba(192, 157, 84, 0.06) 17%, rgba(8, 22, 24, 0) 38%), linear-gradient(180deg, rgba(9, 22, 25, 1) 0%, rgba(13, 28, 31, 1) 100%);
+}
+
+.riai-button-color {
+  background-color: #4ebdc7;
+  color: white;
 }

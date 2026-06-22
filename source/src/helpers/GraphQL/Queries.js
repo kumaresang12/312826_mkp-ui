@@ -20,6 +20,16 @@ query FetchMCPs($lang: String, $page:Int, $limit:Int, $assetId:String, $assetIds
   }
 }`;
 
+export const fetchSkillsQuery = gql`
+query FetchSkills($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String], $assetIds:[String]) {
+  fetchSkills(lang:$lang, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience, assetIds:$assetIds) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
+}`;
+
 export const recommendAgentsQuery = gql`
 query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lang: String) {
     recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
@@ -81,6 +91,8 @@ query FetchAssetTypes {
             image
             referenceTableName
             label
+            isActive
+            isEnabled
         }
     }
 }`;
@@ -257,35 +269,6 @@ query FetchDataHubFileContent($filePath: String!, $fileName: String!) {
         statusCode
         statusMessage
         data
-    }
-}
-`;
-
-export const mcpConnectContribution = gql`
-query McpConnectContribution(
-        $mcpName: String!
-        $url: String!
-        $transport: String!
-        $authenticationType: String!
-        $authDetails: GenericScalar
-    ) {
-    mcpConnectContribution(
-        mcpName: $mcpName
-        url: $url
-        transport: $transport
-        authenticationType: $authenticationType
-        authDetails: $authDetails
-    ) {
-        status
-        statusMessage
-        data {
-            toolDetails {
-                name
-                description
-                inputSchema
-                outputSchema
-            }
-        }
     }
 }
 `;
@@ -531,6 +514,24 @@ export const ListDBConfigurations = gql`
   }
 `;
 
+export const FETCH_CONFIG_BY_TYPE_AND_NAME = gql`
+  query FetchConfigByTypeAndName($configType: String!, $configName: String!) {
+    fetchConfigByTypeAndName(configType: $configType, configName: $configName) {
+      statusCode
+      statusMessage
+      data {
+        id
+        configType
+        configName
+        configData
+        isActive
+        createdAt
+        updatedAt
+      }
+    }
+  }
+`;
+
 export const Fetchscmconfig = gql`
   query Fetchscmconfig {
     fetchscmconfig {
@@ -580,21 +581,24 @@ export const ListLLMConfigurations = gql`
 `;
 
 export const VALIDATE_DEPLOYED_AGENT_QUERY = gql`
-  query validateAgent($input: ValidateAgentInput!) {
-    validateAgent(input: $input) {
+  query ValidateAgent($manifestFile: Upload!, $mcpManifestFile: Upload, $a2aManifestFile: Upload) {
+    validateAgent(manifestFile: $manifestFile, mcpManifestFile: $mcpManifestFile, a2aManifestFile: $a2aManifestFile) {
       statusCode
       statusMessage
       data {
         validManifest
         errors
         warnings
+        suggestions
         agentName
         agentMode
         healthStatus
         chatStatus
         chatResponse
-        runtimeContext
+        uiValidation
         mcpDetails
+        a2aDetails
+        llmAnalysis
       }
     }
   }
@@ -627,6 +631,7 @@ export const InvokeAgentRuntime = gql`
       data {
         agentResponse
         nextPrompt
+        expectedFormat
       }
     }
   }
@@ -750,5 +755,98 @@ export const FETCH_AGENT_AUTHENTICATIONS = gql`
         }
     }
 }
+`
 
+export const fetchContributionSkill = gql`
+query FetchContributionSkill($skillName: String, $departments: [String], $statuses: [String]) {
+    fetchContributionSkill(skillName: $skillName, departments: $departments, statuses: $statuses) {
+        statusCode
+        statusMessage
+        data {
+            id
+            contributionId
+            assetId
+            name
+            skillType
+            executable
+            version
+            contributionStatus
+            repoUrl
+            branch
+            mergeRef
+            duration
+            publisher
+            departmentName
+            published
+            deployed
+            usage
+            enabledForUser
+        }
+    }
+}
+`;
+
+export const VALIDATE_MCP_AGENT = gql`
+  query ValidateMcpAgent ($manifestFile:Upload!, $mcpManifestFile: Upload!) {
+    validateMcpAgent(manifestFile: $manifestFile, mcpManifestFile: $mcpManifestFile) {
+        statusCode
+        statusMessage
+        data {
+            validManifest
+            validMcp
+            errors
+            warnings
+            suggestions
+            agentName
+            agentMode
+            chatStatus
+            chatResponse
+            runtimeContext
+            mcpDetails
+        }
+    }
+}`;
+
+export const VALIDATE_A2A_AGENT = gql`
+  query ValidateA2AAgent($manifestFile: Upload!, $a2aConfig: Upload!) {
+    validateA2AAgent(manifestFile: $manifestFile, a2aConfig: $a2aConfig) {
+        statusCode
+        statusMessage
+        data {
+            validManifest
+            validA2Aagent
+            errors
+            warnings
+            suggestions
+            agentName
+            agentMode
+            streaming
+            inputMode
+            responseKind
+            taskState
+            agentResponseSummary
+            rawAgentResponse
+            manifestHealthResult
+        }
+    }
+}
+`
+
+
+export const FETCH_SECRET_STORE_CONFIG = gql`
+  query FetchConfigSecretstoreByTypeAndName ($configType: String!, $configName: String!) {
+    fetchConfigSecretstoreByTypeAndName(configType: $configType, configName: $configName) {
+        statusCode
+        statusMessage
+        data {
+            id
+            configType
+            configName
+            configData
+            isActive
+            createdAt
+            updatedAt
+        }
+    }
+}
 `

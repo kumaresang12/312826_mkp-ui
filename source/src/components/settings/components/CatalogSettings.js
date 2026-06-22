@@ -296,7 +296,7 @@ const CatalogSection = ({
             <Label className="text-xs text-muted-foreground">
               {tr('common.toggleAll', { defaultValue: 'Toggle all' })}
             </Label>
-            <Switch checked={allEnabled} onCheckedChange={onToggleAll} />
+            <Switch checked={allEnabled} onCheckedChange={onToggleAll} className="data-[state=checked]:bg-[#4ebdc7]" />
           </div>
 
           {itemApiMessage && (
@@ -319,12 +319,12 @@ const CatalogSection = ({
                 <div
                   key={item.key}
                   className={`flex items-center justify-between p-2.5 rounded-lg border transition-colors group ${
-                    values[item.key] ? 'border-primary/30 bg-primary/5' : 'border-border bg-muted/20 opacity-60'
+                    values[item.key] ? 'border-primary/30 bg-primary/5': 'border-border bg-card opacity-70'
                   }`}
                 >
-                  <div className="flex items-center gap-2">
-                    <ItemIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-xs font-medium text-foreground">{item.label}</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ItemIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                    <span className="text-xs font-medium text-foreground truncate">{item.label}</span>
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -340,7 +340,7 @@ const CatalogSection = ({
                     <Switch
                       checked={!!values[item.key]}
                       onCheckedChange={() => onToggleItem(item.key)}
-                      className="scale-75"
+                      className="scale-75 data-[state=checked]:bg-[#4ebdc7]"
                     />
                   </div>
                 </div>
@@ -349,7 +349,7 @@ const CatalogSection = ({
           </div>
 
           {adding ? (
-            <div className="flex items-center gap-2 mt-2">
+            <div className="mt-2 flex items-center gap-2">
               <Input
                 value={newItemName}
                 onChange={(e) => setNewItemName(e.target.value)}
@@ -364,7 +364,7 @@ const CatalogSection = ({
               <Button
                 size="sm"
                 variant="default"
-                className="h-8 text-xs px-3"
+                className="inline-flex h-[32px] min-w-[88px] items-center justify-center rounded-[6px] bg-[#4cbcc5] px-4 text-[11px] font-medium text-white transition-colors hover:bg-[#43aeb7]"
                 onClick={handleAdd}
                 disabled={!newItemName.trim() || itemApiLoading}
               >
@@ -908,8 +908,8 @@ export function CatalogSettings({
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Eye className="h-5 w-5" />
+          <CardTitle className="mt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
+            <Eye className="h-5 w-5 text-[#4ebdc7]" />
             {tr('settings.catalog.visibilityTitle', {
               defaultValue: 'Catalog Visibility Policies',
             })}
@@ -1059,8 +1059,8 @@ export function CatalogSettings({
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Layers className="h-5 w-5" />
+          <CardTitle className="fmt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
+            <Layers className="h-5 w-5 text-[#4ebdc7]" />
             {tr('settings.catalog.displayCardPolicyTitle', {
               defaultValue: 'Display Card Policy',
             })}
@@ -1080,20 +1080,20 @@ export function CatalogSettings({
 
               return (
                 <div
-                  key={field.key}
-                  className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/20 opacity-70"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <FieldIcon className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-xs font-medium text-foreground">
-                        {tr(field.labelKey, { defaultValue: field.defaultLabel })}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {tr(field.descriptionKey, { defaultValue: field.defaultDescription })}
-                      </p>
-                    </div>
-                  </div>
+  key={field.key}
+  className="flex items-center justify-between p-3 rounded-lg border border-border bg-card opacity-70"
+>
+  <div className="flex items-start gap-2 min-w-0">
+    <FieldIcon className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+    <div className="min-w-0">
+      <p className="text-xs font-medium text-foreground">
+        {tr(field.labelKey, { defaultValue: field.defaultLabel })}
+      </p>
+      <p className="text-[10px] text-muted-foreground">
+        {tr(field.descriptionKey, { defaultValue: field.defaultDescription })}
+      </p>
+    </div>
+  </div>
 
                   <Switch
                     checked={false}
@@ -1141,7 +1141,7 @@ export function CatalogSettings({
             <button
               type="button"
               onClick={handleCloseSuccessMessage}
-              className="shrink-0 rounded-md p-1 hover:bg-black/5 transition-colors"
+              className="shrink-0 rounded-md p-1 hover:bg-muted transition-colors"
               title={tr('common.closeMessage', { defaultValue: 'Close message' })}
             >
               <X className="h-4 w-4" />
@@ -1152,7 +1152,7 @@ export function CatalogSettings({
 
       <div className="space-y-3">
         <div className="flex justify-end">
-          <Button className="gap-2" onClick={handleSaveCatalogSettings} disabled={isSaving}>
+          <Button className="gap-2 bg-[#4ebdc7] hover:bg-[#4ebdc7]/80" onClick={handleSaveCatalogSettings} disabled={isSaving}>
             <Save className="h-4 w-4" />
             {isSaving
               ? tr('common.saving', { defaultValue: 'Saving...' })

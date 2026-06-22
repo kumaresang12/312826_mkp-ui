@@ -2,12 +2,19 @@
   "common": {
     "language": "언어",
     "changeLanguage": "언어 변경",
+    "collapse": "접기",
+    "expand": "펼치기",
+    "noPermission": "현재 사용자 역할에는 이 작업을 수행하는 데 필요한 권한이 없습니다.",
     "details": "상세",
     "runAgent": "에이전트 실행",
     "addToFavorites": "즐겨찾기에 추가",
     "removeFromFavorites": "즐겨찾기에서 제거",
     "search": "검색",
+    "searchFilters": "필터 검색",
     "searching": "검색 중...",
+    "clear": "지우기",
+    "filters": "필터",
+    "noMatchingFilters": "일치하는 필터가 없습니다.",
     "downloadJson": "JSON 다운로드",
     "noDataFound": "데이터가 없습니다",
     "agent": "에이전트",
@@ -165,7 +172,12 @@
     "approve": "승인",
     "optional": "선택 사항",
     "skip": "건너뛰기",
-    "load": "불러오기"
+    "load": "불러오기",
+    "time": {
+      "hour": "h",
+      "day": "d"
+    },
+    "unknown": "Unknown"
   },
   "ppl": {
     "brand": {
@@ -238,6 +250,114 @@
         "button": "마켓플레이스 열기"
       }
     },
+    "reinventedLanding": {
+      "hero": {
+        "bannerLabel": "AI 에이전트 마켓플레이스",
+        "titleLine1": "엔터프라이즈에 바로 적용 가능한 솔루션 발견",
+        "titleLine2Accent": "에이전트,",
+        "titleLine2Rest": "워크플로와 MCP를 한 곳에서",
+        "titleLine2": "에이전트, 솔루션, MCP 등 더 많은 것",
+        "subtitle": "Agent Marketplace는 신뢰할 수 있는 에이전트, MCP, 스킬을\nAccenture 전반에서 발견하고 활성화하며 관리할 수 있는 공간입니다",
+        "exploreFullCatalog": "전체 카탈로그 탐색"
+      },
+      "assetTypes": {
+        "agents": "AI 에이전트",
+        "mcps": "MCP 서버"
+      },
+      "tabs": {
+        "all": "전체",
+        "agents": "에이전트",
+        "mcps": "MCPs",
+        "skills": "스킬"
+      },
+      "tiles": {
+        "untitled": "제목 없음",
+        "viewMcp": "MCP 보기",
+        "featured": "추천",
+        "catalog": "카탈로그"
+      },
+      "sections": {
+        "featuredAgents": "추천 AI 에이전트 및 도구",
+        "noAgentsFoundForQuery": "\"{{query}}\"에 대한 에이전트를 찾을 수 없습니다",
+        "loadingFeaturedAssets": "추천 자산 불러오는 중...",
+        "noFeaturedAssets": "선택한 보기에서 사용할 추천 자산이 없습니다.",
+        "featuredCategoriesIndustries": "추천 카테고리 및 산업"
+      },
+      "buttons": {
+        "exploreMore": "더 보기",
+        "seeAll": "전체 보기"
+      },
+      "why": {
+        "title": "왜 Marketplace인가",
+        "subtitle": "선도 기업들이 Accenture AI Agent Marketplace를 선택하는 이유입니다.",
+        "cards": {
+          "speed": {
+            "title": "처음부터 만들지 않는 속도",
+            "body": "즉시 사용할 수 있는 AI 에이전트를 빠르게 배포하여 전달 속도를 높이고 개발 노력을 줄입니다.",
+            "bullets": {
+              "launch": "처음부터 시작하지 않고 솔루션 출시",
+              "cost": "개발 비용과 노력 절감",
+              "value": "가치 실현 시간 단축"
+            }
+          },
+          "mix": {
+            "title": "조합하고, 맞추고, 확장하기",
+            "body": "변화하는 비즈니스 요구에 맞게 에이전트를 유연하게 조합하고 확장할 수 있습니다.",
+            "bullets": {
+              "tailor": "다양한 사용 사례에 맞게 솔루션 조정",
+              "reuse": "팀 간 구성 요소 재사용",
+              "scale": "재설계 없이 확장"
+            }
+          },
+          "control": {
+            "title": "한 곳에서 완전한 통제",
+            "body": "모든 에이전트를 중앙에서 관리, 거버넌스, 모니터링하여 일관성과 위험 통제를 확보합니다.",
+            "bullets": {
+              "standards": "표준과 규정 준수 적용",
+              "visibility": "배포 전반의 가시성 확보",
+              "ops": "운영과 감독 단순화"
+            }
+          }
+        }
+      },
+      "register": {
+        "title": "Agents 및 MCP를 등록하시겠습니까?",
+        "subtitle": "Marketplace는 여러 등록 모델을 통해 에이전트 온보딩을 지원하면서 에이전트 오케스트레이션에 대한 업계 표준과의 정렬을 보장합니다.",
+        "buttonTitle": "에이전트 등록",
+        "buttonBody": "사용자 지정 지식, 워크플로, 스킬을 마켓플레이스에 추가하세요"
+      },
+      "about": {
+        "title": "Marketplace 소개",
+        "body": "Accenture의 AI Agent Marketplace는 기업 팀을 프로덕션 준비가 된 AI 자산과 연결하여 혁신을 가속하고 측정 가능한 비즈니스 성과를 이끌어냅니다."
+      },
+      "footer": {
+        "copyright": "© 2026 Accenture. All rights reserved.",
+        "columns": {
+          "customers": "고객용",
+          "partners": "파트너용",
+          "business": "비즈니스",
+          "company": "회사"
+        },
+        "links": {
+          "aiAgentCatalog": "AI 에이전트 카탈로그",
+          "enterpriseSolutions": "엔터프라이즈 솔루션",
+          "pricingPlans": "요금제",
+          "supportCenter": "지원 센터",
+          "partnerProgram": "파트너 프로그램",
+          "apiDocumentation": "API 문서",
+          "integrationHub": "통합 허브",
+          "developerPortal": "개발자 포털",
+          "caseStudies": "사례 연구",
+          "industryInsights": "산업 인사이트",
+          "responsibleAi": "책임 있는 AI",
+          "securityCompliance": "보안 및 규정 준수",
+          "aboutAccenture": "Accenture 소개",
+          "careers": "채용",
+          "newsroom": "뉴스룸",
+          "contactUs": "문의하기"
+        }
+      }
+    },
     "tabs": {
       "marketplace": "에이전트 마켓플레이스",
       "hub": "통합 허브",
@@ -245,6 +365,7 @@
     },
     "sidebar": {
       "main": "메인",
+      "browseByCategories": "카테고리별로 탐색",
       "marketplace": "마켓플레이스",
       "myAgents": "내 에이전트",
       "registerActivate": "등록 및 활성화",
@@ -269,7 +390,10 @@
       "catalogMcp": "카탈로그 MCP",
       "noAgentsFound": "\"{{query}}\"에 대한 에이전트를 찾을 수 없습니다",
       "noMcpsFound": "\"{{query}}\"에 대한 MCP를 찾을 수 없습니다",
-      "activeAgentRuns": "활성 에이전트 실행"
+      "activeAgentRuns": "활성 에이전트 실행",
+      "explore": {
+        "heading": "마켓플레이스 탐색"
+      }
     },
     "myAgents": {
       "subtitle": "그리드 운영, 현장 서비스, 컴플라이언스를 위한 즐겨찾는 에이전트.",
@@ -308,7 +432,10 @@
         "subtitle": "마켓플레이스에서 자산이 표시될 카탈로그 섹션과 카테고리를 선택하세요.",
         "loading": "카탈로그 대상 로딩 중...",
         "error": "카탈로그 대상을 가져올 수 없습니다.",
-        "empty": "사용 가능한 카탈로그 대상이 없습니다."
+        "empty": "사용 가능한 카탈로그 대상이 없습니다.",
+        "selectSection": "섹션 선택",
+        "clearSection": "섹션 지우기",
+        "selectedCount": "{{count}}개 선택됨"
       },
       "audienceSelector": {
         "title": "대상 사용자 *",
@@ -323,6 +450,12 @@
           "title": "소비자 대상",
           "description": "일반 고객, 공개 사용자 및 외부 대상",
           "enhancedChecks": "강화 검사"
+        },
+        "subtitleInternalExternal": "이 자산을 사용할 대상을 선택하세요. 소비자 대상 오디언스는 추가 규정 준수 검사가 필요할 수 있습니다.",
+        "external": {
+          "title": "소비자 대상",
+          "description": "외부 사용자, 파트너 및 공개 경험용",
+          "enhancedChecks": "강화된 검사"
         }
       },
       "complianceChecks": {
@@ -356,7 +489,8 @@
         "provideAssetDetails": "자산 세부정보 입력",
         "selectContributionMode": "기여 방식 선택",
         "provideAgentDetails": "에이전트 세부정보 및 ROI 지표 입력",
-        "reviewValidationResults": "검증 결과 확인"
+        "reviewValidationResults": "검증 결과 확인",
+        "provideMcpDetails": "MCP 세부 정보 제공"
       },
       "bulkUpload": {
         "title": "대량 업로드",
@@ -368,7 +502,9 @@
         "saveContribution": "기여 저장",
         "validating": "검증 중...",
         "validateContinue": "검증 후 계속",
-        "validatingAgent": "에이전트 검증 중..."
+        "validatingAgent": "에이전트 검증 중...",
+        "validate": "검증",
+        "submit": "제출"
       },
       "modes": {
         "bannerTitle": "에이전트 기여",
@@ -401,7 +537,11 @@
         "roi": "ROI 및 가치",
         "validation": "오디언스",
         "catalogPolicy": "카탈로그 정책",
-        "source": "소스"
+        "source": "소스",
+        "runtime": "런타임 환경",
+        "connectionDetails": "연결 세부 정보",
+        "validateConnection": "연결 검증",
+        "audience": "대상"
       },
       "technical": {
         "uploadManifest": "매니페스트 파일 업로드",
@@ -409,7 +549,76 @@
         "dropHere": "manifest.json을 여기에 드롭",
         "browseFile": "파일 찾아보기",
         "cancelFile": "파일 취소",
+        "removeFile": "파일 제거",
         "loadedFile": "로드된 파일: {{file}}"
+      },
+      "packagedAgent": {
+        "appUrlPrefix": "애플리케이션 기본 URL (환경에서)",
+        "invocationRoutePlaceholder": "호출 경로 (매니페스트에서)",
+        "invocationRouteEditable": "편집 가능한 호출 경로",
+        "fullEndpointPreview": "전체 URL:",
+        "authUnknownType": "지원되지 않는 인증 유형입니다.",
+        "authEncryptEmpty": "자격 증명 값이 비어 있어 인코딩할 수 없습니다.",
+        "authEncryptFailed": "자격 증명을 인코딩할 수 없습니다. 다시 시도해 주세요.",
+        "createAgentAuthFailed": "인증을 저장할 수 없습니다",
+        "createAgentAuthNoResponse": "서버에서 응답이 없습니다.",
+        "createAgentAuthRejected": "인증이 수락되지 않았습니다.",
+        "createAgentAuthSavedGeneric": "인증이 성공적으로 저장되었습니다.",
+        "createAgentAuthIdParseFailed": "Authentication was saved but auth ID could not be parsed.",
+        "copied": "Copied",
+        "copiedDesc": "Value copied to clipboard.",
+        "copyFailed": "Copy failed",
+        "copyAction": "Copy",
+        "subtitle": "Register your packaged agent: manifest, details, container image, ROI, and validation.",
+        "uploadImageTab": "Upload Image",
+        "registryUrl": "Registry URL",
+        "registryToken": "Registry Token",
+        "loadingScmConfig": "Loading SCM configuration...",
+        "scmConfigQueryFailed": "Could not load SCM configuration.",
+        "scmConfigUnavailable": "SCM configuration is not available or did not return successfully.",
+        "imageUploadConfirm": "I uploaded the image successfully.",
+        "validationInfo": "Review target audience. Load compliance checks on the next step (Runtime).",
+        "runtimeSubmit": "Submit",
+        "runtimeValidate": "Validate",
+        "uploadManifestMissing": "Manifest file required",
+        "uploadManifestMissingDesc": "Upload a manifest on the Technical step before continuing.",
+        "uploadManifestFailed": "Manifest upload failed",
+        "uploadManifestStaleOrMissing": "Manifest data is missing. Return to Technical and load your manifest again.",
+        "uploadManifestCloneFailed": "Could not prepare manifest for upload. The manifest may contain values that cannot be serialized.",
+        "manifestSerializeFailed": "Could not serialize manifest data.",
+        "manifestDataEmpty": "Manifest data is empty.",
+        "createRepoFailed": "Repository creation failed",
+        "agentNameMissing": "Agent name is required to create the image repository.",
+        "usernameMissing": "Signed-in user could not be determined. Please sign in again.",
+        "createRepoNoResponse": "No response from server.",
+        "createRepoRejected": "Repository creation was not accepted.",
+        "uploadManifestRejected": "Upload was not accepted.",
+        "uploadManifestNoResponse": "No response from server.",
+        "imageCheckFailed": "Image verification failed",
+        "invalidRegistryUrl": "Registry URL is missing or invalid. Ensure the previous step completed and the URL contains /gitlab/.",
+        "imageCheckNetworkError": "Could not verify the image.",
+        "imageCheckNoResponse": "Unexpected or incomplete response from server.",
+        "imageCheckRejected": "The image could not be verified in the registry.",
+        "generateManifestFailed": "Manifest generation failed",
+        "manifestDataMissing": "Manifest data is missing. Go back to Technical and load your manifest again.",
+        "generateManifestInvalid": "Generated manifest is not valid.",
+        "missingContributionId": "Could not generate contribution id. Try again.",
+        "addAgentIdParseFailed": "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage.",
+        "updateAuthFailed": "Agent was created, but failed to update agent authentication.",
+        "updateAuthEmptyResponse": "Agent was created, but no response was received from authentication update.",
+        "objectStoreFailed": "Agent was created and authentication was updated, but could not save manifest to object storage.",
+        "objectStoreNoResponse": "Agent was created and authentication was updated, but the manifest storage response was incomplete.",
+        "objectStoreRejected": "Agent was created and authentication was updated, but manifest was not saved to object storage.",
+        "k8sDeploy": {
+          "failedTitle": "Deployment validation failed",
+          "missingRegistryUrl": "Registry URL is missing. Complete the Upload Image step first.",
+          "invalidRegistryUrl": "Registry URL is invalid. The value from the Upload Image step must include /gitlab/ in the path.",
+          "missingAgentName": "Agent name is required from Basic Info.",
+          "noResponse": "Unexpected or incomplete response from server.",
+          "success": "Deployment validated successfully.",
+          "rejected": "Kubernetes deployment validation was not accepted.",
+          "genericError": "Unable to validate deployment."
+        }
       },
       "manifest": {
         "errors": {
@@ -439,8 +648,60 @@
           "departmentRequired": "부서는 필수입니다.",
           "capabilitiesRequired": "최소 하나의 기능을 추가하세요.",
           "tabError": "기본 정보에서 강조 표시된 오류를 수정하세요.",
-          "toastTitle": "기본 정보에 검증 오류가 있습니다"
-        }
+          "toastTitle": "기본 정보에 검증 오류가 있습니다",
+          "deployedNoUiNoMcpInvalid": "UI 없이 에이전트를 MCP로 등록하거나 Has UI를 활성화해야 합니다.",
+          "mcpJsonInvalid": "유효하지 않은 JSON입니다. 올바른 JSON 파일을 업로드하세요.",
+          "mcpJsonWrongShape": "MCP JSON은 템플릿과 일치해야 합니다: deployment.agentAsMCP.server.authentication 및 .timeout.",
+          "mcpJsonReadFailed": "파일을 읽을 수 없습니다.",
+          "mcpAuthenticationTypeRequired": "인증 유형은 필수입니다.",
+          "mcpBearerTokenRequired": "Bearer 토큰은 필수입니다.",
+          "mcpJwtTokenRequired": "JWT는 필수입니다.",
+          "mcpOAuthClientIdRequired": "클라이언트 ID는 필수입니다.",
+          "mcpOAuthClientSecretRequired": "클라이언트 시크릿은 필수입니다.",
+          "mcpOAuthTokenUrlRequired": "토큰 URL은 필수입니다.",
+          "mcpPasswordRequired": "비밀번호는 필수입니다.",
+          "mcpUsernameRequired": "사용자 이름은 필수입니다."
+        },
+        "hasUI": "UI 있음 *",
+        "hasUIPlaceholder": "Select",
+        "hasUIYes": "예",
+        "hasUINo": "아니오",
+        "hasUiNoCanvasWarning": "HasUI가 아니오로 설정되면 기여가 Canvas에 포함되지 않습니다.",
+        "deployedAgentEndpoint": "에이전트 엔드포인트 *",
+        "deployedAgentEndpointPlaceholder": "매니페스트에서 가져온 서비스 기본 URL과 호출 경로 조합",
+        "isMcpAgent": "에이전트가 MCP입니까?",
+        "isMcpAgentPlaceholder": "선택",
+        "deployedInvalidConfigTitle": "잘못된 구성",
+        "mcpJsonUpload": "MCP 에이전트 JSON",
+        "mcpTemplateDownload": "템플릿 다운로드",
+        "mcpAuthenticationType": "인증 유형",
+        "mcpAuthenticationTypePlaceholder": "인증 유형 선택",
+        "mcpAuth": {
+          "jwt": "JWT",
+          "apiKey": "API 키",
+          "bearerToken": "Bearer 토큰",
+          "oauth": "OAuth",
+          "basic": "기본"
+        },
+        "mcpApiKey": "API 키 *",
+        "mcpBearerToken": "Bearer 토큰 *",
+        "mcpApiKeyPh": "API 키 입력",
+        "mcpBearerTokenPh": "Bearer 토큰 입력",
+        "mcpJwtToken": "JWT *",
+        "mcpJwtTokenPh": "JWT 입력",
+        "mcpOAuthClientId": "클라이언트 ID *",
+        "mcpOAuthClientIdPh": "클라이언트 ID",
+        "mcpOAuthClientSecret": "클라이언트 시크릿 *",
+        "mcpOAuthClientSecretPh": "클라이언트 시크릿",
+        "mcpOAuthTokenUrl": "토큰 URL *",
+        "mcpOAuthTokenUrlPh": "https://…",
+        "mcpUsername": "사용자 이름 *",
+        "mcpUsernamePh": "사용자 이름",
+        "mcpPassword": "비밀번호 *",
+        "mcpPasswordPh": "비밀번호",
+        "capabilitiesDeployed": "기능 *",
+        "mcpAuthType": "MCP 인증",
+        "mcpJsonFile": "MCP JSON"
       },
       "common": {
         "validationToastDesc": "필드별 메시지를 확인한 후 다시 시도하세요.",
@@ -455,10 +716,18 @@
         "addLink": "링크 추가",
         "provide": "제공",
         "categories": {
-          "media": { "label": "미디어 및 시각자료" },
-          "documentation": { "label": "문서" },
-          "metrics": { "label": "지표 및 분석" },
-          "metadata": { "label": "메타데이터" }
+          "media": {
+            "label": "미디어 및 시각자료"
+          },
+          "documentation": {
+            "label": "문서"
+          },
+          "metrics": {
+            "label": "지표 및 분석"
+          },
+          "metadata": {
+            "label": "메타데이터"
+          }
         },
         "items": {
           "cover_image": {
@@ -570,6 +839,20 @@
           "manualCostRequired": "월 수작업 비용은 필수입니다.",
           "tabError": "ROI 및 가치의 오류를 수정하세요.",
           "toastTitle": "ROI 및 가치에 검증 오류가 있습니다"
+        },
+        "deployed": {
+          "pricePerRun": "실행당 가격 *",
+          "pricePerRunPh": "예: $0.15",
+          "timeSavedPerRun": "실행당 절감 시간 *",
+          "timeSavedPerRunPh": "예: 12분",
+          "estimatedRunsPerMonth": "월 예상 실행 횟수 *",
+          "estimatedRunsPerMonthPh": "예: 15000",
+          "estimatedMonthlyPrice": "월 예상 가격 *",
+          "estimatedMonthlyPricePh": "예: $2250",
+          "monthlyManualCost": "월 수동 비용 *",
+          "monthlyManualCostPh": "예: $75000",
+          "monthlyManualHours": "월 수동 시간 *",
+          "monthlyManualHoursPh": "예: 3000시간"
         }
       },
       "validation": {
@@ -597,7 +880,11 @@
       },
       "save": {
         "failedTitle": "저장 실패",
-        "failedDesc": "기여를 저장할 수 없습니다."
+        "failedDesc": "기여를 저장할 수 없습니다.",
+        "deployedSuccessTitle": "기여가 저장됨",
+        "deployedSuccessDesc": "배포된 에이전트 기여가 저장되었습니다.",
+        "successTitle": "기여가 저장됨",
+        "successDesc": "기여가 성공적으로 저장되었습니다."
       },
       "review": {
         "failedTitle": "리뷰 실패",
@@ -666,7 +953,12 @@
         },
         "table": {
           "loading": "기여 로딩 중...",
-          "failedToFetchReport": "리포트를 가져오지 못했습니다"
+          "failedToFetchReport": "리포트를 가져오지 못했습니다",
+          "version": "Version",
+          "type": "Type",
+          "owner": "Owner",
+          "duration": "Duration",
+          "noActionsRequired": "No actions required"
         },
         "filters": {
           "searchPlaceholder": "에이전트 검색...",
@@ -686,7 +978,9 @@
           "viewFix": "수정 보기",
           "resubmit": "재제출",
           "requestReview": "리뷰 요청",
-          "approving": "승인 중..."
+          "approving": "승인 중...",
+          "validate": "검증",
+          "package": "패키징"
         },
         "genAiFix": {
           "title": "GenAI 수정 추천",
@@ -696,7 +990,10 @@
           "fallbackReportName": "리포트",
           "summaryLabel": "요약",
           "noSummary": "요약이 없습니다.",
-          "checksLabel": "검사"
+          "checksLabel": "검사",
+          "available": "GenAI fix available",
+          "failedOnDate": "Failed on {{date}}",
+          "copySummary": "Copy Summary"
         },
         "activateModal": {
           "fallbackContribution": "이 기여"
@@ -706,7 +1003,9 @@
           "deployed": "배포됨",
           "source": "소스 기반",
           "source_code": "소스 기반",
-          "packaged_agent": "패키지 에이전트"
+          "packaged_agent": "패키지 에이전트",
+          "agent": "Agent",
+          "mcp": "MCP"
         },
         "status": {
           "submitted": "제출됨",
@@ -717,7 +1016,11 @@
           "failed": "실패",
           "not_started": "미시작",
           "in_progress": "진행 중",
-          "stuck": "멈춤"
+          "stuck": "멈춤",
+          "packaged": "Packaged",
+          "rejected": "Rejected",
+          "needs_changes": "Needs Changes",
+          "draft": "Draft"
         },
         "failureTypes": {
           "a2a_non_compliance": "A2A 미준수",
@@ -725,7 +1028,8 @@
           "security_vulnerability": "보안 취약점",
           "responsible_ai_violation": "책임 있는 AI 위반",
           "build_failure": "빌드 실패",
-          "deployment_failure": "배포 실패"
+          "deployment_failure": "배포 실패",
+          "manifest_validation_error": "Manifest Validation Error"
         },
         "toasts": {
           "exporting": "내보내는 중...",
@@ -748,7 +1052,249 @@
             "fallbackRuntime": "선택된 런타임"
           },
           "viewingFix": "{{name}}의 수정 보기",
-          "resubmitting": "{{name}} 재제출 중"
+          "resubmitting": "{{name}} 재제출 중",
+          "rejected": {
+            "title": "Contribution rejected",
+            "desc": "Rejected successfully."
+          },
+          "rejectionFailed": {
+            "title": "Rejection failed",
+            "desc": "Unable to reject contribution."
+          }
+        }
+      },
+      "deployedValidationSummary": {
+        "title": "제출 전 검토"
+      },
+      "runtime": {
+        "errors": {
+          "runtimesNetwork": "런타임을 로드할 수 없습니다.",
+          "runtimesMalformed": "런타임 응답이 잘못되었거나 불완전합니다.",
+          "runtimesFailed": "런타임을 로드할 수 없습니다.",
+          "loadFailed": "컴플라이언스 검사를 로드할 수 없습니다.",
+          "loadFailedTitle": "로드 실패"
+        },
+        "deployedInfo": "검증 전에 부서의 컴플라이언스 검사를 로드하려면 런타임을 선택하세요.",
+        "selectLabel": "런타임 선택",
+        "loadingRuntimes": "런타임 로드 중...",
+        "loadingRuntimesShort": "런타임 로드 중...",
+        "loadingCompliance": "로딩 중...",
+        "complianceReady": "컴플라이언스 검사가 로드되었습니다.",
+        "noRuntimesError": "런타임을 사용할 수 없습니다",
+        "noRuntimesListed": "사용 가능한 런타임이 없습니다",
+        "placeholder": "런타임을 선택하세요",
+        "emptyRuntimeList": "반환된 런타임이 없습니다. 나중에 다시 시도하거나 지원팀에 문의하세요.",
+        "options": {
+          "default": "기본값",
+          "kubernetes": "Kubernetes",
+          "amazonBedrock": "Amazon Bedrock",
+          "azureAiAgentService": "Azure AI Agent Service",
+          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+        },
+        "loadSuccessTitle": "컴플라이언스 검사가 로드되었습니다",
+        "loadSuccessDesc": "이 부서의 컴플라이언스 데이터가 준비되었습니다.",
+        "section": {
+          "runtime": "런타임",
+          "build": "빌드",
+          "deploy": "배포"
+        },
+        "environment": "런타임 환경",
+        "environmentPlaceholder": "런타임 환경 선택",
+        "table": {
+          "description": "설명",
+          "runtimeService": "런타임 서비스",
+          "runtimeType": "런타임 유형",
+          "cloudProvider": "클라우드 제공자"
+        },
+        "build": {
+          "cta": "이미지 빌드",
+          "inProgress": "이미지 빌드 중",
+          "inProgressDesc": "이미지 빌드가 진행 중입니다...",
+          "failedTitle": "이미지 빌드 실패",
+          "failedDesc": "이미지를 빌드할 수 없습니다.",
+          "startedTitle": "이미지 빌드 시작됨",
+          "startedDesc": "이미지 빌드가 시작되었습니다.",
+          "agentRequired": "이미지를 빌드하기 전에 먼저 기여를 저장하세요.",
+          "runtimeRequired": "런타임 세부 정보가 없습니다. 유효한 런타임을 선택하세요.",
+          "liveStatus": "빌드 상태: {{status}}",
+          "imageName": "이미지 이름"
+        },
+        "deploy": {
+          "failedTitle": "테스트 배포 실패",
+          "failedDesc": "테스트 배포를 실행할 수 없습니다.",
+          "successTitle": "테스트 배포 성공",
+          "successDesc": "테스트 배포가 성공했습니다.",
+          "requiredFields": "에이전트 ID, 이미지 이름 및 포트가 필요합니다.",
+          "invalidConfigmapTitle": "잘못된 configmap JSON",
+          "invalidConfigmapDesc": "configmapValues는 유효한 JSON이어야 합니다.",
+          "cta": "배포 테스트",
+          "port": "포트",
+          "deployValues": "배포 값",
+          "configmap": "Configmap",
+          "dns": "DNS",
+          "namespace": "Namespace",
+          "regcred": "레지스트리 자격 증명",
+          "invokePath": "호출 경로",
+          "hasUi": "UI 있음",
+          "configmapValues": "configmap 값",
+          "regcredName": "레지스트리 자격 증명",
+          "route": "라우트",
+          "loading": "테스트 중..."
+        },
+        "comingSoon": "곧 출시 예정..."
+      },
+      "deployedNoUiValidate": {
+        "errorTitle": "검증 실패",
+        "successTitle": "에이전트 검증 성공",
+        "missingMcpJson": "Basic Info에서 MCP 에이전트 JSON 파일을 업로드하세요.",
+        "invalidMcpJson": "MCP JSON을 처리할 수 없습니다. 유효한 파일을 다시 업로드하세요.",
+        "invalidMcpStructure": "MCP JSON에는 필수 필드가 포함되어야 합니다.",
+        "missingJwt": "JWT가 선택된 경우 인증 아래에 JWT 토큰을 입력하세요.",
+        "genericPrecheck": "MCP 검증 페이로드를 구축할 수 없습니다.",
+        "badPayload": "검증을 위해 매니페스트 또는 MCP 구성을 직렬화할 수 없습니다."
+      },
+      "deployedUiValidate": {
+        "errorTitle": "검증 실패",
+        "successTitle": "에이전트 검증 성공",
+        "successDesc": "배포된 에이전트를 등록을 위해 제출할 수 있습니다.",
+        "errorDesc": "검증이 성공하지 못했습니다.",
+        "unexpectedError": "오류가 발생했습니다.",
+        "networkError": "요청이 실패했습니다.",
+        "emptyResponse": "검증 서비스에서 응답이 없습니다.",
+        "noManifest": "매니페스트 데이터가 없거나 잘못되었습니다.",
+        "incompleteManifest": "매니페스트에 검증에 필요한 필드가 누락되어 있습니다.",
+        "badPayload": "검증을 위해 매니페스트를 직렬화할 수 없습니다.",
+        "agentNameLine": "에이전트 이름: {{name}}"
+      },
+      "deployedValidate": {
+        "uiReachableStatus": "UI 접근 가능: {{status}}",
+        "validating": "검증 중..."
+      },
+      "deployedAddAgent": {
+        "apiSuccessTitle": "성공",
+        "apiFailedTitle": "실패",
+        "noManifestTitle": "매니페스트 필요",
+        "noManifestDesc": "매니페스트 데이터가 없습니다. 기술 탭에서 다시 로드하세요.",
+        "noEndpointTitle": "에이전트 엔드포인트 누락",
+        "noEndpointDesc": "에이전트 엔드포인트를 입력하거나 매니페스트를 로드하세요.",
+        "noDepartmentTitle": "부서 필요",
+        "noDepartmentDesc": "디렉터리에서 부서를 선택하세요.",
+        "noDomainsTitle": "도메인 필요",
+        "noDomainsDesc": "최소 하나의 도메인을 선택하세요.",
+        "noCapabilitiesTitle": "기능 필요",
+        "noCapabilitiesDesc": "Basic Info에서 최소 하나의 기능을 추가하세요.",
+        "failedTitle": "에이전트 추가 실패",
+        "failedDesc": "에이전트를 추가할 수 없습니다.",
+        "emptyResponse": "서버에서 응답 페이로드가 없습니다.",
+        "successDesc": "배포된 에이전트가 성공적으로 등록되었습니다.",
+        "submitting": "제출 중..."
+      },
+      "deployedAgent": {
+        "missingContributionId": "기여 ID를 생성할 수 없습니다. 다시 시도하세요.",
+        "objectStoreFailedTitle": "매니페스트 저장 실패",
+        "manifestSerializeFailed": "매니페스트 데이터를 직렬화할 수 없습니다.",
+        "manifestEmpty": "매니페스트 데이터가 비어 있습니다.",
+        "objectStoreFailed": "오브젝트 스토리지에 매니페스트를 저장할 수 없습니다.",
+        "objectStoreNoResponse": "매니페스트 스토리지에서 예기치 않은 응답이 반환되었습니다.",
+        "objectStoreRejected": "매니페스트가 오브젝트 스토리지에 저장되지 않았습니다.",
+        "addAgentIdParseFailed": "에이전트가 생성되었지만 서버 응답에 유효한 에이전트 ID가 포함되지 않았습니다."
+      },
+      "mcpModes": {
+        "bannerTitle": "MCP 기여",
+        "bannerSubtitle": "MCP를 기여하는 방법을 선택하세요",
+        "packagedmcp": {
+          "title": "패키지형 MCP",
+          "description": "등록을 위해 패키지형 MCP 아티팩트를 업로드하세요"
+        },
+        "deployedmcp": {
+          "title": "배포형 MCP",
+          "description": "매니페스트 및 연결 검증으로 기존 배포형 MCP를 등록하세요"
+        },
+        "sourcecodemcp": {
+          "title": "소스 코드",
+          "description": "플랫폼 관리형 빌드 및 배포를 위해 MCP 소스 코드를 업로드하세요"
+        }
+      },
+      "mcp": {
+        "step4": {
+          "title": "배포형 MCP 등록",
+          "subtitle": "MCP를 등록하는 데 필요한 정보를 제공하세요"
+        },
+        "basic": {
+          "mcpName": "MCP 이름 *",
+          "version": "버전 *",
+          "domain": "도메인 *",
+          "domainPlaceholder": "도메인 선택",
+          "departmentPlaceholder": "카탈로그 대상에서 부서 선택",
+          "capabilities": "기능",
+          "errors": {
+            "nameRequired": "MCP 이름은 필수입니다.",
+            "versionRequired": "버전은 필수입니다.",
+            "versionFormat": "버전은 1.0.0 형식이어야 합니다.",
+            "descriptionRequired": "설명은 필수입니다.",
+            "descriptionMin": "설명은 최소 300자 이상이어야 합니다.",
+            "domainRequired": "최소 하나의 도메인을 선택하세요.",
+            "departmentRequired": "부서는 필수입니다.",
+            "capabilitiesRequired": "최소 하나의 기능을 추가하세요."
+          }
+        },
+        "connectionDetails": {
+          "title": "연결 세부 정보",
+          "endpoint": "엔드포인트",
+          "transport": "전송",
+          "authentication": "인증",
+          "type": "유형",
+          "authTypes": {
+            "bearer": "Bearer",
+            "api_key": "ApiKey",
+            "oauth2": "OAuth2",
+            "basic": "Basic",
+            "none": "없음"
+          },
+          "header": "헤더",
+          "prefix": "접두사",
+          "bearerEnvKey": "환경 키",
+          "keyEnv": "키 환경",
+          "usernameEnv": "사용자 환경",
+          "passwordEnv": "비밀번호 환경",
+          "tokenEndpoint": "토큰 엔드포인트",
+          "clientId": "클라이언트 ID",
+          "clientSecret": "클라이언트 시크릿",
+          "scopes": "범위",
+          "customHeaders": "사용자 지정 헤더",
+          "configuration": "구성",
+          "environment": "환경",
+          "settingsTitle": "설정",
+          "settings": {
+            "connectionTimeout": "연결 시간 초과",
+            "requestTimeout": "요청 시간 초과",
+            "retryAttempts": "재시도 횟수",
+            "retryDelay": "재시도 지연",
+            "cacheEnabled": "캐시 활성화",
+            "maxConnections": "최대 연결 수"
+          },
+          "errors": {
+            "endpointRequired": "엔드포인트는 필수입니다.",
+            "transportRequired": "전송은 필수입니다.",
+            "authTypeRequired": "인증 유형은 필수입니다.",
+            "bearerEnvKeyRequired": "환경 키는 필수입니다.",
+            "apiKeyEnvRequired": "키 환경은 필수입니다.",
+            "basicUsernameRequired": "사용자 환경은 필수입니다.",
+            "basicPasswordRequired": "비밀번호 환경은 필수입니다.",
+            "oauth2TokenEndpointRequired": "토큰 엔드포인트는 필수입니다.",
+            "oauth2ClientIdRequired": "클라이언트 ID는 필수입니다.",
+            "oauth2ClientSecretRequired": "클라이언트 시크릿은 필수입니다.",
+            "oauth2ScopesRequired": "최소 하나의 범위를 추가하세요."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "MCP 연결을 검증하고 사용 가능한 도구를 확인합니다.",
+          "validating": "검증 중...",
+          "cta": "검증",
+          "failedTitle": "검증 실패",
+          "failedDesc": "연결 검증에 실패했습니다.",
+          "successTitle": "연결 검증 완료",
+          "successDesc": "MCP 연결 검증이 성공했습니다."
         }
       }
     },
@@ -904,8 +1450,14 @@
         "function": "기능",
         "system": "시스템",
         "tool": "도구",
+        "navigation": "탐색",
         "area": "영역"
       }
+    },
+    "theme": {
+      "label": "테마",
+      "light": "라이트",
+      "dark": "다크"
     },
     "hub": {
       "overviewTitle": "통합 허브 — 개요",
@@ -2141,4 +2693,3 @@
     }
   }
 }
-

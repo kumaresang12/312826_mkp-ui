@@ -107,7 +107,7 @@
 
 .settings-vector-configuration-saveBtn {
   border: 1px solid hsl(187, 100%, 35%);
-  background: hsl(var(--primary));
+  background: #4ebdc7;
   color: #ffffff;
 }
 
@@ -121,7 +121,7 @@
 }
 
 .settings-vector-configuration-closeBtn {
-  background: hsl(var(--primary));
+  background: #4ebdc7;
   color: #ffffff;
   border: 1px solid hsl(187, 100%, 23%);
 }
@@ -132,6 +132,7 @@
 
 .settings-vector-configuration-validateBtn {
   width: 100%;
+  background: #4ebdc7;
 }
 
 .settings-vector-configuration-error {
@@ -148,109 +149,6 @@
   font-size: 15px;
   font-weight: 700;
   color: #000000
-}
-
-.settings-vector-configuration-sequenceList {
-  display: grid;
-  gap: 10px;
-}
-
-.settings-vector-sequenceNode {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--border, #1f2937);
-  border-radius: 10px;
-  background: hsl(187, 100%, 27%, 0.15);
-}
-
-.settings-vector-sequenceBadge {
-  min-width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.08);
-  color: #000000;
-  font-size: 12px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.settings-vector-sequenceContent {
-  flex: 1;
-  min-width: 0;
-}
-
-.settings-vector-sequenceLabel {
-  font-size: 13px;
-  font-weight: 700;
-  color: #000000;
-}
-
-.settings-vector-sequenceMessage {
-  font-size: 11px;
-  color: #000000;
-  margin-top: 4px;
-  word-break: break-word;
-}
-
-.settings-vector-sequenceStatus {
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  min-width: 96px;
-  text-align: center;
-  color: #0b1020;
-}
-
-.settings-vector-sequenceNode-idle .settings-vector-sequenceStatus {
-  background: #64748b;
-  color: #ffffff;
-}
-
-.settings-vector-sequenceNode-in_progress .settings-vector-sequenceStatus {
-  background: #f59e0b;
-}
-
-.settings-vector-sequenceNode-completed .settings-vector-sequenceStatus {
-  background: #10b981;
-}
-
-.settings-vector-sequenceNode-failed .settings-vector-sequenceStatus {
-  background: #ef4444;
-  color: #ffffff;
-}
-
-.settings-vector-failed-block {
-  margin-top: 12px;
-  color: #f87171;
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.settings-vector-failed-title {
-  font-weight: 800;
-}
-
-.settings-vector-failed-step {
-  font-weight: 700;
-}
-
-.settings-vector-failed-api {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.settings-vector-failed-reason {
-  margin-top: 4px;
-}
-
-.settings-vector-save-error {
-  margin-top: 10px;
 }
 
 .settings-vector-configuration-formActions {
@@ -275,9 +173,7 @@ html[data-theme="light"] .settings-vector-configuration-card {
 
 html[data-theme="light"] .settings-vector-configuration-title,
 html[data-theme="light"] .settings-vector-configuration-label,
-html[data-theme="light"] .settings-vector-configuration-statusText,
-html[data-theme="light"] .settings-vector-sequenceLabel,
-html[data-theme="light"] .settings-vector-sequenceBadge {
+html[data-theme="light"] .settings-vector-configuration-statusText {
   color: #0f172a;
 }
 
@@ -289,14 +185,4 @@ html[data-theme="light"] .settings-vector-configuration-input,
 html[data-theme="light"] .settings-vector-configuration-select {
   background: hsl(187, 100%, 27%, 0.15);
   color: hsl(187, 100%, 35%);
-}
-
-html[data-theme="light"] .settings-vector-sequenceNode {
-  background: #ffffff;
-  border-color: rgba(15, 23, 42, 0.12);
-}
-
-html[data-theme="light"] .settings-vector-sequenceMessage,
-html[data-theme="light"] .settings-vector-failed-api {
-  color: rgba(15, 23, 42, 0.6);
 }
