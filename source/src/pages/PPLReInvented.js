@@ -463,6 +463,9 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const secondaryButtonClass = light
     ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-all duration-200 hover:bg-[#f4fcfd]"
     : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
+  const installButtonClass = light
+    ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-colors duration-200 hover:!bg-[#53c0c8] hover:!text-white focus:!bg-[#53c0c8]"
+    : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-colors duration-200 hover:!bg-[#53c0c8] hover:!text-white focus:!bg-[#53c0c8]";
   const singleLineClampStyle = {
     display: "-webkit-box",
     WebkitBoxOrient: "vertical",
@@ -542,7 +545,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
               <DropdownMenuContent side="bottom" align="end" className={`w-40 ${dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)]" : ""}`}>
                 <DropdownMenuItem
 
-                  className={`hover:!bg-[#53c0c8] focus:!bg-[#53c0c8] hover:text-white focus:text-white ${dark ? "text-gray-400" : ""}`}                                      >
+                  className={installButtonClass}                                      >
                   {tr("common.install", { defaultValue: "Install" })}
                 </DropdownMenuItem>
               </DropdownMenuContent>

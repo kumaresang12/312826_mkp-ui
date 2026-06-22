@@ -135,6 +135,9 @@ export default function ReInventedSidebar({
   const isEngineering = persona === "engineering";
   const isDetailsRoute = location.pathname.includes("/details/");
   const [expandedSectionId, setExpandedSectionId] = useState(null);
+  const installButtonClass = light
+    ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-colors duration-200 hover:!bg-[#53c0c8] hover:!text-white focus:!bg-[#53c0c8]"
+    : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-colors duration-200 hover:!bg-[#53c0c8] hover:!text-white focus:!bg-[#53c0c8]";
 
   const navItems = useMemo(() => {
     const items = [
@@ -437,9 +440,7 @@ export default function ReInventedSidebar({
                                     </DropdownMenuTrigger>
 
                                     <DropdownMenuContent side="bottom" align="end" className={`w-40 ${dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)]" : ""}`}>
-                                      <DropdownMenuItem
-
-                                        className={`hover:!bg-[#53c0c8] focus:!bg-[#53c0c8] hover:text-white focus:text-white ${dark ? "text-gray-400" : ""}`}                                      >
+                                      <DropdownMenuItem className={installButtonClass}>
                                         {tr("common.install", { defaultValue: "Install" })}
                                       </DropdownMenuItem>
                                     </DropdownMenuContent>
