@@ -1614,7 +1614,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     className="mx-auto max-w-[940px]"
                   >
                     <div className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent">
-                      {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT'S MARKETPLACE" })}
+                      {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT MARKETPLACE" })}
                     </div>
                     <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-[#121417]" : "text-[hsl(0_0%_96%)]"}`}>
                       {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
@@ -1629,7 +1629,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       </span>
                     </div>
                     <p className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-[#67727b] md:text-[1rem]">
-                      {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCPs and skills across Accenture" })}
+                      {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture" })}
                     </p>
                   </motion.div>
 

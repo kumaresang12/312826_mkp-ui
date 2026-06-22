@@ -252,12 +252,12 @@
     },
     "reinventedLanding": {
       "hero": {
-        "bannerLabel": "AI 에이전트의 마켓플레이스",
+        "bannerLabel": "AI 에이전트 마켓플레이스",
         "titleLine1": "엔터프라이즈에 바로 적용 가능한 솔루션 발견",
         "titleLine2Accent": "에이전트,",
-        "titleLine2Rest": "워크플로와 MCPs를 한 곳에서",
+        "titleLine2Rest": "워크플로와 MCP를 한 곳에서",
         "titleLine2": "에이전트, 솔루션, MCP 등 더 많은 것",
-        "subtitle": "Agent Marketplace는 신뢰할 수 있는 에이전트, MCPs, 스킬을\nAccenture 전반에서 발견하고 활성화하며 관리할 수 있는 공간입니다",
+        "subtitle": "Agent Marketplace는 신뢰할 수 있는 에이전트, MCP, 스킬을\nAccenture 전반에서 발견하고 활성화하며 관리할 수 있는 공간입니다",
         "exploreFullCatalog": "전체 카탈로그 탐색"
       },
       "assetTypes": {
@@ -331,7 +331,7 @@
         "body": "Accenture의 AI Agent Marketplace는 기업 팀을 프로덕션 준비가 된 AI 자산과 연결하여 혁신을 가속하고 측정 가능한 비즈니스 성과를 이끌어냅니다."
       },
       "footer": {
-        "copyright": "© 2026 Accenture. 모든 권리 보유.",
+        "copyright": "© 2026 Accenture. All rights reserved.",
         "columns": {
           "customers": "고객용",
           "partners": "파트너용",

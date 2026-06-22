@@ -252,12 +252,12 @@
     },
     "reinventedLanding": {
       "hero": {
-        "bannerLabel": "AIエージェントのマーケットプレイス",
+        "bannerLabel": "AIエージェント マーケットプレイス",
         "titleLine1": "エンタープライズ対応のソリューションを発見",
         "titleLine2Accent": "エージェント、",
-        "titleLine2Rest": "ワークフローとMCPsを1か所で",
+        "titleLine2Rest": "ワークフローとMCPを1か所で",
         "titleLine2": "エージェント、ソリューション、MCP など",
-        "subtitle": "Agent Marketplace は、信頼できるエージェント、MCPs、スキルを\nAccenture 全体で発見、有効化、管理するための場所です",
+        "subtitle": "Agent Marketplace は、信頼できるエージェント、MCP、スキルを\nAccenture 全体で発見、有効化、管理するための場所です",
         "exploreFullCatalog": "カタログ全体を見る"
       },
       "assetTypes": {
@@ -331,7 +331,7 @@
         "body": "AccentureのAI Agent Marketplaceは、企業チームを本番対応のAIアセットとつなぎ、イノベーションを加速し、測定可能なビジネス成果を生み出します。"
       },
       "footer": {
-        "copyright": "© 2026 Accenture. 無断転載を禁じます。",
+        "copyright": "© 2026 Accenture. All rights reserved.",
         "columns": {
           "customers": "お客様向け",
           "partners": "パートナー向け",
