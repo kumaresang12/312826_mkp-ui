@@ -135,7 +135,7 @@ export default function PPLReInventedMyAgents() {
         {favoriteAgentsLoading ? (
           sectionLoadingText
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
+          <div className={`grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5 ${t.textMuted}`}>
             {favorites && favorites.length > 0 ? favorites.map((asset, i) => renderAssetCard(asset, i)) : tr("common.noDataFound", { defaultValue: "No data found" })}
           </div>
         )}
@@ -150,7 +150,7 @@ export default function PPLReInventedMyAgents() {
         {favoriteAgentsLoading ? (
           sectionLoadingText
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
+          <div className={`grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5 ${t.textMuted}`}>
             {recent && recent.length > 0 ? recent.map((asset, i) => renderAssetCard(asset, i)) : tr("common.noDataFound", { defaultValue: "No data found" })}
           </div>
         )}
@@ -226,7 +226,7 @@ export default function PPLReInventedMyAgents() {
         {recommendedLoading ? (
           sectionLoadingText
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
+          <div className={`grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5 ${t.textMuted}`}>
             {recommended && recommended.length > 0 ? recommended.map((agent, i) => (
               <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
             )) : tr("common.noDataFound", { defaultValue: "No data found" })}

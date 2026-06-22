@@ -231,6 +231,41 @@ mutation NeedsChangesContribution($agentId: Int!) {
 }
 `;
 
+export const validateDeployedMcpContribution = gql`
+mutation ValidateDeployedMcpContribution(
+        $mcpName: String!
+        $url: String!
+        $transport: String!
+        $authenticationType: String!
+        $authDetails: GenericScalar
+        $requestHeaders: GenericScalar
+        $connectionSettings: GenericScalar
+        $envValues: GenericScalar
+    ) {
+    validateDeployedMcpContribution(
+        mcpName: $mcpName
+        url: $url
+        transport: $transport
+        authenticationType: $authenticationType
+        authDetails: $authDetails
+        requestHeaders: $requestHeaders
+        connectionSettings: $connectionSettings
+        envValues: $envValues
+    ) {
+        status
+        statusMessage
+        data {
+            toolDetails {
+                name
+                description
+                inputSchema
+                outputSchema
+            }
+        }
+    }
+}
+`;
+
 export const saveMcpContribution = gql`
 mutation SaveMcpContribution(
         $department: Int!
@@ -875,6 +910,8 @@ mutation SaveSkillContribution(
         $license: String
         $runtime: String
         $usage: JSONString
+        $authDetails: String
+        $requestHeaders: String
     ) {
     saveSkillContribution(
         manifest: $manifest
@@ -892,6 +929,8 @@ mutation SaveSkillContribution(
         license: $license
         runtime: $runtime
         usage: $usage
+        authDetails: $authDetails
+        requestHeaders: $requestHeaders
     ) {
         statusCode
         statusMessage
@@ -981,8 +1020,8 @@ mutation ActivateSkillContribution($skillId: Int!) {
 `;
 
 export const validateDeployedSkillContribution = gql`
-mutation ValidateDeployedSkillContribution($manifest: JSONString!) {
-    validateDeployedSkillContribution(manifest: $manifest) {
+mutation ValidateDeployedSkillContribution($manifest: JSONString!, $requestHeaders: String, $authDetails: String) {
+    validateDeployedSkillContribution(manifest: $manifest, requestHeaders: $requestHeaders, authDetails: $authDetails) {
         statusCode
         statusMessage
         result
@@ -994,4 +1033,14 @@ mutation ValidateDeployedSkillContribution($manifest: JSONString!) {
         }
     }
 }
+`;
+
+export const ADD_SECRET_STORE_CONFIG = gql`
+  mutation AddAppConfigSecretstore($AppConfigSecretstoreCreateInput: AppConfigSecretstoreCreateInput!) {
+    addAppConfigSecretstore(input: $AppConfigSecretstoreCreateInput) {
+      statusCode
+      statusMessage
+      data
+    }
+  }
 `;

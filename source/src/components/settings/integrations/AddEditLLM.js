@@ -1,28 +1,31 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@apollo/client/react";
-import { useSelector } from "react-redux";
+import React, { useEffect, useState } from "react";
+import { useLazyQuery, useMutation } from "@apollo/client/react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import IntegrationResultModal from "./IntegrationResultModal";
 import "@/styles/settings_css/llmconfigurations.css";
+import "@/styles/settings_css/objectstore.css";
 import {
-  createLLMConfigMutation,
-  updateLLMConfigMutation,
+  InsertDBConfiguration,
+  UpdateAppConfig,
 } from "../../../helpers/GraphQL/Mutations";
-import { ListLLMConfigurations } from "../../../helpers/GraphQL/Queries";
-// import { ListLLMConfigurations } from "../../../helpers/GraphQL/Queries";
+import { FETCH_CONFIG_BY_TYPE_AND_NAME } from "../../../helpers/GraphQL/Queries";
 
 const PROVIDER_OPTIONS = [{ value: "azure-openai", label: "Azure OpenAI" }];
 
-function getDefaultAgentOrchestratorName() {
-  const env = typeof window !== "undefined" && window._env_ ? window._env_ : {};
-  return env.REACT_APP_AGENT_ORCHESTRATOR_NAME || "NEUMP";
+const LLM_PROVIDER_CONFIG_NAME_MAP = {
+  "azure-openai": "AZUREOPENAI",
+};
+
+function getLLMConfigName(providerValue) {
+  if (!providerValue) return null;
+  return LLM_PROVIDER_CONFIG_NAME_MAP[providerValue] ?? null;
+}
+
+function parseData(raw) {
+  if (!raw) return {};
+  if (typeof raw === "object") return raw;
+  try { return JSON.parse(raw); } catch { return {}; }
 }
 
 function getErrorMessage(err) {
@@ -41,61 +44,62 @@ function getErrorMessage(err) {
 
 export default function AddEditLLm({ onBack, onSaved }) {
   const { t: tr } = useTranslation();
-  const [provider, setProvider] = useState("");
+  const [provider, setProvider] = useState(PROVIDER_OPTIONS[0].value);
   const [endpoint, setEndpoint] = useState("");
   const [model, setModel] = useState("");
   const [token, setToken] = useState("");
   const [modelDescription, setModelDescription] = useState("");
+  const [version, setVersion] = useState("");
+  const [existingConfig, setExistingConfig] = useState(null);
 
   const [fieldError, setFieldError] = useState({});
-  const [error, setError] = useState("");
+  const [popup, setPopup] = useState({ open: false, type: "success", message: "" });
   const [isSaving, setIsSaving] = useState(false);
-  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
-  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
-  const {
-    data: listData,
-    loading: listLoading,
-    error: listError,
-    refetch: refetchList,
-  } = useQuery(ListLLMConfigurations, {
-    variables: {lang: selectedLanguage},
-    fetchPolicy: "network-only",
-  });
+  const [fetchLLMConfig, { loading: listLoading, error: listError }] = useLazyQuery(
+    FETCH_CONFIG_BY_TYPE_AND_NAME,
+    { fetchPolicy: "network-only" }
+  );
 
-  const [updateLLMConfigurationAPI] = useMutation(updateLLMConfigMutation);
-  const [createLLMConfigurationAPI] = useMutation(createLLMConfigMutation);
-
-  const existingConfig = useMemo(() => {
-    const out = listData?.llmConfigs;
-    if (Number(out?.statusCode) !== 200) return null;
-
-    const rows = Array.isArray(out?.data) ? out.data : [];
-    return rows.length > 0 ? rows[0] : null;
-  }, [listData]);
+  const [createConfigAPI] = useMutation(InsertDBConfiguration);
+  const [updateConfigAPI] = useMutation(UpdateAppConfig);
 
   const isUpdate = !!existingConfig;
 
   useEffect(() => {
-    if (listLoading) return;
+    if (!provider) return;
 
-    if (existingConfig) {
-      setProvider(existingConfig?.provider || "");
-      setEndpoint(existingConfig?.endpoint || "");
-      setModel(existingConfig?.model || "");
-      setToken("");
-      setModelDescription(existingConfig?.modelDescription || "");
-    } else {
-      setProvider("");
-      setEndpoint("");
-      setModel("");
-      setToken("");
-      setModelDescription("");
-    }
-
+    setEndpoint("");
+    setModel("");
+    setToken("");
+    setModelDescription("");
+    setVersion("");
+    setExistingConfig(null);
     setFieldError({});
-    setError("");
-  }, [existingConfig, listLoading]);
+
+    const configName = getLLMConfigName(provider);
+    if (!configName) return;
+
+    fetchLLMConfig({
+      variables: { configType: "LLM", configName },
+    }).then(({ data, error: fetchErr }) => {
+      if (fetchErr) return;
+
+      const res = data?.fetchConfigByTypeAndName;
+      if (!res || Number(res.statusCode) !== 200 || !res.data) return;
+
+      const row = res.data;
+      const configData = parseData(row.configData);
+
+      setEndpoint(configData.endpoint || "");
+      setModel(configData.model || "");
+      setModelDescription(configData.model_description || "");
+      setVersion(configData.version || "");
+      setToken("");
+      setExistingConfig(row);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [provider]);
 
   const validateFields = () => {
     const next = {};
@@ -125,59 +129,61 @@ export default function AddEditLLm({ onBack, onSaved }) {
     return Object.keys(next).length === 0;
   };
 
-  const clearTopError = () => {
-    if (error) setError("");
-  };
+  const clearTopError = () => {};
 
   const handleSave = async () => {
-    setError("");
+    if (isSaving) return;
 
     if (!validateFields()) return;
 
-    const config = {
-      llmId: isUpdate ? existingConfig?.llmId : undefined,
-      agentOrchestratorName: getDefaultAgentOrchestratorName().trim(),
-      provider: provider.trim(),
-      model: model.trim(),
-      modelDescription: modelDescription.trim(),
-      endpoint: endpoint.trim(),
-      token: token.trim(),
-    };
+    const llmConfigName = getLLMConfigName(provider);
+    if (!llmConfigName) {
+      setFieldError((prev) => ({
+        ...prev,
+        provider: tr("settings.integrations.llm.fieldErrors.unsupportedProvider", {
+          defaultValue: "Unsupported provider",
+        }),
+      }));
+      return;
+    }
 
     setIsSaving(true);
 
     try {
-      const input = {
-        agentOrchestratorName: config.agentOrchestratorName,
-        provider: config.provider,
-        model: config.model,
-        modelDescription: config.modelDescription || "",
-        endpoint: config.endpoint,
-        token: config.token,
+      const payload = {
+        configType: "LLM",
+        configName: llmConfigName,
+        configData: {
+          provider: provider.trim(),
+          model: model.trim(),
+          model_description: modelDescription.trim(),
+          version: version.trim(),
+          endpoint: endpoint.trim(),
+        },
+        secretData: {
+          token: token.trim(),
+        },
+        isActive: true,
       };
 
+      let saveStatusMessage = "";
       if (isUpdate) {
-        const llmIdToUpdate = Number(existingConfig?.llmId);
+        const configId = Number(existingConfig?.id);
 
-        if (!Number.isFinite(llmIdToUpdate)) {
+        if (!Number.isFinite(configId) || configId <= 0) {
           throw new Error(
             tr("settings.integrations.llm.errors.invalidLlmId", {
-              defaultValue: "Invalid LLM ID",
+              defaultValue: "Invalid configuration ID",
             })
           );
         }
 
-        const res = await updateLLMConfigurationAPI({
-          variables: {
-            llmId: llmIdToUpdate,
-            input,
-          },
+        const res = await updateConfigAPI({
+          variables: { configId, input: payload },
         });
 
-        const out = res?.data?.updateLlmConfig;
-        const statusCode = out?.statusCode;
-
-        if (statusCode == null || Number(statusCode) !== 200) {
+        const out = res?.data?.updateAppConfig;
+        if (!out || Number(out.statusCode) !== 200) {
           throw new Error(
             out?.statusMessage ||
               tr("settings.integrations.llm.errors.failedToUpdate", {
@@ -185,15 +191,14 @@ export default function AddEditLLm({ onBack, onSaved }) {
               })
           );
         }
+        saveStatusMessage = out?.statusMessage || "";
       } else {
-        const res = await createLLMConfigurationAPI({
-          variables: { input },
+        const res = await createConfigAPI({
+          variables: { input: payload },
         });
 
-        const out = res?.data?.createLlmConfig;
-        const statusCode = out?.statusCode;
-
-        if (statusCode == null || Number(statusCode) !== 200) {
+        const out = res?.data?.addAppConfig;
+        if (!out || Number(out.statusCode) !== 200) {
           throw new Error(
             out?.statusMessage ||
               tr("settings.integrations.llm.errors.failedToCreate", {
@@ -201,29 +206,40 @@ export default function AddEditLLm({ onBack, onSaved }) {
               })
           );
         }
+        saveStatusMessage = out?.statusMessage || "";
       }
 
-      await refetchList();
-      setSuccessDialogOpen(true);
-      onSaved?.(config);
+      const refetchRes = await fetchLLMConfig({
+        variables: { configType: "LLM", configName: llmConfigName },
+      });
+      const refetchData = refetchRes?.data?.fetchConfigByTypeAndName;
+      if (refetchData && Number(refetchData.statusCode) === 200 && refetchData.data) {
+        setExistingConfig(refetchData.data);
+      }
+
+      setPopup({ open: true, type: "success", message: "LLM Store data saved successfully." });
+      onSaved?.({ provider, model, endpoint, token, modelDescription });
       onBack?.();
     } catch (e) {
-      setError(getErrorMessage(e));
+      setPopup({ open: true, type: "error", message: "Failed to save LLM Store data." });
     } finally {
       setIsSaving(false);
     }
   };
 
-  const pageTitle = isUpdate
-    ? tr("settings.integrations.llm.pageTitle.edit", { defaultValue: "Edit LLM Configuration" })
-    : tr("settings.integrations.llm.pageTitle.add", { defaultValue: "Configure LLM" });
-  const pageSubtitle = isUpdate
-    ? tr("settings.integrations.llm.pageSubtitle.edit", {
-        defaultValue: "Existing LLM configuration found. Provider, endpoint, and model are read-only.",
-      })
-    : tr("settings.integrations.llm.pageSubtitle.add", {
-        defaultValue: "Configure and manage LLM services used across workflows.",
-      });
+  if (listLoading) {
+    return (
+      <div className="objectstorage-card" style={{ background: "white" }}>
+        <div className="objectstorage-card-body">
+          <div className="objectstorage-field-label">
+            {tr("settings.integrations.objectStore.loadingConfig", {
+              defaultValue: "Loading configuration...",
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="settings-llm-model-detail-page">
@@ -233,31 +249,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
           defaultValue: "LLM Configuration Form",
         })}
       >
-        <div className="settings-llm-configuration-head">
-          <div>
-            <div className="settings-llm-configuration-title">
-              {pageTitle}
-            </div>
-            <div className="settings-llm-configuration-subtitle">
-              {pageSubtitle}
-            </div>
-          </div>
-        </div>
-
         <div className="settings-llm-configuration-body">
-          {listLoading ? (
-            <div className="settings-llm-configuration-subtitle">
-              {tr("settings.integrations.llm.loadingExisting", {
-                defaultValue: "Loading existing LLM configuration...",
-              })}
-            </div>
-          ) : null}
-
-          {listError ? (
-            <div className="settings-llm-configuration-error-message" role="alert">
-              {getErrorMessage(listError)}
-            </div>
-          ) : null}
 
           <div className="settings-llm-configuration-grid-2">
             <div className="settings-llm-configuration-field">
@@ -299,33 +291,54 @@ export default function AddEditLLm({ onBack, onSaved }) {
             </div>
 
             <div className="settings-llm-configuration-field">
-              <label className="settings-llm-configuration-label" htmlFor="mdEndpointUrl">
-                {tr("settings.integrations.llm.labels.endpointUrl", { defaultValue: "Endpoint URL" })}
+              <label className="settings-llm-configuration-label" htmlFor="mdVersion">
+                {tr("settings.integrations.llm.labels.version", { defaultValue: "Version" })}
               </label>
 
               <input
-                id="mdEndpointUrl"
+                id="mdVersion"
                 className="settings-llm-configuration-input"
-                type="url"
-                value={endpoint}
+                value={version}
                 onChange={(e) => {
-                  setEndpoint(e.target.value);
-                  setFieldError((prev) => ({ ...prev, endpoint: "" }));
+                  setVersion(e.target.value);
                   clearTopError();
                 }}
-                placeholder={tr("settings.integrations.llm.placeholders.endpointUrl", {
-                  defaultValue: "Enter endpoint URL",
+                placeholder={tr("settings.integrations.llm.placeholders.version", {
+                  defaultValue: "Enter version",
                 })}
                 autoComplete="off"
                 disabled={isSaving || isUpdate}
               />
-
-              {!!fieldError.endpoint && (
-                <div className="settings-llm-configuration-error-message">
-                  {fieldError.endpoint}
-                </div>
-              )}
             </div>
+          </div>
+
+          <div className="settings-llm-configuration-field">
+            <label className="settings-llm-configuration-label" htmlFor="mdEndpointUrl">
+              {tr("settings.integrations.llm.labels.endpointUrl", { defaultValue: "Endpoint URL" })}
+            </label>
+
+            <input
+              id="mdEndpointUrl"
+              className="settings-llm-configuration-input"
+              type="url"
+              value={endpoint}
+              onChange={(e) => {
+                setEndpoint(e.target.value);
+                setFieldError((prev) => ({ ...prev, endpoint: "" }));
+                clearTopError();
+              }}
+              placeholder={tr("settings.integrations.llm.placeholders.endpointUrl", {
+                defaultValue: "Enter endpoint URL",
+              })}
+              autoComplete="off"
+              disabled={isSaving || isUpdate}
+            />
+
+            {!!fieldError.endpoint && (
+              <div className="settings-llm-configuration-error-message">
+                {fieldError.endpoint}
+              </div>
+            )}
           </div>
 
           <div className="settings-llm-configuration-grid-2">
@@ -401,19 +414,6 @@ export default function AddEditLLm({ onBack, onSaved }) {
           defaultValue: "LLM Description",
         })}
       >
-        <div className="settings-llm-configuration-head">
-          <div>
-            <div className="settings-llm-configuration-title">
-              {tr("common.description", { defaultValue: "Description" })}
-            </div>
-            <div className="settings-llm-configuration-subtitle">
-              {tr("settings.integrations.llm.descriptionSubtitle", {
-                defaultValue: "Add a short description for the configured model.",
-              })}
-            </div>
-          </div>
-        </div>
-
         <div className="settings-llm-configuration-body">
           <div className="settings-llm-configuration-field">
             <label className="settings-llm-configuration-label" htmlFor="mdDesc">
@@ -436,20 +436,14 @@ export default function AddEditLLm({ onBack, onSaved }) {
             />
           </div>
 
-          {!!error && (
-            <div className="settings-llm-configuration-error-message" role="alert">
-              {error}
-            </div>
-          )}
-
           <div className="settings-llm-configuration-formActions">
             <button
               type="button"
               className="settings-llm-configuration-closeBtn"
-              onClick={() => onBack?.()}
+              onClick={() => { setEndpoint(""); setModel(""); setToken(""); setModelDescription(""); setVersion(""); setFieldError({}); onBack?.(); }}
               disabled={isSaving}
             >
-              {tr("common.close", { defaultValue: "Close" })}
+              {tr("common.cancel", { defaultValue: "Cancel" })}
             </button>
 
             <button
@@ -460,38 +454,18 @@ export default function AddEditLLm({ onBack, onSaved }) {
             >
               {isSaving
                 ? tr("common.saving", { defaultValue: "Saving..." })
-                : isUpdate
-                ? tr("common.update", { defaultValue: "Update" })
                 : tr("common.save", { defaultValue: "Save" })}
             </button>
           </div>
         </div>
       </section>
 
-      <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>
-              {isUpdate
-                ? tr("settings.integrations.llm.successDialog.updated.title", {
-                    defaultValue: "LLM Updated Successfully",
-                  })
-                : tr("settings.integrations.llm.successDialog.added.title", {
-                    defaultValue: "LLM Added Successfully",
-                  })}
-            </DialogTitle>
-            <DialogDescription>
-              {isUpdate
-                ? tr("settings.integrations.llm.successDialog.updated.description", {
-                    defaultValue: "Your LLM configuration has been updated successfully.",
-                  })
-                : tr("settings.integrations.llm.successDialog.added.description", {
-                    defaultValue: "Your LLM configuration has been created successfully.",
-                  })}
-            </DialogDescription>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
+      <IntegrationResultModal
+        open={popup.open}
+        type={popup.type}
+        message={popup.message}
+        onClose={() => setPopup((p) => ({ ...p, open: false }))}
+      />
     </div>
   );
 }
