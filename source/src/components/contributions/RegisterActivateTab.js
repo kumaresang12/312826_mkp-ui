@@ -118,7 +118,7 @@ const agentContributionModeMeta = [
     descKey: 'ppl.registerActivate.modes.sourcecode.description',
     defaultDesc: 'Upload source code for platform-managed build and deployment',
     icon: Code,
-    enabled: true,
+    enabled: false,
   },
 ];
 const mcpContributionModeMeta = [
@@ -1309,6 +1309,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
             description: tr("ppl.registerActivate.skillModes.sourcecode.description", {
               defaultValue: "Upload Skill source code for platform-managed build and deployment",
             }),
+            enabled: true,
           };
         }
         if (mode.id === "packagedagent") {
@@ -4426,6 +4427,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                             : "cursor-help opacity-50",
                           selectedMode === m.id && m.enabled && "border-primary ring-2 ring-primary/20"
                         )}
+                        title={!m.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
                         onClick={() => handleModeSelect(m)}
                       >
                         <CardHeader>
