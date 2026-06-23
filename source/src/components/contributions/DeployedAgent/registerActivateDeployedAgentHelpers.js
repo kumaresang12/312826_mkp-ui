@@ -221,6 +221,17 @@ export const DEPLOYED_AGENT_MCP_AUTH_TYPES = {
   JWT: "jwt",
 };
 
+/** Deployed Agent OAuth: token-type sub-options shown when Authentication Type = OAuth. */
+export const OAUTH_TOKEN_TYPES = {
+  SERVICE_ACCOUNT: "serviceAccountToken",
+  USER: "userToken",
+};
+
+/** Returns a safe OAuth token type, defaulting to Service Account Token when empty/null/unknown. */
+export function resolveOAuthTokenType(value) {
+  return value === OAUTH_TOKEN_TYPES.USER ? OAUTH_TOKEN_TYPES.USER : OAUTH_TOKEN_TYPES.SERVICE_ACCOUNT;
+}
+
 /** Deployed Agent Basic Info: `Communication Protocol` select values */
 export const DEPLOYED_AGENT_COMMUNICATION_PROTOCOL = {
   A2A: "a2a",
@@ -400,6 +411,10 @@ export const DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS = {
   mcpOAuthClientSecret: "",
   mcpOAuthScope: "",
   mcpOAuthTokenUrl: "",
+  oauthTokenType: "serviceAccountToken",
+  mcpOAuthAuthorizeUrl: "",
+  mcpOAuthTokenIntrospectionUrl: "",
+  mcpOAuthIssuerUrl: "",
 };
 
 /** Legacy helper; Deployed Agent now uses Communication Protocol + Authentication Type instead of this rule. */
@@ -412,6 +427,20 @@ export function isDeployedAgentRequiresA2aSelection() {
   return false;
 }
 
+/** True when OAuth fields are incomplete for the selected OAuth Token Type (only visible fields are required). */
+export function isDeployedAgentOAuthConfigIncomplete(basicInfo) {
+  const clientId = String(basicInfo?.mcpOAuthClientId ?? "").trim();
+  const scope = String(basicInfo?.mcpOAuthClientScope ?? basicInfo?.mcpOAuthScope ?? "").trim();
+  if (!clientId || !scope) return true;
+  if (resolveOAuthTokenType(basicInfo?.oauthTokenType) === OAUTH_TOKEN_TYPES.USER) {
+    return !String(basicInfo?.mcpOAuthAuthorizeUrl ?? "").trim();
+  }
+  return (
+    !String(basicInfo?.mcpOAuthClientSecret ?? "").trim() ||
+    !String(basicInfo?.mcpOAuthTokenUrl ?? "").trim()
+  );
+}
+
 /** True when Has UI = No, Communication Protocol = A2A, and auth fields are incomplete (Deployed only). */
 export function isDeployedAgentA2aBasicConfigIncomplete(basicInfo) {
   if (basicInfo?.hasUI !== "no" || !isDeployedAgentA2aProtocol(basicInfo)) return false;
@@ -422,11 +451,7 @@ export function isDeployedAgentA2aBasicConfigIncomplete(basicInfo) {
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) return !String(basicInfo.mcpBearerToken ?? "").trim();
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) return !String(basicInfo.mcpJwtToken ?? "").trim();
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
-    return (
-      !String(basicInfo.mcpOAuthClientId ?? "").trim() ||
-      !String(basicInfo.mcpOAuthClientSecret ?? "").trim() ||
-      !String(basicInfo.mcpOAuthTokenUrl ?? "").trim()
-    );
+    return isDeployedAgentOAuthConfigIncomplete(basicInfo);
   }
   return true;
 }
@@ -446,11 +471,7 @@ export function isDeployedAgentMcpBasicConfigIncomplete(basicInfo) {
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) return !String(basicInfo.mcpBearerToken ?? "").trim();
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) return !String(basicInfo.mcpJwtToken ?? "").trim();
   if (t === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
-    return (
-      !String(basicInfo.mcpOAuthClientId ?? "").trim() ||
-      !String(basicInfo.mcpOAuthClientSecret ?? "").trim() ||
-      !String(basicInfo.mcpOAuthTokenUrl ?? "").trim()
-    );
+    return isDeployedAgentOAuthConfigIncomplete(basicInfo);
   }
   if (t === "basic") return true;
   return true;
@@ -1177,15 +1198,25 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
             defaultValue: "Client ID is required.",
           });
         }
-        if (!String(basicInfo.mcpOAuthClientSecret ?? "").trim()) {
-          errors.mcpOAuthClientSecret = tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", {
-            defaultValue: "Client secret is required.",
-          });
-        }
-        if (!String(basicInfo.mcpOAuthTokenUrl ?? "").trim()) {
-          errors.mcpOAuthTokenUrl = tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", {
-            defaultValue: "Token URL is required.",
-          });
+        // OAuth Token Type = User Token only shows Client ID / Client Scope / Authorize URL.
+        // Service Account Token shows Client ID / Client Scope / Client Secret / Token Endpoint.
+        if (resolveOAuthTokenType(basicInfo.oauthTokenType) === OAUTH_TOKEN_TYPES.USER) {
+          if (!String(basicInfo.mcpOAuthAuthorizeUrl ?? "").trim()) {
+            errors.mcpOAuthAuthorizeUrl = tr("ppl.registerActivate.basic.errors.mcpOAuthAuthorizeUrlRequired", {
+              defaultValue: "Authorize URL is required.",
+            });
+          }
+        } else {
+          if (!String(basicInfo.mcpOAuthClientSecret ?? "").trim()) {
+            errors.mcpOAuthClientSecret = tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", {
+              defaultValue: "Client secret is required.",
+            });
+          }
+          if (!String(basicInfo.mcpOAuthTokenUrl ?? "").trim()) {
+            errors.mcpOAuthTokenUrl = tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", {
+              defaultValue: "Token URL is required.",
+            });
+          }
         }
       } else if (isPackaged && basicInfo.mcpAuthenticationType === "basic") {
         if (!String(basicInfo.mcpUsername ?? "").trim()) {

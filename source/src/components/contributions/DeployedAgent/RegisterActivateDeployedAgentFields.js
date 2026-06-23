@@ -28,6 +28,8 @@ import { DeployedAgentTechnicalManifestPanel } from "./DeployedAgentTechnicalMan
 import {
   DEPLOYED_AGENT_COMMUNICATION_PROTOCOL,
   DEPLOYED_AGENT_MCP_AUTH_TYPES,
+  OAUTH_TOKEN_TYPES,
+  resolveOAuthTokenType,
   getDeployedCommunicationProtocol,
   isDeployedAgentA2aProtocol,
   isDeployedAgentMcpProtocol,
@@ -694,70 +696,217 @@ function DeployedAgentBasicFields({
           {basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH && (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
-                <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientId", { defaultValue: "Client ID" })}</Label>
-                <Input
-                  autoComplete="off"
-                  className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
-                  value={basicInfo.mcpOAuthClientId}
-                  onChange={(e) => {
-                    setBasicInfo((prev) => ({ ...prev, mcpOAuthClientId: e.target.value }));
-                    setBasicErrors((prev) => ({ ...prev, mcpOAuthClientId: "" }));
+                <Label>{tr("ppl.registerActivate.basic.oauthTokenType", { defaultValue: "OAuth Token Type" })}</Label>
+                <Select
+                  value={resolveOAuthTokenType(basicInfo.oauthTokenType)}
+                  onValueChange={(v) => {
+                    setBasicInfo((prev) => ({ ...prev, oauthTokenType: v }));
                   }}
-                  placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientIdPh", { defaultValue: "Client ID" })}
-                />
-                {basicErrors.mcpOAuthClientId && (
-                  <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientId}</p>
-                )}
+                >
+                  <SelectTrigger className="bg-background w-full">
+                    <SelectValue
+                      placeholder={tr("ppl.registerActivate.basic.oauthTokenTypePlaceholder", {
+                        defaultValue: "Select OAuth token type",
+                      })}
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="bg-card">
+                    <SelectItem value={OAUTH_TOKEN_TYPES.SERVICE_ACCOUNT}>
+                      {tr("ppl.registerActivate.basic.oauthTokenType.serviceAccount", { defaultValue: "Service Account Token" })}
+                    </SelectItem>
+                    <SelectItem value={OAUTH_TOKEN_TYPES.USER}>
+                      {tr("ppl.registerActivate.basic.oauthTokenType.user", { defaultValue: "User Token" })}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientSecret", { defaultValue: "Client Secret" })}</Label>
-                <Input
-                  type="password"
-                  autoComplete="off"
-                  className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
-                  value={basicInfo.mcpOAuthClientSecret}
-                  onChange={(e) => {
-                    setBasicInfo((prev) => ({ ...prev, mcpOAuthClientSecret: e.target.value }));
-                    setBasicErrors((prev) => ({ ...prev, mcpOAuthClientSecret: "" }));
-                  }}
-                  placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientSecretPh", { defaultValue: "Client secret" })}
-                />
-                {basicErrors.mcpOAuthClientSecret && (
-                  <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientSecret}</p>
-                )}
-              </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientScope", { defaultValue: "Client Scope" })} <span className="text-foreground">*</span></Label>
-                <Input
-                  autoComplete="off"
-                  className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
-                  value={basicInfo.mcpOAuthClientScope}
-                  onChange={(e) => {
-                    setBasicInfo((prev) => ({ ...prev, mcpOAuthClientScope: e.target.value }));
-                    setBasicErrors((prev) => ({ ...prev, mcpOAuthClientScope: "" }));
-                  }}
-                  placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientScopePh", { defaultValue: "Client scope" })}
-                />
-                {basicErrors.mcpOAuthClientScope && (
-                  <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientScope}</p>
-                )}
-              </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label>{tr("ppl.registerActivate.basic.mcpOAuthTokenUrl", { defaultValue: "Token URL" })}</Label>
-                <Input
-                  autoComplete="off"
-                  className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
-                  value={basicInfo.mcpOAuthTokenUrl}
-                  onChange={(e) => {
-                    setBasicInfo((prev) => ({ ...prev, mcpOAuthTokenUrl: e.target.value }));
-                    setBasicErrors((prev) => ({ ...prev, mcpOAuthTokenUrl: "" }));
-                  }}
-                  placeholder={tr("ppl.registerActivate.basic.mcpOAuthTokenUrlPh", { defaultValue: "https://…" })}
-                />
-                {basicErrors.mcpOAuthTokenUrl && (
-                  <p className="text-xs text-destructive">{basicErrors.mcpOAuthTokenUrl}</p>
-                )}
-              </div>
+              {resolveOAuthTokenType(basicInfo.oauthTokenType) === OAUTH_TOKEN_TYPES.SERVICE_ACCOUNT && (
+                <>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientId", { defaultValue: "Client ID" })}</Label>
+                    <Input
+                      autoComplete="off"
+                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                      value={basicInfo.mcpOAuthClientId}
+                      onChange={(e) => {
+                        setBasicInfo((prev) => ({ ...prev, mcpOAuthClientId: e.target.value }));
+                        setBasicErrors((prev) => ({ ...prev, mcpOAuthClientId: "" }));
+                      }}
+                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientIdPh", { defaultValue: "Client ID" })}
+                    />
+                    {basicErrors.mcpOAuthClientId && (
+                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientId}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientScope", { defaultValue: "Client Scope" })} <span className="text-foreground">*</span></Label>
+                    <Input
+                      autoComplete="off"
+                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                      value={basicInfo.mcpOAuthClientScope}
+                      onChange={(e) => {
+                        setBasicInfo((prev) => ({ ...prev, mcpOAuthClientScope: e.target.value }));
+                        setBasicErrors((prev) => ({ ...prev, mcpOAuthClientScope: "" }));
+                      }}
+                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientScopePh", { defaultValue: "Client scope" })}
+                    />
+                    {basicErrors.mcpOAuthClientScope && (
+                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientScope}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientSecret", { defaultValue: "Client Secret" })}</Label>
+                    <Input
+                      type="password"
+                      autoComplete="off"
+                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                      value={basicInfo.mcpOAuthClientSecret}
+                      onChange={(e) => {
+                        setBasicInfo((prev) => ({ ...prev, mcpOAuthClientSecret: e.target.value }));
+                        setBasicErrors((prev) => ({ ...prev, mcpOAuthClientSecret: "" }));
+                      }}
+                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientSecretPh", { defaultValue: "Client secret" })}
+                    />
+                    {basicErrors.mcpOAuthClientSecret && (
+                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientSecret}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthTokenUrl", { defaultValue: "Token Endpoint" })}</Label>
+                    <Input
+                      autoComplete="off"
+                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                      value={basicInfo.mcpOAuthTokenUrl}
+                      onChange={(e) => {
+                        setBasicInfo((prev) => ({ ...prev, mcpOAuthTokenUrl: e.target.value }));
+                        setBasicErrors((prev) => ({ ...prev, mcpOAuthTokenUrl: "" }));
+                      }}
+                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthTokenUrlPh", { defaultValue: "https://…" })}
+                    />
+                    {basicErrors.mcpOAuthTokenUrl && (
+                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthTokenUrl}</p>
+                    )}
+                  </div>
+                </>
+              )}
+              {resolveOAuthTokenType(basicInfo.oauthTokenType) === OAUTH_TOKEN_TYPES.USER && (
+                <>
+                  {/* TODO: Remove or replace User Token POC logic once final OAuth flow is confirmed. */}
+                  <div className="space-y-2">
+                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientId", { defaultValue: "Client ID" })}</Label>
+                    <Input
+                      autoComplete="off"
+                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                      value={basicInfo.mcpOAuthClientId}
+                      onChange={(e) => {
+                        setBasicInfo((prev) => ({ ...prev, mcpOAuthClientId: e.target.value }));
+                        setBasicErrors((prev) => ({ ...prev, mcpOAuthClientId: "" }));
+                      }}
+                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientIdPh", { defaultValue: "Client ID" })}
+                    />
+                    {basicErrors.mcpOAuthClientId && (
+                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientId}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientScope", { defaultValue: "Client Scope" })} <span className="text-foreground">*</span></Label>
+                    <Input
+                      autoComplete="off"
+                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                      value={basicInfo.mcpOAuthClientScope}
+                      onChange={(e) => {
+                        setBasicInfo((prev) => ({ ...prev, mcpOAuthClientScope: e.target.value }));
+                        setBasicErrors((prev) => ({ ...prev, mcpOAuthClientScope: "" }));
+                      }}
+                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientScopePh", { defaultValue: "Client scope" })}
+                    />
+                    {basicErrors.mcpOAuthClientScope && (
+                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientScope}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthClientSecret", { defaultValue: "Client Secret" })}</Label>
+                    <Input
+                      type="password"
+                      autoComplete="off"
+                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                      value={basicInfo.mcpOAuthClientSecret}
+                      onChange={(e) => {
+                        setBasicInfo((prev) => ({ ...prev, mcpOAuthClientSecret: e.target.value }));
+                        setBasicErrors((prev) => ({ ...prev, mcpOAuthClientSecret: "" }));
+                      }}
+                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthClientSecretPh", { defaultValue: "Client secret" })}
+                    />
+                    {basicErrors.mcpOAuthClientSecret && (
+                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthClientSecret}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthAuthorizeUrl", { defaultValue: "Authorize URL" })}</Label>
+                    <Input
+                      autoComplete="off"
+                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                      value={basicInfo.mcpOAuthAuthorizeUrl}
+                      onChange={(e) => {
+                        setBasicInfo((prev) => ({ ...prev, mcpOAuthAuthorizeUrl: e.target.value }));
+                        setBasicErrors((prev) => ({ ...prev, mcpOAuthAuthorizeUrl: "" }));
+                      }}
+                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthAuthorizeUrlPh", { defaultValue: "https://…" })}
+                    />
+                    {basicErrors.mcpOAuthAuthorizeUrl && (
+                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthAuthorizeUrl}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthTokenUrl", { defaultValue: "Token URL" })}</Label>
+                    <Input
+                      autoComplete="off"
+                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                      value={basicInfo.mcpOAuthTokenUrl}
+                      onChange={(e) => {
+                        setBasicInfo((prev) => ({ ...prev, mcpOAuthTokenUrl: e.target.value }));
+                        setBasicErrors((prev) => ({ ...prev, mcpOAuthTokenUrl: "" }));
+                      }}
+                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthTokenUrlPh", { defaultValue: "https://…" })}
+                    />
+                    {basicErrors.mcpOAuthTokenUrl && (
+                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthTokenUrl}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthTokenIntrospectionUrl", { defaultValue: "Token Introspection URL" })}</Label>
+                    <Input
+                      autoComplete="off"
+                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                      value={basicInfo.mcpOAuthTokenIntrospectionUrl ?? ""}
+                      onChange={(e) => {
+                        setBasicInfo((prev) => ({ ...prev, mcpOAuthTokenIntrospectionUrl: e.target.value }));
+                        setBasicErrors((prev) => ({ ...prev, mcpOAuthTokenIntrospectionUrl: "" }));
+                      }}
+                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthTokenIntrospectionUrlPh", { defaultValue: "https://…" })}
+                    />
+                    {basicErrors.mcpOAuthTokenIntrospectionUrl && (
+                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthTokenIntrospectionUrl}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>{tr("ppl.registerActivate.basic.mcpOAuthIssuerUrl", { defaultValue: "Issuer URL" })}</Label>
+                    <Input
+                      autoComplete="off"
+                      className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
+                      value={basicInfo.mcpOAuthIssuerUrl ?? ""}
+                      onChange={(e) => {
+                        setBasicInfo((prev) => ({ ...prev, mcpOAuthIssuerUrl: e.target.value }));
+                        setBasicErrors((prev) => ({ ...prev, mcpOAuthIssuerUrl: "" }));
+                      }}
+                      placeholder={tr("ppl.registerActivate.basic.mcpOAuthIssuerUrlPh", { defaultValue: "https://…" })}
+                    />
+                    {basicErrors.mcpOAuthIssuerUrl && (
+                      <p className="text-xs text-destructive">{basicErrors.mcpOAuthIssuerUrl}</p>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           )}
           {packagedEndpointSplit && basicInfo.mcpAuthenticationType === "basic" && (

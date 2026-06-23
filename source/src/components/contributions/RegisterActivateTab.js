@@ -70,6 +70,11 @@ import {
 } from "./DeployedAgent/RegisterActivateDeployedAgentIntegration";
 import { RegisterActivateDeployedAgentRuntimeStep } from "./DeployedAgent/RegisterActivateDeployedAgentRuntimeStep";
 import { useDeployedAgentRuntimeCompliance } from "./DeployedAgent/useDeployedAgentRuntimeCompliance";
+// TODO: Remove or replace this session storage POC logic when OAuth User Token API flow is finalized.
+import {
+  hasDeployedAgentOAuthSession,
+  restoreDeployedAgentOAuthSession,
+} from "./DeployedAgent/DeployedAgentSessionStorageHelper";
 import { RegisterActivatePackagedAgentFlow } from "./PackagedAgent/RegisterActivatePackagedAgentFlow";
 import manifestTemplate from "@/helpers/asset/files/manifest-template.clean.json";
 import skillManifestTemplate from "@/helpers/asset/files/sourcecodeskill-manifest-template.clean.json";
@@ -665,6 +670,29 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [validationComplete, setValidationComplete] = useState(false);
   const activeTab = normalizedPath === `${contributeBasePath}/dashboard` ? 'dashboard' : 'contribute';
   const { toast } = useToast();
+  // TODO: Remove or replace this session storage POC logic when OAuth User Token API flow is finalized.
+  // After the OAuth User Token redirect returns to the Deployed Agent page, restore the
+  // previously saved contribution state from sessionStorage and continue at Additional Info.
+  // Runs once, only in deployed mode, and only when the restore flag is present.
+  const deployedOAuthRestoreDoneRef = useRef(false);
+  useEffect(() => {
+    if (selectedMode !== "deployed") return;
+    if (deployedOAuthRestoreDoneRef.current) return;
+    if (!hasDeployedAgentOAuthSession()) return;
+    deployedOAuthRestoreDoneRef.current = true;
+    restoreDeployedAgentOAuthSession({
+      setBasicInfo,
+      setManifestData,
+      setManifestFileName,
+      setManifestFileContent,
+      setAdditionalInfo,
+      setCatalogPolicy,
+      setValidationForm,
+      setActiveFormTab,
+      toast,
+      tr,
+    });
+  }, [selectedMode]);
   const hasEncryptionConfig = Boolean(window?._env_?.MYWD_IV && window?._env_?.MYWD_KEY);
   const encodeContributionIdForUrl = (value) => {
     const raw = String(value || "");
@@ -1102,6 +1130,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         userUsername,
         user,
         setActiveFormTab,
+        setBasicInfo,
         catalogId,
         catalogDataId,
       };

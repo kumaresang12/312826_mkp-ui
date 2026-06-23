@@ -885,3 +885,31 @@ export const FETCH_SECRET_STORE_CONFIG = gql`
     }
 }
 `
+
+
+export const LOGIN_URL_GENERATION = gql`
+  query TokenGeneration(
+    $authorizeUrl: String!
+    $clientId: String!
+    $redirectUri: String!
+    $scope: String
+  ) {
+    tokenGeneration(
+      authorizeUrl: $authorizeUrl
+      clientId: $clientId
+      redirectUri: $redirectUri
+      scope: $scope
+    )
+  }
+`;
+
+
+export const USER_TOKEN_GENERATION = gql`
+  query TokenCallback ($code: String!, $tokenUrl: String!, $clientId: String!, $clientSecret: String!, $redirectUri: String!) {
+    tokenCallback(code: $code, tokenUrl: $tokenUrl, clientId: $clientId, clientSecret: $clientSecret, redirectUri: $redirectUri) {
+        accessToken
+        refreshToken
+        expiresIn
+        tokenType
+    }
+}`

@@ -32,7 +32,21 @@ import {
   isDeployedAgentMode,
   parseDeployedManifestFileContent,
 } from "./registerActivateDeployedAgentHelpers";
-import { FETCH_RUNTIMES, VALIDATE_A2A_AGENT, VALIDATE_DEPLOYED_AGENT_QUERY, VALIDATE_MCP_AGENT } from "../../../helpers/GraphQL/Queries";
+import { FETCH_RUNTIMES, LOGIN_URL_GENERATION, USER_TOKEN_GENERATION, VALIDATE_A2A_AGENT, VALIDATE_DEPLOYED_AGENT_QUERY, VALIDATE_MCP_AGENT } from "../../../helpers/GraphQL/Queries";
+// TODO: Remove or replace this session storage POC logic when OAuth User Token API flow is finalized.
+import {
+  clearAuthorizationCodeFromUrl,
+  extractAuthorizationCodeFromUrl,
+  extractUserTokenCallbackApiVariables,
+  extractUserTokenOAuthApiVariables,
+  getOAuthRedirectParts,
+  isDeployedAgentOAuthUserTokenSelected,
+  isDeployedAgentUserTokenCallbackStep,
+  isValidHttpUrl,
+  prepareUserTokenOAuthSession,
+  validateUserTokenCallbackFields,
+  validateUserTokenOAuthFields,
+} from "./DeployedAgentSessionStorageHelper";
 import { buildHostedManifestJsonForObjectStore } from "../hostedAgentManifestForObjectStore";
 import { useSelector } from "react-redux";
 import { audienceUiSelectionToApi } from "../agentAudienceTypes";
@@ -720,6 +734,16 @@ export function useDeployedAgentRegistration({
     fetchPolicy: "no-cache",
   });
 
+  // TODO: Remove or replace this session storage POC logic when OAuth User Token API flow is finalized.
+  const [userTokenGeneration, { loading: userTokenGenerationLoading }] = useLazyQuery(LOGIN_URL_GENERATION, {
+    fetchPolicy: "no-cache",
+  });
+
+  // TODO: Replace/refine User Token POC callback flow when final OAuth integration is confirmed.
+  const [userTokenCallback, { loading: userTokenCallbackLoading }] = useLazyQuery(USER_TOKEN_GENERATION, {
+    fetchPolicy: "no-cache",
+  });
+
   const deployedRuntimesResolved = useMemo(() => {
     if (fetchRuntimesLoading) {
       return { options: [], fetchError: "", listEmpty: false };
@@ -802,8 +826,207 @@ export function useDeployedAgentRegistration({
   const runDeployedBasicNextStep = useCallback(async () => {
     const ctx = getContext();
     if (ctx.selectedMode !== "deployed") return;
+    const { basicInfo, setActiveFormTab, setBasicInfo, agentId, manifestData, uploadedManifestData } = ctx;
+    // TODO: Remove or replace User Token POC logic once final OAuth flow is confirmed.
+    // OAuth -> User Token POC: validate ONLY the visible User Token fields (no full Basic Info
+    // validation, so unrelated Basic Info errors are not shown), call LOGIN_URL_GENERATION,
+    // then save state to sessionStorage and redirect to the returned login URL.
+    // Does NOT call validateBasicTab() or the Service Account Token authentication save API.
+    if (isDeployedAgentOAuthUserTokenSelected(basicInfo)) {
+      // ---- Post-authentication callback step ----
+      // Triggered ONLY by the explicit flag set during the post-redirect restore, never by the
+      // presence of a `code` alone (the app's own SSO login also leaves `code` in the URL).
+      // TODO: Replace/refine User Token POC callback flow when final OAuth integration is confirmed.
+      if (basicInfo?.userTokenAwaitingCallback === true) {
+        const authCode = extractAuthorizationCodeFromUrl();
+        const callbackVars = extractUserTokenCallbackApiVariables(basicInfo, authCode);
+        const callbackCheck = validateUserTokenCallbackFields(callbackVars);
+        if (!callbackCheck.ok) {
+          const reason = callbackCheck.reason;
+          const description =
+            reason === "code_missing"
+              ? tr("ppl.registerActivate.basic.errors.userTokenCodeMissing", {
+                  defaultValue: "Authorization code is missing. Please authenticate again.",
+                })
+              : reason === "tokenUrl_missing"
+                ? tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", {
+                    defaultValue: "Token URL is required.",
+                  })
+                : reason === "tokenUrl_invalid"
+                  ? tr("ppl.registerActivate.basic.errors.userTokenTokenUrlInvalid", {
+                      defaultValue: "Token URL is not a valid URL.",
+                    })
+                  : reason === "clientId_missing"
+                    ? tr("ppl.registerActivate.basic.errors.oauthClientIdRequired", {
+                        defaultValue: "Client ID is required.",
+                      })
+                    : reason === "clientSecret_missing"
+                      ? tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", {
+                          defaultValue: "Client secret is required.",
+                        })
+                      : tr("ppl.registerActivate.basic.errors.userTokenRedirectUriMissing", {
+                          defaultValue: "Could not determine the redirect URL. Please reload and try again.",
+                        });
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+              defaultValue: "Authentication could not be saved",
+            }),
+            description,
+            variant: "destructive",
+          });
+          return;
+        }
+        try {
+          const callbackResult = await userTokenCallback({ variables: callbackVars });
+          if (callbackResult?.error) {
+            deployedAgentApiToastFailed(
+              toast,
+              "",
+              tr("ppl.registerActivate.basic.errors.userTokenCallbackFailed", {
+                defaultValue: "Could not complete authentication. Please try again.",
+              })
+            );
+            return;
+          }
+          // Success is determined by the presence of an access token. Tokens are never
+          // stored in component state, shown in the UI, or logged.
+          const accessToken = callbackResult?.data?.tokenCallback?.accessToken;
+          if (!accessToken || typeof accessToken !== "string") {
+            deployedAgentApiToastFailed(
+              toast,
+              "",
+              tr("ppl.registerActivate.basic.errors.userTokenCallbackFailed", {
+                defaultValue: "Could not complete authentication. Please try again.",
+              })
+            );
+            return;
+          }
+          // Clear the one-time code from the address bar so it cannot be reused on refresh,
+          // clear the awaiting-callback flag so the button returns to its normal state, then
+          // continue using the existing Basic Info next navigation.
+          clearAuthorizationCodeFromUrl();
+          if (typeof setBasicInfo === "function") {
+            setBasicInfo((prev) => ({ ...prev, userTokenAwaitingCallback: false }));
+          }
+          setActiveFormTab("additional-info");
+        } catch (callbackErr) {
+          deployedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.basic.errors.userTokenCallbackFailed", {
+              defaultValue: "Could not complete authentication. Please try again.",
+            })
+          );
+        }
+        return;
+      }
+      // ---- Pre-authentication login step: no code yet, generate the login URL ----
+      const fieldCheck = validateUserTokenOAuthFields(basicInfo);
+      if (!fieldCheck.ok) {
+        const description =
+          fieldCheck.reason === "clientId_missing"
+            ? tr("ppl.registerActivate.basic.errors.oauthClientIdRequired", {
+                defaultValue: "Client ID is required.",
+              })
+            : fieldCheck.reason === "clientScope_missing"
+              ? tr("ppl.registerActivate.basic.errors.oauthClientScopeRequired", {
+                  defaultValue: "Client Scope is required.",
+                })
+              : fieldCheck.reason === "authorizeUrl_missing"
+                ? tr("ppl.registerActivate.basic.errors.oauthAuthorizeUrlRequired", {
+                    defaultValue: "Authorize URL is required.",
+                  })
+                : tr("ppl.registerActivate.basic.errors.oauthAuthorizeUrlInvalid", {
+                    defaultValue: "Authorize URL is not a valid URL.",
+                  });
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+            defaultValue: "Authentication could not be saved",
+          }),
+          description,
+          variant: "destructive",
+        });
+        return;
+      }
+      const variables = extractUserTokenOAuthApiVariables(basicInfo);
+      if (!variables.redirectUri) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+            defaultValue: "Authentication could not be saved",
+          }),
+          description: tr("ppl.registerActivate.basic.errors.userTokenRedirectUriMissing", {
+            defaultValue: "Could not determine the redirect URL. Please reload and try again.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      try {
+        const result = await userTokenGeneration({ variables });
+        if (result?.error) {
+          deployedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.basic.errors.userTokenGenerationFailed", {
+              defaultValue: "Could not start authentication. Please try again.",
+            })
+          );
+          return;
+        }
+        const loginUrl =
+          result?.data?.tokenGeneration?.data || result?.data?.tokenGeneration;
+        if (typeof loginUrl !== "string" || !isValidHttpUrl(loginUrl)) {
+          deployedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.basic.errors.userTokenLoginUrlMissing", {
+              defaultValue: "Authentication URL was not returned. Please try again.",
+            })
+          );
+          return;
+        }
+        // Save the current Deployed Agent state only after a successful API response and a
+        // valid login URL, then redirect. Restore lands the user back on Basic Info.
+        const { internalHashRoute } = getOAuthRedirectParts();
+        const prep = prepareUserTokenOAuthSession({
+          basicInfo,
+          manifestData,
+          uploadedManifestData,
+          manifestFileContent: ctx.manifestFileContent,
+          additionalInfo: ctx.additionalInfo,
+          catalogPolicy: ctx.catalogPolicy,
+          validationForm: ctx.validationForm,
+          returnToTab: "basic",
+          postRestoreTab: "basic",
+          redirectUri: variables.redirectUri,
+          internalHashRoute,
+        });
+        if (!prep.ok) {
+          toast({
+            title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+              defaultValue: "Authentication could not be saved",
+            }),
+            description: tr("ppl.registerActivate.basic.errors.userTokenSessionSaveFailed", {
+              defaultValue: "Could not prepare the OAuth session. Please try again.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        // Redirect to the OAuth provider login. Restore happens on return (see restore flow).
+        window.location.href = loginUrl;
+      } catch (userTokenErr) {
+        deployedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.basic.errors.userTokenGenerationFailed", {
+            defaultValue: "Could not start authentication. Please try again.",
+          })
+        );
+      }
+      return;
+    }
     if (!validateBasicTab()) return;
-    const { basicInfo, setActiveFormTab, agentId, manifestData, uploadedManifestData } = ctx;
     const needsAuthSave =
       basicInfo?.hasUI === "no" &&
       (isDeployedAgentMcpProtocol(basicInfo) || isDeployedAgentA2aProtocol(basicInfo));
@@ -903,7 +1126,7 @@ export function useDeployedAgentRegistration({
         })
       );
     }
-  }, [createAgentAuthentication, getContext, tr, toast, validateBasicTab]);
+  }, [createAgentAuthentication, getContext, tr, toast, validateBasicTab, userTokenGeneration, userTokenCallback]);
 
   const handleDeployedMcpValidate = useCallback(async () => {
     const ctxPre = getContext();
@@ -2071,6 +2294,8 @@ export function useDeployedAgentRegistration({
     addManifestToObjectStoreLoading,
     createAgentAuthenticationLoading,
     updateAgentAuthenticationLoading,
+    userTokenGenerationLoading,
+    userTokenCallbackLoading,
     deployedValidateDialogOpen,
     setDeployedValidateDialogOpen,
     deployedValidateDialog,
@@ -2127,6 +2352,8 @@ export function RegisterActivateDeployedAgentProvider({
       addManifestToObjectStoreLoading: gql.addManifestToObjectStoreLoading,
       createAgentAuthenticationLoading: gql.createAgentAuthenticationLoading,
       updateAgentAuthenticationLoading: gql.updateAgentAuthenticationLoading,
+      userTokenGenerationLoading: gql.userTokenGenerationLoading,
+      userTokenCallbackLoading: gql.userTokenCallbackLoading,
       handleDeployedValidateButtonClick: gql.handleDeployedValidateButtonClick,
       handleDeployedSubmitContribution: gql.handleDeployedSubmitContribution,
       runDeployedBasicNextStep: gql.runDeployedBasicNextStep,
@@ -2141,6 +2368,8 @@ export function RegisterActivateDeployedAgentProvider({
       gql.addManifestToObjectStoreLoading,
       gql.createAgentAuthenticationLoading,
       gql.updateAgentAuthenticationLoading,
+      gql.userTokenGenerationLoading,
+      gql.userTokenCallbackLoading,
       gql.handleDeployedValidateButtonClick,
       gql.handleDeployedSubmitContribution,
       gql.runDeployedBasicNextStep,
@@ -2179,12 +2408,31 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
   const isA2aProtocol = isDeployedAgentA2aProtocol(basicInfo);
   if (isDeployedAgentMode(selectedMode) && activeFormTab === "basic" && ctx?.runDeployedBasicNextStep) {
     if (React.isValidElement(fallback) && typeof fallback.props.onClick === "function") {
-      return React.cloneElement(fallback, {
+      // TODO: Replace User Token POC redirect flow when final OAuth API contract is confirmed.
+      const isUserTokenFlow = isDeployedAgentOAuthUserTokenSelected(basicInfo);
+      // After the OAuth redirect the restore sets an explicit flag; the button then submits the
+      // tokenCallback step instead of starting a new login. (Not driven by URL `code` alone.)
+      const isUserTokenCallbackStep = isDeployedAgentUserTokenCallbackStep(basicInfo);
+      const cloneProps = {
         onClick: () => {
           void ctx.runDeployedBasicNextStep();
         },
-        disabled: Boolean(fallback.props.disabled) || Boolean(ctx.createAgentAuthenticationLoading),
-      });
+        disabled:
+          Boolean(fallback.props.disabled) ||
+          Boolean(ctx.createAgentAuthenticationLoading) ||
+          Boolean(ctx.userTokenGenerationLoading) ||
+          Boolean(ctx.userTokenCallbackLoading),
+      };
+      if (isUserTokenCallbackStep) {
+        cloneProps.children = ctx.userTokenCallbackLoading
+          ? tr("ppl.registerActivate.basic.submitting", { defaultValue: "Submitting..." })
+          : tr("ppl.registerActivate.basic.next", { defaultValue: "Next" });
+      } else if (isUserTokenFlow) {
+        cloneProps.children = ctx.userTokenGenerationLoading
+          ? tr("ppl.registerActivate.basic.authenticating", { defaultValue: "Authenticating..." })
+          : tr("ppl.registerActivate.basic.authenticate", { defaultValue: "Authenticate" });
+      }
+      return React.cloneElement(fallback, cloneProps);
     }
   }
   if (!isDeployedAgentMode(selectedMode) || activeFormTab !== "runtime" || !ctx) {

@@ -107,6 +107,21 @@ const DEPLOYED_AGENT_OPTIONAL_PARAM_ITEM_SCHEMA = {
 };
 
 /**
+ * Dot-paths whose value is a free-form object (dictionary). For these paths the
+ * uploaded value must be a valid object (not null, array, or primitive), but the
+ * inner keys are NOT compared against the template. This lets users provide any
+ * number of custom header entries.
+ *
+ * Applies only to the MCP and A2A `authentication.headers` objects — paths that
+ * never occur in the main Deployed Agent manifest schema, so main manifest and
+ * other flows are unaffected.
+ */
+const FLEXIBLE_OBJECT_PATHS = new Set([
+  "deployment.agentAsMCP.server.authentication.headers",
+  "deployment.agentAsA2A.server.authentication.headers",
+]);
+
+/**
  * Returns the structural kind of a schema node:
  *   "array"  → Array.isArray(value)
  *   "object" → non-null object (not array)
@@ -217,6 +232,12 @@ function collectIssues(uploaded, schema, path, extraKeys, missingKeys, typeError
         expected: "object",
         got: uploaded === null ? "null" : Array.isArray(uploaded) ? "array" : typeof uploaded,
       });
+      return;
+    }
+
+    // Free-form object (e.g. headers dictionary): the value is confirmed to be a
+    // valid object above; skip inner-key comparison so any custom keys are allowed.
+    if (FLEXIBLE_OBJECT_PATHS.has(path)) {
       return;
     }
 
@@ -526,9 +547,8 @@ const MCP_AGENT_UPLOAD_SCHEMA = {
         authentication: {
           enabled: "",
           type: "",
-          headers: {
-            "Content-Type": "",
-          },
+          // Free-form dictionary: only validated as an object (see FLEXIBLE_OBJECT_PATHS).
+          headers: {},
         },
         timeout: {
           connect_seconds: 0,
@@ -731,10 +751,8 @@ const A2A_CONFIG_UPLOAD_SCHEMA = {
         authentication: {
           enabled: true,
           type: "",
-          headers: {
-            "Content-Type": "",
-            "": "",
-          },
+          // Free-form dictionary: only validated as an object (see FLEXIBLE_OBJECT_PATHS).
+          headers: {},
         },
       },
     },
