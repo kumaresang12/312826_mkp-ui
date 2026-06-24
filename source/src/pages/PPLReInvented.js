@@ -243,15 +243,17 @@ function readUsage(rawUsage) {
   return {};
 }
 
+const CARD_TYPE_TO_IH_KIND = { agents: "Agent", mcps: "MCP", skills: "Skill" };
+const CARD_TYPE_TO_FOLDER  = { agents: "agent", mcps: "mcp",   skills: "skill" };
 
-function buildIHPayloadFromAsset(asset, manifest) {
+function buildIHPayloadFromAsset(asset, manifest, assetKind) {
   const m = manifest && typeof manifest === "object" ? manifest : {};
   const deployment = m.deployment && typeof m.deployment === "object" ? m.deployment : {};
   const hasUIBlock = deployment.hasUI && typeof deployment.hasUI === "object" ? deployment.hasUI : {};
   return {
-    assetType: "Agent",
+    assetType: assetKind || m.assetType || "Agent",
     contributionId: asset.contribution_id || asset.contributionId || asset.asset_id || asset.assetId || "",
-    contributionType: "Deployed",
+    contributionType: m.contributionType || m.contribution_type || asset.contribution_type || "Deployed",
     assetName: asset.name || asset.title || asset.displayName || "",
     description: asset.description || asset.summary || m.description || "",
     version: asset.version || m.version || "1.0.0",
