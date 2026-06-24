@@ -10,8 +10,8 @@ const ASSET_ICON_MAP = {
   agent: Bot,
   agents: Bot,
   mcp: Workflow,
-  product: Package,
-  products: Package,
+  dataproduct: Package,
+  dataproducts: Package,
   skill: Sparkles,
   skills: Sparkles,
   method: BookOpen,
@@ -23,8 +23,8 @@ const ASSET_LABEL_DEFAULTS = {
   agents: "Agent",
   mcp: "MCP",
   mcps: "MCP",
-  product: "Product",
-  products: "Products",
+  dataproduct: "Data Product",
+  dataproducts: "Data Products",
   skill: "Skill",
   skills: "Skills",
   method: "Method",
@@ -33,7 +33,16 @@ const ASSET_LABEL_DEFAULTS = {
 
 const styleForType = (normalized) => {
   if (normalized === "mcp") return { color: "text-blue-600", bgColor: "bg-blue-500/10" };
-  if (normalized === "product" || normalized === "products") return { color: "text-purple-600", bgColor: "bg-purple-500/10" };
+
+  if (
+    normalized === "product" ||
+    normalized === "products" ||
+    normalized === "dataproduct" ||
+    normalized === "dataproducts"
+  ) {
+    return { color: "text-purple-600", bgColor: "bg-purple-500/10" };
+  }
+
   if (normalized === "skill" || normalized === "skills") return { color: "text-amber-600", bgColor: "bg-amber-500/10" };
   if (normalized === "method" || normalized === "methods") return { color: "text-emerald-600", bgColor: "bg-emerald-500/10" };
   return { color: "text-primary", bgColor: "bg-primary/10" };
@@ -43,7 +52,8 @@ const toCanonicalId = (value = "") => {
   const normalized = value.toLowerCase().trim();
   if (normalized === "agent" || normalized === "agents") return "agent";
   if (normalized === "mcp" || normalized === "mcps") return "mcp";
-  if (normalized === "product" || normalized === "products") return "products";
+  if (normalized === "product" || normalized === "products") return "dataproduct";
+  if (normalized === "dataproduct" || normalized === "dataproducts") return "dataproduct";
   if (normalized === "skill" || normalized === "skills") return "skill";
   if (normalized === "method" || normalized === "methods") return "methods";
   return normalized;
@@ -51,6 +61,19 @@ const toCanonicalId = (value = "") => {
 
 const getTranslatedTypeTitle = (rawValue, tr) => {
   const normalized = (rawValue || "").toLowerCase().trim();
+
+  if (
+    normalized === "product" ||
+    normalized === "products" ||
+    normalized === "dataproduct" ||
+    normalized === "dataproducts"
+  ) {
+    return tr(
+      "ppl.registerActivate.assetTypeSelector.assetTypes.dataproduct",
+      { defaultValue: "Data Product" }
+    );
+  }
+
   const defaultLabel = ASSET_LABEL_DEFAULTS[normalized];
 
   if (!normalized) {
@@ -69,7 +92,12 @@ const getTranslatedTypeTitle = (rawValue, tr) => {
 const normalizeFetchedTypes = (types = [], tr) =>
   types.map((type) => {
     const rawDisplayName = type?.assetTypeName || type?.label || "";
-    const normalizedName = rawDisplayName.toLowerCase().trim();
+
+    let normalizedName = rawDisplayName.toLowerCase().trim();
+    if (normalizedName === "product" || normalizedName === "products") {
+      normalizedName = "dataproduct";
+    }
+
     const displayName = getTranslatedTypeTitle(rawDisplayName, tr);
     const Icon = ASSET_ICON_MAP[normalizedName] || Bot;
     const { color, bgColor } = styleForType(normalizedName);
@@ -85,11 +113,24 @@ const normalizeFetchedTypes = (types = [], tr) =>
     };
   }).filter((type) => type.id);
 
-export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedAssetTypes = [], isLoading = false, isError = false, enabledTypeIds = [] }) {
+export function AssetTypeSelector({
+  selectedType,
+  onSelect,
+  assetTypes: fetchedAssetTypes = [],
+  isLoading = false,
+  isError = false,
+  enabledTypeIds = [],
+}) {
   const { t: tr } = useTranslation();
   const normalizedFetchedTypes = normalizeFetchedTypes(fetchedAssetTypes, tr);
   const displayAssetTypes = normalizedFetchedTypes;
-  const hasEnabledConstraint = enabledTypeIds.length > 0;
+
+  const normalizedEnabledTypeIds = enabledTypeIds.map((id) => {
+    const normalized = (id || "").toLowerCase().trim();
+    return normalized;
+  });
+
+  const hasEnabledConstraint = normalizedEnabledTypeIds.length > 0;
 
   return (
     <div className="space-y-4">
@@ -108,34 +149,38 @@ export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedA
           {isLoading
             ? tr("common.loading", { defaultValue: "Loading..." })
             : tr("ppl.registerActivate.assetTypeSelector.typesAvailable", {
-              defaultValue: "{{value}} types available",
-              value: displayAssetTypes.length,
-            })}
+                defaultValue: "{{value}} types available",
+                value: displayAssetTypes.length,
+              })}
         </Badge>
       </div>
+
       {isError && (
         <p className="text-sm text-muted-foreground">
           {tr("ppl.registerActivate.assetTypeSelector.error", { defaultValue: "Unable to fetch asset types." })}
         </p>
       )}
+
       {!isLoading && !isError && displayAssetTypes.length === 0 && (
         <p className="text-sm text-muted-foreground">
           {tr("ppl.registerActivate.assetTypeSelector.empty", { defaultValue: "No asset types available." })}
         </p>
       )}
+
       <div className="grid gap-4 md:grid-cols-2 md:auto-rows-fr lg:grid-cols-3">
         {displayAssetTypes.map((type) => (
           <Card
             key={type.id}
             className={cn(
               "flex h-full flex-col transition-all",
-              hasEnabledConstraint && !enabledTypeIds.includes(type.id)
+              type.id !== "dataproduct" && hasEnabledConstraint && !normalizedEnabledTypeIds.includes(type.id)
+
                 ? "cursor-not-allowed opacity-50"
                 : "cursor-pointer hover:border-primary hover:shadow-md",
               selectedType === type.id && "border-primary ring-2 ring-primary/20"
             )}
             onClick={() => {
-              if (hasEnabledConstraint && !enabledTypeIds.includes(type.id)) return;
+              if (type.id !== "dataproduct" && hasEnabledConstraint && !normalizedEnabledTypeIds.includes(type.id)) return;
               onSelect(type.id);
             }}
           >
@@ -148,11 +193,12 @@ export function AssetTypeSelector({ selectedType, onSelect, assetTypes: fetchedA
                 {type.description}
               </CardDescription>
             </CardHeader>
+
             <CardContent className="mt-auto pt-0">
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={hasEnabledConstraint && !enabledTypeIds.includes(type.id)}
+                disabled={type.id !== "dataproduct" && hasEnabledConstraint && !normalizedEnabledTypeIds.includes(type.id)}
                 className="w-full gap-2"
               >
                 {tr("common.select", { defaultValue: "Select" })}
