@@ -1,17 +1,11 @@
 // Shared helpers for the PPL ReInvented pages/components.
 
-/**
- * `fetchAgents.data` can be an array or a JSON string depending on backend.
- * Normalize it to an array so we never crash rendering.
- *
- * @param {unknown} raw
- * @returns {any[]}
- */
-export function normalizeAgentsData(raw) {
-  if (Array.isArray(raw)) return raw;
-  if (typeof raw === "string") {
+function normalizeAssetArray(raw) {
+  const value = raw && typeof raw === "object" && "data" in raw ? raw.data : raw;
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string") {
     try {
-      const parsed = JSON.parse(raw);
+      const parsed = JSON.parse(value);
       return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
@@ -21,23 +15,34 @@ export function normalizeAgentsData(raw) {
 }
 
 /**
+ * `fetchAgents.data` can be an array or a JSON string depending on backend.
+ * Normalize it to an array so we never crash rendering.
+ *
+ * @param {unknown} raw
+ * @returns {any[]}
+ */
+export function normalizeAgentsData(raw) {
+  return normalizeAssetArray(raw);
+}
+
+/**
  * Normalize `fetchMCPs.data` to an array (array | JSON-string-array | { data: ... }).
  *
  * @param {unknown} raw
  * @returns {any[]}
  */
 export function normalizeMcpsData(raw) {
-  const v = raw && typeof raw === "object" && "data" in raw ? raw.data : raw;
-  if (Array.isArray(v)) return v;
-  if (typeof v === "string") {
-    try {
-      const parsed = JSON.parse(v);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-  return [];
+  return normalizeAssetArray(raw);
+}
+
+/**
+ * Normalize `fetchSkills.data` to an array.
+ *
+ * @param {unknown} raw
+ * @returns {any[]}
+ */
+export function normalizeSkillsData(raw) {
+  return normalizeAssetArray(raw);
 }
 
 /**
@@ -70,7 +75,15 @@ export function buildPrioritizedSearchIds(rawSearchResults, rawAssets, query) {
 
   const matchedAssetIds = rawAssets
     .filter((asset) => {
-      const assetName = String(asset?.name || asset?.title || asset?.serverName || asset?.mcpName || "").trim().toLowerCase();
+      const assetName = String(
+        asset?.name
+        || asset?.title
+        || asset?.serverName
+        || asset?.mcpName
+        || asset?.skillName
+        || asset?.displayName
+        || "",
+      ).trim().toLowerCase();
       const compactAssetName = assetName.replace(/\s+/g, "");
       return assetName.includes(normalizedQuery) || compactAssetName.includes(compactQuery);
     })

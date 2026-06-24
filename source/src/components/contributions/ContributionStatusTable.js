@@ -35,14 +35,18 @@ const getDurationHours = (value) => {
   const raw = String(value ?? '').trim();
   if (!raw) return 0;
 
+  // Prefer textual patterns like "1 days 8 hours" over parseFloat("1 days...") === 1.
+  const dayMatch = raw.match(/(\d+(?:\.\d+)?)\s*d(?:ays?)?\b/i) || raw.match(/(\d+(?:\.\d+)?)\s*day/i);
+  const hourMatch = raw.match(/(\d+(?:\.\d+)?)\s*h(?:ours?)?\b/i) || raw.match(/(\d+(?:\.\d+)?)\s*hour/i);
+  const days = dayMatch ? Number.parseFloat(dayMatch[1]) : 0;
+  const hours = hourMatch ? Number.parseFloat(hourMatch[1]) : 0;
+  const parsedFromWords = (Number.isFinite(days) ? days * 24 : 0) + (Number.isFinite(hours) ? hours : 0);
+  if (parsedFromWords > 0 || dayMatch || hourMatch) return parsedFromWords;
+
   const asNumber = Number.parseFloat(raw);
   if (Number.isFinite(asNumber)) return asNumber;
 
-  const dayMatch = raw.match(/(\d+(?:\.\d+)?)\s*day/i);
-  const hourMatch = raw.match(/(\d+(?:\.\d+)?)\s*hour/i);
-  const days = dayMatch ? Number.parseFloat(dayMatch[1]) : 0;
-  const hours = hourMatch ? Number.parseFloat(hourMatch[1]) : 0;
-  return (Number.isFinite(days) ? days * 24 : 0) + (Number.isFinite(hours) ? hours : 0);
+  return 0;
 };
 
 const formatDuration = (value, tr) => {
@@ -305,13 +309,24 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                   const durationHours = getDurationHours(c.durationInStatus);
                   const ownerMatched = isOwnerMatch(c.owner);
                   const canPackage = !isSkillAsset && normalizedStatus === 'validated' && hasContributorRole && ownerMatched;
-                  const canRequestReview = (isSkillAsset ? normalizedStatus === 'validated' : normalizedStatus === 'packaged')
-                    && hasContributorRole
+                  const canRequestReview = (
+                    isSkillAsset
+                      ? (
+                        // Source skills: keep existing "validated" behavior.
+                        normalizedStatus === "validated" ||
+                        // Deployed skills: allow review right after save from dashboard.
+                        ((normalizedType === "deployed" || normalizedType === "deployed_skill") &&
+                          ["saved", "draft", "submitted"].includes(normalizedStatus))
+                      )
+                      : normalizedStatus === 'packaged'
+                  ) && hasContributorRole
                     && (isSkillAsset || ownerMatched)
                     && Number.isFinite(reviewTargetId)
                     && reviewTargetId > 0
-                    && String(c.branch || "").trim().length > 0
-                    && String(c.agentName || "").trim().length > 0;
+                    && (isSkillAsset || (
+                      String(c.branch || "").trim().length > 0 &&
+                      String(c.agentName || "").trim().length > 0
+                    ));
                   const canFixActions = normalizedStatus === 'needs_changes' && hasContributorRole && ownerMatched;
                   const canValidate = normalizedStatus === "submitted"
                     && normalizedType === "source"

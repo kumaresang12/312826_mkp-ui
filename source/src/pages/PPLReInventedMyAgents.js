@@ -9,7 +9,6 @@ import { useTranslation } from "react-i18next";
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 
 import PPLAgentCard from "@/components/ppl/PPLAgentCard";
-import PPLMcpCard from "@/components/ppl/PPLMcpCard";
 import { setSelectedFavorite } from "../store/actions/common.action";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
@@ -54,8 +53,31 @@ export default function PPLReInventedMyAgents() {
     }
   }, [dispatch, fetchFavoriteAgentsData]);
 
+  const getAssetView = (asset) => {
+    if (asset?.asset_id?.startsWith("mcp_")) return "mcps";
+    if (String(asset?.category || asset?.assetType || "").trim().toLowerCase() === "skill") return "skills";
+    if (asset?.asset_id?.startsWith("skill_")) return "skills";
+    return "agents";
+  };
+
   const onOpenDetails = (agent) => {
-    navigate(`../details/${agent.asset_id}`, { state: { from: location.pathname } });
+    navigate(`../details/${agent.asset_id}`, { state: { from: location.pathname, view: getAssetView(agent) } });
+  };
+
+  const renderAssetCard = (asset, index) => {
+    const assetView = getAssetView(asset);
+
+    return (
+      <PPLAgentCard
+        key={asset.id || asset.asset_id}
+        agent={asset}
+        index={index}
+        onRun={() => setRunningAgent(asset)}
+        onDetails={() => onOpenDetails(asset)}
+        hideRun={assetView !== "agents"}
+        fetchFavorite={() => refetchFavoriteAgents()}
+      />
+    );
   };
 
   const favorites = useMemo(() => {
@@ -113,14 +135,8 @@ export default function PPLReInventedMyAgents() {
         {favoriteAgentsLoading ? (
           sectionLoadingText
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
-            {favorites && favorites.length > 0 ? favorites.map((asset, i) => (
-              asset.asset_id?.startsWith("mcp_") ? (
-                <PPLMcpCard key={asset.id || asset.asset_id} mcp={asset} index={i} onDetails={() => onOpenDetails(asset)} fetchFavorite={() => refetchFavoriteAgents()} />
-              ) : (
-                <PPLAgentCard key={asset.id || asset.asset_id} agent={asset} index={i} onRun={() => setRunningAgent(asset)} onDetails={() => onOpenDetails(asset)} fetchFavorite={() => refetchFavoriteAgents()} />
-              )
-            )) : tr("common.noDataFound", { defaultValue: "No data found" })}
+          <div className={`grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5 ${t.textMuted}`}>
+            {favorites && favorites.length > 0 ? favorites.map((asset, i) => renderAssetCard(asset, i)) : tr("common.noDataFound", { defaultValue: "No data found" })}
           </div>
         )}
       </section>
@@ -134,14 +150,8 @@ export default function PPLReInventedMyAgents() {
         {favoriteAgentsLoading ? (
           sectionLoadingText
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
-            {recent && recent.length > 0 ? recent.map((asset, i) => (
-              asset.asset_id?.startsWith("mcp_") ? (
-                <PPLMcpCard key={asset.id || asset.asset_id} mcp={asset} index={i} onDetails={() => onOpenDetails(asset)} fetchFavorite={() => refetchFavoriteAgents()} />
-              ) : (
-                <PPLAgentCard key={asset.id || asset.asset_id} agent={asset} index={i} onRun={() => setRunningAgent(asset)} onDetails={() => onOpenDetails(asset)} fetchFavorite={() => refetchFavoriteAgents()} />
-              )
-            )) : tr("common.noDataFound", { defaultValue: "No data found" })}
+          <div className={`grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5 ${t.textMuted}`}>
+            {recent && recent.length > 0 ? recent.map((asset, i) => renderAssetCard(asset, i)) : tr("common.noDataFound", { defaultValue: "No data found" })}
           </div>
         )}
       </section>
@@ -216,7 +226,7 @@ export default function PPLReInventedMyAgents() {
         {recommendedLoading ? (
           sectionLoadingText
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5">
+          <div className={`grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5 ${t.textMuted}`}>
             {recommended && recommended.length > 0 ? recommended.map((agent, i) => (
               <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
             )) : tr("common.noDataFound", { defaultValue: "No data found" })}

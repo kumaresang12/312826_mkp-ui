@@ -37,24 +37,6 @@ const failureTypeOptions = [
   { value: 'build_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.build_failure', defaultLabel: 'Build Failure' },
   { value: 'deployment_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.deployment_failure', defaultLabel: 'Deployment Failure' },
 ];
-const toCamelCaseLabel = (value) => {
-  const raw = String(value || "").trim();
-  if (!raw) return "";
-  const loweredRaw = raw.toLowerCase();
-  if (loweredRaw === "mcp" || loweredRaw === "mcps") return "MCP";
-  const parts = raw
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .split(/[^a-zA-Z0-9]+/)
-    .filter(Boolean);
-  if (!parts.length) return raw;
-  return parts
-    .map((part) => {
-      const lower = part.toLowerCase();
-      return lower.charAt(0).toUpperCase() + lower.slice(1);
-    })
-    .join("");
-};
-
 export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engineering" }) {
   const { t: tr, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -88,14 +70,14 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     return list
       .filter((assetType) => assetType?.isEnabled === true)
       .map((assetType) => {
-        const raw = String(assetType?.assetTypeName || assetType?.label || assetType?.assetTypeId || "").trim();
+        const raw = String(assetType?.assetTypeName || "").trim();
         const normalized = raw.toLowerCase();
         const value =
           normalized === "agents" ? "agent"
             : normalized === "mcps" ? "mcp"
               : normalized === "skills" ? "skill"
                 : normalized;
-        const label = toCamelCaseLabel(String(assetType?.label || assetType?.assetTypeName || raw || value).trim());
+        const label = raw;
         return { value, label };
       })
       .filter((option) => option.value && option.label);
@@ -424,6 +406,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const handlePackage = (contribution) => {
     const contributionIdRaw = String(contribution?.contributionId || "").trim();
     const agentIdRaw = String(contribution?.agentId || "").trim();
+    const packageAssetType = String(selectedAssetType || "agent").trim().toLowerCase() === "skill" ? "skill" : "agent";
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.package.failedTitle", { defaultValue: "Package failed" }),
@@ -436,7 +419,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     }
     const packageRoutePayload = `${contributionIdRaw}::${agentIdRaw}`;
     const encodedContributionId = encodeContributionIdForUrl(packageRoutePayload);
-    navigate(`${baseRoute}/register/asset/agent/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
+    navigate(`${baseRoute}/register/asset/${packageAssetType}/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
   };
   const handleValidate = (contribution) => {
     const contributionIdRaw = String(contribution?.contributionId || "").trim();

@@ -336,11 +336,21 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-textarea::placeholder,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-input::placeholder,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-textarea::placeholder,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-input::placeholder,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-textarea::placeholder,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-input::placeholder,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-textarea::placeholder,
+:where(html, body, [data-theme='light'])[data-theme='light'] .objectstorage-control::placeholder,
 [data-theme='light'] .settings-scm-configuration-input::placeholder,
 [data-theme='light'] .settings-scm-configuration-textarea::placeholder,
 [data-theme='light'] .settings-llm-configuration-input::placeholder,
-[data-theme='light'] .settings-llm-configuration-textarea::placeholder {
-  color: rgba(15, 23, 42, 0.42) !important;
+[data-theme='light'] .settings-llm-configuration-textarea::placeholder,
+[data-theme='light'] .settings-db-configuration-input::placeholder,
+[data-theme='light'] .settings-db-configuration-textarea::placeholder,
+[data-theme='light'] .settings-vector-configuration-input::placeholder,
+[data-theme='light'] .settings-vector-configuration-textarea::placeholder,
+[data-theme='light'] .objectstorage-control::placeholder {
+  color: rgba(15, 23, 42, 0.35) !important;
 }
 
 /* New LLM page controls */
@@ -471,24 +481,9 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 }
 
 /* Predefined checks */
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-sequenceNode,
-[data-theme='light'] .settings-scm-sequenceNode {
-  background: #ffffff !important;
-  border: 1px solid rgba(15, 23, 42, 0.10) !important;
-}
-
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-sequenceLabel,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-statusText,
-[data-theme='light'] .settings-scm-sequenceLabel,
 [data-theme='light'] .settings-scm-configuration-statusText {
   color: rgba(15, 23, 42, 0.92) !important;
-}
-
-:where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-sequenceStatus,
-[data-theme='light'] .settings-scm-sequenceStatus {
-  background: rgba(15, 23, 42, 0.04) !important;
-  border: 1px solid rgba(15, 23, 42, 0.10) !important;
-  color: rgba(15, 23, 42, 0.70) !important;
 }
 
 /* =========================================================

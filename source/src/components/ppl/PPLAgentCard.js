@@ -42,7 +42,28 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
 
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
   const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
-  const usageData = agent?.usage ? JSON.parse(agent.usage) : null;
+  const usageData = (() => {
+    if (!agent?.usage) return {};
+    if (typeof agent.usage === "object") return agent.usage;
+    if (typeof agent.usage === "string") {
+      try {
+        return JSON.parse(agent.usage);
+      } catch {
+        return {};
+      }
+    }
+  })();
+  const ratingValue = typeof usageData?.rating === "string" ? Number(usageData?.rating.split("/")[0] || 4.8) : 4.8;
+  const rating = Number.isFinite(ratingValue) ? ratingValue.toFixed(1) : "4.8";
+  const title = agent?.name || agent?.title || agent?.serverName || agent?.mcpName || agent?.skillName || agent?.displayName || tr("common.unnamed", { defaultValue: "Unnamed" });
+  const description = agent?.description || agent?.summary || agent?.subtitle || agent?.shortDescription || tr("common.noDescription", { defaultValue: "No description available." });
+  const integrations = Array.isArray(agent?.integration)
+    ? agent.integration
+    : Array.isArray(agent?.integrations)
+      ? agent.integrations
+      : typeof agent?.integrations === "string"
+        ? agent.integrations.split(",").map((value) => String(value).trim()).filter(Boolean)
+        : [];
   const singleLineClampStyle = {
     display: "-webkit-box",
     WebkitBoxOrient: "vertical",
@@ -164,15 +185,15 @@ const catalogLabel = sortedNames.join(", ");
 
           <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full ${light ? "bg-[hsl(35_100%_96%)]" : "bg-[hsl(42_40%_18%)]"}`}>
             <Star className="h-3 w-3 text-[hsl(42_70%_57%)] fill-[hsl(42_70%_57%)]" />
-            <span className={`text-[12px] font-medium ${light ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{usageData?.rating}</span>
+            <span className={`text-[12px] font-medium ${light ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{rating}</span>
           </div>
         </div>
       </div>
 
       {/* Title & Description */}
       <div className="relative mb-3 flex-1">
-        <h3 className={`text-[15px] font-medium leading-[1.2] md:text-[17px] ${tk.textPrimary} ${titleColorClass} transition-colors duration-300 group-hover:opacity-90`} title={agent.name} style={{ ...singleLineClampStyle, width: "17rem" }}>{agent.name}</h3>
-        <p className={`mt-4 text-[12px] ${tk.textSecondary} leading-[1.5] line-clamp-2`} title={agent.description}>{agent.description}</p>
+        <h3 className={`text-[15px] font-medium leading-[1.2] md:text-[17px] ${tk.textPrimary} ${titleColorClass} transition-colors duration-300 group-hover:opacity-90`} title={title} style={{ ...singleLineClampStyle, width: "17rem" }}>{title}</h3>
+        <p className={`mt-4 text-[12px] ${tk.textSecondary} leading-[1.5] line-clamp-2`} title={description}>{description}</p>
       </div>
 
       {/* Provider / Model / Cost row 
@@ -201,8 +222,8 @@ const catalogLabel = sortedNames.join(", ");
         <span className="font-medium">{usageData?.total_runs}</span>
         <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>•</span>
         <span className="truncate">
-           {Array.isArray(agent?.integration)
-    ? agent.integration
+           {Array.isArray(integrations)
+    ? integrations
         .map(i => i.charAt(0).toUpperCase() + i.slice(1))
         .join(" · ")
     : ""}

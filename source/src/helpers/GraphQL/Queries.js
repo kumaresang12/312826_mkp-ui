@@ -20,6 +20,16 @@ query FetchMCPs($lang: String, $page:Int, $limit:Int, $assetId:String, $assetIds
   }
 }`;
 
+export const fetchSkillsQuery = gql`
+query FetchSkills($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String], $assetIds:[String]) {
+  fetchSkills(lang:$lang, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience, assetIds:$assetIds) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
+}`;
+
 export const recommendAgentsQuery = gql`
 query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lang: String) {
     recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
@@ -266,43 +276,6 @@ query FetchDataHubFileContent($filePath: String!, $fileName: String!, $lang: Str
 }
 `;
 
-export const mcpConnectContribution = gql`
-query McpConnectContribution(
-        $mcpName: String!
-        $url: String!
-        $transport: String!
-        $authenticationType: String!
-        $authDetails: GenericScalar
-        $customHeaders: GenericScalar
-        $connectionSettings: GenericScalar
-        $envValues: GenericScalar
-        $lang:String
-    ) {
-    mcpConnectContribution(
-        mcpName: $mcpName
-        url: $url
-        transport: $transport
-        authenticationType: $authenticationType
-        authDetails: $authDetails
-        customHeaders: $customHeaders
-        connectionSettings: $connectionSettings
-        envValues: $envValues
-        lang:$lang
-    ) {
-        status
-        statusMessage
-        data {
-            toolDetails {
-                name
-                description
-                inputSchema
-                outputSchema
-            }
-        }
-    }
-}
-`;
-
 export const fetchMcpContributions = gql`
 query FetchMcpContributions($mcpName: String, $departments: [String], $statuses: [String],$lang:String) {
     fetchMcpContributions(mcpName: $mcpName, departments: $departments, statuses: $statuses,lang:$lang) {
@@ -541,6 +514,24 @@ export const ListDBConfigurations = gql`
         configName
         configData
         isActive
+      }
+    }
+  }
+`;
+
+export const FETCH_CONFIG_BY_TYPE_AND_NAME = gql`
+  query FetchConfigByTypeAndName($configType: String!, $configName: String!) {
+    fetchConfigByTypeAndName(configType: $configType, configName: $configName) {
+      statusCode
+      statusMessage
+      data {
+        id
+        configType
+        configName
+        configData
+        isActive
+        createdAt
+        updatedAt
       }
     }
   }
@@ -841,6 +832,25 @@ export const VALIDATE_A2A_AGENT = gql`
             agentResponseSummary
             rawAgentResponse
             manifestHealthResult
+        }
+    }
+}
+`
+
+
+export const FETCH_SECRET_STORE_CONFIG = gql`
+  query FetchConfigSecretstoreByTypeAndName ($configType: String!, $configName: String!) {
+    fetchConfigSecretstoreByTypeAndName(configType: $configType, configName: $configName) {
+        statusCode
+        statusMessage
+        data {
+            id
+            configType
+            configName
+            configData
+            isActive
+            createdAt
+            updatedAt
         }
     }
 }
