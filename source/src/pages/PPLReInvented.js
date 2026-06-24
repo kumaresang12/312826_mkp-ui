@@ -736,9 +736,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   async function handleInstall(asset, cardType = "agents") {
     if (!asset) return;
 
+    // Derive card type from assetId prefix (e.g. "mcp_1" → "mcps", "agent_1" → "agents")
+    const PREFIX_TO_CARD_TYPE = { agent: "Agent", mcp: "MCP", skill: "Skill" };
+    const rawId = String(asset.asset_id || asset.assetId || asset.id || "");
+    const idPrefix = rawId.split("_")[0].toLowerCase();
+    const cardTypeFromId = PREFIX_TO_CARD_TYPE[idPrefix];
+
     const resolvedCardType = asset._assetKind
       ? Object.keys(CARD_TYPE_TO_IH_KIND).find((k) => CARD_TYPE_TO_IH_KIND[k] === asset._assetKind) || cardType
-      : cardType;
+      : cardTypeFromId || cardType;
     const assetKind   = CARD_TYPE_TO_IH_KIND[resolvedCardType] || "Agent";
     const assetFolder = CARD_TYPE_TO_FOLDER[resolvedCardType]  || "agent";
 
