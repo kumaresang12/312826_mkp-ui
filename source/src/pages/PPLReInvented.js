@@ -67,7 +67,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, searchCatalogQuery, fetchSkillsQuery } from "@/helpers/GraphQL/Queries";
+import { fetchAgentQuery, fetchCatalogDataQuery, fetchDataHubFileContent, fetchFavoriteAgentsQuery, fetchMCPsQuery, searchCatalogQuery, fetchSkillsQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
@@ -244,34 +244,40 @@ function readUsage(rawUsage) {
 }
 
 
-function buildIHPayloadFromAsset(asset) {
+function buildIHPayloadFromAsset(asset, manifest) {
+  const m = manifest && typeof manifest === "object" ? manifest : {};
+  const deployment = m.deployment && typeof m.deployment === "object" ? m.deployment : {};
+  const hasUIBlock = deployment.hasUI && typeof deployment.hasUI === "object" ? deployment.hasUI : {};
   return {
     assetType: "Agent",
-    contributionId: asset.contributionId || asset.asset_id || asset.assetId || "",
+    contributionId: asset.contribution_id || asset.contributionId || asset.asset_id || asset.assetId || "",
     contributionType: "Deployed",
     assetName: asset.name || asset.title || asset.displayName || "",
-    description: asset.description || asset.summary || "",
-    version: asset.version || "1.0.0",
-    publisher: asset.publisher || asset.owner || "Unknown",
-    active: asset.active ?? true,
-    capabilities: asset.capabilities || [],
-    integration: asset.integration || asset.integrations || [],
-    a2acompliant: asset.a2acompliant ?? true,
-    agentasMCP: asset.agentAsMCP ?? false,
+    description: asset.description || asset.summary || m.description || "",
+    version: asset.version || m.version || "1.0.0",
+    publisher: m.publisher || asset.publisher || asset.owner || asset.created_by || "Unknown",
+    active: asset.is_active ?? asset.active ?? true,
+    capabilities: asset.capabilities || (Array.isArray(m.capabilities) ? m.capabilities : []),
+    integration: asset.integration || asset.integrations || (Array.isArray(m.integration) ? m.integration : []),
+    a2acompliant: asset.a2a_compliant ?? asset.a2acompliant ?? true,
+    agentasMCP: asset.agentasmcp ?? asset.agentAsMCP ?? false,
     authType: asset.authType || "bearertoken",
-    hasUI: asset.hasUI ?? false,
-    usecases: Array.isArray(asset.usecases) ? asset.usecases : [],
-    input_output: asset.input_output || asset.inputOutput || {},
-    agentdetails: asset.agentdetails || { url: asset.url || "", method: asset.method || "POST" },
-    agentcarddeatils: asset.agentcarddeatils || asset.agentCardDetails || {},
+    hasUI: (hasUIBlock.enabled != null ? Boolean(hasUIBlock.enabled) : null) ?? asset.has_ui ?? asset.hasUI ?? false,
+    usecases: Array.isArray(m.usecases) ? m.usecases : (Array.isArray(asset.usecases) ? asset.usecases : []),
+    input_output: (m.input_output && typeof m.input_output === "object") ? m.input_output : (asset.input_output || asset.inputOutput || {}),
+    agentdetails: {
+      url: deployment.url || asset.agent_endpoint || asset.url || "",
+      method: deployment.method || asset.method || "POST",
+    },
+    agentcarddetails: m.agentCardDetails || {},
   };
 }
 
-function buildInstallAssetInput(asset) {
+function buildInstallAssetInput(asset, manifest) {
   return {
-    assetId: String(asset.asset_id || asset.assetId || asset.id || `agent_${Date.now()}`),
+    asset_id: String(asset.asset_id || asset.assetId || asset.id || `agent_${Date.now()}`),
     type: "Agent",
-    ihPayload: buildIHPayloadFromAsset(asset),
+    ih_payload: buildIHPayloadFromAsset(asset, manifest),
   };
 }
 
@@ -723,27 +729,51 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
   const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH);
+  const [fetchManifest] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
 
   async function handleInstall(asset) {
     if (!asset) return;
-    const input = buildInstallAssetInput(asset);
+
+    // Fetch manifest from object store so usecases, input_output,
+    // agentdetails, agentcarddeatils, publisher are populated from it.
+    let manifest = null;
+    const contributionId = asset.contribution_id || asset.contributionId;
+    if (contributionId) {
+      try {
+        const response = await fetchManifest({
+          variables: {
+            filePath: `contribution/agent/${contributionId}/manifest/manifest.json`,
+            fileName: "manifest.json",
+          },
+        });
+        const payload = response?.data?.fetchDataHubFileContent;
+        if (Number(payload?.statusCode) === 200 && payload?.data) {
+          const raw = typeof payload.data === "string" ? JSON.parse(payload.data) : payload.data;
+          if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+            manifest = raw;
+          }
+        }
+      } catch (manifestErr) {
+        console.warn("Could not fetch manifest; proceeding with DB fields only.", manifestErr);
+      }
+    }
+
+    const assetInput = buildInstallAssetInput(asset, manifest);
 
     try {
-      const result = await installAgentToIH({ variables: { input } });
-      console.log("Install result", result);
-
-      const ok = result?.data != null;
-      if (ok) {
+      const result = await installAgentToIH({ variables: { assets: [assetInput] } });
+      const res = result?.data?.installAgentToIH;
+      if (res?.statusCode === 200) {
         if (typeof refetchAllAgents === "function") await refetchAllAgents();
         if (typeof refetchAllMcps === "function") await refetchAllMcps();
-
-        console.log("Install request successful");
+      } else if (res?.statusCode === 207) {
+        console.warn("Partial install to IntegrationHub:", res?.statusMessage, res?.failed);
+        if (typeof refetchAllAgents === "function") await refetchAllAgents();
       } else {
-        console.log("Install request returned unexpected response");
+        console.error("Install to IntegrationHub failed:", res?.statusMessage, res?.failed);
       }
     } catch (err) {
       console.error("Install failed", err);
-      // alert("Install failed: " + (err?.message || err));
     }
   }
 
