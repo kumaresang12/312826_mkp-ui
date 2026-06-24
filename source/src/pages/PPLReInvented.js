@@ -266,8 +266,8 @@ function buildIHPayloadFromAsset(asset, manifest, assetKind) {
     usecases: Array.isArray(m.usecases) ? m.usecases : [],
     input_output: (m.input_output && typeof m.input_output === "object") ? m.input_output : {},
     agentdetails: {
-      url: m?.deployment?.url,
-      method: m?.deployment?.method,
+      url: asset?.agent_endpoint,
+      method: "POST",
     },
     agentcarddetails: {
       "agentAsA2A": {
