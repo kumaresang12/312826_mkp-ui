@@ -273,11 +273,11 @@ function buildIHPayloadFromAsset(asset, manifest) {
   };
 }
 
-function buildInstallAssetInput(asset, manifest) {
+function buildInstallAssetInput(asset, manifest, assetKind) {
   return {
-    asset_id: String(asset.asset_id || asset.assetId || asset.id || `agent_${Date.now()}`),
-    type: "Agent",
-    ih_payload: buildIHPayloadFromAsset(asset, manifest),
+    assetId: String(asset.asset_id || asset.assetId || asset.id || `agent_${Date.now()}`),
+    type: assetKind || "Agent",
+    ihPayload: buildIHPayloadFromAsset(asset, manifest, assetKind),
   };
 }
 
@@ -731,18 +731,24 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH);
   const [fetchManifest] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
 
-  async function handleInstall(asset) {
+  async function handleInstall(asset, cardType = "agents") {
     if (!asset) return;
 
+    const resolvedCardType = asset._assetKind
+      ? Object.keys(CARD_TYPE_TO_IH_KIND).find((k) => CARD_TYPE_TO_IH_KIND[k] === asset._assetKind) || cardType
+      : cardType;
+    const assetKind   = CARD_TYPE_TO_IH_KIND[resolvedCardType] || "Agent";
+    const assetFolder = CARD_TYPE_TO_FOLDER[resolvedCardType]  || "agent";
+
     // Fetch manifest from object store so usecases, input_output,
-    // agentdetails, agentcarddeatils, publisher are populated from it.
+    // agentdetails, agentcarddetails, publisher are populated from it.
     let manifest = null;
     const contributionId = asset.contribution_id || asset.contributionId;
     if (contributionId) {
       try {
         const response = await fetchManifest({
           variables: {
-            filePath: `contribution/agent/${contributionId}/manifest/manifest.json`,
+            filePath: `contribution/${assetFolder}/${contributionId}/manifest/manifest.json`,
             fileName: "manifest.json",
           },
         });
@@ -758,7 +764,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       }
     }
 
-    const assetInput = buildInstallAssetInput(asset, manifest);
+    const assetInput = buildInstallAssetInput(asset, manifest, assetKind);
 
     try {
       const result = await installAgentToIH({ variables: { assets: [assetInput] } });
