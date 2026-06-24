@@ -271,7 +271,7 @@ function buildIHPayloadFromAsset(asset, manifest, assetKind) {
     },
     agentcarddetails: {
       "agentAsA2A": {
-        "enabled": false,
+        "enabled": asset?.a2a_compliant,
         "server": {}
       }
     },
