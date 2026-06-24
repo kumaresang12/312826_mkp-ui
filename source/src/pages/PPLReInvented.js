@@ -271,7 +271,7 @@ function buildIHPayloadFromAsset(asset, manifest, assetKind) {
       url: deployment.url || asset.agent_endpoint || asset.url || "",
       method: deployment.method || asset.method || "POST",
     },
-    agentcarddetails: m.agentCardDetails || {},
+    agentcarddetails: m.agentCardDetails || m.agentcarddetails || m.agent_card_details || asset.agentcarddetails || asset.agentCardDetails || asset.agent_card_details || {},
   };
 }
 
