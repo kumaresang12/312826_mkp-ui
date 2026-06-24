@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import threeDots from "../assets/three_dots.svg";
 import { motion } from "framer-motion";
 
+
 import { InstallAgentToIH } from "../helpers/GraphQL/Mutations";
 import {
   Activity,
@@ -423,7 +424,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
   );
 }
 
-function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails }) {
+function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onInstall }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
   const usage = readUsage(asset?.usage);
@@ -500,8 +501,8 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-all duration-200 hover:bg-[#f4fcfd]"
     : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
   const installButtonClass = light
-    ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-colors duration-200 hover:!bg-[#53c0c8] hover:!text-white focus:!bg-[#53c0c8]"
-    : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-colors duration-200 hover:!bg-[#53c0c8] hover:!text-white focus:!bg-[#53c0c8]";
+    ? "inline-flex h-9 w-full max-w-[160px] rounded-[10px] border border-[#53c0c8] bg-transparent px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-colors duration-200 hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] outline-none ring-0 focus:ring-0 shadow-[0_0_4px_rgba(83,192,200,0.15)]"
+    : "inline-flex h-9 w-full max-w-[160px] rounded-[10px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-colors duration-200 hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] outline-none ring-0 focus:ring-0 shadow-[0_0_6px_rgba(83,192,200,0.2)]";
   const singleLineClampStyle = {
     display: "-webkit-box",
     WebkitBoxOrient: "vertical",
@@ -515,18 +516,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     overflow: "hidden",
   };
 
-  async function handleInstall(asset) {
-    if (!asset) return;
-    const assets = [buildInstallAssetInput(asset)];
-    try {
-      const { data } = await installAgentToIH({ variables: { assets } });
-      const res = data?.installAgentToIH;
-      if (res?.statusCode === 200) {
-      } else {
-      }
-    } catch (err) {
-    }
-  }
+
 
   return (
     <motion.article
@@ -591,14 +581,22 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
                 </span>
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent side="bottom" align="end" className={`w-40 ${dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)]" : ""}`}>
+
+              <DropdownMenuContent
+                side="bottom"
+                align="end"
+                className={`w-40 p-0 border shadow-none ${dark ? "bg-transparent" : "bg-transparent"}`}
+              >
                 <DropdownMenuItem
-                  onClick={(e) => { e.stopPropagation(); onInstall?.(asset); }}
-                  className={installButtonClass}                                      >
+                  onClick={() => onInstall?.(asset)}
+                  className={installButtonClass}
+                >
                   {tr("common.install", { defaultValue: "Install" })}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
+
           </div>
         </div>
 
@@ -725,6 +723,31 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
   const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH);
+
+  async function handleInstall(asset) {
+    if (!asset) return;
+    const input = buildInstallAssetInput(asset);
+
+    try {
+      const result = await installAgentToIH({ variables: { input } });
+      console.log("Install result", result);
+
+      const ok = result?.data != null;
+      if (ok) {
+        if (typeof refetchAllAgents === "function") await refetchAllAgents();
+        if (typeof refetchAllMcps === "function") await refetchAllMcps();
+
+        console.log("Install request successful");
+      } else {
+        console.log("Install request returned unexpected response");
+      }
+    } catch (err) {
+      console.error("Install failed", err);
+      // alert("Install failed: " + (err?.message || err));
+    }
+  }
+
+
 
   const [fetchSearch, { data: searchCatalogData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
 
