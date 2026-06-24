@@ -244,40 +244,43 @@ function readUsage(rawUsage) {
 }
 
 const CARD_TYPE_TO_IH_KIND = { agents: "Agent", mcps: "MCP", skills: "Skill" };
-const CARD_TYPE_TO_FOLDER  = { agents: "agent", mcps: "mcp",   skills: "skill" };
+const CARD_TYPE_TO_FOLDER = { agents: "agent", mcps: "mcp", skills: "skill" };
 
 function buildIHPayloadFromAsset(asset, manifest, assetKind) {
   const m = manifest && typeof manifest === "object" ? manifest : {};
-  const deployment = m.deployment && typeof m.deployment === "object" ? m.deployment : {};
-  const hasUIBlock = deployment.hasUI && typeof deployment.hasUI === "object" ? deployment.hasUI : {};
   return {
-    assetType: assetKind || m.assetType || "Agent",
-    contributionId: asset.contribution_id || asset.contributionId || asset.asset_id || asset.assetId || "",
-    contributionType: m.contributionType || m.contribution_type || asset.contribution_type || "Deployed",
-    assetName: asset.name || asset.title || asset.displayName || "",
-    description: asset.description || asset.summary || m.description || "",
-    version: asset.version || m.version || "1.0.0",
-    publisher: m.publisher || asset.publisher || asset.owner || asset.created_by || "Unknown",
-    active: asset.is_active ?? asset.active ?? true,
-    capabilities: asset.capabilities || (Array.isArray(m.capabilities) ? m.capabilities : []),
-    integration: asset.integration || asset.integrations || (Array.isArray(m.integration) ? m.integration : []),
-    a2acompliant: asset.a2a_compliant ?? asset.a2acompliant ?? true,
-    agentasMCP: asset.agentasmcp ?? asset.agentAsMCP ?? false,
-    authType: asset.authType || "bearertoken",
-    hasUI: (hasUIBlock.enabled != null ? Boolean(hasUIBlock.enabled) : null) ?? asset.has_ui ?? asset.hasUI ?? false,
-    usecases: Array.isArray(m.usecases) ? m.usecases : (Array.isArray(asset.usecases) ? asset.usecases : []),
-    input_output: (m.input_output && typeof m.input_output === "object") ? m.input_output : (asset.input_output || asset.inputOutput || {}),
+    assetType: assetKind || "Agent",
+    contributionId: asset?.contribution_id || "",
+    contributionType: asset?.agent_type,
+    assetName: asset?.name,
+    description: asset?.description,
+    version: asset?.version,
+    publisher: asset?.created_by,
+    active: asset?.is_active,
+    capabilities: asset?.capabilities,
+    integration: asset?.integration,
+    a2acompliant: asset?.a2a_compliant,
+    agentasMCP: asset?.agentasmcp,
+    authType: "",
+    hasUI: asset?.has_ui,
+    usecases: Array.isArray(m.usecases) ? m.usecases : [],
+    input_output: (m.input_output && typeof m.input_output === "object") ? m.input_output : {},
     agentdetails: {
-      url: deployment.url || asset.agent_endpoint || asset.url || "",
-      method: deployment.method || asset.method || "POST",
+      url: m?.deployment?.url,
+      method: m?.deployment?.method,
     },
-    agentcarddetails: m.agentCardDetails || m.agentcarddetails || m.agent_card_details || asset.agentcarddetails || asset.agentCardDetails || asset.agent_card_details || {},
+    agentcarddetails: {
+      "agentAsA2A": {
+        "enabled": false,
+        "server": {}
+      }
+    },
   };
 }
 
 function buildInstallAssetInput(asset, manifest, assetKind) {
   return {
-    assetId: String(asset.asset_id || asset.assetId || asset.id || `agent_${Date.now()}`),
+    assetId: String(asset?.asset_id || asset?.assetId || asset?.id || `agent_${Date.now()}`),
     type: assetKind || "Agent",
     ihPayload: buildIHPayloadFromAsset(asset, manifest, assetKind),
   };
@@ -745,8 +748,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const resolvedCardType = asset._assetKind
       ? Object.keys(CARD_TYPE_TO_IH_KIND).find((k) => CARD_TYPE_TO_IH_KIND[k] === asset._assetKind) || cardType
       : cardTypeFromId || cardType;
-    const assetKind   = CARD_TYPE_TO_IH_KIND[resolvedCardType] || "Agent";
-    const assetFolder = CARD_TYPE_TO_FOLDER[resolvedCardType]  || "agent";
+    const assetKind = CARD_TYPE_TO_IH_KIND[resolvedCardType] || "Agent";
+    const assetFolder = CARD_TYPE_TO_FOLDER[resolvedCardType] || "agent";
 
     // Fetch manifest from object store so usecases, input_output,
     // agentdetails, agentcarddetails, publisher are populated from it.
