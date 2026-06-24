@@ -593,7 +593,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
               <DropdownMenuContent
                 side="bottom"
                 align="end"
-                className={`w-40 p-0 border shadow-none ${dark ? "bg-transparent" : "bg-transparent"}`}
+                className={`min-w-fit w-fit p-0 border shadow-none ${dark ? "bg-transparent" : "bg-transparent"}`}
               >
                 <DropdownMenuItem
                   onClick={() => onInstall?.(asset)}
@@ -737,7 +737,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     if (!asset) return;
 
     // Derive card type from assetId prefix (e.g. "mcp_1" → "mcps", "agent_1" → "agents")
-    const PREFIX_TO_CARD_TYPE = { agent: "Agent", mcp: "MCP", skill: "Skill" };
+    const PREFIX_TO_CARD_TYPE = { agent: "agents", mcp: "mcps", skill: "skills" };
     const rawId = String(asset.asset_id || asset.assetId || asset.id || "");
     const idPrefix = rawId.split("_")[0].toLowerCase();
     const cardTypeFromId = PREFIX_TO_CARD_TYPE[idPrefix];
