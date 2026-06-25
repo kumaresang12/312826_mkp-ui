@@ -177,7 +177,11 @@
       "hour": "h",
       "day": "d"
     },
-    "unknown": "Unknown"
+    "unknown": "Inconnu",
+    "yes": "Oui",
+    "no": "Non",
+    "validate": "Valider",
+    "review": "Réviser"
   },
   "ppl": {
     "brand": {
@@ -490,7 +494,8 @@
         "selectContributionMode": "Sélectionner le mode de contribution",
         "provideAgentDetails": "Fournir les détails de l’agent et les métriques ROI",
         "reviewValidationResults": "Revoir les résultats de validation",
-        "provideMcpDetails": "Fournir les détails MCP"
+        "provideMcpDetails": "Fournir les détails MCP",
+        "provideSkillDetails": "Fournir les détails de la compétence"
       },
       "bulkUpload": {
         "title": "Import en masse",
@@ -527,7 +532,8 @@
         "title": {
           "packagedagent": "Téléverser le manifeste de l’agent",
           "deployed": "Enregistrer un agent déployé",
-          "sourcecode": "Téléverser le code source"
+          "sourcecode": "Téléverser le code source",
+          "sourcecodeSkill": "Télécharger le Code Source de la Compétence"
         },
         "subtitle": "Fournissez les informations requises pour enregistrer votre agent"
       },
@@ -702,7 +708,11 @@
         "mcpPasswordPh": "Mot de passe",
         "capabilitiesDeployed": "Capacités *",
         "mcpAuthType": "Authentification MCP",
-        "mcpJsonFile": "MCP JSON"
+        "mcpJsonFile": "MCP JSON",
+        "communicationProtocol": "Protocole de Communication",
+        "communicationProtocolPlaceholder": "Sélectionner le protocole de communication",
+        "communicationProtocolA2A": "A2A",
+        "communicationProtocolMCP": "MCP"
       },
       "common": {
         "validationToastDesc": "Veuillez vérifier les messages des champs et réessayer.",
@@ -965,7 +975,10 @@
       "source": {
         "repoUrl": "URL du dépôt",
         "noRepoUrl": "Aucune URL de dépôt",
-        "branch": "Branche"
+        "branch": "Branche",
+        "validationGuideLink": "Guide de Validation",
+        "validationGuideTitle": "Guide de Validation",
+        "validationGuideSubtitle": "Exigences et vérifications de validation des compétences"
       },
       "save": {
         "failedTitle": "Échec de l’enregistrement",
@@ -1004,6 +1017,8 @@
         "autoFixable": "Auto-corrigeable",
         "suggestedFix": "Correctif suggéré",
         "fieldSuffixValidation": " Validation",
+        "skillValidationName": "Validation de Compétence",
+        "violationsTitle": "Violations",
         "status": {
           "not_started": "Non démarré",
           "in_progress": "En cours",
@@ -1324,7 +1339,9 @@
             "descriptionMin": "La description doit contenir au moins 300 caracteres.",
             "domainRequired": "Selectionnez au moins un domaine.",
             "departmentRequired": "Le departement est obligatoire.",
-            "capabilitiesRequired": "Ajoutez au moins une capacite."
+            "capabilitiesRequired": "Ajoutez au moins une capacite.",
+            "capabilityMaxLength": "Chaque capacité doit comporter 50 caractères ou moins.",
+            "capabilityDuplicate": "Capacité déjà ajoutée."
           }
         },
         "connectionDetails": {
@@ -1384,6 +1401,77 @@
           "failedDesc": "La validation de connexion a echoue.",
           "successTitle": "Connexion validee",
           "successDesc": "La validation de connexion MCP a reussi."
+        }
+      },
+      "skillModes": {
+        "bannerTitle": "Contribuer une competence",
+        "bannerSubtitle": "Choisissez comment vous souhaitez contribuer votre competence",
+        "packaged": {
+          "title": "Competence empaquetee",
+          "description": "Telecharger un artefact de competence empaquetee pour l'enregistrement"
+        },
+        "deployed": {
+          "title": "Competence deployee",
+          "description": "Enregistrer une competence deployee existante avec validation de l'endpoint"
+        },
+        "sourcecode": {
+          "title": "Code source",
+          "description": "Telecharger le code source de la competence pour construction et deploiement geres par la plateforme"
+        }
+      },
+      "skill": {
+        "step4": {
+          "title": {
+            "deployed": "Enregistrer une competence deployee",
+            "sourcecode": "Telecharger le code source de la competence"
+          },
+          "subtitle": {
+            "default": "Fournissez les informations requises pour enregistrer votre competence",
+            "deployed": "Fournissez les informations requises pour enregistrer votre competence deployee"
+          }
+        },
+        "basic": {
+          "name": "Nom de la competence",
+          "version": "Version",
+          "executable": "Executable",
+          "errors": {
+            "nameRequired": "Le nom de la competence est obligatoire.",
+            "versionRequired": "La version est obligatoire.",
+            "versionFormat": "La version doit être au format 1.0.0.",
+            "capabilitiesRequired": "Ajoutez au moins une capacité.",
+            "capabilityMaxLength": "Chaque capacité doit comporter 50 caractères ou moins.",
+            "capabilityDuplicate": "Capacité déjà ajoutée."
+          }
+        },
+        "connectionDetails": {
+          "baseUrl": "URL de base",
+          "requestProtocol": "Protocole de requete",
+          "healthEndpoint": "Endpoint de sante",
+          "healthMethod": "Methode de sante",
+          "discoveryEndpoint": "Endpoint de decouverte",
+          "discoveryMethod": "Methode de decouverte",
+          "invokeEndpoint": "Endpoint d'invocation",
+          "invokeMethod": "Methode d'invocation",
+          "inputSchema": "Schema d'entree",
+          "outputSchema": "Schema de sortie",
+          "errors": {
+            "baseUrlRequired": "L'URL de base est obligatoire.",
+            "healthEndpointRequired": "L'endpoint de sante est obligatoire.",
+            "healthMethodRequired": "La methode de sante est obligatoire.",
+            "discoveryEndpointRequired": "L'endpoint de decouverte est obligatoire.",
+            "discoveryMethodRequired": "La methode de decouverte est obligatoire.",
+            "invokeEndpointRequired": "L'endpoint d'invocation est obligatoire.",
+            "invokeMethodRequired": "La methode d'invocation est obligatoire."
+          }
+        },
+        "validate": {
+          "successTitle": "Validation reussie",
+          "successDesc": "La validation de la competence a reussi.",
+          "failedTitle": "Validation echouee",
+          "failedDesc": "La validation de la competence a echoue."
+        },
+        "review": {
+          "missingSkillId": "L'ID de la competence est manquant. Enregistrez la contribution avant de soumettre pour revision."
         }
       }
     },

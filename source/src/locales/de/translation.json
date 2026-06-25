@@ -177,7 +177,11 @@
       "hour": "h",
       "day": "d"
     },
-    "unknown": "Unknown"
+    "unknown": "Unbekannt",
+    "yes": "Ja",
+    "no": "Nein",
+    "validate": "Validieren",
+    "review": "Überprüfen"
   },
   "ppl": {
     "brand": {
@@ -490,7 +494,8 @@
         "selectContributionMode": "Beitragsmodus auswählen",
         "provideAgentDetails": "Agentendetails & ROI-Metriken angeben",
         "reviewValidationResults": "Validierungsergebnisse prüfen",
-        "provideMcpDetails": "MCP-Details angeben"
+        "provideMcpDetails": "MCP-Details angeben",
+        "provideSkillDetails": "Skill-Details angeben"
       },
       "bulkUpload": {
         "title": "Massen-Upload",
@@ -527,7 +532,8 @@
         "title": {
           "packagedagent": "Agent-Manifests hochladen",
           "deployed": "Bereitgestellten Agenten registrieren",
-          "sourcecode": "Quellcode hochladen"
+          "sourcecode": "Quellcode hochladen",
+          "sourcecodeSkill": "Skill-Quellcode hochladen"
         },
         "subtitle": "Geben Sie die erforderlichen Informationen an, um Ihren Agenten zu registrieren"
       },
@@ -702,7 +708,11 @@
         "mcpPasswordPh": "Passwort",
         "capabilitiesDeployed": "Fähigkeiten *",
         "mcpAuthType": "MCP-Authentifizierung",
-        "mcpJsonFile": "MCP JSON"
+        "mcpJsonFile": "MCP JSON",
+        "communicationProtocol": "Kommunikationsprotokoll",
+        "communicationProtocolPlaceholder": "Kommunikationsprotokoll auswählen",
+        "communicationProtocolA2A": "A2A",
+        "communicationProtocolMCP": "MCP"
       },
       "common": {
         "validationToastDesc": "Bitte prüfen Sie die Feldmeldungen und versuchen Sie es erneut.",
@@ -965,7 +975,10 @@
       "source": {
         "repoUrl": "Repository-URL",
         "noRepoUrl": "Keine Repository-URL",
-        "branch": "Branch"
+        "branch": "Branch",
+        "validationGuideLink": "Validierungsleitfaden",
+        "validationGuideTitle": "Validierungsleitfaden",
+        "validationGuideSubtitle": "Anforderungen und Prüfungen für die Kompetenzvalidierung"
       },
       "save": {
         "failedTitle": "Speichern fehlgeschlagen",
@@ -1004,6 +1017,8 @@
         "autoFixable": "Automatisch behebbar",
         "suggestedFix": "Vorgeschlagene Lösung",
         "fieldSuffixValidation": " Validierung",
+        "skillValidationName": "Kompetenzvalidierung",
+        "violationsTitle": "Verstöße",
         "status": {
           "not_started": "Nicht gestartet",
           "in_progress": "In Bearbeitung",
@@ -1324,7 +1339,9 @@
             "descriptionMin": "Die Beschreibung muss mindestens 300 Zeichen haben.",
             "domainRequired": "Wahlen Sie mindestens eine Domane aus.",
             "departmentRequired": "Abteilung ist erforderlich.",
-            "capabilitiesRequired": "Fugen Sie mindestens eine Fahigkeit hinzu."
+            "capabilitiesRequired": "Fugen Sie mindestens eine Fahigkeit hinzu.",
+            "capabilityMaxLength": "Jede Fähigkeit darf maximal 50 Zeichen haben.",
+            "capabilityDuplicate": "Fähigkeit bereits hinzugefügt."
           }
         },
         "connectionDetails": {
@@ -1384,6 +1401,77 @@
           "failedDesc": "Die Verbindungsvalidierung ist fehlgeschlagen.",
           "successTitle": "Verbindung validiert",
           "successDesc": "Die MCP-Verbindungsvalidierung war erfolgreich."
+        }
+      },
+      "skillModes": {
+        "bannerTitle": "Skill beitragen",
+        "bannerSubtitle": "Wahlen Sie, wie Sie Ihren Skill beitragen mochten",
+        "packaged": {
+          "title": "Paketierter Skill",
+          "description": "Paketiertes Skill-Artefakt zur Registrierung hochladen"
+        },
+        "deployed": {
+          "title": "Bereitgestellter Skill",
+          "description": "Einen vorhandenen bereitgestellten Skill mit Endpunkt-Validierung registrieren"
+        },
+        "sourcecode": {
+          "title": "Quellcode",
+          "description": "Skill-Quellcode fur plattformverwaltetes Build und Deployment hochladen"
+        }
+      },
+      "skill": {
+        "step4": {
+          "title": {
+            "deployed": "Bereitgestellten Skill registrieren",
+            "sourcecode": "Skill-Quellcode hochladen"
+          },
+          "subtitle": {
+            "default": "Geben Sie die erforderlichen Informationen zur Registrierung Ihres Skills an",
+            "deployed": "Geben Sie die erforderlichen Informationen zur Registrierung Ihres bereitgestellten Skills an"
+          }
+        },
+        "basic": {
+          "name": "Skill-Name",
+          "version": "Version",
+          "executable": "Ausfuhrbar",
+          "errors": {
+            "nameRequired": "Skill-Name ist erforderlich.",
+            "versionRequired": "Version ist erforderlich.",
+            "versionFormat": "Version muss im Format 1.0.0 sein.",
+            "capabilitiesRequired": "Füge mindestens eine Fähigkeit hinzu.",
+            "capabilityMaxLength": "Jede Fähigkeit darf maximal 50 Zeichen haben.",
+            "capabilityDuplicate": "Fähigkeit bereits hinzugefügt."
+          }
+        },
+        "connectionDetails": {
+          "baseUrl": "Basis-URL",
+          "requestProtocol": "Anforderungsprotokoll",
+          "healthEndpoint": "Health-Endpunkt",
+          "healthMethod": "Health-Methode",
+          "discoveryEndpoint": "Discovery-Endpunkt",
+          "discoveryMethod": "Discovery-Methode",
+          "invokeEndpoint": "Aufruf-Endpunkt",
+          "invokeMethod": "Aufruf-Methode",
+          "inputSchema": "Eingabeschema",
+          "outputSchema": "Ausgabeschema",
+          "errors": {
+            "baseUrlRequired": "Basis-URL ist erforderlich.",
+            "healthEndpointRequired": "Health-Endpunkt ist erforderlich.",
+            "healthMethodRequired": "Health-Methode ist erforderlich.",
+            "discoveryEndpointRequired": "Discovery-Endpunkt ist erforderlich.",
+            "discoveryMethodRequired": "Discovery-Methode ist erforderlich.",
+            "invokeEndpointRequired": "Aufruf-Endpunkt ist erforderlich.",
+            "invokeMethodRequired": "Aufruf-Methode ist erforderlich."
+          }
+        },
+        "validate": {
+          "successTitle": "Validierung erfolgreich",
+          "successDesc": "Skill-Validierung erfolgreich abgeschlossen.",
+          "failedTitle": "Validierung fehlgeschlagen",
+          "failedDesc": "Skill-Validierung fehlgeschlagen."
+        },
+        "review": {
+          "missingSkillId": "Skill-ID fehlt. Speichern Sie den Beitrag vor dem Einreichen zur Uberprufung."
         }
       }
     },

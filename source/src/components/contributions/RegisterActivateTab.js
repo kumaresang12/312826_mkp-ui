@@ -4573,7 +4573,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     </CardTitle>
                     <CardDescription>
                       {isSkillSourceFlow
-                        ? tr("ppl.registerActivate.skill.step4.subtitle", {
+                        ? tr("ppl.registerActivate.skill.step4.subtitle.default", {
                           defaultValue: "Provide the required information to register your skill",
                         })
                         : tr("ppl.registerActivate.step4.subtitle", {

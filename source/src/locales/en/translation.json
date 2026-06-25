@@ -174,6 +174,10 @@
     "skip": "Skip",
     "load": "Load",
     "unknown": "Unknown",
+    "yes": "Yes",
+    "no": "No",
+    "validate": "Validate",
+    "review": "Review",
     "time": {
       "hour": "h",
       "day": "d"
@@ -490,7 +494,8 @@
         "selectContributionMode": "Select contribution mode",
         "provideAgentDetails": "Provide agent details & ROI metrics",
         "reviewValidationResults": "Review validation results",
-        "provideMcpDetails": "Provide MCP details"
+        "provideMcpDetails": "Provide MCP details",
+        "provideSkillDetails": "Provide skill details"
       },
       "bulkUpload": {
         "title": "Bulk Upload",
@@ -529,7 +534,8 @@
         "title": {
           "packagedagent": "Packaged Agent",
           "deployed": "Deployed Agent",
-          "sourcecode": "Upload Source Code"
+          "sourcecode": "Upload Source Code",
+          "sourcecodeSkill": "Upload Skill Source Code"
         },
         "subtitle": "Provide the required information to register your agent"
       },
@@ -682,6 +688,10 @@
         "capabilitiesDeployed": "Capabilities *",
         "mcpAuthType": "MCP authentication",
         "mcpJsonFile": "MCP JSON",
+        "communicationProtocol": "Communication Protocol",
+        "communicationProtocolPlaceholder": "Select communication protocol",
+        "communicationProtocolA2A": "A2A",
+        "communicationProtocolMCP": "MCP",
         "capabilities": "Capabilities",
         "capabilityPlaceholder": "Type capability",
         "errors": {
@@ -983,7 +993,10 @@
       "source": {
         "repoUrl": "Repository URL",
         "noRepoUrl": "No repository URL",
-        "branch": "Branch"
+        "branch": "Branch",
+        "validationGuideLink": "Validation Guide",
+        "validationGuideTitle": "Validation Guide",
+        "validationGuideSubtitle": "Skill validation requirements and checks"
       },
       "deployedValidationSummary": {
         "title": "Review before submit"
@@ -1025,6 +1038,8 @@
         "autoFixable": "Auto-fixable",
         "suggestedFix": "Suggested Fix",
         "fieldSuffixValidation": " Validation",
+        "skillValidationName": "Skill Validation",
+        "violationsTitle": "Violations",
         "status": {
           "not_started": "Not Started",
           "in_progress": "In Progress",
@@ -1342,7 +1357,9 @@
             "descriptionMin": "Description must be at least 300 characters.",
             "domainRequired": "Select at least one domain.",
             "departmentRequired": "Department is required.",
-            "capabilitiesRequired": "Add at least one capability."
+            "capabilitiesRequired": "Add at least one capability.",
+            "capabilityMaxLength": "Each capability must be 50 characters or less.",
+            "capabilityDuplicate": "Capability already added."
           }
         },
         "connectionDetails": {
@@ -1402,6 +1419,77 @@
           "failedDesc": "Connection validation failed.",
           "successTitle": "Connection validated",
           "successDesc": "MCP connection validation succeeded."
+        }
+      },
+      "skillModes": {
+        "bannerTitle": "Contribute Skill",
+        "bannerSubtitle": "Choose how you want to contribute your skill",
+        "packaged": {
+          "title": "Packaged Skill",
+          "description": "Upload packaged Skill artifact for registration"
+        },
+        "deployed": {
+          "title": "Deployed Skill",
+          "description": "Register an existing deployed Skill with endpoint validation"
+        },
+        "sourcecode": {
+          "title": "Source Code",
+          "description": "Upload Skill source code for platform-managed build and deployment"
+        }
+      },
+      "skill": {
+        "step4": {
+          "title": {
+            "deployed": "Register Deployed Skill",
+            "sourcecode": "Upload Skill Source Code"
+          },
+          "subtitle": {
+            "default": "Provide the required information to register your skill",
+            "deployed": "Provide the required information to register your deployed Skill"
+          }
+        },
+        "basic": {
+          "name": "Skill Name",
+          "version": "Version",
+          "executable": "Executable",
+          "errors": {
+            "nameRequired": "Skill Name is required.",
+            "versionRequired": "Version is required.",
+            "versionFormat": "Version must be in format 1.0.0.",
+            "capabilitiesRequired": "Add at least one capability.",
+            "capabilityMaxLength": "Each capability must be 50 characters or less.",
+            "capabilityDuplicate": "Capability already added."
+          }
+        },
+        "connectionDetails": {
+          "baseUrl": "Base URL",
+          "requestProtocol": "Request Protocol",
+          "healthEndpoint": "Health Endpoint",
+          "healthMethod": "Health Method",
+          "discoveryEndpoint": "Discovery Endpoint",
+          "discoveryMethod": "Discovery Method",
+          "invokeEndpoint": "Invoke Endpoint",
+          "invokeMethod": "Invoke Method",
+          "inputSchema": "Input Schema",
+          "outputSchema": "Output Schema",
+          "errors": {
+            "baseUrlRequired": "Base URL is required.",
+            "healthEndpointRequired": "Health Endpoint is required.",
+            "healthMethodRequired": "Health Method is required.",
+            "discoveryEndpointRequired": "Discovery Endpoint is required.",
+            "discoveryMethodRequired": "Discovery Method is required.",
+            "invokeEndpointRequired": "Invoke Endpoint is required.",
+            "invokeMethodRequired": "Invoke Method is required."
+          }
+        },
+        "validate": {
+          "successTitle": "Validation passed",
+          "successDesc": "Skill validation completed successfully.",
+          "failedTitle": "Validation failed",
+          "failedDesc": "Skill validation failed."
+        },
+        "review": {
+          "missingSkillId": "Skill id is missing. Save contribution before submitting review."
         }
       }
     },

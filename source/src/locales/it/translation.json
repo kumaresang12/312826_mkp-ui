@@ -177,7 +177,11 @@
       "hour": "h",
       "day": "d"
     },
-    "unknown": "Unknown"
+    "unknown": "Sconosciuto",
+    "yes": "Sì",
+    "no": "No",
+    "validate": "Convalida",
+    "review": "Revisione"
   },
   "ppl": {
     "brand": {
@@ -490,7 +494,8 @@
         "selectContributionMode": "Seleziona modalità di contribuzione",
         "provideAgentDetails": "Fornisci dettagli agente e metriche ROI",
         "reviewValidationResults": "Rivedi risultati di validazione",
-        "provideMcpDetails": "Fornire dettagli MCP"
+        "provideMcpDetails": "Fornire dettagli MCP",
+        "provideSkillDetails": "Fornire dettagli della competenza"
       },
       "bulkUpload": {
         "title": "Caricamento massivo",
@@ -527,7 +532,8 @@
         "title": {
           "packagedagent": "Carica manifest dell’agente",
           "deployed": "Registra agente distribuito",
-          "sourcecode": "Carica codice sorgente"
+          "sourcecode": "Carica codice sorgente",
+          "sourcecodeSkill": "Carica Codice Sorgente della Competenza"
         },
         "subtitle": "Fornisci le informazioni richieste per registrare il tuo agente"
       },
@@ -702,7 +708,11 @@
         "mcpPasswordPh": "Password",
         "capabilitiesDeployed": "Capacità *",
         "mcpAuthType": "Autenticazione MCP",
-        "mcpJsonFile": "MCP JSON"
+        "mcpJsonFile": "MCP JSON",
+        "communicationProtocol": "Protocollo di Comunicazione",
+        "communicationProtocolPlaceholder": "Seleziona protocollo di comunicazione",
+        "communicationProtocolA2A": "A2A",
+        "communicationProtocolMCP": "MCP"
       },
       "common": {
         "validationToastDesc": "Rivedi i messaggi dei campi e riprova.",
@@ -965,7 +975,10 @@
       "source": {
         "repoUrl": "URL repository",
         "noRepoUrl": "Nessun URL repository",
-        "branch": "Branch"
+        "branch": "Branch",
+        "validationGuideLink": "Guida alla Validazione",
+        "validationGuideTitle": "Guida alla Validazione",
+        "validationGuideSubtitle": "Requisiti e verifiche di validazione delle competenze"
       },
       "save": {
         "failedTitle": "Salvataggio non riuscito",
@@ -1004,6 +1017,8 @@
         "autoFixable": "Auto-risolvibile",
         "suggestedFix": "Fix suggerita",
         "fieldSuffixValidation": " Validazione",
+        "skillValidationName": "Validazione Competenza",
+        "violationsTitle": "Violazioni",
         "status": {
           "not_started": "Non avviato",
           "in_progress": "In corso",
@@ -1324,7 +1339,9 @@
             "descriptionMin": "La descrizione deve contenere almeno 300 caratteri.",
             "domainRequired": "Seleziona almeno un dominio.",
             "departmentRequired": "Il reparto e obbligatorio.",
-            "capabilitiesRequired": "Aggiungi almeno una capacita."
+            "capabilitiesRequired": "Aggiungi almeno una capacita.",
+            "capabilityMaxLength": "Ogni capacità deve avere 50 caratteri o meno.",
+            "capabilityDuplicate": "Capacità già aggiunta."
           }
         },
         "connectionDetails": {
@@ -1384,6 +1401,77 @@
           "failedDesc": "La convalida della connessione non e riuscita.",
           "successTitle": "Connessione convalidata",
           "successDesc": "La convalida della connessione MCP e riuscita."
+        }
+      },
+      "skillModes": {
+        "bannerTitle": "Contribuisci competenza",
+        "bannerSubtitle": "Scegli come vuoi contribuire la tua competenza",
+        "packaged": {
+          "title": "Competenza pacchettizzata",
+          "description": "Carica l'artefatto della competenza pacchettizzata per la registrazione"
+        },
+        "deployed": {
+          "title": "Competenza distribuita",
+          "description": "Registra una competenza distribuita esistente con convalida dell'endpoint"
+        },
+        "sourcecode": {
+          "title": "Codice sorgente",
+          "description": "Carica il codice sorgente della competenza per build e distribuzione gestiti dalla piattaforma"
+        }
+      },
+      "skill": {
+        "step4": {
+          "title": {
+            "deployed": "Registra competenza distribuita",
+            "sourcecode": "Carica codice sorgente della competenza"
+          },
+          "subtitle": {
+            "default": "Fornisci le informazioni richieste per registrare la tua competenza",
+            "deployed": "Fornisci le informazioni richieste per registrare la tua competenza distribuita"
+          }
+        },
+        "basic": {
+          "name": "Nome competenza",
+          "version": "Versione",
+          "executable": "Eseguibile",
+          "errors": {
+            "nameRequired": "Il nome della competenza e obbligatorio.",
+            "versionRequired": "La versione e obbligatoria.",
+            "versionFormat": "La versione deve essere nel formato 1.0.0.",
+            "capabilitiesRequired": "Aggiungi almeno una capacità.",
+            "capabilityMaxLength": "Ogni capacità deve avere 50 caratteri o meno.",
+            "capabilityDuplicate": "Capacità già aggiunta."
+          }
+        },
+        "connectionDetails": {
+          "baseUrl": "URL base",
+          "requestProtocol": "Protocollo di richiesta",
+          "healthEndpoint": "Endpoint salute",
+          "healthMethod": "Metodo salute",
+          "discoveryEndpoint": "Endpoint scoperta",
+          "discoveryMethod": "Metodo scoperta",
+          "invokeEndpoint": "Endpoint invocazione",
+          "invokeMethod": "Metodo invocazione",
+          "inputSchema": "Schema di input",
+          "outputSchema": "Schema di output",
+          "errors": {
+            "baseUrlRequired": "L'URL base e obbligatorio.",
+            "healthEndpointRequired": "L'endpoint salute e obbligatorio.",
+            "healthMethodRequired": "Il metodo salute e obbligatorio.",
+            "discoveryEndpointRequired": "L'endpoint scoperta e obbligatorio.",
+            "discoveryMethodRequired": "Il metodo scoperta e obbligatorio.",
+            "invokeEndpointRequired": "L'endpoint invocazione e obbligatorio.",
+            "invokeMethodRequired": "Il metodo invocazione e obbligatorio."
+          }
+        },
+        "validate": {
+          "successTitle": "Convalida riuscita",
+          "successDesc": "Convalida della competenza completata con successo.",
+          "failedTitle": "Convalida non riuscita",
+          "failedDesc": "Convalida della competenza non riuscita."
+        },
+        "review": {
+          "missingSkillId": "ID competenza mancante. Salva il contributo prima di inviare per la revisione."
         }
       }
     },

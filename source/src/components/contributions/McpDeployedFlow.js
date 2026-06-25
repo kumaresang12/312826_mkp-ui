@@ -327,8 +327,7 @@ const getCapabilityLengthError = (capabilities) => {
   const hasTooLong = Array.isArray(capabilities) && capabilities.some(
     (capability) => String(capability || "").trim().length > CAPABILITY_MAX_LENGTH
   );
-  if (!hasTooLong) return "";
-  return "Each capability must be 50 characters or less.";
+  return hasTooLong;
 };
 const validatePropertiesTree = (propertiesValue, schemaName) => {
   if (!propertiesValue || typeof propertiesValue !== "object" || Array.isArray(propertiesValue)) {
@@ -808,7 +807,9 @@ export function McpDeployedFlow({
     }));
     setBasicErrors((prev) => ({
       ...prev,
-      capabilities: getCapabilityLengthError(manifestCapabilities),
+      capabilities: getCapabilityLengthError(manifestCapabilities)
+        ? tr(isSkillFlow ? "ppl.registerActivate.skill.basic.errors.capabilityMaxLength" : "ppl.registerActivate.mcp.basic.errors.capabilityMaxLength", { defaultValue: "Each capability must be 50 characters or less." })
+        : "",
     }));
   };
 
@@ -944,11 +945,11 @@ export function McpDeployedFlow({
     if (!basicInfo.domains.length) errors.domains = tr("ppl.registerActivate.mcp.basic.errors.domainRequired", { defaultValue: "Select at least one domain." });
     if (!basicInfo.departmentId) errors.departmentId = tr("ppl.registerActivate.mcp.basic.errors.departmentRequired", { defaultValue: "Department is required." });
     if (!basicInfo.capabilities.length) {
-      errors.capabilities = tr("ppl.registerActivate.mcp.basic.errors.capabilitiesRequired", { defaultValue: "Add at least one capability." });
+      errors.capabilities = tr(isSkillFlow ? "ppl.registerActivate.skill.basic.errors.capabilitiesRequired" : "ppl.registerActivate.mcp.basic.errors.capabilitiesRequired", { defaultValue: "Add at least one capability." });
     } else {
-      const capabilityLengthError = getCapabilityLengthError(basicInfo.capabilities);
-      if (capabilityLengthError) {
-        errors.capabilities = capabilityLengthError;
+      const hasCapabilityLengthError = getCapabilityLengthError(basicInfo.capabilities);
+      if (hasCapabilityLengthError) {
+        errors.capabilities = tr(isSkillFlow ? "ppl.registerActivate.skill.basic.errors.capabilityMaxLength" : "ppl.registerActivate.mcp.basic.errors.capabilityMaxLength", { defaultValue: "Each capability must be 50 characters or less." });
       }
     }
     setBasicErrors(errors);
@@ -2008,7 +2009,9 @@ export function McpDeployedFlow({
               {basicErrors.name && <p className="text-xs text-destructive">{basicErrors.name}</p>}
             </div>
             <div className="space-y-2">
-              <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.basic.version", { defaultValue: "Version" }))}</Label>
+              <Label>{withRequiredAsterisk(isSkillFlow
+                ? tr("ppl.registerActivate.skill.basic.version", { defaultValue: "Version" })
+                : tr("ppl.registerActivate.mcp.basic.version", { defaultValue: "Version" }))}</Label>
               <Input value={basicInfo.version} onChange={(e) => { setBasicInfo((prev) => ({ ...prev, version: e.target.value })); setBasicErrors((prev) => ({ ...prev, version: "" })); }} />
               {basicErrors.version && <p className="text-xs text-destructive">{basicErrors.version}</p>}
             </div>
@@ -2089,7 +2092,9 @@ export function McpDeployedFlow({
                       if (value.length > CAPABILITY_MAX_LENGTH) {
                         setBasicErrors((prev) => ({
                           ...prev,
-                          capabilities: "Each capability must be 50 characters or less.",
+                          capabilities: tr(isSkillFlow ? "ppl.registerActivate.skill.basic.errors.capabilityMaxLength" : "ppl.registerActivate.mcp.basic.errors.capabilityMaxLength", {
+                            defaultValue: "Each capability must be 50 characters or less.",
+                          }),
                         }));
                         return;
                       }
@@ -2100,7 +2105,7 @@ export function McpDeployedFlow({
                       if (alreadyExists) {
                         setBasicErrors((prev) => ({
                           ...prev,
-                          capabilities: tr("ppl.registerActivate.mcp.basic.errors.capabilityDuplicate", {
+                          capabilities: tr(isSkillFlow ? "ppl.registerActivate.skill.basic.errors.capabilityDuplicate" : "ppl.registerActivate.mcp.basic.errors.capabilityDuplicate", {
                             defaultValue: "Capability already added.",
                           }),
                         }));

@@ -177,7 +177,11 @@
       "hour": "h",
       "day": "d"
     },
-    "unknown": "Unknown"
+    "unknown": "غير معروف",
+    "yes": "نعم",
+    "no": "لا",
+    "validate": "تحقق",
+    "review": "مراجعة"
   },
   "ppl": {
     "brand": {
@@ -490,7 +494,8 @@
         "selectContributionMode": "اختر وضع المساهمة",
         "provideAgentDetails": "قدّم تفاصيل الوكيل ومقاييس ROI",
         "reviewValidationResults": "راجع نتائج التحقق",
-        "provideMcpDetails": "تقديم تفاصيل MCP"
+        "provideMcpDetails": "تقديم تفاصيل MCP",
+        "provideSkillDetails": "تقديم تفاصيل المهارة"
       },
       "bulkUpload": {
         "title": "رفع دفعي",
@@ -527,7 +532,8 @@
         "title": {
           "packagedagent": "رفع manifest الوكيل",
           "deployed": "تسجيل وكيل منشور",
-          "sourcecode": "رفع شفرة المصدر"
+          "sourcecode": "رفع شفرة المصدر",
+          "sourcecodeSkill": "تحميل الكود المصدري للمهارة"
         },
         "subtitle": "قدّم المعلومات المطلوبة لتسجيل وكيلك"
       },
@@ -702,7 +708,11 @@
         "mcpPasswordPh": "كلمة المرور",
         "capabilitiesDeployed": "القدرات *",
         "mcpAuthType": "مصادقة MCP",
-        "mcpJsonFile": "MCP JSON"
+        "mcpJsonFile": "MCP JSON",
+        "communicationProtocol": "بروتوكول الاتصال",
+        "communicationProtocolPlaceholder": "اختر بروتوكول الاتصال",
+        "communicationProtocolA2A": "A2A",
+        "communicationProtocolMCP": "MCP"
       },
       "common": {
         "validationToastDesc": "يرجى مراجعة رسائل الحقول والمحاولة مرة أخرى.",
@@ -965,7 +975,10 @@
       "source": {
         "repoUrl": "رابط المستودع",
         "noRepoUrl": "لا يوجد رابط مستودع",
-        "branch": "الفرع"
+        "branch": "الفرع",
+        "validationGuideLink": "دليل التحقق",
+        "validationGuideTitle": "دليل التحقق",
+        "validationGuideSubtitle": "متطلبات وفحوصات التحقق من المهارات"
       },
       "save": {
         "failedTitle": "فشل الحفظ",
@@ -1004,6 +1017,8 @@
         "autoFixable": "قابل للإصلاح تلقائيًا",
         "suggestedFix": "إصلاح مقترح",
         "fieldSuffixValidation": " التحقق",
+        "skillValidationName": "التحقق من المهارة",
+        "violationsTitle": "الانتهاكات",
         "status": {
           "not_started": "غير مبدوء",
           "in_progress": "قيد التنفيذ",
@@ -1324,7 +1339,9 @@
             "descriptionMin": "يجب أن يكون الوصف 300 حرفا على الأقل.",
             "domainRequired": "اختر مجالا واحدا على الأقل.",
             "departmentRequired": "القسم مطلوب.",
-            "capabilitiesRequired": "أضف قدرة واحدة على الأقل."
+            "capabilitiesRequired": "أضف قدرة واحدة على الأقل.",
+            "capabilityMaxLength": "يجب أن تكون كل قدرة 50 حرفًا أو أقل.",
+            "capabilityDuplicate": "القدرة مضافة بالفعل."
           }
         },
         "connectionDetails": {
@@ -1384,6 +1401,77 @@
           "failedDesc": "فشل التحقق من الاتصال.",
           "successTitle": "تم التحقق من الاتصال",
           "successDesc": "تم التحقق من اتصال MCP بنجاح."
+        }
+      },
+      "skillModes": {
+        "bannerTitle": "المساهمة بمهارة",
+        "bannerSubtitle": "اختر كيف تريد المساهمة بمهارتك",
+        "packaged": {
+          "title": "مهارة معبأة",
+          "description": "تحميل أداة مهارة معبأة للتسجيل"
+        },
+        "deployed": {
+          "title": "مهارة منشورة",
+          "description": "تسجيل مهارة منشورة موجودة مع التحقق من نقطة النهاية"
+        },
+        "sourcecode": {
+          "title": "الكود المصدري",
+          "description": "تحميل الكود المصدري للمهارة للبناء والنشر المُدار من المنصة"
+        }
+      },
+      "skill": {
+        "step4": {
+          "title": {
+            "deployed": "تسجيل مهارة منشورة",
+            "sourcecode": "تحميل الكود المصدري للمهارة"
+          },
+          "subtitle": {
+            "default": "قدم المعلومات المطلوبة لتسجيل مهارتك",
+            "deployed": "قدم المعلومات المطلوبة لتسجيل مهارتك المنشورة"
+          }
+        },
+        "basic": {
+          "name": "اسم المهارة",
+          "version": "الإصدار",
+          "executable": "قابل للتنفيذ",
+          "errors": {
+            "nameRequired": "اسم المهارة مطلوب.",
+            "versionRequired": "الإصدار مطلوب.",
+            "versionFormat": "يجب أن يكون الإصدار بتنسيق 1.0.0.",
+            "capabilitiesRequired": "أضف قدرة واحدة على الأقل.",
+            "capabilityMaxLength": "يجب أن تكون كل قدرة 50 حرفًا أو أقل.",
+            "capabilityDuplicate": "القدرة مضافة بالفعل."
+          }
+        },
+        "connectionDetails": {
+          "baseUrl": "عنوان URL الأساسي",
+          "requestProtocol": "بروتوكول الطلب",
+          "healthEndpoint": "نقطة نهاية الصحة",
+          "healthMethod": "طريقة الصحة",
+          "discoveryEndpoint": "نقطة نهاية الاكتشاف",
+          "discoveryMethod": "طريقة الاكتشاف",
+          "invokeEndpoint": "نقطة نهاية الاستدعاء",
+          "invokeMethod": "طريقة الاستدعاء",
+          "inputSchema": "مخطط الإدخال",
+          "outputSchema": "مخطط الإخراج",
+          "errors": {
+            "baseUrlRequired": "عنوان URL الأساسي مطلوب.",
+            "healthEndpointRequired": "نقطة نهاية الصحة مطلوبة.",
+            "healthMethodRequired": "طريقة الصحة مطلوبة.",
+            "discoveryEndpointRequired": "نقطة نهاية الاكتشاف مطلوبة.",
+            "discoveryMethodRequired": "طريقة الاكتشاف مطلوبة.",
+            "invokeEndpointRequired": "نقطة نهاية الاستدعاء مطلوبة.",
+            "invokeMethodRequired": "طريقة الاستدعاء مطلوبة."
+          }
+        },
+        "validate": {
+          "successTitle": "نجح التحقق",
+          "successDesc": "تم التحقق من المهارة بنجاح.",
+          "failedTitle": "فشل التحقق",
+          "failedDesc": "فشل التحقق من المهارة."
+        },
+        "review": {
+          "missingSkillId": "معرف المهارة مفقود. احفظ المساهمة قبل تقديم المراجعة."
         }
       }
     },

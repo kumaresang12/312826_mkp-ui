@@ -177,7 +177,11 @@
       "hour": "h",
       "day": "d"
     },
-    "unknown": "Unknown"
+    "unknown": "不明",
+    "yes": "はい",
+    "no": "いいえ",
+    "validate": "検証",
+    "review": "レビュー"
   },
   "ppl": {
     "brand": {
@@ -490,7 +494,8 @@
         "selectContributionMode": "提供方法を選択",
         "provideAgentDetails": "エージェント詳細と ROI 指標を入力",
         "reviewValidationResults": "検証結果を確認",
-        "provideMcpDetails": "MCP詳細を入力"
+        "provideMcpDetails": "MCP詳細を入力",
+        "provideSkillDetails": "スキル詳細を入力"
       },
       "bulkUpload": {
         "title": "一括アップロード",
@@ -527,7 +532,8 @@
         "title": {
           "packagedagent": "エージェントマニフェストをアップロード",
           "deployed": "デプロイ済みエージェントを登録",
-          "sourcecode": "ソースコードをアップロード"
+          "sourcecode": "ソースコードをアップロード",
+          "sourcecodeSkill": "スキルソースコードをアップロード"
         },
         "subtitle": "登録に必要な情報を入力してください"
       },
@@ -702,7 +708,11 @@
         "mcpPasswordPh": "パスワード",
         "capabilitiesDeployed": "機能 *",
         "mcpAuthType": "MCP 認証",
-        "mcpJsonFile": "MCP JSON"
+        "mcpJsonFile": "MCP JSON",
+        "communicationProtocol": "通信プロトコル",
+        "communicationProtocolPlaceholder": "通信プロトコルを選択",
+        "communicationProtocolA2A": "A2A",
+        "communicationProtocolMCP": "MCP"
       },
       "common": {
         "validationToastDesc": "各フィールドのメッセージを確認して、再度お試しください。",
@@ -965,7 +975,10 @@
       "source": {
         "repoUrl": "リポジトリ URL",
         "noRepoUrl": "リポジトリ URL なし",
-        "branch": "ブランチ"
+        "branch": "ブランチ",
+        "validationGuideLink": "検証ガイド",
+        "validationGuideTitle": "検証ガイド",
+        "validationGuideSubtitle": "スキル検証の要件とチェック"
       },
       "save": {
         "failedTitle": "保存に失敗しました",
@@ -1004,6 +1017,8 @@
         "autoFixable": "自動修正可能",
         "suggestedFix": "推奨修正",
         "fieldSuffixValidation": " 検証",
+        "skillValidationName": "スキル検証",
+        "violationsTitle": "違反",
         "status": {
           "not_started": "未開始",
           "in_progress": "進行中",
@@ -1324,7 +1339,9 @@
             "descriptionMin": "説明は300文字以上である必要があります。",
             "domainRequired": "少なくとも1つのドメインを選択してください。",
             "departmentRequired": "部門は必須です。",
-            "capabilitiesRequired": "少なくとも1つの機能を追加してください。"
+            "capabilitiesRequired": "少なくとも1つの機能を追加してください。",
+            "capabilityMaxLength": "各機能は50文字以下である必要があります。",
+            "capabilityDuplicate": "機能はすでに追加されています。"
           }
         },
         "connectionDetails": {
@@ -1384,6 +1401,77 @@
           "failedDesc": "接続検証に失敗しました。",
           "successTitle": "接続を検証しました",
           "successDesc": "MCP接続の検証が成功しました。"
+        }
+      },
+      "skillModes": {
+        "bannerTitle": "スキルを貢献する",
+        "bannerSubtitle": "スキルの貢献方法を選択してください",
+        "packaged": {
+          "title": "パッケージ化スキル",
+          "description": "登録用のパッケージ化スキルアーティファクトをアップロード"
+        },
+        "deployed": {
+          "title": "デプロイ済みスキル",
+          "description": "エンドポイント検証付きの既存のデプロイ済みスキルを登録"
+        },
+        "sourcecode": {
+          "title": "ソースコード",
+          "description": "プラットフォーム管理によるビルドとデプロイのためのスキルソースコードをアップロード"
+        }
+      },
+      "skill": {
+        "step4": {
+          "title": {
+            "deployed": "デプロイ済みスキルを登録",
+            "sourcecode": "スキルソースコードをアップロード"
+          },
+          "subtitle": {
+            "default": "スキルを登録するために必要な情報を入力してください",
+            "deployed": "デプロイ済みスキルを登録するために必要な情報を入力してください"
+          }
+        },
+        "basic": {
+          "name": "スキル名",
+          "version": "バージョン",
+          "executable": "実行可能",
+          "errors": {
+            "nameRequired": "スキル名は必須です。",
+            "versionRequired": "バージョンは必須です。",
+            "versionFormat": "バージョンは1.0.0の形式でなければなりません。",
+            "capabilitiesRequired": "少なくとも1つの機能を追加してください。",
+            "capabilityMaxLength": "各機能は50文字以下である必要があります。",
+            "capabilityDuplicate": "機能はすでに追加されています。"
+          }
+        },
+        "connectionDetails": {
+          "baseUrl": "ベースURL",
+          "requestProtocol": "リクエストプロトコル",
+          "healthEndpoint": "ヘルスエンドポイント",
+          "healthMethod": "ヘルスメソッド",
+          "discoveryEndpoint": "ディスカバリエンドポイント",
+          "discoveryMethod": "ディスカバリメソッド",
+          "invokeEndpoint": "呼び出しエンドポイント",
+          "invokeMethod": "呼び出しメソッド",
+          "inputSchema": "入力スキーマ",
+          "outputSchema": "出力スキーマ",
+          "errors": {
+            "baseUrlRequired": "ベースURLは必須です。",
+            "healthEndpointRequired": "ヘルスエンドポイントは必須です。",
+            "healthMethodRequired": "ヘルスメソッドは必須です。",
+            "discoveryEndpointRequired": "ディスカバリエンドポイントは必須です。",
+            "discoveryMethodRequired": "ディスカバリメソッドは必須です。",
+            "invokeEndpointRequired": "呼び出しエンドポイントは必須です。",
+            "invokeMethodRequired": "呼び出しメソッドは必須です。"
+          }
+        },
+        "validate": {
+          "successTitle": "検証に成功しました",
+          "successDesc": "スキルの検証が正常に完了しました。",
+          "failedTitle": "検証に失敗しました",
+          "failedDesc": "スキルの検証に失敗しました。"
+        },
+        "review": {
+          "missingSkillId": "スキルIDがありません。レビューを送信する前に貢献を保存してください。"
         }
       }
     },

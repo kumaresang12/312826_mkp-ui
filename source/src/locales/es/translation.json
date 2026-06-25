@@ -177,7 +177,11 @@
       "hour": "h",
       "day": "d"
     },
-    "unknown": "Unknown"
+    "unknown": "Desconocido",
+    "yes": "Sí",
+    "no": "No",
+    "validate": "Validar",
+    "review": "Revisar"
   },
   "ppl": {
     "brand": {
@@ -491,7 +495,8 @@
         "selectContributionMode": "Seleccionar modo de contribución",
         "provideAgentDetails": "Proporcionar detalles del agente y métricas de ROI",
         "reviewValidationResults": "Revisar resultados de validación",
-        "provideMcpDetails": "Proporcionar detalles de MCP"
+        "provideMcpDetails": "Proporcionar detalles de MCP",
+        "provideSkillDetails": "Proporcionar detalles de habilidad"
       },
       "bulkUpload": {
         "title": "Carga masiva",
@@ -528,7 +533,8 @@
         "title": {
           "packagedagent": "Subir manifiesto del agente",
           "deployed": "Registrar agente desplegado",
-          "sourcecode": "Subir código fuente"
+          "sourcecode": "Subir código fuente",
+          "sourcecodeSkill": "Subir Código Fuente de Habilidad"
         },
         "subtitle": "Proporciona la información requerida para registrar tu agente"
       },
@@ -703,7 +709,12 @@
         "mcpPasswordPh": "Contraseña",
         "capabilitiesDeployed": "Capacidades *",
         "mcpAuthType": "Autenticación MCP",
-        "mcpJsonFile": "MCP JSON"
+        "mcpJsonFile": "MCP JSON",
+        "communicationProtocol": "Protocolo de Comunicación",
+        "communicationProtocolPlaceholder": "Seleccionar protocolo de comunicación",
+        "communicationProtocolA2A": "A2A",
+        "communicationProtocolMCP": "MCP",
+        "capabilities": "Capacidades"
       },
       "common": {
         "validationToastDesc": "Revisa los mensajes a nivel de campo e inténtalo de nuevo.",
@@ -966,7 +977,10 @@
       "source": {
         "repoUrl": "URL del repositorio",
         "noRepoUrl": "Sin URL de repositorio",
-        "branch": "Rama"
+        "branch": "Rama",
+        "validationGuideLink": "Guía de Validación",
+        "validationGuideTitle": "Guía de Validación",
+        "validationGuideSubtitle": "Requisitos y verificaciones de validación de habilidades"
       },
       "save": {
         "failedTitle": "Error al guardar",
@@ -1005,6 +1019,8 @@
         "autoFixable": "Autocorregible",
         "suggestedFix": "Corrección sugerida",
         "fieldSuffixValidation": " Validación",
+        "skillValidationName": "Validación de Habilidad",
+        "violationsTitle": "Violaciones",
         "status": {
           "not_started": "No iniciado",
           "in_progress": "En curso",
@@ -1044,11 +1060,11 @@
         "table": {
           "loading": "Cargando contribuciones...",
           "failedToFetchReport": "No se pudo obtener el informe",
-          "version": "Version",
-          "type": "Type",
-          "owner": "Owner",
-          "duration": "Duration",
-          "noActionsRequired": "No actions required"
+          "version": "Versión",
+          "type": "Tipo",
+          "owner": "Propietario",
+          "duration": "Duración",
+          "noActionsRequired": "No se requieren acciones"
         },
         "filters": {
           "searchPlaceholder": "Buscar agentes...",
@@ -1312,20 +1328,22 @@
         },
         "basic": {
           "mcpName": "Nombre del MCP *",
-          "version": "Version *",
+          "version": "Versión *",
           "domain": "Dominio *",
           "domainPlaceholder": "Selecciona dominio",
-          "departmentPlaceholder": "Selecciona departamento en Destino de Catalogo",
+          "departmentPlaceholder": "Selecciona departamento en Destino de Catálogo",
           "capabilities": "Capacidades",
           "errors": {
             "nameRequired": "El nombre del MCP es obligatorio.",
-            "versionRequired": "La version es obligatoria.",
-            "versionFormat": "La version debe tener el formato 1.0.0.",
-            "descriptionRequired": "La descripcion es obligatoria.",
-            "descriptionMin": "La descripcion debe tener al menos 300 caracteres.",
+            "versionRequired": "La versión es obligatoria.",
+            "versionFormat": "La versión debe tener el formato 1.0.0.",
+            "descriptionRequired": "La descripción es obligatoria.",
+            "descriptionMin": "La descripción debe tener al menos 300 caracteres.",
             "domainRequired": "Selecciona al menos un dominio.",
             "departmentRequired": "El departamento es obligatorio.",
-            "capabilitiesRequired": "Agrega al menos una capacidad."
+            "capabilitiesRequired": "Agrega al menos una capacidad.",
+            "capabilityMaxLength": "Cada capacidad debe tener 50 caracteres o menos.",
+            "capabilityDuplicate": "La capacidad ya fue agregada."
           }
         },
         "connectionDetails": {
@@ -1385,6 +1403,77 @@
           "failedDesc": "La validacion de conexion fallo.",
           "successTitle": "Conexion validada",
           "successDesc": "La validacion de conexion MCP se completo correctamente."
+        }
+      },
+      "skillModes": {
+        "bannerTitle": "Contribuir Habilidad",
+        "bannerSubtitle": "Elige como quieres contribuir tu habilidad",
+        "packaged": {
+          "title": "Habilidad Empaquetada",
+          "description": "Subir artefacto de habilidad empaquetada para registro"
+        },
+        "deployed": {
+          "title": "Habilidad Desplegada",
+          "description": "Registrar una habilidad desplegada existente con validacion de endpoint"
+        },
+        "sourcecode": {
+          "title": "Codigo Fuente",
+          "description": "Subir codigo fuente de habilidad para compilacion y despliegue gestionado por la plataforma"
+        }
+      },
+      "skill": {
+        "step4": {
+          "title": {
+            "deployed": "Registrar Habilidad Desplegada",
+            "sourcecode": "Subir Codigo Fuente de Habilidad"
+          },
+          "subtitle": {
+            "default": "Proporcione la informacion requerida para registrar su habilidad",
+            "deployed": "Proporcione la informacion requerida para registrar su habilidad desplegada"
+          }
+        },
+        "basic": {
+          "name": "Nombre de Habilidad",
+          "version": "Versión",
+          "executable": "Ejecutable",
+          "errors": {
+            "nameRequired": "El nombre de habilidad es obligatorio.",
+            "versionRequired": "La versión es obligatoria.",
+            "versionFormat": "La versión debe estar en formato 1.0.0.",
+            "capabilitiesRequired": "Agrega al menos una capacidad.",
+            "capabilityMaxLength": "Cada capacidad debe tener 50 caracteres o menos.",
+            "capabilityDuplicate": "La capacidad ya fue agregada."
+          }
+        },
+        "connectionDetails": {
+          "baseUrl": "URL Base",
+          "requestProtocol": "Protocolo de Solicitud",
+          "healthEndpoint": "Endpoint de Salud",
+          "healthMethod": "Metodo de Salud",
+          "discoveryEndpoint": "Endpoint de Descubrimiento",
+          "discoveryMethod": "Metodo de Descubrimiento",
+          "invokeEndpoint": "Endpoint de Invocacion",
+          "invokeMethod": "Metodo de Invocacion",
+          "inputSchema": "Esquema de Entrada",
+          "outputSchema": "Esquema de Salida",
+          "errors": {
+            "baseUrlRequired": "La URL base es obligatoria.",
+            "healthEndpointRequired": "El endpoint de salud es obligatorio.",
+            "healthMethodRequired": "El metodo de salud es obligatorio.",
+            "discoveryEndpointRequired": "El endpoint de descubrimiento es obligatorio.",
+            "discoveryMethodRequired": "El metodo de descubrimiento es obligatorio.",
+            "invokeEndpointRequired": "El endpoint de invocacion es obligatorio.",
+            "invokeMethodRequired": "El metodo de invocacion es obligatorio."
+          }
+        },
+        "validate": {
+          "successTitle": "Validacion exitosa",
+          "successDesc": "Validacion de habilidad completada correctamente.",
+          "failedTitle": "Validacion fallida",
+          "failedDesc": "La validacion de habilidad fallo."
+        },
+        "review": {
+          "missingSkillId": "Falta el ID de habilidad. Guarde la contribucion antes de enviar para revision."
         }
       }
     },

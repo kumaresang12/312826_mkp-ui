@@ -177,7 +177,11 @@
       "hour": "h",
       "day": "d"
     },
-    "unknown": "Unknown"
+    "unknown": "알 수 없음",
+    "yes": "예",
+    "no": "아니오",
+    "validate": "검증",
+    "review": "검토"
   },
   "ppl": {
     "brand": {
@@ -490,7 +494,8 @@
         "selectContributionMode": "기여 방식 선택",
         "provideAgentDetails": "에이전트 세부정보 및 ROI 지표 입력",
         "reviewValidationResults": "검증 결과 확인",
-        "provideMcpDetails": "MCP 세부 정보 제공"
+        "provideMcpDetails": "MCP 세부 정보 제공",
+        "provideSkillDetails": "스킬 세부 정보 제공"
       },
       "bulkUpload": {
         "title": "대량 업로드",
@@ -527,7 +532,8 @@
         "title": {
           "packagedagent": "에이전트 매니페스트 업로드",
           "deployed": "배포된 에이전트 등록",
-          "sourcecode": "소스 코드 업로드"
+          "sourcecode": "소스 코드 업로드",
+          "sourcecodeSkill": "스킬 소스 코드 업로드"
         },
         "subtitle": "에이전트를 등록하는 데 필요한 정보를 입력하세요"
       },
@@ -702,7 +708,11 @@
         "mcpPasswordPh": "비밀번호",
         "capabilitiesDeployed": "기능 *",
         "mcpAuthType": "MCP 인증",
-        "mcpJsonFile": "MCP JSON"
+        "mcpJsonFile": "MCP JSON",
+        "communicationProtocol": "통신 프로토콜",
+        "communicationProtocolPlaceholder": "통신 프로토콜 선택",
+        "communicationProtocolA2A": "A2A",
+        "communicationProtocolMCP": "MCP"
       },
       "common": {
         "validationToastDesc": "필드별 메시지를 확인한 후 다시 시도하세요.",
@@ -965,7 +975,10 @@
       "source": {
         "repoUrl": "리포지토리 URL",
         "noRepoUrl": "리포지토리 URL 없음",
-        "branch": "브랜치"
+        "branch": "브랜치",
+        "validationGuideLink": "검증 가이드",
+        "validationGuideTitle": "검증 가이드",
+        "validationGuideSubtitle": "스킬 검증 요구사항 및 확인"
       },
       "save": {
         "failedTitle": "저장 실패",
@@ -1004,6 +1017,8 @@
         "autoFixable": "자동 수정 가능",
         "suggestedFix": "권장 수정",
         "fieldSuffixValidation": " 검증",
+        "skillValidationName": "스킬 검증",
+        "violationsTitle": "위반 사항",
         "status": {
           "not_started": "미시작",
           "in_progress": "진행 중",
@@ -1324,7 +1339,9 @@
             "descriptionMin": "설명은 최소 300자 이상이어야 합니다.",
             "domainRequired": "최소 하나의 도메인을 선택하세요.",
             "departmentRequired": "부서는 필수입니다.",
-            "capabilitiesRequired": "최소 하나의 기능을 추가하세요."
+            "capabilitiesRequired": "최소 하나의 기능을 추가하세요.",
+            "capabilityMaxLength": "각 기능은 50자 이하여야 합니다.",
+            "capabilityDuplicate": "기능이 이미 추가되었습니다."
           }
         },
         "connectionDetails": {
@@ -1384,6 +1401,77 @@
           "failedDesc": "연결 검증에 실패했습니다.",
           "successTitle": "연결 검증 완료",
           "successDesc": "MCP 연결 검증이 성공했습니다."
+        }
+      },
+      "skillModes": {
+        "bannerTitle": "스킬 기여",
+        "bannerSubtitle": "스킬 기여 방법을 선택하세요",
+        "packaged": {
+          "title": "패키지 스킬",
+          "description": "등록을 위한 패키지 스킬 아티팩트 업로드"
+        },
+        "deployed": {
+          "title": "배포된 스킬",
+          "description": "엔드포인트 검증이 있는 기존 배포된 스킬 등록"
+        },
+        "sourcecode": {
+          "title": "소스 코드",
+          "description": "플랫폼 관리 빌드 및 배포를 위한 스킬 소스 코드 업로드"
+        }
+      },
+      "skill": {
+        "step4": {
+          "title": {
+            "deployed": "배포된 스킬 등록",
+            "sourcecode": "스킬 소스 코드 업로드"
+          },
+          "subtitle": {
+            "default": "스킬을 등록하기 위한 필수 정보를 제공하세요",
+            "deployed": "배포된 스킬을 등록하기 위한 필수 정보를 제공하세요"
+          }
+        },
+        "basic": {
+          "name": "스킬 이름",
+          "version": "버전",
+          "executable": "실행 가능",
+          "errors": {
+            "nameRequired": "스킬 이름은 필수입니다.",
+            "versionRequired": "버전은 필수입니다.",
+            "versionFormat": "버전은 1.0.0 형식이어야 합니다.",
+            "capabilitiesRequired": "최소 하나의 기능을 추가하세요.",
+            "capabilityMaxLength": "각 기능은 50자 이하여야 합니다.",
+            "capabilityDuplicate": "기능이 이미 추가되었습니다."
+          }
+        },
+        "connectionDetails": {
+          "baseUrl": "기본 URL",
+          "requestProtocol": "요청 프로토콜",
+          "healthEndpoint": "헬스 엔드포인트",
+          "healthMethod": "헬스 메서드",
+          "discoveryEndpoint": "디스커버리 엔드포인트",
+          "discoveryMethod": "디스커버리 메서드",
+          "invokeEndpoint": "호출 엔드포인트",
+          "invokeMethod": "호출 메서드",
+          "inputSchema": "입력 스키마",
+          "outputSchema": "출력 스키마",
+          "errors": {
+            "baseUrlRequired": "기본 URL은 필수입니다.",
+            "healthEndpointRequired": "헬스 엔드포인트는 필수입니다.",
+            "healthMethodRequired": "헬스 메서드는 필수입니다.",
+            "discoveryEndpointRequired": "디스커버리 엔드포인트는 필수입니다.",
+            "discoveryMethodRequired": "디스커버리 메서드는 필수입니다.",
+            "invokeEndpointRequired": "호출 엔드포인트는 필수입니다.",
+            "invokeMethodRequired": "호출 메서드는 필수입니다."
+          }
+        },
+        "validate": {
+          "successTitle": "검증 성공",
+          "successDesc": "스킬 검증이 성공적으로 완료되었습니다.",
+          "failedTitle": "검증 실패",
+          "failedDesc": "스킬 검증에 실패했습니다."
+        },
+        "review": {
+          "missingSkillId": "스킬 ID가 없습니다. 검토 제출 전에 기여를 저장하세요."
         }
       }
     },
