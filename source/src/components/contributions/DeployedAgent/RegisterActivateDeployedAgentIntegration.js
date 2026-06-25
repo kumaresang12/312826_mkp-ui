@@ -186,6 +186,9 @@ const INITIAL_DIALOG = {
   description: "",
   bullets: [],
   sections: [],
+  tokenValue: "",
+  tokenCopyEnabled: false,
+  closeLabel: "",
 };
 
 function deployedAgentApiToastSuccess(toast, statusMessage, genericDescription) {
@@ -888,19 +891,35 @@ export function useDeployedAgentRegistration({
             );
             return;
           }
-          // Success is determined by the presence of an access token. Tokens are never
-          // stored in component state, shown in the UI, or logged.
-          const accessToken = callbackResult?.data?.tokenCallback?.accessToken;
-          if (!accessToken || typeof accessToken !== "string") {
+          // Success is determined by the presence of an access token. For debugging this is
+          // shown in a popup, but it is never logged or persisted in browser storage.
+          const accessToken = String(callbackResult?.data?.tokenCallback?.accessToken ?? "");
+          if (!accessToken.trim()) {
             deployedAgentApiToastFailed(
               toast,
               "",
-              tr("ppl.registerActivate.basic.errors.userTokenCallbackFailed", {
-                defaultValue: "Could not complete authentication. Please try again.",
+              tr("ppl.registerActivate.basic.errors.userTokenAccessTokenMissing", {
+                defaultValue: "Access token was not received.",
               })
             );
             return;
           }
+          // TODO: Remove access token popup before production
+          setDeployedValidateDialog({
+            variant: "success",
+            title: tr("ppl.registerActivate.basic.userToken.accessTokenPopupTitle", {
+              defaultValue: "Access Token Generated",
+            }),
+            description: tr("ppl.registerActivate.basic.userToken.accessTokenPopupDesc", {
+              defaultValue: "Access token was generated successfully.",
+            }),
+            bullets: [],
+            sections: [],
+            tokenValue: accessToken,
+            tokenCopyEnabled: true,
+            closeLabel: tr("common.ok", { defaultValue: "Ok" }),
+          });
+          setDeployedValidateDialogOpen(true);
           // Clear the one-time code from the address bar so it cannot be reused on refresh,
           // clear the awaiting-callback flag so the button returns to its normal state, then
           // continue using the existing Basic Info next navigation.
@@ -2469,13 +2488,86 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
 }
 
 export function RegisterActivateDeployedAgentValidationDialog({ open, onOpenChange, dialog, tr }) {
+  const [copyState, setCopyState] = useState("idle");
+  const [copyInProgress, setCopyInProgress] = useState(false);
+
+  useEffect(() => {
+    if (!open) {
+      setCopyState("idle");
+      setCopyInProgress(false);
+    }
+  }, [open, dialog?.tokenValue]);
+
+  const handleCopyToken = useCallback(async () => {
+    const tokenText = String(dialog?.tokenValue ?? "");
+    if (!tokenText) {
+      setCopyState("failed");
+      return;
+    }
+    setCopyInProgress(true);
+    try {
+      if (typeof navigator !== "undefined" && navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(tokenText);
+        setCopyState("copied");
+        return;
+      }
+      if (typeof document !== "undefined") {
+        const textArea = document.createElement("textarea");
+        textArea.value = tokenText;
+        textArea.setAttribute("readonly", "");
+        textArea.style.position = "fixed";
+        textArea.style.left = "-9999px";
+        textArea.style.top = "0";
+        document.body.appendChild(textArea);
+        textArea.select();
+        textArea.setSelectionRange(0, textArea.value.length);
+        const copied = document.execCommand("copy");
+        document.body.removeChild(textArea);
+        setCopyState(copied ? "copied" : "failed");
+        return;
+      }
+      setCopyState("failed");
+    } catch {
+      setCopyState("failed");
+    } finally {
+      setCopyInProgress(false);
+    }
+  }, [dialog?.tokenValue]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className={dialog?.tokenCopyEnabled ? "max-w-2xl" : "max-w-lg"}>
         <DialogHeader>
           <DialogTitle className={dialog.variant === "destructive" ? "text-destructive" : ""}>{dialog.title}</DialogTitle>
           <DialogDescription className="text-foreground/90">{dialog.description}</DialogDescription>
         </DialogHeader>
+        {dialog?.tokenCopyEnabled && String(dialog?.tokenValue ?? "") && (
+          <div className="space-y-2">
+            <div className="max-h-48 overflow-y-auto rounded-md border bg-muted/30 p-3 font-mono text-xs text-foreground whitespace-pre-wrap break-all">
+              {String(dialog.tokenValue)}
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  void handleCopyToken();
+                }}
+                disabled={copyInProgress}
+              >
+                {copyInProgress
+                  ? tr("common.copying", { defaultValue: "Copying..." })
+                  : tr("common.copy", { defaultValue: "Copy" })}
+              </Button>
+              {copyState === "copied" && (
+                <p className="text-xs text-emerald-600">{tr("common.copied", { defaultValue: "Copied" })}</p>
+              )}
+              {copyState === "failed" && (
+                <p className="text-xs text-destructive">{tr("common.copyFailed", { defaultValue: "Unable to copy token." })}</p>
+              )}
+            </div>
+          </div>
+        )}
         {dialog.bullets?.length > 0 && (
           <ul className="max-h-40 list-disc space-y-1 overflow-y-auto pl-4 text-sm text-muted-foreground">
             {dialog.bullets.map((line, idx) => (
@@ -2501,7 +2593,7 @@ export function RegisterActivateDeployedAgentValidationDialog({ open, onOpenChan
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {tr("common.close", { defaultValue: "Close" })}
+            {dialog?.closeLabel || tr("common.close", { defaultValue: "Close" })}
           </Button>
         </DialogFooter>
       </DialogContent>
