@@ -532,7 +532,7 @@ export default function ReInventedSidebar({
                                       </span>
                                     </DropdownMenuTrigger>
 
-                                    <DropdownMenuContent side="bottom" align="end" className={`w-40 ${dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)]" : ""}`}>
+                                    <DropdownMenuContent side="right" align="center" className={`w-40 ${dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)]" : ""}`}>
                                       <DropdownMenuItem className={installButtonClass}
                                         onClick={(e) => {
                                           e.stopPropagation();
