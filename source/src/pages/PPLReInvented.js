@@ -2,11 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import threeDots from "../assets/three_dots.svg";
 import { motion } from "framer-motion";
+import { toast } from "@/components/ui/sonner";
 
 
 import { InstallAgentToIH } from "../helpers/GraphQL/Mutations";
 import {
   Activity,
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   Bell,
@@ -65,6 +67,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, fetchCatalogDataQuery, fetchDataHubFileContent, fetchFavoriteAgentsQuery, fetchMCPsQuery, searchCatalogQuery, fetchSkillsQuery } from "@/helpers/GraphQL/Queries";
@@ -435,7 +445,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
   );
 }
 
-function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onInstall }) {
+function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onInstall, isInstalling = false, isIhRegistered = false }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
   const usage = readUsage(asset?.usage);
@@ -512,8 +522,8 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-all duration-200 hover:bg-[#f4fcfd]"
     : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
   const installButtonClass = light
-    ? "inline-flex h-9 w-full max-w-[160px] rounded-[10px] border border-[#53c0c8] bg-transparent px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-colors duration-200 hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] outline-none ring-0 focus:ring-0 shadow-[0_0_4px_rgba(83,192,200,0.15)]"
-    : "inline-flex h-9 w-full max-w-[160px] rounded-[10px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-colors duration-200 hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] outline-none ring-0 focus:ring-0 shadow-[0_0_6px_rgba(83,192,200,0.2)]";
+    ? "cursor-pointer inline-flex h-9 w-full max-w-[160px] rounded-[10px] border border-[#53c0c8] bg-[#53c0c8] px-5 text-[11px] font-medium text-white items-center justify-center transition-colors duration-200 hover:bg-[#40aeb6] hover:border-[#40aeb6] focus:bg-[#40aeb6] outline-none ring-0 focus:ring-0 shadow-[0_0_4px_rgba(83,192,200,0.15)]"
+    : "cursor-pointer inline-flex h-9 w-full max-w-[160px] rounded-[10px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-colors duration-200 hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] outline-none ring-0 focus:ring-0 shadow-[0_0_6px_rgba(83,192,200,0.2)]";
   const singleLineClampStyle = {
     display: "-webkit-box",
     WebkitBoxOrient: "vertical",
@@ -576,26 +586,36 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             </div>
 
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+              <DropdownMenuTrigger asChild disabled={isInstalling}>
                 <span
                   onClick={(e) => e.stopPropagation()}
                   role="button"
                   tabIndex={0}
                   aria-label={tr("common.moreActions", { defaultValue: "More" })}
-                  className={`ml-2 p-1 rounded-full transition-colors ${light ? "hover:bg-gray-200" : "hover:bg-[hsl(183_26%_20%)]"}`}
+                  className={`ml-2 p-1 rounded-full transition-colors ${isInstalling ? "opacity-50 cursor-not-allowed" : light ? "hover:bg-gray-200" : "hover:bg-[hsl(183_26%_20%)]"}`}
                 >
-                  <img
-                    src={threeDots}
-                    alt="More"
-                    className={`h-4 w-4 ${dark ? "filter brightness-0 invert opacity-60" : ""}`}
-                  />
+                  {isInstalling ? (
+                    <svg className="h-4 w-4 animate-spin text-[#53c0c8]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                    </svg>
+                  ) : isIhRegistered ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                      <CheckCircle2 className="h-3 w-3" />
+                      {tr("common.installed", { defaultValue: "Installed" })}
+                    </span>
+                  ) : (
+                    <img
+                      src={threeDots}
+                      alt="More"
+                      className={`h-4 w-4 ${dark ? "filter brightness-0 invert opacity-60" : ""}`}
+                    />
+                  )}
                 </span>
               </DropdownMenuTrigger>
-
-
               <DropdownMenuContent
-                side="bottom"
-                align="start"
+                side="top"
+                align="end"
                 className={`min-w-fit w-fit p-0 border shadow-none ${dark ? "bg-transparent" : "bg-transparent"}`}
               >
                 <DropdownMenuItem
@@ -606,7 +626,6 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-
 
           </div>
         </div>
@@ -735,6 +754,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
   const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH);
   const [fetchManifest] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
+  const [installingAssetId, setInstallingAssetId] = useState(null);
+  const [pendingInstallAsset, setPendingInstallAsset] = useState(null);
 
   async function handleInstall(asset, cardType = "agents") {
     if (!asset) return;
@@ -776,21 +797,56 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
 
     const assetInput = buildInstallAssetInput(asset, manifest, assetKind);
+    const assetId = String(asset.asset_id || asset.assetId || asset.id || "");
+    const assetName = asset.name || asset.title || asset.displayName || "Asset";
+
+    setInstallingAssetId(assetId);
+    const loadingToastId = toast.loading(`Installing "${assetName}"…`);
 
     try {
       const result = await installAgentToIH({ variables: { assets: [assetInput] } });
       const res = result?.data?.installAgentToIH;
+
+      const refetchByType = async () => {
+        if (resolvedCardType === "mcps" && typeof refetchAllMcps === "function") await refetchAllMcps();
+        else if (resolvedCardType === "skills" && typeof refetchAllSkills === "function") await refetchAllSkills();
+        else if (typeof refetchAllAgents === "function") await refetchAllAgents();
+      };
+
       if (res?.statusCode === 200) {
-        if (typeof refetchAllAgents === "function") await refetchAllAgents();
-        if (typeof refetchAllMcps === "function") await refetchAllMcps();
+        toast.success(`"${assetName}" installed successfully`, {
+          id: loadingToastId,
+          icon: <AlertTriangle className="h-4 w-4 text-amber-400" />,
+          description: "The asset has been registered in IntegrationHub.",
+        });
+        await refetchByType();
       } else if (res?.statusCode === 207) {
-        console.warn("Partial install to IntegrationHub:", res?.statusMessage, res?.failed);
-        if (typeof refetchAllAgents === "function") await refetchAllAgents();
+        const failedCount = Array.isArray(res.failed) ? res.failed.length : 0;
+        const succeededCount = Array.isArray(res.succeeded) ? res.succeeded.length : 0;
+        toast.warning(
+          `Partial install: ${succeededCount} succeeded, ${failedCount} failed`,
+          {
+            id: loadingToastId,
+            icon: <AlertTriangle className="h-4 w-4 text-amber-400" />,
+            description: res.failed?.join(", "),
+          }
+        );
+        await refetchByType();
       } else {
-        console.error("Install to IntegrationHub failed:", res?.statusMessage, res?.failed);
+        toast.error(`Installation failed`, {
+          id: loadingToastId,
+          icon: <AlertTriangle className="h-4 w-4 text-amber-400" />,
+          description: res?.statusMessage || "Unknown error",
+        });
       }
     } catch (err) {
-      console.error("Install failed", err);
+      toast.error(`Installation failed`, {
+        id: loadingToastId,
+        icon: <AlertTriangle className="h-4 w-4 text-amber-400" />,
+        description: err?.message || String(err),
+      });
+    } finally {
+      setInstallingAssetId(null);
     }
   }
 
@@ -923,6 +979,21 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     () => featuredCatalogSections.find((section) => section.catalogId === catalogSectionId) || featuredCatalogSections[0] || null,
     [catalogSectionId, featuredCatalogSections],
   );
+
+  // Compute total asset count (agents + mcps + skills) per catalogDataId for sidebar badges
+  const catalogDataIdCountMap = useMemo(() => {
+    const map = {};
+    [...allAgentsData, ...allMcpsData, ...allSkillsData].forEach((asset) => {
+      const { catalogDataIds } = getAssetCatalogMetadata(asset);
+      catalogDataIds.forEach((id) => {
+        const numId = Number(id);
+        if (!Number.isNaN(numId)) {
+          map[numId] = (map[numId] || 0) + 1;
+        }
+      });
+    });
+    return map;
+  }, [allAgentsData, allMcpsData, allSkillsData]);
 
   const isDetailsRoute = location.pathname.includes("/details/");
   const isMarketplaceRoute = /\/marketplace\/?$/.test(location.pathname);
@@ -1455,6 +1526,44 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   return (
     <>
+      {/* Install confirmation dialog */}
+      <Dialog open={Boolean(pendingInstallAsset)} onOpenChange={(open) => { if (!open) setPendingInstallAsset(null); }}>
+        <DialogContent
+          className={`max-w-md rounded-[16px] ${dark ? "border-[hsl(183_26%_18%)] text-[hsl(0_0%_96%)]" : "border-slate-200 text-slate-900"}`}
+          style={{ backgroundColor: dark ? "hsl(183, 32%, 10%)" : "#ffffff" }}
+        >
+          <DialogHeader>
+            <DialogTitle className="text-[16px] font-semibold">
+              Add to IntegrationHub
+            </DialogTitle>
+            <DialogDescription className={`text-[13px] mt-1 leading-relaxed ${dark ? "text-[hsl(174_12%_62%)]" : "text-slate-500"}`}>
+              You're adding{" "}
+              <span className="font-semibold">{pendingInstallAsset?.name || pendingInstallAsset?.title || "this asset"}</span>
+              {pendingInstallAsset?._assetKind && <span> ({pendingInstallAsset._assetKind})</span>}{" "}
+              from the marketplace to your IntegrationHub. Once deployed, it will be discoverable and ready to use across your integrations.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4 flex gap-2 justify-end">
+            <button
+              type="button"
+              onClick={() => setPendingInstallAsset(null)}
+              className={`inline-flex h-9 items-center justify-center rounded-[8px] border px-5 text-[12px] font-medium transition-colors ${
+                dark ? "border-[hsl(183_26%_24%)] text-[hsl(174_12%_62%)] hover:bg-[hsl(183_30%_16%)]" : "border-slate-200 text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => { const asset = pendingInstallAsset; setPendingInstallAsset(null); handleInstall(asset); }}
+              className="inline-flex h-9 items-center justify-center rounded-[8px] bg-[#53c0c8] px-5 text-[12px] font-medium text-white transition-colors hover:bg-[#40aeb6]"
+            >
+              Proceed
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <header className={`fixed inset-x-0 top-0 z-[60] backdrop-blur-md ${landingTheme.header}`}>
         <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft: 0 }}>
           <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
@@ -1562,6 +1671,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           onCatalogSelect={handleSidebarCatalogSelect}
           assets={[...allAgentsData, ...allMcpsData]}
           onInstall={(asset) => handleInstall(asset)}
+          catalogDataIdCountMap={catalogDataIdCountMap}
         />
 
         <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
@@ -1726,6 +1836,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       {featuredTabs.map((tab) => {
                         const isUpcoming = tab.status === "Upcoming";
                         const isActiveTab = featuredTab === tab.id && !isUpcoming;
+                        const tabCount = tab.id === "agents"
+                          ? landingAgentResults.length
+                          : tab.id === "mcps"
+                            ? landingMcpResults.length
+                            : tab.id === "skills"
+                              ? landingSkillResults.length
+                              : 0;
 
                         return (
                           <button
@@ -1745,6 +1862,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                             {tr(tab.id === "agents" ? "ppl.reinventedLanding.assetTypes.agents" : tab.labelKey, {
                               defaultValue: tab.id === "agents" ? "AI Agents" : tab.defaultLabel,
                             })}
+                            <span className={`ml-1.5 text-[11px] font-normal ${isActiveTab ? (light ? "text-[hsl(183_43%_38%)]" : "text-[hsl(174_12%_60%)]") : (light ? "text-[hsl(205_11%_62%)]" : "text-[hsl(174_12%_50%)]")}`}>
+                              ({tabCount})
+                            </span>
                             {isActiveTab && <span className="absolute inset-x-0 bottom-0 mx-auto h-[2px] w-10 rounded-full bg-[linear-gradient(90deg,#53c0c8_0%,#d6aa48_100%)]" />}
                           </button>
                         );
@@ -1810,7 +1930,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           onToggleFavorite={handleToggleFavorite}
                           onPrimary={() => handleAssetPrimary(asset, type)}
                           onDetails={() => handleAssetDetails(asset, type)}
-                          onInstall={() => handleInstall(asset)}
+                          onInstall={() => setPendingInstallAsset({ ...asset, _assetKind: CARD_TYPE_TO_IH_KIND[type] })}
+                          isInstalling={installingAssetId === String(asset.asset_id || "")}
+                          isIhRegistered={Boolean(asset.is_ih_registered)}
                         />
                       ))}
                     </div>

@@ -188,6 +188,7 @@ export default function ReInventedSidebar({
   onCatalogSelect = null,
   assets = [],
   onInstall = () => { },
+  catalogDataIdCountMap = {},
 }) {
   const { theme } = usePPLTheme();
   const tokens = accent(theme);
@@ -463,11 +464,13 @@ export default function ReInventedSidebar({
                           onClick={() => handleToggleSection(section.catalogId)}
                           className={`flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] ${dark ? "text-[hsl(174_12%_60%)]" : "text-[hsl(205_10%_63%)]"}`}
                         >
-                          <span className="truncate text-left">{section.catalogName}</span>
-                          <span className="flex shrink-0 items-center gap-1.5">
-                            <span className={`text-[10px] font-medium ${dark ? "text-[hsl(174_12%_50%)]" : "text-[hsl(205_11%_58%)]"}`}>
-                              {(section.catalogData || []).reduce((sum, i) => sum + (catalogItemCounts[i.catalogDataName] ?? 0), 0)}
+                          <span className="truncate text-left">
+                            {section.catalogName}
+                            <span className={`ml-1 font-medium normal-case tracking-normal ${dark ? "text-[hsl(174_12%_50%)]" : "text-[hsl(205_11%_58%)]"}`}>
+                              ({(section.catalogData || []).reduce((sum, i) => sum + (catalogDataIdCountMap[Number(i.catalogDataId)] ?? 0), 0)})
                             </span>
+                          </span>
+                          <span className="flex shrink-0 items-center">
                             <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
                           </span>
                         </button>
@@ -517,8 +520,14 @@ export default function ReInventedSidebar({
                                   )}
 
 
-                                  <span className="truncate">{item.catalogDataName}</span>
+                                  <span className="truncate">
+                                    {item.catalogDataName}
+                                    <span className={`ml-1 text-[10px] font-medium ${dark ? "text-[hsl(174_12%_50%)]" : "text-[hsl(205_11%_58%)]"}`}>
+                                      ({catalogDataIdCountMap[Number(item.catalogDataId)] ?? 0})
+                                    </span>
+                                  </span>
 
+                                  {/* Hidden: Install button and 3 dots menu
                                   <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
                                       <span
@@ -546,6 +555,7 @@ export default function ReInventedSidebar({
                                       </DropdownMenuItem>
                                     </DropdownMenuContent>
                                   </DropdownMenu>
+                                  */}
 
                                 </button>
                               );
