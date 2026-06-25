@@ -3549,6 +3549,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}/catalog`);
     }
   };
+  //const [prevTab, setPrevTab] = useState(null);
+  //const [prevTabIndex, setPrevTabIndex] = useState(0);
   const handleBuildImage = async () => {
     if (!runtimeEnvironment) return;
     if (!Number.isFinite(Number(agentId))) {
@@ -4929,7 +4931,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                   </CardContent>
                 </Card>
               )}
-
               {currentStep === 4 && (selectedAssetType === "agent" || selectedAssetType === "dataproduct" || selectedAssetType === "skill") && selectedMode && selectedMode !== "packagedagent" && !(selectedAssetType === "skill" && selectedMode === "deployed") && (
                 <Card>
                   <CardHeader>
@@ -5047,7 +5048,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                           </>
                         )}
                       </TabsList>
-
                       <TabsContent value="technical" className="mt-6 space-y-4">
                         {isDeployedAgentMode(selectedMode) ? (
                           <DeployedAgentTechnicalManifestPanel
