@@ -1,5 +1,5 @@
 {
-  "brand_name": "",
+  "brand_name": "aa",
   "brand_logo": {
     "src": ""
   },
@@ -8,21 +8,19 @@
   },
   "banner_image": {
     "src": "",
-    "position": "",
-    "text_color": ""
+    "position": "top",
+    "text_color": "#1C1917"
   },
   "color": {
-    "primary": "",
-    "secondary": "",
-    "background": "",
-    "text": "",
-    "header":"",
-    "footer":""
+    "primary": "#6B21A8",
+    "secondary": "#1E3A5F",
+    "background": "#FAFAF9",
+    "text": "#1C1917"
   },
-  "button":{
-    "color": ""
+  "button": {
+    "color": "#6B21A8"
   },
   "font": {
-    "family": ""
+    "family": "Segoe UI, Arial, sans-serif"
   }
 }
