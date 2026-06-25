@@ -836,3 +836,21 @@ export const VALIDATE_A2A_AGENT = gql`
     }
 }
 `
+export const VALIDATE_DATA_SKILL_MANIFEST= gql`
+query ValidateDataSkillsManifest($manifestFile: Upload!)
+ {
+  validateDataSkillsManifest(manifestFile: $manifestFile) {
+    statusCode
+    statusMessage
+    data {
+      outcome
+      summary
+      findings
+      inferences
+      riskLevel
+      manifestName
+      assetType
+    }
+  }
+}
+`
