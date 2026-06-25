@@ -144,6 +144,7 @@ function collectIssues(uploaded, schema, path, extraKeys, missingKeys, typeError
       const itemPath = `${path}[${idx}]`;
 
       collectIssues(item, itemSchema, itemPath, extraKeys, missingKeys, typeErrors);
+      
     });
 
     return;
@@ -225,6 +226,45 @@ export function validateDataProductTemplate(uploadedManifest) {
 
   collectIssues(uploadedManifest, DATA_PRODUCT_SCHEMA, "", extraKeys, missingKeys, typeErrors);
 
+    if (
+      !uploadedManifest.assetType ||
+      uploadedManifest.assetType.trim() === ""
+    ) {
+      typeErrors.push({
+        path: "assetType",
+        expected: "data-product",
+        got: "empty"
+      });
+    }
+    else if (
+      uploadedManifest.assetType.toLowerCase() !== "data-product"
+    ) {
+      typeErrors.push({
+        path: "assetType",
+        expected: "data-product",
+        got: uploadedManifest.assetType
+      });
+    }
+
+    if (
+      !uploadedManifest.contributionType ||
+      uploadedManifest.contributionType.trim() === ""
+    ) {
+      typeErrors.push({
+        path: "contributionType",
+        expected: "Data-Product",
+        got: "empty"
+      });
+    }
+    else if (
+      uploadedManifest.contributionType.toLowerCase() !== "data-product"
+    ) {
+      typeErrors.push({
+        path: "contributionType",
+        expected: "Data-Product",
+        got: uploadedManifest.contributionType
+      });
+    }
   return {
     isValid: extraKeys.length === 0 && missingKeys.length === 0 && typeErrors.length === 0,
     extraKeys,
