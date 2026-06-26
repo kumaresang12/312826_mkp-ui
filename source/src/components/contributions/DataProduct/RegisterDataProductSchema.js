@@ -11,7 +11,7 @@ import { ChevronDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 function CollapsibleSection({ title, children }) {
-  const [open, setOpen] = useState(false);
+  const [open] = useState(true);
   return (
     <div className="rounded-lg border border-border p-4">
       <button
@@ -20,9 +20,7 @@ function CollapsibleSection({ title, children }) {
         onClick={() => setOpen((o) => !o)}
       >
         <h4 className="text-sm font-semibold text-foreground">{title}</h4>
-        <ChevronDown
-          className={`h-4 w-4 transition-transform duration-200${open ? "" : " -rotate-90"}`}
-        />
+      
       </button>
       {open && <div className="mt-4 space-y-4">{children}</div>}
     </div>
@@ -74,8 +72,8 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
     >
       <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
       <SelectContent>
-        <SelectItem value="true">true</SelectItem>
-        <SelectItem value="false">false</SelectItem>
+        <SelectItem value="true">True</SelectItem>
+        <SelectItem value="false">False</SelectItem>
       </SelectContent>
     </Select>
   );
@@ -85,9 +83,9 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
           {/* ✅ DATA ELEMENTS */}
             <CollapsibleSection title="Data Elements">
               <div className="grid gap-4 sm:grid-cols-2">      
-                {/* Business Term */}
+             
                 <div className="space-y-2">
-                  <Label>Business Term *</Label>
+                  <Label>Business Term </Label>
                   <Input
                     placeholder="e.g., Customer ID"
                     value={schemaInfo.dataElements[0]?.businessTerm ?? ''}
@@ -116,7 +114,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
                 {/* Critical Data Element */}
                 <div className="space-y-2">
-                  <Label>Critical Data Element *</Label>
+                  <Label>Critical Data Element </Label>
 
                   <BooleanSelect
                     value={schemaInfo.dataElements[0]?.criticalDataElement}
@@ -150,7 +148,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
                 {/* System of Record */}
                 <div className="space-y-2">
-                  <Label>System Of Record *</Label>
+                  <Label>System Of Record </Label>
                   <Input
                     placeholder="e.g., SAP, Salesforce"
                     value={schemaInfo.dataElements[0]?.systemOfRecord ?? ''}
@@ -179,7 +177,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
                 {/* Derived */}
                 <div className="space-y-2">
-                  <Label>Derived *</Label>
+                  <Label>Derived </Label>
 
                   <BooleanSelect
                     value={schemaInfo.dataElements[0]?.derived}
@@ -254,7 +252,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
               {/* Row 4 → FULL WIDTH */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2">
-                  <Label>Description *</Label>
+                  <Label>Description </Label>
 
                   <Textarea
                     placeholder="Describe this data element..."
@@ -287,12 +285,12 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
             </CollapsibleSection>
 
-      {/* ✅ DATA QUALITY RULES */}
+      {/* DATA QUALITY RULES */}
       <CollapsibleSection title="Data Quality Rules">
         <div className="grid gap-4 sm:grid-cols-2">
           {/* Element Name */}
           <div className="space-y-2">
-            <Label>Element Name *</Label>
+            <Label>Element Name </Label>
             <Input
               placeholder="e.g., Customer Age"
               value={schemaInfo.dataQualityRules[0]?.elementName ?? ''}
@@ -321,7 +319,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
           {/* Description */}
           <div className="space-y-2">
-            <Label>Description *</Label>
+            <Label>Description </Label>
             <Input
               placeholder="Describe the quality rule..."
               value={schemaInfo.dataQualityRules[0]?.description ?? ''}
@@ -353,7 +351,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
         <div className="grid gap-4 sm:grid-cols-2">
           {/* Attribute Type */}
           <div className="space-y-2">
-            <Label>Attribute Type *</Label>
+            <Label>Attribute Type </Label>
             <Input
               placeholder="e.g., String, Integer"
               value={schemaInfo.dataQualityRules[0]?.attributeType ?? ''}
@@ -382,7 +380,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
           {/* PII */}
           <div className="space-y-2">
-            <Label>PII *</Label>
+            <Label>PII </Label>
 
             <BooleanSelect
               value={schemaInfo.dataQualityRules[0]?.pii}
@@ -415,7 +413,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
         <div className="grid gap-4 sm:grid-cols-2">
           {/* Source System */}
           <div className="space-y-2">
-            <Label>Source System *</Label>
+            <Label>Source System </Label>
             <Input
               placeholder="e.g., SAP, Oracle"
               value={schemaInfo.dataQualityRules[0]?.sourceSystem ?? ''}
@@ -444,7 +442,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
           {/* Dimension */}
           <div className="space-y-2">
-            <Label>Dimension *</Label>
+            <Label>Dimension </Label>
             <Input
               placeholder="e.g., Completeness, Accuracy, Timeliness, Uniqueness, Validity, Consistency"
               value={schemaInfo.dataQualityRules[0]?.dimension ?? ''}
@@ -475,7 +473,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
         {/* Row 4 → FULL WIDTH */}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
-            <Label>Rule *</Label>
+            <Label>Rule </Label>
 
             <Textarea
               placeholder="Define the quality rule..."
@@ -507,851 +505,11 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
         </div>
       </CollapsibleSection>
 
-      {/* ✅ LINEAGE */}
-      <CollapsibleSection title="Lineage">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Source System *</Label>
-            <Input
-              placeholder="e.g., SAP"
-              value={schemaInfo.lineage[0]?.sourceSystem ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    sourceSystem: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.sourceSystem": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.sourceSystem"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.sourceSystem"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Source Schema *</Label>
-            <Input
-              placeholder="e.g., dbo"
-              value={schemaInfo.lineage[0]?.sourceSchema ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    sourceSchema: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.sourceSchema": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.sourceSchema"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.sourceSchema"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Source Table *</Label>
-            <Input
-              placeholder="e.g., customer_master"
-              value={schemaInfo.lineage[0]?.sourceTable ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    sourceTable: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.sourceTable": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.sourceTable"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.sourceTable"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Source Field *</Label>
-            <Input
-              placeholder="e.g., customer_id"
-              value={schemaInfo.lineage[0]?.sourceField ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    sourceField: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.sourceField": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.sourceField"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.sourceField"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Source Functional Name *</Label>
-            <Input
-              placeholder="e.g., Customer Identifier"
-              value={schemaInfo.lineage[0]?.sourceFunctionalName ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    sourceFunctionalName: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.sourceFunctionalName": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.sourceFunctionalName"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.sourceFunctionalName"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Source Metric Name *</Label>
-            <Input
-              placeholder="e.g., Total Revenue"
-              value={schemaInfo.lineage[0]?.sourceMetricName ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    sourceMetricName: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.sourceMetricName": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.sourceMetricName"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.sourceMetricName"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Source Data Type *</Label>
-            <Input
-              placeholder="e.g., VARCHAR"
-              value={schemaInfo.lineage[0]?.sourceDataType ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    sourceDataType: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.sourceDataType": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.sourceDataType"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.sourceDataType"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Source Precision *</Label>
-            <Input
-              placeholder="e.g., 10,2"
-              value={schemaInfo.lineage[0]?.sourcePrecision ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    sourcePrecision: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.sourcePrecision": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.sourcePrecision"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.sourcePrecision"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Source Is Key *</Label>
-            <BooleanSelect
-              value={schemaInfo.lineage[0]?.sourceIsKey}
-              onChange={(value) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    sourceIsKey: value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.sourceIsKey": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.sourceIsKey"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.sourceIsKey"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Source Not Null *</Label>
-            <BooleanSelect
-              value={schemaInfo.lineage[0]?.sourceNotNull}
-              onChange={(value) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    sourceNotNull: value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.sourceNotNull": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.sourceNotNull"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.sourceNotNull"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Transformation Logic *</Label>
-            <Input
-              placeholder="e.g., CASE WHEN status = 'A' THEN 'Active'"
-              value={schemaInfo.lineage[0]?.transformationLogic ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    transformationLogic: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.transformationLogic": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.transformationLogic"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.transformationLogic"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Error Handling *</Label>
-            <Input
-              placeholder="e.g., Route to error table"
-              value={schemaInfo.lineage[0]?.errorHandling ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    errorHandling: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.errorHandling": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.errorHandling"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.errorHandling"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Join Key *</Label>
-            <Input
-              placeholder="e.g., customer_id"
-              value={schemaInfo.lineage[0]?.joinKey ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    joinKey: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.joinKey": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.joinKey"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.joinKey"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Transformation Comments *</Label>
-            <Input
-              placeholder="Add transformation notes"
-              value={schemaInfo.lineage[0]?.transformationComments ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    transformationComments: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.transformationComments": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.transformationComments"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.transformationComments"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Target Schema *</Label>
-            <Input
-              placeholder="e.g., curated"
-              value={schemaInfo.lineage[0]?.targetSchema ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    targetSchema: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.targetSchema": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.targetSchema"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.targetSchema"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Target Table *</Label>
-            <Input
-              placeholder="e.g., dim_customer"
-              value={schemaInfo.lineage[0]?.targetTable ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    targetTable: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.targetTable": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.targetTable"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.targetTable"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Target Business Field Name *</Label>
-            <Input
-              placeholder="e.g., Customer Name"
-              value={schemaInfo.lineage[0]?.targetBusinessFieldName ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    targetBusinessFieldName: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.targetBusinessFieldName": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.targetBusinessFieldName"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.targetBusinessFieldName"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Target Technical Field Name *</Label>
-            <Input
-              placeholder="e.g., cust_nm"
-              value={schemaInfo.lineage[0]?.targetTechnicalFieldName ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    targetTechnicalFieldName: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.targetTechnicalFieldName": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.targetTechnicalFieldName"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.targetTechnicalFieldName"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Target Description *</Label>
-            <Input
-              placeholder="Describe target field"
-              value={schemaInfo.lineage[0]?.targetDescription ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    targetDescription: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.targetDescription": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.targetDescription"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.targetDescription"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Target Technical Alias *</Label>
-            <Input
-              placeholder="e.g., c_nm"
-              value={schemaInfo.lineage[0]?.targetTechnicalAlias ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    targetTechnicalAlias: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.targetTechnicalAlias": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.targetTechnicalAlias"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.targetTechnicalAlias"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Target Format *</Label>
-            <Input
-              placeholder="e.g., YYYY-MM-DD"
-              value={schemaInfo.lineage[0]?.targetFormat ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    targetFormat: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.targetFormat": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.targetFormat"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.targetFormat"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Target Length *</Label>
-            <Input
-              placeholder="e.g., 255"
-              value={schemaInfo.lineage[0]?.targetLength ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    targetLength: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.targetLength": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.targetLength"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.targetLength"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Target Data Type *</Label>
-            <Input
-              placeholder="e.g., DECIMAL"
-              value={schemaInfo.lineage[0]?.targetDataType ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    targetDataType: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.targetDataType": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.targetDataType"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.targetDataType"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Target Precision *</Label>
-            <Input
-              placeholder="e.g., 10,2"
-              value={schemaInfo.lineage[0]?.targetPrecision ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    targetPrecision: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.targetPrecision": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.targetPrecision"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.targetPrecision"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Target Is Key *</Label>
-            <BooleanSelect
-              value={schemaInfo.lineage[0]?.targetIsKey}
-              onChange={(value) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    targetIsKey: value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.targetIsKey": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.targetIsKey"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.targetIsKey"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Target Not Null *</Label>
-            <BooleanSelect
-              value={schemaInfo.lineage[0]?.targetNotNull}
-              onChange={(value) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    targetNotNull: value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.targetNotNull": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.targetNotNull"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.targetNotNull"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>PII *</Label>
-            <BooleanSelect
-              value={schemaInfo.lineage[0]?.pii}
-              onChange={(value) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    pii: value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.pii": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.pii"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.pii"]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>PII Handling *</Label>
-            <Input
-              placeholder="e.g., Masked in downstream systems"
-              value={schemaInfo.lineage[0]?.piiHandling ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    piiHandling: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.piiHandling": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.piiHandling"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.piiHandling"]}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Security Comments *</Label>
-            <Input
-              placeholder="Add security notes"
-              value={schemaInfo.lineage[0]?.securityComments ?? ''}
-              onChange={(e) => {
-                setSchemaInfo((prev) => {
-                  const updated = [...prev.lineage];
-                  updated[0] = {
-                    ...updated[0],
-                    securityComments: e.target.value,
-                  };
-                  return { ...prev, lineage: updated };
-                });
-
-                setSchemaErrors((prev) => ({
-                  ...prev,
-                  "lineage.0.securityComments": '',
-                }));
-              }}
-            />
-            {schemaErrors["lineage.0.securityComments"] && (
-              <p className="text-xs text-destructive">
-                {schemaErrors["lineage.0.securityComments"]}
-              </p>
-            )}
-          </div>
-        </div>
-      </CollapsibleSection>
-
       {/* ✅ METRICS */}
       <CollapsibleSection title="Metrics">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Name *</Label>
+            <Label>Name </Label>
             <Input
               placeholder="e.g., Customer Retention Rate"
               value={schemaInfo.metrics[0]?.name ?? ''}
@@ -1379,7 +537,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
           </div>
 
           <div className="space-y-2">
-            <Label>Category *</Label>
+            <Label>Category </Label>
             <Input
               placeholder="e.g., Business KPI"
               value={schemaInfo.metrics[0]?.category ?? ''}
@@ -1409,7 +567,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
-            <Label>Description *</Label>
+            <Label>Description </Label>
             <Textarea
               placeholder="Describe this metric..."
               rows={3}
@@ -1440,7 +598,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Granularity *</Label>
+            <Label>Granularity </Label>
             <Input
               placeholder="e.g., Daily, Monthly"
               value={schemaInfo.metrics[0]?.granularity ?? ''}
@@ -1468,7 +626,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
           </div>
 
           <div className="space-y-2">
-            <Label>Derived From *</Label>
+            <Label>Derived From </Label>
             <Input
               placeholder="e.g., Orders and Revenue Tables"
               value={schemaInfo.metrics[0]?.derivedFrom ?? ''}
@@ -1498,7 +656,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Computation Logic *</Label>
+            <Label>Computation Logic </Label>
             <Input
               placeholder="e.g., retained_customers / total_customers"
               value={schemaInfo.metrics[0]?.computationLogic ?? ''}

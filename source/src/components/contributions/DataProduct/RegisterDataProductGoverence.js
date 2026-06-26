@@ -88,92 +88,93 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
     </Select>
   );
 
-    const validateCatalogTab = () => {
-    const errors = {};
-    if (!String(governanceInfo?.dataProductOwnerEnterpriseId ?? '').trim()) {
-      errors.dataProductOwnerEnterpriseId = 'Data Product Owner Enterprise ID is required.';
+   const validateCatalogTab = () => {
+  const errors = {};
+
+  const hasDataProductOwnerId = Boolean(String(governanceInfo?.dataProductOwnerEnterpriseId ?? '').trim());
+  const hasDataOwnerId = Boolean(String(governanceInfo?.dataOwnerEnterpriseId ?? '').trim());
+  const hasDataStewardId = Boolean(String(governanceInfo?.dataStewardEnterpriseId ?? '').trim());
+
+  const hasAnyOwnershipId =
+    hasDataProductOwnerId ||
+    hasDataOwnerId ||
+    hasDataStewardId;
+
+  if (!hasAnyOwnershipId) {
+    errors.ownershipIds = 'At least one ownership ID is required (Data Product Owner, Data Owner, or Data Steward).';
+  }
+
+  if (!["Yes", "No"].includes(String(governanceInfo?.credentialed ?? '').trim())) {
+    errors.credentialed = 'Credentialed is required (Yes or No).';
+  } else {
+    const hasSensitiveData = governanceInfo.sensitiveDataTypes.some(
+      (item) => item.trim().toLowerCase() === 'pii'
+    );
+    if (hasSensitiveData && governanceInfo.credentialed !== 'Yes') {
+      errors.credentialed = 'Credentialed must be "Yes" when sensitive data types include PII.';
     }
+  }
 
-    if (!String(governanceInfo?.dataOwnerEnterpriseId ?? '').trim()) {
-      errors.dataOwnerEnterpriseId = 'Data Owner Enterprise ID is required.';
-    }
+  // if (!governanceInfo.sensitiveDataTypes.length ||
+  //   governanceInfo.sensitiveDataTypes.every((item) => !item.trim())
+  // ) {
+  //   errors.sensitiveDataTypes = 'Add at least one sensitive data type.';
+  // }
 
-    if (!String(governanceInfo?.dataStewardEnterpriseId ?? '').trim()) {
-      errors.dataStewardEnterpriseId = 'Data Steward Enterprise ID is required.';
-    }
+  setGovernanceErrors(errors);
 
-    if (!String(governanceInfo?.status ?? '').trim()) {
-      errors.status = 'Status is required.';
-    }
+  if (Object.keys(errors).some(key => errors[key])) {
+    toast({
+      title: 'Governance Info has validation errors',
+      description: 'Please review field-level messages and try again.',
+      variant: 'destructive',
+    });
+    return false;
+  }
 
-    if (!["Yes", "No"].includes(String(governanceInfo?.credentialed ?? '').trim())) {
-      errors.credentialed = 'Credentialed is required (Yes or No).';
-    }
-
-    if (!governanceInfo.sensitiveDataTypes.length ||
-    governanceInfo.sensitiveDataTypes.every((item) => !item.trim())
-        ) {
-    errors.sensitiveDataTypes = 'Add at least one sensitive data type.';
-    }
-
-    setGovernanceErrors(errors);
-
-    if (Object.keys(errors).length > 0) {
-      toast({
-        title: 'Governance Info has validation errors',
-        description: 'Please review field-level messages and try again.',
-        variant: 'destructive',
-      });
-
-      return false;
-    }
-
-    return true;
-  };
-
+  return true;
+};
   useImperativeHandle(ref, () => ({
     validateGovernanceTab: validateCatalogTab,
     getGovernanceInfo: () => governanceInfo,
   }));
     return(
     <>
+
 <div className="grid gap-4 sm:grid-cols-2">
 <div className="space-y-2">
-<Label>DataProduct Owner Enterprise ID *</Label>
+<Label>DataProduct Owner Enterprise ID</Label>
     <Input
     placeholder="Enter data product owner enterprise ID"
     value={governanceInfo.dataProductOwnerEnterpriseId}
-    onChange={(e) => { setGovernanceInfo((prev) => ({ ...prev, dataProductOwnerEnterpriseId: e.target.value })); setGovernanceErrors((prev) => ({ ...prev, dataProductOwnerEnterpriseId: "" })); }}
+  onChange={(e) => { setGovernanceInfo((prev) => ({ ...prev, dataProductOwnerEnterpriseId: e.target.value })); setGovernanceErrors((prev) => ({ ...prev, ownershipIds: "" })); }}
     />
-        {governanceErrors.dataProductOwnerEnterpriseId && <p className="text-xs text-destructive">{governanceErrors.dataProductOwnerEnterpriseId}</p>}
     </div>
 
         <div className="space-y-2">
-        <Label>Data Owner Enterprise ID *</Label>
+    <Label>Data Owner Enterprise ID</Label>
 
         <Input
             placeholder="Enter data owner enterprise ID"
             value={governanceInfo.dataOwnerEnterpriseId}
-            onChange={(e) => { setGovernanceInfo((prev) => ({ ...prev, dataOwnerEnterpriseId: e.target.value })); setGovernanceErrors((prev) => ({ ...prev, dataOwnerEnterpriseId: "" })); }}
+            onChange={(e) => { setGovernanceInfo((prev) => ({ ...prev, dataOwnerEnterpriseId: e.target.value })); setGovernanceErrors((prev) => ({ ...prev, ownershipIds: "" })); }}
 
         />
-        {governanceErrors.dataOwnerEnterpriseId && <p className="text-xs text-destructive">{governanceErrors.dataOwnerEnterpriseId}</p>}
     </div>
 
 </div>
 <div className="grid gap-4 sm:grid-cols-2">
 <div className="space-y-2">
-<Label>Data Steward Enterprise ID *</Label>
+      <Label>Data Steward Enterprise ID</Label>
     <Input
     placeholder="Enter data steward enterprise ID"
     value={governanceInfo.dataStewardEnterpriseId}
-    onChange={(e) => { setGovernanceInfo((prev) => ({ ...prev, dataStewardEnterpriseId: e.target.value })); setGovernanceErrors((prev) => ({ ...prev, dataStewardEnterpriseId: "" })); }}
+        onChange={(e) => { setGovernanceInfo((prev) => ({ ...prev, dataStewardEnterpriseId: e.target.value })); setGovernanceErrors((prev) => ({ ...prev, ownershipIds: "" })); }}
     />
-        {governanceErrors.dataStewardEnterpriseId && <p className="text-xs text-destructive">{governanceErrors.dataStewardEnterpriseId}</p>}
     </div>
 
         <div className="space-y-2">
-        <Label>Status *</Label>
+        <Label>Status </Label>
 
         <Input
             placeholder="Enter status"
@@ -184,9 +185,12 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
         {governanceErrors.status && <p className="text-xs text-destructive">{governanceErrors.status}</p>}
     </div>
 </div>
+{governanceErrors.ownershipIds && (
+  <p className="text-xs text-destructive">{governanceErrors.ownershipIds}</p>
+)}
 <div className="grid gap-4 sm:grid-cols-2">
   <div className="space-y-2">
-    <Label>Credentialed *</Label>
+    <Label>Credentialed </Label>
     <YesNoSelect
       value={governanceInfo.credentialed}
       onChange={(value) => {
@@ -200,7 +204,7 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
   </div>
   
    <div className="space-y-2">
-  <Label>Sensitive Data Types *</Label>
+  <Label>Sensitive Data Types </Label>
 
   <Input
     placeholder="e.g. PII, Financial, Health"
@@ -211,7 +215,6 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
       // ✅ Update UI immediately (fixes backspace issue)
       setSensitiveInputText(value);
 
-      // ✅ Sync to main state
       if (value.trim() === "") {
         setGovernanceInfo((prev) => ({
           ...prev,

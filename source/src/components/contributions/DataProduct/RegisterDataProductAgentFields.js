@@ -1,7 +1,7 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useState, useEffect,useRef } from 'react';
+import { useState, useEffect,useRef, forwardRef, useImperativeHandle } from 'react';
 import {
   Select,
   SelectContent,
@@ -10,6 +10,22 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { DATA_PRODUCT_BASIC_INFO_FIELDS } from './RegisterDataProductHelpers';
+
+const isValidYYYYMMDD = (value) => {
+  const raw = String(value ?? '').trim();
+  if (!raw) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
+
+  const [year, month, day] = raw.split('-').map(Number);
+  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return false;
+
+  const parsedDate = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsedDate.getUTCFullYear() === year &&
+    parsedDate.getUTCMonth() === month - 1 &&
+    parsedDate.getUTCDate() === day
+  );
+};
 
 const normalizeDataProductType = (value) => {
   const normalizedValue = String(value ?? '').trim().toLowerCase();
@@ -21,7 +37,7 @@ const normalizeDataProductType = (value) => {
   return String(value ?? '').trim();
 };
 
-const RegisterDataProductAgentFields = (props) => {
+const RegisterDataProductAgentFields = forwardRef((props, ref) => {
   const {
     catalogDepartmentId = '',
     departmentApiOptions = [],
@@ -34,6 +50,7 @@ const RegisterDataProductAgentFields = (props) => {
   const [basicErrors, setBasicErrors] = useState({});
   const [basicWarnings, setBasicWarnings] = useState({});
   const [basicInfos, setBasicInfos] = useState({});
+  const [hasAttemptedValidation, setHasAttemptedValidation] = useState(false);
 
   // Keep a stable ref to onDataChange so the emit effect
   // does NOT depend on the parent's potentially-changing callback reference.
@@ -136,7 +153,11 @@ const RegisterDataProductAgentFields = (props) => {
     basicInfo?.classification?.reinventionPartner ?? ''
   );
 
-  useEffect(() => {
+  const validateBasicTab = (showMessages = true) => {
+    if (showMessages && !hasAttemptedValidation) {
+      setHasAttemptedValidation(true);
+    }
+
     const errors = {};
     const warnings = {};
     const infos = {};
@@ -192,19 +213,25 @@ const RegisterDataProductAgentFields = (props) => {
         'Custom Frequency is required when Frequency is Custom.';
     }
 
+    if (!isValidYYYYMMDD(basicInfo?.lastUpdated)) {
+      errors.lastUpdated = 'Last Updated must be in YYYY-MM-DD format.';
+    }
+
     /**
      * INFO:
      * If refresh.frequency != Custom but customFrequency is filled,
      * flag the contradiction.
      */
-    if (frequencyValue.trim() !== 'Custom' && customFrequencyValue.trim()) {
-      infos.customFrequency =
-        'Custom Frequency is filled, but Frequency is not Custom.';
-    }
+    // if (frequencyValue.trim() !== 'Custom' && customFrequencyValue.trim()) {
+    //   infos.customFrequency =
+    //     'Custom Frequency is filled, but Frequency is not Custom.';
+    // }
 
-    setBasicErrors(errors);
-    setBasicWarnings(warnings);
-    setBasicInfos(infos);
+    if (showMessages) {
+      setBasicErrors(errors);
+      setBasicWarnings(warnings);
+      setBasicInfos(infos);
+    }
 
     if (typeof onValidationChange === 'function') {
       onValidationChange({
@@ -214,14 +241,26 @@ const RegisterDataProductAgentFields = (props) => {
         infos,
       });
     }
+    return Object.keys(errors).length === 0;
+  };
+
+  useEffect(() => {
+    validateBasicTab(hasAttemptedValidation);
   }, [
     basicInfo?.name,
     basicInfo?.description,
     basicInfo?.dataProductType,
     frequencyValue,
     customFrequencyValue,
+    basicInfo?.lastUpdated,
+    hasAttemptedValidation,
     onValidationChange,
   ]);
+
+  useImperativeHandle(ref, () => ({
+    validateBasicTab,
+    getBasicInfo: () => basicInfo,
+  }));
 
   useEffect(() => {
     if (!didMountRef.current) {
@@ -243,7 +282,7 @@ const RegisterDataProductAgentFields = (props) => {
         <div className="space-y-2">
           <Label>Name *</Label>
           <Input
-            placeholder="e.g., Customer 360 Product"
+            placeholder="e.g., Role Pathway Skills Analysis"
             value={basicInfo.name ?? ''}
             onChange={(e) => {
               setBasicInfo((prev) => ({
@@ -367,7 +406,7 @@ const RegisterDataProductAgentFields = (props) => {
         <div className="space-y-2">
           <Label>
             Custom Frequency
-            {frequencyValue.trim() === 'Custom' ? ' *' : ''}
+            {frequencyValue.trim() === 'Custom' ? '' : ''}
           </Label>
           <Input
             placeholder="Enter your Custom Frequency"
@@ -452,6 +491,9 @@ const RegisterDataProductAgentFields = (props) => {
               }));
             }}
           />
+          {basicErrors.lastUpdated && (
+            <p className="text-xs text-destructive">{basicErrors.lastUpdated}</p>
+          )}
         </div>
       </div>
 
@@ -552,6 +594,6 @@ const RegisterDataProductAgentFields = (props) => {
       </div>
     </div>
   );
-};
+});
 
 export default RegisterDataProductAgentFields;
