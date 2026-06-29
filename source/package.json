@@ -57,6 +57,7 @@
     "i18next": "^23.2.3",
     "input-otp": "^1.4.1",
     "install": "^0.13.0",
+    "keycloak": "^1.2.0",
     "keycloak-js": "^26.2.3",
     "lucide-react": "^0.462.0",
     "next-themes": "^0.3.0",

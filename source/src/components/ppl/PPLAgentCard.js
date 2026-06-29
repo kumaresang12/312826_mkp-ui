@@ -44,14 +44,18 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
   const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
   const usageData = (() => {
-    if (!agent?.usage) return null;
+    if (!agent?.usage) return {};
     if (typeof agent.usage === "object") return agent.usage;
-    try {
-      return JSON.parse(agent.usage);
-    } catch {
-      return null;
+    if (typeof agent.usage === "string") {
+      try {
+        return JSON.parse(agent.usage);
+      } catch {
+        return {};
+      }
     }
   })();
+  const ratingValue = typeof usageData?.rating === "string" ? Number(usageData?.rating.split("/")[0] || 4.8) : 4.8;
+  const rating = Number.isFinite(ratingValue) ? ratingValue.toFixed(1) : "4.8";
   const title = agent?.name || agent?.title || agent?.serverName || agent?.mcpName || agent?.skillName || agent?.displayName || tr("common.unnamed", { defaultValue: "Unnamed" });
   const description = agent?.description || agent?.summary || agent?.subtitle || agent?.shortDescription || tr("common.noDescription", { defaultValue: "No description available." });
   const integrations = Array.isArray(agent?.integration)
@@ -185,7 +189,7 @@ const catalogLabel = sortedNames.join(", ");
 
           <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full ${light ? "bg-[hsl(35_100%_96%)]" : "bg-[hsl(42_40%_18%)]"}`}>
             <Star className="h-3 w-3 text-[hsl(42_70%_57%)] fill-[hsl(42_70%_57%)]" />
-            <span className={`text-[12px] font-medium ${light ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{usageData?.rating}</span>
+            <span className={`text-[12px] font-medium ${light ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{rating}</span>
           </div>
         </div>
       </div>

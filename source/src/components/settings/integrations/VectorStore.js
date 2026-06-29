@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 // import { getImage } from "../../../../helpers/util-common";
 import AddEditVectorStore from "./AddEditVectorStore";
 import { ListVectorConfigurations } from "../../../helpers/GraphQL/Queries";
+import "@/styles/settings_css/objectstore.css";
 
 
 function truncateUrl(url, maxLen = 46) {
@@ -191,8 +192,14 @@ export default function VectorStore() {
 
         <div className="settings-vectorstore-configuration-list">
           {isLoading ? (
-            <div className="settings-vectorstore-configuration-empty-row">
-              {tr("common.loading", { defaultValue: "Loading..." })}
+            <div className="objectstorage-card" style={{ background: "white" }}>
+              <div className="objectstorage-card-body">
+                <div className="objectstorage-field-label">
+                  {tr("settings.integrations.objectStore.loadingConfig", {
+                    defaultValue: "Loading configuration...",
+                  })}
+                </div>
+              </div>
             </div>
           ) : loadError ? (
             <div className="settings-vectorstore-configuration-empty-row">{loadError}</div>

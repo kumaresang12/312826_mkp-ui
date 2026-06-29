@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import keycloak from '../helpers/auth/keycloak';
 import MarketplaceIcon from '../components/ppl/MarketplaceIcon';
 import '../styles/ThemeLoginMarketplace.css';
@@ -8,6 +9,7 @@ import AccentureMark from "@/components/ppl/AccentureMark";
 import brandConfig from "../../config.json";
  
 const LoginPage = () => {
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(true);
  
   useEffect(() => {
@@ -48,9 +50,13 @@ const LoginPage = () => {
       <div className="login-logo">
         <div className="login-brand">
           <h1 className="login-brand-title">
-              <BrandLogo className="login-brand-accenture" />
-              <span style={{ borderLeft: '2px solid #e0e7ef', height: 32, margin: '0 16px' }} aria-hidden="true"></span>
               <AccentureMark />
+              {brandConfig.brand_logo?.src && (
+                <>
+                  <span style={{ borderLeft: '2px solid #e0e7ef', height: 32, margin: '0 16px' }} aria-hidden="true"></span>
+                  <BrandLogo className="login-brand-accenture" />
+                </>
+              )}
               <span style={{ borderLeft: '2px solid #e0e7ef', height: 32, margin: '0 16px' }} aria-hidden="true"></span>
             <span className="login-brand-marketplace">
               <MarketplaceIcon className="login-brand-marketplace-icon" />
@@ -159,7 +165,7 @@ const LoginPage = () => {
  
       {/* Footer */}
       <div className="login-footer">
-        © 2026 Accenture. All rights reserved.
+        {t("ppl.reinventedLanding.footer.copyright", { defaultValue: "© 2026 Accenture. All rights reserved." })}
       </div>
     </div>
   );
