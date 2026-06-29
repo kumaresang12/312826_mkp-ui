@@ -12,7 +12,7 @@ import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
 import { accent, usePPLTheme } from "./PPLThemeContext";
 import {getSignedUrl} from "../../helpers/Local/CloudfrontSigner.js"
-import {codeReviewAgent} from "../../data/codeReviewAgent.js";
+
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -62,7 +62,6 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const { assetsId } = useParams();
   const assetType = (assetsId ?? '').split('_')[0].toLowerCase();
   // const contributionId = agent.contribution_id;
-  const [data, setData] = useState({});
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const s3FolderName = selectedLanguage.split("-")[0] || "en";
 
@@ -73,22 +72,7 @@ useEffect(() => {
   }
 }, [agent?.contribution_id]);
 
-// Static data only
-useEffect(() => {
-  const json = {
-    ...codeReviewAgent,
-    name: codeReviewAgent.stepName,
-    catalog_data_names: codeReviewAgent.category?.flatMap((item) => item.values ?? []) ?? [],
-    usage: {
-      ...codeReviewAgent.usage,
-      rating: "4.8",
-    },
-  };
-
-  setData(json);
-}, []);
-
-const displayAgent = data?.name ? data : agent;
+const displayAgent = agent;
 
 const catalogNames = Array.isArray(displayAgent?.catalog_data_names)
   ? displayAgent.catalog_data_names
@@ -163,16 +147,16 @@ const sections = useMemo(
 
         </div>
         <div className="flex items-center gap-3">
-          {data.usage?.rating && (
+          {displayAgent?.usage?.rating && (
             <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(25_95%_53%/0.08)]" : "bg-[hsl(25_95%_53%/0.12)]"}`}>
               <Star className="h-4 w-4 text-[hsl(25_95%_53%)] fill-[hsl(25_95%_53%)]" />
-              <span className={`text-sm font-medium ${t.textPrimary}`}>{data.usage.rating}</span>
+              <span className={`text-sm font-medium ${t.textPrimary}`}>{displayAgent?.usage?.rating}</span>
             </div>
           )}
-          {data.usage?.total_runs != null && (
+          {displayAgent?.usage?.total_runs != null && (
             <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]"}`}>
                <Users className={`h-4 w-4 ${a.softText}`} />
-              <span className={`text-sm font-medium ${t.textPrimary}`}>{Number(data.usage.total_runs).toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
+              <span className={`text-sm font-medium ${t.textPrimary}`}>{Number(displayAgent?.usage?.total_runs).toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
             </div>
           )}
           {/* {onRun && (
@@ -202,19 +186,19 @@ const sections = useMemo(
       </div>
 
       {/* Section Content */}
-      {(data || agent) ? (
+      {(displayAgent || agent) ? (
       <AnimatePresence mode="wait">
         <motion.div key={activeSection} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
 
           {/* About */}
           {activeSection === "about" && (
-            (data.description || agent?.description) ? (
+            (displayAgent?.description || agent?.description) ? (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className={`lg:col-span-2 ${t.cardBg} rounded-2xl border ${t.border} p-6`}>
                   <h2 className={`text-lg font-medium ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.aboutThisAgent", { defaultValue: "About This Agent" })}</h2>
-                  <p className={`text-sm ${t.textSecondary} leading-relaxed mb-4`}>{data.description || agent?.description}</p>
+                  <p className={`text-sm ${t.textSecondary} leading-relaxed mb-4`}>{displayAgent?.description || agent?.description}</p>
                   <div className="flex flex-wrap gap-2 mt-6">
-                    {(data.capabilities || agent?.capabilities || []).map(badge => {
+                    {(displayAgent?.capabilities || agent?.capabilities || []).map(badge => {
                       const Icon = badgeIcons[badge] || ShieldCheck;
                       return (
                         <span key={badge} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[16px] text-xs font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}>
@@ -228,14 +212,14 @@ const sections = useMemo(
                   <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
                     <h3 className={`text-sm font-medium ${t.textPrimary} mb-3`}>{tr("ppl.agentDetails.quickFacts", { defaultValue: "Quick Facts" })}</h3>
                     {[
-                      { label: tr("common.category", { defaultValue: "Category" }), value: data.category?.[0]?.values?.[0] || data.department },
-                      { label: tr("common.department", { defaultValue: "Department" }), value: data.department },
-                      { label: tr("common.rating", { defaultValue: "Rating" }), value: data.usage?.rating },
-                      { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: data.usage?.total_runs },
-                      { label: tr("common.integrations", { defaultValue: "Integrations" }), value: String((data.integration || []).length) },
-                      { label: tr("common.currentVersion", { defaultValue: "Current Version" }), value: data.version },
-                      { label: tr("common.lastUpdated", { defaultValue: "Last Updated" }), value: data.lastUpdated ? new Date(data.lastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : tr("common.na", { defaultValue: "N/A" }) },
-                      { label: tr("common.publisher", { defaultValue: "Publisher" }), value: data.publisher },
+                      { label: tr("common.category", { defaultValue: "Category" }), value: displayAgent?.category?.[0]?.values?.[0] || displayAgent?.department },
+                      { label: tr("common.department", { defaultValue: "Department" }), value: displayAgent?.department },
+                      { label: tr("common.rating", { defaultValue: "Rating" }), value: displayAgent?.usage?.rating },
+                      { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: displayAgent?.usage?.total_runs },
+                      { label: tr("common.integrations", { defaultValue: "Integrations" }), value: String((displayAgent?.integration || []).length) },
+                      { label: tr("common.currentVersion", { defaultValue: "Current Version" }), value: displayAgent?.version },
+                      { label: tr("common.lastUpdated", { defaultValue: "Last Updated" }), value: displayAgent?.lastUpdated ? new Date(displayAgent.lastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : tr("common.na", { defaultValue: "N/A" }) },
+                      { label: tr("common.publisher", { defaultValue: "Publisher" }), value: displayAgent?.publisher },
                     ].map(f => (
                  
                       <div
@@ -257,7 +241,7 @@ const sections = useMemo(
                   <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
                     <h3 className={`text-sm font-medium ${t.textPrimary} mb-3`}>{tr("common.integrations", { defaultValue: "Integrations" })}</h3>
                     <div className="flex flex-wrap gap-2">
-                      {(data.integration || []).length > 0 ? data.integration.map(i => (
+                      {(displayAgent?.integration || []).length > 0 ? displayAgent.integration.map(i => (
                         <span key={i} className={`px-3 py-1.5 rounded-lg text-xs font-medium ${light ? "bg-[hsl(200_15%_96%)] text-[hsl(200_30%_30%)]" : "bg-[hsl(200_25%_14%)] text-[hsl(200_15%_65%)]"}`}>
                           {i}
                         </span>
@@ -279,7 +263,7 @@ const sections = useMemo(
           {activeSection === "preview" && (
             <div className={`${t.cardBg} rounded-2xl border ${t.border} p-6`}>
               <h2 className={`text-lg font-medium ${t.textPrimary} mb-2`}>{tr("ppl.agentDetails.executionPreview", { defaultValue: "Execution Preview" })}</h2>
-              <p className={`text-sm ${t.textMuted} mb-6`}>{tr("ppl.agentDetails.simulatedRunPipelineFor", { defaultValue: "Simulated run pipeline for {{name}}", name: data.stepName || agent?.name || " " })}</p>
+              <p className={`text-sm ${t.textMuted} mb-6`}>{tr("ppl.agentDetails.simulatedRunPipelineFor", { defaultValue: "Simulated run pipeline for {{name}}", name: displayAgent?.name || agent?.name || " " })}</p>
               <div className="space-y-3">
                 {executionSteps.map((step, i) => (
                   <motion.div key={step.step} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.1 }}
@@ -321,9 +305,9 @@ const sections = useMemo(
 
           {/* What It Offers */}
           {activeSection === "offers" && (
-            data.usecases?.length > 0 ? (
+            displayAgent?.usecases?.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {data.usecases.map((offer, i) => (
+                {displayAgent?.usecases.map((offer, i) => (
                   <motion.div key={offer.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
                     className={`${t.cardBg} rounded-2xl border ${t.border} p-6`}>
                     <div className={`h-10 w-10 rounded-xl flex items-center justify-center mb-4 ${a.softBg}`}>
@@ -345,16 +329,16 @@ const sections = useMemo(
 
           {/* Pricing */}
           {activeSection === "pricing" && (
-            (data.roiAndValue?.pricing?.pricingModel || data.roiAndValue?.pricing?.basePrice || data.roiAndValue?.pricing?.benefits?.value?.length > 0) ? (
+            (displayAgent?.roiAndValue?.pricing?.pricingModel || displayAgent?.roiAndValue?.pricing?.basePrice || displayAgent?.roiAndValue?.pricing?.benefits?.value?.length > 0) ? (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className={`lg:col-span-2 ${t.cardBg} rounded-2xl border ${t.border} p-6`}>
                   <h2 className={`text-lg font-medium ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.pricingModelTitle", { defaultValue: "Pricing Model" })}</h2>
                   <div className="grid grid-cols-2 gap-4 mb-6">
                     {[
-                      { label: tr("ppl.agentDetails.pricingModel", { defaultValue: "Pricing Model" }), value: data.roiAndValue?.pricing?.pricingModel },
-                      { label: tr("ppl.agentDetails.basePrice", { defaultValue: "Base Price" }), value: data.roiAndValue?.pricing?.basePrice },
-                      { label: tr("ppl.agentDetails.perRun", { defaultValue: "Per Run" }), value: data.roiAndValue?.pricing?.pricePerRun },
-                      { label: tr("ppl.agentDetails.estimatedMonthlyCost", { defaultValue: "Est. Monthly Cost" }), value: data.roiAndValue?.pricing?.estimatedMonthlyPrice },
+                      { label: tr("ppl.agentDetails.pricingModel", { defaultValue: "Pricing Model" }), value: displayAgent?.roiAndValue?.pricing?.pricingModel },
+                      { label: tr("ppl.agentDetails.basePrice", { defaultValue: "Base Price" }), value: displayAgent?.roiAndValue?.pricing?.basePrice },
+                      { label: tr("ppl.agentDetails.perRun", { defaultValue: "Per Run" }), value: displayAgent?.roiAndValue?.pricing?.pricePerRun },
+                      { label: tr("ppl.agentDetails.estimatedMonthlyCost", { defaultValue: "Est. Monthly Cost" }), value: displayAgent?.roiAndValue?.pricing?.estimatedMonthlyPrice },
                     ].map(p => (
                       <div key={p.label} className={`p-4 rounded-xl ${light ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_25%_9%)]"} border ${t.border}`}>
                         <span className={`text-xs ${t.textMuted} block mb-1`}>{p.label}</span>
@@ -362,14 +346,14 @@ const sections = useMemo(
                       </div>
                     ))}
                   </div>
-                  {(data.roiAndValue?.pricing?.benefits?.value || []).length > 0 && (
+                  {(displayAgent?.roiAndValue?.pricing?.benefits?.value || []).length > 0 && (
                     <div className={`p-4 rounded-xl border-2 ${a.border} ${a.softBg}`}>
                       <div className="flex items-center gap-2 mb-3">
                         <Tag className={`h-4 w-4 ${a.softText}`} />
-                        <span className={`text-sm font-medium ${t.textPrimary}`}>{data.roiAndValue?.pricing?.benefits?.label || tr("ppl.agentDetails.enterpriseTier", { defaultValue: "Enterprise Tier" })}</span>
+                        <span className={`text-sm font-medium ${t.textPrimary}`}>{displayAgent?.roiAndValue?.pricing?.benefits?.label || tr("ppl.agentDetails.enterpriseTier", { defaultValue: "Enterprise Tier" })}</span>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        {data.roiAndValue.pricing.benefits.value.map(inc => (
+                        {displayAgent?.roiAndValue.pricing.benefits.value.map(inc => (
                           <div key={inc} className="flex items-center gap-2">
                             <CheckCircle2 className="h-3.5 w-3.5 text-[hsl(152_60%_45%)]" />
                             <span className={`text-xs ${t.textSecondary}`}>{inc}</span>
@@ -382,7 +366,7 @@ const sections = useMemo(
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
                   <h3 className={`text-sm font-medium ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.costBreakdown", { defaultValue: "Cost Breakdown" })}</h3>
                   <div className="space-y-3">
-                    {Object.entries(data.roiAndValue?.pricing?.costBreakdown || {}).length > 0 ? Object.entries(data.roiAndValue.pricing.costBreakdown).map(([key, value]) => (
+                    {Object.entries(displayAgent?.roiAndValue?.pricing?.costBreakdown || {}).length > 0 ? Object.entries(displayAgent?.roiAndValue?.pricing?.costBreakdown || {}).map(([key, value]) => (
                       <div key={key}>
                         <div className="flex justify-between mb-1">
                           <span className={`text-xs ${t.textMuted}`}>{key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1')}</span>
@@ -407,16 +391,16 @@ const sections = useMemo(
 
           {/* ROI */}
           {activeSection === "roi" && (
-            data.roiAndValue?.roi ? (
+            displayAgent?.roiAndValue?.roi ? (
               <div className="space-y-6">
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
                   {[
-                    { label: tr("ppl.agentDetails.roi.monthlySavings", { defaultValue: "Monthly Savings" }), value: data.roiAndValue.roi.monthlyCostSaved, icon: DollarSign, color: "text-[hsl(152_60%_45%)]" },
-                    { label: tr("ppl.agentDetails.roi.hoursSavedPerMonth", { defaultValue: "Hours Saved/Month" }), value: data.roiAndValue.roi.hoursSavedPerMonth, icon: Clock, color: a.softText },
-                    { label: tr("ppl.agentDetails.roi.errorReduction", { defaultValue: "Error Reduction" }), value: data.roiAndValue.roi.errorReduction, icon: TrendingUp, color: "text-[hsl(25_95%_53%)]" },
-                    { label: tr("ppl.agentDetails.roi.paybackPeriod", { defaultValue: "Payback Period" }), value: data.roiAndValue.roi.paybackPeriod, icon: Activity, color: "text-[hsl(260_60%_60%)]" },
-                    { label: tr("ppl.agentDetails.roi.adoptionRate", { defaultValue: "Adoption Rate" }), value: data.roiAndValue.roi.adoptionRate, icon: Users, color: a.softText },
-                    { label: tr("ppl.agentDetails.roi.satisfaction", { defaultValue: "Satisfaction" }), value: data.roiAndValue.roi.satisfaction, icon: Star, color: "text-[hsl(25_95%_53%)]" },
+                    { label: tr("ppl.agentDetails.roi.monthlySavings", { defaultValue: "Monthly Savings" }), value: displayAgent?.roiAndValue?.roi?.monthlyCostSaved, icon: DollarSign, color: "text-[hsl(152_60%_45%)]" },
+                    { label: tr("ppl.agentDetails.roi.hoursSavedPerMonth", { defaultValue: "Hours Saved/Month" }), value: displayAgent?.roiAndValue?.roi?.hoursSavedPerMonth, icon: Clock, color: a.softText },
+                    { label: tr("ppl.agentDetails.roi.errorReduction", { defaultValue: "Error Reduction" }), value: displayAgent?.roiAndValue?.roi?.errorReduction, icon: TrendingUp, color: "text-[hsl(25_95%_53%)]" },
+                    { label: tr("ppl.agentDetails.roi.paybackPeriod", { defaultValue: "Payback Period" }), value: displayAgent?.roiAndValue?.roi?.paybackPeriod, icon: Activity, color: "text-[hsl(260_60%_60%)]" },
+                    { label: tr("ppl.agentDetails.roi.adoptionRate", { defaultValue: "Adoption Rate" }), value: displayAgent?.roiAndValue?.roi?.adoptionRate, icon: Users, color: a.softText },
+                    { label: tr("ppl.agentDetails.roi.satisfaction", { defaultValue: "Satisfaction" }), value: displayAgent?.roiAndValue?.roi?.satisfaction, icon: Star, color: "text-[hsl(25_95%_53%)]" },
                   ].map((m, i) => (
                     <motion.div key={m.label} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.06 }}
                       className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
@@ -428,7 +412,7 @@ const sections = useMemo(
                 </div>
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} p-6`}>
                   <h3 className={`text-sm font-medium ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.roi.impactSummary", { defaultValue: "ROI Impact Summary" })}</h3>
-                  <p className={`text-sm ${t.textSecondary} leading-relaxed`}>{data.roiAndValue?.roi?.roiImpactSummary || tr("ppl.agentDetails.roi.noSummaryAvailable", { defaultValue: "No summary available." })}</p>
+                  <p className={`text-sm ${t.textSecondary} leading-relaxed`}>{displayAgent?.roiAndValue?.roi?.roiImpactSummary || tr("ppl.agentDetails.roi.noSummaryAvailable", { defaultValue: "No summary available." })}</p>
                 </div>
               </div>
             ) : (
@@ -448,7 +432,7 @@ const sections = useMemo(
                   <BookOpen className={`h-5 w-5 ${a.softText}`} />
                   <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("ppl.agentDetails.agentWiki", { defaultValue: "Agent Wiki" })}</h2>
                 </div>
-                <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: data.stepName || "" })}</p>
+                <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: displayAgent?.name || "" })}</p>
               </div>
               <WikiDocBody
                 src={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/${s3FolderName}/wiki.txt`)}
@@ -486,11 +470,11 @@ const sections = useMemo(
 
           {/* Versions */}
           {activeSection === "versions" && (
-            data.version ? (
+            displayAgent?.version ? (
               <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
                 <div className="p-6 pb-3">
                   <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("ppl.agentDetails.versionHistory", { defaultValue: "Version History" })}</h2>
-                  <p className={`text-xs ${t.textMuted} mt-1`}>{tr("ppl.agentDetails.allReleasesFor", { defaultValue: "All releases for {{name}}", name: data.stepName || "" })}</p>
+                  <p className={`text-xs ${t.textMuted} mt-1`}>{tr("ppl.agentDetails.allReleasesFor", { defaultValue: "All releases for {{name}}", name: displayAgent?.name || "" })}</p>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
@@ -509,7 +493,7 @@ const sections = useMemo(
                     </thead>
                     <tbody>
                       {[
-                          { version: data.version, date: data.lastUpdated, status: "current", changes: "Improved fault detection accuracy by 12%", author: data.publisher },
+                          { version: displayAgent?.version, date: displayAgent?.lastUpdated, status: "current", changes: "Improved fault detection accuracy by 12%", author: displayAgent?.publisher },
                         ].map((v, i) => (
                         <motion.tr key={v.version} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.08 }}
                           className={`border-b last:border-0 ${t.border}`}>
@@ -537,13 +521,13 @@ const sections = useMemo(
 
           {/* Compliance */}
           {activeSection === "compliance" && (
-            (data.validations?.complianceChecks || []).length > 0 ? (
+            (displayAgent?.validations?.complianceChecks || []).length > 0 ? (
               <div className="space-y-6">
                 <div className="grid grid-cols-3 gap-4">
                   {[
-                    { label: tr("common.passed", { defaultValue: "Passed" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "passed").length, color: "text-[hsl(152_60%_45%)]", bg: light ? "bg-[hsl(152_60%_40%/0.06)]" : "bg-[hsl(152_60%_40%/0.1)]" },
-                    { label: tr("common.warnings", { defaultValue: "Warnings" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "warning").length, color: "text-[hsl(38_80%_50%)]", bg: light ? "bg-[hsl(38_80%_50%/0.06)]" : "bg-[hsl(38_80%_50%/0.1)]" },
-                    { label: tr("common.na", { defaultValue: "N/A" }), count: (data.validations?.complianceChecks || []).filter(c => c.status === "not_applicable").length, color: t.textMuted, bg: light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]" },
+                    { label: tr("common.passed", { defaultValue: "Passed" }), count: (displayAgent?.validations?.complianceChecks || []).filter(c => c.status === "passed").length, color: "text-[hsl(152_60%_45%)]", bg: light ? "bg-[hsl(152_60%_40%/0.06)]" : "bg-[hsl(152_60%_40%/0.1)]" },
+                    { label: tr("common.warnings", { defaultValue: "Warnings" }), count: (displayAgent?.validations?.complianceChecks || []).filter(c => c.status === "warning").length, color: "text-[hsl(38_80%_50%)]", bg: light ? "bg-[hsl(38_80%_50%/0.06)]" : "bg-[hsl(38_80%_50%/0.1)]" },
+                    { label: tr("common.na", { defaultValue: "N/A" }), count: (displayAgent?.validations?.complianceChecks || []).filter(c => c.status === "not_applicable").length, color: t.textMuted, bg: light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]" },
                   ].map(s => (
                     <div key={s.label} className={`${t.cardBg} rounded-2xl border ${t.border} p-5 text-center`}>
                       <p className={`text-3xl font-medium ${s.color}`}>{s.count}</p>
@@ -566,7 +550,7 @@ const sections = useMemo(
                       </tr>
                     </thead>
                     <tbody>
-                      {(data.validations?.complianceChecks || []).map((check, i) => (
+                      {(displayAgent?.validations?.complianceChecks || []).map((check, i) => (
                         <motion.tr key={check.name || i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.05 }}
                           className={`border-b last:border-0 ${t.border}`}>
                           <td className={`px-6 py-3.5 font-medium ${t.textPrimary}`}>{check.name}</td>
