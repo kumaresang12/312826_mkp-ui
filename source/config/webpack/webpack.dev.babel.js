@@ -38,8 +38,8 @@ module.exports = {
   plugins: [
     new webpack.EnvironmentPlugin({
       DEBUG: true,
-      API_URL: "https://reinvention-marketplace.gvsmb.com/riai/marketplace-api",
-      APP_URL: "https://reinvention-marketplace.gvsmb.com",
+      API_URL: "https://sap.reinvention-marketplace.gvsmb.com/riai/marketplace-api",
+      APP_URL: "https://sap.reinvention-marketplace.gvsmb.com",
       AUTH_BASE_PATH: "auth",
       CDN_URL: "https://reinvention-marketplace-cdn.gvsmb.com",
       CORS_ORIGINS: "",
@@ -52,9 +52,9 @@ module.exports = {
       MYWD_IV: "RkJSRWxQbzc5dEtzVHlwdg==",
       MYWD_KEY: "N1U2OTB4TTEyaDRkelhiZUhxb3VQUURSWkw4M2lFQ3c=",
       RUN_AGENT_ENDPOINT: "/riai/marketplace-runagent",
-      SUPERADMIN_APP_URL: "https://tenant.reinvention-marketplace.gvsmb.com/superadmin/",
       VIDEODIRPATH: "/assets/videos",
-      WEBSOCKET_URL: "wss://reinvention-marketplace.gvsmb.com/riai/marketplace-api"
+      WEBSOCKET_URL: "wss://sap.reinvention-marketplace.gvsmb.com/riai/marketplace-api"
+
     }),
     new webpack.HotModuleReplacementPlugin(),
     new ESLintPlugin({
