@@ -1004,4 +1004,22 @@ mutation InstallAgentToIH($assets: [AssetInstallInput!]!) {
     failed
   }
 }
-`;  
+`;
+
+export const UninstallAgentFromIH = gql`
+mutation UninstallAgentFromIH($assetId: String!, $assetType: String!) {
+  uninstallAgentFromIH(assetId: $assetId, assetType: $assetType) {
+    statusCode
+    statusMessage
+  }
+}
+`;
+
+export const ToggleIHAgentStatus = gql`
+mutation ToggleIHAgentStatus($assetId: String!, $assetType: String!, $ihAgentId: String!, $enabled: Boolean!) {
+  toggleIHAgentStatus(assetId: $assetId, assetType: $assetType, ihAgentId: $ihAgentId, enabled: $enabled) {
+    statusCode
+    statusMessage
+  }
+}
+`;

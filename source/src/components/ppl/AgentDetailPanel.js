@@ -32,6 +32,12 @@ const generateExecutionSteps = (agent, tr) => [
   { step: 6, label: tr("ppl.agentDetails.exec.output", { defaultValue: "Output" }), description: "Generate results & notifications", duration: "0.4s", status: "pending" },
 ];
 
+const stepStatusIcon = (status) => {
+  if (status === "completed") return <CheckCircle2 className="h-4 w-4 text-[hsl(152_60%_45%)]" />;
+  if (status === "running")   return <Activity      className="h-4 w-4 animate-pulse text-[hsl(187_100%_35%)]" />;
+  return                             <Clock         className="h-4 w-4 text-[hsl(200_15%_60%)]" />;
+};
+
 const generateTechDocs = (agent, tr) => [
   { title: tr("ppl.agentDetails.techDocs.apiReference", { defaultValue: "API Reference" }), description: tr("ppl.agentDetails.techDocs.apiReferenceDesc", { defaultValue: "REST & A2A endpoint specifications" }), icon: Server, url: "#" },
   {

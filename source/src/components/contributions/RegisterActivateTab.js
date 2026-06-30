@@ -1,7 +1,7 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import ReactMarkdown from "react-markdown";
-import { Upload, ChevronRight, CheckCircle2, XCircle, AlertCircle, Circle, Loader2, FileUp, Plus, Trash2, Target, Clock, DollarSign, Lightbulb, TrendingUp, LayoutDashboard, Lock, Bot, Sparkles, Image, Video, BookOpen, BarChart3, Tag, FileText, MessageSquare, Shield, Download, ExternalLink, FileJson, Server, Code } from 'lucide-react';
+import { Upload, ChevronRight, CheckCircle2, XCircle, AlertCircle, Circle, Loader2, FileUp, Plus, Trash2, Target, Clock, DollarSign, Lightbulb, TrendingUp, LayoutDashboard, Lock, Bot, Sparkles, Image, Video, BookOpen, BarChart3, Tag, FileText, MessageSquare, Shield, Download, ExternalLink, FileJson, Server, Code, Globe } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AssetTypeSelector } from './AssetTypeSelector';
+import { IHRegistryTable } from './IHRegistryTable';
 import { AudienceSelector } from './AudienceSelector';
 import {
   AGENT_AUDIENCE_UI_OPTIONS,
@@ -663,7 +664,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   );
   const [isValidating, setIsValidating] = useState(false);
   const [validationComplete, setValidationComplete] = useState(false);
-  const activeTab = normalizedPath === `${contributeBasePath}/dashboard` ? 'dashboard' : 'contribute';
+  const activeTab = normalizedPath === `${contributeBasePath}/dashboard` ? 'dashboard' : normalizedPath === `${contributeBasePath}/ih-registry` ? 'ih_registry' : 'contribute';
   const { toast } = useToast();
   const hasEncryptionConfig = Boolean(window?._env_?.MYWD_IV && window?._env_?.MYWD_KEY);
   const encodeContributionIdForUrl = (value) => {
@@ -1964,6 +1965,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const handleTopTabSwitch = (value) => {
     if (value === "dashboard") {
       navigate(`${contributeBasePath}/dashboard`);
+      return;
+    }
+    if (value === "ih_registry") {
+      navigate(`${contributeBasePath}/ih-registry`);
       return;
     }
     navigate(`${contributeBasePath}/asset`);
@@ -4278,7 +4283,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         </div>
 
         <Tabs value={activeTab} onValueChange={handleTopTabSwitch} className="w-full">
-          <TabsList className="grid w-full max-w-lg grid-cols-2">
+          <TabsList className="grid w-full max-w-lg grid-cols-3">
             <TabsTrigger value="contribute" className="gap-2">
               <Plus className="h-4 w-4" />
               {tr("ppl.registerActivate.topTabs.contribute", { defaultValue: "Contribute Asset" })}
@@ -4287,10 +4292,18 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
               <LayoutDashboard className="h-4 w-4" />
               {tr("ppl.registerActivate.topTabs.dashboard", { defaultValue: "Dashboard" })}
             </TabsTrigger>
+            <TabsTrigger value="ih_registry" className="gap-2">
+              <Globe className="h-4 w-4" />
+              {tr("ppl.registerActivate.topTabs.ihRegistry", { defaultValue: "IH Registry" })}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="dashboard" className="mt-6">
             <ContributionDashboard user={user} baseRoute={baseRoute} />
+          </TabsContent>
+
+          <TabsContent value="ih_registry" className="mt-6">
+            <IHRegistryTable />
           </TabsContent>
 
           <TabsContent value="contribute" className="mt-6">
