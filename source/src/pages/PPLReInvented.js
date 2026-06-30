@@ -12,6 +12,7 @@ import {
   ChevronDown,
   Cpu,
   DollarSign,
+  Download,
   Eye,
   Factory,
   FileCheck,
@@ -388,7 +389,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
   );
 }
 
-function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails }) {
+function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onDownload }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
   const usage = readUsage(asset?.usage);
@@ -415,6 +416,14 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     : "";
   const runCount = usage?.total_runs == null ? "-" : String(usage.total_runs);
   const hasPrimaryAction = type === "agents";
+  const normalizedSkillType = String(asset?.type || "")
+  .trim()
+  .toLowerCase()
+  .replace(/[\s-]+/g, "_");
+
+const skillRepoUrl = asset?.repo_url || asset?.repoUrl;
+
+const canDownloadSkill = type === "skills" && normalizedSkillType === "source_code" && Boolean(skillRepoUrl);
   const highlighted = emphasized || hovered;
   const shellClass = light
     ? highlighted
@@ -571,7 +580,29 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
               {tr("common.runAgent", { defaultValue: "Run Agent" })}
             </button>
           ) : null}
-
+          {type === "skills" ? (
+  <span
+    className="inline-flex"
+    title={
+      canDownloadSkill
+        ? tr("common.download",{ defaultValue: "Download" })
+        : tr("common.notAvailable", {
+            defaultValue: "Download is available only for source code type.",
+          })
+    }
+  >
+    <button
+      type="button"
+      onClick={canDownloadSkill ? () => onDownload?.(asset) : undefined}
+      disabled={!canDownloadSkill}
+      className={`${secondaryButtonClass} gap-1.5 disabled:cursor-not-allowed disabled:opacity-50`}
+    >
+      <Download className="h-3.5 w-3.5" />
+      {tr("common.download", { defaultValue: "Download" })}
+    </button>
+  </span>
+) : null}
+            
           <button
             type="button"
             onClick={onDetails}
@@ -1441,7 +1472,49 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     navigate(detailsPath, { state: { from: location.pathname, view: type } });
   };
 
-  const handleRunAgent = async (asset) => {
+const normalizeRepoUrl = (repoUrl) => {
+  const raw = String(repoUrl || "").trim();
+  const markdownMatch = raw.match(/\((https?:\/\/[^)]+)\)/);
+  const url = markdownMatch ? markdownMatch[1] : raw;
+
+  return url.replace(/\.git$/, "");
+};
+
+const buildRepoZipUrl = (repoUrl, branch = "main") => {
+  const cleanRepoUrl = normalizeRepoUrl(repoUrl);
+  const cleanBranch = String(branch || "main").trim();
+
+  if (!cleanRepoUrl) return "";
+
+  if (cleanRepoUrl.includes("github")) {
+    return `${cleanRepoUrl}/archive/refs/heads/${encodeURIComponent(cleanBranch)}.zip`;
+  }
+
+  if (cleanRepoUrl.includes("gitlab")) {
+    const repoName = cleanRepoUrl.split("/").filter(Boolean).pop();
+    return `${cleanRepoUrl}/-/archive/${encodeURIComponent(cleanBranch)}/${repoName}-${encodeURIComponent(cleanBranch)}.zip`;
+  }
+
+  return cleanRepoUrl;
+};
+
+const getRepoDownloadFileName = (repoUrl, branch = "main") => {
+  const cleanRepoUrl = normalizeRepoUrl(repoUrl);
+  const repoName = cleanRepoUrl.split("/").filter(Boolean).pop() || "skill-source";
+  return `${repoName}-${branch}.zip`;
+};
+
+const handleSkillDownload = (asset) => {
+  const repoUrl = asset?.repo_url || asset?.repoUrl;
+  const branch = asset?.branch || "main";
+  const downloadUrl = buildRepoZipUrl(repoUrl, branch);
+
+  if (!downloadUrl) return;
+
+  window.open(downloadUrl, "_blank", "noopener,noreferrer");
+};
+
+const handleRunAgent = async (asset) => {
     try {
       await runAgentFlow({
         agent: asset,
@@ -1807,15 +1880,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     <div className="mt-10 grid gap-6 lg:grid-cols-3">
                       {featuredAssets.map(({ asset, type }) => (
                         <AssetPreviewCard
-                          key={`${type}-${asset.asset_id}`}
-                          asset={asset}
-                          type={type}
-                          light={light}
-                          isFavorite={selectedFavorite.some((item) => item?.asset_id === asset.asset_id)}
-                          onToggleFavorite={handleToggleFavorite}
-                          onPrimary={() => handleAssetPrimary(asset, type)}
-                          onDetails={() => handleAssetDetails(asset, type)}
-                        />
+                           key={`${type}-${asset.asset_id}`}
+                           asset={asset}
+                           type={type}
+                           light={light}
+                           isFavorite={selectedFavorite.some((item) => item?.asset_id === asset.asset_id)}
+                           onToggleFavorite={handleToggleFavorite}
+                           onPrimary={() => handleAssetPrimary(asset, type)}
+                           onDetails={() => handleAssetDetails(asset, type)}
+                           onDownload={() => handleSkillDownload(asset)}
+                       />
                       ))}
                     </div>
                   )}

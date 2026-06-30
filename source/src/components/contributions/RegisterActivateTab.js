@@ -30,6 +30,7 @@ import {
 import { ComplianceCheckList } from './ComplianceCheckList';
 import { ContributionDashboard } from './ContributionDashboard';
 import { CatalogDestinationSelector } from './CatalogDestinationSelector';
+import { RepoDownloadForm } from "./RepoDownloadForm";
 import { McpDeployedFlow } from './McpDeployedFlow';
 import { SkillDeployedFlow } from './SkillDeployedFlow';
 import {
@@ -86,6 +87,7 @@ import {
 } from "@/helpers/GraphQL/Queries";
 import { reviewContribution, reviewSkillContribution, saveContribution, saveSkillContribution, validateContribution, validateSkillContribution, uploadCatalogPolicies, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution } from "@/helpers/GraphQL/Mutations";
 import { decryptWithKeyIvAES, encryptWithKeyIvAES } from "@/helpers/util-common";
+
 
 const agentContributionModeMeta = [
   {
@@ -5316,6 +5318,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                               <Label>{tr("ppl.registerActivate.source.branch", { defaultValue: "Branch" })}</Label>
                               <Input value={savedSource.branch} readOnly />
                             </div>
+                            <RepoDownloadForm
+                              initialRepoUrl={savedSource.repoUrl}
+                              initialBranch={savedSource.branch || "main"}
+                              tr={tr}
+                          />
                             {isSkillSourceFlow && (
                               <div className="pt-1">
                                 <button
