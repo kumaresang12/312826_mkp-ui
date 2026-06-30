@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useLazyQuery, useMutation, useQuery } from '@apollo/client/react';
-import { CheckCircle2, XCircle, Trash2, Globe, RefreshCw, Bot, Cpu, Zap, UploadCloud, Power } from 'lucide-react';
+import { CheckCircle2, XCircle, Trash2, Globe, RefreshCw, Bot, Cpu, Zap, UploadCloud, ToggleLeft, ToggleRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -464,7 +464,9 @@ export function IHRegistryTable() {
                             >
                               {togglingId === asset.assetId
                                 ? <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                                : <Power className="h-3.5 w-3.5" />
+                                : asset.isIhActive
+                                  ? <ToggleRight className="h-4 w-4" />
+                                  : <ToggleLeft className="h-4 w-4" />
                               }
                             </Button>
                           </TooltipTrigger>
