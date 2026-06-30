@@ -88,8 +88,8 @@ const assetTypeOptions = [
 const ASSET_TYPE_TAB_MAP = {
   1: { id: "agents", defaultLabel: "Agents" },
   2: { id: "mcps", defaultLabel: "MCPs" },
+  3: { id: "data_products", defaultLabel: "Data Products" },
   4: { id: "skills", defaultLabel: "Skills" },
-  5: { id: "data_products", defaultLabel: "Data Products" },
 };
 
 const whyMarketplaceCards = [
@@ -547,7 +547,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
 
         
 <div className="relative mb-4 flex items-center gap-1.5 min-w-0">
-            {(badges.length > 0 ? badges.slice(0, 2) : labels).map((badge) => {
+            {(badges.length > 0 ? badges.slice(0, 2) : type !== "data_products" ? labels : []).map((badge) => {
             const Icon = assetPreviewBadgeIcons[badge] || ShieldCheck;
             return (
               <span

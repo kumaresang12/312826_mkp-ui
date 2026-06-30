@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
+import DataProductDetailPanel from "./DataProductDetailPanel";
 import { accent, usePPLTheme } from "./PPLThemeContext";
 import {getSignedUrl} from "../../helpers/Local/CloudfrontSigner.js"
 
@@ -174,8 +175,21 @@ const visibleNames = catalogNames.slice(0, 2);
 const remainingCount = catalogNames.length - visibleNames.length;
 const remainingNames = catalogNames.slice(2);
 
+const isDataProduct = assetType === "dataproduct";
+
   return (
     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
+
+      {isDataProduct ? (
+        <DataProductDetailPanel
+          agent={agent}
+          light={light}
+          t={t}
+          onBack={onBack}
+          manifestData={data}
+        />
+      ) : (
+      <>
       {/* Back + Header */}
       <div className="flex items-center gap-4 mb-6">
         <button onClick={onBack} className={`h-9 w-9 rounded-xl flex items-center justify-center ${t.cardBg} border ${t.border} ${t.textSecondary} hover:${t.textPrimary} transition-colors`}>
@@ -633,6 +647,8 @@ const remainingNames = catalogNames.slice(2);
 
         </motion.div>
       </AnimatePresence>) : null}
+      </>
+      )}
     </motion.div>
   );
 }
