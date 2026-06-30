@@ -9,7 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { fetchAgentQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataHubFileContent } from '@/helpers/GraphQL/Queries';
+import { fetchAgentQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataHubFileContent, fetchIHRegisteredAssetsQuery } from '@/helpers/GraphQL/Queries';
 import { UninstallAgentFromIH, InstallAgentToIH, ToggleIHAgentStatus } from '@/helpers/GraphQL/Mutations';
 import { normalizeAgentsData, normalizeMcpsData, normalizeSkillsData } from '@/components/ppl/PPLReInventedUtils';
 import { usePPLTheme } from '@/components/ppl/PPLThemeContext';
@@ -90,12 +90,18 @@ export function IHRegistryTable() {
   const [selectedType, setSelectedType] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const { data: agentData, loading: agentLoading, refetch: refetchAgents } = useQuery(fetchAgentQuery, { fetchPolicy: 'network-only' });
-  const { data: mcpData,   loading: mcpLoading,   refetch: refetchMcps   } = useQuery(fetchMCPsQuery,  { fetchPolicy: 'network-only' });
-  const { data: skillData, loading: skillLoading, refetch: refetchSkills } = useQuery(fetchSkillsQuery, { fetchPolicy: 'network-only' });
+  const { data: agentData, refetch: refetchAgents } = useQuery(fetchAgentQuery, { fetchPolicy: 'network-only' });
+  const { data: mcpData,   refetch: refetchMcps   } = useQuery(fetchMCPsQuery,  { fetchPolicy: 'network-only' });
+  const { data: skillData, refetch: refetchSkills } = useQuery(fetchSkillsQuery, { fetchPolicy: 'network-only' });
 
-  const loading = agentLoading || mcpLoading || skillLoading;
-  const refetch = () => { refetchAgents(); refetchMcps(); refetchSkills(); };
+  const {
+    data: ihRegistryData,
+    loading: ihRegistryLoading,
+    refetch: refetchIHRegistry,
+  } = useQuery(fetchIHRegisteredAssetsQuery, { fetchPolicy: 'network-only' });
+
+  const loading = ihRegistryLoading;
+  const refetch = () => { refetchAgents(); refetchMcps(); refetchSkills(); refetchIHRegistry(); };
 
   const [uninstall]  = useMutation(UninstallAgentFromIH);
   const [installToIH] = useMutation(InstallAgentToIH);
@@ -112,26 +118,19 @@ export function IHRegistryTable() {
   }, [agentData, mcpData, skillData]);
 
   const assets = useMemo(() => {
-    const mapAsset = (raw, assetType) => ({
-      assetId:            String(raw.asset_id   || ''),
-      name:               String(raw.name       || ''),
-      assetType,
-      ihAgentId:          String(raw.ih_agent_id          || ''),
-      ihInstalledBy:      String(raw.ih_installed_by       || raw.created_by  || raw.updated_by || ''),
-      ihInstalledAt:      String(raw.ih_installed_at       || raw.updated_at  || raw.last_updated || ''),
-      ihInstalledVersion: String(raw.ih_installed_version  || ''),
-      currentVersion:     String(raw.version               || ''),
-      isIhActive:         raw.is_ih_active != null ? Boolean(raw.is_ih_active) : true,
-    });
-
-    const all = [
-      ...normalizeAgentsData(agentData?.fetchAgents?.data).filter(r => r.is_ih_registered).map(r => mapAsset(r, 'Agent')),
-      ...normalizeMcpsData(mcpData?.fetchMCPs?.data).filter(r => r.is_ih_registered).map(r => mapAsset(r, 'MCP')),
-      ...normalizeSkillsData(skillData?.fetchSkills?.data).filter(r => r.is_ih_registered).map(r => mapAsset(r, 'Skill')),
-    ];
-
+    const all = (ihRegistryData?.fetchIHRegisteredAssets?.data || []).map((item) => ({
+      assetId:            String(item.assetId            || ''),
+      name:               String(item.name              || ''),
+      assetType:          String(item.assetType         || ''),
+      ihAgentId:          String(item.ihAgentId         || ''),
+      ihInstalledBy:      String(item.ihInstalledBy     || ''),
+      ihInstalledAt:      String(item.ihInstalledAt     || ''),
+      ihInstalledVersion: String(item.ihInstalledVersion || ''),
+      currentVersion:     String(item.currentVersion    || ''),
+      isIhActive:         item.isIhActive != null ? Boolean(item.isIhActive) : true,
+    }));
     return selectedType === 'All' ? all : all.filter(a => a.assetType === selectedType);
-  }, [agentData, mcpData, skillData, selectedType]);
+  }, [ihRegistryData, selectedType]);
 
   const totalPages = Math.max(1, Math.ceil(assets.length / PAGE_SIZE));
   const pagedAssets = assets.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -155,10 +154,9 @@ export function IHRegistryTable() {
     try {
       const result = await toggleStatus({
         variables: {
-          assetId:    asset.assetId,
-          assetType:  asset.assetType,
-          ihAgentId:  asset.ihAgentId || '',
-          enabled:    nextEnabled,
+          assetId:   asset.assetId,
+          assetType: asset.assetType,
+          enabled:   nextEnabled,
         },
       });
       const res = result?.data?.toggleIHAgentStatus;

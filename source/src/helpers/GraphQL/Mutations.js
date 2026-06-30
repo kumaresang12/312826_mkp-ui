@@ -1016,8 +1016,8 @@ mutation UninstallAgentFromIH($assetId: String!, $assetType: String!) {
 `;
 
 export const ToggleIHAgentStatus = gql`
-mutation ToggleIHAgentStatus($assetId: String!, $assetType: String!, $ihAgentId: String!, $enabled: Boolean!) {
-  toggleIHAgentStatus(assetId: $assetId, assetType: $assetType, ihAgentId: $ihAgentId, enabled: $enabled) {
+mutation ToggleIHAgentStatus($assetId: String!, $assetType: String!, $enabled: Boolean!) {
+  toggleIHAgentStatus(assetId: $assetId, assetType: $assetType, enabled: $enabled) {
     statusCode
     statusMessage
   }
