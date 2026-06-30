@@ -241,7 +241,6 @@ query FetchIHRegisteredAssets($assetType: String) {
             assetId
             name
             assetType
-            ihAgentId
             ihInstalledBy
             ihInstalledAt
             ihInstalledVersion

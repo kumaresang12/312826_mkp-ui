@@ -122,7 +122,6 @@ export function IHRegistryTable() {
       assetId:            String(item.assetId            || ''),
       name:               String(item.name              || ''),
       assetType:          String(item.assetType         || ''),
-      ihAgentId:          String(item.ihAgentId         || ''),
       ihInstalledBy:      String(item.ihInstalledBy     || ''),
       ihInstalledAt:      String(item.ihInstalledAt     || ''),
       ihInstalledVersion: String(item.ihInstalledVersion || ''),
