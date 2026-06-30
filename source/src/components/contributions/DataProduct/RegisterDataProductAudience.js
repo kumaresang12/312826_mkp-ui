@@ -1,0 +1,217 @@
+import { Label } from "@/components/ui/label";
+import { Users, Globe2 } from "lucide-react";
+import {
+  useState,
+  forwardRef,
+  useImperativeHandle,
+  useEffect,
+  useRef,
+} from "react";
+import { useToast } from "@/hooks/use-toast";
+import { DATA_PRODUCT_AUDIENCE_INFO } from "./RegisterDataProductHelpers";
+
+const RegisterDataProductAudience = forwardRef(
+  ({ initialData = null, onDataChange }, ref) => {
+    const { toast } = useToast();
+
+    const normalizeAudienceValue = (value) => {
+      const normalized = String(value ?? "").trim().toLowerCase();
+
+      if (normalized === "internal") return "Internal";
+
+      if (normalized === "consumer-facing" || normalized === "external") {
+        return "Consumer-Facing";
+      }
+
+      return "";
+    };
+
+    const [audienceInfo, setAudienceInfo] = useState(() => ({
+      ...structuredClone(DATA_PRODUCT_AUDIENCE_INFO),
+      consumers: normalizeAudienceValue(DATA_PRODUCT_AUDIENCE_INFO?.consumers),
+    }));
+
+    const [audienceErrors, setAudienceErrors] = useState({});
+
+    const onDataChangeRef = useRef(onDataChange);
+
+    useEffect(() => {
+      onDataChangeRef.current = onDataChange;
+    });
+
+    const isFromParentSyncRef = useRef(false);
+    const didMountRef = useRef(false);
+
+    // Sync manifest data into fields when a manifest is loaded
+    useEffect(() => {
+      if (!initialData || typeof initialData !== "object") return;
+
+      const audience = initialData.audience || initialData;
+
+      isFromParentSyncRef.current = true;
+
+      setAudienceInfo({
+        consumers: normalizeAudienceValue(audience?.consumers),
+        usecases: Array.isArray(audience?.usecases)
+          ? audience.usecases
+          : DATA_PRODUCT_AUDIENCE_INFO.usecases,
+      });
+    }, [initialData]);
+
+    useEffect(() => {
+      if (!didMountRef.current) {
+        didMountRef.current = true;
+        return;
+      }
+
+      if (isFromParentSyncRef.current) {
+        isFromParentSyncRef.current = false;
+        return;
+      }
+
+      if (typeof onDataChangeRef.current === "function") {
+        onDataChangeRef.current(audienceInfo);
+      }
+    }, [audienceInfo]);
+
+    const validateAudienceTab = () => {
+      const errors = {};
+
+      const selectedAudience = normalizeAudienceValue(audienceInfo?.consumers);
+
+      if (!selectedAudience) {
+        errors.consumers = "Target Audience must be selected.";
+      }
+
+      setAudienceErrors(errors);
+
+      if (Object.keys(errors).length > 0) {
+        toast({
+          title: "Audience Info has validation errors",
+          description: "Please review field-level messages and try again.",
+          variant: "destructive",
+        });
+
+        return false;
+      }
+
+      return true;
+    };
+
+    useImperativeHandle(ref, () => ({
+      validateAudienceTab,
+      getAudienceInfo: () => audienceInfo,
+    }));
+
+    const handleAudienceChange = (value) => {
+      const normalizedValue = normalizeAudienceValue(value);
+
+      setAudienceInfo((prev) => {
+        const current = normalizeAudienceValue(prev.consumers);
+
+        return {
+          ...prev,
+          consumers: current === normalizedValue ? "" : normalizedValue,
+        };
+      });
+
+      setAudienceErrors((prev) => ({
+        ...prev,
+        consumers: "",
+      }));
+    };
+
+    const selectedConsumer = normalizeAudienceValue(audienceInfo.consumers);
+
+    return (
+      <div className="space-y-6">
+        {/* Target Audience */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label>Target Audience *</Label>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {/* Internal Card */}
+            <button
+              type="button"
+              onClick={() => handleAudienceChange("Internal")}
+              className={`rounded-xl border p-4 text-left transition-all hover:border-primary hover:bg-primary/5 ${
+                selectedConsumer === "Internal"
+                  ? "border-primary bg-primary/10 shadow-sm"
+                  : "border-border bg-card"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className={`rounded-lg p-2 ${
+                    selectedConsumer === "Internal"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  <Users className="h-5 w-5" />
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-sm font-semibold text-foreground">
+                      Internal
+                    </h4>
+                  </div>
+
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    For employees, internal teams, and enterprise workflows
+                  </p>
+                </div>
+              </div>
+            </button>
+
+            {/* Consumer-Facing Card */}
+            <button
+              type="button"
+              onClick={() => handleAudienceChange("Consumer-Facing")}
+              className={`rounded-xl border p-4 text-left transition-all hover:border-primary hover:bg-primary/5 ${
+                selectedConsumer === "Consumer-Facing"
+                  ? "border-primary bg-primary/10 shadow-sm"
+                  : "border-border bg-card"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className={`rounded-lg p-2 ${
+                    selectedConsumer === "Consumer-Facing"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  <Globe2 className="h-5 w-5" />
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-sm font-semibold text-foreground">
+                      Consumer-Facing
+                    </h4>
+                  </div>
+
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    For external users, partners, and public-facing experiences
+                  </p>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          {audienceErrors.consumers && (
+            <p className="text-xs text-destructive">
+              {audienceErrors.consumers}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+);
+
+export default RegisterDataProductAudience;
