@@ -103,9 +103,16 @@ export function IHRegistryTable() {
   const loading = ihRegistryLoading;
   const refetch = () => { refetchAgents(); refetchMcps(); refetchSkills(); refetchIHRegistry(); };
 
-  const [uninstall]  = useMutation(UninstallAgentFromIH);
-  const [installToIH] = useMutation(InstallAgentToIH);
-  const [toggleStatus] = useMutation(ToggleIHAgentStatus);
+  const _ihRefetchQueries = [
+    { query: fetchAgentQuery },
+    { query: fetchMCPsQuery },
+    { query: fetchSkillsQuery },
+    { query: fetchIHRegisteredAssetsQuery },
+  ];
+
+  const [uninstall]    = useMutation(UninstallAgentFromIH, { refetchQueries: _ihRefetchQueries, awaitRefetchQueries: true });
+  const [installToIH]  = useMutation(InstallAgentToIH,     { refetchQueries: _ihRefetchQueries, awaitRefetchQueries: true });
+  const [toggleStatus] = useMutation(ToggleIHAgentStatus,  { refetchQueries: _ihRefetchQueries, awaitRefetchQueries: true });
   const [fetchManifest] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: 'no-cache' });
 
   // Keep raw asset lookup by asset_id for reinstall
@@ -164,7 +171,7 @@ export function IHRegistryTable() {
           title: nextEnabled
             ? tr('ppl.ihRegistry.enableSuccess', { defaultValue: 'Enabled in IntegrationHub' })
             : tr('ppl.ihRegistry.disableSuccess', { defaultValue: 'Disabled in IntegrationHub' }),
-          description: res.statusMessage,
+          description: `${asset.name || asset.assetId} has been ${nextEnabled ? 'activated' : 'deactivated'}.`,
         });
         refetch();
       } else {
@@ -229,13 +236,13 @@ export function IHRegistryTable() {
       const res = result?.data?.installAgentToIH;
       if (res?.statusCode === 200 || res?.statusCode === 207) {
         toast({
-          title: tr('ppl.ihRegistry.reinstallSuccess', { defaultValue: 'Reinstalled successfully' }),
-          description: res.statusMessage,
+          title: tr('ppl.ihRegistry.reinstallSuccess', { defaultValue: 'Updated successfully' }),
+          description: `${asset.name || asset.assetId} has been updated to version ${asset.currentVersion}.`,
         });
         refetch();
       } else {
         toast({
-          title: tr('ppl.ihRegistry.reinstallFailed', { defaultValue: 'Reinstall failed' }),
+          title: tr('ppl.ihRegistry.reinstallFailed', { defaultValue: 'Update failed' }),
           description: res?.statusMessage || 'Unknown error',
           variant: 'destructive',
         });
@@ -264,7 +271,7 @@ export function IHRegistryTable() {
       if (res?.statusCode === 200) {
         toast({
           title: tr('ppl.ihRegistry.removeSuccess', { defaultValue: 'Removed from IntegrationHub' }),
-          description: res.statusMessage,
+          description: `${asset.name || asset.assetId} has been removed successfully.`,
         });
         refetch();
       } else {
@@ -465,8 +472,8 @@ export function IHRegistryTable() {
                               {togglingId === asset.assetId
                                 ? <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                                 : asset.isIhActive
-                                  ? <ToggleRight className="h-4 w-4" />
-                                  : <ToggleLeft className="h-4 w-4" />
+                                  ? <ToggleRight className="h-5 w-5" />
+                                  : <ToggleLeft className="h-5 w-5" />
                               }
                             </Button>
                           </TooltipTrigger>
