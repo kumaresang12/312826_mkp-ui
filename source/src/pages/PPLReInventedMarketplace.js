@@ -83,7 +83,7 @@ function getAssetCatalogMetadata(asset) {
   return { catalogIds, catalogDataIds, catalogDataNames, integrations };
 }
 
-function matchesCatalogFilter(asset, filter) {
+export function matchesCatalogFilter(asset, filter) {
   if (!filter) return true;
 
   const category = Number(filter.category);

@@ -292,41 +292,6 @@ query FetchDataHubFileContent($filePath: String!, $fileName: String!) {
 }
 `;
 
-export const mcpConnectContribution = gql`
-query McpConnectContribution(
-        $mcpName: String!
-        $url: String!
-        $transport: String!
-        $authenticationType: String!
-        $authDetails: GenericScalar
-        $customHeaders: GenericScalar
-        $connectionSettings: GenericScalar
-        $envValues: GenericScalar
-    ) {
-    mcpConnectContribution(
-        mcpName: $mcpName
-        url: $url
-        transport: $transport
-        authenticationType: $authenticationType
-        authDetails: $authDetails
-        customHeaders: $customHeaders
-        connectionSettings: $connectionSettings
-        envValues: $envValues
-    ) {
-        status
-        statusMessage
-        data {
-            toolDetails {
-                name
-                description
-                inputSchema
-                outputSchema
-            }
-        }
-    }
-}
-`;
-
 export const fetchMcpContributions = gql`
 query FetchMcpContributions($mcpName: String, $departments: [String], $statuses: [String]) {
     fetchMcpContributions(mcpName: $mcpName, departments: $departments, statuses: $statuses) {
@@ -563,6 +528,24 @@ export const ListDBConfigurations = gql`
         configName
         configData
         isActive
+      }
+    }
+  }
+`;
+
+export const FETCH_CONFIG_BY_TYPE_AND_NAME = gql`
+  query FetchConfigByTypeAndName($configType: String!, $configName: String!) {
+    fetchConfigByTypeAndName(configType: $configType, configName: $configName) {
+      statusCode
+      statusMessage
+      data {
+        id
+        configType
+        configName
+        configData
+        isActive
+        createdAt
+        updatedAt
       }
     }
   }
@@ -863,6 +846,25 @@ export const VALIDATE_A2A_AGENT = gql`
             agentResponseSummary
             rawAgentResponse
             manifestHealthResult
+        }
+    }
+}
+`
+
+
+export const FETCH_SECRET_STORE_CONFIG = gql`
+  query FetchConfigSecretstoreByTypeAndName ($configType: String!, $configName: String!) {
+    fetchConfigSecretstoreByTypeAndName(configType: $configType, configName: $configName) {
+        statusCode
+        statusMessage
+        data {
+            id
+            configType
+            configName
+            configData
+            isActive
+            createdAt
+            updatedAt
         }
     }
 }
