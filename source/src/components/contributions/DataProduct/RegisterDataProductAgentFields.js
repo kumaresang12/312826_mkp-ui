@@ -306,7 +306,7 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Name </Label>
+          <Label>Name *</Label>
           <Input
             placeholder="e.g., Role Pathway Skills Analysis"
             value={basicInfo.name ?? ''}
@@ -362,7 +362,7 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-4 sm:col-span-2">
-          <Label>Description </Label>
+          <Label>Description *</Label>
           <Textarea
             placeholder="Describe what your data product does..."
             rows={3}
@@ -384,7 +384,7 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Data Product Type </Label>
+          <Label>Data Product Type *</Label>
 
           <Select
             value={normalizeDataProductType(basicInfo.dataProductType ?? '')}

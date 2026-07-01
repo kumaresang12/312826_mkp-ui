@@ -85,7 +85,7 @@ import {
   fetchValidatorStatusQuery,
   VALIDATE_DATA_SKILL_MANIFEST,
 } from "@/helpers/GraphQL/Queries";
-import { reviewContribution, reviewSkillContribution, saveContribution, saveSkillContribution, validateContribution, validateSkillContribution, uploadCatalogPolicies, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution } from "@/helpers/GraphQL/Mutations";
+import { reviewContribution, reviewSkillContribution, saveContribution, saveSkillContribution, validateContribution, validateSkillContribution, uploadCatalogPolicies, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution,SAVE_DATA_PRODUCT_CONTRIBUTION } from "@/helpers/GraphQL/Mutations";
 import { decryptWithKeyIvAES, encryptWithKeyIvAES } from "@/helpers/util-common";
 import { Package } from "lucide-react";
 import { downloadDataProductManifest } from "./DataProduct/dataProductDownload";
@@ -913,6 +913,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     (selectedAssetType === "agent" || selectedAssetType === "mcp" ||selectedAssetType === "dataproduct"|| selectedAssetType === "skill") &&
     Number.isFinite(parsedCatalogDepartmentId) &&
     parsedCatalogDepartmentId > 0;
+    //console.log("parsedCatalogDepartmentId", parsedCatalogDepartmentId, "shouldFetchCatalogData", shouldFetchCatalogData);
   const { data: assetTypeData, loading: assetTypesLoading, error: assetTypesError } = useQuery(fetchAssetTypesQuery, {
     fetchPolicy: "no-cache",
     skip: !shouldFetchAssetTypes,
@@ -1155,7 +1156,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [runValidateSkillContribution, { loading: validateSkillLoading }] = useMutation(validateSkillContribution);
   const [runReviewContribution, { loading: reviewLoading }] = useMutation(reviewContribution);
   const [runReviewSkillContribution, { loading: reviewSkillLoading }] = useMutation(reviewSkillContribution);
-   const [runValidateDataProductManifest, { loading: validateDataProductManifestLoading }] = useLazyQuery(
+  const [runValidateDataProductManifest, { loading: validateDataProductManifestLoading }] = useLazyQuery(
     VALIDATE_DATA_SKILL_MANIFEST,
     {
       fetchPolicy: "no-cache",
@@ -1165,7 +1166,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [runImageGenContribution] = useMutation(imageGenContribution);
   const [runDeploySourceCodeContribution] = useMutation(deploySourceCodeContribution);
   const [runSaveCustomRuntimeContribution, { loading: saveCustomRuntimeLoading }] = useMutation(saveCustomRuntimeContribution);
-
+  const [saveDataProductContribution, { loading: saveDataProductContributionLoading }] =
+  useMutation(SAVE_DATA_PRODUCT_CONTRIBUTION);
   const validateBasicTabRef = useRef(() => false);
   const validateRoiTabRef = useRef(() => false);
   const validateValidationTabRef = useRef(() => false);
@@ -1182,7 +1184,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const appliedResumeValidateStateRef = useRef(new Set());
   const hydratedCatalogPolicyManifestContributionIdsRef = useRef(new Set());
   const hydratingCatalogPolicyManifestContributionIdsRef = useRef(new Set());
-
+  const [isDataProductValidated, setIsDataProductValidated] = useState(false);
+  const [isDataProductSaveDialogOpen, setIsDataProductSaveDialogOpen] = useState(false);
+  const [dataProductSaveDialog, setDataProductSaveDialog] = useState({
+      title: "",
+      message: "",
+      isError: false,
+  });
+  const handleCloseDataProductValidationResponse = () => {
+  setIsValidationResponseOpen(false);
+  setIsDataProductValidated(true); // button becomes Submit only after closing popup
+};
   const getDeployedAgentContext = useCallback(
     () => {
       const currentHasEndpoints = hasDeployedManifestValidationEndpoints(manifestData);
@@ -3105,8 +3117,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
     }
   };
+ // setIsDataProductValidated(false);
   const handleValidateProceed = async () => {
+
         if (selectedAssetType === "dataproduct") {
+      setIsDataProductValidated(false);
       const audienceValid = audienceValidationRef.current?.validateAudienceTab?.() ?? true;
       if (!audienceValid) {
         setActiveFormTab("audience");
@@ -3125,7 +3140,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         manifestData && typeof manifestData === "object" && !Array.isArray(manifestData)
           ? removeManifestCommentKeys(manifestData)
           : null;
-
+     
       const normalizeGovernanceCredentialed = (value) => {
         const normalized = String(value ?? "").trim().toLowerCase();
         if (normalized === "yes" || normalized === "true") return "Yes";
@@ -3269,8 +3284,31 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       } catch {
         // Do not block validation if local download fails.
       }
+const { catalogIds, catalogDataIds } = resolveCatalogFromSelectedMap();
+const payloadPreview = {
+  catalog: catalogIds,
+  catalogData: catalogDataIds,
+  department: String(selectedDepartmentApiId),
+  description: String(
+    dataProductManifest?.description ??
+    dataProductManifest?.basic?.description ??
+    dataProductManifest?.basic_info?.description ??
+    ""
+  ).trim(),
+  name: String(
+    dataProductManifest?.name ??
+    dataProductManifest?.stepName ??
+    dataProductManifest?.basic?.name ??
+    dataProductManifest?.basic_info?.name ??
+    ""
+  ).trim(),
+  type: "dataproduct",
+  version: "1.0.0",
+  domain: [6],
+  usage: "",
+};
 
-     
+console.log("data Product picked payload values:", payloadPreview);
 
       try {
         const { data, error: gqlError } = await runValidateDataProductManifest({
@@ -3316,7 +3354,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
             String(value == null ? "" : value)
               .replace(/[{}]/g, "")
               .trim();
-
+         
           let responseData = payload?.data;
           if (typeof responseData === "string") {
             try {
@@ -3369,10 +3407,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
             riskLevel: toSafeText(normalizedData.riskLevel),
             findings,
           });
+          setIsDataProductValidated(true);
           setIsFinalManifestOpen(false);
           setIsValidationResponseOpen(true);
           return;
         }
+
         // const parsed =
         //       typeof statusMessage === "string"
         //         ? JSON.parse(statusMessage)
@@ -3579,6 +3619,181 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       setIsValidating(false);
     }
   };
+  //Api call to savedataproduct contribution: After getting statuscode===200 from the validation api
+  const handleSubmitDataProductContribution = async () => {
+  try {
+    const dataProductManifest =
+      manifestData && typeof manifestData === "object" && !Array.isArray(manifestData)
+        ? removeManifestCommentKeys(manifestData)
+        : null;
+
+    const { catalogIds, catalogDataIds } = resolveCatalogFromSelectedMap();
+    const { catalogId: manifestCatalogId, catalogDataId: manifestCatalogDataId } = resolveCatalogFromManifestBasicInfo();
+    const fallbackCatalogIdsFromSelection = Object.keys(selectedCatalogMap || {})
+      .map((sectionId) => Number.parseInt(String(sectionId || ""), 10))
+      .filter(Number.isFinite);
+    const fallbackCatalogDataIdsFromSelection = Object.values(selectedCatalogMap || {})
+      .flatMap((items) => (Array.isArray(items) ? items : []))
+      .map((itemId) => Number.parseInt(String(itemId || ""), 10))
+      .filter(Number.isFinite);
+    const resolvedCatalogIds =
+      Array.isArray(catalogIds) && catalogIds.length > 0
+        ? catalogIds
+        : [
+          ...new Set([
+            ...fallbackCatalogIdsFromSelection,
+            ...(Number.isFinite(manifestCatalogId) ? [manifestCatalogId] : []),
+          ]),
+        ];
+    const resolvedCatalogDataIds =
+      Array.isArray(catalogDataIds) && catalogDataIds.length > 0
+        ? catalogDataIds
+        : [
+          ...new Set([
+            ...fallbackCatalogDataIdsFromSelection,
+            ...(Number.isFinite(manifestCatalogDataId) ? [manifestCatalogDataId] : []),
+          ]),
+        ];
+
+    const manifestDepartmentRaw =
+      dataProductManifest?.department ??
+      dataProductManifest?.departmentId ??
+      dataProductManifest?.basic?.department ??
+      dataProductManifest?.basic?.departmentId ??
+      dataProductManifest?.basic_info?.department ??
+      dataProductManifest?.basic_info?.departmentId ??
+      "";
+    const resolvedDepartmentRaw = String(
+      selectedDepartmentApiId ??
+      parsedCatalogDepartmentId ??
+      basicInfo?.departmentId ??
+      catalogDepartmentId ??
+      manifestDepartmentRaw ??
+      ""
+    ).trim();
+    const resolvedDepartment = Number.parseInt(resolvedDepartmentRaw, 10);
+
+    const manifestDomainValues = Array.isArray(dataProductManifest?.domain)
+      ? dataProductManifest.domain
+      : [];
+    const basicDomainValues = Array.isArray(basicInfo?.domains) ? basicInfo.domains : [];
+    const domainSource = basicDomainValues.length > 0 ? basicDomainValues : manifestDomainValues;
+    const resolvedDomain = domainSource
+      .map((value) => {
+        const asNumber = Number.parseInt(String(value || "").trim(), 10);
+        if (Number.isFinite(asNumber)) return asNumber;
+        const byName = domainApiOptions.find(
+          (domainOption) => String(domainOption?.domainName || "").trim().toLowerCase() === String(value || "").trim().toLowerCase()
+        );
+        const byNameId = Number.parseInt(String(byName?.domainId || ""), 10);
+        return Number.isFinite(byNameId) ? byNameId : null;
+      })
+      .filter(Number.isFinite);
+
+    const resolvedDescription = String(
+      dataProductManifest?.description ??
+      dataProductManifest?.basic?.description ??
+      dataProductManifest?.basic_info?.description ??
+      ""
+    ).trim();
+    const resolvedName = String(
+      dataProductManifest?.name ??
+      dataProductManifest?.stepName ??
+      dataProductManifest?.basic?.name ??
+      dataProductManifest?.basic_info?.name ??
+      ""
+    ).trim();
+    const resolvedVersion = String(dataProductManifest?.version ?? "1.0.0").trim() || "1.0.0";
+    const usageSource =
+      dataProductManifest?.usage ??
+      dataProductManifest?.basic?.usage ??
+      dataProductManifest?.basic_info?.usage ??
+      { rating: "4.2" };
+    const resolvedUsage = (() => {
+      if (usageSource == null) return null;
+      if (typeof usageSource === "string") {
+        const trimmed = usageSource.trim();
+        if (!trimmed) return null;
+        try {
+          JSON.parse(trimmed);
+          return trimmed;
+        } catch {
+          return JSON.stringify({ value: trimmed });
+        }
+      }
+      if (typeof usageSource === "object") {
+        try {
+          return JSON.stringify(usageSource);
+        } catch {
+          return null;
+        }
+      }
+      return null;
+    })();
+
+    if (
+      resolvedCatalogIds.length === 0 ||
+      resolvedCatalogDataIds.length === 0 ||
+      !Number.isFinite(resolvedDepartment) ||
+      !resolvedName ||
+      !resolvedDescription
+    ) {
+      const missingParams = [];
+      if (resolvedCatalogIds.length === 0) missingParams.push("catalog");
+      if (resolvedCatalogDataIds.length === 0) missingParams.push("catalogData");
+      if (!Number.isFinite(resolvedDepartment)) missingParams.push("department");
+      if (!resolvedName) missingParams.push("name");
+      if (!resolvedDescription) missingParams.push("description");
+
+      setDataProductSaveDialog({
+        title: "Data Product Save Failed",
+        message: `DataProduct failed to get added. Missing required input: ${missingParams.join(", ")}.`,
+        isError: true,
+      });
+      setIsDataProductSaveDialogOpen(true);
+      return;
+    }
+
+    const payload = {
+      catalog: resolvedCatalogIds,
+      catalogData: resolvedCatalogDataIds,
+      department: resolvedDepartment,
+      description: resolvedDescription,
+      name: resolvedName,
+      type: "dataproduct",
+      version: resolvedVersion,
+      domain: resolvedDomain,
+      usage: resolvedUsage,
+    };
+
+    const saveResponse = await saveDataProductContribution({
+      variables: payload,
+    });
+
+    const savePayload = saveResponse?.data?.saveDataProductContribution;
+    const isSuccess = Number(savePayload?.statusCode) === 200;
+
+    setDataProductSaveDialog({
+      title: isSuccess ? "Data Product Added" : "Data Product Save Failed",
+      message: isSuccess
+        ? "DataProduct must be added successfully."
+        : "DataProduct failed to get added.",
+      isError: !isSuccess,
+    });
+    setIsDataProductSaveDialogOpen(true);
+
+    if (isSuccess) {
+      setIsDataProductValidated(false);
+    }
+  } catch (error) {
+    setDataProductSaveDialog({
+      title: "Data Product Save Failed",
+      message: "DataProduct failed to get added.",
+      isError: true,
+    });
+    setIsDataProductSaveDialogOpen(true);
+  }
+};
   const handleSubmitReview = async () => {
     const validationData = validatorStatusResponse?.fetchValidatorStatus?.data;
     const sourceFromManifest = extractSourceLocationFromManifest(manifestData || {});
@@ -4827,6 +5042,15 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
               : selectedAssetType === "skill"
                 ? tr("ppl.registerActivate.steps.provideSkillDetails", { defaultValue: "Provide skill details" })
                 : tr("ppl.registerActivate.steps.provideAgentDetails", { defaultValue: "Provide agent details & ROI metrics" }))
+                
+          ? tr("ppl.registerActivate.steps.provideDataProductDetails", {
+                    defaultValue: "Provide Data Product details"
+                  })
+                : tr("ppl.registerActivate.steps.provideAgentDetails", {
+                    defaultValue: "Provide agent details & ROI metrics"
+                  })
+
+                  
             : selectedAssetType !== 'agent' && selectedAssetType !== "mcp" && selectedAssetType !== "dataproduct" && selectedAssetType !== "skill"
               ? tr("ppl.registerActivate.steps.provideAssetDetails", { defaultValue: "Provide asset details" })
               : tr("ppl.registerActivate.steps.reviewValidationResults", { defaultValue: "Review validation results" });
@@ -6439,12 +6663,14 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                         {/* ── Data Product: Submit button on the final Audience tab ── */}
                         {isDataProductFlow && activeFormTab === "audience" && (
                           <Button
-                            onClick={handleValidateProceed}
-                            disabled={validateDataProductManifestLoading}
+                            onClick={isDataProductValidated ? handleSubmitDataProductContribution : handleValidateProceed}
+                            disabled={validateDataProductManifestLoading || saveDataProductContributionLoading}
                           >
-                            {validateDataProductManifestLoading
-                              ? tr("ppl.registerActivate.finalManifest.processing", { defaultValue: "Processing..." })
-                              : tr("ppl.registerActivate.finalManifest.submit", { defaultValue: "Submit" })}
+                        {validateDataProductManifestLoading || saveDataProductContributionLoading
+                    ? tr("ppl.registerActivate.finalManifest.processing", { defaultValue: "Processing..." })
+                    : isDataProductValidated
+                      ? tr("ppl.registerActivate.finalManifest.submit", { defaultValue: "Submit" })
+                      : tr("ppl.registerActivate.buttons.validate", { defaultValue: "Validate" })}
                           </Button>
                         )}
                         {activeFormTab !== "technical" &&
@@ -6847,7 +7073,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                   </div>
                 </DialogContent>
               </Dialog>
-                <Dialog open={isValidationResponseOpen} onOpenChange={setIsValidationResponseOpen}>
+                <Dialog
+                open={isValidationResponseOpen}
+                onOpenChange={(open) => {
+                  if (!open) {
+                    handleCloseDataProductValidationResponse();
+                    return;
+                  }
+                  setIsValidationResponseOpen(true);
+                }}
+              >
                 <DialogContent className="max-w-2xl w-[95vw] max-h-[80vh] overflow-hidden p-0 flex flex-col">
                   <DialogHeader>
                     <DialogTitle className="px-6 pt-6">
@@ -6909,7 +7144,23 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                     </div>
                   </div>
                   <DialogFooter className="px-6 pb-6 pt-2">
-                    <Button onClick={() => setIsValidationResponseOpen(false)}>
+                    <Button onClick={handleCloseDataProductValidationResponse}>
+                      {tr("common.close", { defaultValue: "Close" })}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+              <Dialog
+                open={isDataProductSaveDialogOpen}
+                onOpenChange={setIsDataProductSaveDialogOpen}
+              >
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>{dataProductSaveDialog.title}</DialogTitle>
+                    <DialogDescription>{dataProductSaveDialog.message}</DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <Button onClick={() => setIsDataProductSaveDialogOpen(false)}>
                       {tr("common.close", { defaultValue: "Close" })}
                     </Button>
                   </DialogFooter>

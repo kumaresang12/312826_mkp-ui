@@ -193,7 +193,7 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
 )}
 <div className="grid gap-4 sm:grid-cols-2">
   <div className="space-y-2">
-    <Label>Credentialed </Label>
+    <Label>Credentialed *</Label>
     <YesNoSelect
       value={governanceInfo.credentialed}
       onChange={(value) => {

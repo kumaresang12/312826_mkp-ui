@@ -33,7 +33,7 @@ const DATA_PRODUCT_SCHEMA = {
     "reinventionPartner": ""
   },
   "audience": {
-    "consumers": "",
+    "consumers": [],
     "usecases": [
       {
         "title": "",

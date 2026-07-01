@@ -995,3 +995,58 @@ mutation ValidateDeployedSkillContribution($manifest: JSONString!) {
     }
 }
 `;
+export const SAVE_DATA_PRODUCT_CONTRIBUTION = gql`
+mutation SaveDataProductContribution(  
+      $catalog: [Int!]!,
+      $catalogData: [Int!]!,
+      $department: Int!,
+        $description:String!,
+        $name: String!,
+        $type: String!,
+        $version:String!,
+        $domain: [Int],
+        $usage: JSONString) {
+        saveDataProductContribution(
+          catalog:$catalog,
+          catalogData:$catalogData,
+          department:$department,
+          description:$description,
+          name:$name,
+          type:$type,
+          version:$version,
+          domain:$domain,
+          usage:$usage
+        ) {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+        dataProductId
+    }
+}
+`
+export const ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE = gql`
+   mutation AddDataProductManifestToObjectStore (
+    $assetType:String!,
+     $contributionId:String!,
+     $dataProductId:Int!,
+     $manifest:String!
+   )
+   {
+    addDataProductManifestToObjectStore(
+      assetType:$assetType
+      contributionId:$contributionId
+      dataProductId:$dataProductId
+      manifest:$manifest
+    )
+    {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+        dataProductId
+        finalManifest
+    }
+   }
+`
+

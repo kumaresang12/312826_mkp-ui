@@ -26,9 +26,19 @@ const RegisterDataProductAudience = forwardRef(
       return "";
     };
 
+    // ✅ NEW: always convert consumers into array
+    const normalizeAudienceValues = (value) => {
+      if (Array.isArray(value)) {
+        return value.map(normalizeAudienceValue).filter(Boolean);
+      }
+
+      const normalized = normalizeAudienceValue(value);
+      return normalized ? [normalized] : [];
+    };
+
     const [audienceInfo, setAudienceInfo] = useState(() => ({
       ...structuredClone(DATA_PRODUCT_AUDIENCE_INFO),
-      consumers: normalizeAudienceValue(DATA_PRODUCT_AUDIENCE_INFO?.consumers),
+      consumers: normalizeAudienceValues(DATA_PRODUCT_AUDIENCE_INFO?.consumers),
     }));
 
     const [audienceErrors, setAudienceErrors] = useState({});
@@ -51,7 +61,7 @@ const RegisterDataProductAudience = forwardRef(
       isFromParentSyncRef.current = true;
 
       setAudienceInfo({
-        consumers: normalizeAudienceValue(audience?.consumers),
+        consumers: normalizeAudienceValues(audience?.consumers),
         usecases: Array.isArray(audience?.usecases)
           ? audience.usecases
           : DATA_PRODUCT_AUDIENCE_INFO.usecases,
@@ -77,9 +87,7 @@ const RegisterDataProductAudience = forwardRef(
     const validateAudienceTab = () => {
       const errors = {};
 
-      const selectedAudience = normalizeAudienceValue(audienceInfo?.consumers);
-
-      if (!selectedAudience) {
+      if (!Array.isArray(audienceInfo?.consumers) || audienceInfo.consumers.length === 0) {
         errors.consumers = "Target Audience must be selected.";
       }
 
@@ -103,15 +111,24 @@ const RegisterDataProductAudience = forwardRef(
       getAudienceInfo: () => audienceInfo,
     }));
 
+    // ✅ UPDATED: multi-select toggle logic
     const handleAudienceChange = (value) => {
       const normalizedValue = normalizeAudienceValue(value);
 
+      if (!normalizedValue) return;
+
       setAudienceInfo((prev) => {
-        const current = normalizeAudienceValue(prev.consumers);
+        const currentConsumers = Array.isArray(prev.consumers)
+          ? prev.consumers
+          : normalizeAudienceValues(prev.consumers);
+
+        const alreadySelected = currentConsumers.includes(normalizedValue);
 
         return {
           ...prev,
-          consumers: current === normalizedValue ? "" : normalizedValue,
+          consumers: alreadySelected
+            ? currentConsumers.filter((item) => item !== normalizedValue)
+            : [...currentConsumers, normalizedValue],
         };
       });
 
@@ -121,7 +138,10 @@ const RegisterDataProductAudience = forwardRef(
       }));
     };
 
-    const selectedConsumer = normalizeAudienceValue(audienceInfo.consumers);
+    // ✅ UPDATED: selectedConsumer is now array
+    const selectedConsumers = Array.isArray(audienceInfo.consumers)
+      ? audienceInfo.consumers
+      : normalizeAudienceValues(audienceInfo.consumers);
 
     return (
       <div className="space-y-6">
@@ -137,7 +157,7 @@ const RegisterDataProductAudience = forwardRef(
               type="button"
               onClick={() => handleAudienceChange("Internal")}
               className={`rounded-xl border p-4 text-left transition-all hover:border-primary hover:bg-primary/5 ${
-                selectedConsumer === "Internal"
+                selectedConsumers.includes("Internal")
                   ? "border-primary bg-primary/10 shadow-sm"
                   : "border-border bg-card"
               }`}
@@ -145,7 +165,7 @@ const RegisterDataProductAudience = forwardRef(
               <div className="flex items-start gap-3">
                 <div
                   className={`rounded-lg p-2 ${
-                    selectedConsumer === "Internal"
+                    selectedConsumers.includes("Internal")
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground"
                   }`}
@@ -172,7 +192,7 @@ const RegisterDataProductAudience = forwardRef(
               type="button"
               onClick={() => handleAudienceChange("Consumer-Facing")}
               className={`rounded-xl border p-4 text-left transition-all hover:border-primary hover:bg-primary/5 ${
-                selectedConsumer === "Consumer-Facing"
+                selectedConsumers.includes("Consumer-Facing")
                   ? "border-primary bg-primary/10 shadow-sm"
                   : "border-border bg-card"
               }`}
@@ -180,7 +200,7 @@ const RegisterDataProductAudience = forwardRef(
               <div className="flex items-start gap-3">
                 <div
                   className={`rounded-lg p-2 ${
-                    selectedConsumer === "Consumer-Facing"
+                    selectedConsumers.includes("Consumer-Facing")
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground"
                   }`}
