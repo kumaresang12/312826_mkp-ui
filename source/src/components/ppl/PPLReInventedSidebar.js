@@ -220,7 +220,7 @@ export default function ReInventedSidebar({
 
   const effectiveFilters = useMemo(() => {
     if (Array.isArray(activeFilters) && activeFilters.length > 0) return activeFilters;
-    if (activeFilter?.category != null && activeFilter?.catalogDataId != null) return [activeFilter];
+    if (activeFilter?.category != null) return [activeFilter];
     return [];
   }, [activeFilter, activeFilters]);
 
@@ -249,8 +249,13 @@ export default function ReInventedSidebar({
     });
   };
 
-  const handleToggleSection = (sectionId) => {
-    setExpandedSectionId((prev) => (prev === sectionId ? null : sectionId));
+  const handleToggleSection = (section) => {
+    setExpandedSectionId((prev) => (prev === section.catalogId ? null : section.catalogId));
+    onCatalogSelect?.({
+      category: section.catalogId,
+      value: null,
+      catalogDataId: null,
+    });
   };
 
   const handleLogout = () => {
@@ -359,15 +364,27 @@ export default function ReInventedSidebar({
             </div>
             <div className="min-h-0 flex-1 overflow-hidden px-2 pt-2">
               <div className="h-full overflow-y-auto pr-1">
-                <div className="space-y-5 pb-3">
+                <div className="space-y-3 pb-3">
                   {sidebarCatalogSections.map((section) => {
                     const isExpanded = expandedSectionId === section.catalogId;
+                    const isSectionActive = effectiveFilters.some(
+                      (filter) => Number(filter?.category) === Number(section.catalogId) && filter?.catalogDataId == null,
+                    );
                     return (
                       <div key={section.catalogId || section.catalogName} className="space-y-2">
                         <button
                           type="button"
-                          onClick={() => handleToggleSection(section.catalogId)}
-                          className={`flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] ${dark ? "text-[hsl(174_12%_60%)]" : "text-[hsl(205_10%_63%)]"}`}
+                          onClick={() => handleToggleSection(section)}
+                          className={[
+                            "flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] transition-colors",
+                            isSectionActive
+                              ? dark
+                                ? "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)]"
+                                : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
+                              : dark
+                                ? "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]"
+                                : "text-[hsl(205_10%_63%)] hover:bg-[hsl(180_27%_96%)]",
+                          ].join(" ")}
                         >
                           <span className="truncate text-left">{section.catalogName}</span>
                           <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />

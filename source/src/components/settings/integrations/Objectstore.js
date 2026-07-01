@@ -1,108 +1,110 @@
 import React, { useEffect, useState } from "react";
 import "@/styles/settings_css/ObjectStoreStyle.css";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@apollo/client/react";
+import { useLazyQuery } from "@apollo/client/react";
 import UpdateObjectStore from "./UpdateExistingStore";
 import NewStoreConfig from "./NewStoreConfig";
+import { FETCH_CONFIG_BY_TYPE_AND_NAME } from "../../../helpers/GraphQL/Queries";
 
-import { FETCH_OBJECT_STORE_CONFIGS } from "../../../helpers/GraphQL/Queries";
+const OBJECT_STORE_OPTIONS = [
+  { value: "AWSS3", label: "AWS S3" },
+];
 
-function truncateUrl(url, maxLen = 46) {
-  const s = String(url || "").trim();
-  if (!s || s.length <= maxLen) return s;
-  return `${s.slice(0, 18)}...${s.slice(-22)}`;
+function parseData(raw) {
+  if (!raw) return {};
+  if (typeof raw === "object") return raw;
+  try { return JSON.parse(raw); } catch { return {}; }
 }
 
 const ObjectStoreConfiguration = () => {
   const { t: tr } = useTranslation();
-  const [selectedId, setSelectedId] = useState(null);
-  const [showForm, setShowForm] = useState(false);
-  const [showEditForm, setShowEditForm] = useState(false);
+  const objectStoreType = OBJECT_STORE_OPTIONS[0].value;
+  const [existingData, setExistingData] = useState(null);
+  const [isFetching, setIsFetching] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
 
-  const {
-    data: ObjectStoreData,
-    error: ObjectStoreDataError,
-    loading: ObjectStoreDataLoading,
-    networkStatus: ObjectStoreNetworkStatus,
-    refetch: refetchObjectStoreConfigs,
-  } = useQuery(FETCH_OBJECT_STORE_CONFIGS, {
-    notifyOnNetworkStatusChange: true,
-    fetchPolicy: "cache-and-network",
-  });
+  const [fetchObjectStoreConfig] = useLazyQuery(
+    FETCH_CONFIG_BY_TYPE_AND_NAME,
+    { fetchPolicy: "network-only" }
+  );
 
-  const isLoading = ObjectStoreDataLoading || ObjectStoreNetworkStatus === 4;
-
-
-  let loadError = null;
-  let objectStoreList = [];
-
-  if (ObjectStoreDataError) {
-    loadError =
-      ObjectStoreDataError.message ||
-      tr("settings.integrations.objectStore.errors.failedToLoadConfigs", {
-        defaultValue: "Failed to load object store configs.",
-      });
-  } else {
-    const response = ObjectStoreData?.fetchObjectStoredata;
-    if (response) {
-      if (Number(response.statusCode) !== 200) {
-        loadError =
-          response.statusMessage ||
-          tr("settings.integrations.objectStore.errors.failedToLoadConfigs", {
-            defaultValue: "Failed to load object store configs.",
-          });
-      } else {
-        objectStoreList = Array.isArray(response.data) ? response.data : [];
-        // if (objectStoreList?.length>0){
-        //     setShowEditForm(true)
-        // }
-
+  const runFetch = (configName) => {
+    setIsFetching(true);
+    setFetchError(null);
+    setExistingData(null);
+    fetchObjectStoreConfig({
+      variables: { configType: "OBJECTSTORE", configName },
+    }).then(({ data, error }) => {
+      if (error) {
+        setFetchError(error);
+        return;
       }
-    }
-  }
+      const res = data?.fetchConfigByTypeAndName;
+      if (res && Number(res.statusCode) === 200 && res.data) {
+        const row = res.data;
+        const configData = parseData(row.configData);
+        setExistingData({
+          objectStorageId: row.id,
+          storageType: configData.storage_type || "",
+          bucketName: configData.bucket_name || "",
+          region: configData.region || "",
+          configName: row.configName,
+        });
+      }
+    }).finally(() => {
+      setIsFetching(false);
+    });
+  };
 
   useEffect(() => {
-  const response = ObjectStoreData?.fetchObjectStoredata;
+    if (!objectStoreType) return;
+    runFetch(objectStoreType);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [objectStoreType]);
 
-  if (response && Number(response.statusCode) === 200) {
-    const list = Array.isArray(response.data) ? response.data : [];
-
-    if (list.length > 0) {
-      setShowEditForm(true);
-      setSelectedId(list[0])
-    //   const selectedStore = objectStoreList.find((v) => v.objectStorageId === selectedId);
-    }
-  }
-}, [ObjectStoreData]);
-
-
-  const openAdd = () => setShowForm(true);
-  const closeAdd = () => setShowForm(false);
-
-  const submitAdd = async () => {
-    setShowForm(false);
-    await refetchObjectStoreConfigs();
+  const handleDone = () => {
+    runFetch(objectStoreType);
   };
 
-  const submitEdit = async () => {
-    await refetchObjectStoreConfigs();
-  };
-
-
-  return !showEditForm ? (
-    <NewStoreConfig
-      onClose={closeAdd}
-      onSubmit={submitAdd}
-      objectStoreList={objectStoreList}
-
-    />
-  ) :  
-    <UpdateObjectStore
-      onSubmit={submitEdit}
-      onClose={() => setShowEditForm(false)}
-      objectStoreList={objectStoreList}
-      existingData={selectedId}
-    />
-}
+  return (
+    <div className="objectstorage-page">
+      {isFetching ? (
+        <div className="objectstorage-card" style={{ background: "white" }}>
+          <div className="objectstorage-card-body">
+            <div className="objectstorage-field-label">
+              {tr("settings.integrations.objectStore.loadingConfig", {
+                defaultValue: "Loading configuration...",
+              })}
+            </div>
+          </div>
+        </div>
+      ) : fetchError ? (
+        <div className="objectstorage-card">
+          <div className="objectstorage-card-body">
+            <div className="objectstorage-error">
+              {tr("settings.integrations.objectStore.errors.failedToLoadConfigs", {
+                defaultValue: "Failed to load object store configs.",
+              })}
+            </div>
+          </div>
+        </div>
+      ) : existingData ? (
+        <UpdateObjectStore
+          onSubmit={handleDone}
+          onClose={handleDone}
+          existingData={existingData}
+          configName={existingData.configName}
+        />
+      ) : (
+        <NewStoreConfig
+          objectStoreType={objectStoreType}
+          onClose={handleDone}
+          onSubmit={handleDone}
+          objectStoreList={[]}
+        />
+      )}
+    </div>
+  );
+};
 
 export default ObjectStoreConfiguration;

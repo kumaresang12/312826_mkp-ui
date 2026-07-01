@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useLazyQuery, useMutation } from "@apollo/client/react";
+import { useMutation } from "@apollo/client/react";
 import { Download, FileUp, Trash2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -16,9 +16,9 @@ import {
   reviewSkillContribution,
   saveMcpContribution,
   saveSkillContribution,
+  validateDeployedMcpContribution,
   validateDeployedSkillContribution,
 } from "@/helpers/GraphQL/Mutations";
-import { mcpConnectContribution as mcpConnectContributionQuery } from "@/helpers/GraphQL/Queries";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -29,8 +29,8 @@ const SKILL_REQUEST_PROTOCOL_OPTIONS = ["rest"];
 const DEFAULT_SKILL_REQUEST_PROTOCOL = "rest";
 const CAPABILITY_MAX_LENGTH = 50;
 const SKILL_SETTINGS_DEFAULTS = {
-  requestTimeout: "5",
-  connectionTimeout: "5",
+  requestTimeout: "10",
+  connectionTimeout: "10",
   retryAttempts: "1",
   retryDelay: "1",
   maxConnections: "2",
@@ -90,12 +90,7 @@ const INITIAL_CONNECTION_DETAILS = {
 const getInitialConnectionDetails = (isSkillFlow) => ({
   ...INITIAL_CONNECTION_DETAILS,
   transport: isSkillFlow ? DEFAULT_SKILL_REQUEST_PROTOCOL : DEFAULT_MCP_TRANSPORT,
-  settings: isSkillFlow
-    ? {
-      ...INITIAL_CONNECTION_DETAILS.settings,
-      ...SKILL_SETTINGS_DEFAULTS,
-    }
-    : { ...INITIAL_CONNECTION_DETAILS.settings },
+  settings: { ...INITIAL_CONNECTION_DETAILS.settings },
 });
 const buildConnectionValidationSignature = (connectionDetails, basicInfo = null, includeBasicInfo = false) => JSON.stringify({
   endpoint: String(connectionDetails?.endpoint || "").trim(),
@@ -420,6 +415,187 @@ const removeSkillCacheEnabledFromManifest = (manifest) => {
     },
   };
 };
+const cloneJsonObject = (value, fallback = {}) => {
+  try {
+    const parsed = JSON.parse(JSON.stringify(value));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return fallback;
+    return parsed;
+  } catch {
+    return fallback;
+  }
+};
+const clearSensitiveAuthFields = (value) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const sensitiveKeys = new Set([
+    "token",
+    "token_env",
+    "api_key",
+    "key_env",
+    "username",
+    "username_env",
+    "password",
+    "password_env",
+    "client_id",
+    "client_id_env",
+    "client_secret",
+    "client_secret_env",
+    "scopes",
+  ]);
+  return Object.entries(value).reduce((acc, [key, fieldValue]) => {
+    const normalizedKey = String(key || "").trim().toLowerCase();
+    if (sensitiveKeys.has(normalizedKey)) {
+      acc[key] = Array.isArray(fieldValue) ? [] : "";
+      return acc;
+    }
+    if (fieldValue && typeof fieldValue === "object" && !Array.isArray(fieldValue)) {
+      acc[key] = clearSensitiveAuthFields(fieldValue);
+      return acc;
+    }
+    acc[key] = fieldValue;
+    return acc;
+  }, {});
+};
+const sanitizeSkillManifestForSecretPayloads = (manifest) => {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return manifest;
+  const skillConnection =
+    manifest?.skill_connection && typeof manifest.skill_connection === "object" && !Array.isArray(manifest.skill_connection)
+      ? manifest.skill_connection
+      : null;
+  if (!skillConnection) return manifest;
+  const authentication =
+    skillConnection?.authentication && typeof skillConnection.authentication === "object" && !Array.isArray(skillConnection.authentication)
+      ? skillConnection.authentication
+      : null;
+  const templateAuthOptions = cloneJsonObject(deployedSkillTemplate?.skill_connection?.authentication?.options, {});
+  const existingAuthOptions =
+    authentication?.options && typeof authentication.options === "object" && !Array.isArray(authentication.options)
+      ? authentication.options
+      : {};
+  const authType = String(authentication?.type || "").trim().toLowerCase();
+  const resolvedAuthType = authType || "none";
+  const selectedAuthShape =
+    existingAuthOptions?.[resolvedAuthType] &&
+    typeof existingAuthOptions[resolvedAuthType] === "object" &&
+    !Array.isArray(existingAuthOptions[resolvedAuthType])
+      ? existingAuthOptions[resolvedAuthType]
+      : templateAuthOptions?.[resolvedAuthType] &&
+          typeof templateAuthOptions[resolvedAuthType] === "object" &&
+          !Array.isArray(templateAuthOptions[resolvedAuthType])
+        ? templateAuthOptions[resolvedAuthType]
+        : {};
+  const sanitizedAuthOptions = {
+    ...templateAuthOptions,
+    [resolvedAuthType]: clearSensitiveAuthFields(selectedAuthShape),
+  };
+  const authenticationWithoutSensitiveValues = authentication
+    ? {
+      ...authentication,
+      options: sanitizedAuthOptions,
+    }
+    : authentication;
+  const templateHeaderRows = Array.isArray(deployedSkillTemplate?.skill_connection?.request_headers)
+    ? deployedSkillTemplate.skill_connection.request_headers
+    : [{ key: "", value: "" }];
+  const firstTemplateHeader =
+    templateHeaderRows[0] && typeof templateHeaderRows[0] === "object" && !Array.isArray(templateHeaderRows[0])
+      ? templateHeaderRows[0]
+      : { key: "", value: "" };
+  const sanitizedRequestHeaders = [{
+    ...firstTemplateHeader,
+    key: "",
+    value: "",
+  }];
+  return {
+    ...manifest,
+    skill_connection: {
+      ...(() => {
+        const { base_url: _omitBaseUrl, ...skillConnectionWithoutBaseUrl } = skillConnection;
+        return skillConnectionWithoutBaseUrl;
+      })(),
+      ...(authenticationWithoutSensitiveValues ? { authentication: authenticationWithoutSensitiveValues } : {}),
+      request_headers: sanitizedRequestHeaders,
+    },
+  };
+};
+const sanitizeMcpManifestForSecretPayloads = (manifest) => {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return manifest;
+  const mcpConnection =
+    manifest?.mcp_connection && typeof manifest.mcp_connection === "object" && !Array.isArray(manifest.mcp_connection)
+      ? manifest.mcp_connection
+      : null;
+  if (!mcpConnection) return manifest;
+  const authentication =
+    mcpConnection?.authentication && typeof mcpConnection.authentication === "object" && !Array.isArray(mcpConnection.authentication)
+      ? mcpConnection.authentication
+      : null;
+  const templateAuthOptions = cloneJsonObject(deployedMcpTemplate?.mcp_connection?.authentication?.options, {});
+  const existingAuthOptions =
+    authentication?.options && typeof authentication.options === "object" && !Array.isArray(authentication.options)
+      ? authentication.options
+      : {};
+  const authType = String(authentication?.type || "").trim().toLowerCase();
+  const resolvedAuthType = authType || "none";
+  const selectedAuthShape =
+    existingAuthOptions?.[resolvedAuthType] &&
+    typeof existingAuthOptions[resolvedAuthType] === "object" &&
+    !Array.isArray(existingAuthOptions[resolvedAuthType])
+      ? existingAuthOptions[resolvedAuthType]
+      : templateAuthOptions?.[resolvedAuthType] &&
+          typeof templateAuthOptions[resolvedAuthType] === "object" &&
+          !Array.isArray(templateAuthOptions[resolvedAuthType])
+        ? templateAuthOptions[resolvedAuthType]
+        : {};
+  const sanitizedAuthOptions = {
+    ...templateAuthOptions,
+    [resolvedAuthType]: clearSensitiveAuthFields(selectedAuthShape),
+  };
+  const authenticationWithoutSensitiveValues = authentication
+    ? {
+      ...authentication,
+      options: sanitizedAuthOptions,
+    }
+    : authentication;
+  const templateHeaderRows = Array.isArray(deployedMcpTemplate?.mcp_connection?.custom_headers)
+    ? deployedMcpTemplate.mcp_connection.custom_headers
+    : [{ key: "", value: "" }];
+  const firstTemplateHeader =
+    templateHeaderRows[0] && typeof templateHeaderRows[0] === "object" && !Array.isArray(templateHeaderRows[0])
+      ? templateHeaderRows[0]
+      : { key: "", value: "" };
+  const sanitizedCustomHeaders = [{
+    ...firstTemplateHeader,
+    key: "",
+    value: "",
+  }];
+  const existingConfiguration =
+    mcpConnection?.configuration && typeof mcpConnection.configuration === "object" && !Array.isArray(mcpConnection.configuration)
+      ? mcpConnection.configuration
+      : {};
+  const templateEnvironmentRows = Array.isArray(deployedMcpTemplate?.mcp_connection?.configuration?.environment)
+    ? deployedMcpTemplate.mcp_connection.configuration.environment
+    : [{ key: "", value: "" }];
+  const firstTemplateEnvironment =
+    templateEnvironmentRows[0] && typeof templateEnvironmentRows[0] === "object" && !Array.isArray(templateEnvironmentRows[0])
+      ? templateEnvironmentRows[0]
+      : { key: "", value: "" };
+  const sanitizedEnvironment = [{
+    ...firstTemplateEnvironment,
+    key: "",
+    value: "",
+  }];
+  return {
+    ...manifest,
+    mcp_connection: {
+      ...mcpConnection,
+      ...(authenticationWithoutSensitiveValues ? { authentication: authenticationWithoutSensitiveValues } : {}),
+      custom_headers: sanitizedCustomHeaders,
+      configuration: {
+        ...existingConfiguration,
+        environment: sanitizedEnvironment,
+      },
+    },
+  };
+};
 const encodeObjectToBase64 = (value) => {
   const payloadText = JSON.stringify(value ?? {});
   try {
@@ -459,9 +635,7 @@ export function McpDeployedFlow({
   const assetLabel = isSkillFlow
     ? tr("common.skill", { defaultValue: "Skill" })
     : tr("common.mcp", { defaultValue: "MCP" });
-  const [runMcpConnectContribution, { loading: validateConnectionLoading }] = useLazyQuery(mcpConnectContributionQuery, {
-    fetchPolicy: "no-cache",
-  });
+  const [runValidateDeployedMcpContribution, { loading: validateConnectionLoading }] = useMutation(validateDeployedMcpContribution);
   const [runSaveMcpContribution] = useMutation(saveMcpContribution);
   const [runSaveSkillContribution] = useMutation(saveSkillContribution);
   const [runValidateDeployedSkillContribution, { loading: validateSkillLoading }] = useMutation(validateDeployedSkillContribution);
@@ -652,10 +826,6 @@ export function McpDeployedFlow({
       ? connection.configuration.environment.map((item) => ({ key: String(item?.key || ""), value: String(item?.value || "") }))
       : [{ key: "", value: "" }];
     const settings = connection?.configuration?.settings || {};
-    const resolveSkillSetting = (value, fallback) => {
-      const normalized = value == null ? "" : String(value).trim();
-      return normalized || fallback;
-    };
     const resolvedEndpoint = (() => {
       if (!isSkillFlow) return String(connection?.endpoint || "").trim();
       const endpoints = Array.isArray(connection?.endpoints) ? connection.endpoints : [];
@@ -705,21 +875,11 @@ export function McpDeployedFlow({
       customHeaders,
       environment,
       settings: {
-        connectionTimeout: isSkillFlow
-          ? resolveSkillSetting(settings?.connection_timeout, SKILL_SETTINGS_DEFAULTS.connectionTimeout)
-          : (settings?.connection_timeout != null ? String(settings.connection_timeout) : ""),
-        requestTimeout: isSkillFlow
-          ? resolveSkillSetting(settings?.request_timeout, SKILL_SETTINGS_DEFAULTS.requestTimeout)
-          : (settings?.request_timeout != null ? String(settings.request_timeout) : ""),
-        retryAttempts: isSkillFlow
-          ? resolveSkillSetting(settings?.retry_attempts, SKILL_SETTINGS_DEFAULTS.retryAttempts)
-          : (settings?.retry_attempts != null ? String(settings.retry_attempts) : ""),
-        retryDelay: isSkillFlow
-          ? resolveSkillSetting(settings?.retry_delay, SKILL_SETTINGS_DEFAULTS.retryDelay)
-          : (settings?.retry_delay != null ? String(settings.retry_delay) : ""),
-        maxConnections: isSkillFlow
-          ? resolveSkillSetting(settings?.max_connections, SKILL_SETTINGS_DEFAULTS.maxConnections)
-          : (settings?.max_connections != null ? String(settings.max_connections) : ""),
+        connectionTimeout: settings?.connection_timeout != null ? String(settings.connection_timeout) : "",
+        requestTimeout: settings?.request_timeout != null ? String(settings.request_timeout) : "",
+        retryAttempts: settings?.retry_attempts != null ? String(settings.retry_attempts) : "",
+        retryDelay: settings?.retry_delay != null ? String(settings.retry_delay) : "",
+        maxConnections: settings?.max_connections != null ? String(settings.max_connections) : "",
       },
     }));
   };
@@ -946,7 +1106,7 @@ export function McpDeployedFlow({
       const maxConnectionsError = validateIntegerRange(
         connectionDetails?.settings?.maxConnections,
         1,
-        3,
+        10,
         "Max Connections"
       );
       if (connectionTimeoutError) errors.connectionTimeout = connectionTimeoutError;
@@ -1080,14 +1240,13 @@ export function McpDeployedFlow({
     }
     return {};
   };
-  const buildCustomHeadersPayload = () =>
-    connectionDetails.customHeaders.reduce((acc, item) => {
-      const key = String(item?.key || "").trim();
-      const value = String(item?.value || "").trim();
-      if (!key || !value) return acc;
-      acc[key] = value;
-      return acc;
-    }, {});
+  const buildRequestHeadersPairsPayload = () =>
+    connectionDetails.customHeaders
+      .map((item) => ({
+        key: String(item?.key || "").trim(),
+        value: String(item?.value || "").trim(),
+      }))
+      .filter((item) => item.key && item.value);
   const buildEnvValuesPayload = () =>
     connectionDetails.environment.reduce((acc, item) => {
       const key = String(item?.key || "").trim();
@@ -1133,9 +1292,14 @@ export function McpDeployedFlow({
     if (isSkillFlow) {
       setValidatedSkillManifest(null);
       try {
+        const sanitizedSkillManifest = sanitizeSkillManifestForSecretPayloads(finalManifestPayload || {});
+        const encodedSkillAuthDetails = encodeObjectToBase64(buildAuthDetailsPayload());
+        const encodedSkillRequestHeaders = encodeObjectToBase64(buildRequestHeadersPairsPayload());
         const response = await runValidateDeployedSkillContribution({
           variables: {
-            manifest: JSON.stringify(finalManifestPayload || {}),
+            manifest: JSON.stringify(sanitizedSkillManifest),
+            authDetails: encodedSkillAuthDetails,
+            requestHeaders: encodedSkillRequestHeaders,
           },
         });
         const payload = response?.data?.validateDeployedSkillContribution;
@@ -1232,19 +1396,22 @@ export function McpDeployedFlow({
       return;
     }
     try {
-      const response = await runMcpConnectContribution({
+      const encodedMcpAuthDetails = encodeObjectToBase64(buildAuthDetailsPayload());
+      const requestHeadersPayload = buildRequestHeadersPairsPayload();
+      const encodedMcpRequestHeaders = requestHeadersPayload.length ? encodeObjectToBase64(requestHeadersPayload) : "";
+      const response = await runValidateDeployedMcpContribution({
         variables: {
           authenticationType: connectionDetails.authType,
           mcpName: String(basicInfo.name || "deployed-mcp").trim(),
           transport: String(connectionDetails.transport || "").trim(),
           url: String(connectionDetails.endpoint || "").trim(),
-          authDetails: buildAuthDetailsPayload(),
-          customHeaders: buildCustomHeadersPayload(),
+          authDetails: encodedMcpAuthDetails,
+          requestHeaders: encodedMcpRequestHeaders,
           connectionSettings: buildConnectionSettingsPayload(),
           envValues: buildEnvValuesPayload(),
         },
       });
-      const payload = response?.data?.mcpConnectContribution;
+      const payload = response?.data?.validateDeployedMcpContribution;
       const status = String(payload?.status || "").trim().toLowerCase();
       const statusMessage = String(payload?.statusMessage || "").trim();
       const toolDetailsRaw = payload?.data?.toolDetails;
@@ -1550,7 +1717,7 @@ export function McpDeployedFlow({
       };
       return removeSkillCacheEnabledFromManifest(composedSkillManifest);
     }
-    return composedManifest;
+    return sanitizeMcpManifestForSecretPayloads(composedManifest);
   }, [manifestData, connectionValidationResult.tools, resolvedCatalogPayload.catalogCategories, user, manifestLastUpdatedAt, isSkillFlow]);
   const finalManifestText = useMemo(() => {
     if (isSkillFlow) {
@@ -1601,10 +1768,14 @@ export function McpDeployedFlow({
       const usageRating = usageRatingRaw.includes("/") ? usageRatingRaw.split("/")[0].trim() : usageRatingRaw;
       const usageTotalRuns = String(usageFromManifest?.total_runs ?? "").trim();
       const authDetailsEncoded = encodeObjectToBase64(buildAuthDetailsPayload());
+      const requestHeadersEncoded = encodeObjectToBase64(buildRequestHeadersPairsPayload());
+      const skillManifestPayload = isSkillFlow
+        ? sanitizeSkillManifestForSecretPayloads(finalManifestPayload)
+        : finalManifestPayload;
       const response = isSkillFlow
         ? await runSaveSkillContribution({
           variables: {
-            manifest: JSON.stringify(finalManifestPayload),
+            manifest: JSON.stringify(skillManifestPayload),
             name: String(basicInfo.name || "").trim() || "Untitled",
             skillType: "deployed",
             version: String(basicInfo.version || "").trim() || "1.0.0",
@@ -1618,6 +1789,8 @@ export function McpDeployedFlow({
             integrations: Array.isArray(finalManifestPayload?.integration) ? finalManifestPayload.integration : [],
             license: String(finalManifestPayload?.license || ""),
             runtime: String(connectionDetails.transport || ""),
+            authDetails: authDetailsEncoded,
+            requestHeaders: requestHeadersEncoded,
             usage: JSON.stringify({
               rating: usageRating,
               total_runs: usageTotalRuns,
@@ -2239,7 +2412,7 @@ export function McpDeployedFlow({
 
           <div className="space-y-3">
             <h4 className="text-sm font-semibold text-foreground">
-              {tr("ppl.registerActivate.mcp.connectionDetails.customHeaders", { defaultValue: "Custom Headers" })}
+              {tr("ppl.registerActivate.mcp.connectionDetails.customHeaders", { defaultValue: "Request Headers" })}
             </h4>
             {connectionDetails.customHeaders.map((pair, index) => (
               <div key={`header-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
@@ -2289,11 +2462,11 @@ export function McpDeployedFlow({
             <div className="space-y-3">
               <Label>{tr("ppl.registerActivate.mcp.connectionDetails.settingsTitle", { defaultValue: "Settings" })}</Label>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.connectionTimeout", { defaultValue: "Connection Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.connectionTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, connectionTimeout: e.target.value } }))} />{connectionErrors.connectionTimeout && <p className="text-xs text-destructive">{connectionErrors.connectionTimeout}</p>}</div>
-                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.sseReadTimeout", { defaultValue: "SSE Read Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
-                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryAttempts", { defaultValue: "Retry Attempts" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.retryAttempts} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryAttempts: e.target.value } }))} />{connectionErrors.retryAttempts && <p className="text-xs text-destructive">{connectionErrors.retryAttempts}</p>}</div>
-                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryDelay", { defaultValue: "Retry Delay" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.retryDelay} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryDelay: e.target.value } }))} />{connectionErrors.retryDelay && <p className="text-xs text-destructive">{connectionErrors.retryDelay}</p>}</div>
-                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.maxConnections", { defaultValue: "Max Connections" }), isSkillFlow)}</Label><Input type="number" step="1" value={connectionDetails.settings.maxConnections} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, maxConnections: e.target.value } }))} />{connectionErrors.maxConnections && <p className="text-xs text-destructive">{connectionErrors.maxConnections}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.connectionTimeout", { defaultValue: "Connection Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.connectionTimeout : undefined} value={connectionDetails.settings.connectionTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, connectionTimeout: e.target.value } }))} />{connectionErrors.connectionTimeout && <p className="text-xs text-destructive">{connectionErrors.connectionTimeout}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.sseReadTimeout", { defaultValue: "SSE Read Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.requestTimeout : undefined} value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryAttempts", { defaultValue: "Retry Attempts" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.retryAttempts : undefined} value={connectionDetails.settings.retryAttempts} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryAttempts: e.target.value } }))} />{connectionErrors.retryAttempts && <p className="text-xs text-destructive">{connectionErrors.retryAttempts}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryDelay", { defaultValue: "Retry Delay" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.retryDelay : undefined} value={connectionDetails.settings.retryDelay} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryDelay: e.target.value } }))} />{connectionErrors.retryDelay && <p className="text-xs text-destructive">{connectionErrors.retryDelay}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.maxConnections", { defaultValue: "Max Connections" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.maxConnections : undefined} value={connectionDetails.settings.maxConnections} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, maxConnections: e.target.value } }))} />{connectionErrors.maxConnections && <p className="text-xs text-destructive">{connectionErrors.maxConnections}</p>}</div>
               </div>
             </div>
           </div>
