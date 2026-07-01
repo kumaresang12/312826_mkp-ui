@@ -438,7 +438,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
       <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `48px` }} />
 
       {/* <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}> */}
-      <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `16px` }}>
+      <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `64px` }}>
         <MarketplaceIcon className="h-[22px] w-[22px]" />
         <span className={`text-[15px] font-medium uppercase ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>
           RE<span style={{ fontWeight: "200" }}>INVENTION.AI</span>
