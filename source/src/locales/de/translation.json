@@ -940,17 +940,25 @@
           "toastTitle": "ROI & Wert enthält Validierungsfehler"
         },
         "deployed": {
-          "pricePerRun": "Preis pro Ausführung *",
+          "pricingModel": "Preismodell",
+          "basePrice": "Grundpreis",
+          "basePricePh": "z. B. 0 $",
+          "pricingOptions": {
+            "usage": "Nutzung",
+            "subscription": "Abonnement",
+            "free": "Kostenlos"
+          },
+          "pricePerRun": "Preis pro Ausführung",
           "pricePerRunPh": "z. B. 0,15 $",
-          "timeSavedPerRun": "Gesparte Zeit pro Ausführung *",
+          "timeSavedPerRun": "Gesparte Zeit pro Ausführung",
           "timeSavedPerRunPh": "z. B. 12 Minuten",
-          "estimatedRunsPerMonth": "Geschätzte Ausführungen pro Monat *",
+          "estimatedRunsPerMonth": "Geschätzte Ausführungen pro Monat",
           "estimatedRunsPerMonthPh": "z. B. 15000",
-          "estimatedMonthlyPrice": "Geschätzter monatlicher Preis *",
+          "estimatedMonthlyPrice": "Geschätzter monatlicher Preis",
           "estimatedMonthlyPricePh": "z. B. 2250 $",
-          "monthlyManualCost": "Monatliche manuelle Kosten *",
+          "monthlyManualCost": "Monatliche manuelle Kosten",
           "monthlyManualCostPh": "z. B. 75000 $",
-          "monthlyManualHours": "Monatliche manuelle Stunden *",
+          "monthlyManualHours": "Monatliche manuelle Stunden",
           "monthlyManualHoursPh": "z. B. 3000 Stunden"
         }
       },

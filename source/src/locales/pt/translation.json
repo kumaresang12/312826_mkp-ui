@@ -940,17 +940,25 @@
           "toastTitle": "ROI e valor têm erros de validação"
         },
         "deployed": {
-          "pricePerRun": "Preço por execução *",
+          "pricingModel": "Modelo de preços",
+          "basePrice": "Preço base",
+          "basePricePh": "ex.: $0",
+          "pricingOptions": {
+            "usage": "Uso",
+            "subscription": "Assinatura",
+            "free": "Gratuito"
+          },
+          "pricePerRun": "Preço por execução",
           "pricePerRunPh": "ex.: $0.15",
-          "timeSavedPerRun": "Tempo economizado por execução *",
+          "timeSavedPerRun": "Tempo economizado por execução",
           "timeSavedPerRunPh": "ex.: 12 minutos",
-          "estimatedRunsPerMonth": "Execuções estimadas por mês *",
+          "estimatedRunsPerMonth": "Execuções estimadas por mês",
           "estimatedRunsPerMonthPh": "ex.: 15000",
-          "estimatedMonthlyPrice": "Preço mensal estimado *",
+          "estimatedMonthlyPrice": "Preço mensal estimado",
           "estimatedMonthlyPricePh": "ex.: $2250",
-          "monthlyManualCost": "Custo manual mensal *",
+          "monthlyManualCost": "Custo manual mensal",
           "monthlyManualCostPh": "ex.: $75000",
-          "monthlyManualHours": "Horas manuais mensais *",
+          "monthlyManualHours": "Horas manuais mensais",
           "monthlyManualHoursPh": "ex.: 3000 horas"
         }
       },
