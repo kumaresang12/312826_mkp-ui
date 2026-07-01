@@ -133,6 +133,7 @@
     "closeMessage": "Cerrar mensaje",
     "reject": "Rechazar",
     "activate": "Activar",
+    "deactivate": "Desactivar",
     "asset": "Activo",
     "contributor": "Colaborador",
     "deployment": "Despliegue",
@@ -1434,6 +1435,8 @@
         },
         "basic": {
           "name": "Nombre de Habilidad",
+          "namePlaceholder": "ej. Habilidad de resumen de incidentes",
+          "descriptionPlaceholder": "Describe lo que hace tu habilidad...",
           "version": "Versión",
           "executable": "Ejecutable",
           "errors": {
@@ -1618,6 +1621,10 @@
         "passed": "Aprobado",
         "warning": "Advertencia",
         "failed": "Fallido"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "Exitoso",
+        "deployedAgentFullSuccessDesc": "Éxito"
       },
       "fixBadge": "Arreglar",
       "fixPrefix": "Arreglar:",

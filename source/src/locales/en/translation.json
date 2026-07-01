@@ -133,6 +133,7 @@
     "closeMessage": "Close message",
     "reject": "Reject",
     "activate": "Activate",
+    "deactivate": "Deactivate",
     "asset": "Asset",
     "contributor": "Contributor",
     "deployment": "Deployment",
@@ -1450,6 +1451,8 @@
         },
         "basic": {
           "name": "Skill Name",
+          "namePlaceholder": "e.g., Incident Summarization Skill",
+          "descriptionPlaceholder": "Describe what your skill does...",
           "version": "Version",
           "executable": "Executable",
           "errors": {
@@ -1634,6 +1637,10 @@
         "passed": "Passed",
         "warning": "Warning",
         "failed": "Failed"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "Successful",
+        "deployedAgentFullSuccessDesc": "Success"
       },
       "fixBadge": "Fix",
       "fixPrefix": "Fix:",

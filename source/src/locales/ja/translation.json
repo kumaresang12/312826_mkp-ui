@@ -133,6 +133,7 @@
     "closeMessage": "メッセージを閉じる",
     "reject": "却下",
     "activate": "有効化",
+    "deactivate": "無効化",
     "asset": "アセット",
     "contributor": "貢献者",
     "deployment": "デプロイ",
@@ -1432,6 +1433,8 @@
         },
         "basic": {
           "name": "スキル名",
+          "namePlaceholder": "例：インシデント要約スキル",
+          "descriptionPlaceholder": "スキルの機能を説明してください...",
           "version": "バージョン",
           "executable": "実行可能",
           "errors": {
@@ -1616,6 +1619,10 @@
         "passed": "合格",
         "warning": "警告",
         "failed": "失敗"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "成功しました",
+        "deployedAgentFullSuccessDesc": "成功"
       },
       "fixBadge": "修正",
       "fixPrefix": "修正:",
