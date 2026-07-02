@@ -1046,8 +1046,8 @@ mutation InstallAgentToIH($assets: [AssetInstallInput!]!) {
 `;
 
 export const UninstallAgentFromIH = gql`
-mutation UninstallAgentFromIH($assetId: String!, $assetType: String!) {
-  uninstallAgentFromIH(assetId: $assetId, assetType: $assetType) {
+mutation UninstallAgentFromIH($assetId: String!, $assetType: String!, $uninstalledBy: String) {
+  uninstallAgentFromIH(assetId: $assetId, assetType: $assetType, uninstalledBy: $uninstalledBy) {
     statusCode
     statusMessage
   }

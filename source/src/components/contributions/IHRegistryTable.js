@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useLazyQuery, useMutation, useQuery } from '@apollo/client/react';
-import { CheckCircle2, XCircle, Trash2, Globe, RefreshCw, Bot, Cpu, Zap, UploadCloud, ToggleLeft, ToggleRight } from 'lucide-react';
+import { CheckCircle2, XCircle, Trash2, Globe, RefreshCw, Bot, Cpu, Zap, UploadCloud, ToggleLeft, ToggleRight, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -76,7 +76,7 @@ const ASSET_TYPE_FILTERS = [
   { value: 'Skill', labelKey: 'common.skill',       defaultLabel: 'Skill' },
 ];
 
-export function IHRegistryTable() {
+export function IHRegistryTable({ user = '' }) {
   const { t: tr } = useTranslation();
   const { toast } = useToast();
   const { theme } = usePPLTheme();
@@ -87,6 +87,7 @@ export function IHRegistryTable() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [pendingToggle, setPendingToggle] = useState(null);
   const [pendingReinstall, setPendingReinstall] = useState(null);
+  const [reportAsset, setReportAsset] = useState(null);
   const [selectedType, setSelectedType] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -134,6 +135,8 @@ export function IHRegistryTable() {
       ihInstalledVersion: String(item.ihInstalledVersion || ''),
       currentVersion:     String(item.currentVersion    || ''),
       isIhActive:         item.isIhActive != null ? Boolean(item.isIhActive) : true,
+      uninstalledAt:      String(item.uninstalledAt     || ''),
+      uninstalledBy:      String(item.uninstalledBy     || ''),
     }));
     return selectedType === 'All' ? all : all.filter(a => a.assetType === selectedType);
   }, [ihRegistryData, selectedType]);
@@ -263,8 +266,9 @@ export function IHRegistryTable() {
     try {
       const result = await uninstall({
         variables: {
-          assetId:   asset.assetId,
-          assetType: asset.assetType,
+          assetId:       asset.assetId,
+          assetType:     asset.assetType,
+          uninstalledBy: user,
         },
       });
       const res = result?.data?.uninstallAgentFromIH;
@@ -412,7 +416,12 @@ export function IHRegistryTable() {
 
                   {/* Active status */}
                   <TableCell>
-                    {asset.isIhActive ? (
+                    {asset.uninstalledAt ? (
+                      <span className="flex items-center gap-1 text-destructive text-xs font-medium">
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {tr('common.deleted', { defaultValue: 'Deleted' })}
+                      </span>
+                    ) : asset.isIhActive ? (
                       <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {tr('common.active', { defaultValue: 'Active' })}
@@ -455,51 +464,70 @@ export function IHRegistryTable() {
                   <TableCell className="text-center">
                     <TooltipProvider delayDuration={300}>
                       <div className="flex items-center justify-center gap-1">
-                        {/* Enable / Disable */}
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              disabled={togglingId === asset.assetId}
-                              onClick={() => setPendingToggle(asset)}
-                              className={`h-7 w-7 ${
-                                asset.isIhActive
-                                  ? 'text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950'
-                                  : 'text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950'
-                              }`}
-                            >
-                              {togglingId === asset.assetId
-                                ? <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                                : asset.isIhActive
-                                  ? <ToggleRight className="h-5 w-5" />
-                                  : <ToggleLeft className="h-5 w-5" />
-                              }
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent side="top">
-                            {asset.isIhActive ? 'Deactivate' : 'Activate'}
-                          </TooltipContent>
-                        </Tooltip>
+                        {asset.uninstalledAt ? (
+                          /* Deleted asset — show report icon only */
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setReportAsset(asset)}
+                                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                              >
+                                <FileText className="h-3.5 w-3.5" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top">Deletion Report</TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <>
+                            {/* Enable / Disable */}
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  disabled={togglingId === asset.assetId}
+                                  onClick={() => setPendingToggle(asset)}
+                                  className={`h-7 w-7 ${
+                                    asset.isIhActive
+                                      ? 'text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950'
+                                      : 'text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950'
+                                  }`}
+                                >
+                                  {togglingId === asset.assetId
+                                    ? <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                                    : asset.isIhActive
+                                      ? <ToggleRight className="h-5 w-5" />
+                                      : <ToggleLeft className="h-5 w-5" />
+                                  }
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top">
+                                {asset.isIhActive ? 'Deactivate' : 'Activate'}
+                              </TooltipContent>
+                            </Tooltip>
 
-                        {/* Remove */}
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              disabled={isRemoving}
-                              onClick={() => setPendingDelete(asset)}
-                              className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
-                            >
-                              {isRemoving
-                                ? <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                                : <Trash2 className="h-3.5 w-3.5" />
-                              }
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent side="top">Delete</TooltipContent>
-                        </Tooltip>
+                            {/* Delete */}
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  disabled={isRemoving}
+                                  onClick={() => setPendingDelete(asset)}
+                                  className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                >
+                                  {isRemoving
+                                    ? <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                                    : <Trash2 className="h-3.5 w-3.5" />
+                                  }
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top">Delete</TooltipContent>
+                            </Tooltip>
+                          </>
+                        )}
                       </div>
                     </TooltipProvider>
                   </TableCell>
@@ -570,10 +598,10 @@ export function IHRegistryTable() {
               Remove from IntegrationHub
             </DialogTitle>
             <DialogDescription className={`text-[13px] mt-1 leading-relaxed ${dark ? 'text-[hsl(174_12%_62%)]' : 'text-slate-500'}`}>
-              You're removing{' '}
+              You're deleting{' '}
               <span className="font-semibold">{pendingDelete?.name || pendingDelete?.assetId || 'this asset'}</span>
-              {pendingDelete?.assetType && <span> ({pendingDelete.assetType})</span>}{' '}
-              from IntegrationHub. Once removed, it will no longer be discoverable or available across your integrations.
+              {pendingDelete?.assetType && <span> ({pendingDelete.assetType})</span>}{' '}from IntegrationHub.
+              It will be marked as <span className="font-semibold text-destructive">Deleted</span> and removed from all active integrations.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4 flex gap-2 justify-end">
@@ -597,7 +625,64 @@ export function IHRegistryTable() {
         </DialogContent>
       </Dialog>
 
-      {/* Toggle (activate/deactivate) confirmation dialog */}
+      {/* Deletion report dialog */}
+      <Dialog open={reportAsset !== null} onOpenChange={(open) => { if (!open) setReportAsset(null); }}>
+        <DialogContent
+          className={`max-w-md rounded-[16px] ${dark ? 'border-[hsl(183_26%_18%)] text-[hsl(0_0%_96%)]' : 'border-slate-200 text-slate-900'}`}
+          style={{ backgroundColor: dark ? 'hsl(183, 32%, 10%)' : '#ffffff' }}
+        >
+          <DialogHeader>
+            <DialogTitle className="text-[16px] font-semibold flex items-center gap-2">
+              <FileText className="h-4 w-4 text-destructive" />
+              Deletion Report
+            </DialogTitle>
+            <DialogDescription className={`text-[13px] mt-1 ${dark ? 'text-[hsl(174_12%_62%)]' : 'text-slate-500'}`}>
+              Details about when and by whom this asset was deleted from IntegrationHub.
+            </DialogDescription>
+          </DialogHeader>
+          <div className={`mt-2 space-y-3 rounded-lg border p-4 text-sm ${
+            dark ? 'border-[hsl(183_26%_22%)] bg-[hsl(183_32%_8%)]' : 'border-slate-100 bg-slate-50'
+          }`}>
+            <div className="flex justify-between">
+              <span className={`font-medium ${dark ? 'text-[hsl(174_12%_62%)]' : 'text-slate-500'}`}>Asset</span>
+              <span className="font-semibold">{reportAsset?.name || reportAsset?.assetId || '—'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className={`font-medium ${dark ? 'text-[hsl(174_12%_62%)]' : 'text-slate-500'}`}>Type</span>
+              <span>{reportAsset?.assetType || '—'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className={`font-medium ${dark ? 'text-[hsl(174_12%_62%)]' : 'text-slate-500'}`}>Deleted By</span>
+              <span>{reportAsset?.uninstalledBy || '—'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className={`font-medium ${dark ? 'text-[hsl(174_12%_62%)]' : 'text-slate-500'}`}>Deleted At</span>
+              <span>{reportAsset?.uninstalledAt ? formatDate(reportAsset.uninstalledAt) : '—'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className={`font-medium ${dark ? 'text-[hsl(174_12%_62%)]' : 'text-slate-500'}`}>Installed By</span>
+              <span>{reportAsset?.ihInstalledBy || '—'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className={`font-medium ${dark ? 'text-[hsl(174_12%_62%)]' : 'text-slate-500'}`}>Installed At</span>
+              <span>{reportAsset?.ihInstalledAt ? formatDate(reportAsset.ihInstalledAt) : '—'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className={`font-medium ${dark ? 'text-[hsl(174_12%_62%)]' : 'text-slate-500'}`}>Version</span>
+              <span className="font-mono">{reportAsset?.ihInstalledVersion || '—'}</span>
+            </div>
+          </div>
+          <DialogFooter className="mt-4">
+            <button
+              type="button"
+              onClick={() => setReportAsset(null)}
+              className="inline-flex h-9 items-center justify-center rounded-[8px] bg-[#53c0c8] px-5 text-[12px] font-medium text-white transition-colors hover:bg-[#40aeb6]"
+            >
+              Close
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={pendingToggle !== null} onOpenChange={(open) => { if (!open) setPendingToggle(null); }}>
         <DialogContent
           className={`max-w-md rounded-[16px] ${dark ? 'border-[hsl(183_26%_18%)] text-[hsl(0_0%_96%)]' : 'border-slate-200 text-slate-900'}`}

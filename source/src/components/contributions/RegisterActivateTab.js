@@ -4306,7 +4306,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           </TabsContent>
 
           <TabsContent value="ih_registry" className="mt-6">
-            <IHRegistryTable />
+            <IHRegistryTable user={user} />
           </TabsContent>
 
           <TabsContent value="contribute" className="mt-6">
