@@ -133,6 +133,7 @@
     "closeMessage": "Fermer le message",
     "reject": "Rejeter",
     "activate": "Activer",
+    "deactivate": "Désactiver",
     "asset": "Actif",
     "contributor": "Contributeur",
     "deployment": "Déploiement",
@@ -1440,6 +1441,8 @@
         },
         "basic": {
           "name": "Nom de la competence",
+          "namePlaceholder": "ex. Compétence de résumé d'incident",
+          "descriptionPlaceholder": "Décrivez ce que fait votre compétence...",
           "version": "Version",
           "executable": "Executable",
           "errors": {
@@ -1624,6 +1627,10 @@
         "passed": "Validé",
         "warning": "Avertissement",
         "failed": "Échoué"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "Réussi",
+        "deployedAgentFullSuccessDesc": "Succès"
       },
       "fixBadge": "Corriger",
       "fixPrefix": "Corriger :",

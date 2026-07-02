@@ -133,6 +133,7 @@
     "closeMessage": "إغلاق الرسالة",
     "reject": "رفض",
     "activate": "تفعيل",
+    "deactivate": "إلغاء التفعيل",
     "asset": "أصل",
     "contributor": "المساهم",
     "deployment": "النشر",
@@ -1440,6 +1441,8 @@
         },
         "basic": {
           "name": "اسم المهارة",
+          "namePlaceholder": "مثال: مهارة ملخص الحوادث",
+          "descriptionPlaceholder": "صف ما تفعله مهارتك...",
           "version": "الإصدار",
           "executable": "قابل للتنفيذ",
           "errors": {
@@ -1625,6 +1628,11 @@
         "warning": "تحذير",
         "failed": "فشل"
       },
+        "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "ناجح",
+        "deployedAgentFullSuccessDesc": "نجاح"
+      },
+      
       "fixBadge": "إصلاح",
       "fixPrefix": "إصلاح:",
       "emptyState": "لا توجد عناصر تطابق عوامل التصفية"

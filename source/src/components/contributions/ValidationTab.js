@@ -1466,7 +1466,7 @@ export function ValidationTab() {
         }
         toast({
           title: tr("ppl.validation.deployedApprove.deployedAgentFullSuccessTitle", { defaultValue: "Successful" }),
-          description: String(vectorPayload?.statusMessage || publishPayload?.statusMessage || "").trim() || undefined,
+          description: tr("ppl.validation.deployedApprove.deployedAgentFullSuccessDesc", { defaultValue: "Success" }),
           variant: "default",
         });
         await refreshReviewPageData();

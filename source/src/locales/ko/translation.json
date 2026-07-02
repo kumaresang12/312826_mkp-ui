@@ -133,6 +133,7 @@
     "closeMessage": "메시지 닫기",
     "reject": "거절",
     "activate": "활성화",
+    "deactivate": "비활성화",
     "asset": "자산",
     "contributor": "기여자",
     "deployment": "배포",
@@ -1440,6 +1441,8 @@
         },
         "basic": {
           "name": "스킬 이름",
+          "namePlaceholder": "예: 인시던트 요약 스킬",
+          "descriptionPlaceholder": "스킬의 기능을 설명하세요...",
           "version": "버전",
           "executable": "실행 가능",
           "errors": {
@@ -1624,6 +1627,10 @@
         "passed": "통과",
         "warning": "경고",
         "failed": "실패"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "성공적",
+        "deployedAgentFullSuccessDesc": "성공"
       },
       "fixBadge": "수정",
       "fixPrefix": "수정:",

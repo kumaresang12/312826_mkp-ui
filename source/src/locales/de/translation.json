@@ -133,6 +133,7 @@
     "closeMessage": "Nachricht schließen",
     "reject": "Ablehnen",
     "activate": "Aktivieren",
+    "deactivate": "Deaktivieren",
     "asset": "Asset",
     "contributor": "Mitwirkender",
     "deployment": "Bereitstellung",
@@ -1440,6 +1441,8 @@
         },
         "basic": {
           "name": "Skill-Name",
+          "namePlaceholder": "z.B. Vorfall-Zusammenfassung-Skill",
+          "descriptionPlaceholder": "Beschreiben Sie, was Ihr Skill tut...",
           "version": "Version",
           "executable": "Ausfuhrbar",
           "errors": {
@@ -1625,10 +1628,14 @@
         "warning": "Warnung",
         "failed": "Fehlgeschlagen"
       },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "Erfolgreich",
+        "deployedAgentFullSuccessDesc": "Erfolg"
+      },
       "fixBadge": "Beheben",
       "fixPrefix": "Beheben:",
       "emptyState": "Keine Elemente entsprechen Ihren Filtern"
-    },
+      },
     "filters": {
       "category": {
         "skill": "Skill",

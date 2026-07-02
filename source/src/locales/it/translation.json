@@ -133,6 +133,7 @@
     "closeMessage": "Chiudi messaggio",
     "reject": "Rifiuta",
     "activate": "Attiva",
+    "deactivate": "Disattiva",
     "asset": "Asset",
     "contributor": "Collaboratore",
     "deployment": "Distribuzione",
@@ -1440,6 +1441,8 @@
         },
         "basic": {
           "name": "Nome competenza",
+          "namePlaceholder": "es. Competenza di riepilogo degli incidenti",
+          "descriptionPlaceholder": "Descrivi cosa fa la tua competenza...",
           "version": "Versione",
           "executable": "Eseguibile",
           "errors": {
@@ -1624,6 +1627,10 @@
         "passed": "Superato",
         "warning": "Avviso",
         "failed": "Fallito"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "Riuscito",
+        "deployedAgentFullSuccessDesc": "Successo"
       },
       "fixBadge": "Correggi",
       "fixPrefix": "Correggi:",
