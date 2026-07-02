@@ -1079,7 +1079,7 @@ export const ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE = gql`
     $assetType:String!,
      $contributionId:String!,
      $dataProductId:Int!,
-     $manifest:String!
+     $manifest:JSONString!
    )
    {
     addDataProductManifestToObjectStore(
@@ -1099,3 +1099,22 @@ export const ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE = gql`
    }
 `
 
+export const UPDATE_DATA_PRODUCT_CONTRIBUTION_STATUS = gql`
+  mutation UpdateDataProductContributionStatus ($dataProductId: Int!, $status: String!) {
+    updateDataProductContributionStatus(dataProductId: $dataProductId, status: $status) {
+        statusCode
+        statusMessage
+        statusDetails
+        dataProductId
+        contributionStatus
+    }
+}`
+
+export const ACTIVATE_DATA_PRODUCT_CONTRIBUTION = gql`
+  mutation ActivateDataProductContribution ($dataProductId: Int!) {
+    activateDataProductContribution(dataProductId: $dataProductId) {
+        statusCode
+        statusMessage
+    }
+}
+`

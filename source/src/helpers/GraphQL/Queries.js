@@ -868,3 +868,33 @@ query ValidateDataSkillsManifest($manifestFile: Upload!)
   }
 }
 `
+
+export const FETCH_DATA_PRODUCT_CONTRIBUTIONS = gql`
+  query FetchDataProductContribution {
+    fetchDataProductContribution {
+        statusCode
+        statusMessage
+        data {
+            id
+            contributionId
+            assetId
+            name
+            description
+            dataProductType
+            version
+            publisher
+            domain
+            department
+            departmentName
+            published
+            contributionStatus
+            catalog
+            catalogData
+            usage
+            duration
+            enabledForUser
+        }
+    }
+}
+
+`

@@ -85,7 +85,7 @@ import {
   fetchValidatorStatusQuery,
   VALIDATE_DATA_SKILL_MANIFEST,
 } from "@/helpers/GraphQL/Queries";
-import { reviewContribution, reviewSkillContribution, saveContribution, saveSkillContribution, validateContribution, validateSkillContribution, uploadCatalogPolicies, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution,SAVE_DATA_PRODUCT_CONTRIBUTION } from "@/helpers/GraphQL/Mutations";
+import { reviewContribution, reviewSkillContribution, saveContribution, saveSkillContribution, validateContribution, validateSkillContribution, uploadCatalogPolicies, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution,SAVE_DATA_PRODUCT_CONTRIBUTION, ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE } from "@/helpers/GraphQL/Mutations";
 import { decryptWithKeyIvAES, encryptWithKeyIvAES } from "@/helpers/util-common";
 import { Package } from "lucide-react";
 import { downloadDataProductManifest } from "./DataProduct/dataProductDownload";
@@ -557,6 +557,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   setManifestData(null);
   setManifestSchemaResult(null);
   setManifestErrors([]);
+  setShowManifestErrors(false);
 
   if (manifestInputRef.current) {
     manifestInputRef.current.value = "";
@@ -913,7 +914,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     (selectedAssetType === "agent" || selectedAssetType === "mcp" ||selectedAssetType === "dataproduct"|| selectedAssetType === "skill") &&
     Number.isFinite(parsedCatalogDepartmentId) &&
     parsedCatalogDepartmentId > 0;
-    //console.log("parsedCatalogDepartmentId", parsedCatalogDepartmentId, "shouldFetchCatalogData", shouldFetchCatalogData);
   const { data: assetTypeData, loading: assetTypesLoading, error: assetTypesError } = useQuery(fetchAssetTypesQuery, {
     fetchPolicy: "no-cache",
     skip: !shouldFetchAssetTypes,
@@ -1168,6 +1168,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [runSaveCustomRuntimeContribution, { loading: saveCustomRuntimeLoading }] = useMutation(saveCustomRuntimeContribution);
   const [saveDataProductContribution, { loading: saveDataProductContributionLoading }] =
   useMutation(SAVE_DATA_PRODUCT_CONTRIBUTION);
+  const [addDataProductManifestToObjectStore, { loading: addDataProductManifestToObjectStoreLoading }] =
+  useMutation(ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE);
   const validateBasicTabRef = useRef(() => false);
   const validateRoiTabRef = useRef(() => false);
   const validateValidationTabRef = useRef(() => false);
@@ -2235,6 +2237,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setManifestFileName(file.name);
     setManifestErrors([]);
     setManifestSchemaResult(null);
+    setShowManifestErrors(false);
     try {
       const text = await file.text();
       if (isDeployedAgentMode(selectedMode)) {
@@ -2750,8 +2753,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       const schemaResult = validateDataProductTemplate(parsedManifest);
       if (!schemaResult.isValid) {
         setManifestSchemaResult(schemaResult);
-        toast(buildDataProductTemplateValidationPopup(schemaResult, tr));
         setManifestErrors(formatDataProductTemplateErrors(schemaResult, tr));
+        setShowManifestErrors(false);
         return false;  
       }
     }
@@ -2767,6 +2770,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
   }
     setManifestErrors([]);
+    setManifestSchemaResult(null);
+    setShowManifestErrors(false);
     setManifestData(parsedManifest);
     applyManifestToFormState(parsedManifest);
     return true;
@@ -3273,18 +3278,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         return;
       }
 
-      try {
-        const downloadUrl = URL.createObjectURL(new Blob([manifestText], { type: "application/json" }));
-        const link = document.createElement("a");
-        link.href = downloadUrl;
-        link.download = "dataproduct-manifest-submitted.json";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(downloadUrl);
-      } catch {
-        // Do not block validation if local download fails.
-      }
 const { catalogIds, catalogDataIds } = resolveCatalogFromSelectedMap();
 const payloadPreview = {
   catalog: catalogIds,
@@ -3309,7 +3302,6 @@ const payloadPreview = {
   usage: "",
 };
 
-console.log("data Product picked payload values:", payloadPreview);
 
       try {
         const { data, error: gqlError } = await runValidateDataProductManifest({
@@ -3623,10 +3615,47 @@ console.log("data Product picked payload values:", payloadPreview);
   //Api call to savedataproduct contribution: After getting statuscode===200 from the validation api
   const handleSubmitDataProductContribution = async () => {
   try {
+    if (saveDataProductContributionLoading || addDataProductManifestToObjectStoreLoading) {
+      return;
+    }
+
     const dataProductManifest =
       manifestData && typeof manifestData === "object" && !Array.isArray(manifestData)
         ? removeManifestCommentKeys(manifestData)
         : null;
+
+    if (!dataProductManifest || Object.keys(dataProductManifest).length === 0) {
+      setDataProductSaveDialog({
+        title: "Data Product Save Failed",
+        message: "DataProduct failed to get added. Final manifest is missing.",
+        isError: true,
+      });
+      setIsDataProductSaveDialogOpen(true);
+      return;
+    }
+
+    let serializedManifest = "";
+    try {
+      serializedManifest = JSON.stringify(dataProductManifest);
+    } catch {
+      setDataProductSaveDialog({
+        title: "Data Product Save Failed",
+        message: "DataProduct failed to get added. Unable to serialize final manifest.",
+        isError: true,
+      });
+      setIsDataProductSaveDialogOpen(true);
+      return;
+    }
+
+    if (!serializedManifest) {
+      setDataProductSaveDialog({
+        title: "Data Product Save Failed",
+        message: "DataProduct failed to get added. Final manifest serialization returned empty payload.",
+        isError: true,
+      });
+      setIsDataProductSaveDialogOpen(true);
+      return;
+    }
 
     const { catalogIds, catalogDataIds } = resolveCatalogFromSelectedMap();
     const { catalogId: manifestCatalogId, catalogDataId: manifestCatalogDataId } = resolveCatalogFromManifestBasicInfo();
@@ -3772,24 +3801,101 @@ console.log("data Product picked payload values:", payloadPreview);
     });
 
     const savePayload = saveResponse?.data?.saveDataProductContribution;
-    const isSuccess = Number(savePayload?.statusCode) === 200;
+    if (!savePayload) {
+      setDataProductSaveDialog({
+        title: "Data Product Save Failed",
+        message: "DataProduct failed to get added. Save response is missing.",
+        isError: true,
+      });
+      setIsDataProductSaveDialogOpen(true);
+      return;
+    }
+
+    const saveStatusCode = Number(savePayload?.statusCode);
+    if (saveStatusCode !== 200) {
+      setDataProductSaveDialog({
+        title: "Data Product Save Failed",
+        message:
+          String(savePayload?.statusMessage || savePayload?.statusDetails || "").trim() ||
+          "DataProduct failed to get added.",
+        isError: true,
+      });
+      setIsDataProductSaveDialogOpen(true);
+      return;
+    }
+
+    const contributionId = String(savePayload?.contributionId ?? "").trim();
+    const parsedDataProductId = Number.parseInt(String(savePayload?.dataProductId ?? "").trim(), 10);
+    if (!contributionId || !Number.isFinite(parsedDataProductId)) {
+      setDataProductSaveDialog({
+        title: "Data Product Save Failed",
+        message: "DataProduct failed to get added. Save response does not include contributionId or dataProductId.",
+        isError: true,
+      });
+      setIsDataProductSaveDialogOpen(true);
+      return;
+    }
+
+    let objectStoreResponse;
+    try {
+      objectStoreResponse = await addDataProductManifestToObjectStore({
+        variables: {
+          assetType: "dataproduct",
+          contributionId,
+          dataProductId: parsedDataProductId,
+          manifest: serializedManifest,
+        },
+      });
+    } catch (objectStoreError) {
+      setDataProductSaveDialog({
+        title: "Data Product Save Failed",
+        message:
+          String(objectStoreError?.message || "").trim() ||
+          "DataProduct failed to get added.",
+        isError: true,
+      });
+      setIsDataProductSaveDialogOpen(true);
+      return;
+    }
+
+    const objectStorePayload = objectStoreResponse?.data?.addDataProductManifestToObjectStore;
+    if (!objectStorePayload) {
+      setDataProductSaveDialog({
+        title: "Data Product Save Failed",
+        message: "DataProduct failed to get added. Object store response is missing.",
+        isError: true,
+      });
+      setIsDataProductSaveDialogOpen(true);
+      return;
+    }
+
+    const objectStoreStatusCode = Number(objectStorePayload?.statusCode);
+    if (objectStoreStatusCode !== 200) {
+      setDataProductSaveDialog({
+        title: "Data Product Save Failed",
+        message:
+          String(objectStorePayload?.statusMessage || objectStorePayload?.statusDetails || "").trim() ||
+          "DataProduct failed to get added.",
+        isError: true,
+      });
+      setIsDataProductSaveDialogOpen(true);
+      return;
+    }
 
     setDataProductSaveDialog({
-      title: isSuccess ? "Data Product Added" : "Data Product Save Failed",
-      message: isSuccess
-        ? "DataProduct must be added successfully."
-        : "DataProduct failed to get added.",
-      isError: !isSuccess,
+      title: "Data Product Added",
+      message: "DataProduct must be added successfully.",
+      isError: false,
     });
     setIsDataProductSaveDialogOpen(true);
-
-    if (isSuccess) {
-      setIsDataProductValidated(false);
-    }
+    setIsDataProductValidated(false);
+    navigate(`${contributeBasePath}/dashboard`);
   } catch (error) {
     setDataProductSaveDialog({
       title: "Data Product Save Failed",
-      message: "DataProduct failed to get added.",
+      message:
+        String(error?.message || "").trim() ||
+        "DataProduct failed to get added.",
       isError: true,
     });
     setIsDataProductSaveDialogOpen(true);
@@ -5605,22 +5711,48 @@ console.log("data Product picked payload values:", payloadPreview);
                               </p>
                             )}
                             {selectedAssetType === "dataproduct" ? (
-                          manifestSchemaResult && (
-                            <div className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 mb-2">
-                              <p className="flex-1 text-xs text-destructive">
-                                Data Product manifest validation failed.
-                              </p>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="h-auto px-2 py-0.5 text-xs text-destructive underline"
-                                onClick={() =>
-                                  toast(buildDataProductTemplateValidationPopup(manifestSchemaResult, tr))
-                                }
-                              >
-                                View errors
-                              </Button>
+                          (manifestSchemaResult || manifestErrors.length > 0) && (
+                            <div className="rounded-md border border-destructive/40 bg-destructive/5 mb-2">
+                              <div className="flex items-center gap-2 px-3 py-2">
+                                <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
+                                <p className="flex-1 text-xs text-destructive">
+                                  {tr("ppl.registerActivate.technical.dataProduct.manifestValidationFailed", { defaultValue: "Manifest validation failed." })}
+                                </p>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-auto px-2 py-0.5 text-xs text-destructive underline"
+                                  aria-expanded={showManifestErrors}
+                                  onClick={() => setShowManifestErrors((prev) => !prev)}
+                                >
+                                  {showManifestErrors
+                                    ? tr("ppl.registerActivate.technical.dataProduct.hideError", { defaultValue: "Hide Error" })
+                                    : tr("ppl.registerActivate.technical.dataProduct.viewError", { defaultValue: "View Error" })}
+                                </Button>
+                              </div>
+                              {showManifestErrors && (
+                                <div className="border-t border-destructive/30 px-3 py-2">
+                                  <p className="mb-1 text-xs font-medium text-destructive">
+                                    {tr("ppl.registerActivate.technical.dataProduct.manifestValidationErrorsHeading", { defaultValue: "Manifest validation errors" })}
+                                  </p>
+                                  <div className="max-h-40 overflow-y-auto pr-1">
+                                    {manifestErrors.length > 0 ? (
+                                      <ul className="list-disc space-y-1 pl-4">
+                                        {manifestErrors.map((error, index) => (
+                                          <li key={`${index}-${error}`} className="break-words text-xs text-destructive">
+                                            {error}
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    ) : (
+                                      <p className="break-words text-xs text-destructive">
+                                        {tr("ppl.registerActivate.technical.dataProduct.manifestValidationGeneric", { defaultValue: "Uploaded manifest is invalid." })}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           )
                         ) : (
@@ -6666,9 +6798,9 @@ console.log("data Product picked payload values:", payloadPreview);
                         {isDataProductFlow && activeFormTab === "audience" && (
                           <Button
                             onClick={isDataProductValidated ? handleSubmitDataProductContribution : handleValidateProceed}
-                            disabled={validateDataProductManifestLoading || saveDataProductContributionLoading}
+                            disabled={validateDataProductManifestLoading || saveDataProductContributionLoading || addDataProductManifestToObjectStoreLoading}
                           >
-                        {validateDataProductManifestLoading || saveDataProductContributionLoading
+                        {validateDataProductManifestLoading || saveDataProductContributionLoading || addDataProductManifestToObjectStoreLoading
                     ? tr("ppl.registerActivate.finalManifest.processing", { defaultValue: "Processing..." })
                     : isDataProductValidated
                       ? tr("ppl.registerActivate.finalManifest.submit", { defaultValue: "Submit" })

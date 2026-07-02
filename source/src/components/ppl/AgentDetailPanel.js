@@ -79,7 +79,6 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
   (async () => {
     try {
-      console.log("inside")
       const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
 
       const signedUrl = await getSignedUrl(rawUrl);

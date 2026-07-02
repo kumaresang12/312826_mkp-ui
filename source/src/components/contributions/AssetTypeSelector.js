@@ -123,7 +123,6 @@ export function AssetTypeSelector({
 }) {
   const { t: tr } = useTranslation();
   const normalizedFetchedTypes = normalizeFetchedTypes(fetchedAssetTypes, tr);
-  console.log("normalizedFetchedTypes", normalizedFetchedTypes);
   const displayAssetTypes = normalizedFetchedTypes;
 
   const normalizedEnabledTypeIds = enabledTypeIds.map((id) => {
@@ -185,18 +184,15 @@ export function AssetTypeSelector({
             //   onSelect(type.id);
             // }}
             onClick={() => {
-  console.log("CARD CLICKED:", type);
 
   if (
     type.id !== "dataproduct" &&
     hasEnabledConstraint &&
     !normalizedEnabledTypeIds.includes(type.id)
   ) {
-    console.log("BLOCKED:", type.id);
     return;
   }
 
-  console.log("CALLING onSelect:", type.id);
   onSelect(type.id);
 }}
           >
