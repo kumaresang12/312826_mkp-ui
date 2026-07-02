@@ -30,6 +30,16 @@ query FetchSkills($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogD
   }
 }`;
 
+export const fetchDataProductsQuery = gql`
+query FetchDataProducts($assetId:String, $lang:String, $assetIds:[String], $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String]) {
+  fetchDataProducts(assetId:$assetId, lang:$lang, assetIds:$assetIds, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
+}`;
+
 export const recommendAgentsQuery = gql`
 query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lang: String) {
     recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
