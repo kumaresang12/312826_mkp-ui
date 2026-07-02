@@ -49,7 +49,7 @@ export const UPDATE_DISPLAY_CARD_ITEMS_MUTATION = gql`
     }
   }
 `;
-export const  ADD_RUNTIME = gql`
+export const ADD_RUNTIME = gql`
   mutation AddRuntime($input: RuntimeCreateInput!) {
     addRuntime(input: $input) {
       statusCode
@@ -1032,6 +1032,34 @@ mutation ValidateDeployedSkillContribution($manifest: JSONString!, $requestHeade
             message
         }
     }
+}
+`;
+export const InstallAgentToIH = gql`
+mutation InstallAgentToIH($assets: [AssetInstallInput!]!) {
+  installAgentToIH(assets: $assets) {
+    statusCode
+    statusMessage
+    succeeded
+    failed
+  }
+}
+`;
+
+export const UninstallAgentFromIH = gql`
+mutation UninstallAgentFromIH($assetId: String!, $assetType: String!) {
+  uninstallAgentFromIH(assetId: $assetId, assetType: $assetType) {
+    statusCode
+    statusMessage
+  }
+}
+`;
+
+export const ToggleIHAgentStatus = gql`
+mutation ToggleIHAgentStatus($assetId: String!, $assetType: String!, $enabled: Boolean!) {
+  toggleIHAgentStatus(assetId: $assetId, assetType: $assetType, enabled: $enabled) {
+    statusCode
+    statusMessage
+  }
 }
 `;
 

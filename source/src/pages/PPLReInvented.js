@@ -1,8 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import threeDots from "../assets/three_dots.svg";
 import { motion } from "framer-motion";
+import { toast } from "@/components/ui/sonner";
+
+
+import { InstallAgentToIH } from "../helpers/GraphQL/Mutations";
 import {
   Activity,
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   Bell,
@@ -44,6 +50,7 @@ import {
   Wrench,
   XCircle,
   Zap,
+
 } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
@@ -61,9 +68,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
+import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchDataHubFileContent, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
@@ -200,6 +215,7 @@ const catalogBackendIconMap = {
   HeartPulse,
 };
 
+
 function getCatalogIcon(iconName) {
   if (!iconName) return null;
   return catalogBackendIconMap[String(iconName).trim()] || null;
@@ -215,12 +231,12 @@ function normalizeCatalogSections(raw) {
       catalogDescription: section?.catalogDescription,
       catalogData: Array.isArray(section?.catalogItems)
         ? section.catalogItems
-            .filter((item) => item?.isActive !== false)
-            .map((item) => ({
-              catalogDataId: item?.catalogDataId,
-              catalogDataName: item?.catalogDataName,
-              icon: item?.icon,
-            }))
+          .filter((item) => item?.isActive !== false)
+          .map((item) => ({
+            catalogDataId: item?.catalogDataId,
+            catalogDataName: item?.catalogDataName,
+            icon: item?.icon,
+          }))
         : [],
     }))
     .filter((section) => section.catalogData.length > 0);
@@ -238,6 +254,50 @@ function readUsage(rawUsage) {
   }
   return {};
 }
+
+const CARD_TYPE_TO_IH_KIND = { agents: "Agent", mcps: "MCP", skills: "Skill" };
+const CARD_TYPE_TO_FOLDER = { agents: "agent", mcps: "mcp", skills: "skill" };
+
+function buildIHPayloadFromAsset(asset, manifest, assetKind) {
+  const m = manifest && typeof manifest === "object" ? manifest : {};
+  return {
+    assetType: assetKind || "Agent",
+    contributionId: asset?.contribution_id || "",
+    contributionType: asset?.agent_type,
+    assetName: asset?.name,
+    description: asset?.description,
+    version: asset?.version,
+    publisher: asset?.created_by,
+    active: asset?.is_active,
+    capabilities: asset?.capabilities,
+    integration: asset?.integration,
+    a2acompliant: asset?.a2a_compliant,
+    agentasMCP: asset?.agentasmcp,
+    authType: "",
+    hasUI: asset?.has_ui,
+    usecases: Array.isArray(m.usecases) ? m.usecases : [],
+    input_output: (m.input_output && typeof m.input_output === "object") ? m.input_output : {},
+    agentdetails: {
+      url: asset?.agent_endpoint,
+      method: "POST",
+    },
+    agentcarddetails: {
+      "agentAsA2A": {
+        "enabled": asset?.a2a_compliant,
+        "server": {}
+      }
+    },
+  };
+}
+
+function buildInstallAssetInput(asset, manifest, assetKind) {
+  return {
+    assetId: String(asset?.asset_id || asset?.assetId || asset?.id || `agent_${Date.now()}`),
+    type: assetKind || "Agent",
+    ihPayload: buildIHPayloadFromAsset(asset, manifest, assetKind),
+  };
+}
+
 
 function getAssetLabels(asset) {
   if (Array.isArray(asset?.catalog_data_names)) return asset.catalog_data_names.filter(Boolean);
@@ -379,20 +439,21 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
       <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `48px` }} />
 
       {/* <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}> */}
-      < span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[12px]" style={{ left: `64px` }}>
+      <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `64px` }}>
         <MarketplaceIcon className="h-[22px] w-[22px]" />
-        <span className={`text-[17px] font-medium uppercase ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>
-          RE<span style={{fontWeight:"200"}}>INVENTION.AI</span>
-          </span>
+        <span className={`text-[15px] font-medium uppercase ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>
+          RE<span style={{ fontWeight: "200" }}>INVENTION.AI</span>
         </span>
+      </span>
     </div>
   );
 }
 
-function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onDownload }) {
+function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onInstall, isInstalling = false, isIhRegistered = false, onDownload }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
   const usage = readUsage(asset?.usage);
+  const dark = !light;
   const title = asset?.name || asset?.title || asset?.serverName || asset?.mcpName || asset?.skillName || asset?.displayName || tr("ppl.reinventedLanding.tiles.untitled", { defaultValue: "Untitled" });
   const description = asset?.description || asset?.summary || asset?.skillDescription || asset?.shortDescription || tr("common.noDescriptionProvided", { defaultValue: "No description provided." });
   const ratingValue = typeof usage?.rating === "string" ? Number(usage?.rating.split("/")[0] || 4.8) : 4.8;
@@ -467,6 +528,9 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
   const secondaryButtonClass = light
     ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-all duration-200 hover:bg-[#f4fcfd]"
     : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
+  const installButtonClass = light
+    ? "cursor-pointer inline-flex h-9 w-full max-w-[160px] rounded-[10px] border border-[#53c0c8] bg-[#53c0c8] px-5 text-[11px] font-medium text-white items-center justify-center transition-colors duration-200 hover:bg-[#40aeb6] hover:border-[#40aeb6] focus:bg-[#40aeb6] outline-none ring-0 focus:ring-0 shadow-[0_0_4px_rgba(83,192,200,0.15)]"
+    : "cursor-pointer inline-flex h-9 w-full max-w-[160px] rounded-[10px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-colors duration-200 hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] outline-none ring-0 focus:ring-0 shadow-[0_0_6px_rgba(83,192,200,0.2)]";
   const singleLineClampStyle = {
     display: "-webkit-box",
     WebkitBoxOrient: "vertical",
@@ -479,6 +543,8 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
     WebkitLineClamp: 3,
     overflow: "hidden",
   };
+
+
 
   return (
     <motion.article
@@ -525,6 +591,49 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
               <Star className="h-3 w-3 fill-[#d8a63c] text-[#d8a63c]" />
               <span className="text-[12px]">{rating}</span>
             </div>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild disabled={isInstalling}>
+                <span
+                  onClick={(e) => e.stopPropagation()}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={tr("common.moreActions", { defaultValue: "More" })}
+                  className={`ml-2 p-1 rounded-full transition-colors ${isInstalling ? "opacity-50 cursor-not-allowed" : light ? "hover:bg-gray-200" : "hover:bg-[hsl(183_26%_20%)]"}`}
+                >
+                  {isInstalling ? (
+                    <svg className="h-4 w-4 animate-spin text-[#53c0c8]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                    </svg>
+                  ) : isIhRegistered ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                      <CheckCircle2 className="h-3 w-3" />
+                      {tr("common.installed", { defaultValue: "Installed" })}
+                    </span>
+                  ) : (
+                    <img
+                      src={threeDots}
+                      alt="More"
+                      className={`h-4 w-4 ${dark ? "filter brightness-0 invert opacity-60" : ""}`}
+                    />
+                  )}
+                </span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                side="top"
+                align="end"
+                className={`min-w-fit w-fit p-0 border shadow-none ${dark ? "bg-transparent" : "bg-transparent"}`}
+              >
+                <DropdownMenuItem
+                  onClick={() => onInstall?.(asset)}
+                  className={installButtonClass}
+                >
+                  {tr("common.install", { defaultValue: "Install" })}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
           </div>
         </div>
 
@@ -610,6 +719,8 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
           >
             {tr("common.details", { defaultValue: "Details" })}
           </button>
+
+
         </div>
       </div>
     </motion.article>
@@ -636,6 +747,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const { enterpriseId } = useSelector((state) => state?.UserReducer || {});
   const { theme, setTheme } = usePPLTheme();
   const light = theme === "light";
+  const dark = theme === "dark";
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null, catalogDataId: null });
   const [activeFilters, setActiveFilters] = useState([]);
@@ -669,6 +781,105 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const isConsumerPersona = persona === "consumer";
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
+  const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH);
+  const [fetchManifest] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
+  const [installingAssetId, setInstallingAssetId] = useState(null);
+  const [pendingInstallAsset, setPendingInstallAsset] = useState(null);
+
+  async function handleInstall(asset, cardType = "agents") {
+    if (!asset) return;
+
+    // Derive card type from assetId prefix (e.g. "mcp_1" → "mcps", "agent_1" → "agents")
+    const PREFIX_TO_CARD_TYPE = { agent: "agents", mcp: "mcps", skill: "skills" };
+    const rawId = String(asset.asset_id || asset.assetId || asset.id || "");
+    const idPrefix = rawId.split("_")[0].toLowerCase();
+    const cardTypeFromId = PREFIX_TO_CARD_TYPE[idPrefix];
+
+    const resolvedCardType = asset._assetKind
+      ? Object.keys(CARD_TYPE_TO_IH_KIND).find((k) => CARD_TYPE_TO_IH_KIND[k] === asset._assetKind) || cardType
+      : cardTypeFromId || cardType;
+    const assetKind = CARD_TYPE_TO_IH_KIND[resolvedCardType] || "Agent";
+    const assetFolder = CARD_TYPE_TO_FOLDER[resolvedCardType] || "agent";
+
+    // Fetch manifest from object store so usecases, input_output,
+    // agentdetails, agentcarddetails, publisher are populated from it.
+    let manifest = null;
+    const contributionId = asset.contribution_id || asset.contributionId;
+    if (contributionId) {
+      try {
+        const response = await fetchManifest({
+          variables: {
+            filePath: `contribution/${assetFolder}/${contributionId}/manifest/manifest.json`,
+            fileName: "manifest.json",
+          },
+        });
+        const payload = response?.data?.fetchDataHubFileContent;
+        if (Number(payload?.statusCode) === 200 && payload?.data) {
+          const raw = typeof payload.data === "string" ? JSON.parse(payload.data) : payload.data;
+          if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+            manifest = raw;
+          }
+        }
+      } catch (manifestErr) {
+        console.warn("Could not fetch manifest; proceeding with DB fields only.", manifestErr);
+      }
+    }
+
+    const assetInput = buildInstallAssetInput(asset, manifest, assetKind);
+    const assetId = String(asset.asset_id || asset.assetId || asset.id || "");
+    const assetName = asset.name || asset.title || asset.displayName || "Asset";
+
+    setInstallingAssetId(assetId);
+    const loadingToastId = toast.loading(`Installing "${assetName}"…`);
+
+    try {
+      const result = await installAgentToIH({ variables: { assets: [assetInput] } });
+      const res = result?.data?.installAgentToIH;
+
+      const refetchByType = async () => {
+        if (resolvedCardType === "mcps" && typeof refetchAllMcps === "function") await refetchAllMcps();
+        else if (resolvedCardType === "skills" && typeof refetchAllSkills === "function") await refetchAllSkills();
+        else if (typeof refetchAllAgents === "function") await refetchAllAgents();
+      };
+
+      if (res?.statusCode === 200) {
+        toast.success(`"${assetName}" installed successfully`, {
+          id: loadingToastId,
+          icon: <AlertTriangle className="h-4 w-4 text-amber-400" />,
+          description: "The asset has been registered in IntegrationHub.",
+        });
+        await refetchByType();
+      } else if (res?.statusCode === 207) {
+        const failedCount = Array.isArray(res.failed) ? res.failed.length : 0;
+        const succeededCount = Array.isArray(res.succeeded) ? res.succeeded.length : 0;
+        toast.warning(
+          `Partial install: ${succeededCount} succeeded, ${failedCount} failed`,
+          {
+            id: loadingToastId,
+            icon: <AlertTriangle className="h-4 w-4 text-amber-400" />,
+            description: res.failed?.join(", "),
+          }
+        );
+        await refetchByType();
+      } else {
+        toast.error(`Installation failed`, {
+          id: loadingToastId,
+          icon: <AlertTriangle className="h-4 w-4 text-amber-400" />,
+          description: res?.statusMessage || "Unknown error",
+        });
+      }
+    } catch (err) {
+      toast.error(`Installation failed`, {
+        id: loadingToastId,
+        icon: <AlertTriangle className="h-4 w-4 text-amber-400" />,
+        description: err?.message || String(err),
+      });
+    } finally {
+      setInstallingAssetId(null);
+    }
+  }
+
+
 
   // Search API call to get matching asset IDs
   const [fetchSearch, { data: searchCatalogData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
@@ -884,6 +1095,21 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     [catalogSectionId, featuredCatalogSections],
   );
 
+  // Compute total asset count (agents + mcps + skills) per catalogDataId for sidebar badges
+  const catalogDataIdCountMap = useMemo(() => {
+    const map = {};
+    [...allAgentsData, ...allMcpsData, ...allSkillsData].forEach((asset) => {
+      const { catalogDataIds } = getAssetCatalogMetadata(asset);
+      catalogDataIds.forEach((id) => {
+        const numId = Number(id);
+        if (!Number.isNaN(numId)) {
+          map[numId] = (map[numId] || 0) + 1;
+        }
+      });
+    });
+    return map;
+  }, [allAgentsData, allMcpsData, allSkillsData]);
+
   const isDetailsRoute = location.pathname.includes("/details/");
   const isMarketplaceRoute = /\/marketplace\/?$/.test(location.pathname);
   const showMarketplaceLanding = isMarketplaceRoute && !isConsumerPersona;
@@ -904,95 +1130,95 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [location.pathname]);
   const landingTheme = light
     ? {
-        header: "border-b border-[rgba(232,238,240,0.7)] bg-white/72",
-        topControlHover: "hover:bg-white/75 hover:text-[hsl(183_43%_18%)]",
-        bellButton: "text-[hsl(192_26%_33%)] hover:bg-white/75",
-        heroSelectShell: "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]",
-        heroSelectButton: "bg-white/95 text-[hsl(183_43%_18%)] shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
-        heroSearchShell: "bg-white shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
-        heroSearchIcon: "text-[hsl(210_10%_68%)]",
-        heroSearchInput: "text-[#667085] placeholder:text-[#98a2b3]",
-        heroSearchClear: "text-[hsl(210_8%_68%)]",
-        heroCta: "bg-[#49bcc4] hover:bg-[#40aeb6] text-white",
-        divider: "bg-[linear-gradient(90deg,transparent,rgba(190,210,216,0.9),transparent)]",
-        featuredSectionStyle: {
-          background:
-            "radial-gradient(circle at 18% 18%, rgba(196, 236, 244, 0.34) 0%, rgba(196, 236, 244, 0.12) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 82% 20%, rgba(197, 235, 242, 0.2) 0%, rgba(197, 235, 242, 0.08) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 78% 78%, rgba(237, 209, 142, 0.18) 0%, rgba(237, 209, 142, 0.08) 20%, rgba(255, 255, 255, 0) 42%), radial-gradient(circle at 24% 82%, rgba(237, 209, 142, 0.12) 0%, rgba(237, 209, 142, 0.05) 18%, rgba(255, 255, 255, 0) 40%), linear-gradient(180deg, rgba(252, 252, 249, 0.92) 0%, rgba(251, 251, 248, 0.98) 100%)",
-        },
-        tabsText: "text-[#3d4262]",
-        tabActive: "font-medium text-[#232946]",
-        tabInactive: "font-normal text-[#4b5170] hover:text-[#232946]",
-        filterPill: "bg-white/80 text-[hsl(212_10%_38%)] shadow-[0_12px_28px_rgba(217,226,230,0.2)]",
-        loadingText: "text-[hsl(214_10%_50%)]",
-        emptyState: "border-[hsl(190_25%_86%)] bg-white/82 text-[hsl(214_10%_48%)] shadow-[0_20px_40px_rgba(216,226,230,0.18)]",
-        exploreMore: "bg-black text-white hover:opacity-86",
-        categoriesSection: "bg-[#57bcc2]",
-        categoryChipActive: "bg-[hsl(206_60%_14%)] text-white",
-        categoryChipInactive: "bg-white text-[#8f6bc0] hover:-translate-y-[1px] hover:bg-[#fbfdfe]",
-        categorySeeAll: "bg-black text-white hover:opacity-86",
-        whySectionStyle: {
-          background:
-            "radial-gradient(circle at 17% 10%, rgba(195, 234, 241, 0.18) 0%, rgba(195, 234, 241, 0.08) 17%, rgba(255, 255, 255, 0) 39%), radial-gradient(circle at 79% 12%, rgba(231, 214, 167, 0.16) 0%, rgba(231, 214, 167, 0.07) 16%, rgba(255, 255, 255, 0) 36%), linear-gradient(180deg, #ffffff 0%, #fffdfa 100%)",
-        },
-        whySubtext: "text-[#565e71]",
-        whyCardShell: "bg-[linear-gradient(180deg,#74cdd2_0%,#e4bc67_100%)] shadow-[0_10px_26px_rgba(218,226,231,0.14)]",
-        whyCardSurface: "bg-white",
-        whyCardIcon: "bg-[#edf5f1] text-[#66beb8]",
-        whyCardTitle: "text-[#151b2f]",
-        whyCardBody: "text-[#51586a]",
-        whyCardBullet: "text-[#1f2540]",
-        whyCardBulletDot: "bg-[#232842]",
-        footer: "bg-[#f5f5f2]",
-        footerBorder: "border-t border-[rgba(210,220,224,0.92)]",
-        footerBody: "text-[#6c726f]",
-        footerHeading: "text-[#3f718a]",
-        footerLink: "text-[#6f706d]",
-      }
+      header: "border-b border-[rgba(232,238,240,0.7)] bg-white/72",
+      topControlHover: "hover:bg-white/75 hover:text-[hsl(183_43%_18%)]",
+      bellButton: "text-[hsl(192_26%_33%)] hover:bg-white/75",
+      heroSelectShell: "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]",
+      heroSelectButton: "bg-white/95 text-[hsl(183_43%_18%)] shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
+      heroSearchShell: "bg-white shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
+      heroSearchIcon: "text-[hsl(210_10%_68%)]",
+      heroSearchInput: "text-[#667085] placeholder:text-[#98a2b3]",
+      heroSearchClear: "text-[hsl(210_8%_68%)]",
+      heroCta: "bg-[#49bcc4] hover:bg-[#40aeb6] text-white",
+      divider: "bg-[linear-gradient(90deg,transparent,rgba(190,210,216,0.9),transparent)]",
+      featuredSectionStyle: {
+        background:
+          "radial-gradient(circle at 18% 18%, rgba(196, 236, 244, 0.34) 0%, rgba(196, 236, 244, 0.12) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 82% 20%, rgba(197, 235, 242, 0.2) 0%, rgba(197, 235, 242, 0.08) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 78% 78%, rgba(237, 209, 142, 0.18) 0%, rgba(237, 209, 142, 0.08) 20%, rgba(255, 255, 255, 0) 42%), radial-gradient(circle at 24% 82%, rgba(237, 209, 142, 0.12) 0%, rgba(237, 209, 142, 0.05) 18%, rgba(255, 255, 255, 0) 40%), linear-gradient(180deg, rgba(252, 252, 249, 0.92) 0%, rgba(251, 251, 248, 0.98) 100%)",
+      },
+      tabsText: "text-[#3d4262]",
+      tabActive: "font-medium text-[#232946]",
+      tabInactive: "font-normal text-[#4b5170] hover:text-[#232946]",
+      filterPill: "bg-white/80 text-[hsl(212_10%_38%)] shadow-[0_12px_28px_rgba(217,226,230,0.2)]",
+      loadingText: "text-[hsl(214_10%_50%)]",
+      emptyState: "border-[hsl(190_25%_86%)] bg-white/82 text-[hsl(214_10%_48%)] shadow-[0_20px_40px_rgba(216,226,230,0.18)]",
+      exploreMore: "bg-black text-white hover:opacity-86",
+      categoriesSection: "bg-[#57bcc2]",
+      categoryChipActive: "bg-[hsl(206_60%_14%)] text-white",
+      categoryChipInactive: "bg-white text-[#8f6bc0] hover:-translate-y-[1px] hover:bg-[#fbfdfe]",
+      categorySeeAll: "bg-black text-white hover:opacity-86",
+      whySectionStyle: {
+        background:
+          "radial-gradient(circle at 17% 10%, rgba(195, 234, 241, 0.18) 0%, rgba(195, 234, 241, 0.08) 17%, rgba(255, 255, 255, 0) 39%), radial-gradient(circle at 79% 12%, rgba(231, 214, 167, 0.16) 0%, rgba(231, 214, 167, 0.07) 16%, rgba(255, 255, 255, 0) 36%), linear-gradient(180deg, #ffffff 0%, #fffdfa 100%)",
+      },
+      whySubtext: "text-[#565e71]",
+      whyCardShell: "bg-[linear-gradient(180deg,#74cdd2_0%,#e4bc67_100%)] shadow-[0_10px_26px_rgba(218,226,231,0.14)]",
+      whyCardSurface: "bg-white",
+      whyCardIcon: "bg-[#edf5f1] text-[#66beb8]",
+      whyCardTitle: "text-[#151b2f]",
+      whyCardBody: "text-[#51586a]",
+      whyCardBullet: "text-[#1f2540]",
+      whyCardBulletDot: "bg-[#232842]",
+      footer: "bg-[#f5f5f2]",
+      footerBorder: "border-t border-[rgba(210,220,224,0.92)]",
+      footerBody: "text-[#6c726f]",
+      footerHeading: "text-[#3f718a]",
+      footerLink: "text-[#6f706d]",
+    }
     : {
-        header: "border-b border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.92)]",
-        topControlHover: "hover:bg-[hsl(183_30%_16%)] hover:text-white",
-        bellButton: "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]",
-        heroSelectShell: "bg-[linear-gradient(90deg,rgba(83,192,200,0.95)_0%,rgba(213,168,77,0.9)_100%)]",
-        heroSelectButton: "bg-[hsl(183_30%_12%)] text-[hsl(0_0%_96%)] shadow-[0_10px_28px_rgba(5,18,20,0.34)]",
-        heroSearchShell: "bg-[hsl(183_31%_10%)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]",
-        heroSearchIcon: "text-[hsl(174_12%_60%)]",
-        heroSearchInput: "text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_46%)]",
-        heroSearchClear: "text-[hsl(174_10%_62%)]",
-        heroCta: "bg-[hsl(187_54%_50%)] hover:bg-[hsl(187_54%_44%)] text-[hsl(183_43%_8%)]",
-        divider: "bg-[linear-gradient(90deg,transparent,rgba(70,111,117,0.9),transparent)]",
-        featuredSectionStyle: {
-          background:
-            "radial-gradient(circle at 18% 18%, rgba(55, 122, 131, 0.28) 0%, rgba(55, 122, 131, 0.12) 18%, rgba(7, 19, 22, 0) 42%), radial-gradient(circle at 82% 20%, rgba(196, 156, 78, 0.14) 0%, rgba(196, 156, 78, 0.05) 18%, rgba(7, 19, 22, 0) 40%), radial-gradient(circle at 78% 78%, rgba(66, 112, 118, 0.18) 0%, rgba(66, 112, 118, 0.06) 20%, rgba(7, 19, 22, 0) 44%), linear-gradient(180deg, rgba(8, 22, 24, 0.96) 0%, rgba(11, 27, 30, 0.98) 100%)",
-        },
-        tabsText: "text-[hsl(174_12%_66%)]",
-        tabActive: "font-medium text-[hsl(0_0%_96%)]",
-        tabInactive: "font-normal text-[hsl(174_12%_60%)] hover:text-[hsl(0_0%_96%)]",
-        filterPill: "bg-[hsl(183_28%_14%/0.92)] text-[hsl(174_12%_74%)] shadow-[0_14px_32px_rgba(4,16,18,0.34)]",
-        loadingText: "text-[hsl(174_12%_60%)]",
-        emptyState: "border-[hsl(183_28%_20%)] bg-[hsl(183_30%_12%)] text-[hsl(174_12%_68%)] shadow-[0_20px_40px_rgba(4,16,18,0.28)]",
-        exploreMore: "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)] hover:bg-[hsl(183_30%_20%)]",
-        categoriesSection: "bg-[linear-gradient(135deg,hsl(187_48%_34%)_0%,hsl(174_28%_28%)_55%,hsl(42_45%_39%)_100%)]",
-        categoryChipActive: "bg-[hsl(183_43%_10%)] text-white",
-        categoryChipInactive: "bg-[hsl(183_30%_12%)] text-[hsl(174_18%_80%)] hover:-translate-y-[1px] hover:bg-[hsl(183_30%_16%)]",
-        categorySeeAll: "bg-[hsl(183_43%_10%)] text-white hover:bg-[hsl(183_43%_14%)]",
-        whySectionStyle: {
-          background:
-            "radial-gradient(circle at 17% 10%, rgba(64, 125, 133, 0.22) 0%, rgba(64, 125, 133, 0.08) 18%, rgba(8, 22, 24, 0) 40%), radial-gradient(circle at 79% 12%, rgba(192, 157, 84, 0.15) 0%, rgba(192, 157, 84, 0.06) 17%, rgba(8, 22, 24, 0) 38%), linear-gradient(180deg, rgba(9, 22, 25, 1) 0%, rgba(13, 28, 31, 1) 100%)",
-        },
-        whySubtext: "text-[hsl(174_12%_64%)]",
-        whyCardShell: "bg-[linear-gradient(180deg,rgba(116,205,210,0.72)_0%,rgba(228,188,103,0.66)_100%)] shadow-[0_14px_28px_rgba(4,16,18,0.34)]",
-        whyCardSurface: "bg-[hsl(183_30%_12%)]",
-        whyCardIcon: "bg-[hsl(183_24%_18%)] text-[hsl(174_40%_65%)]",
-        whyCardTitle: "text-[hsl(0_0%_96%)]",
-        whyCardBody: "text-[hsl(174_12%_68%)]",
-        whyCardBullet: "text-[hsl(174_12%_78%)]",
-        whyCardBulletDot: "bg-[hsl(174_34%_62%)]",
-        footer: "bg-[hsl(183_33%_9%)]",
-        footerBorder: "border-t border-[hsl(183_26%_18%)] shadow-[inset_0_1px_0_rgba(114,166,171,0.12)]",
-        footerBody: "text-[hsl(174_10%_62%)]",
-        footerHeading: "text-[hsl(184_34%_66%)]",
-        footerLink: "text-[hsl(174_10%_68%)]",
-      };
+      header: "border-b border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.92)]",
+      topControlHover: "hover:bg-[hsl(183_30%_16%)] hover:text-white",
+      bellButton: "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]",
+      heroSelectShell: "bg-[linear-gradient(90deg,rgba(83,192,200,0.95)_0%,rgba(213,168,77,0.9)_100%)]",
+      heroSelectButton: "bg-[hsl(183_30%_12%)] text-[hsl(0_0%_96%)] shadow-[0_10px_28px_rgba(5,18,20,0.34)]",
+      heroSearchShell: "bg-[hsl(183_31%_10%)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]",
+      heroSearchIcon: "text-[hsl(174_12%_60%)]",
+      heroSearchInput: "text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_46%)]",
+      heroSearchClear: "text-[hsl(174_10%_62%)]",
+      heroCta: "bg-[hsl(187_54%_50%)] hover:bg-[hsl(187_54%_44%)] text-[hsl(183_43%_8%)]",
+      divider: "bg-[linear-gradient(90deg,transparent,rgba(70,111,117,0.9),transparent)]",
+      featuredSectionStyle: {
+        background:
+          "radial-gradient(circle at 18% 18%, rgba(55, 122, 131, 0.28) 0%, rgba(55, 122, 131, 0.12) 18%, rgba(7, 19, 22, 0) 42%), radial-gradient(circle at 82% 20%, rgba(196, 156, 78, 0.14) 0%, rgba(196, 156, 78, 0.05) 18%, rgba(7, 19, 22, 0) 40%), radial-gradient(circle at 78% 78%, rgba(66, 112, 118, 0.18) 0%, rgba(66, 112, 118, 0.06) 20%, rgba(7, 19, 22, 0) 44%), linear-gradient(180deg, rgba(8, 22, 24, 0.96) 0%, rgba(11, 27, 30, 0.98) 100%)",
+      },
+      tabsText: "text-[hsl(174_12%_66%)]",
+      tabActive: "font-medium text-[hsl(0_0%_96%)]",
+      tabInactive: "font-normal text-[hsl(174_12%_60%)] hover:text-[hsl(0_0%_96%)]",
+      filterPill: "bg-[hsl(183_28%_14%/0.92)] text-[hsl(174_12%_74%)] shadow-[0_14px_32px_rgba(4,16,18,0.34)]",
+      loadingText: "text-[hsl(174_12%_60%)]",
+      emptyState: "border-[hsl(183_28%_20%)] bg-[hsl(183_30%_12%)] text-[hsl(174_12%_68%)] shadow-[0_20px_40px_rgba(4,16,18,0.28)]",
+      exploreMore: "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)] hover:bg-[hsl(183_30%_20%)]",
+      categoriesSection: "bg-[linear-gradient(135deg,hsl(187_48%_34%)_0%,hsl(174_28%_28%)_55%,hsl(42_45%_39%)_100%)]",
+      categoryChipActive: "bg-[hsl(183_43%_10%)] text-white",
+      categoryChipInactive: "bg-[hsl(183_30%_12%)] text-[hsl(174_18%_80%)] hover:-translate-y-[1px] hover:bg-[hsl(183_30%_16%)]",
+      categorySeeAll: "bg-[hsl(183_43%_10%)] text-white hover:bg-[hsl(183_43%_14%)]",
+      whySectionStyle: {
+        background:
+          "radial-gradient(circle at 17% 10%, rgba(64, 125, 133, 0.22) 0%, rgba(64, 125, 133, 0.08) 18%, rgba(8, 22, 24, 0) 40%), radial-gradient(circle at 79% 12%, rgba(192, 157, 84, 0.15) 0%, rgba(192, 157, 84, 0.06) 17%, rgba(8, 22, 24, 0) 38%), linear-gradient(180deg, rgba(9, 22, 25, 1) 0%, rgba(13, 28, 31, 1) 100%)",
+      },
+      whySubtext: "text-[hsl(174_12%_64%)]",
+      whyCardShell: "bg-[linear-gradient(180deg,rgba(116,205,210,0.72)_0%,rgba(228,188,103,0.66)_100%)] shadow-[0_14px_28px_rgba(4,16,18,0.34)]",
+      whyCardSurface: "bg-[hsl(183_30%_12%)]",
+      whyCardIcon: "bg-[hsl(183_24%_18%)] text-[hsl(174_40%_65%)]",
+      whyCardTitle: "text-[hsl(0_0%_96%)]",
+      whyCardBody: "text-[hsl(174_12%_68%)]",
+      whyCardBullet: "text-[hsl(174_12%_78%)]",
+      whyCardBulletDot: "bg-[hsl(174_34%_62%)]",
+      footer: "bg-[hsl(183_33%_9%)]",
+      footerBorder: "border-t border-[hsl(183_26%_18%)] shadow-[inset_0_1px_0_rgba(114,166,171,0.12)]",
+      footerBody: "text-[hsl(174_10%_62%)]",
+      footerHeading: "text-[hsl(184_34%_66%)]",
+      footerLink: "text-[hsl(174_10%_68%)]",
+    };
 
   const filterCategoryLabel =
     sidebarFilter.category === 2
@@ -1030,7 +1256,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     dispatch(setRefetchAllAgents(refetchAllAgents));
     dispatch(setRefetchAllMcps(refetchAllMcps));
     dispatch(setRefetchAllSkills(refetchAllSkills));
-  },[dispatch, refetchAllAgents, refetchAllMcps, refetchAllSkills]);
+  }, [dispatch, refetchAllAgents, refetchAllMcps, refetchAllSkills]);
 
   useEffect(() => {
     if (fetchFavoriteAgentsData?.fetchFavoriteAgents?.statusCode === 200) {
@@ -1537,103 +1763,141 @@ const handleRunAgent = async (asset) => {
 
   return (
     <>
-      <div data-ppl-theme={theme} className={`relative isolate flex h-screen overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300 riai-background`}>
-        <header className={`fixed inset-x-0 top-0 z-50 backdrop-blur-md ${landingTheme.header}`}>
-            <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft:0 }}>
-              <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
+      {/* Install confirmation dialog */}
+      <Dialog open={Boolean(pendingInstallAsset)} onOpenChange={(open) => { if (!open) setPendingInstallAsset(null); }}>
+        <DialogContent
+          className={`max-w-md rounded-[16px] ${dark ? "border-[hsl(183_26%_18%)] text-[hsl(0_0%_96%)]" : "border-slate-200 text-slate-900"}`}
+          style={{ backgroundColor: dark ? "hsl(183, 32%, 10%)" : "#ffffff" }}
+        >
+          <DialogHeader>
+            <DialogTitle className="text-[16px] font-semibold">
+              Add to IntegrationHub
+            </DialogTitle>
+            <DialogDescription className={`text-[13px] mt-1 leading-relaxed ${dark ? "text-[hsl(174_12%_62%)]" : "text-slate-500"}`}>
+              You're adding{" "}
+              <span className="font-semibold">{pendingInstallAsset?.name || pendingInstallAsset?.title || "this asset"}</span>
+              {pendingInstallAsset?._assetKind && <span> ({pendingInstallAsset._assetKind})</span>}{" "}
+              from the marketplace to your IntegrationHub. Once deployed, it will be discoverable and ready to use across your integrations.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4 flex gap-2 justify-end">
+            <button
+              type="button"
+              onClick={() => setPendingInstallAsset(null)}
+              className={`inline-flex h-9 items-center justify-center rounded-[8px] border px-5 text-[12px] font-medium transition-colors ${
+                dark ? "border-[hsl(183_26%_24%)] text-[hsl(174_12%_62%)] hover:bg-[hsl(183_30%_16%)]" : "border-slate-200 text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => { const asset = pendingInstallAsset; setPendingInstallAsset(null); handleInstall(asset); }}
+              className="inline-flex h-9 items-center justify-center rounded-[8px] bg-[#53c0c8] px-5 text-[12px] font-medium text-white transition-colors hover:bg-[#40aeb6]"
+            >
+              Proceed
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-              <div className="ml-auto flex items-center gap-1.5">
-                {/* <button
-                  type="button"
-                  title={tr("common.search", { defaultValue: "Search" })}
-                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                >
-                  <Search className="h-[16px] w-[16px]" />
-                </button> */}
+      <header className={`fixed inset-x-0 top-0 z-[60] backdrop-blur-md ${landingTheme.header}`}>
+        <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft: 0 }}>
+          <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
 
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                      title={tr("ppl.theme.label", { defaultValue: "Theme" })}
-                      aria-label={tr("ppl.theme.label", { defaultValue: "Theme" })}
-                      type="button"
-                    >
-                      {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
-                    </button>
-                  </DropdownMenuTrigger>
-                  {/* Old className: "w-40 rounded-2xl" */}
-                  <DropdownMenuContent
-                    align="end"
-                    className={`w-40 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
-                  >
-                    {[
-                      { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
-                      { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
-                    ].map((option) => (
-                      <DropdownMenuItem
-                        key={option.id}
-                        onClick={() => setTheme(option.id)}
-                        /* Old className: "cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? 'font-medium' : 'font-normal'}" */
-                        className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946]" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
-                      >
-                        <option.icon className="mr-2 h-4 w-4" />
-                        {option.label}
-                        {theme === option.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: themeAccent.color }} />}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+          <div className="ml-auto flex items-center gap-1.5">
+            {/* <button
+                type="button"
+                title={tr("common.search", { defaultValue: "Search" })}
+                className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
+              >
+                <Search className="h-[16px] w-[16px]" />
+              </button> */}
 
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                      title={tr("changeLanguage", { defaultValue: "Change language" })}
-                      aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
-                      type="button"
-                    >
-                      <Globe className="h-4 w-4" />
-                      <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
-                    </button>
-                  </DropdownMenuTrigger>
-                  {/* Old className: "w-52 rounded-2xl p-0 overflow-hidden" */}
-                  <DropdownMenuContent
-                    align="end"
-                    className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
-                  >
-                    {/* Old className: "px-4 py-3 text-sm font-medium" */}
-                    <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
-                      {tr("changeLanguage", { defaultValue: "Language" })}
-                    </DropdownMenuLabel>
-                    {/* Old className: default separator */}
-                    <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
-                    {languageOptions.map((option) => (
-                      <DropdownMenuItem
-                        key={option.id}
-                        onClick={() => i18n.changeLanguage(option.id)}
-                        /* Old className: "cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? 'font-medium' : 'font-normal'}" */
-                        className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
-                      >
-                        <span>{option.label}</span>
-                        {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <button
-                  className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
-                  style={{ pointerEvents: "none" }}
-                  title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
+                  title={tr("ppl.theme.label", { defaultValue: "Theme" })}
+                  aria-label={tr("ppl.theme.label", { defaultValue: "Theme" })}
                   type="button"
                 >
-                  <Bell className="h-[18px] w-[18px]" />
+                  {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
                 </button>
-              </div>
-            </div>
-          </header>
+              </DropdownMenuTrigger>
+              {/* Old className: "w-40 rounded-2xl" */}
+              <DropdownMenuContent
+                align="end"
+                className={`w-40 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+              >
+                {[
+                  { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
+                  { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
+                ].map((option) => (
+                  <DropdownMenuItem
+                    key={option.id}
+                    onClick={() => setTheme(option.id)}
+                    /* Old className: "cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? 'font-medium' : 'font-normal'}" */
+                    className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946]" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
+                  >
+                    <option.icon className="mr-2 h-4 w-4" />
+                    {option.label}
+                    {theme === option.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: themeAccent.color }} />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
+                  title={tr("changeLanguage", { defaultValue: "Change language" })}
+                  aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
+                  type="button"
+                >
+                  <Globe className="h-4 w-4" />
+                  <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
+                </button>
+              </DropdownMenuTrigger>
+              {/* Old className: "w-52 rounded-2xl p-0 overflow-hidden" */}
+              <DropdownMenuContent
+                align="end"
+                className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+              >
+                {/* Old className: "px-4 py-3 text-sm font-medium" */}
+                <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
+                  {tr("changeLanguage", { defaultValue: "Language" })}
+                </DropdownMenuLabel>
+                {/* Old className: default separator */}
+                <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
+                {languageOptions.map((option) => (
+                  <DropdownMenuItem
+                    key={option.id}
+                    onClick={() => i18n.changeLanguage(option.id)}
+                    /* Old className: "cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? 'font-medium' : 'font-normal'}" */
+                    className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
+                  >
+                    <span>{option.label}</span>
+                    {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <button
+              className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
+              style={{ pointerEvents: "none" }}
+              title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
+              type="button"
+            >
+              <Bell className="h-[18px] w-[18px]" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div data-ppl-theme={theme} className={`relative isolate flex h-screen overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300 riai-background`}>
         <ReInventedSidebar
           persona={persona}
           collapsed={sidebarCollapsed}
@@ -1642,6 +1906,9 @@ const handleRunAgent = async (asset) => {
           activeFilter={sidebarFilter}
           activeFilters={activeFilters}
           onCatalogSelect={handleSidebarCatalogSelect}
+          assets={[...allAgentsData, ...allMcpsData]}
+          onInstall={(asset) => handleInstall(asset)}
+          catalogDataIdCountMap={catalogDataIdCountMap}
         />
 
         <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
@@ -1806,6 +2073,13 @@ const handleRunAgent = async (asset) => {
                       {featuredTabs.map((tab) => {
                         const isUpcoming = tab.status === "Upcoming";
                         const isActiveTab = featuredTab === tab.id && !isUpcoming;
+                        const tabCount = tab.id === "agents"
+                          ? landingAgentResults.length
+                          : tab.id === "mcps"
+                            ? landingMcpResults.length
+                            : tab.id === "skills"
+                              ? landingSkillResults.length
+                              : 0;
 
                         return (
                           <button
@@ -1823,6 +2097,9 @@ const handleRunAgent = async (asset) => {
                             title={isUpcoming ? tr("common.comingSoon", { defaultValue: "Coming soon" }) : tab.status}
                           >
                             {tab.assetTypeName}
+                            <span className={`ml-1.5 text-[11px] font-normal ${isActiveTab ? (light ? "text-[hsl(183_43%_38%)]" : "text-[hsl(174_12%_60%)]") : (light ? "text-[hsl(205_11%_62%)]" : "text-[hsl(174_12%_50%)]")}`}>
+                              ({tabCount})
+                            </span>
                             {isActiveTab && <span className="absolute inset-x-0 bottom-0 mx-auto h-[2px] w-10 rounded-full bg-[linear-gradient(90deg,#53c0c8_0%,#d6aa48_100%)]" />}
                           </button>
                         );
@@ -1880,15 +2157,18 @@ const handleRunAgent = async (asset) => {
                     <div className="mt-10 grid gap-6 lg:grid-cols-3">
                       {featuredAssets.map(({ asset, type }) => (
                         <AssetPreviewCard
-                           key={`${type}-${asset.asset_id}`}
-                           asset={asset}
-                           type={type}
-                           light={light}
-                           isFavorite={selectedFavorite.some((item) => item?.asset_id === asset.asset_id)}
-                           onToggleFavorite={handleToggleFavorite}
-                           onPrimary={() => handleAssetPrimary(asset, type)}
-                           onDetails={() => handleAssetDetails(asset, type)}
-                           onDownload={() => handleSkillDownload(asset)}
+                          key={`${type}-${asset.asset_id}`}
+                          asset={asset}
+                          type={type}
+                          light={light}
+                          isFavorite={selectedFavorite.some((item) => item?.asset_id === asset.asset_id)}
+                          onToggleFavorite={handleToggleFavorite}
+                          onPrimary={() => handleAssetPrimary(asset, type)}
+                          onDetails={() => handleAssetDetails(asset, type)}
+                          onInstall={() => setPendingInstallAsset({ ...asset, _assetKind: CARD_TYPE_TO_IH_KIND[type] })}
+                          isInstalling={installingAssetId === String(asset.asset_id || "")}
+                          isIhRegistered={Boolean(asset.is_ih_registered)}
+                          onDownload={() => handleSkillDownload(asset)}
                        />
                       ))}
                     </div>
@@ -2057,7 +2337,7 @@ const handleRunAgent = async (asset) => {
                             ? "border-[rgba(221,229,233,0.95)] bg-white hover:border-[rgba(188,218,208,0.95)] hover:shadow-[0_16px_36px_rgba(162,185,176,0.18)]"
                             : "border-[hsl(183_25%_20%)] bg-[hsl(183_29%_13%)] hover:border-[hsl(174_28%_36%)] hover:shadow-[0_16px_36px_rgba(4,16,18,0.35)]",
                         ].join(" ")}
-                        style={{pointerEvents: persona !== "engineering" ? "none" : "default"}}
+                        style={{ pointerEvents: persona !== "engineering" ? "none" : "default" }}
                       >
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[linear-gradient(135deg,#7bbd67_0%,#69a95c_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
                           <Sparkles className="h-[18px] w-[18px]" />
@@ -2103,12 +2383,12 @@ const handleRunAgent = async (asset) => {
                           <h3 className={`mt-6 text-[18px] font-medium tracking-[-0.02em] ${landingTheme.whyCardTitle}`}>{tr(card.titleKey, { defaultValue: card.defaultTitle })}</h3>
                           <p className={`mt-2 text-[11px] leading-[1.45] ${landingTheme.whyCardBody}`}>{tr(card.bodyKey, { defaultValue: card.defaultBody })}</p>
                           <ul className={`mx-auto mt-5 space-y-1.5 text-left text-[11px] leading-[1.55] ${landingTheme.whyCardBullet}`}>
-                          {card.bullets.map((bullet) => (
-                            <li key={bullet.key} className="flex gap-2">
-                              <span className={`mt-[7px] h-[4px] w-[4px] rounded-full ${landingTheme.whyCardBulletDot}`} />
-                              <span>{tr(bullet.key, { defaultValue: bullet.defaultText })}</span>
-                            </li>
-                          ))}
+                            {card.bullets.map((bullet) => (
+                              <li key={bullet.key} className="flex gap-2">
+                                <span className={`mt-[7px] h-[4px] w-[4px] rounded-full ${landingTheme.whyCardBulletDot}`} />
+                                <span>{tr(bullet.key, { defaultValue: bullet.defaultText })}</span>
+                              </li>
+                            ))}
                           </ul>
                         </div>
                       </div>

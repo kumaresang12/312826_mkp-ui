@@ -232,6 +232,25 @@ query FetchContributions(
 }
 `;
 
+export const fetchIHRegisteredAssetsQuery = gql`
+query FetchIHRegisteredAssets($assetType: String) {
+    fetchIHRegisteredAssets(assetType: $assetType) {
+        statusCode
+        statusMessage
+        data {
+            assetId
+            name
+            assetType
+            ihInstalledBy
+            ihInstalledAt
+            ihInstalledVersion
+            currentVersion
+            isIhActive
+        }
+    }
+}
+`;
+
 export const fetchContributionByDepartment = gql`
 query FetchContributionByDepartment {
     fetchContributionByDepartment {
