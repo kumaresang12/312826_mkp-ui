@@ -78,7 +78,7 @@ import {
 } from "@/components/ui/dialog";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchDataHubFileContent, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
+import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchDataHubFileContent, fetchFavoriteAgentsQuery, fetchIHRegisteredAssetsQuery, fetchMCPsQuery, fetchSkillsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
@@ -781,7 +781,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const isConsumerPersona = persona === "consumer";
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
-  const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH);
+  const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH, {
+    refetchQueries: [
+      { query: fetchAgentQuery },
+      { query: fetchMCPsQuery },
+      { query: fetchSkillsQuery },
+      { query: fetchIHRegisteredAssetsQuery },
+    ],
+    awaitRefetchQueries: true,
+  });
   const [fetchManifest] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
   const [installingAssetId, setInstallingAssetId] = useState(null);
   const [pendingInstallAsset, setPendingInstallAsset] = useState(null);
