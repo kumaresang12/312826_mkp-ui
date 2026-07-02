@@ -3378,21 +3378,21 @@ const payloadPreview = {
             .map((finding) => {
               if (typeof finding === "string") {
                 return {
-                  severity: "",
-                  fieldPath: "",
+                  severityLevel: "",
+                  manifestField: "",
                   message: toSafeText(finding),
                   suggestedFix: "",
                 };
               }
               if (!finding || typeof finding !== "object") return null;
               return {
-                severity: toSafeText(finding.severity),
-                fieldPath: toSafeText(finding.fieldPath),
-                message: toSafeText(finding.message),
-                suggestedFix: toSafeText(finding.suggestedFix),
+                severityLevel: toSafeText(finding["Severity Level"] ?? finding.severityLevel ?? finding.severity),
+                manifestField: toSafeText(finding["Manifest Field"] ?? finding.manifestField ?? finding.fieldPath),
+                message: toSafeText(finding["Message"] ?? finding.message),
+                suggestedFix: toSafeText(finding["Suggested Fix"] ?? finding.suggestedFix),
               };
             })
-            .filter((finding) => finding && (finding.severity || finding.fieldPath || finding.message || finding.suggestedFix));
+            .filter((finding) => finding && (finding.severityLevel || finding.manifestField || finding.message || finding.suggestedFix));
 
           setValidationResponseData({
             outcome: toSafeText(normalizedData.outcome),
@@ -7253,19 +7253,19 @@ const payloadPreview = {
                             validationResponseData.findings.map((finding, idx) => (
                               <div key={idx} className="rounded-md border bg-background p-3 space-y-1">
                                 <p className="text-xs text-foreground break-words">
-                                  <span className="font-semibold">severity:</span>{" "}
-                                  {finding.severity || "NA"}
+                                  <span className="font-semibold">Severity Level:</span>{" "}
+                                  {finding.severityLevel || "NA"}
                                 </p>
                                 <p className="text-xs text-foreground break-words">
-                                  <span className="font-semibold">fieldPath:</span>{" "}
-                                  {finding.fieldPath || "NA"}
+                                  <span className="font-semibold">Manifest Field:</span>{" "}
+                                  {finding.manifestField || "NA"}
                                 </p>
                                 <p className="text-xs text-foreground whitespace-pre-wrap break-words">
-                                  <span className="font-semibold">message:</span>{" "}
+                                  <span className="font-semibold">Message:</span>{" "}
                                   {finding.message || "NA"}
                                 </p>
                                 <p className="text-xs text-foreground whitespace-pre-wrap break-words">
-                                  <span className="font-semibold">suggestedFix:</span>{" "}
+                                  <span className="font-semibold">Suggested Fix:</span>{" "}
                                   {finding.suggestedFix || "NA"}
                                 </p>
                               </div>

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Progress } from '@/components/ui/progress';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from "react-i18next";
@@ -350,7 +351,11 @@ const ReviewDetailPanel = ({
   const { t: tr } = useTranslation();
   const isSkillAsset = selectedAssetType === "skill";
   const isDataProductAsset = selectedAssetType === "dataproduct";
-  const isDataProductActivated = isDataProductAsset && Boolean(dataProductActivatedRowIds[item?.id]);
+  const isDataProductPublished = item?.published === true || String(item?.published).trim().toLowerCase() === "true";
+  const isDataProductActivated =
+    isDataProductAsset &&
+    ((String(item?.backendStatus || "").trim().toLowerCase().replace(/[\s-]+/g, "_") === "approved" && isDataProductPublished) ||
+      Boolean(dataProductActivatedRowIds[item?.id]));
   const isFixedDeployedAgent = selectedAssetType === "agent" && isDeployedAgentType(item);
   const isSourceCodeAgent = selectedAssetType === "agent" && isSourceCodeAgentType(item);
   const mappedValidators = useMemo(
@@ -449,16 +454,26 @@ const ReviewDetailPanel = ({
             {tr("common.close", { defaultValue: "Close" })}
           </Button>
           {hasAdminRole && isDataProductActivated && (
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled
-              title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
-              className="opacity-60 cursor-not-allowed"
-            >
-              <XCircle className="h-3.5 w-3.5 mr-1" />
-              {tr("common.deactivate", { defaultValue: "Deactivate" })}
-            </Button>
+            <TooltipProvider delayDuration={0}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled
+                      className="opacity-60 cursor-not-allowed pointer-events-none"
+                    >
+                      <XCircle className="h-3.5 w-3.5 mr-1" />
+                      {tr("common.deactivate", { defaultValue: "Deactivate" })}
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{tr("common.comingSoon", { defaultValue: "Coming soon" })}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           )}
           {hasAdminRole &&
             !isDataProductActivated &&
@@ -2481,6 +2496,9 @@ export function ValidationTab() {
                   const isDataProductActivated = isDataProductAsset && Boolean(dataProductActivatedRowIds[item.id]);
                   const normalizedDataProductStatus = String(item?.backendStatus || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
                   const isDataProductApproved = normalizedDataProductStatus === "approved";
+                  const isDataProductPublished = item?.published === true || String(item?.published).trim().toLowerCase() === "true";
+                  const showDataProductDeactivateOnly =
+                    isDataProductAsset && ((isDataProductApproved && isDataProductPublished) || isDataProductActivated);
                   const parsedDataProductId = Number.parseInt(
                     String(item?.dataProductId ?? item?.rawRow?.dataProductId ?? item?.rawRow?.id ?? item?.agentId ?? item?.id ?? "").trim(),
                     10
@@ -2532,20 +2550,30 @@ export function ValidationTab() {
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => openReviewDetail(item)}><Eye className="h-4 w-4" /></Button>
 
-                          {isDataProductAsset && hasAdminOrReviewerRole && isDataProductActivated && (
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              className="h-8 text-xs gap-1 opacity-60 cursor-not-allowed"
-                              disabled
-                              title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
-                            >
-                              <XCircle className="h-3.5 w-3.5" />
-                              {tr("common.deactivate", { defaultValue: "Deactivate" })}
-                            </Button>
+                          {isDataProductAsset && hasAdminOrReviewerRole && showDataProductDeactivateOnly && (
+                            <TooltipProvider delayDuration={0}>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="inline-flex">
+                                    <Button
+                                      size="sm"
+                                      variant="secondary"
+                                      className="h-8 text-xs gap-1 opacity-60 cursor-not-allowed pointer-events-none"
+                                      disabled
+                                    >
+                                      <XCircle className="h-3.5 w-3.5" />
+                                      {tr("common.deactivate", { defaultValue: "Deactivate" })}
+                                    </Button>
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>{tr("common.comingSoon", { defaultValue: "Coming soon" })}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           )}
 
-                          {isDataProductAsset && hasAdminOrReviewerRole && !isDataProductActivated && (
+                          {isDataProductAsset && hasAdminOrReviewerRole && !showDataProductDeactivateOnly && (
                             <>
                               <Button
                                 variant="outline"
