@@ -246,6 +246,7 @@ query FetchIHRegisteredAssets($assetType: String) {
             ihInstalledVersion
             currentVersion
             isIhActive
+            isIhRegistered
             uninstalledAt
             uninstalledBy
         }

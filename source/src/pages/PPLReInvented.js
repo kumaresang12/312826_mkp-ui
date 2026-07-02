@@ -78,7 +78,7 @@ import {
 } from "@/components/ui/dialog";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchDataHubFileContent, fetchFavoriteAgentsQuery, fetchIHRegisteredAssetsQuery, fetchMCPsQuery, fetchSkillsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
+import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchDataHubFileContent, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
@@ -781,15 +781,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const isConsumerPersona = persona === "consumer";
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
-  const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH, {
-    refetchQueries: [
-      { query: fetchAgentQuery },
-      { query: fetchMCPsQuery },
-      { query: fetchSkillsQuery },
-      { query: fetchIHRegisteredAssetsQuery },
-    ],
-    awaitRefetchQueries: true,
-  });
+  const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH);
   const [fetchManifest] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
   const [installingAssetId, setInstallingAssetId] = useState(null);
   const [pendingInstallAsset, setPendingInstallAsset] = useState(null);
@@ -844,10 +836,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       const result = await installAgentToIH({ variables: { assets: [assetInput] } });
       const res = result?.data?.installAgentToIH;
 
-      const refetchByType = async () => {
-        if (resolvedCardType === "mcps" && typeof refetchAllMcps === "function") await refetchAllMcps();
-        else if (resolvedCardType === "skills" && typeof refetchAllSkills === "function") await refetchAllSkills();
-        else if (typeof refetchAllAgents === "function") await refetchAllAgents();
+      const refetchAll = async () => {
+        await Promise.all([
+          typeof refetchAllAgents     === 'function' && refetchAllAgents(),
+          typeof refetchAllFullAgents === 'function' && refetchAllFullAgents(),
+          typeof refetchAllMcps       === 'function' && refetchAllMcps(),
+          typeof refetchAllFullMcps   === 'function' && refetchAllFullMcps(),
+          typeof refetchAllSkills     === 'function' && refetchAllSkills(),
+        ].filter(Boolean));
       };
 
       if (res?.statusCode === 200) {
@@ -856,7 +852,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           icon: <AlertTriangle className="h-4 w-4 text-amber-400" />,
           description: "The asset has been registered in IntegrationHub.",
         });
-        await refetchByType();
+        await refetchAll();
       } else if (res?.statusCode === 207) {
         const failedCount = Array.isArray(res.failed) ? res.failed.length : 0;
         const succeededCount = Array.isArray(res.succeeded) ? res.succeeded.length : 0;
@@ -868,7 +864,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             description: res.failed?.join(", "),
           }
         );
-        await refetchByType();
+        await refetchAll();
       } else {
         toast.error(`Installation failed`, {
           id: loadingToastId,
@@ -1058,12 +1054,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   });
 
   // Full data queries (page null, limit null) - loads all data in background
-  const { data: fetchAllAgentData, loading: fetchAllAgentLoading } = useQuery(fetchAgentQuery, {
+  const { data: fetchAllAgentData, loading: fetchAllAgentLoading, refetch: refetchAllFullAgents } = useQuery(fetchAgentQuery, {
     variables: fetchAllAgentsVariables,
     skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter,
   });
 
-  const { data: fetchAllMcpData, loading: fetchAllMcpLoading } = useQuery(fetchMCPsQuery, {
+  const { data: fetchAllMcpData, loading: fetchAllMcpLoading, refetch: refetchAllFullMcps } = useQuery(fetchMCPsQuery, {
     variables: fetchAllMcpsVariables,
     skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter,
   });

@@ -39,6 +39,7 @@ import { NotificationSettings } from './components/NotificationSettings';
 import { CatalogSettings } from './components/CatalogSettings';
 import { DEFAULT_CATALOG_POLICY } from '@/data/catalogPolicy';
 import IntegrationsPanel from './IntegrationPanel';
+import { IHRegistryTable } from '@/components/contributions/IHRegistryTable';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { FETCH_CATALOG_DATA_QUERY } from '../../helpers/GraphQL/Queries';
@@ -77,6 +78,8 @@ const getCatalogIcon = (iconName, fallback = Users) => {
 export function OrgSettings() {
   const tenantName = 'PPL Electric';
   const { t: tr } = useTranslation();
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
+  const username = useSelector((state) => state?.UserReducer?.username || '');
 
   const [settings, setSettings] = useState({
     requireApproval: true,
@@ -109,8 +112,6 @@ export function OrgSettings() {
     sla_indicator: false,
     tags: true,
   });
-
-  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const mapCatalogData = (data = []) => {
     return data.map((d) => ({
@@ -211,7 +212,7 @@ export function OrgSettings() {
       </div>
 
       <Tabs defaultValue="catalog" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-9">
+        <TabsList className="grid w-full grid-cols-10">
           <TabsTrigger value="catalog">
             {tr('settings.tabs.catalog', { defaultValue: 'Catalog' })}
           </TabsTrigger>
@@ -247,6 +248,10 @@ export function OrgSettings() {
           <TabsTrigger value="runtime" className="gap-1.5">
             {tr('settings.tabs.runtime', { defaultValue: 'Runtime' })}
           </TabsTrigger>
+
+          <TabsTrigger value="ih_registry" className="gap-1.5">
+            {tr('settings.tabs.ihRegistry', { defaultValue: 'IH Registry' })}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="department" className="space-y-6">
@@ -267,6 +272,10 @@ export function OrgSettings() {
 
         <TabsContent value="runtime" className="space-y-6">
           <RuntimeSettings />
+        </TabsContent>
+
+        <TabsContent value="ih_registry" className="space-y-6">
+          <IHRegistryTable user={username} />
         </TabsContent>
 
         <TabsContent value="validation" className="space-y-6">

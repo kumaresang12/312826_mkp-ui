@@ -135,6 +135,7 @@ export function IHRegistryTable({ user = '' }) {
       ihInstalledVersion: String(item.ihInstalledVersion || ''),
       currentVersion:     String(item.currentVersion    || ''),
       isIhActive:         item.isIhActive != null ? Boolean(item.isIhActive) : true,
+      isIhRegistered:     item.isIhRegistered != null ? Boolean(item.isIhRegistered) : false,
       uninstalledAt:      String(item.uninstalledAt     || ''),
       uninstalledBy:      String(item.uninstalledBy     || ''),
     }));
@@ -416,22 +417,35 @@ export function IHRegistryTable({ user = '' }) {
 
                   {/* Active status */}
                   <TableCell>
-                    {asset.uninstalledAt ? (
-                      <span className="flex items-center gap-1 text-destructive text-xs font-medium">
-                        <Trash2 className="h-3.5 w-3.5" />
-                        {tr('common.deleted', { defaultValue: 'Deleted' })}
-                      </span>
-                    ) : asset.isIhActive ? (
-                      <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        {tr('common.active', { defaultValue: 'Active' })}
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 text-muted-foreground text-xs font-medium">
-                        <XCircle className="h-3.5 w-3.5" />
-                        {tr('common.inactive', { defaultValue: 'Inactive' })}
-                      </span>
-                    )}
+                    <div className="flex flex-col gap-1">
+                      {asset.uninstalledAt ? (
+                        <span className="flex items-center gap-1 text-destructive text-xs font-medium">
+                          <Trash2 className="h-3.5 w-3.5" />
+                          {tr('common.deleted', { defaultValue: 'Deleted' })}
+                        </span>
+                      ) : asset.isIhActive ? (
+                        <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {tr('common.active', { defaultValue: 'Active' })}
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-1 text-muted-foreground text-xs font-medium">
+                          <XCircle className="h-3.5 w-3.5" />
+                          {tr('common.inactive', { defaultValue: 'Inactive' })}
+                        </span>
+                      )}
+                      {asset.isIhRegistered ? (
+                        <span className="flex items-center gap-1 text-blue-600 dark:text-blue-400 text-[10px] font-medium">
+                          <CheckCircle2 className="h-3 w-3" />
+                          {tr('common.installed', { defaultValue: 'Installed' })}
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-1 text-muted-foreground text-[10px]">
+                          <XCircle className="h-3 w-3" />
+                          {tr('common.unregistered', { defaultValue: 'Unregistered' })}
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
 
                   {/* Installed version */}
