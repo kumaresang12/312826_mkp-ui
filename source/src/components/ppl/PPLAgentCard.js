@@ -217,6 +217,7 @@ const catalogLabel = sortedNames.join(", ");
       </div> */}
 
       {/* Meta: Usage + Integrations */}
+      {!agent?.asset_id?.startsWith("dataproduct_") && (
       <div className={`relative flex items-center gap-1.5 text-[11px] ${tk.textMuted} mb-3`}>
         <Activity className="h-3.5 w-3.5" />
         <span className="font-medium">{usageData?.total_runs}</span>
@@ -229,6 +230,7 @@ const catalogLabel = sortedNames.join(", ");
     : ""}
         </span>
       </div>
+      )}
 
       {/* Badges */}
 
