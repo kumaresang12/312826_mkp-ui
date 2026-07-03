@@ -1,5 +1,6 @@
 import React from "react";
 import { createContext, useContext, useEffect, useState } from "react";
+import { hasBrandColors, primary as brandPrimary, secondary as brandSecondary, hexToHslComponents } from "./brandColors";
 
 /** @typedef {'dark'|'light'} Theme */
 
@@ -16,6 +17,8 @@ export const usePPLTheme = () => useContext(PPLThemeContext);
 
 export const contributionThemeVars = (theme) => {
   const dark = theme === "dark";
+  const brandHsl = hasBrandColors ? hexToHslComponents(brandPrimary) : null;
+  const primaryHsl = brandHsl || (dark ? "174 33% 49%" : "187 100% 27%");
 
   return {
     "--background": dark ? "183 43% 8%" : "200 23% 97%",
@@ -24,7 +27,7 @@ export const contributionThemeVars = (theme) => {
     "--card-foreground": dark ? "0 0% 96%" : "183 43% 13%",
     "--popover": dark ? "183 30% 12%" : "0 0% 100%",
     "--popover-foreground": dark ? "0 0% 96%" : "183 43% 13%",
-    "--primary": dark ? "174 33% 49%" : "187 100% 27%",
+    "--primary": primaryHsl,
     "--primary-foreground": "0 0% 100%",
     "--secondary": dark ? "183 25% 14%" : "200 23% 94%",
     "--secondary-foreground": dark ? "0 0% 96%" : "183 43% 13%",
@@ -36,15 +39,15 @@ export const contributionThemeVars = (theme) => {
     "--destructive-foreground": "0 0% 100%",
     "--border": dark ? "183 30% 20%" : "216 12% 84%",
     "--input": dark ? "183 30% 20%" : "216 12% 84%",
-    "--ring": dark ? "174 33% 49%" : "187 100% 27%",
+    "--ring": primaryHsl,
     "--sidebar-background": dark ? "183 35% 10%" : "0 0% 100%",
     "--sidebar-foreground": dark ? "174 15% 72%" : "183 30% 35%",
-    "--sidebar-primary": dark ? "174 33% 49%" : "187 100% 27%",
+    "--sidebar-primary": primaryHsl,
     "--sidebar-primary-foreground": "0 0% 100%",
     "--sidebar-accent": dark ? "183 25% 14%" : "200 23% 94%",
     "--sidebar-accent-foreground": dark ? "0 0% 96%" : "183 43% 13%",
     "--sidebar-border": dark ? "183 30% 18%" : "216 12% 88%",
-    "--sidebar-ring": dark ? "174 33% 49%" : "187 100% 27%",
+    "--sidebar-ring": primaryHsl,
     "--surface-elevated": dark ? "183 30% 12%" : "0 0% 100%",
     "--surface-glass": dark ? "183 35% 10% / 0.84" : "200 23% 97% / 0.82",
     "--gradient-primary": dark
@@ -143,16 +146,22 @@ export const accent = (theme) => {
     solidShadow: acc ? "shadow-[0_1px_8px_hsl(276_100%_50%/0.3)]" : "shadow-[0_1px_8px_hsl(174_33%_49%/0.25)]",
     gradient: acc ? "from-[hsl(276_100%_50%)] to-[hsl(264_80%_60%)]" : "from-[#4ebdc7] to-[hsl(42_70%_57%)]",
     focusRing: acc ? "focus:ring-[hsl(276_100%_50%/0.3)]" : "focus:ring-[hsl(174_33%_49%/0.3)]",
-    metadataBadgeBg: acc
-      ? "bg-[hsl(276_35%_95%)]"
-      : dark
-        ? "bg-[hsl(145_18%_20%)]"
-        : "bg-[hsl(120_20%_94%)]",
-    metadataBadgeText: acc
-      ? "text-[hsl(276_30%_42%)]"
-      : dark
-        ? "text-[hsl(118_28%_76%)]"
-        : "text-[hsl(112_34%_39%)]",
+    metadataBadgeBg: hasBrandColors
+      ? ""
+      : acc
+        ? "bg-[hsl(276_35%_95%)]"
+        : dark
+          ? "bg-[hsl(145_18%_20%)]"
+          : "bg-[hsl(120_20%_94%)]",
+    metadataBadgeBgStyle: hasBrandColors ? { background: `${brandPrimary}1a` } : undefined,
+    metadataBadgeText: hasBrandColors
+      ? ""
+      : acc
+        ? "text-[hsl(276_30%_42%)]"
+        : dark
+          ? "text-[hsl(118_28%_76%)]"
+          : "text-[hsl(112_34%_39%)]",
+    metadataBadgeTextStyle: hasBrandColors ? { color: brandPrimary } : undefined,
     runAgentBg: acc
       ? "bg-gradient-to-r from-[hsl(276_54%_61%)] to-[hsl(270_44%_57%)]"
       : dark
