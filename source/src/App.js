@@ -23,6 +23,7 @@ import PPLReInventedMarketplaceExplore from "./pages/PPLReInventedMarketplaceExp
 import PPLReInventedMyAgents from "./pages/PPLReInventedMyAgents";
 import PPLReInventedConsumerMarketplace from "./pages/PPLReInventedConsumerMarketplace";
 import PPLReInventedSettings from "./pages/PPLReInventedSettings";
+import PPLReInventedIHRegistry from "./pages/PPLReInventedIHRegistry";
 import PPLReInventedRegisterActivate from "./pages/PPLReInventedRegisterActivate";
 import PPLReInventedValidation from "./pages/PPLReInventedValidation";
 import PPLReInventedAssetDetails from "./pages/PPLReInventedAssetDetails";
@@ -375,6 +376,7 @@ export default function App() {
                 <Route path="tower" element={<PPLReInventedTowerRoute />} />
                 <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
                 <Route path="settings" element={<PPLReInventedSettings />} />
+                <Route path="ih-registry" element={<PPLReInventedIHRegistry />} />
                 <Route path="*" element={<Navigate to="marketplace" replace />} />
               </Route>
 

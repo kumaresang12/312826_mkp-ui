@@ -91,13 +91,14 @@ export function IHRegistryTable({ user = '' }) {
   const [selectedType, setSelectedType] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const { data: agentData, refetch: refetchAgents } = useQuery(fetchAgentQuery, { fetchPolicy: 'network-only' });
-  const { data: mcpData,   refetch: refetchMcps   } = useQuery(fetchMCPsQuery,  { fetchPolicy: 'network-only' });
-  const { data: skillData, refetch: refetchSkills } = useQuery(fetchSkillsQuery, { fetchPolicy: 'network-only' });
+  const { data: agentData, refetch: refetchAgents } = useQuery(fetchAgentQuery, { fetchPolicy: 'network-only', errorPolicy: 'ignore' });
+  const { data: mcpData,   refetch: refetchMcps   } = useQuery(fetchMCPsQuery,  { fetchPolicy: 'network-only', errorPolicy: 'ignore' });
+  const { data: skillData, refetch: refetchSkills } = useQuery(fetchSkillsQuery, { fetchPolicy: 'network-only', errorPolicy: 'ignore' });
 
   const {
     data: ihRegistryData,
     loading: ihRegistryLoading,
+    error: ihRegistryError,
     refetch: refetchIHRegistry,
   } = useQuery(fetchIHRegisteredAssetsQuery, { fetchPolicy: 'network-only' });
 
@@ -372,7 +373,26 @@ export function IHRegistryTable({ user = '' }) {
               </TableRow>
             )}
 
-            {!loading && assets.length === 0 && (
+            {!loading && ihRegistryError && (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-10">
+                  <Globe className="h-8 w-8 mx-auto mb-2 text-destructive/40" />
+                  <p className="text-sm text-destructive font-medium mb-1">
+                    {tr('ppl.ihRegistry.fetchError', { defaultValue: 'Failed to load IH registry data.' })}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{String(ihRegistryError.message || '')}</p>
+                  <button
+                    type="button"
+                    onClick={refetch}
+                    className="mt-3 text-xs text-primary underline"
+                  >
+                    {tr('common.retry', { defaultValue: 'Retry' })}
+                  </button>
+                </TableCell>
+              </TableRow>
+            )}
+
+            {!loading && !ihRegistryError && assets.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7} className="text-center py-10">
                   <Globe className="h-8 w-8 mx-auto mb-2 text-muted-foreground/40" />

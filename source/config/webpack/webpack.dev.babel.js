@@ -39,7 +39,6 @@ module.exports = {
     new webpack.EnvironmentPlugin({
       DEBUG: true,
       APP_URL: "###APP_URL###",
-      // API_URL: "https://reinvention-marketplace.gvsmb.com/riai/marketplace-api",
       API_URL: "http://localhost:8030",
       MYWD_KEY: "N1U2OTB4TTEyaDRkelhiZUhxb3VQUURSWkw4M2lFQ3c=",
       MYWD_IV: "RkJSRWxQbzc5dEtzVHlwdg==",

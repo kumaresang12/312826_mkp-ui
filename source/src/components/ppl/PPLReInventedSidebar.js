@@ -265,6 +265,12 @@ export default function ReInventedSidebar({
         icon: Settings2,
         active: (pathname) => pathname.includes("/settings"),
       });
+      items.push({
+        to: "ih-registry",
+        label: tr("ppl.sidebar.ihRegistry", { defaultValue: "IH Registry" }),
+        icon: Globe,
+        active: (pathname) => pathname.includes("/ih-registry"),
+      });
     }
 
     return items;
