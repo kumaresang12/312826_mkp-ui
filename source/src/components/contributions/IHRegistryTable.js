@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useLazyQuery, useMutation, useQuery } from '@apollo/client/react';
 import { CheckCircle2, XCircle, Trash2, Globe, RefreshCw, Bot, Cpu, Zap, UploadCloud, ToggleLeft, ToggleRight, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -79,6 +80,7 @@ const ASSET_TYPE_FILTERS = [
 export function IHRegistryTable({ user = '' }) {
   const { t: tr } = useTranslation();
   const { toast } = useToast();
+  const { refetchAllAgents, refetchAllMcps, refetchAllSkills } = useSelector((state) => state?.commonReducer);
   const { theme } = usePPLTheme();
   const dark = theme === 'dark';
   const [removingId, setRemovingId] = useState(null);
@@ -103,7 +105,15 @@ export function IHRegistryTable({ user = '' }) {
   } = useQuery(fetchIHRegisteredAssetsQuery, { fetchPolicy: 'network-only' });
 
   const loading = ihRegistryLoading;
-  const refetch = () => { refetchAgents(); refetchMcps(); refetchSkills(); refetchIHRegistry(); };
+  const refetch = () => {
+    refetchAgents();
+    refetchMcps();
+    refetchSkills();
+    refetchIHRegistry();
+    if (typeof refetchAllAgents === 'function') refetchAllAgents();
+    if (typeof refetchAllMcps   === 'function') refetchAllMcps();
+    if (typeof refetchAllSkills === 'function') refetchAllSkills();
+  };
 
   const _ihRefetchQueries = [
     { query: fetchAgentQuery },
@@ -454,17 +464,7 @@ export function IHRegistryTable({ user = '' }) {
                           {tr('common.inactive', { defaultValue: 'Inactive' })}
                         </span>
                       )}
-                      {asset.isIhRegistered ? (
-                        <span className="flex items-center gap-1 text-blue-600 dark:text-blue-400 text-[10px] font-medium">
-                          <CheckCircle2 className="h-3 w-3" />
-                          {tr('common.installed', { defaultValue: 'Installed' })}
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-1 text-muted-foreground text-[10px]">
-                          <XCircle className="h-3 w-3" />
-                          {tr('common.unregistered', { defaultValue: 'Unregistered' })}
-                        </span>
-                      )}
+
                     </div>
                   </TableCell>
 
@@ -473,7 +473,7 @@ export function IHRegistryTable({ user = '' }) {
                     {asset.ihInstalledVersion ? (
                       <div className="flex flex-col gap-1">
                         <span className="text-xs font-mono text-foreground">{asset.ihInstalledVersion}</span>
-                        {asset.currentVersion && asset.currentVersion !== asset.ihInstalledVersion && (
+                        {!asset.uninstalledAt && asset.isIhActive && asset.currentVersion && asset.currentVersion !== asset.ihInstalledVersion && (
                           <Button
                             variant="outline"
                             size="sm"
