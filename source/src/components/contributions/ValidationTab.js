@@ -602,7 +602,10 @@ export function ValidationTab() {
     },
     fetchPolicy: "no-cache",
   });
-  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, { fetchPolicy: "no-cache" });
+  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, {
+    fetchPolicy: "no-cache",
+    variables: { lang: selectedLanguage },
+  });
   const activeAssetTypeOptions = useMemo(() => {
     const rows = assetTypesResponse?.fetchAssetTypes?.data;
     const list = Array.isArray(rows) ? rows : (rows && typeof rows === "object" ? Object.values(rows) : []);
@@ -610,13 +613,14 @@ export function ValidationTab() {
       .filter((assetType) => assetType?.isEnabled === true)
       .map((assetType) => {
         const raw = String(assetType?.assetTypeName || "").trim();
+        const displayName = String(assetType?.display_name || assetType?.displayName || raw).trim();
         const normalized = raw.toLowerCase();
         const value =
           normalized === "agents" ? "agent"
             : normalized === "mcps" ? "mcp"
               : normalized === "skills" ? "skill"
                 : normalized;
-        const label = raw;
+        const label = displayName || raw;
         return { value, label };
       })
       .filter((option) => option.value && option.label);

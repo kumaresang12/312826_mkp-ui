@@ -63,7 +63,10 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     fetchPolicy: "no-cache",
     variables: { lang: selectedLanguage },
   });
-  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, { fetchPolicy: "no-cache" });
+  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, {
+    fetchPolicy: "no-cache",
+    variables: { lang: selectedLanguage },
+  });
   const activeAssetTypeOptions = useMemo(() => {
     const rows = assetTypesResponse?.fetchAssetTypes?.data;
     const list = Array.isArray(rows) ? rows : (rows && typeof rows === "object" ? Object.values(rows) : []);
@@ -71,13 +74,14 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       .filter((assetType) => assetType?.isEnabled === true)
       .map((assetType) => {
         const raw = String(assetType?.assetTypeName || "").trim();
+        const displayName = String(assetType?.display_name || assetType?.displayName || raw).trim();
         const normalized = raw.toLowerCase();
         const value =
           normalized === "agents" ? "agent"
             : normalized === "mcps" ? "mcp"
               : normalized === "skills" ? "skill"
                 : normalized;
-        const label = raw;
+        const label = displayName || raw;
         return { value, label };
       })
       .filter((option) => option.value && option.label);
@@ -370,13 +374,22 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         .filter(Boolean)
       : [];
     if (fromGroups.length > 0) {
-      return [...new Set(fromGroups)];
+      return [...new Set(fromGroups)].map((name) => ({ value: name, label: name }));
     }
     const fromDepartmentsApi = (departmentsResponse?.fetchDepartments?.data || [])
       .filter((department) => department?.isActive !== false)
-      .map((department) => String(department?.departmentName || "").replace(/^\/+/, "").trim())
-      .filter(Boolean);
-    return [...new Set(fromDepartmentsApi)];
+      .map((department) => {
+        const value = String(department?.departmentName || "").replace(/^\/+/, "").trim();
+        const label = String(department?.display_name || department?.displayName || department?.departmentName || "").replace(/^\/+/, "").trim();
+        return { value, label: label || value };
+      })
+      .filter((opt) => opt.value);
+    const seen = new Set();
+    return fromDepartmentsApi.filter((opt) => {
+      if (seen.has(opt.value)) return false;
+      seen.add(opt.value);
+      return true;
+    });
   }, [departmentsResponse, usergroups]);
 
   const departmentSummaries = useMemo(() => departmentRows.map((item) => {
@@ -595,7 +608,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
               </SelectTrigger>
               <SelectContent className="bg-card">
                 <SelectItem value="_all">{tr("ppl.registerActivate.dashboard.filters.department.all", { defaultValue: "All Departments" })}</SelectItem>
-                {departmentOptions.map((department) => <SelectItem key={department} value={department}>{department}</SelectItem>)}
+                {departmentOptions.map((department) => <SelectItem key={department.value} value={department.value}>{department.label}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={selectedStatus} onValueChange={(v) => setSelectedStatus(v)}>

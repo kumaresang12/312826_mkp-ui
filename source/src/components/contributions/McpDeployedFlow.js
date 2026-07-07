@@ -185,6 +185,38 @@ const normalizeToolDetails = (toolDetailsRaw) => {
       {},
   }));
 };
+const getLocalizedSkillValidationSuccessMessage = (message, tr) => {
+  const rawMessage = String(message || "").trim();
+  const fallbackMessage = tr("ppl.registerActivate.skill.validate.successDesc", {
+    defaultValue: "Skill validation completed successfully.",
+  });
+  if (!rawMessage) return fallbackMessage;
+  const normalizedMessage = rawMessage.toLowerCase();
+  const genericSuccessMessages = [
+    "deployed skill validation completed",
+    "skill validation completed",
+    "skill validation completed successfully",
+  ];
+  if (genericSuccessMessages.includes(normalizedMessage)) {
+    return fallbackMessage;
+  }
+  return rawMessage;
+};
+const getLocalizedSaveErrorMessage = (details, message, tr) => {
+  const rawDetails = String(details || "").trim();
+  const rawMessage = String(message || "").trim();
+  const duplicatePatterns = [
+    /already been taken/i,
+    /has already been taken/i,
+    /duplicate/i,
+  ];
+  if (duplicatePatterns.some((pattern) => pattern.test(rawDetails) || pattern.test(rawMessage))) {
+    return tr("ppl.registerActivate.save.duplicateDesc", {
+      defaultValue: "A contribution with the same name or path already exists.",
+    });
+  }
+  return rawDetails || rawMessage;
+};
 const stripJsonComments = (jsonLike) => {
   const input = String(jsonLike || "");
   let output = "";
@@ -1316,9 +1348,7 @@ export function McpDeployedFlow({
           })
           .filter(Boolean)
           ;
-        const successMessage = String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.skill.validate.successDesc", {
-          defaultValue: "Skill validation completed successfully.",
-        });
+        const successMessage = getLocalizedSkillValidationSuccessMessage(payload?.statusMessage, tr);
         const failedMessage = violationMessages[0] || String(payload?.statusMessage || "").trim() || tr(
           "ppl.registerActivate.skill.validate.failedDesc",
           { defaultValue: "Skill validation failed." }
@@ -1832,10 +1862,11 @@ export function McpDeployedFlow({
       if (!ok) {
         toast({
           title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
-          description:
-            String(payload?.statusDetails || "").trim() ||
-            String(payload?.statusMessage || "").trim() ||
-            tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
+          description: getLocalizedSaveErrorMessage(
+            payload?.statusDetails,
+            payload?.statusMessage,
+            tr
+          ) || tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
           variant: "destructive",
         });
         return;
@@ -1861,8 +1892,7 @@ export function McpDeployedFlow({
     } catch (error) {
       toast({
         title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
-        description:
-          String(error?.message || "").trim() ||
+        description: getLocalizedSaveErrorMessage(error?.details, error?.message, tr) ||
           tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
         variant: "destructive",
       });
@@ -2471,7 +2501,7 @@ export function McpDeployedFlow({
               <Label>{tr("ppl.registerActivate.mcp.connectionDetails.settingsTitle", { defaultValue: "Settings" })}</Label>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.connectionTimeout", { defaultValue: "Connection Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.connectionTimeout : undefined} value={connectionDetails.settings.connectionTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, connectionTimeout: e.target.value } }))} />{connectionErrors.connectionTimeout && <p className="text-xs text-destructive">{connectionErrors.connectionTimeout}</p>}</div>
-                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.sseReadTimeout", { defaultValue: "SSE Read Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.requestTimeout : undefined} value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.requestTimeout", { defaultValue: "SSE Read Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.requestTimeout : undefined} value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
                 <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryAttempts", { defaultValue: "Retry Attempts" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.retryAttempts : undefined} value={connectionDetails.settings.retryAttempts} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryAttempts: e.target.value } }))} />{connectionErrors.retryAttempts && <p className="text-xs text-destructive">{connectionErrors.retryAttempts}</p>}</div>
                 <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryDelay", { defaultValue: "Retry Delay" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.retryDelay : undefined} value={connectionDetails.settings.retryDelay} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryDelay: e.target.value } }))} />{connectionErrors.retryDelay && <p className="text-xs text-destructive">{connectionErrors.retryDelay}</p>}</div>
                 <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.maxConnections", { defaultValue: "Max Connections" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.maxConnections : undefined} value={connectionDetails.settings.maxConnections} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, maxConnections: e.target.value } }))} />{connectionErrors.maxConnections && <p className="text-xs text-destructive">{connectionErrors.maxConnections}</p>}</div>
@@ -2580,7 +2610,7 @@ export function McpDeployedFlow({
               </button>
             </div>
             <DialogDescription>
-              {tr("ppl.registerActivate.finalManifest.subtitle.review", {
+              {tr("ppl.registerActivate.finalManifest.subtitle", {
                 defaultValue: "Review final manifest before submitting for review.",
               })}
             </DialogDescription>

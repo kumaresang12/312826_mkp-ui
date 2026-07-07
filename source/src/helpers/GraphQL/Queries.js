@@ -87,6 +87,7 @@ query FetchAssetTypes($lang: String) {
         data {
             assetTypeId
             assetTypeName
+            display_name
             description
             image
             referenceTableName
@@ -126,6 +127,7 @@ query FetchDepartments($lang: String) {
         data {
             departmentId
             departmentName
+            display_name
             description
             isActive
         }

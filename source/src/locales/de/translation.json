@@ -983,6 +983,7 @@
       "save": {
         "failedTitle": "Speichern fehlgeschlagen",
         "failedDesc": "Beitrag konnte nicht gespeichert werden.",
+        "duplicateDesc": "Ein Beitrag mit demselben Namen oder Pfad existiert bereits.",
         "deployedSuccessTitle": "Beitrag gespeichert",
         "deployedSuccessDesc": "Der Beitrag des bereitgestellten Agenten wurde gespeichert.",
         "successTitle": "Beitrag gespeichert",
@@ -1374,6 +1375,7 @@
           "settings": {
             "connectionTimeout": "Verbindungs-Timeout",
             "requestTimeout": "Anfrage-Timeout",
+            "sseReadTimeout": "SSE-Lese-Timeout",
             "retryAttempts": "Wiederholungsversuche",
             "retryDelay": "Wiederholungsverzogerung",
             "cacheEnabled": "Cache aktiviert",
@@ -1463,6 +1465,9 @@
             "invokeEndpointRequired": "Aufruf-Endpunkt ist erforderlich.",
             "invokeMethodRequired": "Aufruf-Methode ist erforderlich."
           }
+        },
+        "validateConnection": {
+          "oneLiner": "Validieren Sie die Skill-Konnektivitaet und entdecken Sie verfuegbare Endpunkte."
         },
         "validate": {
           "successTitle": "Validierung erfolgreich",
@@ -1736,6 +1741,24 @@
       "enterpriseTier": "Enterprise-Tarif",
       "costBreakdown": "Kostenaufschlüsselung",
       "noCostBreakdownAvailable": "Keine Kostenaufschlüsselung verfügbar",
+      "costBreakdownItems": {
+        "compute": "Berechnung",
+        "Compute": "Berechnung",
+        "apiCalls": "API-Aufrufe",
+        "Api Calls": "API-Aufrufe",
+        "storage": "Speicher",
+        "Storage": "Speicher",
+        "support": "Support",
+        "Support": "Support",
+        "infrastructure": "Infrastruktur",
+        "licensing": "Lizenzierung",
+        "maintenance": "Wartung",
+        "training": "Schulung",
+        "integration": "Integration",
+        "data": "Daten",
+        "network": "Netzwerk",
+        "security": "Sicherheit"
+      },
       "noPricingAvailable": "Keine Preisinformationen verfügbar",
       "noPricingProvided": "Es wurden keine Preisinformationen für diesen Agenten bereitgestellt.",
       "noRoiDataAvailable": "Keine ROI-Daten verfügbar",

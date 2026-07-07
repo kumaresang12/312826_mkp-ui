@@ -69,9 +69,10 @@ const getTranslatedTypeTitle = (rawValue, tr) => {
 const normalizeFetchedTypes = (types = [], tr) =>
   (Array.isArray(types) ? types : [])
     .map((type, index) => {
-    const rawDisplayName = String(type?.assetTypeName || type?.label || "").trim();
-    const normalizedName = rawDisplayName.toLowerCase().trim();
-    const displayName = getTranslatedTypeTitle(rawDisplayName || `Asset ${index + 1}`, tr);
+    const rawAssetTypeName = String(type?.assetTypeName || type?.label || "").trim();
+    const rawDisplayName = String(type?.display_name || type?.displayName || "").trim();
+    const normalizedName = rawAssetTypeName.toLowerCase().trim();
+    const displayName = rawDisplayName || getTranslatedTypeTitle(rawAssetTypeName || `Asset ${index + 1}`, tr);
     const Icon = ASSET_ICON_MAP[normalizedName] || Bot;
     const { color, bgColor } = styleForType(normalizedName);
     const canonicalId = toCanonicalId(type?.assetTypeName || type?.label || type?.assetTypeId || "");

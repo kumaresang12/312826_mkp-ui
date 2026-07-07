@@ -418,17 +418,20 @@ const remainingNames = catalogNames.slice(2);
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
                   <h3 className={`text-sm font-medium ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.costBreakdown", { defaultValue: "Cost Breakdown" })}</h3>
                   <div className="space-y-3">
-                    {Object.entries(data.roiAndValue?.pricing?.costBreakdown || {}).length > 0 ? Object.entries(data.roiAndValue.pricing.costBreakdown).map(([key, value]) => (
+                    {Object.entries(data.roiAndValue?.pricing?.costBreakdown || {}).length > 0 ? Object.entries(data.roiAndValue.pricing.costBreakdown).map(([key, value]) => {
+                      const formattedKey = key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1');
+                      const translatedKey = tr(`ppl.agentDetails.costBreakdownItems.${key}`, { defaultValue: formattedKey });
+                      return (
                       <div key={key}>
                         <div className="flex justify-between mb-1">
-                          <span className={`text-xs ${t.textMuted}`}>{key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1')}</span>
+                          <span className={`text-xs ${t.textMuted}`}>{translatedKey}</span>
                           <span className={`text-xs font-medium ${t.textPrimary}`}>{value}</span>
                         </div>
                         <div className={`h-1.5 rounded-full ${light ? "bg-[hsl(200_15%_92%)]" : "bg-[hsl(200_25%_15%)]"}`}>
                           <div className={`h-full rounded-full ${a.solidBg}`} style={{ width: value }} />
                         </div>
                       </div>
-                    )) : <span className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.noCostBreakdownAvailable", { defaultValue: "No cost breakdown available" })}</span>}
+                    )}) : <span className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.noCostBreakdownAvailable", { defaultValue: "No cost breakdown available" })}</span>}
                   </div>
                 </div>
               </div>

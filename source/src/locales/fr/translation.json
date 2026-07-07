@@ -983,6 +983,7 @@
       "save": {
         "failedTitle": "Échec de l’enregistrement",
         "failedDesc": "Impossible d’enregistrer la contribution.",
+        "duplicateDesc": "Une contribution portant le même nom ou le même chemin existe déjà.",
         "deployedSuccessTitle": "Contribution enregistrée",
         "deployedSuccessDesc": "La contribution de l'agent déployé a été enregistrée.",
         "successTitle": "Contribution enregistrée",
@@ -1374,6 +1375,7 @@
           "settings": {
             "connectionTimeout": "Delai d expiration de connexion",
             "requestTimeout": "Delai d expiration de requete",
+            "sseReadTimeout": "Delai d expiration de requete SSE",
             "retryAttempts": "Tentatives de nouvelle tentative",
             "retryDelay": "Delai de nouvelle tentative",
             "cacheEnabled": "Cache active",
@@ -1463,6 +1465,9 @@
             "invokeEndpointRequired": "L'endpoint d'invocation est obligatoire.",
             "invokeMethodRequired": "La methode d'invocation est obligatoire."
           }
+        },
+        "validateConnection": {
+          "oneLiner": "Validez la connectivite de la competence et decouvrez les endpoints disponibles."
         },
         "validate": {
           "successTitle": "Validation reussie",
@@ -1736,6 +1741,24 @@
       "enterpriseTier": "Offre entreprise",
       "costBreakdown": "Détail des coûts",
       "noCostBreakdownAvailable": "Aucun détail des coûts disponible",
+      "costBreakdownItems": {
+        "compute": "Calcul",
+        "Compute": "Calcul",
+        "apiCalls": "Appels API",
+        "Api Calls": "Appels API",
+        "storage": "Stockage",
+        "Storage": "Stockage",
+        "support": "Support",
+        "Support": "Support",
+        "infrastructure": "Infrastructure",
+        "licensing": "Licences",
+        "maintenance": "Maintenance",
+        "training": "Formation",
+        "integration": "Intégration",
+        "data": "Données",
+        "network": "Réseau",
+        "security": "Sécurité"
+      },
       "noPricingAvailable": "Aucune information tarifaire disponible",
       "noPricingProvided": "Aucune information tarifaire n’a été fournie pour cet agent.",
       "noRoiDataAvailable": "Aucune donnée ROI disponible",

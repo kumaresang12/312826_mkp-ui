@@ -822,7 +822,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
     fetchPolicy: "no-cache",
     skip: !(currentStep === 2 || currentStep === 4),
-    variables: { lang: "en" },
+    variables: { lang: selectedLanguage },
   });
   const { data: runtimesResponse } = useQuery(fetchRuntimesQuery, {
     fetchPolicy: "no-cache",
@@ -837,6 +837,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           ...department,
           departmentId: department?.departmentId ?? department?.id ?? department?.deptId ?? department?.value,
           departmentName: department?.departmentName ?? department?.name ?? department?.label ?? "",
+          departmentDisplayName: String(department?.display_name || department?.displayName || department?.departmentName || department?.name || department?.label || "").trim(),
         }))
         .filter(
           (department) =>

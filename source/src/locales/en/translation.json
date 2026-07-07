@@ -1004,6 +1004,7 @@
       "save": {
         "failedTitle": "Save failed",
         "failedDesc": "Unable to save contribution.",
+        "duplicateDesc": "A contribution with the same name or path already exists.",
         "deployedSuccessTitle": "Contribution saved",
         "deployedSuccessDesc": "Deployed agent contribution has been saved.",
         "successTitle": "Contribution saved",
@@ -1392,6 +1393,7 @@
           "settings": {
             "connectionTimeout": "Connection Timeout",
             "requestTimeout": "Request Timeout",
+            "sseReadTimeout": "SSE Read Timeout",
             "retryAttempts": "Retry Attempts",
             "retryDelay": "Retry Delay",
             "cacheEnabled": "Cache Enabled",
@@ -1481,6 +1483,9 @@
             "invokeEndpointRequired": "Invoke Endpoint is required.",
             "invokeMethodRequired": "Invoke Method is required."
           }
+        },
+        "validateConnection": {
+          "oneLiner": "Validate Skill connectivity and discover available endpoints."
         },
         "validate": {
           "successTitle": "Validation passed",
@@ -1754,6 +1759,24 @@
       "enterpriseTier": "Enterprise Tier",
       "costBreakdown": "Cost Breakdown",
       "noCostBreakdownAvailable": "No cost breakdown available",
+      "costBreakdownItems": {
+        "compute": "Compute",
+        "Compute": "Compute",
+        "apiCalls": "API Calls",
+        "Api Calls": "API Calls",
+        "storage": "Storage",
+        "Storage": "Storage",
+        "support": "Support",
+        "Support": "Support",
+        "infrastructure": "Infrastructure",
+        "licensing": "Licensing",
+        "maintenance": "Maintenance",
+        "training": "Training",
+        "integration": "Integration",
+        "data": "Data",
+        "network": "Network",
+        "security": "Security"
+      },
       "noPricingAvailable": "No pricing available",
       "noPricingProvided": "Pricing information has not been provided for this agent.",
       "noRoiDataAvailable": "No ROI data available",
