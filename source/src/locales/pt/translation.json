@@ -133,6 +133,7 @@
     "closeMessage": "Fechar mensagem",
     "reject": "Rejeitar",
     "activate": "Ativar",
+    "deactivate": "Desativar",
     "asset": "Ativo",
     "contributor": "Contribuidor",
     "deployment": "Implantação",
@@ -940,17 +941,25 @@
           "toastTitle": "ROI e valor têm erros de validação"
         },
         "deployed": {
-          "pricePerRun": "Preço por execução *",
+          "pricingModel": "Modelo de preços",
+          "basePrice": "Preço base",
+          "basePricePh": "ex.: $0",
+          "pricingOptions": {
+            "usage": "Uso",
+            "subscription": "Assinatura",
+            "free": "Gratuito"
+          },
+          "pricePerRun": "Preço por execução",
           "pricePerRunPh": "ex.: $0.15",
-          "timeSavedPerRun": "Tempo economizado por execução *",
+          "timeSavedPerRun": "Tempo economizado por execução",
           "timeSavedPerRunPh": "ex.: 12 minutos",
-          "estimatedRunsPerMonth": "Execuções estimadas por mês *",
+          "estimatedRunsPerMonth": "Execuções estimadas por mês",
           "estimatedRunsPerMonthPh": "ex.: 15000",
-          "estimatedMonthlyPrice": "Preço mensal estimado *",
+          "estimatedMonthlyPrice": "Preço mensal estimado",
           "estimatedMonthlyPricePh": "ex.: $2250",
-          "monthlyManualCost": "Custo manual mensal *",
+          "monthlyManualCost": "Custo manual mensal",
           "monthlyManualCostPh": "ex.: $75000",
-          "monthlyManualHours": "Horas manuais mensais *",
+          "monthlyManualHours": "Horas manuais mensais",
           "monthlyManualHoursPh": "ex.: 3000 horas"
         }
       },
@@ -1433,6 +1442,8 @@
         },
         "basic": {
           "name": "Nome da Habilidade",
+          "namePlaceholder": "ex. Habilidade de resumo de incidentes",
+          "descriptionPlaceholder": "Descreva o que a sua habilidade faz...",
           "version": "Versão",
           "executable": "Executavel",
           "errors": {
@@ -1618,6 +1629,10 @@
         "warning": "Aviso",
         "failed": "Falhou"
       },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "Bem-sucedido",
+        "deployedAgentFullSuccessDesc": "Sucesso"
+},
       "fixBadge": "Corrigir",
       "fixPrefix": "Corrigir:",
       "emptyState": "Nenhum item corresponde aos seus filtros"

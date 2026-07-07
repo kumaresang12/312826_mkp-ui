@@ -133,6 +133,7 @@
     "closeMessage": "إغلاق الرسالة",
     "reject": "رفض",
     "activate": "تفعيل",
+    "deactivate": "إلغاء التفعيل",
     "asset": "أصل",
     "contributor": "المساهم",
     "deployment": "النشر",
@@ -940,17 +941,25 @@
           "toastTitle": "توجد أخطاء تحقق في ROI والقيمة"
         },
         "deployed": {
-          "pricePerRun": "السعر لكل تشغيل *",
+          "pricingModel": "نموذج التسعير",
+          "basePrice": "السعر الأساسي",
+          "basePricePh": "مثال: 0$",
+          "pricingOptions": {
+            "usage": "الاستخدام",
+            "subscription": "الاشتراك",
+            "free": "مجاني"
+          },
+          "pricePerRun": "السعر لكل تشغيل",
           "pricePerRunPh": "مثال: 0.15$",
-          "timeSavedPerRun": "الوقت الموفر لكل تشغيل *",
+          "timeSavedPerRun": "الوقت الموفر لكل تشغيل",
           "timeSavedPerRunPh": "مثال: 12 دقيقة",
-          "estimatedRunsPerMonth": "التشغيلات المقدرة شهريًا *",
+          "estimatedRunsPerMonth": "التشغيلات المقدرة شهريًا",
           "estimatedRunsPerMonthPh": "مثال: 15000",
-          "estimatedMonthlyPrice": "السعر الشهري المقدر *",
+          "estimatedMonthlyPrice": "السعر الشهري المقدر",
           "estimatedMonthlyPricePh": "مثال: 2250$",
-          "monthlyManualCost": "التكلفة اليدوية الشهرية *",
+          "monthlyManualCost": "التكلفة اليدوية الشهرية",
           "monthlyManualCostPh": "مثال: 75000$",
-          "monthlyManualHours": "الساعات اليدوية الشهرية *",
+          "monthlyManualHours": "الساعات اليدوية الشهرية",
           "monthlyManualHoursPh": "مثال: 3000 ساعة"
         }
       },
@@ -1433,6 +1442,8 @@
         },
         "basic": {
           "name": "اسم المهارة",
+          "namePlaceholder": "مثال: مهارة ملخص الحوادث",
+          "descriptionPlaceholder": "صف ما تفعله مهارتك...",
           "version": "الإصدار",
           "executable": "قابل للتنفيذ",
           "errors": {
@@ -1618,6 +1629,11 @@
         "warning": "تحذير",
         "failed": "فشل"
       },
+        "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "ناجح",
+        "deployedAgentFullSuccessDesc": "نجاح"
+      },
+      
       "fixBadge": "إصلاح",
       "fixPrefix": "إصلاح:",
       "emptyState": "لا توجد عناصر تطابق عوامل التصفية"

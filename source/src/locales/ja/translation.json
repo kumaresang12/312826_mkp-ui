@@ -133,6 +133,7 @@
     "closeMessage": "メッセージを閉じる",
     "reject": "却下",
     "activate": "有効化",
+    "deactivate": "無効化",
     "asset": "アセット",
     "contributor": "貢献者",
     "deployment": "デプロイ",
@@ -940,17 +941,25 @@
           "toastTitle": "ROI と価値に検証エラーがあります"
         },
         "deployed": {
-          "pricePerRun": "実行あたりの価格 *",
+          "pricingModel": "価格モデル",
+          "basePrice": "基本価格",
+          "basePricePh": "例: $0",
+          "pricingOptions": {
+            "usage": "従量課金",
+            "subscription": "サブスクリプション",
+            "free": "無料"
+          },
+          "pricePerRun": "実行あたりの価格",
           "pricePerRunPh": "例: $0.15",
-          "timeSavedPerRun": "実行あたりの節約時間 *",
+          "timeSavedPerRun": "実行あたりの節約時間",
           "timeSavedPerRunPh": "例: 12 分",
-          "estimatedRunsPerMonth": "月間推定実行回数 *",
+          "estimatedRunsPerMonth": "月間推定実行回数",
           "estimatedRunsPerMonthPh": "例: 15000",
-          "estimatedMonthlyPrice": "推定月額料金 *",
+          "estimatedMonthlyPrice": "推定月額料金",
           "estimatedMonthlyPricePh": "例: $2250",
-          "monthlyManualCost": "月間手動コスト *",
+          "monthlyManualCost": "月間手動コスト",
           "monthlyManualCostPh": "例: $75000",
-          "monthlyManualHours": "月間手動時間 *",
+          "monthlyManualHours": "月間手動時間",
           "monthlyManualHoursPh": "例: 3000 時間"
         }
       },
@@ -1433,6 +1442,8 @@
         },
         "basic": {
           "name": "スキル名",
+          "namePlaceholder": "例：インシデント要約スキル",
+          "descriptionPlaceholder": "スキルの機能を説明してください...",
           "version": "バージョン",
           "executable": "実行可能",
           "errors": {
@@ -1617,6 +1628,10 @@
         "passed": "合格",
         "warning": "警告",
         "failed": "失敗"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "成功しました",
+        "deployedAgentFullSuccessDesc": "成功"
       },
       "fixBadge": "修正",
       "fixPrefix": "修正:",

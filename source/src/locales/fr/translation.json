@@ -133,6 +133,7 @@
     "closeMessage": "Fermer le message",
     "reject": "Rejeter",
     "activate": "Activer",
+    "deactivate": "Désactiver",
     "asset": "Actif",
     "contributor": "Contributeur",
     "deployment": "Déploiement",
@@ -940,17 +941,25 @@
           "toastTitle": "ROI & valeur contient des erreurs de validation"
         },
         "deployed": {
-          "pricePerRun": "Prix par exécution *",
+          "pricingModel": "Modèle de tarification",
+          "basePrice": "Prix de base",
+          "basePricePh": "ex. 0 $",
+          "pricingOptions": {
+            "usage": "Utilisation",
+            "subscription": "Abonnement",
+            "free": "Gratuit"
+          },
+          "pricePerRun": "Prix par exécution",
           "pricePerRunPh": "ex. 0,15 $",
-          "timeSavedPerRun": "Temps économisé par exécution *",
+          "timeSavedPerRun": "Temps économisé par exécution",
           "timeSavedPerRunPh": "ex. 12 minutes",
-          "estimatedRunsPerMonth": "Exécutions estimées par mois *",
+          "estimatedRunsPerMonth": "Exécutions estimées par mois",
           "estimatedRunsPerMonthPh": "ex. 15000",
-          "estimatedMonthlyPrice": "Prix mensuel estimé *",
+          "estimatedMonthlyPrice": "Prix mensuel estimé",
           "estimatedMonthlyPricePh": "ex. 2250 $",
-          "monthlyManualCost": "Coût manuel mensuel *",
+          "monthlyManualCost": "Coût manuel mensuel",
           "monthlyManualCostPh": "ex. 75000 $",
-          "monthlyManualHours": "Heures manuelles mensuelles *",
+          "monthlyManualHours": "Heures manuelles mensuelles",
           "monthlyManualHoursPh": "ex. 3000 heures"
         }
       },
@@ -1434,6 +1443,8 @@
         },
         "basic": {
           "name": "Nom de la competence",
+          "namePlaceholder": "ex. Compétence de résumé d'incident",
+          "descriptionPlaceholder": "Décrivez ce que fait votre compétence...",
           "version": "Version",
           "executable": "Executable",
           "errors": {
@@ -1621,6 +1632,10 @@
         "passed": "Validé",
         "warning": "Avertissement",
         "failed": "Échoué"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "Réussi",
+        "deployedAgentFullSuccessDesc": "Succès"
       },
       "fixBadge": "Corriger",
       "fixPrefix": "Corriger :",

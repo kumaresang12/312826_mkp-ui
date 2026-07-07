@@ -4589,20 +4589,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       </div>
                     )}
                     <Tabs value={activeFormTab} onValueChange={handleFormTabChange} className="w-full">
-                      <TabsList
-                        className={cn(
-                          "grid w-full",
-                          formTabOrder.length === 3
-                            ? "grid-cols-3"
-                            : isDeployedAgentMode(selectedMode) && formTabOrder.length === 7
-                              ? "grid-cols-7"
-                              : isDeployedAgentMode(selectedMode) && formTabOrder.length === 5
-                                ? "grid-cols-5"
-                                : formTabOrder.length === 4
-                                  ? "grid-cols-4"
-                                  : "grid-cols-7"
-                        )}
-                      >
+                      <TabsList className="flex w-full overflow-x-auto overflow-y-hidden gap-0 h-10">
                         <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
                         <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
                         {!isSkillSourceFlow &&

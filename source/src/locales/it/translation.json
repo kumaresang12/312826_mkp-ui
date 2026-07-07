@@ -133,6 +133,7 @@
     "closeMessage": "Chiudi messaggio",
     "reject": "Rifiuta",
     "activate": "Attiva",
+    "deactivate": "Disattiva",
     "asset": "Asset",
     "contributor": "Collaboratore",
     "deployment": "Distribuzione",
@@ -940,17 +941,25 @@
           "toastTitle": "ROI e valore contiene errori di validazione"
         },
         "deployed": {
-          "pricePerRun": "Prezzo per esecuzione *",
+          "pricingModel": "Modello di prezzo",
+          "basePrice": "Prezzo base",
+          "basePricePh": "es.: $0",
+          "pricingOptions": {
+            "usage": "Utilizzo",
+            "subscription": "Abbonamento",
+            "free": "Gratuito"
+          },
+          "pricePerRun": "Prezzo per esecuzione",
           "pricePerRunPh": "es.: $0.15",
-          "timeSavedPerRun": "Tempo risparmiato per esecuzione *",
+          "timeSavedPerRun": "Tempo risparmiato per esecuzione",
           "timeSavedPerRunPh": "es.: 12 minuti",
-          "estimatedRunsPerMonth": "Esecuzioni stimate per mese *",
+          "estimatedRunsPerMonth": "Esecuzioni stimate per mese",
           "estimatedRunsPerMonthPh": "es.: 15000",
-          "estimatedMonthlyPrice": "Prezzo mensile stimato *",
+          "estimatedMonthlyPrice": "Prezzo mensile stimato",
           "estimatedMonthlyPricePh": "es.: $2250",
-          "monthlyManualCost": "Costo manuale mensile *",
+          "monthlyManualCost": "Costo manuale mensile",
           "monthlyManualCostPh": "es.: $75000",
-          "monthlyManualHours": "Ore manuali mensili *",
+          "monthlyManualHours": "Ore manuali mensili",
           "monthlyManualHoursPh": "es.: 3000 ore"
         }
       },
@@ -1433,6 +1442,8 @@
         },
         "basic": {
           "name": "Nome competenza",
+          "namePlaceholder": "es. Competenza di riepilogo degli incidenti",
+          "descriptionPlaceholder": "Descrivi cosa fa la tua competenza...",
           "version": "Versione",
           "executable": "Eseguibile",
           "errors": {
@@ -1617,6 +1628,10 @@
         "passed": "Superato",
         "warning": "Avviso",
         "failed": "Fallito"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "Riuscito",
+        "deployedAgentFullSuccessDesc": "Successo"
       },
       "fixBadge": "Correggi",
       "fixPrefix": "Correggi:",

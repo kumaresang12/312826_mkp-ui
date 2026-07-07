@@ -133,6 +133,7 @@
     "closeMessage": "메시지 닫기",
     "reject": "거절",
     "activate": "활성화",
+    "deactivate": "비활성화",
     "asset": "자산",
     "contributor": "기여자",
     "deployment": "배포",
@@ -940,17 +941,25 @@
           "toastTitle": "ROI 및 가치에 검증 오류가 있습니다"
         },
         "deployed": {
-          "pricePerRun": "실행당 가격 *",
+          "pricingModel": "가격 모델",
+          "basePrice": "기본 가격",
+          "basePricePh": "예: $0",
+          "pricingOptions": {
+            "usage": "사용량 기반",
+            "subscription": "구독",
+            "free": "무료"
+          },
+          "pricePerRun": "실행당 가격",
           "pricePerRunPh": "예: $0.15",
-          "timeSavedPerRun": "실행당 절감 시간 *",
+          "timeSavedPerRun": "실행당 절감 시간",
           "timeSavedPerRunPh": "예: 12분",
-          "estimatedRunsPerMonth": "월 예상 실행 횟수 *",
+          "estimatedRunsPerMonth": "월 예상 실행 횟수",
           "estimatedRunsPerMonthPh": "예: 15000",
-          "estimatedMonthlyPrice": "월 예상 가격 *",
+          "estimatedMonthlyPrice": "월 예상 가격",
           "estimatedMonthlyPricePh": "예: $2250",
-          "monthlyManualCost": "월 수동 비용 *",
+          "monthlyManualCost": "월 수동 비용",
           "monthlyManualCostPh": "예: $75000",
-          "monthlyManualHours": "월 수동 시간 *",
+          "monthlyManualHours": "월 수동 시간",
           "monthlyManualHoursPh": "예: 3000시간"
         }
       },
@@ -1433,6 +1442,8 @@
         },
         "basic": {
           "name": "스킬 이름",
+          "namePlaceholder": "예: 인시던트 요약 스킬",
+          "descriptionPlaceholder": "스킬의 기능을 설명하세요...",
           "version": "버전",
           "executable": "실행 가능",
           "errors": {
@@ -1617,6 +1628,10 @@
         "passed": "통과",
         "warning": "경고",
         "failed": "실패"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "성공적",
+        "deployedAgentFullSuccessDesc": "성공"
       },
       "fixBadge": "수정",
       "fixPrefix": "수정:",

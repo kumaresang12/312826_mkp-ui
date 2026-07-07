@@ -133,6 +133,7 @@
     "closeMessage": "Close message",
     "reject": "Reject",
     "activate": "Activate",
+    "deactivate": "Deactivate",
     "asset": "Asset",
     "contributor": "Contributor",
     "deployment": "Deployment",
@@ -930,17 +931,25 @@
         "monthlyManualCost": "Monthly Manual Cost ($) *",
         "monthlyManualCostPlaceholder": "e.g., 28800",
         "deployed": {
-          "pricePerRun": "Price Per Run *",
+          "pricingModel": "Pricing Model",
+          "basePrice": "Base Price",
+          "basePricePh": "e.g., $0",
+          "pricingOptions": {
+            "usage": "Usage",
+            "subscription": "Subscription",
+            "free": "Free"
+          },
+          "pricePerRun": "Price Per Run",
           "pricePerRunPh": "e.g., $0.15",
-          "timeSavedPerRun": "Time Saved Per Run *",
+          "timeSavedPerRun": "Time Saved Per Run",
           "timeSavedPerRunPh": "e.g., 12 minutes",
-          "estimatedRunsPerMonth": "Estimated Runs Per Month *",
+          "estimatedRunsPerMonth": "Estimated Runs Per Month",
           "estimatedRunsPerMonthPh": "e.g., 15000",
-          "estimatedMonthlyPrice": "Estimated Monthly Price *",
+          "estimatedMonthlyPrice": "Estimated Monthly Price",
           "estimatedMonthlyPricePh": "e.g., $2250",
-          "monthlyManualCost": "Monthly Manual Cost *",
+          "monthlyManualCost": "Monthly Manual Cost",
           "monthlyManualCostPh": "e.g., $75000",
-          "monthlyManualHours": "Monthly Manual Hours *",
+          "monthlyManualHours": "Monthly Manual Hours",
           "monthlyManualHoursPh": "e.g., 3000 hours"
         },
         "preview": {
@@ -1452,6 +1461,8 @@
         },
         "basic": {
           "name": "Skill Name",
+          "namePlaceholder": "e.g., Incident Summarization Skill",
+          "descriptionPlaceholder": "Describe what your skill does...",
           "version": "Version",
           "executable": "Executable",
           "errors": {
@@ -1639,6 +1650,10 @@
         "passed": "Passed",
         "warning": "Warning",
         "failed": "Failed"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "Successful",
+        "deployedAgentFullSuccessDesc": "Success"
       },
       "fixBadge": "Fix",
       "fixPrefix": "Fix:",
