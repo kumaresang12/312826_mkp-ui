@@ -2,6 +2,9 @@
   "common": {
     "language": "Langue",
     "changeLanguage": "Changer de langue",
+    "signedIn": "Connecté",
+    "logout": "Déconnexion",
+    "publisher": "Éditeur",
     "collapse": "Réduire",
     "expand": "Développer",
     "noPermission": "Le rôle utilisateur actuel ne dispose pas des autorisations requises pour effectuer cette action.",
@@ -209,7 +212,7 @@
     "landing": {
       "header": {
         "title": "Reinvention",
-        "subtitle": "Marketplace"
+        "subtitle": "Marché"
       },
       "hero": {
         "title": "Découvrez, comparez et lancez des agents IA d’entreprise depuis un marketplace sélectionné.",
@@ -371,7 +374,7 @@
     "sidebar": {
       "main": "Principal",
       "browseByCategories": "Parcourir par catégories",
-      "marketplace": "Marketplace",
+      "marketplace": "Marché",
       "myAgents": "Mes agents",
       "registerActivate": "Enregistrer et activer",
       "reviewActivate": "Examiner et activer",
@@ -1799,11 +1802,17 @@
       },
       "exec": {
         "initialize": "Initialiser",
+        "initializeDesc": "Charger la configuration de {{name}}",
         "authenticate": "Authentifier",
+        "authenticateDesc": "Valider les identifiants et les permissions",
         "connect": "Connecter",
+        "connectDesc": "Se connecter à {{integration}}",
         "process": "Traiter",
+        "processDesc": "Exécuter le pipeline d'analyse principal",
         "validate": "Valider",
-        "output": "Sortie"
+        "validateDesc": "Exécuter les vérifications de conformité et de qualité",
+        "output": "Sortie",
+        "outputDesc": "Générer les résultats et notifications"
       },
       "techDocs": {
         "apiReference": "Référence API",
@@ -1841,8 +1850,7 @@
         "failed": "Échouée"
       }
     },
-    "chat": {
-      "suggestedQuestions": "Questions suggérées",
+    "chat": {"online": "En ligne","sessions": "Sessions","untitledChat": "Discussion sans titre","newSession": "Nouvelle session","sessionLimitReached": "Limite de sessions atteinte ({{max}} max). Supprimez une session pour en démarrer une nouvelle.","suggestedQuestions": "Questions suggérées",
       "typeAnswerOrClickOption": "Saisissez votre réponse ou cliquez sur une option...",
       "askAnything": "Demandez n’importe quoi à {{name}}..."
     },
@@ -1954,7 +1962,7 @@
       "subtitle": "Contrôlez quelles sections et quels liens apparaissent dans la barre latérale de la marketplace {{tenant}}",
       "items": {
         "marketplace": {
-          "label": "Marketplace",
+          "label": "Marché",
           "help": "Page d’accueil de la marketplace"
         },
         "my-agents": {
