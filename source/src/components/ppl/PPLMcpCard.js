@@ -6,6 +6,7 @@ import { useSelector } from 'react-redux';
 import { useMutation } from "@apollo/client/react";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../../helpers/GraphQL/Mutations";
 import { usePPLTheme, p, accent } from "./PPLThemeContext";
+import brandConfig from "../../../config.json";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -24,6 +25,7 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel, fetchFavorite }) =
   const tk = p(theme);
   const a = accent(theme);
   const light = theme === "light";
+  const btnColor = brandConfig.button?.color || "";
   const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite);
   const { enterpriseId } = useSelector((state) => state?.UserReducer);
   const isFavorite = Boolean(selectedFavorite.filter(items => items.asset_id === mcp.asset_id).length);
@@ -178,7 +180,7 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel, fetchFavorite }) =
         {badges.map((badge) => {
           const Icon = badgeIcons[badge] || Server;
           return (
-            <span key={badge} className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}>
+            <span key={badge} className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`} style={{ ...a.metadataBadgeBgStyle, ...a.metadataBadgeTextStyle }}>
               <Icon className="h-3 w-3" />{badge}
             </span>
           );
@@ -190,6 +192,7 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel, fetchFavorite }) =
           type="button"
           onClick={handleDetails}
           className={`flex-1 h-9 px-4 rounded-xl text-sm font-medium ${tk.detailBtnText} ${tk.detailBtnHover} transition-all duration-200`}
+          style={btnColor ? { borderColor: btnColor, color: btnColor, border: `1px solid ${btnColor}`, backgroundColor: light ? "#ffffff" : undefined } : undefined}
         >
           {tr("common.details", { defaultValue: "Details" })}
         </button>
