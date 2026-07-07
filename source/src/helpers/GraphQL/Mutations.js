@@ -201,6 +201,17 @@ mutation ReviewContribution(
 }
 `;
 
+export const CLONE_AND_DOWNLOAD_REPO = gql`
+  mutation CloneAndDownloadRepo( $branch: String) {
+    cloneAndDownloadRepo( branch: $branch) {
+      success
+      fileContent
+      filename
+      error
+    }
+  }
+`;
+
 export const approveContribution = gql`
 mutation ApproveContribution($agentId: Int!, $mergeRef: String, $name: String) {
     approveContribution(agentId: $agentId, mergeRef: $mergeRef, name: $name) {

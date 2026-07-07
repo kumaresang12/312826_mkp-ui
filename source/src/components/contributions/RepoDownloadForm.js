@@ -1,19 +1,21 @@
 import React, { useEffect, useState } from "react";
 import { Download, Loader2 } from "lucide-react";
+import { useMutation } from "@apollo/client/react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { downloadRepositoryZip } from "@/helpers/downloadRepositoryZip";
+import { CLONE_AND_DOWNLOAD_REPO } from "@/helpers/GraphQL/Mutations";
 
 export function RepoDownloadForm({ initialRepoUrl = "", initialBranch = "main", tr }) {
   const [repoUrl, setRepoUrl] = useState(initialRepoUrl);
   const [branch, setBranch] = useState(initialBranch || "main");
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const [cloneAndDownload, { loading }] = useMutation(CLONE_AND_DOWNLOAD_REPO);
+
   useEffect(() => {
-    setRepoUrl(initialRepoUrl || "");
+    
     setBranch(initialBranch || "main");
   }, [initialRepoUrl, initialBranch]);
 
@@ -25,18 +27,30 @@ export function RepoDownloadForm({ initialRepoUrl = "", initialBranch = "main", 
       return;
     }
 
-    setLoading(true);
     setError("");
 
     try {
-      await downloadRepositoryZip({
-        repo_url: repoUrl.trim(),
-        branch: branch.trim() || undefined,
+      const { data } = await cloneAndDownload({
+        variables: { branch: branch.trim() || null },
       });
+
+      const result = data?.cloneAndDownloadRepo;
+     
+      if (!result?.success) throw new Error(result?.error || "Download failed");
+// zip file stored in memory
+      const bytes = Uint8Array.from(atob(result.fileContent), (c) => c.charCodeAt(0));
+      const blob = new Blob([bytes], { type: "application/zip" });
+      const url = window.URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = result.filename || "repository.zip";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Download failed");
-    } finally {
-      setLoading(false);
     }
   }
 

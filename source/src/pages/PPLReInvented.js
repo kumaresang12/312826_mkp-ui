@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import threeDots from "../assets/three_dots.svg";
 import { motion } from "framer-motion";
 import { toast } from "@/components/ui/sonner";
+import { CLONE_AND_DOWNLOAD_REPO } from "@/helpers/GraphQL/Mutations";
 
 
 import { InstallAgentToIH } from "../helpers/GraphQL/Mutations";
@@ -782,6 +783,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
   const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH);
+  const [cloneAndDownload] = useMutation(CLONE_AND_DOWNLOAD_REPO);
   const [fetchManifest] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
   const [installingAssetId, setInstallingAssetId] = useState(null);
   const [pendingInstallAsset, setPendingInstallAsset] = useState(null);
@@ -1698,46 +1700,34 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     navigate(detailsPath, { state: { from: location.pathname, view: type } });
   };
 
-const normalizeRepoUrl = (repoUrl) => {
-  const raw = String(repoUrl || "").trim();
-  const markdownMatch = raw.match(/\((https?:\/\/[^)]+)\)/);
-  const url = markdownMatch ? markdownMatch[1] : raw;
-
-  return url.replace(/\.git$/, "");
-};
-
-const buildRepoZipUrl = (repoUrl, branch = "main") => {
-  const cleanRepoUrl = normalizeRepoUrl(repoUrl);
-  const cleanBranch = String(branch || "main").trim();
-
-  if (!cleanRepoUrl) return "";
-
-  if (cleanRepoUrl.includes("github")) {
-    return `${cleanRepoUrl}/archive/refs/heads/${encodeURIComponent(cleanBranch)}.zip`;
-  }
-
-  if (cleanRepoUrl.includes("gitlab")) {
-    const repoName = cleanRepoUrl.split("/").filter(Boolean).pop();
-    return `${cleanRepoUrl}/-/archive/${encodeURIComponent(cleanBranch)}/${repoName}-${encodeURIComponent(cleanBranch)}.zip`;
-  }
-
-  return cleanRepoUrl;
-};
-
-const getRepoDownloadFileName = (repoUrl, branch = "main") => {
-  const cleanRepoUrl = normalizeRepoUrl(repoUrl);
-  const repoName = cleanRepoUrl.split("/").filter(Boolean).pop() || "skill-source";
-  return `${repoName}-${branch}.zip`;
-};
-
-const handleSkillDownload = (asset) => {
+const handleSkillDownload = async (asset) => {
   const repoUrl = asset?.repo_url || asset?.repoUrl;
   const branch = asset?.branch || "main";
-  const downloadUrl = buildRepoZipUrl(repoUrl, branch);
 
-  if (!downloadUrl) return;
+  if (!repoUrl) return;
 
-  window.open(downloadUrl, "_blank", "noopener,noreferrer");
+  try {
+    const { data } = await cloneAndDownload({
+      variables: { branch },
+    });
+
+    const result = data?.cloneAndDownloadRepo;
+    if (!result?.success) throw new Error(result?.error || "Download failed");
+
+    const bytes = Uint8Array.from(atob(result.fileContent), (c) => c.charCodeAt(0));
+    const blob = new Blob([bytes], { type: "application/zip" });
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = result.filename || "repository.zip";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (err) {
+    toast.error("Download failed", { description: err?.message || "Could not download repository" });
+  }
 };
 
 const handleRunAgent = async (asset) => {
