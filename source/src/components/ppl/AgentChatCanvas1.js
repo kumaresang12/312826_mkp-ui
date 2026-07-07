@@ -66,6 +66,102 @@ const COLLAPSE_THRESHOLD = 1000;
  */
 const MAX_SESSIONS = 20;
 
+/**
+ * Maps lowercase file extensions to the canonical MIME type accepted by the backend.
+ * Used for extension-based validation and to derive a correct MIME for /presign when
+ * the browser reports an empty or generic type (common for code files).
+ */
+const EXT_TO_MIME = {
+  // Images
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  // Documents
+  pdf: "application/pdf",
+  zip: "application/zip",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  txt: "text/plain",
+  csv: "text/csv",
+  md: "text/markdown",
+  markdown: "text/markdown",
+  json: "application/json",
+  // Web
+  html: "text/html",
+  htm: "text/html",
+  css: "text/css",
+  // Data / config
+  yaml: "application/x-yaml",
+  yml: "application/x-yaml",
+  xml: "application/xml",
+  sql: "text/x-sql",
+  // Programming languages
+  py: "text/x-python",
+  js: "text/javascript",
+  ts: "text/typescript",
+  java: "text/x-java-source",
+  go: "text/x-go",
+  c: "text/x-csrc",
+  h: "text/x-c",
+  cpp: "text/x-c++src",
+  cc: "text/x-c++src",
+  cxx: "text/x-c++src",
+  rb: "text/x-ruby",
+  sh: "text/x-shellscript",
+  rs: "text/x-rust",
+  kt: "text/x-kotlin",
+  swift: "text/x-swift",
+  php: "text/x-php",
+  scala: "text/x-scala",
+};
+
+/**
+ * Full set of MIME types the backend accepts. Includes variants that don't have a
+ * dedicated extension in EXT_TO_MIME (e.g. text/yaml, application/javascript).
+ * Used as a fallback when a file has no usable extension (e.g. pasted screenshots)
+ * but the browser correctly reports a supported file.type.
+ */
+const BACKEND_MIME_SET = new Set([
+  // Images
+  "image/png", "image/jpeg", "image/gif", "image/webp",
+  // Documents
+  "application/pdf", "application/zip",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "text/plain", "text/csv", "text/markdown", "application/json",
+  // Web
+  "text/html", "text/css",
+  // Data / config
+  "text/yaml", "application/x-yaml", "application/xml", "text/xml", "text/x-sql",
+  // Programming languages
+  "text/x-python", "application/x-python-code",
+  "text/javascript", "application/javascript",
+  "text/typescript",
+  "text/x-java-source",
+  "text/x-go",
+  "text/x-c", "text/x-csrc", "text/x-c++src",
+  "text/x-ruby",
+  "text/x-shellscript", "application/x-sh", "text/x-sh",
+  "text/x-rust",
+  "text/x-kotlin",
+  "text/x-swift",
+  "text/x-php",
+  "text/x-scala",
+]);
+
+/** Groups used by the "Supported formats" paperclip tooltip. */
+const SUPPORTED_FORMAT_GROUPS = [
+  { label: "Images",     items: ["PNG", "JPG", "GIF", "WEBP"] },
+  { label: "Documents",  items: ["PDF", "TXT", "CSV", "MD", "ZIP", "DOCX", "XLSX"] },
+  { label: "Code",       items: ["PY", "JS", "TS", "JAVA", "GO", "C", "C++", "RB", "SH", "RS", "KT", "SWIFT", "PHP", "SCALA"] },
+  { label: "Data & Web", items: ["JSON", "YAML", "XML", "SQL", "HTML", "CSS"] },
+];
+
+/** Accept string for the hidden <input type="file"> — built from the extension map. */
+const ACCEPT_ATTR = Object.keys(EXT_TO_MIME).map((ext) => `.${ext}`).join(",");
+
 function CollapsibleUserMessage({ content }) {
   const [expanded, setExpanded] = useState(false);
   const isLong = content.length > COLLAPSE_THRESHOLD;
@@ -627,11 +723,6 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
       if (!files.length) return;
 
       const MAX_SIZE = 25 * 1024 * 1024;
-      const ALLOWED_TYPES = new Set([
-        "image/png", "image/jpeg", "image/gif", "image/webp",
-        "application/pdf",
-        "text/plain", "text/csv", "text/markdown", "application/json",
-      ]);
 
       const showFileError = (msg) => {
         setFileErrorMsg(msg);
@@ -639,10 +730,24 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
         fileErrorTimerRef.current = setTimeout(() => setFileErrorMsg(null), 30000);
       };
 
+      // Validation strategy:
+      //   1. Prefer the file extension — browsers report empty/generic MIMEs for many code files.
+      //   2. If the extension is missing or unknown, fall back to the browser-reported file.type
+      //      when that MIME is in the backend's supported set (handles pasted screenshots and
+      //      extension-less files like Dockerfile that the OS correctly labels).
+      const getExt = (name) => name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+
       for (const file of files) {
-        if (!ALLOWED_TYPES.has(file.type)) {
-          showFileError(`"${file.name}" has an unsupported file type. Supported formats: PNG, JPG, GIF, WEBP, PDF, TXT, CSV, MD, JSON.`);
-          continue;
+        const ext = getExt(file.name);
+        let effectiveMime = EXT_TO_MIME[ext];
+        if (!effectiveMime) {
+          if (file.type && BACKEND_MIME_SET.has(file.type)) {
+            // No known extension but the browser reported a supported MIME — accept it.
+            effectiveMime = file.type;
+          } else {
+            showFileError(`"${file.name}" has an unsupported file type. Supported formats include images, PDF, ZIP, common code files (.py, .js, .ts, .go, …) and data files (.json, .yaml, .xml, …).`);
+            continue;
+          }
         }
         if (file.size <= 0) {
           showFileError(`"${file.name}" is empty and cannot be uploaded.`);
@@ -677,7 +782,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
               session_id: sessionId,
               user_name: enterpriseId,
               filename: file.name,
-              mime_type: file.type,
+              mime_type: effectiveMime,
               file_size: file.size,
               metadata: null,
             }),
@@ -1538,15 +1643,22 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
                     ? "bg-white border-[hsl(200_15%_88%)] text-[hsl(200_30%_30%)]"
                     : "bg-[hsl(200_25%_10%)] border-[hsl(200_30%_18%)] text-[hsl(200_15%_70%)]"
                 }`}>
-                  <p className={`text-[10px] font-semibold mb-1.5 ${textMuted}`}>Supported formats</p>
-                  <div className="flex flex-wrap gap-1 max-w-[220px]">
-                    {["PNG", "JPG", "GIF", "WEBP", "PDF", "TXT", "CSV", "MD", "JSON"].map((fmt) => (
-                      <span key={fmt} className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${metaChipBg}`}>
-                        {fmt}
-                      </span>
+                  <p className={`text-[10px] font-semibold mb-2 ${textMuted}`}>Supported formats</p>
+                  <div className="space-y-1.5 max-w-[280px]">
+                    {SUPPORTED_FORMAT_GROUPS.map((group) => (
+                      <div key={group.label}>
+                        <p className={`text-[9px] font-semibold uppercase tracking-wider mb-1 opacity-60 ${textMuted}`}>{group.label}</p>
+                        <div className="flex flex-wrap gap-1">
+                          {group.items.map((fmt) => (
+                            <span key={fmt} className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${metaChipBg}`}>
+                              {fmt}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
                     ))}
                   </div>
-                  <p className={`text-[10px] mt-1.5 ${textMuted}`}>Max size: 25 MB per file</p>
+                  <p className={`text-[10px] mt-2 ${textMuted}`}>Max size: 25 MB per file</p>
                 </div>
               )}
               {/* Hidden file input — triggered by the paperclip button */}
@@ -1554,7 +1666,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
                 ref={fileInputRef}
                 type="file"
                 className="hidden"
-                accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/csv,text/markdown,application/json"
+                accept={ACCEPT_ATTR}
                 onChange={handleFileSelect}
               />
               <form
