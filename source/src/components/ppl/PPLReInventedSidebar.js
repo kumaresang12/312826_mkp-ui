@@ -110,40 +110,7 @@ function getCatalogIcon(iconName) {
   return catalogBackendIconMap[String(iconName).trim()] || null;
 }
 
-const catalogItemCounts = {
-  "HR": 16,
-  "Engineering": 76,
-  "Finance": 23,
-  "Grid Operations": 9,
-  "Field Services": 5,
-  "Customer Service": 26,
-  "IT": 3,
-  "Safety & Compliance": 55,
 
-  //ACCENTURE TOOLS
-  "GenWizard": 10,
-  "ART": 1,
-  "SynOps": 15,
-  "MyISP": 1,
-  "MethodOne": 1,
-  "Reinvention": 3,
-
-  // PPL SYSTEM
-  "GIS": 4,
-  "OMS": 2,
-  "SAP": 4,
-  "SCADA": 6,
-  "ServiceNow": 1,
-
-
-  // SERVICE AREA
-  "Distribution": 2,
-  "Metering(AMI)": 4,
-  "Storm Response": 1,
-  "Substations": 2,
-  "Transmission": 1,
-  "Vegetation Mgmt": 2,
-};
 
 // function buildIHPayloadFromAsset(asset) {
 //   return {
