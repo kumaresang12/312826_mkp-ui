@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+﻿import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import threeDots from "../assets/three_dots.svg";
 import { motion } from "framer-motion";
@@ -58,7 +58,9 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import AgentChatCanvas from "@/components/ppl/AgentChatCanvas1";
 import PPLAssetPreviewCard from "@/components/ppl/PPLAssetPreviewCard";
 import ReInventedSidebar from "@/components/ppl/PPLReInventedSidebar";
-import AccentureMark from "@/components/ppl/AccentureMark";
+import BrandLogo from "@/components/ppl/BrandLogo";
+import BrandBanner from "@/components/ppl/BrandBanner";
+import brandConfig from "../../config.json";
 import MarketplaceIcon from "@/components/ppl/MarketplaceIcon";
 import { PPLThemeProvider, usePPLTheme, p, accent } from "@/components/ppl/PPLThemeContext";
 import {
@@ -88,6 +90,8 @@ import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
 import { languageOptions, langNames } from "@/data/accenturePplAgents";
 import { setRefetchAllAgents, setRefetchAllMcps, setRefetchAllSkills } from "../store/actions/common.action";
+import { grad, gradAlpha, hasBrandColors, primary as brandPrimary } from "@/components/ppl/brandColors";
+import AccentureMark from "../../src/components/ppl/AccentureMark";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -440,9 +444,29 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
       <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `48px` }} />
 
       {/* <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}> */}
-      <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `64px` }}>
+      < span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[12px]" style={{ left: `64px` }}>
+        {brandConfig.brand_logo?.src && (
+          <>
+            <BrandLogo />
+            {/* <span style={{ borderLeft: '1px solid #e0e7ef', height: 25, margin: '0 8px' }} aria-hidden="true" /> */}
+          </>
+        )}
+        {brandConfig.brand_name && !sidebarCollapsed && (
+          <>
+            <span
+              className="text-[15px] font-semibold uppercase tracking-[0.12em]"
+              style={hasBrandColors ? { color: brandPrimary } : { color: light ? "#2f2947" : "hsl(0 0% 94%)" }}
+            >
+              {brandConfig.brand_name}
+            </span>
+            <span style={{ borderLeft: '1px solid #e0e7ef', height: 25, margin: '0 8px' }} aria-hidden="true" />
+          </>
+        )}
         <MarketplaceIcon className="h-[22px] w-[22px]" />
-        <span className={`text-[15px] font-medium uppercase ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}>
+        <span
+          className={`text-[17px] font-medium uppercase ${hasBrandColors ? "" : light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}
+          style={hasBrandColors ? { color: brandPrimary } : undefined}
+        >
           RE<span style={{ fontWeight: "200" }}>INVENTION.AI</span>
         </span>
       </span>
@@ -479,19 +503,20 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const runCount = usage?.total_runs == null ? "-" : String(usage.total_runs);
   const hasPrimaryAction = type === "agents";
   const normalizedSkillType = String(asset?.type || "")
-  .trim()
-  .toLowerCase()
-  .replace(/[\s-]+/g, "_");
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
 
-const skillRepoUrl = asset?.repo_url || asset?.repoUrl;
+  const skillRepoUrl = asset?.repo_url || asset?.repoUrl;
 
-const canDownloadSkill = type === "skills" && normalizedSkillType === "source_code" && Boolean(skillRepoUrl);
+  const canDownloadSkill = type === "skills" && normalizedSkillType === "source_code" && Boolean(skillRepoUrl);
   const highlighted = emphasized || hovered;
   const shellClass = light
     ? highlighted
-      ? "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]"
+      ? hasBrandColors ? "" : "bg-[linear-gradient(135deg,#53c0c8_0%,#d7aa4b_100%)]"
       : "bg-[#dde6eb]"
     : "bg-[hsl(183_30%_12%)] border-[hsl(183_30%_18%)] hover:border-[hsl(174_33%_49%/0.4)]";
+  const shellStyle = (light && highlighted && hasBrandColors) ? { background: grad(135) } : undefined;
   const surfaceClass = light ? "bg-white" : "bg-[hsl(183_30%_12%)]";
   const wrapperClass = light
     ? "rounded-[20px] p-px"
@@ -526,12 +551,13 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
   const primaryButtonClass = light
     ? "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-white text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color"
     : "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-[hsl(183_43%_8%)] text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color";
+  const btnColor = brandConfig.button?.color || "";
+  const primaryButtonStyle = btnColor ? { backgroundColor: btnColor, color: "#ffffff", boxShadow: `0 1px 8px ${btnColor}4d` } : undefined;
   const secondaryButtonClass = light
     ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-all duration-200 hover:bg-[#f4fcfd]"
     : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
-  const installButtonClass = light
-    ? "cursor-pointer inline-flex h-9 w-full max-w-[160px] rounded-[10px] border border-[#53c0c8] bg-[#53c0c8] px-5 text-[11px] font-medium text-white items-center justify-center transition-colors duration-200 hover:bg-[#40aeb6] hover:border-[#40aeb6] focus:bg-[#40aeb6] outline-none ring-0 focus:ring-0 shadow-[0_0_4px_rgba(83,192,200,0.15)]"
-    : "cursor-pointer inline-flex h-9 w-full max-w-[160px] rounded-[10px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-colors duration-200 hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] outline-none ring-0 focus:ring-0 shadow-[0_0_6px_rgba(83,192,200,0.2)]";
+  const secondaryButtonStyle = btnColor ? { borderColor: btnColor, color: btnColor, backgroundColor: light ? "#ffffff" : undefined } : undefined;
+  const chipStyle = hasBrandColors ? { background: `${brandPrimary}1a`, color: brandPrimary } : undefined;
   const singleLineClampStyle = {
     display: "-webkit-box",
     WebkitBoxOrient: "vertical",
@@ -554,6 +580,7 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      style={shellStyle}
       className={[
         "h-full hover:-translate-y-[2px]",
         wrapperClass,
@@ -666,7 +693,8 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
               <span
                 key={badge}
                 title={badge}
-                className={`flex max-w-[120px] items-center gap-1 rounded-[16px] px-3 py-1.5 text-[9px] font-medium whitespace-nowrap overflow-hidden truncate ${chipClass}`}
+                className={`flex max-w-[120px] items-center gap-1 rounded-[16px] px-3 py-1.5 text-[9px] font-medium whitespace-nowrap overflow-hidden truncate ${hasBrandColors ? "" : chipClass}`}
+                style={chipStyle}
               >
                 {badges.length > 0 && <Icon className="h-3 w-3 shrink-0" />}
                 <span className="truncate">{badge}</span>
@@ -674,7 +702,7 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
             );
           })}
           {badges.length > 2 && (
-            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-medium ${chipClass}`}>
+            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-medium ${hasBrandColors ? "" : chipClass}`} style={chipStyle}>
               +{badges.length - 2}
             </span>
           )}
@@ -686,37 +714,39 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
               type="button"
               onClick={onPrimary}
               className={primaryButtonClass}
+              style={primaryButtonStyle}
             >
               {tr("common.runAgent", { defaultValue: "Run Agent" })}
             </button>
           ) : null}
           {type === "skills" ? (
-  <span
-    className="inline-flex"
-    title={
-      canDownloadSkill
-        ? tr("common.download",{ defaultValue: "Download" })
-        : tr("common.notAvailable", {
-            defaultValue: "Download is available only for source code type.",
-          })
-    }
-  >
-    <button
-      type="button"
-      onClick={canDownloadSkill ? () => onDownload?.(asset) : undefined}
-      disabled={!canDownloadSkill}
-      className={`${secondaryButtonClass} gap-1.5 disabled:cursor-not-allowed disabled:opacity-50`}
-    >
-      <Download className="h-3.5 w-3.5" />
-      {tr("common.download", { defaultValue: "Download" })}
-    </button>
-  </span>
-) : null}
-            
+            <span
+              className="inline-flex"
+              title={
+                canDownloadSkill
+                  ? tr("common.download", { defaultValue: "Download" })
+                  : tr("common.notAvailable", {
+                    defaultValue: "Download is available only for source code type.",
+                  })
+              }
+            >
+              <button
+                type="button"
+                onClick={canDownloadSkill ? () => onDownload?.(asset) : undefined}
+                disabled={!canDownloadSkill}
+                className={`${secondaryButtonClass} gap-1.5 disabled:cursor-not-allowed disabled:opacity-50`}
+              >
+                <Download className="h-3.5 w-3.5" />
+                {tr("common.download", { defaultValue: "Download" })}
+              </button>
+            </span>
+          ) : null}
+
           <button
             type="button"
             onClick={onDetails}
             className={secondaryButtonClass}
+            style={secondaryButtonStyle}
           >
             {tr("common.details", { defaultValue: "Details" })}
           </button>
@@ -1003,7 +1033,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   // Dynamic featured tabs based on asset types API
   const featuredTabs = useMemo(() => {
     const assetTypes = fetchAssetTypesData?.fetchAssetTypes?.data || [];
-    
+
     // Filter to only show asset types where isEnabled is true
     const filteredTypes = assetTypes.filter((type) => type.isEnabled === true);
 
@@ -1011,7 +1041,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const tabs = filteredTypes.map((type) => {
       const tabConfig = ASSET_TYPE_TAB_MAP[type.assetTypeId];
       if (!tabConfig) return null;
-      
+
       return {
         ...tabConfig,
         assetTypeId: type.assetTypeId,
@@ -1135,7 +1165,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       header: "border-b border-[rgba(232,238,240,0.7)] bg-white/72",
       topControlHover: "hover:bg-white/75 hover:text-[hsl(183_43%_18%)]",
       bellButton: "text-[hsl(192_26%_33%)] hover:bg-white/75",
-      heroSelectShell: "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]",
+      heroSelectShell: hasBrandColors ? "" : "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]",
+      heroSelectShellStyle: hasBrandColors ? { background: grad(90) } : undefined,
       heroSelectButton: "bg-white/95 text-[hsl(183_43%_18%)] shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
       heroSearchShell: "bg-white shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
       heroSearchIcon: "text-[hsl(210_10%_68%)]",
@@ -1163,9 +1194,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           "radial-gradient(circle at 17% 10%, rgba(195, 234, 241, 0.18) 0%, rgba(195, 234, 241, 0.08) 17%, rgba(255, 255, 255, 0) 39%), radial-gradient(circle at 79% 12%, rgba(231, 214, 167, 0.16) 0%, rgba(231, 214, 167, 0.07) 16%, rgba(255, 255, 255, 0) 36%), linear-gradient(180deg, #ffffff 0%, #fffdfa 100%)",
       },
       whySubtext: "text-[#565e71]",
-      whyCardShell: "bg-[linear-gradient(180deg,#74cdd2_0%,#e4bc67_100%)] shadow-[0_10px_26px_rgba(218,226,231,0.14)]",
+      whyCardShell: hasBrandColors ? `shadow-[0_10px_26px_rgba(218,226,231,0.14)]` : "bg-[linear-gradient(180deg,#74cdd2_0%,#e4bc67_100%)] shadow-[0_10px_26px_rgba(218,226,231,0.14)]",
+      whyCardShellStyle: hasBrandColors ? { background: grad(180) } : undefined,
       whyCardSurface: "bg-white",
-      whyCardIcon: "bg-[#edf5f1] text-[#66beb8]",
+      whyCardIcon: hasBrandColors ? "" : "bg-[#edf5f1] text-[#66beb8]",
+      whyCardIconStyle: hasBrandColors ? { background: `${brandPrimary}1a`, color: brandPrimary } : undefined,
       whyCardTitle: "text-[#151b2f]",
       whyCardBody: "text-[#51586a]",
       whyCardBullet: "text-[#1f2540]",
@@ -1180,7 +1213,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       header: "border-b border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.92)]",
       topControlHover: "hover:bg-[hsl(183_30%_16%)] hover:text-white",
       bellButton: "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]",
-      heroSelectShell: "bg-[linear-gradient(90deg,rgba(83,192,200,0.95)_0%,rgba(213,168,77,0.9)_100%)]",
+      heroSelectShell: hasBrandColors ? "" : "bg-[linear-gradient(90deg,rgba(83,192,200,0.95)_0%,rgba(213,168,77,0.9)_100%)]",
+      heroSelectShellStyle: hasBrandColors ? { background: gradAlpha(90, 0.95, 0.9) } : undefined,
       heroSelectButton: "bg-[hsl(183_30%_12%)] text-[hsl(0_0%_96%)] shadow-[0_10px_28px_rgba(5,18,20,0.34)]",
       heroSearchShell: "bg-[hsl(183_31%_10%)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]",
       heroSearchIcon: "text-[hsl(174_12%_60%)]",
@@ -1208,9 +1242,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           "radial-gradient(circle at 17% 10%, rgba(64, 125, 133, 0.22) 0%, rgba(64, 125, 133, 0.08) 18%, rgba(8, 22, 24, 0) 40%), radial-gradient(circle at 79% 12%, rgba(192, 157, 84, 0.15) 0%, rgba(192, 157, 84, 0.06) 17%, rgba(8, 22, 24, 0) 38%), linear-gradient(180deg, rgba(9, 22, 25, 1) 0%, rgba(13, 28, 31, 1) 100%)",
       },
       whySubtext: "text-[hsl(174_12%_64%)]",
-      whyCardShell: "bg-[linear-gradient(180deg,rgba(116,205,210,0.72)_0%,rgba(228,188,103,0.66)_100%)] shadow-[0_14px_28px_rgba(4,16,18,0.34)]",
+      whyCardShell: hasBrandColors ? `shadow-[0_14px_28px_rgba(4,16,18,0.34)]` : "bg-[linear-gradient(180deg,rgba(116,205,210,0.72)_0%,rgba(228,188,103,0.66)_100%)] shadow-[0_14px_28px_rgba(4,16,18,0.34)]",
+      whyCardShellStyle: hasBrandColors ? { background: gradAlpha(180, 0.72, 0.66) } : undefined,
       whyCardSurface: "bg-[hsl(183_30%_12%)]",
-      whyCardIcon: "bg-[hsl(183_24%_18%)] text-[hsl(174_40%_65%)]",
+      whyCardIcon: hasBrandColors ? "" : "bg-[hsl(183_24%_18%)] text-[hsl(174_40%_65%)]",
+      whyCardIconStyle: hasBrandColors ? { background: `${brandPrimary}2e`, color: brandPrimary } : undefined,
       whyCardTitle: "text-[hsl(0_0%_96%)]",
       whyCardBody: "text-[hsl(174_12%_68%)]",
       whyCardBullet: "text-[hsl(174_12%_78%)]",
@@ -1369,16 +1405,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     : featuredTab === "skills"
       ? LANDING_SKILL_PAGE_SIZE
       : LANDING_AGENT_PAGE_SIZE;
-  
+
   // Get total count from API for pagination (use first page API totalCount when full data not loaded yet)
   const firstPageAgentTotalCount = fetchFirstPageAgentData?.fetchAgents?.totalCount ?? 0;
   const firstPageMcpTotalCount = fetchFirstPageMcpData?.fetchMCPs?.totalCount ?? 0;
-  
+
   // Use API totalCount for pagination when showing first page data, otherwise use actual data length
   const landingTotalItems = useMemo(() => {
     const hasNoFilters = effectiveLandingFilters.length === 0;
     const hasNoSearch = !activeSearchQuery;
-    
+
     if (featuredTab === "agents") {
       // If showing first page quick data, use API totalCount for correct pagination
       if (hasNoFilters && hasNoSearch && fetchAllAgentLoading && firstPageAgentTotalCount > 0) {
@@ -1508,7 +1544,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
     // Use full data from Redux and filter client-side when category filter is active
     const sourceData = allAgentsData || [];
-    
+
     if (hasCatalogFilter) {
       // Client-side filtering using Redux data
       const filteredData = sourceData.filter(asset => matchesCatalogFilter(asset, sidebarFilter));
@@ -1700,37 +1736,37 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     navigate(detailsPath, { state: { from: location.pathname, view: type } });
   };
 
-const handleSkillDownload = async (asset) => {
-  const repoUrl = asset?.repo_url || asset?.repoUrl;
-  const branch = asset?.branch || "main";
+  const handleSkillDownload = async (asset) => {
+    const repoUrl = asset?.repo_url || asset?.repoUrl;
+    const branch = asset?.branch || "main";
 
-  if (!repoUrl) return;
+    if (!repoUrl) return;
 
-  try {
-    const { data } = await cloneAndDownload({
-      variables: { branch },
-    });
+    try {
+      const { data } = await cloneAndDownload({
+        variables: { branch },
+      });
 
-    const result = data?.cloneAndDownloadRepo;
-    if (!result?.success) throw new Error(result?.error || "Download failed");
+      const result = data?.cloneAndDownloadRepo;
+      if (!result?.success) throw new Error(result?.error || "Download failed");
 
-    const bytes = Uint8Array.from(atob(result.fileContent), (c) => c.charCodeAt(0));
-    const blob = new Blob([bytes], { type: "application/zip" });
-    const url = window.URL.createObjectURL(blob);
+      const bytes = Uint8Array.from(atob(result.fileContent), (c) => c.charCodeAt(0));
+      const blob = new Blob([bytes], { type: "application/zip" });
+      const url = window.URL.createObjectURL(blob);
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = result.filename || "repository.zip";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
-  } catch (err) {
-    toast.error("Download failed", { description: err?.message || "Could not download repository" });
-  }
-};
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = result.filename || "repository.zip";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error("Download failed", { description: err?.message || "Could not download repository" });
+    }
+  };
 
-const handleRunAgent = async (asset) => {
+  const handleRunAgent = async (asset) => {
     try {
       await runAgentFlow({
         agent: asset,
@@ -1774,9 +1810,8 @@ const handleRunAgent = async (asset) => {
             <button
               type="button"
               onClick={() => setPendingInstallAsset(null)}
-              className={`inline-flex h-9 items-center justify-center rounded-[8px] border px-5 text-[12px] font-medium transition-colors ${
-                dark ? "border-[hsl(183_26%_24%)] text-[hsl(174_12%_62%)] hover:bg-[hsl(183_30%_16%)]" : "border-slate-200 text-slate-600 hover:bg-slate-50"
-              }`}
+              className={`inline-flex h-9 items-center justify-center rounded-[8px] border px-5 text-[12px] font-medium transition-colors ${dark ? "border-[hsl(183_26%_24%)] text-[hsl(174_12%_62%)] hover:bg-[hsl(183_30%_16%)]" : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
             >
               Cancel
             </button>
@@ -1935,6 +1970,7 @@ const handleRunAgent = async (asset) => {
                       <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_8px_rgba(67,140,148,0.22),0_0_14px_rgba(12,34,37,0.22)]" />
                     </>
                   )}
+                  {brandConfig.banner_image?.src && <BrandBanner />}
                 </div>
                 <div className="relative z-10 mx-auto flex max-w-[1220px] flex-col items-center text-center">
                   <motion.div
@@ -1943,22 +1979,30 @@ const handleRunAgent = async (asset) => {
                     transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                     className="mx-auto max-w-[940px]"
                   >
-                    <div className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent">
+                    <div className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent"
+                      style={brandConfig.banner_image?.text_color ? { background: "none", WebkitTextFillColor: brandConfig.banner_image.text_color, color: brandConfig.banner_image.text_color } : undefined}
+                    >
                       {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT MARKETPLACE" })}
                     </div>
-                    <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-[#121417]" : "text-[hsl(0_0%_96%)]"}`}>
+                    <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-[#121417]" : "text-[hsl(0_0%_96%)]"}`}
+                      style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}
+                    >
                       {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
                     </h1>
                     <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-[#70767d] md:text-[2rem]">
-                      <span className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent">
+                      <span className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent"
+                        style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}>
                         {tr("ppl.reinventedLanding.hero.titleLine2Accent", { defaultValue: "Agents," })}
                       </span>
                       <span>{" "}</span>
-                      <span>
-                        {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP’s, all in one place" })}
+                      <span style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}>
+                        {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP's, all in one place" })}
                       </span>
                     </div>
-                    <p className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-[#67727b] md:text-[1rem]">
+                    <p
+                      className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-[#67727b] md:text-[1rem]"
+                      style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}
+                    >
                       {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture" })}
                     </p>
                   </motion.div>
@@ -1969,41 +2013,10 @@ const handleRunAgent = async (asset) => {
                     transition={{ duration: 0.55, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
                     className="mx-auto mt-10 flex w-full max-w-[600px] flex-col gap-3 md:flex-row md:items-center"
                   >
-                    {/* <DropdownMenu open={assetTypeMenuOpen} onOpenChange={setAssetTypeMenuOpen}>
-                      <DropdownMenuTrigger asChild>
-                        <div className={`rounded-[12px] p-px md:w-[210px] ${landingTheme.heroSelectShell}`}>
-                          <button
-                            type="button"
-                            className={`inline-flex h-[60px] w-full items-center justify-between rounded-[11px] px-6 text-[16px] font-medium ${landingTheme.heroSelectButton}`}
-                          >
-                            <span className="bg-[linear-gradient(90deg,#5dbfc7_0%,#7fc09f_58%,#c6aa56_100%)] bg-clip-text text-transparent">
-                              {tr(assetTypeOptions.find((option) => option.id === assetType)?.labelKey || "ppl.reinventedLanding.assetTypes.agents", {
-                                defaultValue: assetTypeOptions.find((option) => option.id === assetType)?.defaultLabel || "AI Agents",
-                              })}
-                            </span>
-                            <ChevronDown className={`h-[18px] w-[18px] text-[#c8ab57] transition-transform duration-200 ${assetTypeMenuOpen ? "rotate-180" : "rotate-0"}`} />
-                          </button>
-                        </div>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" sideOffset={10} className="w-[210px] rounded-[20px] p-2">
-                        {assetTypeOptions.map((option) => (
-                          <DropdownMenuItem
-                            key={option.id}
-                            onClick={() => {
-                              setAssetType(option.id);
-                              setFeaturedTab(option.id === "mcps" ? "mcps" : "agents");
-                              setAssetTypeMenuOpen(false);
-                            }}
-                            className={`cursor-pointer hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946] ${assetType === option.id ? "font-medium" : "font-normal"}`}
-                          >
-                            {tr(option.labelKey, { defaultValue: option.defaultLabel })}
-                            {assetType === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu> */}
-
-                    <div className="relative flex-1 rounded-[12px] bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)] p-px">
+                    <div
+                      className={`relative flex-1 rounded-[12px] p-px ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]"}`}
+                      style={hasBrandColors ? { background: grad(90) } : undefined}
+                    >
                       <div className={`relative overflow-hidden rounded-[11px] ${landingTheme.heroSearchShell}`}>
                         <Search className={`absolute left-6 top-1/2 h-6 w-6 -translate-y-1/2 ${landingTheme.heroSearchIcon}`} />
                         <input
@@ -2027,21 +2040,7 @@ const handleRunAgent = async (asset) => {
                     </div>
                   </motion.div>
 
-                  {/* <motion.div
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-                    className="mt-10"
-                  >
-                    <button
-                      type="button"
-                      onClick={handleExploreMarketplace}
-                      className={`inline-flex h-[42px] items-center gap-2 rounded-[10px] px-6 text-[14px] font-medium transition-colors ${landingTheme.heroCta}`}
-                    >
-                      {tr("ppl.reinventedLanding.hero.exploreFullCatalog", { defaultValue: "Explore Full Catalog" })}
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
-                  </motion.div> */}
+      
                 </div>
               </section>
 
@@ -2056,7 +2055,10 @@ const handleRunAgent = async (asset) => {
               >
                 <div className="mx-auto max-w-[1220px]">
                   <div className="text-center">
-                    <h2 className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">
+                    <h2
+                      className={`inline-block bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
+                      style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
+                    >
                       {tr("ppl.reinventedLanding.sections.featuredAgents", { defaultValue: "Featured AI Agents & Tools" })}
                     </h2>
                     <div className={`mt-7 flex flex-wrap items-center justify-center gap-10 text-[13px] ${landingTheme.tabsText}`}>
@@ -2087,10 +2089,10 @@ const handleRunAgent = async (asset) => {
                             title={isUpcoming ? tr("common.comingSoon", { defaultValue: "Coming soon" }) : tab.status}
                           >
                             {tab.assetTypeName}
-                            <span className={`ml-1.5 text-[11px] font-normal ${isActiveTab ? (light ? "text-[hsl(183_43%_38%)]" : "text-[hsl(174_12%_60%)]") : (light ? "text-[hsl(205_11%_62%)]" : "text-[hsl(174_12%_50%)]")}`}>
-                              ({tabCount})
-                            </span>
-                            {isActiveTab && <span className="absolute inset-x-0 bottom-0 mx-auto h-[2px] w-10 rounded-full bg-[linear-gradient(90deg,#53c0c8_0%,#d6aa48_100%)]" />}
+                            {isActiveTab && <span
+                              className={`absolute inset-x-0 bottom-0 mx-auto h-[2px] w-10 rounded-full ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#53c0c8_0%,#d6aa48_100%)]"}`}
+                              style={hasBrandColors ? { background: grad(90) } : undefined}
+                            />}
                           </button>
                         );
                       })}
@@ -2159,7 +2161,7 @@ const handleRunAgent = async (asset) => {
                           isInstalling={installingAssetId === String(asset.asset_id || "")}
                           isIhRegistered={Boolean(asset.is_ih_registered)}
                           onDownload={() => handleSkillDownload(asset)}
-                       />
+                        />
                       ))}
                     </div>
                   )}
@@ -2209,9 +2211,13 @@ const handleRunAgent = async (asset) => {
                                   }}
                                   style={landingCurrentPage === item ? {
                                     border: "2px solid transparent",
-                                    backgroundImage: light
-                                      ? "linear-gradient(#ffffff,#ffffff), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"
-                                      : "linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)",
+                                    backgroundImage: hasBrandColors
+                                      ? (light
+                                        ? `linear-gradient(#ffffff,#ffffff), ${grad(90)}`
+                                        : `linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), ${grad(90)}`)
+                                      : (light
+                                        ? "linear-gradient(#ffffff,#ffffff), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"
+                                        : "linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"),
                                     backgroundOrigin: "border-box",
                                     backgroundClip: "padding-box, border-box",
                                     color: light ? "#2f2947" : "hsl(0 0% 96%)",
@@ -2308,7 +2314,9 @@ const handleRunAgent = async (asset) => {
               >
                 <div className="mx-auto max-w-[1220px]">
                   <div className="text-center">
-                    <h2 className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">
+                    <h2 className={`inline-block bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
+                      style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
+                    >
                       {tr("ppl.reinventedLanding.register.title", { defaultValue: "Want to register Agents & MCPs" })}
                     </h2>
                     <p className={`mt-2 text-[13px] ${landingTheme.whySubtext}`}>
@@ -2329,7 +2337,10 @@ const handleRunAgent = async (asset) => {
                         ].join(" ")}
                         style={{ pointerEvents: persona !== "engineering" ? "none" : "default" }}
                       >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[linear-gradient(135deg,#7bbd67_0%,#69a95c_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
+                        <span
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] ${hasBrandColors ? "" : "bg-[linear-gradient(135deg,#7bbd67_0%,#69a95c_100%)]"} text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]`}
+                          style={hasBrandColors ? { background: grad(135) } : undefined}
+                        >
                           <Sparkles className="h-[18px] w-[18px]" />
                         </span>
                         <span className="min-w-0 flex-1">
@@ -2356,7 +2367,10 @@ const handleRunAgent = async (asset) => {
               >
                 <div className="mx-auto max-w-[1220px]">
                   <div className="text-center">
-                    <h2 className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">{tr("ppl.reinventedLanding.why.title", { defaultValue: "Why Marketplace" })}</h2>
+                    <h2
+                      className={`inline-block bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
+                      style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
+                    >{tr("ppl.reinventedLanding.why.title", { defaultValue: "Why Marketplace" })}</h2>
                     <p className={`mt-2 text-[13px] ${landingTheme.whySubtext}`}>{tr("ppl.reinventedLanding.why.subtitle", { defaultValue: "Why leading enterprises choose Accenture's AI Agent Marketplace." })}</p>
                   </div>
 
@@ -2365,9 +2379,10 @@ const handleRunAgent = async (asset) => {
                       <div
                         key={card.titleKey}
                         className={`rounded-[22px] p-px ${landingTheme.whyCardShell}`}
+                        style={landingTheme.whyCardShellStyle}
                       >
                         <div className={`flex h-full min-h-[238px] flex-col rounded-[21px] px-10 pb-7 pt-6 text-center ${landingTheme.whyCardSurface}`}>
-                          <div className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full ${landingTheme.whyCardIcon}`}>
+                          <div className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full ${landingTheme.whyCardIcon}`} style={landingTheme.whyCardIconStyle}>
                             <card.icon className="h-[19px] w-[19px]" />
                           </div>
                           <h3 className={`mt-6 text-[18px] font-medium tracking-[-0.02em] ${landingTheme.whyCardTitle}`}>{tr(card.titleKey, { defaultValue: card.defaultTitle })}</h3>
@@ -2433,7 +2448,10 @@ const handleRunAgent = async (asset) => {
           <footer className={`px-6 pt-10 pb-4 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
             <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
               <div>
-                <h3 className="whitespace-nowrap bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent md:text-[2rem]">{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
+                <h3
+                  className={`whitespace-nowrap bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
+                  style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
+                >{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
                 <p className={`mt-4 max-w-[275px] text-[12px] leading-6 ${landingTheme.footerBody}`}>
                   {tr("ppl.reinventedLanding.about.body", { defaultValue: "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes." })}
                 </p>

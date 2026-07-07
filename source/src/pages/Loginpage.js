@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import keycloak from '../helpers/auth/keycloak';
 import MarketplaceIcon from '../components/ppl/MarketplaceIcon';
 import '../styles/ThemeLoginMarketplace.css';
+import BrandLogo from "@/components/ppl/BrandLogo";
 import AccentureMark from "@/components/ppl/AccentureMark";
+import brandConfig from "../../config.json";
  
 const LoginPage = () => {
   const { t } = useTranslation();
@@ -48,7 +50,13 @@ const LoginPage = () => {
       <div className="login-logo">
         <div className="login-brand">
           <h1 className="login-brand-title">
-              <AccentureMark className="login-brand-accenture" />
+              <AccentureMark />
+              {brandConfig.brand_logo?.src && (
+                <>
+                  <span style={{ borderLeft: '2px solid #e0e7ef', height: 32, margin: '0 16px' }} aria-hidden="true"></span>
+                  <BrandLogo className="login-brand-accenture" />
+                </>
+              )}
               <span style={{ borderLeft: '2px solid #e0e7ef', height: 32, margin: '0 16px' }} aria-hidden="true"></span>
             <span className="login-brand-marketplace">
               <MarketplaceIcon className="login-brand-marketplace-icon" />
@@ -69,7 +77,7 @@ const LoginPage = () => {
               AI-DRIVEN
             </div>
  
-            <h1 className="login-hero-title">Marketplace</h1>
+            <h1 className="login-hero-title">{brandConfig.brand_name || "Marketplace"}</h1>
             {/* <p className="login-hero-subtitle">Accelerate Innovation with AI Agents</p> */}
  
             <div className="login-features">

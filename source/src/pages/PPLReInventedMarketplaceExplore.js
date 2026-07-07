@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import PPLReInventedMarketplace from "./PPLReInventedMarketplace";
-import AccentureMark from "@/components/ppl/AccentureMark";
+import BrandLogo from "@/components/ppl/BrandLogo";
 
 // Footer columns copied from landing page
 const footerColumns = [
