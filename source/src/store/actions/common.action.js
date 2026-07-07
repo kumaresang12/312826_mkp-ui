@@ -79,6 +79,20 @@ export const setCurrentLanguage = (currentLang) => {
     }
 };
 
+export const setCurrentProject = (currentProjectId) => {
+    return {
+        type: type.SET_CURRENT_PROJECT,
+        currentProjectId
+    };
+};
+
+export const setUserProjects = (userProjects) => {
+    return {
+        type: type.SET_USER_PROJECTS,
+        userProjects
+    };
+};
+
 export const setCatalogConfig = (catalogConfig) => {
   return {
     type: type.SET_CATALOG_CONFIG,

@@ -9,7 +9,7 @@ import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
 
 export default function PPLReInventedAssetDetails() {
   const { assetsId } = useParams();
-  const { t, light, setRunningAgent, allSkillsData = [], fetchAgentLoading: parentLoading } = useOutletContext();
+  const { t, light, setRunningAgent, allSkillsData = [], fetchAgentLoading: parentLoading, fetchSkillsLoading = false } = useOutletContext();
   const navigate = useNavigate();
   const location = useLocation();
   const view = location.state?.view || "agents";
@@ -26,7 +26,11 @@ export default function PPLReInventedAssetDetails() {
 
   const { data: fetchedAgentData, loading: fetchedAgentLoading } = useQuery(fetchAgentsWithAssetIdQuery, {
     variables: { assetId: assetsId, lang: selectedLanguage },
-    skip: Boolean(agentFromStore) || !assetsId || !selectedLanguage,
+    // Skills always come from allSkillsData (outlet context), never from fetchAgentsWithAssetIdQuery.
+    // Allowing the query for skills creates a race condition: fetchedAgent arrives first (triggering
+    // AgentDetailPanel mount + manifest fetch), then agentFromStore arrives and Apollo clears
+    // fetchedAgentData, causing an unmount/remount and a second manifest fetch.
+    skip: Boolean(agentFromStore) || !assetsId || !selectedLanguage || view === "skills",
   });
 
   const fetchedAgent = normalizeAgentsData(fetchedAgentData?.fetchAgents?.data)[0];
@@ -40,8 +44,9 @@ export default function PPLReInventedAssetDetails() {
   // Show loading if:
   // - Query is loading
   // - Parent data is loading
+  // - Skills are still being fetched (prevents premature redirect before allSkillsData is ready)
   // - We previously found the agent but currently don't have it (language change transition)
-  const isLoading = fetchedAgentLoading || parentLoading || (hasFoundAgentRef.current && !agent);
+  const isLoading = fetchedAgentLoading || parentLoading || (view === "skills" && fetchSkillsLoading) || (hasFoundAgentRef.current && !agent);
 
   if (!agent && isLoading) {
     return (

@@ -78,7 +78,8 @@ import {
 } from "@/components/ui/dialog";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchDataHubFileContent, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
+import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
+import { getSignedUrl } from "../helpers/Local/CloudfrontSigner.js";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
@@ -782,7 +783,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
   const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH);
-  const [fetchManifest] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
   const [installingAssetId, setInstallingAssetId] = useState(null);
   const [pendingInstallAsset, setPendingInstallAsset] = useState(null);
 
@@ -801,21 +801,34 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const assetKind = CARD_TYPE_TO_IH_KIND[resolvedCardType] || "Agent";
     const assetFolder = CARD_TYPE_TO_FOLDER[resolvedCardType] || "agent";
 
-    // Fetch manifest from object store so usecases, input_output,
-    // agentdetails, agentcarddetails, publisher are populated from it.
+    // Fetch manifest from CDN (same approach as AgentDetailPanel)
     let manifest = null;
     const contributionId = asset.contribution_id || asset.contributionId;
-    if (contributionId) {
+    if (contributionId && process.env.CDN_URL) {
       try {
-        const response = await fetchManifest({
-          variables: {
-            filePath: `contribution/${assetFolder}/${contributionId}/manifest/manifest.json`,
-            fileName: "manifest.json",
-          },
+        const s3FolderName = currentLanguage.split("-")[0] || "en";
+        const cdnBase = process.env.CDN_URL.replace(/\/+$/, "");
+        const primaryUrl = `${cdnBase}/contribution/${assetFolder}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
+        const fallbackUrl = `${cdnBase}/contribution/${assetFolder}/${contributionId}/manifest/manifest.json`;
+
+        const signedPrimary = await getSignedUrl(primaryUrl);
+        let res = await fetch(signedPrimary, {
+          method: "GET",
+          credentials: "include",
+          headers: { Accept: "application/json" },
         });
-        const payload = response?.data?.fetchDataHubFileContent;
-        if (Number(payload?.statusCode) === 200 && payload?.data) {
-          const raw = typeof payload.data === "string" ? JSON.parse(payload.data) : payload.data;
+
+        if (!res.ok) {
+          const signedFallback = await getSignedUrl(fallbackUrl);
+          res = await fetch(signedFallback, {
+            method: "GET",
+            credentials: "include",
+            headers: { Accept: "application/json" },
+          });
+        }
+
+        if (res.ok) {
+          const raw = await res.json();
           if (raw && typeof raw === "object" && !Array.isArray(raw)) {
             manifest = raw;
           }
@@ -1257,10 +1270,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const onClearActiveFilters = () => setActiveFilters([]);
 
   useEffect(() => {
-    dispatch(setRefetchAllAgents(refetchAllAgents));
-    dispatch(setRefetchAllMcps(refetchAllMcps));
+    // Dispatch combined refetch so any consumer (e.g. IHRegistryTable) triggers
+    // both the paginated query AND the full-data query; allAgentsData / allMcpsData
+    // depend on the full query, so both must be refetched for tile state to sync.
+    dispatch(setRefetchAllAgents(() => Promise.all([refetchAllAgents(), refetchAllFullAgents()])));
+    dispatch(setRefetchAllMcps(() => Promise.all([refetchAllMcps(), refetchAllFullMcps()])));
     dispatch(setRefetchAllSkills(refetchAllSkills));
-  }, [dispatch, refetchAllAgents, refetchAllMcps, refetchAllSkills]);
+  }, [dispatch, refetchAllAgents, refetchAllFullAgents, refetchAllMcps, refetchAllFullMcps, refetchAllSkills]);
 
   useEffect(() => {
     if (fetchFavoriteAgentsData?.fetchFavoriteAgents?.statusCode === 200) {
@@ -2433,6 +2449,7 @@ const handleRunAgent = async (asset) => {
                     allAgentsData,
                     allMcpsData,
                     allSkillsData,
+                    fetchSkillsLoading,
                     setFiltered,
                     SearcgAgentLoading,
                     fetchAgentLoading,

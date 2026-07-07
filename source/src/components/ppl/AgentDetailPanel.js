@@ -54,7 +54,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const a = accent(theme);
   const [activeSection, setActiveSection] = useState("about");
   const [expandedWiki, setExpandedWiki] = useState(0);
-  const [contributionId, setContributionId] = useState(agent?.contribution_id);
+  const [contributionId, setContributionId] = useState(agent?.contribution_id || agent?.contributionId);
   const executionSteps = useMemo(() => generateExecutionSteps(agent, tr), [agent, tr]);
   const techDocs = useMemo(() => generateTechDocs(agent, tr), [agent, tr]);
   
@@ -67,19 +67,20 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
   // Update contributionId when agent prop changes
   useEffect(() => {
-    if (agent?.contribution_id) {
-      setContributionId(agent.contribution_id);
+    const id = agent?.contribution_id || agent?.contributionId;
+    if (id) {
+      setContributionId(id);
     }
-  }, [agent?.contribution_id]);
+  }, [agent?.contribution_id, agent?.contributionId]);
 
   useEffect(() => {
+  console.log("[AgentDetailPanel] manifest effect — contributionId:", contributionId, "assetType:", assetType, "CDN_URL:", process.env.CDN_URL);
   if (!contributionId || !process.env.CDN_URL) return;
 
   let cancelled = false;
 
   (async () => {
     try {
-      console.log("inside")
       const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
 
       const signedUrl = await getSignedUrl(rawUrl);
