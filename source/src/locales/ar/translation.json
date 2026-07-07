@@ -2,6 +2,9 @@
   "common": {
     "language": "اللغة",
     "changeLanguage": "تغيير اللغة",
+    "signedIn": "تم تسجيل الدخول",
+    "logout": "تسجيل الخروج",
+    "publisher": "الناشر",
     "collapse": "طي",
     "expand": "توسيع",
     "noPermission": "دور المستخدم الحالي لا يملك الأذونات المطلوبة لتنفيذ هذا الإجراء.",
@@ -204,7 +207,7 @@
     "landing": {
       "header": {
         "title": "إعادة الابتكار",
-        "subtitle": "Marketplace"
+        "subtitle": "السوق"
       },
       "hero": {
         "title": "اكتشف وقارن وأطلق وكلاء الذكاء الاصطناعي للمؤسسات من خلال سوق منسق واحد.",
@@ -1584,11 +1587,17 @@
       },
       "exec": {
         "initialize": "تهيئة",
+        "initializeDesc": "تحميل تكوين {{name}}",
         "authenticate": "مصادقة",
+        "authenticateDesc": "التحقق من بيانات الاعتماد والأذونات",
         "connect": "اتصال",
+        "connectDesc": "الاتصال بـ {{integration}}",
         "process": "معالجة",
+        "processDesc": "تنفيذ خط أنابيب التحليل الأساسي",
         "validate": "تحقق",
-        "output": "إخراج"
+        "validateDesc": "تشغيل فحوصات الامتثال والجودة",
+        "output": "إخراج",
+        "outputDesc": "إنشاء النتائج والإشعارات"
       },
       "techDocs": {
         "apiReference": "مرجع API",
@@ -1627,6 +1636,11 @@
       }
     },
     "chat": {
+      "online": "متصل",
+      "sessions": "الجلسات",
+      "untitledChat": "محادثة بدون عنوان",
+      "newSession": "جلسة جديدة",
+      "sessionLimitReached": "تم الوصول إلى حد الجلسات (الحد الأقصى {{max}}). احذف جلسة لبدء جلسة جديدة.",
       "suggestedQuestions": "أسئلة مقترحة",
       "typeAnswerOrClickOption": "اكتب إجابتك أو انقر على خيار...",
       "askAnything": "اسأل {{name}} أي شيء..."

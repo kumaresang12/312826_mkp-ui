@@ -49,7 +49,7 @@ export const UPDATE_DISPLAY_CARD_ITEMS_MUTATION = gql`
     }
   }
 `;
-export const  ADD_RUNTIME = gql`
+export const ADD_RUNTIME = gql`
   mutation AddRuntime($input: RuntimeCreateInput!) {
     addRuntime(input: $input) {
       statusCode
@@ -1034,6 +1034,16 @@ mutation ValidateDeployedSkillContribution($manifest: JSONString!, $requestHeade
     }
 }
 `;
+export const InstallAgentToIH = gql`
+mutation InstallAgentToIH($assets: [AssetInstallInput!]!) {
+  installAgentToIH(assets: $assets) {
+    statusCode
+    statusMessage
+    succeeded
+    failed
+  }
+}
+`;
 
 export const ADD_SECRET_STORE_CONFIG = gql`
   mutation AddAppConfigSecretstore($AppConfigSecretstoreCreateInput: AppConfigSecretstoreCreateInput!) {
@@ -1043,4 +1053,4 @@ export const ADD_SECRET_STORE_CONFIG = gql`
       data
     }
   }
-`;
+`;  

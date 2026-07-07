@@ -2,6 +2,9 @@
   "common": {
     "language": "Sprache",
     "changeLanguage": "Sprache ändern",
+    "signedIn": "Angemeldet",
+    "logout": "Abmelden",
+    "publisher": "Herausgeber",
     "collapse": "Einklappen",
     "expand": "Ausklappen",
     "noPermission": "Die aktuelle Benutzerrolle verfügt nicht über die erforderlichen Berechtigungen, um diese Aktion auszuführen.",
@@ -204,7 +207,7 @@
     "landing": {
       "header": {
         "title": "Reinvention",
-        "subtitle": "Marketplace"
+        "subtitle": "Marktplatz"
       },
       "hero": {
         "title": "Entdecken, vergleichen und starten Sie Enterprise-KI-Agenten aus einem kuratierten Marketplace.",
@@ -366,7 +369,7 @@
     "sidebar": {
       "main": "Haupt",
       "browseByCategories": "Nach Kategorien durchsuchen",
-      "marketplace": "Marketplace",
+      "marketplace": "Marktplatz",
       "myAgents": "Meine Agenten",
       "registerActivate": "Registrieren & aktivieren",
       "reviewActivate": "Prüfen & aktivieren",
@@ -1584,11 +1587,17 @@
       },
       "exec": {
         "initialize": "Initialisieren",
+        "initializeDesc": "{{name}}-Konfiguration laden",
         "authenticate": "Authentifizieren",
+        "authenticateDesc": "Anmeldedaten & Berechtigungen validieren",
         "connect": "Verbinden",
+        "connectDesc": "Mit {{integration}} verbinden",
         "process": "Verarbeiten",
+        "processDesc": "Primäre Analyse-Pipeline ausführen",
         "validate": "Validieren",
-        "output": "Ausgabe"
+        "validateDesc": "Compliance- & Qualitätsprüfungen durchführen",
+        "output": "Ausgabe",
+        "outputDesc": "Ergebnisse & Benachrichtigungen generieren"
       },
       "techDocs": {
         "apiReference": "API-Referenz",
@@ -1627,6 +1636,11 @@
       }
     },
     "chat": {
+      "online": "Online",
+      "sessions": "Sitzungen",
+      "untitledChat": "Unbenannter Chat",
+      "newSession": "Neue Sitzung",
+      "sessionLimitReached": "Sitzungslimit erreicht (max. {{max}}). Löschen Sie eine Sitzung, um eine neue zu starten.",
       "suggestedQuestions": "Vorgeschlagene Fragen",
       "typeAnswerOrClickOption": "Antwort eingeben oder Option anklicken...",
       "askAnything": "Frag {{name}} alles..."
@@ -1739,8 +1753,8 @@
       "subtitle": "Steuern Sie, welche Bereiche und Links in der Sidebar des {{tenant}}-Marketplaces angezeigt werden",
       "items": {
         "marketplace": {
-          "label": "Marketplace",
-          "help": "Haupt-Landingpage des Marketplaces"
+          "label": "Marktplatz",
+          "help": "Haupt-Landingpage des Marktplatzes"
         },
         "my-agents": {
           "label": "Meine Agenten",

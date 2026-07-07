@@ -50,7 +50,7 @@ const descriptionClampStyle = {
   overflow: "hidden",
 };
 
-export default function PPLAssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails }) {
+export default function PPLAssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onInstall }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
   const usage = readUsage(asset?.usage);
@@ -59,7 +59,7 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
   const ratingValue = Number(usage?.rating || asset?.rating || 4.8);
   const rating = Number.isFinite(ratingValue) ? ratingValue.toFixed(1) : "4.8";
   const labels = getAssetLabels(asset).slice(0, 2);
-  const runStatus= asset?.run_status
+  const runStatus = asset?.run_status
   const catalogLabel = labels.join(", ") || (type === "agents"
     ? tr("common.agent", { defaultValue: "Agent" })
     : tr("common.mcps", { defaultValue: "MCP Servers" }));
@@ -237,6 +237,7 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
           >
             {tr("common.details", { defaultValue: "Details" })}
           </button>
+
         </div>
       </div>
     </motion.article>

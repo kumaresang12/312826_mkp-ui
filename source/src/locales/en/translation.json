@@ -2,6 +2,9 @@
   "common": {
     "language": "Language",
     "changeLanguage": "Change language",
+    "signedIn": "Signed in",
+    "logout": "Logout",
+    "publisher": "Publisher",
     "collapse": "Collapse",
     "expand": "Expand",
     "noPermission": "The current user role does not have the required permissions to perform this action.",
@@ -1602,11 +1605,17 @@
       },
       "exec": {
         "initialize": "Initialize",
+        "initializeDesc": "Load {{name}} configuration",
         "authenticate": "Authenticate",
+        "authenticateDesc": "Validate credentials & permissions",
         "connect": "Connect",
+        "connectDesc": "Connect to {{integration}}",
         "process": "Process",
+        "processDesc": "Execute primary analysis pipeline",
         "validate": "Validate",
-        "output": "Output"
+        "validateDesc": "Run compliance & quality checks",
+        "output": "Output",
+        "outputDesc": "Generate results & notifications"
       },
       "techDocs": {
         "apiReference": "API Reference",
@@ -1644,6 +1653,11 @@
       }
     },
     "chat": {
+      "online": "Online",
+      "sessions": "Sessions",
+      "untitledChat": "Untitled Chat",
+      "newSession": "New session",
+      "sessionLimitReached": "Session limit reached ({{max}} max). Delete a session to start a new one.",
       "suggestedQuestions": "Suggested questions",
       "typeAnswerOrClickOption": "Type your answer or click an option...",
       "askAnything": "Ask {{name}} anything..."

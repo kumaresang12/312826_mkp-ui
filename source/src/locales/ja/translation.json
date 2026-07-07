@@ -2,6 +2,9 @@
   "common": {
     "language": "言語",
     "changeLanguage": "言語を変更",
+    "signedIn": "サインイン済み",
+    "logout": "ログアウト",
+    "publisher": "発行者",
     "collapse": "折りたたむ",
     "expand": "展開",
     "noPermission": "現在のユーザーロールにはこの操作を実行するための権限がありません。",
@@ -204,7 +207,7 @@
     "landing": {
       "header": {
         "title": "Reinvention",
-        "subtitle": "Marketplace"
+        "subtitle": "マーケットプレイス"
       },
       "hero": {
         "title": "厳選された1つのマーケットプレイスから、エンタープライズAIエージェントを発見、比較、起動できます。",
@@ -331,7 +334,7 @@
         "body": "AccentureのAI Agent Marketplaceは、企業チームを本番対応のAIアセットとつなぎ、イノベーションを加速し、測定可能なビジネス成果を生み出します。"
       },
       "footer": {
-        "copyright": "© 2026 Accenture. All rights reserved.",
+        "copyright": "© 2026 Accenture. 無断転載を禁じます。",
         "columns": {
           "customers": "お客様向け",
           "partners": "パートナー向け",
@@ -1584,11 +1587,17 @@
       },
       "exec": {
         "initialize": "初期化",
+        "initializeDesc": "{{name}}設定を読み込む",
         "authenticate": "認証",
+        "authenticateDesc": "資格情報と権限を検証",
         "connect": "接続",
+        "connectDesc": "{{integration}}に接続",
         "process": "処理",
+        "processDesc": "主要な分析パイプラインを実行",
         "validate": "検証",
-        "output": "出力"
+        "validateDesc": "コンプライアンスと品質チェックを実行",
+        "output": "出力",
+        "outputDesc": "結果と通知を生成"
       },
       "techDocs": {
         "apiReference": "API リファレンス",
@@ -1627,6 +1636,11 @@
       }
     },
     "chat": {
+      "online": "オンライン",
+      "sessions": "セッション",
+      "untitledChat": "無題のチャット",
+      "newSession": "新しいセッション",
+      "sessionLimitReached": "セッション制限に達しました（最大{{max}}件）。新しいセッションを開始するには、セッションを削除してください。",
       "suggestedQuestions": "おすすめの質問",
       "typeAnswerOrClickOption": "回答を入力するか、選択肢をクリックしてください...",
       "askAnything": "{{name}} に何でも質問してください..."

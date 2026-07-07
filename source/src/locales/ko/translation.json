@@ -2,6 +2,9 @@
   "common": {
     "language": "언어",
     "changeLanguage": "언어 변경",
+    "signedIn": "로그인됨",
+    "logout": "로그아웃",
+    "publisher": "게시자",
     "collapse": "접기",
     "expand": "펼치기",
     "noPermission": "현재 사용자 역할에는 이 작업을 수행하는 데 필요한 권한이 없습니다.",
@@ -204,7 +207,7 @@
     "landing": {
       "header": {
         "title": "Reinvention",
-        "subtitle": "Marketplace"
+        "subtitle": "마켓플레이스"
       },
       "hero": {
         "title": "하나의 큐레이션된 마켓플레이스에서 엔터프라이즈 AI 에이전트를 발견하고, 비교하고, 실행하세요.",
@@ -331,7 +334,7 @@
         "body": "Accenture의 AI Agent Marketplace는 기업 팀을 프로덕션 준비가 된 AI 자산과 연결하여 혁신을 가속하고 측정 가능한 비즈니스 성과를 이끌어냅니다."
       },
       "footer": {
-        "copyright": "© 2026 Accenture. All rights reserved.",
+        "copyright": "© 2026 Accenture. 모든 권리 보유.",
         "columns": {
           "customers": "고객용",
           "partners": "파트너용",
@@ -1584,11 +1587,17 @@
       },
       "exec": {
         "initialize": "초기화",
+        "initializeDesc": "{{name}} 구성 로드",
         "authenticate": "인증",
+        "authenticateDesc": "자격 증명 및 권한 확인",
         "connect": "연결",
+        "connectDesc": "{{integration}}에 연결",
         "process": "처리",
+        "processDesc": "기본 분석 파이프라인 실행",
         "validate": "검증",
-        "output": "출력"
+        "validateDesc": "규정 준수 및 품질 검사 실행",
+        "output": "출력",
+        "outputDesc": "결과 및 알림 생성"
       },
       "techDocs": {
         "apiReference": "API 레퍼런스",
@@ -1627,6 +1636,11 @@
       }
     },
     "chat": {
+      "online": "온라인",
+      "sessions": "세션",
+      "untitledChat": "제목 없는 채팅",
+      "newSession": "새 세션",
+      "sessionLimitReached": "세션 한도에 도달했습니다 (최대 {{max}}개). 새 세션을 시작하려면 세션을 삭제하세요.",
       "suggestedQuestions": "추천 질문",
       "typeAnswerOrClickOption": "답변을 입력하거나 옵션을 클릭하세요...",
       "askAnything": "{{name}}에게 무엇이든 물어보세요..."

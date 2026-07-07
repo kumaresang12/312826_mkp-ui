@@ -2,6 +2,9 @@
   "common": {
     "language": "Idioma",
     "changeLanguage": "Cambiar idioma",
+    "signedIn": "Sesión iniciada",
+    "logout": "Cerrar sesión",
+    "publisher": "Editor",
     "collapse": "Colapsar",
     "expand": "Expandir",
     "noPermission": "El rol de usuario actual no tiene los permisos necesarios para realizar esta acción.",
@@ -186,7 +189,7 @@
     },
     "searchPlaceholder": "Buscar agentes, ejecuciones y conectores…",
     "persona": {
-      "label": "Persona",
+      "label": "Perfil",
       "employee": "Empleado",
       "consumer": "Consumidor",
       "orgadmin": "Administrador de la organización",
@@ -205,7 +208,7 @@
     "landing": {
       "header": {
         "title": "Reinvención",
-        "subtitle": "Marketplace"
+        "subtitle": "Mercado"
       },
       "hero": {
         "title": "Descubre, compara y lanza agentes de IA empresariales desde un marketplace curado.",
@@ -367,7 +370,7 @@
     "sidebar": {
       "main": "Principal",
       "browseByCategories": "Explorar por categorías",
-      "marketplace": "Marketplace",
+      "marketplace": "Mercado",
       "myAgents": "Mis agentes",
       "registerActivate": "Registrar y activar",
       "reviewActivate": "Revisar y activar",
@@ -1585,11 +1588,17 @@
       },
       "exec": {
         "initialize": "Inicializar",
+        "initializeDesc": "Cargar configuración de {{name}}",
         "authenticate": "Autenticar",
+        "authenticateDesc": "Validar credenciales y permisos",
         "connect": "Conectar",
+        "connectDesc": "Conectar con {{integration}}",
         "process": "Procesar",
+        "processDesc": "Ejecutar pipeline de análisis principal",
         "validate": "Validar",
-        "output": "Salida"
+        "validateDesc": "Ejecutar verificaciones de cumplimiento y calidad",
+        "output": "Salida",
+        "outputDesc": "Generar resultados y notificaciones"
       },
       "techDocs": {
         "apiReference": "Referencia API",
@@ -1628,6 +1637,11 @@
       }
     },
     "chat": {
+      "online": "En línea",
+      "sessions": "Sesiones",
+      "untitledChat": "Chat sin título",
+      "newSession": "Nueva sesión",
+      "sessionLimitReached": "Límite de sesiones alcanzado (máximo {{max}}). Elimina una sesión para iniciar una nueva.",
       "suggestedQuestions": "Preguntas sugeridas",
       "typeAnswerOrClickOption": "Escribe tu respuesta o haz clic en una opción...",
       "askAnything": "Pregúntale cualquier cosa a {{name}}..."
@@ -1740,8 +1754,8 @@
       "subtitle": "Controla qué secciones y enlaces aparecen en la barra lateral del marketplace de {{tenant}}",
       "items": {
         "marketplace": {
-          "label": "Marketplace",
-          "help": "Página principal del marketplace"
+          "label": "Mercado",
+          "help": "Página principal del mercado"
         },
         "my-agents": {
           "label": "Mis agentes",
