@@ -3,7 +3,7 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import threeDots from "../../assets/three_dots.svg";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { FETCH_USER_PROJECTS_QUERY } from "../../helpers/GraphQL/Queries";
 // import { InstallAgentToIH } from "../../helpers/GraphQL/Mutations";
 import {
