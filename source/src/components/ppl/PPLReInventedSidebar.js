@@ -689,57 +689,37 @@ export default function ReInventedSidebar({
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
 
-                {/* Search input — stops dropdown close on typing */}
-                {userProjects.length > 5 && (
-                  <div
-                    className="px-3 pb-2"
-                    onKeyDown={(e) => e.stopPropagation()}
-                    onClick={(e) => e.stopPropagation()}
+                {/* Project Select dropdown */}
+                <div
+                  className="px-3 pb-2 pt-1"
+                  onKeyDown={(e) => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Select
+                    value={currentProjectId ? String(currentProjectId) : ""}
+                    onValueChange={(val) => dispatch(setCurrentProject(val))}
                   >
-                    <div className={`flex items-center gap-2 rounded-md border px-2 py-1.5 ${dark ? "border-[hsl(183_26%_22%)] bg-[hsl(183_30%_14%)]" : "border-gray-200 bg-gray-50"}`}>
-                      <Search className={`h-3.5 w-3.5 shrink-0 ${dark ? "text-[hsl(174_12%_50%)]" : "text-gray-400"}`} />
-                      <input
-                        autoFocus={false}
-                        value={projectSearch}
-                        onChange={(e) => setProjectSearch(e.target.value)}
-                        placeholder={tr("ppl.project.search", { defaultValue: "Search projects..." })}
-                        className={`w-full bg-transparent text-xs outline-none placeholder:text-gray-400 ${dark ? "text-[hsl(0_0%_96%)]" : "text-gray-800"}`}
-                      />
-                      {projectSearch && (
-                        <button onClick={() => setProjectSearch("")} className="shrink-0 text-gray-400 hover:text-gray-600">
-                          ×
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Scrollable project list */}
-                <div className="max-h-[200px] overflow-y-auto">
-                  {userProjects
-                    .filter((p) => p.project_name?.toLowerCase().includes(projectSearch.toLowerCase()))
-                    .map((project) => (
-                      <DropdownMenuItem
-                        key={project.project_id}
-                        onClick={() => dispatch(setCurrentProject(project.project_id))}
-                        className={[
-                          "cursor-pointer px-4 py-1.5 text-sm",
-                          currentProjectId === project.project_id ? "font-medium" : "font-normal",
-                          dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white",
-                        ].join(" ")}
-                      >
-                        <Building2 className="mr-2 h-4 w-4" />
-                        <span>{project.project_name}</span>
-                        {currentProjectId === project.project_id && (
-                          <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: tokens.color }} />
-                        )}
-                      </DropdownMenuItem>
-                    ))}
-                  {userProjects.filter((p) => p.project_name?.toLowerCase().includes(projectSearch.toLowerCase())).length === 0 && (
-                    <p className={`px-4 py-2 text-xs ${dark ? "text-[hsl(174_12%_50%)]" : "text-gray-400"}`}>
-                      {tr("ppl.project.noResults", { defaultValue: "No projects found" })}
-                    </p>
-                  )}
+                    <SelectTrigger
+                      className={`h-8 w-full text-xs ${
+                        dark
+                          ? "border-[hsl(183_26%_22%)] bg-[hsl(183_30%_14%)] text-[hsl(0_0%_96%)] focus:ring-0"
+                          : "border-gray-200 bg-gray-50 text-gray-800 focus:ring-0"
+                      }`}
+                    >
+                      <SelectValue placeholder={tr("ppl.project.select", { defaultValue: "Select project..." })} />
+                    </SelectTrigger>
+                    <SelectContent className={dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)] text-[hsl(0_0%_96%)]" : ""}>
+                      {userProjects.map((project) => (
+                        <SelectItem
+                          key={project.project_id}
+                          value={String(project.project_id)}
+                          className={dark ? "focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : ""}
+                        >
+                          {project.project_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
               </>
