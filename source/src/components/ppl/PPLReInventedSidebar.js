@@ -56,19 +56,8 @@ import { setCurrentProject, setUser, setUserProjects } from "../../store/actions
 import keycloak from "@/helpers/auth/keycloak";
 
 // ---------------------------------------------------------------------------
-// MOCK project data — swap with real query data once API is deployed:
-//
-//   const { data: userProjectsData } = useQuery(FETCH_USER_PROJECTS_QUERY, {
-//     variables: { enterpriseId },
-//     skip: !enterpriseId,
-//   });
-//   const userProjects = userProjectsData?.fetchUserProjects?.data ?? MOCK_USER_PROJECTS;
+// Projects are fetched live from the API via FETCH_USER_PROJECTS_QUERY.
 // ---------------------------------------------------------------------------
-const MOCK_USER_PROJECTS = [
-  { project_id: 1, project_name: "Project Alpha" },
-  { project_id: 2, project_name: "Project Beta" },
-  { project_id: 3, project_name: "Project Gamma" },
-];
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -199,7 +188,7 @@ export default function ReInventedSidebar({
     },
   });
 
-  // Use fetched projects → fallback to store → fallback to mock
+  // Use fetched projects → fallback to Redux store → empty list
   const userProjects = (() => {
     const fromQuery = (userProjectsData?.fetchUserProjects?.data ?? []).map((p) => ({
       project_id: p.projectId,
@@ -207,7 +196,7 @@ export default function ReInventedSidebar({
     }));
     if (fromQuery.length > 0) return fromQuery;
     if (userProjectsFromStore?.length > 0) return userProjectsFromStore;
-    return MOCK_USER_PROJECTS;
+    return [];
   })();
 
   // Auto-select the first project if none is selected yet
