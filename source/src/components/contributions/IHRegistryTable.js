@@ -312,11 +312,7 @@ export function IHRegistryTable({ user = '' }) {
     <div className="space-y-4">
       {/* Header row */}
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-semibold text-foreground">
-            {tr('ppl.ihRegistry.title', { defaultValue: 'IntegrationHub Registry' })}
-          </h2>
-        </div>
+        <div />
         <Button variant="outline" size="sm" onClick={() => refetch()} disabled={loading} className="dark:text-foreground dark:border-border">
           <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
           {tr('common.refresh', { defaultValue: 'Refresh' })}
