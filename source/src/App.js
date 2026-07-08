@@ -46,6 +46,8 @@ import ToastController from "./shared-components/GlobalToastAlert/ToastControlle
 import ScrollToTop from "./components/ScrollToTop";
 import ScrollRestoration from "./components/ScrollRestoration";
 import AuthRoute from "./helpers/AuthRoute";
+import brandConfig from "../config.json";
+import { primary as brandPrimary, secondary as brandSecondary, hasBrandColors, grad, gradAlpha } from "@/components/ppl/brandColors";
 
 export default function App() {
   const email = useSelector((state) => state.UserReducer?.email ?? "");
@@ -73,6 +75,37 @@ export default function App() {
       dispatch(setEnterpriseId(enterpriseId));
     }
   }, [dispatch, enterpriseId]);
+
+  useEffect(() => {
+    const faviconSrc = brandConfig.favicon?.src;
+    if (faviconSrc) {
+      const link = document.querySelector('link[rel="icon"]') || document.createElement("link");
+      link.rel = "icon";
+      link.href = faviconSrc;
+      if (!link.parentNode) {
+        document.head.appendChild(link);
+      }
+    }
+  }, []);
+
+  // Inject brand color CSS variables only when configured — CSS fallbacks handle the defaults
+  useEffect(() => {
+    if (!hasBrandColors) return;
+    const root = document.documentElement;
+    root.style.setProperty("--brand-primary", brandPrimary);
+    root.style.setProperty("--brand-secondary", brandSecondary);
+    root.style.setProperty("--brand-gradient", grad(90));
+    root.style.setProperty("--brand-gradient-135", grad(135));
+    root.style.setProperty("--brand-gradient-subtle", gradAlpha(90, 0.18, 0.18));
+    root.style.setProperty("--brand-primary-border", `${brandPrimary}73`);
+  }, []);
+
+  // Inject --brand-button from config.button.color — independent of color.primary
+  useEffect(() => {
+    const btnColor = brandConfig.button?.color;
+    if (!btnColor) return;
+    document.documentElement.style.setProperty("--brand-button", btnColor);
+  }, []);
 
   const authLink = setContext(async (_, { headers }) => {
     try {
