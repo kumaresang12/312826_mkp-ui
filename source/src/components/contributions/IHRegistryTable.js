@@ -469,6 +469,13 @@ export function IHRegistryTable({ user = '' }) {
                       <div className="flex flex-col gap-1">
                         <span className="text-xs font-mono text-foreground">{asset.ihInstalledVersion}</span>
                         {!asset.uninstalledAt && asset.isIhActive && asset.currentVersion && asset.currentVersion !== asset.ihInstalledVersion && (
+                          <span className="inline-flex items-center gap-1 h-6 px-2 text-[10px] font-medium rounded-md border bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-700 pointer-events-none select-none"
+                            style={{ cursor: 'default' }}
+                          >
+                            <UploadCloud className="h-3 w-3" />
+                            {`Update to ${asset.currentVersion}`}
+                          </span>
+                          /* Clickable update button — kept for future reference
                           <Button
                             variant="outline"
                             size="sm"
@@ -482,6 +489,7 @@ export function IHRegistryTable({ user = '' }) {
                             }
                             {reinstallingId === asset.assetId ? 'Updating…' : `Update to ${asset.currentVersion}`}
                           </Button>
+                          */
                         )}
                       </div>
                     ) : (
