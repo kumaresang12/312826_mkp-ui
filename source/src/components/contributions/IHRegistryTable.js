@@ -470,7 +470,7 @@ export function IHRegistryTable({ user = '' }) {
                             style={{ cursor: 'default' }}
                           >
                             <UploadCloud className="h-3 w-3" />
-                            {`Update to ${asset.currentVersion}`}
+                            {`Upgrade to ${asset.currentVersion}`}
                           </span>
                           /* Clickable update button — kept for future reference
                           <Button
@@ -484,7 +484,7 @@ export function IHRegistryTable({ user = '' }) {
                               ? <RefreshCw className="h-3 w-3 animate-spin" />
                               : <UploadCloud className="h-3 w-3" />
                             }
-                            {reinstallingId === asset.assetId ? 'Updating…' : `Update to ${asset.currentVersion}`}
+                            {reinstallingId === asset.assetId ? 'Updating…' : `Upgrade to ${asset.currentVersion}`}
                           </Button>
                           */
                         )}
