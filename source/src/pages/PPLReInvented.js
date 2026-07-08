@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import threeDots from "../assets/three_dots.svg";
 import { motion } from "framer-motion";
@@ -557,6 +557,9 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-all duration-200 hover:bg-[#f4fcfd]"
     : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
   const secondaryButtonStyle = btnColor ? { borderColor: btnColor, color: btnColor, backgroundColor: light ? "#ffffff" : undefined } : undefined;
+  const installButtonClass = light
+    ? "cursor-pointer rounded-[8px] px-4 py-2 text-[12px] font-medium text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white"
+    : "cursor-pointer rounded-[8px] px-4 py-2 text-[12px] font-medium text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-white";
   const chipStyle = hasBrandColors ? { background: `${brandPrimary}1a`, color: brandPrimary } : undefined;
   const singleLineClampStyle = {
     display: "-webkit-box",
@@ -1739,12 +1742,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const handleSkillDownload = async (asset) => {
     const repoUrl = asset?.repo_url || asset?.repoUrl;
     const branch = asset?.branch || "main";
+    const skillName = asset?.name || asset?.asset_name;
 
     if (!repoUrl) return;
 
     try {
       const { data } = await cloneAndDownload({
-        variables: { branch },
+        variables: { skillName, branch },
       });
 
       const result = data?.cloneAndDownloadRepo;
@@ -1762,7 +1766,17 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       link.remove();
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      toast.error("Download failed", { description: err?.message || "Could not download repository" });
+      toast.error("Download failed", {
+        // description: err?.message || "Could not download repository",
+        duration: 10000,
+        closeButton: false,
+        position: "bottom-right",
+        classNames: {
+          toast:
+            "group-[.toaster]:!bg-red-100/90 group-[.toaster]:!border-red-300/70 group-[.toaster]:!text-red-900 group-[.toaster]:backdrop-blur-md",
+          description: "group-[.toast]:!text-red-800/85",
+        },
+      });
     }
   };
 
@@ -2040,7 +2054,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     </div>
                   </motion.div>
 
-      
+
                 </div>
               </section>
 
@@ -2259,54 +2273,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               <div className="mx-auto -mt-1 max-w-[1220px] px-6 md:px-10 lg:px-12">
                 <div className={`h-px ${landingTheme.divider}`} />
               </div>
-
-              {/* <section id="featured-categories-section" className={`px-6 py-8 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
-                <div className="mx-auto max-w-[1220px] text-center text-white">
-                  <h2 className="text-[2rem] font-light tracking-[-0.03em] md:text-[2.5rem]">{tr("ppl.reinventedLanding.sections.featuredCategoriesIndustries", { defaultValue: "Featured categories and industries" })}</h2>
-                  <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-[11px] text-white/85">
-                    {featuredCatalogSections.map((section) => (
-                      <button
-                        key={section.catalogId}
-                        type="button"
-                        onClick={() => setCatalogSectionId(section.catalogId)}
-                        className={`relative pb-2 transition-colors ${activeCatalogSection?.catalogId === section.catalogId ? "font-medium text-white" : "font-normal text-white/78 hover:text-white"}`}
-                      >
-                        {section.catalogName}
-                        {activeCatalogSection?.catalogId === section.catalogId && <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-white" />}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="mx-auto mt-8 flex max-w-5xl flex-wrap items-center justify-center gap-3">
-                    {activeCatalogSection?.catalogData.map((item) => {
-                      const active = sidebarFilter.category === activeCatalogSection.catalogId && sidebarFilter.catalogDataId === item.catalogDataId;
-                      const Icon = getCatalogIcon(item.icon);
-                      return (
-                        <button
-                          key={`${activeCatalogSection.catalogId}-${item.catalogDataId}`}
-                          type="button"
-                          onClick={() => handleCategoryChip(item)}
-                          className={`inline-flex items-center gap-2 rounded-[10px] px-4 py-[10px] text-[12px] font-medium shadow-[0_6px_16px_rgba(44,113,117,0.10)] transition-all ${active ? landingTheme.categoryChipActive : landingTheme.categoryChipInactive}`}
-                        >
-                          {Icon && <Icon className="h-[14px] w-[14px] shrink-0" />}
-                          {item.catalogDataName}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="mt-8">
-                    <button
-                      type="button"
-                      onClick={handleExploreMarketplace}
-                      className={`inline-flex h-[34px] items-center gap-2 rounded-md px-[18px] text-[10px] font-medium transition-opacity ${landingTheme.categorySeeAll}`}
-                    >
-                      {tr("ppl.reinventedLanding.buttons.seeAll", { defaultValue: "See all" })}
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </section> */}
 
               <section
                 className="px-6 py-[35px] md:px-10 lg:px-12"

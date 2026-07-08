@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CLONE_AND_DOWNLOAD_REPO } from "@/helpers/GraphQL/Mutations";
 
-export function RepoDownloadForm({ initialRepoUrl = "", initialBranch = "main", tr }) {
+export function RepoDownloadForm({ initialRepoUrl = "", initialBranch = "main", skillName, tr }) {
   const [repoUrl, setRepoUrl] = useState(initialRepoUrl);
   const [branch, setBranch] = useState(initialBranch || "main");
   const [error, setError] = useState("");
@@ -31,7 +31,7 @@ export function RepoDownloadForm({ initialRepoUrl = "", initialBranch = "main", 
 
     try {
       const { data } = await cloneAndDownload({
-        variables: { branch: branch.trim() || null },
+        variables: { skillName, branch: branch.trim() || null },
       });
 
       const result = data?.cloneAndDownloadRepo;
