@@ -635,7 +635,7 @@ export default function ReInventedSidebar({
                 placeholder={tr("ppl.project.noProject", { defaultValue: "No project" })}
               />
             </SelectTrigger>
-            <SelectContent className={dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)] text-[hsl(0_0%_96%)]" : ""}>
+            <SelectContent className={`w-[var(--radix-select-trigger-width)] ${dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)] text-[hsl(0_0%_96%)]" : ""}`}>
               {userProjects.map((project) => (
                 <SelectItem
                   key={project.project_id}
@@ -708,7 +708,7 @@ export default function ReInventedSidebar({
                     >
                       <SelectValue placeholder={tr("ppl.project.select", { defaultValue: "Select project..." })} />
                     </SelectTrigger>
-                    <SelectContent className={dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)] text-[hsl(0_0%_96%)]" : ""}>
+                    <SelectContent className={`w-[var(--radix-select-trigger-width)] ${dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)] text-[hsl(0_0%_96%)]" : ""}`}>
                       {userProjects.map((project) => (
                         <SelectItem
                           key={project.project_id}

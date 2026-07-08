@@ -357,7 +357,7 @@ export function IHRegistryTable({ user = '' }) {
                 {tr('ppl.ihRegistry.installedAt', { defaultValue: 'Installed At' })}
               </TableHead>
               <TableHead className="w-[100px]">
-                {tr('common.status', { defaultValue: 'Status' })}
+                {tr('ppl.ihRegistry.ihStatus', { defaultValue: 'IH Status' })}
               </TableHead>
               <TableHead className="w-[130px]">
                 {tr('ppl.ihRegistry.version', { defaultValue: 'Version' })}
@@ -573,7 +573,7 @@ export function IHRegistryTable({ user = '' }) {
           <p className="text-xs text-muted-foreground">
             {tr('ppl.ihRegistry.totalCount', {
               defaultValue: '{{count}} asset(s) registered',
-              count: assets.length,
+              count: assets.filter((a) => !a.uninstalledAt).length,
             })}
           </p>
           {totalPages > 1 && (
