@@ -1046,8 +1046,8 @@ mutation InstallAgentToIH($assets: [AssetInstallInput!]!) {
 `;
 
 export const UninstallAgentFromIH = gql`
-mutation UninstallAgentFromIH($assetId: String!, $assetType: String!, $uninstalledBy: String) {
-  uninstallAgentFromIH(assetId: $assetId, assetType: $assetType, uninstalledBy: $uninstalledBy) {
+mutation UninstallAgentFromIH($contributionId: String!, $assetType: String!, $uninstalledBy: String) {
+  uninstallAgentFromIH(contributionId: $contributionId, assetType: $assetType, uninstalledBy: $uninstalledBy) {
     statusCode
     statusMessage
   }
@@ -1055,8 +1055,8 @@ mutation UninstallAgentFromIH($assetId: String!, $assetType: String!, $uninstall
 `;
 
 export const ToggleIHAgentStatus = gql`
-mutation ToggleIHAgentStatus($assetId: String!, $assetType: String!, $enabled: Boolean!) {
-  toggleIHAgentStatus(assetId: $assetId, assetType: $assetType, enabled: $enabled) {
+mutation ToggleIHAgentStatus($contributionId: String!, $assetType: String!, $enabled: Boolean!) {
+  toggleIHAgentStatus(contributionId: $contributionId, assetType: $assetType, enabled: $enabled) {
     statusCode
     statusMessage
   }

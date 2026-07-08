@@ -249,6 +249,7 @@ query FetchIHRegisteredAssets($assetType: String) {
             isIhRegistered
             uninstalledAt
             uninstalledBy
+            contributionId
         }
     }
 }

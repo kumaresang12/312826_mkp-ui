@@ -141,6 +141,7 @@ export function IHRegistryTable({ user = '' }) {
       assetId:            String(item.assetId            || ''),
       name:               String(item.name              || ''),
       assetType:          String(item.assetType         || ''),
+      contributionId:     String(item.contributionId    || ''),
       ihInstalledBy:      String(item.ihInstalledBy     || ''),
       ihInstalledAt:      String(item.ihInstalledAt     || ''),
       ihInstalledVersion: String(item.ihInstalledVersion || ''),
@@ -175,7 +176,7 @@ export function IHRegistryTable({ user = '' }) {
     try {
       const result = await toggleStatus({
         variables: {
-          assetId:   asset.assetId,
+          contributionId: asset.contributionId,
           assetType: asset.assetType,
           enabled:   nextEnabled,
         },
@@ -278,9 +279,9 @@ export function IHRegistryTable({ user = '' }) {
     try {
       const result = await uninstall({
         variables: {
-          assetId:       asset.assetId,
-          assetType:     asset.assetType,
-          uninstalledBy: user,
+          contributionId: asset.contributionId,
+          assetType:      asset.assetType,
+          uninstalledBy:  user,
         },
       });
       const res = result?.data?.uninstallAgentFromIH;
