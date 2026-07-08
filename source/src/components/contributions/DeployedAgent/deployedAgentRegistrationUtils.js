@@ -193,7 +193,6 @@ function getNormalizedReadinessPath(manifestData) {
  * Basic shape detector.
  */
 function isDeployedValidateManifestMcpPath(basicInfo) {
-  if (str(basicInfo?.hasUI).toLowerCase() !== "no") return false;
   const protocol = str(basicInfo?.communicationProtocol).toLowerCase();
   if (protocol === "mcp") return true;
   if (protocol === "a2a") return false;
@@ -201,7 +200,6 @@ function isDeployedValidateManifestMcpPath(basicInfo) {
 }
 
 function isDeployedValidateManifestA2aPath(basicInfo) {
-  if (str(basicInfo?.hasUI).toLowerCase() !== "no") return false;
   return str(basicInfo?.communicationProtocol).toLowerCase() === "a2a";
 }
 
@@ -579,9 +577,7 @@ export function mergeDeployedRoiValidationForObjectStore(baseManifest, roiValue 
  * 4. A2A config
  */
 function resolveDeploymentEndpoints(manifestData, basicInfo, options = {}) {
-  const overrideCombined = str(
-    str(basicInfo?.hasUI).toLowerCase() === "yes" ? basicInfo?.deployedAgentEndpoint : ""
-  );
+  const overrideCombined = "";
 
   if (overrideCombined) {
     const parsed = parseDeployedEditableEndpoint(overrideCombined);

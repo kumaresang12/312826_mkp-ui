@@ -3,6 +3,7 @@ import { useDispatch } from "react-redux";
 import keycloak from "./keycloak";
 import { setUser } from "../../store/actions/common.action";
 import { isUserActive, markUserActivity } from "./userActivityService";
+import { isAgentAuthPopupWindow } from "../../components/contributions/DeployedAgent/oauthPopupUtils";
 
 const LOGIN_HASH_ROUTE = "#/ppl-reinv/login";
 
@@ -92,6 +93,16 @@ const AuthProvider = ({ children }) => {
 
         const initKeycloak = async () => {
             try {
+                // Agent OAuth popup guard: when THIS window is the external Agent OAuth popup
+                // returning from login (identified by window.name + a code/error in the query),
+                // skip Marketplace Keycloak initialization entirely so it never consumes the Agent
+                // OAuth code/session. Only this popup is affected; all other routes/windows keep
+                // the normal Marketplace Keycloak behavior.
+                if (isAgentAuthPopupWindow()) {
+                    if (!cancelled) setInitialized(true);
+                    return;
+                }
+
                 const isLoginRoute = window.location.hash.startsWith("#/ppl-reinv/login");
 
                 // init Keycloak (needed for keycloak.login() to work)

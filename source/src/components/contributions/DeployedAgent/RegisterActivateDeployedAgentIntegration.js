@@ -13,7 +13,6 @@ import {
   combineDeployedAgentEndpoint,
   deployedMoneyToNumber,
   deployedTimeSavedToMinutes,
-  deployedValidateAsStringList,
   getDeployedUploadedMainManifestInvocationRoute,
   isUuidString,
   newUuid,
@@ -32,20 +31,32 @@ import {
   isDeployedAgentMode,
   parseDeployedManifestFileContent,
 } from "./registerActivateDeployedAgentHelpers";
-import { FETCH_RUNTIMES, LOGIN_URL_GENERATION, USER_TOKEN_GENERATION, VALIDATE_A2A_AGENT, VALIDATE_DEPLOYED_AGENT_QUERY, VALIDATE_MCP_AGENT } from "../../../helpers/GraphQL/Queries";
-// TODO: Remove or replace this session storage POC logic when OAuth User Token API flow is finalized.
+import { FETCH_RUNTIMES, LOGIN_URL_GENERATION, USER_TOKEN_GENERATION, VALIDATE_A2A_AGENT, VALIDATE_MCP_AGENT } from "../../../helpers/GraphQL/Queries";
+// Popup-based OAuth (User Token) flow for the external Agent Keycloak. This is fully separate
+// from the Marketplace Keycloak session; the Agent token is never stored or assigned to keycloak.
 import {
-  clearAuthorizationCodeFromUrl,
-  extractAuthorizationCodeFromUrl,
-  extractUserTokenCallbackApiVariables,
-  extractUserTokenOAuthApiVariables,
-  getOAuthRedirectParts,
+  AGENT_AUTH_CHANNEL_NAME,
+  AGENT_AUTH_MESSAGE_TYPE,
+  AGENT_AUTH_POPUP_NAME,
+  AGENT_AUTH_POPUP_TIMEOUT_MS,
+  AGENT_AUTH_STORAGE_KEY,
+  buildAgentAuthRedirectUri,
   isDeployedAgentOAuthUserTokenSelected,
-  isDeployedAgentUserTokenCallbackStep,
+  isTrustedAgentAuthOrigin,
   isValidHttpUrl,
-  prepareUserTokenOAuthSession,
+  openCenteredPopup,
   validateUserTokenCallbackFields,
   validateUserTokenOAuthFields,
+} from "./oauthPopupUtils";
+// sessionStorage snapshot helpers (reused): save the Deployed Agent state before the popup login
+// so the no-opener fallback can restore it, and read the popup callback code on the Next step.
+import {
+  clearDeployedAgentOAuthCallbackResult,
+  clearDeployedAgentOAuthSession,
+  extractUserTokenCallbackApiVariables,
+  getOAuthRedirectParts,
+  isDeployedAgentUserTokenCallbackStep,
+  prepareUserTokenOAuthSession,
 } from "./DeployedAgentSessionStorageHelper";
 import { buildHostedManifestJsonForObjectStore } from "../hostedAgentManifestForObjectStore";
 import { useSelector } from "react-redux";
@@ -410,28 +421,13 @@ function deployedValidationA2aPrecheckDescription(reason, tr) {
   }
 }
 
-function deployedAuthTypeSuccessLabel(mcpType) {
-  switch (mcpType) {
-    case DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT:
-      return "JWT";
-    case DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY:
-      return "API Key";
-    case DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER:
-      return "Bearer Token";
-    case DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH:
-      return "OAuth";
-    default:
-      return "Authentication";
-  }
-}
-
 /**
  * @returns {{ mode: "skip" } | { mode: "call" } | { mode: "error", description: string }}
  * @param {object} [manifestData] — Resolved main manifest (service_endpoint, etc.)
  * @param {object} [uploadedManifestData] — Raw manifest state (often the uploaded A2A JSON when split uploads)
  */
 function deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, uploadedManifestData) {
-  if (basicInfo?.hasUI === "no" && isDeployedAgentA2aProtocol(basicInfo)) {
+  if (isDeployedAgentA2aProtocol(basicInfo)) {
     let ext = extractDeployedA2aConfigFromManifest(uploadedManifestData);
     if (!ext.ok) ext = extractDeployedA2aConfigFromManifest(manifestData);
     if (!ext.ok) {
@@ -537,7 +533,6 @@ function pickDeployedA2aServerObject(manifestMaybe) {
  * Reads `agent_card_path_url` (full URL) from the A2A config server object.
  */
 function getDeployedAgentcardEndpointForAuthInput(basicInfo, mainManifestData, uploadedManifestData) {
-  if (basicInfo?.hasUI === "yes") return "";
   if (!isDeployedAgentA2aProtocol(basicInfo)) return "";
   const serverFromUpload = pickDeployedA2aServerObject(uploadedManifestData);
   const serverFromMain = pickDeployedA2aServerObject(mainManifestData);
@@ -696,23 +691,30 @@ export function useDeployedAgentRegistration({
   validateRoiTab,
   getContext,
 }) {
-  /** MCP validation passed when Has UI is no and agent is MCP. */
+  /** Deployed validation passed when protocol-specific MCP/A2A validation succeeds. */
   const [deployedAgentValidatePassed, setDeployedAgentValidatePassed] = useState(false);
-  /** validateAgent (deployed manifest) passed when Has UI is yes. */
-  const [deployedUiValidatePassed, setDeployedUiValidatePassed] = useState(false);
   const [deployedValidateDialogOpen, setDeployedValidateDialogOpen] = useState(false);
   const [deployedValidateDialog, setDeployedValidateDialog] = useState(INITIAL_DIALOG);
   /** From successful `createAgentAuthentication` (No-UI MCP/A2A); used to link auth after `addAgent`. */
   const deployedStoredAgentAuthenticationIdRef = useRef(null);
+
+  // ---- Agent OAuth (User Token) popup flow state ----
+  // True for the whole popup authentication lifecycle (login-URL generation -> popup open ->
+  // waiting for the postMessage -> token callback). Used to disable the Authenticate button
+  // and prevent duplicate clicks. Only a boolean STATUS is tracked here; no token is stored.
+  const [agentAuthInProgress, setAgentAuthInProgress] = useState(false);
+  // Synchronous guard (state updates are async) to reject duplicate Authenticate clicks.
+  const agentAuthInProgressRef = useRef(false);
+  // Holds the current popup window handle so it can be closed on unmount.
+  const agentAuthPopupRef = useRef(null);
+  // Holds the current cleanup function (message listener + timers) for unmount safety.
+  const agentAuthCleanupRef = useRef(null);
 
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
   const [createAgentAuthentication, { loading: createAgentAuthenticationLoading }] = useMutation(
     PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION
   );
-  const [validateDeployedAgent, { loading: validateDeployedAgentLoading }] = useLazyQuery(VALIDATE_DEPLOYED_AGENT_QUERY, {
-    fetchPolicy: "no-cache",
-  });
   const [runAddAgent, { loading: addAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
   const [addManifestToObjectStore, { loading: addManifestToObjectStoreLoading }] = useMutation(
     AGENT_ADD_MANIFEST_TO_OBJECT_STORE
@@ -737,12 +739,15 @@ export function useDeployedAgentRegistration({
     fetchPolicy: "no-cache",
   });
 
-  // TODO: Remove or replace this session storage POC logic when OAuth User Token API flow is finalized.
+  // Agent OAuth (User Token) popup flow: LOGIN_URL_GENERATION returns the external Agent
+  // Keycloak login URL that is opened in the popup.
   const [userTokenGeneration, { loading: userTokenGenerationLoading }] = useLazyQuery(LOGIN_URL_GENERATION, {
     fetchPolicy: "no-cache",
   });
 
-  // TODO: Replace/refine User Token POC callback flow when final OAuth integration is confirmed.
+  // Agent OAuth (User Token) popup flow: USER_TOKEN_GENERATION exchanges the authorization code
+  // (received via postMessage from the popup) for a token. Uses the existing Marketplace-
+  // authenticated Apollo client. The returned token is never stored or assigned to keycloak.
   const [userTokenCallback, { loading: userTokenCallbackLoading }] = useLazyQuery(USER_TOKEN_GENERATION, {
     fetchPolicy: "no-cache",
   });
@@ -815,240 +820,500 @@ export function useDeployedAgentRegistration({
 
   const clearDeployedValidatePassed = useCallback(() => {
     setDeployedAgentValidatePassed(false);
-    setDeployedUiValidatePassed(false);
   }, []);
 
   const resetDeployedAgentGraphqlState = useCallback(() => {
     setDeployedAgentValidatePassed(false);
-    setDeployedUiValidatePassed(false);
     setDeployedValidateDialogOpen(false);
     setDeployedValidateDialog(INITIAL_DIALOG);
     deployedStoredAgentAuthenticationIdRef.current = null;
   }, []);
 
-  const runDeployedBasicNextStep = useCallback(async () => {
+  /**
+   * Step 1 of the popup OAuth (User Token) flow: authenticate the external Agent Keycloak.
+   *
+   *   1. Validate ONLY the visible User Token fields (Client ID, Client Scope, Authorize URL,
+   *      Client Secret, Token URL). No full Basic Info validation.
+   *   2. Open the popup SYNCHRONOUSLY on the click (before any await) so the browser treats it as
+   *      a user-initiated popup instead of a background tab, then navigate it to the login URL
+   *      returned by LOGIN_URL_GENERATION.
+   *   3. Receive the authorization code back on the SAME page via postMessage AND BroadcastChannel
+   *      AND a localStorage `storage` event, so it works even if window.opener is lost.
+   *   4. On receiving the code, store it in React state + mark the callback step (button -> Next).
+   *      The token exchange happens later, on Next (runUserTokenCallbackExchange). This never
+   *      touches the Marketplace Keycloak token/session and does not reload the main app.
+   *
+   * Robustness: prevents duplicate clicks, detects popup blocked/closed-early, times out, and
+   * always removes the listeners + timers (also on component unmount).
+   */
+  const startAgentAuthentication = useCallback(async () => {
     const ctx = getContext();
     if (ctx.selectedMode !== "deployed") return;
-    const { basicInfo, setActiveFormTab, setBasicInfo, agentId, manifestData, uploadedManifestData } = ctx;
-    // TODO: Remove or replace User Token POC logic once final OAuth flow is confirmed.
-    // OAuth -> User Token POC: validate ONLY the visible User Token fields (no full Basic Info
-    // validation, so unrelated Basic Info errors are not shown), call LOGIN_URL_GENERATION,
-    // then save state to sessionStorage and redirect to the returned login URL.
-    // Does NOT call validateBasicTab() or the Service Account Token authentication save API.
-    if (isDeployedAgentOAuthUserTokenSelected(basicInfo)) {
-      // ---- Post-authentication callback step ----
-      // Triggered ONLY by the explicit flag set during the post-redirect restore, never by the
-      // presence of a `code` alone (the app's own SSO login also leaves `code` in the URL).
-      // TODO: Replace/refine User Token POC callback flow when final OAuth integration is confirmed.
-      if (basicInfo?.userTokenAwaitingCallback === true) {
-        const authCode = extractAuthorizationCodeFromUrl();
-        const callbackVars = extractUserTokenCallbackApiVariables(basicInfo, authCode);
-        const callbackCheck = validateUserTokenCallbackFields(callbackVars);
-        if (!callbackCheck.ok) {
-          const reason = callbackCheck.reason;
-          const description =
-            reason === "code_missing"
-              ? tr("ppl.registerActivate.basic.errors.userTokenCodeMissing", {
-                  defaultValue: "Authorization code is missing. Please authenticate again.",
-                })
-              : reason === "tokenUrl_missing"
-                ? tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", {
-                    defaultValue: "Token URL is required.",
-                  })
-                : reason === "tokenUrl_invalid"
-                  ? tr("ppl.registerActivate.basic.errors.userTokenTokenUrlInvalid", {
-                      defaultValue: "Token URL is not a valid URL.",
-                    })
-                  : reason === "clientId_missing"
-                    ? tr("ppl.registerActivate.basic.errors.oauthClientIdRequired", {
-                        defaultValue: "Client ID is required.",
-                      })
-                    : reason === "clientSecret_missing"
-                      ? tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", {
-                          defaultValue: "Client secret is required.",
-                        })
-                      : tr("ppl.registerActivate.basic.errors.userTokenRedirectUriMissing", {
-                          defaultValue: "Could not determine the redirect URL. Please reload and try again.",
-                        });
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
-              defaultValue: "Authentication could not be saved",
-            }),
-            description,
-            variant: "destructive",
-          });
-          return;
-        }
-        try {
-          const callbackResult = await userTokenCallback({ variables: callbackVars });
-          if (callbackResult?.error) {
-            deployedAgentApiToastFailed(
-              toast,
-              "",
-              tr("ppl.registerActivate.basic.errors.userTokenCallbackFailed", {
-                defaultValue: "Could not complete authentication. Please try again.",
-              })
-            );
-            return;
-          }
-          // Success is determined by the presence of an access token. For debugging this is
-          // shown in a popup, but it is never logged or persisted in browser storage.
-          const accessToken = String(callbackResult?.data?.tokenCallback?.accessToken ?? "");
-          if (!accessToken.trim()) {
-            deployedAgentApiToastFailed(
-              toast,
-              "",
-              tr("ppl.registerActivate.basic.errors.userTokenAccessTokenMissing", {
-                defaultValue: "Access token was not received.",
-              })
-            );
-            return;
-          }
-          // TODO: Remove access token popup before production
-          setDeployedValidateDialog({
-            variant: "success",
-            title: tr("ppl.registerActivate.basic.userToken.accessTokenPopupTitle", {
-              defaultValue: "Access Token Generated",
-            }),
-            description: tr("ppl.registerActivate.basic.userToken.accessTokenPopupDesc", {
-              defaultValue: "Access token was generated successfully.",
-            }),
-            bullets: [],
-            sections: [],
-            tokenValue: accessToken,
-            tokenCopyEnabled: true,
-            closeLabel: tr("common.ok", { defaultValue: "Ok" }),
-          });
-          setDeployedValidateDialogOpen(true);
-          // Clear the one-time code from the address bar so it cannot be reused on refresh,
-          // clear the awaiting-callback flag so the button returns to its normal state, then
-          // continue using the existing Basic Info next navigation.
-          clearAuthorizationCodeFromUrl();
-          if (typeof setBasicInfo === "function") {
-            setBasicInfo((prev) => ({ ...prev, userTokenAwaitingCallback: false }));
-          }
-          setActiveFormTab("additional-info");
-        } catch (callbackErr) {
-          deployedAgentApiToastFailed(
-            toast,
-            "",
-            tr("ppl.registerActivate.basic.errors.userTokenCallbackFailed", {
-              defaultValue: "Could not complete authentication. Please try again.",
-            })
-          );
-        }
-        return;
-      }
-      // ---- Pre-authentication login step: no code yet, generate the login URL ----
-      const fieldCheck = validateUserTokenOAuthFields(basicInfo);
-      if (!fieldCheck.ok) {
-        const description =
-          fieldCheck.reason === "clientId_missing"
-            ? tr("ppl.registerActivate.basic.errors.oauthClientIdRequired", {
-                defaultValue: "Client ID is required.",
-              })
-            : fieldCheck.reason === "clientScope_missing"
-              ? tr("ppl.registerActivate.basic.errors.oauthClientScopeRequired", {
-                  defaultValue: "Client Scope is required.",
-                })
-              : fieldCheck.reason === "authorizeUrl_missing"
-                ? tr("ppl.registerActivate.basic.errors.oauthAuthorizeUrlRequired", {
-                    defaultValue: "Authorize URL is required.",
-                  })
-                : tr("ppl.registerActivate.basic.errors.oauthAuthorizeUrlInvalid", {
-                    defaultValue: "Authorize URL is not a valid URL.",
-                  });
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
-            defaultValue: "Authentication could not be saved",
-          }),
-          description,
-          variant: "destructive",
-        });
-        return;
-      }
-      const variables = extractUserTokenOAuthApiVariables(basicInfo);
-      if (!variables.redirectUri) {
-        toast({
-          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
-            defaultValue: "Authentication could not be saved",
-          }),
-          description: tr("ppl.registerActivate.basic.errors.userTokenRedirectUriMissing", {
-            defaultValue: "Could not determine the redirect URL. Please reload and try again.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
+    const { basicInfo, setBasicInfo, setActiveFormTab } = ctx;
+    if (!isDeployedAgentOAuthUserTokenSelected(basicInfo)) return;
+
+    // Prevent duplicate Authenticate clicks while a popup/auth is already running.
+    if (agentAuthInProgressRef.current) return;
+
+    // 1) Validate ONLY the User Token fields (before opening anything).
+    const fieldCheck = validateUserTokenOAuthFields(basicInfo);
+    if (!fieldCheck.ok) {
+      const description =
+        fieldCheck.reason === "clientId_missing"
+          ? tr("ppl.registerActivate.basic.errors.oauthClientIdRequired", { defaultValue: "Client ID is required." })
+          : fieldCheck.reason === "clientScope_missing"
+            ? tr("ppl.registerActivate.basic.errors.oauthClientScopeRequired", { defaultValue: "Client Scope is required." })
+            : fieldCheck.reason === "authorizeUrl_missing"
+              ? tr("ppl.registerActivate.basic.errors.oauthAuthorizeUrlRequired", { defaultValue: "Authorize URL is required." })
+              : fieldCheck.reason === "authorizeUrl_invalid"
+                ? tr("ppl.registerActivate.basic.errors.oauthAuthorizeUrlInvalid", { defaultValue: "Authorize URL is not a valid URL." })
+                : fieldCheck.reason === "clientSecret_missing"
+                  ? tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", { defaultValue: "Client secret is required." })
+                  : fieldCheck.reason === "tokenUrl_missing"
+                    ? tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", { defaultValue: "Token URL is required." })
+                    : tr("ppl.registerActivate.basic.errors.userTokenTokenUrlInvalid", { defaultValue: "Token URL is not a valid URL." });
+      toast({
+        title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", { defaultValue: "Authentication could not be saved" }),
+        description,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // 2) Build the redirect URI (the popup callback route; contains no "#"). The SAME value is
+    // reused for the token exchange on Next.
+    const redirectUri = buildAgentAuthRedirectUri();
+    if (!redirectUri) {
+      deployedAgentApiToastFailed(
+        toast,
+        "",
+        tr("ppl.registerActivate.basic.errors.userTokenRedirectUriMissing", {
+          defaultValue: "Could not determine the redirect URL. Please reload and try again.",
+        })
+      );
+      return;
+    }
+
+    const clientId = String(basicInfo?.mcpOAuthClientId ?? "").trim();
+
+    // Clear any stale cross-tab signal from a previous attempt so the poll/listener below only
+    // reacts to THIS authentication.
+    try {
+      window.localStorage.removeItem(AGENT_AUTH_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+
+    // Save the FULL Deployed Agent state to sessionStorage BEFORE opening the popup. window.open
+    // copies the opener's sessionStorage into the new window at creation time, so saving first
+    // lets the no-close fallback (the popup returning to Basic Info in its own tab) restore the
+    // form and show "Next". Best-effort; the cross-tab path does not depend on it.
+    try {
+      const { internalHashRoute } = getOAuthRedirectParts();
+      prepareUserTokenOAuthSession({
+        basicInfo,
+        manifestData: ctx.manifestData,
+        uploadedManifestData: ctx.uploadedManifestData,
+        manifestFileContent: ctx.manifestFileContent,
+        additionalInfo: ctx.additionalInfo,
+        catalogPolicy: ctx.catalogPolicy,
+        validationForm: ctx.validationForm,
+        returnToTab: "basic",
+        postRestoreTab: "basic",
+        redirectUri,
+        internalHashRoute,
+      });
+    } catch {
+      // Best-effort snapshot; the flow continues regardless.
+    }
+
+    // 3) Open the popup SYNCHRONOUSLY (blank) to preserve the click's user gesture, so the browser
+    // opens a real popup (not a background tab) and keeps window.opener. It is navigated to the
+    // login URL once LOGIN_URL_GENERATION resolves. If the browser blocked it, bail out now.
+    const popup = openCenteredPopup("", AGENT_AUTH_POPUP_NAME);
+    if (!popup) {
+      clearDeployedAgentOAuthSession();
+      deployedAgentApiToastFailed(
+        toast,
+        "",
+        tr("ppl.registerActivate.basic.errors.userTokenPopupBlocked", {
+          defaultValue: "The authentication popup was blocked. Please allow popups and try again.",
+        })
+      );
+      return;
+    }
+    agentAuthPopupRef.current = popup;
+
+    // Mark in-progress (synchronous ref + state for the button) to block duplicate clicks.
+    agentAuthInProgressRef.current = true;
+    setAgentAuthInProgress(true);
+    const releaseInProgress = () => {
+      agentAuthInProgressRef.current = false;
+      setAgentAuthInProgress(false);
+    };
+    const closePopupSafely = () => {
       try {
-        const result = await userTokenGeneration({ variables });
-        if (result?.error) {
-          deployedAgentApiToastFailed(
-            toast,
-            "",
-            tr("ppl.registerActivate.basic.errors.userTokenGenerationFailed", {
-              defaultValue: "Could not start authentication. Please try again.",
-            })
-          );
-          return;
-        }
-        const loginUrl =
-          result?.data?.tokenGeneration?.data || result?.data?.tokenGeneration;
-        if (typeof loginUrl !== "string" || !isValidHttpUrl(loginUrl)) {
-          deployedAgentApiToastFailed(
-            toast,
-            "",
-            tr("ppl.registerActivate.basic.errors.userTokenLoginUrlMissing", {
-              defaultValue: "Authentication URL was not returned. Please try again.",
-            })
-          );
-          return;
-        }
-        // Save the current Deployed Agent state only after a successful API response and a
-        // valid login URL, then redirect. Restore lands the user back on Basic Info.
-        const { internalHashRoute } = getOAuthRedirectParts();
-        const prep = prepareUserTokenOAuthSession({
-          basicInfo,
-          manifestData,
-          uploadedManifestData,
-          manifestFileContent: ctx.manifestFileContent,
-          additionalInfo: ctx.additionalInfo,
-          catalogPolicy: ctx.catalogPolicy,
-          validationForm: ctx.validationForm,
-          returnToTab: "basic",
-          postRestoreTab: "basic",
-          redirectUri: variables.redirectUri,
-          internalHashRoute,
-        });
-        if (!prep.ok) {
-          toast({
-            title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
-              defaultValue: "Authentication could not be saved",
-            }),
-            description: tr("ppl.registerActivate.basic.errors.userTokenSessionSaveFailed", {
-              defaultValue: "Could not prepare the OAuth session. Please try again.",
-            }),
-            variant: "destructive",
-          });
-          return;
-        }
-        // Redirect to the OAuth provider login. Restore happens on return (see restore flow).
-        window.location.href = loginUrl;
-      } catch (userTokenErr) {
+        if (agentAuthPopupRef.current && !agentAuthPopupRef.current.closed) agentAuthPopupRef.current.close();
+      } catch {
+        // ignore
+      }
+    };
+
+    // 4) Generate the Agent Keycloak login URL.
+    let loginUrl = "";
+    try {
+      const result = await userTokenGeneration({
+        variables: { authorizeUrl: String(basicInfo?.mcpOAuthAuthorizeUrl ?? "").trim(), clientId, redirectUri, scope: "openid profile email" },
+      });
+      if (result?.error) {
+        releaseInProgress();
+        closePopupSafely();
         deployedAgentApiToastFailed(
           toast,
           "",
-          tr("ppl.registerActivate.basic.errors.userTokenGenerationFailed", {
-            defaultValue: "Could not start authentication. Please try again.",
-          })
+          tr("ppl.registerActivate.basic.errors.userTokenGenerationFailed", { defaultValue: "Could not start authentication. Please try again." })
         );
+        return;
       }
+      loginUrl = result?.data?.tokenGeneration?.data || result?.data?.tokenGeneration;
+    } catch {
+      releaseInProgress();
+      closePopupSafely();
+      deployedAgentApiToastFailed(
+        toast,
+        "",
+        tr("ppl.registerActivate.basic.errors.userTokenGenerationFailed", { defaultValue: "Could not start authentication. Please try again." })
+      );
+      return;
+    }
+    if (typeof loginUrl !== "string" || !isValidHttpUrl(loginUrl)) {
+      releaseInProgress();
+      closePopupSafely();
+      deployedAgentApiToastFailed(
+        toast,
+        "",
+        tr("ppl.registerActivate.basic.errors.userTokenLoginUrlMissing", { defaultValue: "Authentication URL was not returned. Please try again." })
+      );
+      return;
+    }
+
+    // 5) Navigate the already-open popup to the Agent Keycloak login URL.
+    try {
+      popup.location.href = loginUrl;
+    } catch {
+      // Some browsers disallow setting location on the popup once it is cross-origin; re-open by
+      // the same window name as a fallback so the login still loads in that popup.
+      try {
+        window.open(loginUrl, AGENT_AUTH_POPUP_NAME);
+      } catch {
+        // ignore
+      }
+    }
+
+    // 6) Listen for the result on the SAME page through every same-origin channel, so it works
+    // whether or not window.opener survived: postMessage, BroadcastChannel, and storage event.
+    let settled = false;
+    let closedPoll = null;
+    let closedGraceTimer = null;
+    let timeoutId = null;
+    let channel = null;
+    let lsPoll = null;
+
+    const cleanup = () => {
+      window.removeEventListener("message", onMessage);
+      window.removeEventListener("storage", onStorage);
+      if (channel) {
+        try {
+          channel.close();
+        } catch {
+          // ignore
+        }
+        channel = null;
+      }
+      if (closedPoll) {
+        clearInterval(closedPoll);
+        closedPoll = null;
+      }
+      if (lsPoll) {
+        clearInterval(lsPoll);
+        lsPoll = null;
+      }
+      if (closedGraceTimer) {
+        clearTimeout(closedGraceTimer);
+        closedGraceTimer = null;
+      }
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+      try {
+        window.localStorage.removeItem(AGENT_AUTH_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+      agentAuthCleanupRef.current = null;
+      agentAuthPopupRef.current = null;
+      agentAuthInProgressRef.current = false;
+      setAgentAuthInProgress(false);
+    };
+
+    const finish = () => {
+      settled = true;
+      cleanup();
+    };
+
+    // Single place that consumes the { code | error } result, regardless of the channel it
+    // arrived on. Guarded by `settled` so duplicate deliveries are ignored.
+    const handleResult = ({ code, error }) => {
+      if (settled) return;
+      finish();
+      closePopupSafely();
+      // Snapshot / callback-result were only needed for a reload; clear them now.
+      clearDeployedAgentOAuthSession();
+      clearDeployedAgentOAuthCallbackResult();
+      const errorText = String(error ?? "").trim();
+      const authCode = String(code ?? "").trim();
+      if (errorText) {
+        if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false }));
+        deployedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.basic.errors.userTokenCallbackFailed", { defaultValue: "Could not complete authentication. Please try again." })
+        );
+        return;
+      }
+      if (!authCode) {
+        if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false }));
+        deployedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.basic.errors.userTokenCodeMissing", { defaultValue: "Authorization code is missing. Please authenticate again." })
+        );
+        return;
+      }
+      // Store ONLY the code + mark the callback step so the button becomes "Next" on the SAME
+      // page. The token exchange (USER_TOKEN_GENERATION) runs on Next. No token is stored here.
+      if (typeof setBasicInfo === "function") {
+        setBasicInfo((prev) => ({
+          ...prev,
+          agentAuthenticated: false,
+          userTokenAwaitingCallback: true,
+          userTokenAuthCode: authCode,
+          userTokenLoginRedirectUri: redirectUri,
+        }));
+      }
+      if (typeof setActiveFormTab === "function") setActiveFormTab("basic");
+    };
+
+    function onMessage(event) {
+      // Validate the origin BEFORE trusting a postMessage.
+      if (!isTrustedAgentAuthOrigin(event.origin)) return;
+      const data = event?.data;
+      if (!data || data.type !== AGENT_AUTH_MESSAGE_TYPE) return;
+      handleResult({ code: data.code, error: data.error });
+    }
+
+    function onStorage(event) {
+      // Same-origin `storage` events fire in the opener tab when the callback writes the signal.
+      if (event.key !== AGENT_AUTH_STORAGE_KEY || !event.newValue) return;
+      let parsed = null;
+      try {
+        parsed = JSON.parse(event.newValue);
+      } catch {
+        parsed = null;
+      }
+      if (!parsed || parsed.type !== AGENT_AUTH_MESSAGE_TYPE) return;
+      handleResult({ code: parsed.code, error: parsed.error });
+    }
+
+    window.addEventListener("message", onMessage);
+    window.addEventListener("storage", onStorage);
+    try {
+      channel = new BroadcastChannel(AGENT_AUTH_CHANNEL_NAME);
+      channel.onmessage = (ev) => {
+        const d = ev?.data;
+        if (d && d.type === AGENT_AUTH_MESSAGE_TYPE) handleResult({ code: d.code, error: d.error });
+      };
+    } catch {
+      channel = null;
+    }
+    // Bulletproof cross-tab fallback: POLL localStorage in case the `storage` event and
+    // BroadcastChannel message are both missed (some browsers under strict COOP). The callback
+    // page writes AGENT_AUTH_STORAGE_KEY; this delivers the result to the ORIGINAL tab.
+    lsPoll = setInterval(() => {
+      if (settled) return;
+      let raw = null;
+      try {
+        raw = window.localStorage.getItem(AGENT_AUTH_STORAGE_KEY);
+      } catch {
+        raw = null;
+      }
+      if (!raw) return;
+      let parsed = null;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        parsed = null;
+      }
+      if (!parsed || parsed.type !== AGENT_AUTH_MESSAGE_TYPE) return;
+      handleResult({ code: parsed.code, error: parsed.error });
+    }, 500);
+    agentAuthCleanupRef.current = cleanup;
+
+    // Detect the popup being closed by the user before authentication completes. A short grace
+    // delay avoids a false "closed" when the popup closes itself right after posting the result.
+    closedPoll = setInterval(() => {
+      if (settled || closedGraceTimer) return;
+      if (popup.closed) {
+        closedGraceTimer = setTimeout(() => {
+          if (settled) return;
+          finish();
+          clearDeployedAgentOAuthSession();
+          deployedAgentApiToastFailed(
+            toast,
+            "",
+            tr("ppl.registerActivate.basic.errors.userTokenPopupClosed", {
+              defaultValue: "Authentication window was closed before completing. Please try again.",
+            })
+          );
+        }, 800);
+      }
+    }, 600);
+
+    // Timeout handling: give up after AGENT_AUTH_POPUP_TIMEOUT_MS.
+    timeoutId = setTimeout(() => {
+      if (settled) return;
+      finish();
+      closePopupSafely();
+      clearDeployedAgentOAuthSession();
+      deployedAgentApiToastFailed(
+        toast,
+        "",
+        tr("ppl.registerActivate.basic.errors.userTokenTimeout", {
+          defaultValue: "Authentication timed out. Please try again.",
+        })
+      );
+    }, AGENT_AUTH_POPUP_TIMEOUT_MS);
+  }, [getContext, toast, tr, userTokenGeneration]);
+
+  // Clean up any in-flight popup auth (listener/timers + popup) if the component unmounts.
+  useEffect(() => {
+    return () => {
+      if (agentAuthCleanupRef.current) {
+        agentAuthCleanupRef.current();
+      }
+      const popup = agentAuthPopupRef.current;
+      if (popup && !popup.closed) {
+        try {
+          popup.close();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, []);
+
+  /**
+   * Step 2 of the popup OAuth (User Token) flow: exchange the authorization code for a token.
+   * Runs when the button is "Next" (userTokenAwaitingCallback). Uses the SAME redirectUri that
+   * LOGIN_URL_GENERATION used. On success it stores ONLY a boolean status; the token is never
+   * displayed, stored in browser storage, or assigned to the Marketplace keycloak instance.
+   */
+  const runUserTokenCallbackExchange = useCallback(async () => {
+    const ctx = getContext();
+    if (ctx.selectedMode !== "deployed") return;
+    const { basicInfo, setBasicInfo, setActiveFormTab } = ctx;
+    const code = String(basicInfo?.userTokenAuthCode ?? "").trim();
+    const callbackVars = extractUserTokenCallbackApiVariables(basicInfo, code);
+    const callbackCheck = validateUserTokenCallbackFields(callbackVars);
+    if (!callbackCheck.ok) {
+      const reason = callbackCheck.reason;
+      const description =
+        reason === "code_missing"
+          ? tr("ppl.registerActivate.basic.errors.userTokenCodeMissing", { defaultValue: "Authorization code is missing. Please authenticate again." })
+          : reason === "tokenUrl_missing"
+            ? tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", { defaultValue: "Token URL is required." })
+            : reason === "tokenUrl_invalid"
+              ? tr("ppl.registerActivate.basic.errors.userTokenTokenUrlInvalid", { defaultValue: "Token URL is not a valid URL." })
+              : reason === "clientId_missing"
+                ? tr("ppl.registerActivate.basic.errors.oauthClientIdRequired", { defaultValue: "Client ID is required." })
+                : reason === "clientSecret_missing"
+                  ? tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", { defaultValue: "Client secret is required." })
+                  : tr("ppl.registerActivate.basic.errors.userTokenRedirectUriMissing", { defaultValue: "Could not determine the redirect URL. Please reload and try again." });
+      deployedAgentApiToastFailed(toast, "", description);
+      return;
+    }
+    try {
+      const callbackResult = await userTokenCallback({ variables: callbackVars });
+      if (callbackResult?.error) {
+        if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false }));
+        deployedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.basic.errors.userTokenCallbackFailed", { defaultValue: "Could not complete authentication. Please try again." })
+        );
+        return;
+      }
+      // Success ONLY when an access token is present. The token is never displayed, stored in
+      // browser storage, or assigned to the Marketplace keycloak instance.
+      const accessToken = String(callbackResult?.data?.tokenCallback?.accessToken ?? "").trim();
+      if (!accessToken) {
+        if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false }));
+        deployedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.basic.errors.userTokenAccessTokenMissing", { defaultValue: "Access token was not received." })
+        );
+        return;
+      }
+      // Store ONLY the success status and clear the one-time code / awaiting-callback flag.
+      if (typeof setBasicInfo === "function") {
+        setBasicInfo((prev) => ({ ...prev, agentAuthenticated: true, userTokenAwaitingCallback: false, userTokenAuthCode: "" }));
+      }
+      clearDeployedAgentOAuthCallbackResult();
+      setDeployedValidateDialog({
+        variant: "success",
+        title: tr("ppl.registerActivate.basic.userToken.authSuccessTitle", { defaultValue: "Authentication successful" }),
+        description: tr("ppl.registerActivate.basic.userToken.authSuccessDesc", {
+          defaultValue: "Agent authentication completed successfully.",
+        }),
+        bullets: [],
+        sections: [],
+        tokenValue: "",
+        tokenCopyEnabled: false,
+        closeLabel: tr("common.ok", { defaultValue: "Ok" }),
+      });
+      setDeployedValidateDialogOpen(true);
+      if (typeof setActiveFormTab === "function") setActiveFormTab("additional-info");
+    } catch {
+      if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false }));
+      deployedAgentApiToastFailed(
+        toast,
+        "",
+        tr("ppl.registerActivate.basic.errors.userTokenCallbackFailed", { defaultValue: "Could not complete authentication. Please try again." })
+      );
+    }
+  }, [getContext, toast, tr, userTokenCallback]);
+
+  const runDeployedBasicNextStep = useCallback(async () => {
+    const ctx = getContext();
+    if (ctx.selectedMode !== "deployed") return;
+    const { basicInfo, setActiveFormTab, agentId, manifestData, uploadedManifestData } = ctx;
+    // OAuth -> User Token: two-step popup flow. Does NOT run full Basic Info validation and does
+    // NOT call the Service Account Token save API. Never touches the Marketplace Keycloak token.
+    if (isDeployedAgentOAuthUserTokenSelected(basicInfo)) {
+      // Callback step: code already received via the popup message (or restored from the no-opener
+      // fallback). Exchange it for a token.
+      if (basicInfo?.userTokenAwaitingCallback === true) {
+        await runUserTokenCallbackExchange();
+        return;
+      }
+      // Login step: open the popup and authenticate.
+      await startAgentAuthentication();
       return;
     }
     if (!validateBasicTab()) return;
-    const needsAuthSave =
-      basicInfo?.hasUI === "no" &&
-      (isDeployedAgentMcpProtocol(basicInfo) || isDeployedAgentA2aProtocol(basicInfo));
+    const needsAuthSave = isDeployedAgentMcpProtocol(basicInfo) || isDeployedAgentA2aProtocol(basicInfo);
     if (!needsAuthSave) {
       setActiveFormTab("additional-info");
       return;
@@ -1145,12 +1410,12 @@ export function useDeployedAgentRegistration({
         })
       );
     }
-  }, [createAgentAuthentication, getContext, tr, toast, validateBasicTab, userTokenGeneration, userTokenCallback]);
+  }, [createAgentAuthentication, getContext, tr, toast, validateBasicTab, startAgentAuthentication, runUserTokenCallbackExchange]);
 
   const handleDeployedMcpValidate = useCallback(async () => {
     const ctxPre = getContext();
     if (ctxPre.selectedMode !== "deployed") return;
-    if (ctxPre.basicInfo?.hasUI !== "no" || !isDeployedAgentMcpProtocol(ctxPre.basicInfo)) return;
+    if (!isDeployedAgentMcpProtocol(ctxPre.basicInfo)) return;
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
 
@@ -1407,7 +1672,7 @@ export function useDeployedAgentRegistration({
   const handleDeployedA2aValidate = useCallback(async () => {
     const ctxPre = getContext();
     if (ctxPre.selectedMode !== "deployed") return;
-    if (ctxPre.basicInfo?.hasUI !== "no" || !isDeployedAgentA2aProtocol(ctxPre.basicInfo)) return;
+    if (!isDeployedAgentA2aProtocol(ctxPre.basicInfo)) return;
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
 
@@ -1674,219 +1939,11 @@ export function useDeployedAgentRegistration({
     }
   }, [getContext, validateBasicTab, validateValidationTab, validateA2aAgent, tr, toast]);
 
-  const handleDeployedUiValidate = useCallback(async () => {
-    const ctxPre = getContext();
-    if (ctxPre.selectedMode !== "deployed") return;
-    if (ctxPre.basicInfo?.hasUI !== "yes") return;
-    if (!validateBasicTab()) return;
-    if (!validateValidationTab()) return;
-    const { manifestData, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm } = ctxPre;
-    const uploadedManifest = manifestData;
-    if (!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) {
-      setDeployedUiValidatePassed(false);
-      const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
-        defaultValue: "Manifest data is missing or invalid. Load a manifest from the Technical tab.",
-      });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        variant: "destructive",
-      });
-      return;
-    }
-    const mergedForValidate = buildDeployedFinalManifest(
-      uploadedManifest,
-      { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm }
-    );
-    if (!mergedForValidate) {
-      setDeployedUiValidatePassed(false);
-      const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
-        defaultValue: "Manifest data is missing or invalid. Load a manifest from the Technical tab.",
-      });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        variant: "destructive",
-      });
-      return;
-    }
-    const hostedResultUi = buildHostedManifestJsonForObjectStore(mergedForValidate, { assetType: "deployed", contributionType: "Deployed" });
-    if (!hostedResultUi.ok) {
-      setDeployedUiValidatePassed(false);
-      const desc = tr("ppl.registerActivate.deployedUiValidate.badPayload", {
-        defaultValue: "Could not serialize manifest for validation.",
-      });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        variant: "destructive",
-      });
-      return;
-    }
-    let manifestFile;
-    try {
-      manifestFile = new File(
-        [hostedResultUi.manifestJson],
-        "hostedagentmanifesttemplate.json",
-        { type: "application/json" }
-      );
-    } catch {
-      setDeployedUiValidatePassed(false);
-      const desc = tr("ppl.registerActivate.deployedUiValidate.badPayload", {
-        defaultValue: "Could not serialize manifest for validation.",
-      });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        variant: "destructive",
-      });
-      return;
-    }
-    try {
-      const { data, error: gqlErr } = await validateDeployedAgent({
-        variables: { manifestFile },
-      });
-      if (gqlErr) {
-        setDeployedUiValidatePassed(false);
-        const genericNetwork = tr("ppl.registerActivate.deployedUiValidate.networkError", { defaultValue: "Request failed." });
-        setDeployedValidateDialog({
-          variant: "destructive",
-          title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: genericNetwork,
-          bullets: [],
-        });
-        setDeployedValidateDialogOpen(true);
-        deployedAgentApiToastFailed(toast, "", genericNetwork);
-        return;
-      }
-      const result = data?.validateAgent;
-      if (!result || typeof result !== "object") {
-        setDeployedUiValidatePassed(false);
-        setDeployedValidateDialog({
-          variant: "destructive",
-          title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: tr("ppl.registerActivate.deployedUiValidate.emptyResponse", {
-            defaultValue: "No response from validation service.",
-          }),
-          bullets: [],
-        });
-        setDeployedValidateDialogOpen(true);
-        toast({
-          title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: tr("ppl.registerActivate.deployedUiValidate.emptyResponse", {
-            defaultValue: "No response from validation service.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
-      const statusCode = result?.statusCode;
-      const statusMessage = String(result?.statusMessage || "").trim();
-      const httpOk = Number(statusCode) === 200;
-      const success = httpOk;
-      setDeployedUiValidatePassed(success);
-      if (success) {
-        const desc =
-          statusMessage ||
-          tr("ppl.registerActivate.deployedUiValidate.successDesc", {
-            defaultValue: "You can submit to register the deployed agent.",
-          });
-        setDeployedValidateDialog({
-          variant: "success",
-          title: tr("ppl.registerActivate.deployedUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
-          description: desc,
-          bullets: [],
-          sections: [],
-        });
-        setDeployedValidateDialogOpen(true);
-        deployedAgentApiToastSuccess(
-          toast,
-          statusMessage,
-          tr("ppl.registerActivate.deployedUiValidate.successDesc", {
-            defaultValue: "You can submit to register the deployed agent.",
-          })
-        );
-        return;
-      }
-      const failDesc =
-        statusMessage ||
-        tr("ppl.registerActivate.deployedUiValidate.errorDesc", {
-          defaultValue: "Validation did not succeed.",
-        });
-      let uiResultData = result?.data;
-      if (typeof uiResultData === "string") {
-        try { uiResultData = JSON.parse(uiResultData); } catch { uiResultData = null; }
-      }
-      const uiErrors = Array.isArray(uiResultData?.errors) ? uiResultData.errors.map(String).filter(Boolean) : [];
-      const uiSuggestions = Array.isArray(uiResultData?.suggestions) ? uiResultData.suggestions.map(String).filter(Boolean) : [];
-      const uiSections = [];
-      if (uiErrors.length > 0) uiSections.push({ label: tr("ppl.registerActivate.deployedUiValidate.errorsLabel", { defaultValue: "Errors" }), items: uiErrors });
-      if (uiSuggestions.length > 0) uiSections.push({ label: tr("ppl.registerActivate.deployedUiValidate.suggestionsLabel", { defaultValue: "Recommended Actions" }), items: uiSuggestions });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: failDesc,
-        bullets: [],
-        sections: uiSections,
-      });
-      setDeployedValidateDialogOpen(true);
-      deployedAgentApiToastFailed(
-        toast,
-        statusMessage,
-        tr("ppl.registerActivate.deployedUiValidate.errorDesc", {
-          defaultValue: "Validation did not succeed.",
-        })
-      );
-    } catch (e) {
-      setDeployedUiValidatePassed(false);
-      const msg = tr("ppl.registerActivate.deployedUiValidate.unexpectedError", { defaultValue: "Something went wrong." });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: msg,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      deployedAgentApiToastFailed(toast, "", msg);
-    }
-  }, [getContext, validateBasicTab, validateValidationTab, validateDeployedAgent, tr, toast]);
-
   const handleDeployedSubmitContribution = useCallback(async () => {
       if (addAgentLoading || addManifestToObjectStoreLoading || updateAgentAuthenticationLoading) return;
       const ctx0 = getContext();
       if (ctx0.selectedMode !== "deployed") return;
-      const hasUi = ctx0.basicInfo?.hasUI === "yes";
-      if (hasUi && !deployedUiValidatePassed) return;
       if (
-        !hasUi &&
         (isDeployedAgentMcpProtocol(ctx0.basicInfo) || isDeployedAgentA2aProtocol(ctx0.basicInfo)) &&
         !deployedAgentValidatePassed
       )
@@ -2046,7 +2103,7 @@ export function useDeployedAgentRegistration({
         assetId: assetIdForInput,
         runtime: runtimeForAddAgent,
         deployed: false,
-        hasUi: addAgentBooleanFromBasicInfo(basicInfo?.hasUI),
+        hasUi: false,
         agentasmcp: addAgentBooleanFromBasicInfo(isDeployedAgentMcpProtocol(basicInfo) ? "yes" : "no"),
         catalogId,
         catalogDataId,
@@ -2152,7 +2209,7 @@ export function useDeployedAgentRegistration({
               });
             }
           }
-          const includeMcpClientForStore = basicInfo?.hasUI === "no" && isDeployedAgentMcpProtocol(basicInfo);
+          const includeMcpClientForStore = isDeployedAgentMcpProtocol(basicInfo);
           const finalManifestForStore = buildDeployedFinalManifest(
             manifestData,
             { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm },
@@ -2225,7 +2282,6 @@ export function useDeployedAgentRegistration({
               return;
             }
             setDeployedAgentValidatePassed(false);
-            setDeployedUiValidatePassed(false);
             toast({
               title: "Success",
               description:
@@ -2264,7 +2320,6 @@ export function useDeployedAgentRegistration({
     addManifestToObjectStore,
     addManifestToObjectStoreLoading,
     deployedAgentValidatePassed,
-    deployedUiValidatePassed,
     getContext,
     runAddAgent,
     tr,
@@ -2285,10 +2340,6 @@ export function useDeployedAgentRegistration({
     if (ctx.selectedMode !== "deployed") return;
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
-    if (ctx.basicInfo?.hasUI === "yes") {
-      void handleDeployedUiValidate();
-      return;
-    }
     if (isDeployedAgentMcpProtocol(ctx.basicInfo)) {
       void handleDeployedMcpValidate();
       return;
@@ -2300,21 +2351,20 @@ export function useDeployedAgentRegistration({
     getContext,
     handleDeployedA2aValidate,
     handleDeployedMcpValidate,
-    handleDeployedUiValidate,
     validateBasicTab,
     validateValidationTab,
   ]);
 
   return {
     deployedAgentValidatePassed,
-    deployedUiValidatePassed,
-    validateDeployedAgentLoading: validateDeployedAgentLoading || validateMCPAgentLoading || validateA2aAgentLoading,
+    validateDeployedAgentLoading: validateMCPAgentLoading || validateA2aAgentLoading,
     addAgentLoading,
     addManifestToObjectStoreLoading,
     createAgentAuthenticationLoading,
     updateAgentAuthenticationLoading,
     userTokenGenerationLoading,
     userTokenCallbackLoading,
+    agentAuthInProgress,
     deployedValidateDialogOpen,
     setDeployedValidateDialogOpen,
     deployedValidateDialog,
@@ -2365,7 +2415,6 @@ export function RegisterActivateDeployedAgentProvider({
   const contextValue = useMemo(
     () => ({
       deployedAgentValidatePassed: gql.deployedAgentValidatePassed,
-      deployedUiValidatePassed: gql.deployedUiValidatePassed,
       validateDeployedAgentLoading: gql.validateDeployedAgentLoading,
       addAgentLoading: gql.addAgentLoading,
       addManifestToObjectStoreLoading: gql.addManifestToObjectStoreLoading,
@@ -2373,6 +2422,7 @@ export function RegisterActivateDeployedAgentProvider({
       updateAgentAuthenticationLoading: gql.updateAgentAuthenticationLoading,
       userTokenGenerationLoading: gql.userTokenGenerationLoading,
       userTokenCallbackLoading: gql.userTokenCallbackLoading,
+      agentAuthInProgress: gql.agentAuthInProgress,
       handleDeployedValidateButtonClick: gql.handleDeployedValidateButtonClick,
       handleDeployedSubmitContribution: gql.handleDeployedSubmitContribution,
       runDeployedBasicNextStep: gql.runDeployedBasicNextStep,
@@ -2381,7 +2431,6 @@ export function RegisterActivateDeployedAgentProvider({
     }),
     [
       gql.deployedAgentValidatePassed,
-      gql.deployedUiValidatePassed,
       gql.validateDeployedAgentLoading,
       gql.addAgentLoading,
       gql.addManifestToObjectStoreLoading,
@@ -2389,6 +2438,7 @@ export function RegisterActivateDeployedAgentProvider({
       gql.updateAgentAuthenticationLoading,
       gql.userTokenGenerationLoading,
       gql.userTokenCallbackLoading,
+      gql.agentAuthInProgress,
       gql.handleDeployedValidateButtonClick,
       gql.handleDeployedSubmitContribution,
       gql.runDeployedBasicNextStep,
@@ -2422,16 +2472,19 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
   const validationTabBlocked =
     Boolean(basicInfo) &&
     (isDeployedAgentMcpBasicConfigIncomplete(basicInfo) || isDeployedAgentA2aBasicConfigIncomplete(basicInfo));
-  const hasUi = basicInfo?.hasUI === "yes";
   const isMcpProtocol = isDeployedAgentMcpProtocol(basicInfo);
   const isA2aProtocol = isDeployedAgentA2aProtocol(basicInfo);
   if (isDeployedAgentMode(selectedMode) && activeFormTab === "basic" && ctx?.runDeployedBasicNextStep) {
     if (React.isValidElement(fallback) && typeof fallback.props.onClick === "function") {
-      // TODO: Replace User Token POC redirect flow when final OAuth API contract is confirmed.
+      // OAuth -> User Token two-step popup flow: the button starts the popup login ("Authenticate"),
+      // and after the code is received it switches to "Next" which runs the token exchange. It is
+      // disabled for the whole popup lifecycle to prevent duplicate clicks.
       const isUserTokenFlow = isDeployedAgentOAuthUserTokenSelected(basicInfo);
-      // After the OAuth redirect the restore sets an explicit flag; the button then submits the
-      // tokenCallback step instead of starting a new login. (Not driven by URL `code` alone.)
       const isUserTokenCallbackStep = isDeployedAgentUserTokenCallbackStep(basicInfo);
+      const agentAuthBusy =
+        Boolean(ctx.agentAuthInProgress) ||
+        Boolean(ctx.userTokenGenerationLoading) ||
+        Boolean(ctx.userTokenCallbackLoading);
       const cloneProps = {
         onClick: () => {
           void ctx.runDeployedBasicNextStep();
@@ -2439,15 +2492,14 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
         disabled:
           Boolean(fallback.props.disabled) ||
           Boolean(ctx.createAgentAuthenticationLoading) ||
-          Boolean(ctx.userTokenGenerationLoading) ||
-          Boolean(ctx.userTokenCallbackLoading),
+          (isUserTokenFlow && agentAuthBusy),
       };
       if (isUserTokenCallbackStep) {
         cloneProps.children = ctx.userTokenCallbackLoading
           ? tr("ppl.registerActivate.basic.submitting", { defaultValue: "Submitting..." })
           : tr("ppl.registerActivate.basic.next", { defaultValue: "Next" });
       } else if (isUserTokenFlow) {
-        cloneProps.children = ctx.userTokenGenerationLoading
+        cloneProps.children = agentAuthBusy
           ? tr("ppl.registerActivate.basic.authenticating", { defaultValue: "Authenticating..." })
           : tr("ppl.registerActivate.basic.authenticate", { defaultValue: "Authenticate" });
       }
@@ -2457,12 +2509,8 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
   if (!isDeployedAgentMode(selectedMode) || activeFormTab !== "runtime" || !ctx) {
     return fallback;
   }
-  const needsUiValidateFirst = hasUi && !ctx.deployedUiValidatePassed;
-  const needsNoUiProtocolValidateFirst = !hasUi && (isMcpProtocol || isA2aProtocol) && !ctx.deployedAgentValidatePassed;
-  const showValidateFirst = needsUiValidateFirst || needsNoUiProtocolValidateFirst;
-  const validating =
-    (needsUiValidateFirst && ctx.validateDeployedAgentLoading) ||
-    (needsNoUiProtocolValidateFirst && ctx.validateDeployedAgentLoading);
+  const showValidateFirst = (isMcpProtocol || isA2aProtocol) && !ctx.deployedAgentValidatePassed;
+  const validating = showValidateFirst && ctx.validateDeployedAgentLoading;
   return (
     <Button
       type="button"

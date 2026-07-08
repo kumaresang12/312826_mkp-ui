@@ -26,6 +26,13 @@ import {
 /** Single sessionStorage key holding the whole Deployed Agent OAuth snapshot. */
 export const DEPLOYED_AGENT_OAUTH_SESSION_KEY = "deployedAgentOAuthSession";
 
+/**
+ * sessionStorage key holding ONLY the OAuth popup callback result (authorization code or error).
+ * Used by the no-opener fallback: the callback page writes it, then redirects the tab back to the
+ * Deployed Agent page where restore reads it. Never contains an access/refresh token.
+ */
+export const DEPLOYED_AGENT_OAUTH_CALLBACK_KEY = "deployedAgentOAuthCallbackResult";
+
 /** basicInfo fields that must never be persisted to sessionStorage. */
 const SENSITIVE_BASIC_INFO_KEYS = [
   "mcpBearerToken", // covers Bearer Token and API Key (shared field)
@@ -152,6 +159,50 @@ export function clearDeployedAgentOAuthSession() {
 export function hasDeployedAgentOAuthSession() {
   const session = getDeployedAgentOAuthSession();
   return Boolean(session && session.shouldRestoreDeployedAgentOAuthFlow === true);
+}
+
+/**
+ * Save the OAuth popup callback result (authorization code / error) for the no-opener fallback.
+ * Only { code, error, errorDescription } is stored - NEVER a token. Returns true on success.
+ */
+export function saveDeployedAgentOAuthCallbackResult(result) {
+  if (!isSessionStorageAvailable()) return false;
+  const payload = {
+    code: String(result?.code ?? ""),
+    error: String(result?.error ?? ""),
+    errorDescription: String(result?.errorDescription ?? ""),
+    savedAt: Date.now(),
+  };
+  const serialized = safeStringify(payload);
+  if (serialized == null) return false;
+  try {
+    window.sessionStorage.setItem(DEPLOYED_AGENT_OAUTH_CALLBACK_KEY, serialized);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Read the stored OAuth popup callback result. Returns null when missing or malformed. */
+export function getDeployedAgentOAuthCallbackResult() {
+  if (!isSessionStorageAvailable()) return null;
+  try {
+    const raw = window.sessionStorage.getItem(DEPLOYED_AGENT_OAUTH_CALLBACK_KEY);
+    if (!raw) return null;
+    return safeParse(raw);
+  } catch {
+    return null;
+  }
+}
+
+/** Remove the stored OAuth popup callback result (so a code cannot be reused on refresh). */
+export function clearDeployedAgentOAuthCallbackResult() {
+  if (!isSessionStorageAvailable()) return;
+  try {
+    window.sessionStorage.removeItem(DEPLOYED_AGENT_OAUTH_CALLBACK_KEY);
+  } catch {
+    // ignore
+  }
 }
 
 /** True when Authentication Type = OAuth and OAuth Token Type = User Token. */
@@ -587,15 +638,20 @@ export function restoreDeployedAgentOAuthSession({
     // Re-inject them so the User Token fields repopulate after the redirect.
     const userTokenOAuth =
       session.userTokenOAuth && typeof session.userTokenOAuth === "object" ? session.userTokenOAuth : null;
+    // Read the popup callback result (code / error) written by the no-opener fallback path.
+    const callbackResult = getDeployedAgentOAuthCallbackResult();
+    const callbackCode = String(callbackResult?.code ?? "").trim();
+    const callbackError = String(callbackResult?.error ?? "").trim();
     const restoredUserTokenFields = userTokenOAuth
       ? {
           mcpOAuthClientSecret: String(userTokenOAuth.clientSecret ?? ""),
           mcpOAuthTokenUrl: String(userTokenOAuth.tokenUrl ?? storedBasicInfo.mcpOAuthTokenUrl ?? ""),
           // redirectUri used during login URL generation, reused for the tokenCallback step.
           userTokenLoginRedirectUri: String(userTokenOAuth.redirectUri ?? ""),
-          // Mark that we are in the post-redirect callback step. This is the ONLY trigger for
-          // the "Next" -> tokenCallback path, so the app's own SSO `code` cannot trigger it.
-          userTokenAwaitingCallback: true,
+          // Only enter the "Next -> tokenCallback" step when an authorization code was received.
+          // (The app's own SSO `code` cannot trigger this because it is not stored here.)
+          userTokenAwaitingCallback: Boolean(callbackCode),
+          userTokenAuthCode: callbackCode,
         }
       : {};
 
@@ -616,6 +672,21 @@ export function restoreDeployedAgentOAuthSession({
     // Navigate to the Basic Info section after restoration completes.
     if (typeof setActiveFormTab === "function") setActiveFormTab(postRestoreTab);
 
+    // Clear the one-time callback result so its code cannot be reused on refresh.
+    clearDeployedAgentOAuthCallbackResult();
+    // If the popup callback returned an error, surface it (user stays on Basic Info, button stays
+    // "Authenticate"). Never log the raw error/code values.
+    if (callbackError && typeof toast === "function") {
+      toast({
+        title: translate("ppl.registerActivate.basic.errors.userTokenRestoreFailedTitle", {
+          defaultValue: "Could not complete authentication",
+        }),
+        description: translate("ppl.registerActivate.basic.errors.userTokenCallbackFailed", {
+          defaultValue: "Could not complete authentication. Please try again.",
+        }),
+        variant: "destructive",
+      });
+    }
     // Success: clear the full backup so a refresh does not restore again.
     clearDeployedAgentOAuthSession();
     return { ok: true };

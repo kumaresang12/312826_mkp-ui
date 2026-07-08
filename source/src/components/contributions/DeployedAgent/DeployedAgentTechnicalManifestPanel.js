@@ -24,9 +24,9 @@ const DEPLOYED_MANIFEST_TEMPLATE_TXT_URL = new URL(
   import.meta.url
 );
 
-/** A2A protocol template — used only when Communication Protocol resolves to A2A (Deployed Agent). */
+/** A2A protocol template (comments preserved) — used only when Communication Protocol resolves to A2A (Deployed Agent). */
 const A2A_CONFIG_TEMPLATE_URL = new URL(
-  "../../../helpers/asset/files/a2a_config_template.json",
+  "../../../helpers/asset/files/a2a_config_template.txt",
   import.meta.url
 );
 
@@ -93,7 +93,7 @@ export function DeployedAgentTechnicalManifestPanel({
         description: useA2aTemplate
           ? tr("ppl.registerActivate.deployed.a2aTemplateDownloadFailedDesc", {
               defaultValue:
-                "Could not load a2a_config_template.json. Verify the app build includes helpers/asset/files/a2a_config_template.json.",
+                "Could not load a2a_config_template.json. Verify the app build includes helpers/asset/files/a2a_config_template.txt.",
             })
           : tr("ppl.registerActivate.deployed.templateDownloadFailedDesc", {
               defaultValue:

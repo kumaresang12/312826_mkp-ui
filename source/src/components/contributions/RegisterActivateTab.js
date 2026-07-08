@@ -48,6 +48,7 @@ import {
   isDeployedAgentA2aProtocol,
   isDeployedAgentBasicInfoNextBlocked,
   isDeployedAgentMode,
+  parseDeployedManifestFileContent,
   parseManifestJsonForAgentMode,
   removeManifestCommentKeys,
   runDeployedAgentSaveSuccessHandlers,
@@ -70,7 +71,8 @@ import {
 } from "./DeployedAgent/RegisterActivateDeployedAgentIntegration";
 import { RegisterActivateDeployedAgentRuntimeStep } from "./DeployedAgent/RegisterActivateDeployedAgentRuntimeStep";
 import { useDeployedAgentRuntimeCompliance } from "./DeployedAgent/useDeployedAgentRuntimeCompliance";
-// TODO: Remove or replace this session storage POC logic when OAuth User Token API flow is finalized.
+// Reused for the OAuth User Token no-opener fallback: restore the Deployed Agent contribution
+// state from sessionStorage after the popup callback redirects its own tab back.
 import {
   hasDeployedAgentOAuthSession,
   restoreDeployedAgentOAuthSession,
@@ -670,10 +672,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [validationComplete, setValidationComplete] = useState(false);
   const activeTab = normalizedPath === `${contributeBasePath}/dashboard` ? 'dashboard' : 'contribute';
   const { toast } = useToast();
-  // TODO: Remove or replace this session storage POC logic when OAuth User Token API flow is finalized.
-  // After the OAuth User Token redirect returns to the Deployed Agent page, restore the
-  // previously saved contribution state from sessionStorage and continue at Additional Info.
-  // Runs once, only in deployed mode, and only when the restore flag is present.
+  // OAuth User Token no-opener fallback: after the popup callback redirects its own tab back to
+  // the Deployed Agent page, restore the saved contribution state from sessionStorage and land on
+  // Basic Info with the authorization code available (button becomes "Next"). The normal popup
+  // path keeps state in memory and does not use this. Runs once, deployed mode, restore flag set.
   const deployedOAuthRestoreDoneRef = useRef(false);
   useEffect(() => {
     if (selectedMode !== "deployed") return;
@@ -1093,13 +1095,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       }
       const useStoredMainManifestForA2a =
         isDeployedAgentMode(selectedMode) &&
-        basicInfo?.hasUI === "no" &&
         isDeployedAgentA2aProtocol(basicInfo) &&
         !currentHasEndpoints &&
         (storedHasEndpoints || hasDeployedManifestValidationEndpoints(fallbackManifestFromFile));
       const useStoredMainManifestForMcp =
         isDeployedAgentMode(selectedMode) &&
-        basicInfo?.hasUI === "no" &&
         !isDeployedAgentA2aProtocol(basicInfo) &&
         !currentHasEndpoints &&
         (storedHasEndpoints || hasDeployedManifestValidationEndpoints(fallbackManifestFromFile));
@@ -2162,7 +2162,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       }
       let parsed;
       try {
-        parsed = JSON.parse(text);
+        parsed = parseDeployedManifestFileContent(text);
       } catch {
         setManifestData(null);
         setManifestErrors([
