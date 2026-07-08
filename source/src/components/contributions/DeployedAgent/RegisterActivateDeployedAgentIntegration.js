@@ -1114,7 +1114,7 @@ export function useDeployedAgentRegistration({
       const success = httpOk;
       setDeployedAgentValidatePassed(success);
       if (success) {
-        const desc = statusMessage || tr("ppl.registerActivate.deployedMcpValidate.noStatusMsg", { defaultValue: "MCP validation completed." });
+        const desc = tr("ppl.registerActivate.deployedMcpValidate.noStatusMsg", { defaultValue: "MCP validation completed." });
         setDeployedValidateDialog({
           variant: "success",
           title: tr("ppl.registerActivate.deployedMcpValidate.successTitle", { defaultValue: "MCP Validation Successful" }),
@@ -1123,7 +1123,7 @@ export function useDeployedAgentRegistration({
           sections: [],
         });
         setDeployedValidateDialogOpen(true);
-        deployedAgentApiToastSuccess(toast, statusMessage, desc);
+        deployedAgentApiToastSuccess(toast, "", desc);
         return;
       }
       const failDesc = statusMessage || tr("ppl.registerActivate.deployedMcpValidate.noStatusMsg", { defaultValue: "MCP validation completed." });
@@ -1364,11 +1364,9 @@ export function useDeployedAgentRegistration({
       const success = httpOk;
       setDeployedAgentValidatePassed(success);
       if (success) {
-        const desc =
-          statusMessage ||
-          tr("ppl.registerActivate.deployedUiValidate.successDesc", {
-            defaultValue: "You can submit to register the deployed agent.",
-          });
+        const desc = tr("ppl.registerActivate.deployedUiValidate.successDesc", {
+          defaultValue: "You can submit to register the deployed agent.",
+        });
         setDeployedValidateDialog({
           variant: "success",
           title: tr("ppl.registerActivate.deployedNoUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
@@ -1379,7 +1377,7 @@ export function useDeployedAgentRegistration({
         setDeployedValidateDialogOpen(true);
         deployedAgentApiToastSuccess(
           toast,
-          statusMessage,
+          "",
           tr("ppl.registerActivate.deployedUiValidate.successDesc", {
             defaultValue: "You can submit to register the deployed agent.",
           })

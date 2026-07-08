@@ -58,7 +58,10 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
   const [runReviewSkillContribution, { loading: reviewSkillFromDashboardLoading }] = useMutation(reviewSkillContribution);
   const { data: countResponse, error: countError, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
-  const { data: departmentResponse, error: departmentError, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
+  const { data: departmentResponse, error: departmentError, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, {
+    fetchPolicy: "no-cache",
+    variables: { lang: selectedLanguage },
+  });
   const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
     fetchPolicy: "no-cache",
     variables: { lang: selectedLanguage },

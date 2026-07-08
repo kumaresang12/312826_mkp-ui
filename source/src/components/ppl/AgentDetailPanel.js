@@ -49,15 +49,21 @@ const generateTechDocs = (agent, tr) => [
   { title: tr("ppl.agentDetails.techDocs.releaseNotes", { defaultValue: "Release Notes" }), description: tr("ppl.agentDetails.techDocs.releaseNotesDesc", { defaultValue: "Changelog & migration guides" }), icon: GitBranch, url: "#" },
 ];
 
+const stepStatusIcon = (status) => {
+  if (status === "completed") return <CheckCircle2 className="h-4 w-4 text-[hsl(152_60%_45%)]" />;
+  if (status === "running") return <Activity className="h-4 w-4 text-[hsl(174_62%_47%)] animate-pulse" />;
+  return <Clock className="h-4 w-4 text-[hsl(200_15%_50%)]" />;
+};
+
 export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
-  const { t: tr } = useTranslation();
+  const { t: tr, i18n } = useTranslation();
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const [activeSection, setActiveSection] = useState("about");
   const [expandedWiki, setExpandedWiki] = useState(0);
   const [contributionId, setContributionId] = useState(agent?.contribution_id);
-  const executionSteps = useMemo(() => generateExecutionSteps(agent, tr), [agent, tr]);
-  const techDocs = useMemo(() => generateTechDocs(agent, tr), [agent, tr]);
+  const executionSteps = useMemo(() => generateExecutionSteps(agent, tr), [agent, tr, i18n.language]);
+  const techDocs = useMemo(() => generateTechDocs(agent, tr), [agent, tr, i18n.language]);
   
   const { assetsId } = useParams();
   const assetType = (assetsId ?? '').split('_')[0].toLowerCase();
@@ -119,7 +125,7 @@ const sections = useMemo(
       { id: "versions", label: tr("ppl.agentDetails.sections.versions", { defaultValue: "Versions" }), icon: GitBranch },
       { id: "compliance", label: tr("ppl.agentDetails.sections.compliance", { defaultValue: "Compliance" }), icon: ShieldCheck },
     ].filter((section) => !hideTabs.includes(section.id)),
-  [tr, hideTabs]
+  [tr, hideTabs, i18n.language]
 );
 
 

@@ -546,6 +546,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   });
   const [selectedMode, setSelectedMode] = useState(null);
   const [activeFormTab, setActiveFormTab] = useState("technical");
+  const formTabsListRef = useRef(null);
   const [isCapabilityInputOpen, setIsCapabilityInputOpen] = useState(false);
   const [capabilityInput, setCapabilityInput] = useState("");
   const [manifestFileName, setManifestFileName] = useState("");
@@ -1050,6 +1051,16 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const appliedResumeValidateStateRef = useRef(new Set());
   const hydratedCatalogPolicyManifestContributionIdsRef = useRef(new Set());
   const hydratingCatalogPolicyManifestContributionIdsRef = useRef(new Set());
+
+  // Scroll the active form tab button into view whenever the active tab changes
+  useEffect(() => {
+    if (!formTabsListRef.current) return;
+    const activeBtn = formTabsListRef.current.querySelector(`[data-value="${activeFormTab}"]`)
+      || formTabsListRef.current.querySelector(`[data-state="active"]`);
+    if (activeBtn) {
+      activeBtn.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    }
+  }, [activeFormTab]);
 
   const getDeployedAgentContext = useCallback(
     () => {
@@ -4589,7 +4600,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                       </div>
                     )}
                     <Tabs value={activeFormTab} onValueChange={handleFormTabChange} className="w-full">
-                      <TabsList className="flex w-full overflow-x-auto overflow-y-hidden gap-0 h-10">
+                      <div className="w-full overflow-x-auto overflow-y-hidden scroll-smooth [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30">
+                      <TabsList ref={formTabsListRef} className="flex w-max min-w-full gap-0 h-10">
                         <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
                         <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
                         {!isSkillSourceFlow &&
@@ -4627,6 +4639,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                           <TabsTrigger disabled={!isSourceContributionSaved} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
                         )}
                       </TabsList>
+                      </div>
 
                       <TabsContent value="technical" className="mt-6 space-y-4">
                         {isDeployedAgentMode(selectedMode) ? (

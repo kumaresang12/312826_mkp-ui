@@ -690,7 +690,7 @@
         "mcpAuth": {
           "jwt": "JWT",
           "apiKey": "API キー",
-          "bearerToken": "Bearer トークン",
+          "bearerToken": "ベアラー トークン",
           "oauth": "OAuth",
           "basic": "ベーシック"
         },

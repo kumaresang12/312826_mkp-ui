@@ -690,7 +690,7 @@
         "mcpAuth": {
           "jwt": "JWT",
           "apiKey": "مفتاح API",
-          "bearerToken": "Bearer Token",
+          "bearerToken": "رمز الحامل",
           "oauth": "OAuth",
           "basic": "أساسي"
         },
