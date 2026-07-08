@@ -6,6 +6,7 @@ import { useSelector } from 'react-redux';
 import { useMutation } from "@apollo/client/react";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../../helpers/GraphQL/Mutations";
 import { usePPLTheme, p, accent } from "./PPLThemeContext";
+import brandConfig from "../../../config.json";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -24,6 +25,7 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel, fetchFavorite }) =
   const tk = p(theme);
   const a = accent(theme);
   const light = theme === "light";
+  const btnColor = brandConfig.button?.color || "";
   const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite);
   const { enterpriseId } = useSelector((state) => state?.UserReducer);
   const isFavorite = Boolean(selectedFavorite.filter(items => items.asset_id === mcp.asset_id).length);
@@ -192,44 +194,23 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel, fetchFavorite }) =
         <span className="truncate">{integrationsLabel}</span>
       </div>
 
-     <div className="relative flex items-center gap-1.5 mb-4 min-w-0 overflow-hidden">
-  {(badges || []).slice(0, 2).map((badge) => {
-    const Icon = badgeIcons[badge] || Server;
+      <div className="relative flex flex-wrap gap-1.5 mb-4">
+        {badges.map((badge) => {
+          const Icon = badgeIcons[badge] || Server;
+          return (
+            <span key={badge} className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}>
+              <Icon className="h-3 w-3" />{badge}
+            </span>
+          );
+        })}
+      </div>
 
-    return (
-      <span
-        key={badge}
-        title={badge}
-        className={`
-          flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium
-          max-w-[120px] whitespace-nowrap overflow-hidden truncate shrink-0
-          ${a.metadataBadgeBg} ${a.metadataBadgeText}
-        `}
-      >
-        <Icon className="h-3 w-3 shrink-0" />
-        <span className="truncate">{badge}</span>
-      </span>
-    );
-  })}
-
-  {/* +N Count */}
-  {badges?.length > 2 && (
-    <span
-      title={badges.slice(2).join(", ")}
-      className={`
-        flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-medium shrink-0
-        ${a.metadataBadgeBg} ${a.metadataBadgeText}
-      `}
-    >
-      +{badges.length - 2}
-    </span>
-  )}
-</div>
       <div className={`relative flex flex-nowrap items-center justify-start gap-3 pt-4 border-t ${tk.border}`}>
         <button
           type="button"
           onClick={handleDetails}
           className={`flex-1 h-9 px-4 rounded-xl text-sm font-medium ${tk.detailBtnText} ${tk.detailBtnHover} transition-all duration-200`}
+          style={btnColor ? { borderColor: btnColor, color: btnColor, border: `1px solid ${btnColor}`, backgroundColor: light ? "#ffffff" : undefined } : undefined}
         >
           {tr("common.details", { defaultValue: "Details" })}
         </button>
