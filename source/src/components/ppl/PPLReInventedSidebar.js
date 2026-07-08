@@ -621,7 +621,7 @@ export default function ReInventedSidebar({
         {!collapsed && userProjects.length > 0 && (
           <Select
             value={currentProjectId ? String(currentProjectId) : ""}
-            onValueChange={(val) => dispatch(setCurrentProject(val))}
+            onValueChange={(val) => dispatch(setCurrentProject(Number(val)))}
           >
             <SelectTrigger
               className={`h-8 w-full text-xs ${
@@ -697,7 +697,7 @@ export default function ReInventedSidebar({
                 >
                   <Select
                     value={currentProjectId ? String(currentProjectId) : ""}
-                    onValueChange={(val) => dispatch(setCurrentProject(val))}
+                    onValueChange={(val) => dispatch(setCurrentProject(Number(val)))}
                   >
                     <SelectTrigger
                       className={`h-8 w-full text-xs ${
