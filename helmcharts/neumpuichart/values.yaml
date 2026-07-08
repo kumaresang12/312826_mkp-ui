@@ -104,6 +104,8 @@ configmap:
     enabled: true
   configmapContents:
     APP_URL: "{{- .Values.global.config.HOST }}"
+    MYWD_IV: "{{- .Values.global.config.MYWD_IV }}"
+    MYWD_KEY: "{{- .Values.global.config.MYWD_KEY }}"
     API_URL: "{{- .Values.global.config.HOST }}/riai/marketplace-api"
     WEBSOCKET_URL: 'wss://{{ .Values.global.config.HOST | trimPrefix "https://" | trimPrefix "http://" }}/riai/marketplace-api'
     CDN_URL: "{{- .Values.global.config.CDN_URL }}"

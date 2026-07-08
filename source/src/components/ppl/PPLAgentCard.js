@@ -7,7 +7,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../../helpers/GraphQL/Mutations";
 import { useTranslation } from "react-i18next";
 import { runAgentFlow } from "../../helpers/runAgentFlow";
-import brandConfig from "../../../config.json";
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
 
@@ -72,15 +71,12 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite, 
     overflow: "hidden",
   };
   const hasPrimaryAction = !hideRun;
-  const btnColor = brandConfig.button?.color || "";
   const primaryButtonClass = light
     ? "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-white text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color"
     : "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-[hsl(183_43%_8%)] text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color";
-  const primaryButtonStyle = btnColor ? { backgroundColor: btnColor, color: "#ffffff", boxShadow: `0 1px 8px ${btnColor}4d` } : undefined;
   const secondaryButtonClass = light
     ? "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-white px-5 text-[11px] font-medium text-[#53c0c8] items-center justify-center transition-all duration-200 hover:bg-[#f4fcfd]"
     : "inline-flex h-9 w-full max-w-[160px] rounded-[8px] border border-[#53c0c8] bg-[hsl(183_30%_12%)] px-5 text-[11px] font-medium text-[#7ad4da] items-center justify-center transition-all duration-200 hover:bg-[hsl(183_26%_16%)]";
-  const secondaryButtonStyle = btnColor ? { borderColor: btnColor, color: btnColor, backgroundColor: light ? "#ffffff" : undefined } : undefined;
 
   const handleRunAgent = async () => {
     try {
@@ -243,7 +239,6 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite, 
               key={badge}
               title={badge}
               className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[9px] font-medium max-w-[120px] whitespace-nowrap overflow-hidden truncate ${a.metadataBadgeBg} ${a.metadataBadgeText}`}
-              style={{ ...a.metadataBadgeBgStyle, ...a.metadataBadgeTextStyle }}
             >
               <Icon className="h-3 w-3 shrink-0" />
               <span className="truncate">{badge}</span>
@@ -255,7 +250,6 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite, 
         {agent?.capabilities?.length > 2 && (
           <span
             className={`flex items-center justify-center w-6 h-6 rounded-full text-[9px] font-medium shrink-0 ${a.metadataBadgeBg} ${a.metadataBadgeText}`}
-            style={{ ...a.metadataBadgeBgStyle, ...a.metadataBadgeTextStyle }}
           >
             +{agent.capabilities.length - 2}
           </span>
@@ -266,14 +260,12 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite, 
       <div className={`relative flex flex-nowrap items-center justify-center gap-3 pt-4 border-t ${tk.border}`}>
         {hasPrimaryAction && (
           <button type="button" onClick={handleRunAgent}
-            className={primaryButtonClass}
-            style={primaryButtonStyle}>
+            className={primaryButtonClass}>
             {tr("common.runAgent", { defaultValue: "Run Agent" })}
           </button>
         )}
         <button onClick={() => onDetails?.(agent)}
-          className={secondaryButtonClass}
-          style={secondaryButtonStyle}>
+          className={secondaryButtonClass}>
           {tr("common.details", { defaultValue: "Details" })}
         </button>
 

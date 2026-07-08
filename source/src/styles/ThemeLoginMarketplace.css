@@ -33,7 +33,7 @@
   /* gap: 0.5rem; */
   font-size: 1.5rem;
   font-weight: 500;
-  background: var(--brand-gradient, linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%));
+  background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -113,7 +113,7 @@
   gap: 0.5rem;
   padding: 0.65rem 1.55rem;
   border-radius: 9999px;
-  background: var(--brand-gradient-subtle,linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%));
+  background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%);
   color: #ffffff;
   border: none;
   font-size: 0.875rem;
@@ -150,7 +150,7 @@
   height: 0.58rem;
   width: 0.58rem;
   border-radius: 9999px;
-  background-color: var(--brand-primary, rgba(255, 255, 255, 0.82));
+  background-color: rgba(255, 255, 255, 0.82);
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   box-shadow: 0 0 0 0.3rem rgba(255, 255, 255, 0.12);
 }
@@ -167,7 +167,7 @@
 .login-hero-title {
   font-size: clamp(4.75rem, 6vw, 6.4rem);
   font-weight: 300;
-  background: var(--brand-gradient, linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%));
+  background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -198,7 +198,7 @@
 .login-feature-icon {
   height: 1.25rem;
   width: 1.25rem;
-  color: var(--brand-primary, #4ebdc7);
+  color: #4ebdc7;
   flex-shrink: 0;
 }
 
@@ -226,7 +226,7 @@
   position: absolute;
   inset: 0;
   border-radius: 1.5rem;
-  background: var(--brand-gradient, linear-gradient(90deg, #4ebdc7 0%, #99b67d 58%, #d29c30 100%));
+  background: linear-gradient(90deg, #4ebdc7 0%, #99b67d 58%, #d29c30 100%);
   opacity: 0.18;
   filter: blur(2rem);
 }
@@ -234,7 +234,7 @@
 .login-card-border {
   position: relative;
   border-radius: 1.5rem;
-  background: var(--brand-gradient, linear-gradient(90deg, #4ebdc7 0%, #99b67d 58%, #d29c30 100%));
+  background: linear-gradient(90deg, #4ebdc7 0%, #99b67d 58%, #d29c30 100%);
   padding: 2px;
 }
 
@@ -260,7 +260,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: var(--brand-gradient, linear-gradient(90deg, #4ebdc7 0%, #99b67d 58%, #d29c30 100%));
+  background: linear-gradient(90deg, #4ebdc7 0%, #99b67d 58%, #d29c30 100%);
   box-shadow: var(--shadow-md);
 }
 
@@ -288,7 +288,7 @@
 .login-sso-btn {
   width: 100%;
   border-radius: 0.75rem;
-  background: var(--brand-gradient, linear-gradient(90deg, #4ebdc7 0%, #99b67d 58%, #d29c30 100%));
+  background: linear-gradient(90deg, #4ebdc7 0%, #99b67d 58%, #d29c30 100%);
   padding: 1rem 1.5rem;
   color: white;
   font-weight: 600;
@@ -391,7 +391,7 @@
  
 .login-help-link {
   font-weight: 500;
-  background: var(--brand-primary, #4ebdc7);
+  background:  #4ebdc7;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

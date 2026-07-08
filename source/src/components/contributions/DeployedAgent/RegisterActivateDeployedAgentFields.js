@@ -62,18 +62,6 @@ function DeployedAgentBasicFields({
   const mcpJsonInputRef = useRef(null);
   const deployedAgentEndpointBackupRef = useRef("");
 
-  /** Deployed default: Has UI = Yes when unset (new contribution). Existing "no"/manifest values are preserved. */
-  useEffect(() => {
-    if (packagedEndpointSplit) return;
-    const current = basicInfo.hasUI;
-    if (current == null || String(current).trim() === "") {
-      setBasicInfo((prev) => {
-        const v = prev.hasUI;
-        return v == null || String(v).trim() === "" ? { ...prev, hasUI: "yes" } : prev;
-      });
-    }
-  }, [packagedEndpointSplit, basicInfo.hasUI, setBasicInfo]);
-
   /** Deployed default: Communication Protocol = MCP when Has UI = No (legacy: isMcpAgent yes). */
   useEffect(() => {
     if (
@@ -325,10 +313,10 @@ function DeployedAgentBasicFields({
           </SelectContent>
         </Select>
         {basicErrors.hasUI && <p className="text-xs text-destructive">{basicErrors.hasUI}</p>}
-        {basicInfo.hasUI === "yes" && !packagedEndpointSplit && (
+        {basicInfo.hasUI === "no" && !packagedEndpointSplit && (
           <p className="text-xs text-amber-700 dark:text-amber-500" role="status">
-            {tr("ppl.registerActivate.basic.hasUiYesCanvasWarning", {
-              defaultValue: "If HasUI is set to Yes, the contribution will not be included in the Canvas.",
+            {tr("ppl.registerActivate.basic.hasUiNoCanvasWarning", {
+              defaultValue: "If HasUI is set to No, the contribution will not be included in the Canvas.",
             })}
           </p>
         )}

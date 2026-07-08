@@ -153,7 +153,7 @@
 @layer utilities {
   /* PPL pagination theming (scoped via data-ppl-theme) */
   [data-ppl-theme="light"] .ppl-pagination-link:hover {
-    background-color: var(--brand-primary, hsl(174 33% 49%));
+    background-color: hsl(174 33% 49%);
     color: white;
   }
 
@@ -165,12 +165,12 @@
   }
 
   [data-ppl-theme="dark"] .ppl-pagination-link[aria-current="page"] {
-    border-color: color-mix(in srgb, var(--brand-primary, hsl(174 33% 49%)) 70%, transparent);
+    border-color: hsl(174 33% 49% / 0.7);
   }
 
   [data-ppl-theme="dark"] .ppl-pagination-link:hover {
     /* Match profile icon accent on hover */
-    background-color: var(--brand-primary, hsl(174 33% 49%));
+    background-color: hsl(174 33% 49%);
     color: hsl(0 0% 100%);
   }
 }
@@ -257,7 +257,7 @@
 
 .riai-header {
   display: inline-block;
-  background: var(--brand-gradient, linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%));
+  background: linear-gradient(90deg, #4ebdc7 0%, #61c1bf 28%, #86b88c 48%, #99b67d 58%, #b8ae67 78%, #d29c30 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -286,111 +286,6 @@
 }
 
 .riai-button-color {
-  background-color: var(--brand-button, #4ebdc7);
+  background-color: #4ebdc7;
   color: white;
-}
-
-/* Brand color overrides for register page — scoped to .riai-background.
-   These only take effect when --brand-primary is set (non-empty color.primary in config.json).
-   When --brand-primary is not set, the var() fallbacks restore the original teal. */
-.riai-background .bg-primary {
-  background-color: var(--brand-primary, hsl(185 52% 54%));
-}
-.riai-background .text-primary {
-  color: var(--brand-primary, hsl(185 52% 54%));
-}
-.riai-background .border-primary {
-  border-color: var(--brand-primary, hsl(185 52% 54%));
-}
-.riai-background .hover\:border-primary:hover {
-  border-color: var(--brand-primary, hsl(185 52% 54%));
-}
-.riai-background .bg-primary\/10 {
-  background-color: color-mix(in srgb, var(--brand-primary, hsl(185 52% 54%)) 10%, transparent);
-}
-.riai-background .bg-primary\/5 {
-  background-color: color-mix(in srgb, var(--brand-primary, hsl(185 52% 54%)) 5%, transparent);
-}
-.riai-background .border-primary\/30 {
-  border-color: color-mix(in srgb, var(--brand-primary, hsl(185 52% 54%)) 30%, transparent);
-}
-/* ring-2 renders the box-shadow ring via --tw-ring-color */
-.riai-background .ring-2 {
-  --tw-ring-color: color-mix(in srgb, var(--brand-primary, hsl(185 52% 54%)) 20%, transparent);
-}
-/* ghost + outline button hover (hover:bg-accent) → brand primary */
-.riai-background .hover\:bg-accent:hover {
-  background-color: var(--brand-primary, hsl(185 52% 54%));
-}
-/* default button hover (hover:bg-primary/90) → brand primary */
-.riai-background .hover\:bg-primary\/90:hover {
-  background-color: color-mix(in srgb, var(--brand-primary, hsl(185 52% 54%)) 90%, transparent);
-}
-
-/* ── Global overrides for hardcoded teal (#4ebdc7) classes ─────────────────
-   Applies across all pages (settings, register, etc.).
-   Buttons & toggles use --brand-button (from config.button.color).
-   Text & border colors use --brand-primary (from config.color.primary).
-   When neither var is set, var() resolves to the original teal — no visual change. */
-.text-\[\#4ebdc7\] {
-  color: var(--brand-primary, #4ebdc7) !important;
-}
-/* Button backgrounds use --brand-button; text/border colors use --brand-primary */
-.bg-\[\#4ebdc7\] {
-  background-color: var(--brand-button, #4ebdc7) !important;
-}
-.border-\[\#4ebdc7\] {
-  border-color: var(--brand-primary, #4ebdc7) !important;
-}
-.hover\:bg-\[\#4ebdc7\]\/80:hover {
-  background-color: color-mix(in srgb, var(--brand-button, #4ebdc7) 80%, transparent) !important;
-}
-.hover\:bg-\[\#4ebdc7\]:hover {
-  background-color: var(--brand-button, #4ebdc7) !important;
-}
-.hover\:text-\[\#4ebdc7\]:hover {
-  color: var(--brand-primary, #4ebdc7) !important;
-}
-.hover\:text-\[\#4ebdc7\]\/80:hover {
-  color: color-mix(in srgb, var(--brand-primary, #4ebdc7) 80%, transparent) !important;
-}
-/* Catalog add-item button uses slightly different teal variants */
-.bg-\[\#4cbcc5\] {
-  background-color: var(--brand-button, #4cbcc5) !important;
-}
-.hover\:bg-\[\#43aeb7\]:hover {
-  background-color: color-mix(in srgb, var(--brand-button, #43aeb7) 90%, transparent) !important;
-}
-/* Toggle switches: data-[state=checked]:bg-[#4ebdc7] — use button color */
-[data-state="checked"].data-\[state\=checked\]\:bg-\[\#4ebdc7\] {
-  background-color: var(--brand-button, #4ebdc7) !important;
-}
-/* Persona dropdown hover/focus (#53c0c8) */
-.hover\:bg-\[\#53c0c8\]:hover {
-  background-color: var(--brand-primary, #53c0c8) !important;
-}
-.focus\:bg-\[\#53c0c8\]:focus {
-  background-color: var(--brand-primary, #53c0c8) !important;
-}
-
-/* ── All default-variant <Button> components — use --brand-button ───────────
-   Every <Button> (no variant or variant="default") renders bg-primary + hover:bg-primary/90.
-   Scoped to <button> so progress-step divs and badges with bg-primary are unaffected.
-   Fallback hsl(var(--primary)) preserves original color when button.color is empty.
-   Only activates when --brand-button is set (i.e. config.button.color != ""). */
-button.bg-primary {
-  background-color: var(--brand-button, hsl(var(--primary))) !important;
-}
-button.hover\:bg-primary\/90:hover {
-  background-color: color-mix(in srgb, var(--brand-button, hsl(var(--primary))) 90%, transparent) !important;
-}
-
-/* ── Ghost <Button> hover — use --brand-button ──────────────────────────────
-   The ghost variant uses hover:bg-accent (teal). When --brand-button is set
-   this overrides it; otherwise falls back to hsl(var(--accent)) = original teal.
-   Scoped to <button> so it doesn't affect DropdownMenuItems or other elements.
-   The .riai-background rule above wins inside the register-page wrapper (higher specificity). */
-button.hover\:bg-accent:hover {
-  background-color: var(--brand-button, hsl(var(--accent))) !important;
-  color: white !important;
 }

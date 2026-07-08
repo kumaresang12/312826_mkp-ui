@@ -45,10 +45,12 @@ spec:
                 fieldRef:
                   fieldPath: metadata.namespace
           envFrom:
-            - configMapRef:
-                name: neumpui-env
-            - secretRef:
-                name: neumpui-secrets
+            {{- if .Values.configmapEnvFrom.enabled }}
+              {{- range $value := .Values.configmapEnvFromField }}
+          - configMapRef:
+              name: {{ $value.configMapName }}
+              {{- end }}
+            {{- end }}
           volumeMounts:
           {{- /* 
              Mention the required default volume mounts here,please refer to the below snippet 
