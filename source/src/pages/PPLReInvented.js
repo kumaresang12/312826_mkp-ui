@@ -963,7 +963,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogDataId: sidebarFilter?.catalogDataId != null ? Number(sidebarFilter.catalogDataId) : null,
     audience,
     assetIds: null, // Client-side filtering from Redux data - no API call for search
-  }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, isExploreRoute, searchIds.length, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+    projectId: currentProjectId ?? null,
+  }), [AGENT_PAGE_SIZE, agentPage, audience, currentProjectId, hasCatalogFilter, isExploreRoute, searchIds.length, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
   const fetchMcpsVariables = useMemo(() => ({
     lang: selectedLanguage,
@@ -972,7 +973,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
     catalogDataId: sidebarFilter?.catalogDataId != null ? Number(sidebarFilter.catalogDataId) : null,
     assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
-  }), [hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+    projectId: currentProjectId ?? null,
+  }), [currentProjectId, hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
   // First page quick load variables (page 1, limit 9 for agents, limit 6 for MCPs)
   const fetchFirstPageAgentsVariables = useMemo(() => ({
@@ -983,7 +985,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: null,
     catalogDataId: null,
     assetIds: null,
-  }), [audience, selectedLanguage, LANDING_AGENT_PAGE_SIZE]);
+    projectId: currentProjectId ?? null,
+  }), [audience, currentProjectId, selectedLanguage, LANDING_AGENT_PAGE_SIZE]);
 
   const fetchFirstPageMcpsVariables = useMemo(() => ({
     lang: selectedLanguage,
@@ -992,7 +995,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: null,
     catalogDataId: null,
     assetIds: null,
-  }), [selectedLanguage, LANDING_MCP_PAGE_SIZE]);
+    projectId: currentProjectId ?? null,
+  }), [currentProjectId, selectedLanguage, LANDING_MCP_PAGE_SIZE]);
 
   // Full data load variables (page null, limit null for all data)
   const fetchAllAgentsVariables = useMemo(() => ({
@@ -1003,7 +1007,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: null,
     catalogDataId: null,
     assetIds: null,
-  }), [audience, selectedLanguage]);
+    projectId: currentProjectId ?? null,
+  }), [audience, currentProjectId, selectedLanguage]);
 
   const fetchAllMcpsVariables = useMemo(() => ({
     lang: selectedLanguage,
@@ -1012,7 +1017,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: null,
     catalogDataId: null,
     assetIds: null,
-  }), [selectedLanguage]);
+    projectId: currentProjectId ?? null,
+  }), [currentProjectId, selectedLanguage]);
 
   const fetchAllSkillsVariables = useMemo(() => ({
     lang: selectedLanguage,
@@ -1022,7 +1028,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: null,
     catalogDataId: null,
     assetIds: null, // Client-side filtering from Redux data - no API call for search
-  }), [selectedLanguage]);
+    projectId: currentProjectId ?? null,
+  }), [currentProjectId, selectedLanguage]);
 
   const { data: fetchAgentData, loading: fetchAgentLoading, refetch: refetchAllAgents } = useQuery(fetchAgentQuery, {
     variables: fetchAgentsVariables,
