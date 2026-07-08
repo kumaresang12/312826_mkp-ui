@@ -631,37 +631,6 @@ export default function ReInventedSidebar({
       </div>
 
       <div className="flex w-full flex-col gap-2">
-        {/* Project dropdown — visible in profile section when sidebar is expanded */}
-        {!collapsed && userProjects.length > 0 && (
-          <Select
-            value={currentProjectId ? String(currentProjectId) : ""}
-            onValueChange={(val) => dispatch(setCurrentProject(Number(val)))}
-          >
-            <SelectTrigger
-              className={`h-8 w-full text-xs ${
-                dark
-                  ? "border-[hsl(183_26%_20%)] bg-[hsl(183_30%_13%)] text-[hsl(0_0%_96%)] focus:ring-0"
-                  : "border-[hsl(200_20%_90%)] bg-white text-[hsl(183_43%_18%)] focus:ring-0"
-              }`}
-            >
-              <Building2 className="mr-1.5 h-3.5 w-3.5 shrink-0 opacity-60" />
-              <SelectValue
-                placeholder={tr("ppl.project.noProject", { defaultValue: "No project" })}
-              />
-            </SelectTrigger>
-            <SelectContent className={`w-[var(--radix-select-trigger-width)] ${dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)] text-[hsl(0_0%_96%)]" : ""}`}>
-              {userProjects.map((project) => (
-                <SelectItem
-                  key={project.project_id}
-                  value={String(project.project_id)}
-                  className={dark ? "focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : ""}
-                >
-                  {project.project_name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
