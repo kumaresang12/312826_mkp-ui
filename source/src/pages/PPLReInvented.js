@@ -610,7 +610,7 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
                   ) : isIhRegistered ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-semibold text-white">
                       <CheckCircle2 className="h-3 w-3" />
-                      {tr("common.installed", { defaultValue: "Installed" })}
+                      {tr("common.hydrated", { defaultValue: "Hydrated" })}
                     </span>
                   ) : (
                     <img

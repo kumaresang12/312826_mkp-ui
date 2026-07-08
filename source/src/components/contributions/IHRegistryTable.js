@@ -316,11 +316,6 @@ export function IHRegistryTable({ user = '' }) {
           <h2 className="text-base font-semibold text-foreground">
             {tr('ppl.ihRegistry.title', { defaultValue: 'IntegrationHub Registry' })}
           </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {tr('ppl.ihRegistry.subtitle', {
-              defaultValue: 'Assets currently registered in IntegrationHub',
-            })}
-          </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => refetch()} disabled={loading} className="dark:text-foreground dark:border-border">
           <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? 'animate-spin' : ''}`} />

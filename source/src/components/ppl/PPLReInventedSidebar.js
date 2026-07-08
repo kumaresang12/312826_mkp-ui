@@ -52,6 +52,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { setCurrentProject, setUser, setUserProjects } from "../../store/actions/common.action";
 import keycloak from "@/helpers/auth/keycloak";
 
@@ -199,9 +206,15 @@ export default function ReInventedSidebar({
     return [];
   })();
 
-  // Auto-select the first project if none is selected yet
+  // Auto-select the first project if none is selected yet.
+  // If there are no projects at all, reset currentProjectId to null so the API
+  // returns all assets without any project filter.
   useEffect(() => {
-    if (!currentProjectId && userProjects.length > 0) {
+    if (userProjects.length === 0) {
+      if (currentProjectId !== null) {
+        dispatch(setCurrentProject(null));
+      }
+    } else if (!currentProjectId) {
       dispatch(setCurrentProject(userProjects[0].project_id));
     }
   }, [currentProjectId, userProjects, dispatch]);
@@ -604,6 +617,37 @@ export default function ReInventedSidebar({
       </div>
 
       <div className="flex w-full flex-col gap-2">
+        {/* Project dropdown — visible in profile section when sidebar is expanded */}
+        {!collapsed && userProjects.length > 0 && (
+          <Select
+            value={currentProjectId ? String(currentProjectId) : ""}
+            onValueChange={(val) => dispatch(setCurrentProject(val))}
+          >
+            <SelectTrigger
+              className={`h-8 w-full text-xs ${
+                dark
+                  ? "border-[hsl(183_26%_20%)] bg-[hsl(183_30%_13%)] text-[hsl(0_0%_96%)] focus:ring-0"
+                  : "border-[hsl(200_20%_90%)] bg-white text-[hsl(183_43%_18%)] focus:ring-0"
+              }`}
+            >
+              <Building2 className="mr-1.5 h-3.5 w-3.5 shrink-0 opacity-60" />
+              <SelectValue
+                placeholder={tr("ppl.project.noProject", { defaultValue: "No project" })}
+              />
+            </SelectTrigger>
+            <SelectContent className={dark ? "bg-[hsl(183_31%_12%)] border-[hsl(183_26%_20%)] text-[hsl(0_0%_96%)]" : ""}>
+              {userProjects.map((project) => (
+                <SelectItem
+                  key={project.project_id}
+                  value={String(project.project_id)}
+                  className={dark ? "focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : ""}
+                >
+                  {project.project_name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -637,65 +681,69 @@ export default function ReInventedSidebar({
               </DropdownMenuLabel>
             )}
 
-            {/* Project switcher — above Persona since project is a top-level context filter */}
-            <DropdownMenuLabel className={`px-4 pt-2 text-[12px] font-semibold uppercase tracking-wide ${dark ? "text-[hsl(174_12%_64%)]" : "text-gray-400"}`}>
-              {tr("ppl.project.label", { defaultValue: "Project" })}
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
+            {/* Project switcher — only shown when user has at least one project */}
+            {userProjects.length > 0 && (
+              <>
+                <DropdownMenuLabel className={`px-4 pt-2 text-[12px] font-semibold uppercase tracking-wide ${dark ? "text-[hsl(174_12%_64%)]" : "text-gray-400"}`}>
+                  {tr("ppl.project.label", { defaultValue: "Project" })}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
 
-            {/* Search input — stops dropdown close on typing */}
-            {userProjects.length > 5 && (
-              <div
-                className="px-3 pb-2"
-                onKeyDown={(e) => e.stopPropagation()}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className={`flex items-center gap-2 rounded-md border px-2 py-1.5 ${dark ? "border-[hsl(183_26%_22%)] bg-[hsl(183_30%_14%)]" : "border-gray-200 bg-gray-50"}`}>
-                  <Search className={`h-3.5 w-3.5 shrink-0 ${dark ? "text-[hsl(174_12%_50%)]" : "text-gray-400"}`} />
-                  <input
-                    autoFocus={false}
-                    value={projectSearch}
-                    onChange={(e) => setProjectSearch(e.target.value)}
-                    placeholder={tr("ppl.project.search", { defaultValue: "Search projects..." })}
-                    className={`w-full bg-transparent text-xs outline-none placeholder:text-gray-400 ${dark ? "text-[hsl(0_0%_96%)]" : "text-gray-800"}`}
-                  />
-                  {projectSearch && (
-                    <button onClick={() => setProjectSearch("")} className="shrink-0 text-gray-400 hover:text-gray-600">
-                      ×
-                    </button>
+                {/* Search input — stops dropdown close on typing */}
+                {userProjects.length > 5 && (
+                  <div
+                    className="px-3 pb-2"
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className={`flex items-center gap-2 rounded-md border px-2 py-1.5 ${dark ? "border-[hsl(183_26%_22%)] bg-[hsl(183_30%_14%)]" : "border-gray-200 bg-gray-50"}`}>
+                      <Search className={`h-3.5 w-3.5 shrink-0 ${dark ? "text-[hsl(174_12%_50%)]" : "text-gray-400"}`} />
+                      <input
+                        autoFocus={false}
+                        value={projectSearch}
+                        onChange={(e) => setProjectSearch(e.target.value)}
+                        placeholder={tr("ppl.project.search", { defaultValue: "Search projects..." })}
+                        className={`w-full bg-transparent text-xs outline-none placeholder:text-gray-400 ${dark ? "text-[hsl(0_0%_96%)]" : "text-gray-800"}`}
+                      />
+                      {projectSearch && (
+                        <button onClick={() => setProjectSearch("")} className="shrink-0 text-gray-400 hover:text-gray-600">
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Scrollable project list */}
+                <div className="max-h-[200px] overflow-y-auto">
+                  {userProjects
+                    .filter((p) => p.project_name?.toLowerCase().includes(projectSearch.toLowerCase()))
+                    .map((project) => (
+                      <DropdownMenuItem
+                        key={project.project_id}
+                        onClick={() => dispatch(setCurrentProject(project.project_id))}
+                        className={[
+                          "cursor-pointer px-4 py-1.5 text-sm",
+                          currentProjectId === project.project_id ? "font-medium" : "font-normal",
+                          dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white",
+                        ].join(" ")}
+                      >
+                        <Building2 className="mr-2 h-4 w-4" />
+                        <span>{project.project_name}</span>
+                        {currentProjectId === project.project_id && (
+                          <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: tokens.color }} />
+                        )}
+                      </DropdownMenuItem>
+                    ))}
+                  {userProjects.filter((p) => p.project_name?.toLowerCase().includes(projectSearch.toLowerCase())).length === 0 && (
+                    <p className={`px-4 py-2 text-xs ${dark ? "text-[hsl(174_12%_50%)]" : "text-gray-400"}`}>
+                      {tr("ppl.project.noResults", { defaultValue: "No projects found" })}
+                    </p>
                   )}
                 </div>
-              </div>
+                <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
+              </>
             )}
-
-            {/* Scrollable project list */}
-            <div className="max-h-[200px] overflow-y-auto">
-              {userProjects
-                .filter((p) => p.project_name?.toLowerCase().includes(projectSearch.toLowerCase()))
-                .map((project) => (
-                  <DropdownMenuItem
-                    key={project.project_id}
-                    onClick={() => dispatch(setCurrentProject(project.project_id))}
-                    className={[
-                      "cursor-pointer px-4 py-1.5 text-sm",
-                      currentProjectId === project.project_id ? "font-medium" : "font-normal",
-                      dark ? "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]" : "hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white",
-                    ].join(" ")}
-                  >
-                    <Building2 className="mr-2 h-4 w-4" />
-                    <span>{project.project_name}</span>
-                    {currentProjectId === project.project_id && (
-                      <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: tokens.color }} />
-                    )}
-                  </DropdownMenuItem>
-                ))}
-              {userProjects.filter((p) => p.project_name?.toLowerCase().includes(projectSearch.toLowerCase())).length === 0 && (
-                <p className={`px-4 py-2 text-xs ${dark ? "text-[hsl(174_12%_50%)]" : "text-gray-400"}`}>
-                  {tr("ppl.project.noResults", { defaultValue: "No projects found" })}
-                </p>
-              )}
-            </div>
-            <DropdownMenuSeparator className={dark ? "bg-[hsl(183_26%_18%)]" : ""} />
 
             <DropdownMenuLabel className={`px-4 pt-2 text-[12px] font-semibold uppercase tracking-wide ${dark ? "text-[hsl(174_12%_64%)]" : "text-gray-400"}`}>
               {tr("ppl.persona.label", { defaultValue: "Persona" })}
