@@ -70,6 +70,47 @@ function strTrimLoose(v) {
 }
 
 /**
+ * Maps UI/legacy OAuth token type values to API tokenType values.
+ * Defaults to service-account-token for empty/unknown values.
+ */
+function mapDeployedOAuthTokenTypeForApi(oauthTokenTypeValue) {
+  const raw = String(oauthTokenTypeValue ?? "").trim().toLowerCase();
+  if (!raw) return "service-account-token";
+  const compact = raw.replace(/[^a-z0-9]+/g, "");
+
+  if (
+    raw === "user token" ||
+    raw === "user-token" ||
+    compact === "usertoken" ||
+    compact === "user"
+  ) {
+    return "user-token";
+  }
+
+  if (
+    raw === "service account token" ||
+    raw === "service-account-token" ||
+    raw === "service token" ||
+    raw === "service-token" ||
+    compact === "serviceaccounttoken" ||
+    compact === "servicetoken" ||
+    compact === "serviceaccount" ||
+    compact === "service"
+  ) {
+    return "service-account-token";
+  }
+
+  // Legacy / loose values from older saved state.
+  if (compact === "token" || compact === "authorization") {
+    return "service-account-token";
+  }
+
+  if (compact.includes("user")) return "user-token";
+  if (compact.includes("service")) return "service-account-token";
+  return "service-account-token";
+}
+
+/**
  * Validate payload must use uploaded manifest/config as-is.
  */
 function getDeployedUploadedManifestMissingFields(manifest) {
@@ -632,6 +673,7 @@ function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, mai
     const clientSecret = String(basicInfo?.mcpOAuthClientSecret ?? "");
     const clientScope = String(basicInfo?.mcpOAuthClientScope ?? "");
     const tokenEndpoint = String(basicInfo?.mcpOAuthTokenUrl ?? "");
+    const tokenType = mapDeployedOAuthTokenTypeForApi(basicInfo?.oauthTokenType);
     if (!clientId.trim()) {
       return {
         ok: false,
@@ -663,8 +705,12 @@ function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, mai
     return {
       ok: true,
       input: {
-        ...empty,
+        ...((() => {
+          const { token: _omitToken, ...oauthBase } = empty;
+          return oauthBase;
+        })()),
         authType: "oauth",
+        tokenType,
         clientId,
         clientSecret,
         clientScope,
@@ -1074,7 +1120,12 @@ export function useDeployedAgentRegistration({
       const errorText = String(error ?? "").trim();
       const authCode = String(code ?? "").trim();
       if (errorText) {
-        if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false }));
+        if (typeof setBasicInfo === "function") {
+          setBasicInfo((prev) => ({
+            ...prev,
+            agentAuthenticated: false,
+          }));
+        }
         deployedAgentApiToastFailed(
           toast,
           "",
@@ -1083,7 +1134,12 @@ export function useDeployedAgentRegistration({
         return;
       }
       if (!authCode) {
-        if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false }));
+        if (typeof setBasicInfo === "function") {
+          setBasicInfo((prev) => ({
+            ...prev,
+            agentAuthenticated: false,
+          }));
+        }
         deployedAgentApiToastFailed(
           toast,
           "",
@@ -1092,7 +1148,7 @@ export function useDeployedAgentRegistration({
         return;
       }
       // Store ONLY the code + mark the callback step so the button becomes "Next" on the SAME
-      // page. The token exchange (USER_TOKEN_GENERATION) runs on Next. No token is stored here.
+      // page. The token exchange (USER_TOKEN_GENERATION) runs on Next.
       if (typeof setBasicInfo === "function") {
         setBasicInfo((prev) => ({
           ...prev,
@@ -1214,15 +1270,16 @@ export function useDeployedAgentRegistration({
   }, []);
 
   /**
-   * Step 2 of the popup OAuth (User Token) flow: exchange the authorization code for a token.
+   * Step 2 of the popup OAuth (User Token) flow: exchange the authorization code for a token,
+   * then persist authentication via createAgentAuthentication (OAuth + tokenType=user-token).
    * Runs when the button is "Next" (userTokenAwaitingCallback). Uses the SAME redirectUri that
-   * LOGIN_URL_GENERATION used. On success it stores ONLY a boolean status; the token is never
-   * displayed, stored in browser storage, or assigned to the Marketplace keycloak instance.
+   * LOGIN_URL_GENERATION used. The access token is only used as callback success confirmation and
+   * is never stored in browser storage or assigned to the Marketplace keycloak instance.
    */
   const runUserTokenCallbackExchange = useCallback(async () => {
     const ctx = getContext();
     if (ctx.selectedMode !== "deployed") return;
-    const { basicInfo, setBasicInfo, setActiveFormTab } = ctx;
+    const { basicInfo, setBasicInfo, setActiveFormTab, agentId, manifestData, uploadedManifestData } = ctx;
     const code = String(basicInfo?.userTokenAuthCode ?? "").trim();
     const callbackVars = extractUserTokenCallbackApiVariables(basicInfo, code);
     const callbackCheck = validateUserTokenCallbackFields(callbackVars);
@@ -1246,7 +1303,7 @@ export function useDeployedAgentRegistration({
     try {
       const callbackResult = await userTokenCallback({ variables: callbackVars });
       if (callbackResult?.error) {
-        if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false }));
+        if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false, userTokenAccessToken: "" }));
         deployedAgentApiToastFailed(
           toast,
           "",
@@ -1258,7 +1315,7 @@ export function useDeployedAgentRegistration({
       // browser storage, or assigned to the Marketplace keycloak instance.
       const accessToken = String(callbackResult?.data?.tokenCallback?.accessToken ?? "").trim();
       if (!accessToken) {
-        if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false }));
+        if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false, userTokenAccessToken: "" }));
         deployedAgentApiToastFailed(
           toast,
           "",
@@ -1266,10 +1323,102 @@ export function useDeployedAgentRegistration({
         );
         return;
       }
-      // Store ONLY the success status and clear the one-time code / awaiting-callback flag.
-      if (typeof setBasicInfo === "function") {
-        setBasicInfo((prev) => ({ ...prev, agentAuthenticated: true, userTokenAwaitingCallback: false, userTokenAuthCode: "" }));
+
+      const pre = deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, uploadedManifestData);
+      if (pre.mode === "error") {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+            defaultValue: "Authentication could not be saved",
+          }),
+          description: pre.description,
+          variant: "destructive",
+        });
+        return;
       }
+
+      if (pre.mode === "skip") {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+            defaultValue: "Authentication could not be saved",
+          }),
+          description: tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeRequired", {
+            defaultValue: "Authentication type is required.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const built = buildDeployedCreateAgentAuthenticationInput(
+        basicInfo,
+        agentId,
+        tr,
+        manifestData,
+        uploadedManifestData
+      );
+      if (!built.ok) {
+        toast({
+          title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
+            defaultValue: "Authentication could not be saved",
+          }),
+          description: built.message,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const { data: authData, errors: authErrors } = await createAgentAuthentication({
+        variables: { input: built.input },
+      });
+      if (authErrors?.length) {
+        deployedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.packagedAgent.createAgentAuthNoResponse", {
+            defaultValue: "No response from server.",
+          })
+        );
+        return;
+      }
+      const authPayload = authData?.createAgentAuthentication;
+      if (authPayload == null || typeof authPayload !== "object") {
+        deployedAgentApiToastFailed(
+          toast,
+          "",
+          tr("ppl.registerActivate.packagedAgent.createAgentAuthNoResponse", {
+            defaultValue: "No response from server.",
+          })
+        );
+        return;
+      }
+      const authCode = Number(authPayload.statusCode);
+      if (authCode !== 200) {
+        deployedAgentApiToastFailed(
+          toast,
+          authPayload.statusMessage,
+          tr("ppl.registerActivate.packagedAgent.createAgentAuthRejected", {
+            defaultValue: "Authentication was not accepted.",
+          })
+        );
+        return;
+      }
+
+      const parsedAuthenticationId = parseDeployedAgentAuthenticationIdFromResponse(authPayload);
+      deployedStoredAgentAuthenticationIdRef.current =
+        parsedAuthenticationId != null && Number.isFinite(Number(parsedAuthenticationId))
+          ? parsedAuthenticationId
+          : null;
+
+      if (typeof setBasicInfo === "function") {
+        setBasicInfo((prev) => ({
+          ...prev,
+          agentAuthenticated: true,
+          userTokenAwaitingCallback: false,
+          userTokenAuthCode: "",
+          userTokenAccessToken: accessToken,
+        }));
+      }
+
       clearDeployedAgentOAuthCallbackResult();
       setDeployedValidateDialog({
         variant: "success",
@@ -1286,14 +1435,14 @@ export function useDeployedAgentRegistration({
       setDeployedValidateDialogOpen(true);
       if (typeof setActiveFormTab === "function") setActiveFormTab("additional-info");
     } catch {
-      if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false }));
+      if (typeof setBasicInfo === "function") setBasicInfo((prev) => ({ ...prev, agentAuthenticated: false, userTokenAccessToken: "" }));
       deployedAgentApiToastFailed(
         toast,
         "",
         tr("ppl.registerActivate.basic.errors.userTokenCallbackFailed", { defaultValue: "Could not complete authentication. Please try again." })
       );
     }
-  }, [getContext, toast, tr, userTokenCallback]);
+  }, [createAgentAuthentication, getContext, toast, tr, userTokenCallback]);
 
   const runDeployedBasicNextStep = useCallback(async () => {
     const ctx = getContext();
@@ -1677,6 +1826,28 @@ export function useDeployedAgentRegistration({
     if (!validateValidationTab()) return;
 
     const { manifestData, uploadedManifestData, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm } = ctxPre;
+
+    // OAuth User Token runtime validation requires the exchanged access token. Block the A2A
+    // validation call when the User Token has not been authenticated yet.
+    const isUserTokenA2aFlow = isDeployedAgentOAuthUserTokenSelected(basicInfo);
+    const userTokenAccessToken = String(basicInfo?.userTokenAccessToken ?? "").trim();
+    if (isUserTokenA2aFlow && !userTokenAccessToken) {
+      setDeployedAgentValidatePassed(false);
+      const title = tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" });
+      const description = tr("ppl.registerActivate.basic.errors.userTokenAuthenticateBeforeValidate", {
+        defaultValue: "Please authenticate the user token before validating the A2A agent.",
+      });
+      setDeployedValidateDialog({
+        variant: "destructive",
+        title,
+        description,
+        bullets: [],
+      });
+      setDeployedValidateDialogOpen(true);
+      toast({ title, description, variant: "destructive" });
+      return;
+    }
+
     const uploadedManifest = manifestData;
     if (!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) {
       setDeployedAgentValidatePassed(false);
@@ -1828,8 +1999,15 @@ export function useDeployedAgentRegistration({
       });
     }
     try {
+      // Pass the exchanged access token ONLY for the OAuth User Token A2A flow. Other flows
+      // (Service Account Token, non-OAuth) omit token entirely; the query variable is nullable.
+      const a2aValidationToken = isUserTokenA2aFlow ? userTokenAccessToken : undefined;
       const { data, error: gqlErr } = await validateA2aAgent({
-        variables: { a2aConfig: a2aManifestFile, manifestFile },
+        variables: {
+          a2aConfig: a2aManifestFile,
+          manifestFile,
+          ...(a2aValidationToken ? { token: a2aValidationToken } : {}),
+        },
       });
       if (gqlErr) {
         setDeployedAgentValidatePassed(false);
@@ -2151,11 +2329,15 @@ export function useDeployedAgentRegistration({
             Number.isFinite(Number(parsedAgentId))
           ) {
             try {
+              const isOAuthAuthType =
+                String(basicInfo?.mcpAuthenticationType ?? "").trim().toLowerCase() === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH;
+              const oauthTokenType = mapDeployedOAuthTokenTypeForApi(basicInfo?.oauthTokenType);
               const updateAgentAuth = await updateAgentAuthentication({
                 variables: {
                   agentAuthenticationId: storedAuthId,
                   input: {
                     agentId: parsedAgentId,
+                    ...(isOAuthAuthType ? { tokenType: oauthTokenType } : {}),
                   },
                 },
               });
