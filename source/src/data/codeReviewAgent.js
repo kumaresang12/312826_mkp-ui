@@ -7,7 +7,7 @@ export const codeReviewAgent=
   "version": "1.1.0",
   "publisher": "AI Platform Team Moulya Rangaswamy Gowda",
   "license": "Proprietary",
-  "lastUpdated": "2026-03-11",
+  "git ": "2026-03-11",
   "domain": [
     "GenWizard"
   ],

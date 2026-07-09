@@ -55,6 +55,16 @@ const stepStatusIcon = (status) => {
   return <Clock className="h-4 w-4 text-[hsl(200_15%_50%)]" />;
 };
 
+const versionStatusColor = (status) => {
+  if (status === "current") {
+    return "bg-[hsl(152_60%_40%/0.12)] text-[hsl(152_60%_38%)]";
+  }
+  if (status === "deprecated") {
+    return "bg-[hsl(0_84%_60%/0.12)] text-[hsl(0_84%_55%)]";
+  }
+  return "bg-[hsl(200_15%_92%)] text-[hsl(200_15%_35%)]";
+};
+
 export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const { t: tr, i18n } = useTranslation();
   const { theme } = usePPLTheme();
