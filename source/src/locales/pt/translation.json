@@ -1836,6 +1836,9 @@
         "impactSummary": "Resumo do impacto do ROI",
         "noSummaryAvailable": "Nenhum resumo disponível."
       },
+      "versionChanges": {
+        "improvedFaultDetection": "Melhoria de 12% na precisão da detecção de falhas"
+      },
       "versionStatus": {
         "current": "Atual",
         "stable": "Estável",

@@ -1837,6 +1837,9 @@
         "impactSummary": "ملخص أثر عائد الاستثمار",
         "noSummaryAvailable": "لا يوجد ملخص متاح."
       },
+      "versionChanges": {
+        "improvedFaultDetection": "تحسين دقة اكتشاف الأعطال بنسبة 12%"
+      },
       "versionStatus": {
         "current": "حالي",
         "stable": "مستقر",

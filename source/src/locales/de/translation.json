@@ -1840,6 +1840,9 @@
         "impactSummary": "ROI-Auswirkungsübersicht",
         "noSummaryAvailable": "Keine Zusammenfassung verfügbar."
       },
+      "versionChanges": {
+        "improvedFaultDetection": "Verbesserte Fehlererkennungsgenauigkeit um 12%"
+      },
       "versionStatus": {
         "current": "Aktuell",
         "stable": "Stabil",

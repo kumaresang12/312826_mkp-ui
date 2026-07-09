@@ -1836,6 +1836,9 @@
         "impactSummary": "ROI 影響サマリー",
         "noSummaryAvailable": "サマリーはありません。"
       },
+      "versionChanges": {
+        "improvedFaultDetection": "障害検出精度が12%向上"
+      },
       "versionStatus": {
         "current": "現在",
         "stable": "安定",

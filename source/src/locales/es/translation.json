@@ -717,8 +717,7 @@
         "communicationProtocol": "Protocolo de Comunicación",
         "communicationProtocolPlaceholder": "Seleccionar protocolo de comunicación",
         "communicationProtocolA2A": "A2A",
-        "communicationProtocolMCP": "MCP",
-        "capabilities": "Capacidades"
+        "communicationProtocolMCP": "MCP"
       },
       "common": {
         "validationToastDesc": "Revisa los mensajes a nivel de campo e inténtalo de nuevo.",
@@ -1837,6 +1836,9 @@
         "satisfaction": "Satisfacción",
         "impactSummary": "Resumen de impacto del ROI",
         "noSummaryAvailable": "No hay resumen disponible."
+      },
+      "versionChanges": {
+        "improvedFaultDetection": "Mejora de la precisión de detección de fallos en un 12%"
       },
       "versionStatus": {
         "current": "Actual",

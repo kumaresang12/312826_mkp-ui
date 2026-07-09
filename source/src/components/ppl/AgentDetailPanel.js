@@ -48,32 +48,6 @@ const generateTechDocs = (agent, tr) => [
   { title: tr("ppl.agentDetails.techDocs.releaseNotes", { defaultValue: "Release Notes" }), description: tr("ppl.agentDetails.techDocs.releaseNotesDesc", { defaultValue: "Changelog & migration guides" }), icon: GitBranch, url: "#" },
 ];
 
-const stepStatusIcon = (status) => {
-  if (status === "completed") return <CheckCircle2 className="h-4 w-4 text-[hsl(152_60%_45%)]" />;
-  if (status === "running") return <Activity className="h-4 w-4 text-[hsl(174_62%_47%)] animate-pulse" />;
-  return <Clock className="h-4 w-4 text-[hsl(200_15%_50%)]" />;
-};
-
-const versionStatusColor = (status) => {
-  if (status === "current") {
-    return "bg-[hsl(152_60%_40%/0.12)] text-[hsl(152_60%_38%)]";
-  }
-  if (status === "deprecated") {
-    return "bg-[hsl(0_84%_60%/0.12)] text-[hsl(0_84%_55%)]";
-  }
-  return "bg-[hsl(200_15%_92%)] text-[hsl(200_15%_35%)]";
-};
-
-const statusColor = (status) => {
-  if (status === "passed") {
-    return "bg-[hsl(152_60%_40%/0.12)] text-[hsl(152_60%_38%)]";
-  }
-  if (status === "warning") {
-    return "bg-[hsl(38_80%_50%/0.12)] text-[hsl(38_80%_42%)]";
-  }
-  return "bg-[hsl(200_15%_92%)] text-[hsl(200_15%_35%)]";
-};
-
 export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const { t: tr, i18n } = useTranslation();
   const { theme } = usePPLTheme();
@@ -89,53 +63,120 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   // const contributionId = agent.contribution_id;
   const [data, setData] = useState({});
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
-  const s3FolderName = selectedLanguage.split("-")[0] || "en";
+  const s3FolderName = selectedLanguage.split('-')[0] || "en"; // e.g., 'en' from 'en-English'
 
-// Update contributionId when agent prop changes
-useEffect(() => {
-  if (agent?.contribution_id) {
-    setContributionId(agent.contribution_id);
-  }
-}, [agent?.contribution_id]);
+  // Update contributionId when agent prop changes
+  useEffect(() => {
+    if (agent?.contribution_id) {
+      setContributionId(agent.contribution_id);
+    }
+  }, [agent?.contribution_id]);
 
-useEffect(() => {
-  setData(agent || {});
-}, [agent]);
+  useEffect(() => {
+  if (!contributionId || !process.env.CDN_URL) return;
 
-const displayAgent = data?.name ? data : agent;
+  let cancelled = false;
 
-const catalogNames = Array.isArray(displayAgent?.catalog_data_names)
-  ? displayAgent.catalog_data_names
-  : displayAgent?.catalog_data_names
-  ? [displayAgent.catalog_data_names]
+  (async () => {
+    try {
+      console.log("inside")
+      const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
+
+      const signedUrl = await getSignedUrl(rawUrl);
+      if (cancelled) return;
+
+      let res = await fetch(signedUrl, {
+        method: "GET",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+
+      if (!res.ok) {
+        const signedUrl = await getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`);
+        if (signedUrl) {
+          res = await fetch(signedUrl, {
+            method: "GET",
+            credentials: "include",
+            headers: { Accept: "application/json" },
+          });
+
+          if (!res.ok) {
+            const text = await res.text().catch(() => "");
+            throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+          }
+        }
+        else {
+          const text = await res.text().catch(() => "");
+          throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
+        }
+      }
+
+      const json = await res.json();
+      if (!cancelled) {
+        setData(json || {});
+      }
+    } catch (e) {
+      console.error("fetch error:", e);
+    }
+  })();
+
+  return () => {
+    cancelled = true;
+  };
+}, [contributionId, assetType, s3FolderName]);
+
+  const hideTabs = assetType === "mcp" ? ["offers", "pricing", "roi", "compliance"] : assetType === "skill"? ["roi", "wiki"] : [];
+
+  const sections = useMemo(
+    () =>
+      [
+        { id: "about", label: tr("ppl.agentDetails.sections.about", { defaultValue: "About" }), icon: Bot },
+        { id: "preview", label: tr("ppl.agentDetails.sections.preview", { defaultValue: "Execution Preview" }), icon: Play },
+        { id: "offers", label: tr("ppl.agentDetails.sections.offers", { defaultValue: "What It Offers" }), icon: Zap },
+        { id: "pricing", label: tr("ppl.agentDetails.sections.pricing", { defaultValue: "Pricing" }), icon: DollarSign },
+        { id: "roi", label: tr("ppl.agentDetails.sections.roi", { defaultValue: "ROI" }), icon: TrendingUp },
+        { id: "wiki", label: tr("ppl.agentDetails.sections.wiki", { defaultValue: "Wiki" }), icon: BookOpen },
+        { id: "techdocs", label: tr("ppl.agentDetails.sections.techdocs", { defaultValue: "Tech Docs" }), icon: FileText },
+        { id: "versions", label: tr("ppl.agentDetails.sections.versions", { defaultValue: "Versions" }), icon: GitBranch },
+        { id: "compliance", label: tr("ppl.agentDetails.sections.compliance", { defaultValue: "Compliance" }), icon: ShieldCheck },
+  ].filter((section) => !hideTabs.includes(section.id)),
+  [tr, hideTabs, i18n.language]
+);
+
+  const statusColor = (s) => {
+    if (s === "passed") return light ? "text-[hsl(152_60%_30%)] bg-[hsl(152_60%_40%/0.08)]" : "text-[hsl(152_60%_55%)] bg-[hsl(152_60%_40%/0.12)]";
+    if (s === "warning") return light ? "text-[hsl(38_80%_40%)] bg-[hsl(38_80%_50%/0.08)]" : "text-[hsl(38_80%_55%)] bg-[hsl(38_80%_50%/0.12)]";
+    if (s === "failed") return light ? "text-[hsl(0_72%_45%)] bg-[hsl(0_72%_50%/0.08)]" : "text-[hsl(0_72%_55%)] bg-[hsl(0_72%_50%/0.12)]";
+    return light ? "text-[hsl(200_10%_55%)] bg-[hsl(200_10%_55%/0.08)]" : "text-[hsl(200_10%_45%)] bg-[hsl(200_10%_45%/0.12)]";
+  };
+
+  const versionStatusColor = (s) => {
+    if (s === "current") return `${a.solidBg} text-white`;
+    if (s === "stable") return light ? "bg-[hsl(152_60%_40%/0.1)] text-[hsl(152_60%_30%)]" : "bg-[hsl(152_60%_40%/0.12)] text-[hsl(152_60%_55%)]";
+    if (s === "deprecated") return light ? "bg-[hsl(38_80%_50%/0.1)] text-[hsl(38_80%_40%)]" : "bg-[hsl(38_80%_50%/0.12)] text-[hsl(38_80%_55%)]";
+    return light ? "bg-[hsl(200_10%_90%)] text-[hsl(200_10%_50%)]" : "bg-[hsl(200_25%_15%)] text-[hsl(200_10%_50%)]";
+  };
+
+  const stepStatusIcon = (s) => {
+    if (s === "completed") return <CheckCircle2 className="h-4 w-4 text-[hsl(152_60%_45%)]" />;
+    if (s === "running") return <Activity className={`h-4 w-4 ${a.softText} animate-pulse`} />;
+    return <Clock className="h-4 w-4 text-[hsl(200_10%_50%)]" />;
+  };
+  // const isLoading =
+  //   fetchAgentsQueryLoading ||
+  //   fetchMCPsQueryLoading ||
+  //   !Assetsdata?.length ||
+  //   !data;
+
+  const catalogNames = Array.isArray(agent?.catalog_data_names)
+  ? agent.catalog_data_names
+  : agent?.catalog_data_names
+  ? [agent.catalog_data_names]
   : [];
 
 const visibleNames = catalogNames.slice(0, 2);
 const remainingCount = catalogNames.length - visibleNames.length;
 const remainingNames = catalogNames.slice(2);
-const hideTabs =
-  assetType === "mcp"
-    ? ["offers", "pricing", "roi", "compliance"]
-    : assetType === "skill"
-    ? ["roi", "wiki"]
-    : [];
-
-const sections = useMemo(
-  () =>
-    [
-      { id: "about", label: tr("ppl.agentDetails.sections.about", { defaultValue: "About" }), icon: Bot },
-      { id: "preview", label: tr("ppl.agentDetails.sections.preview", { defaultValue: "Execution Preview" }), icon: Play },
-      { id: "offers", label: tr("ppl.agentDetails.sections.offers", { defaultValue: "What It Offers" }), icon: Zap },
-      { id: "pricing", label: tr("ppl.agentDetails.sections.pricing", { defaultValue: "Pricing" }), icon: DollarSign },
-      { id: "roi", label: tr("ppl.agentDetails.sections.roi", { defaultValue: "ROI" }), icon: TrendingUp },
-      { id: "wiki", label: tr("ppl.agentDetails.sections.wiki", { defaultValue: "Wiki" }), icon: BookOpen },
-      { id: "techdocs", label: tr("ppl.agentDetails.sections.techdocs", { defaultValue: "Tech Docs" }), icon: FileText },
-      { id: "versions", label: tr("ppl.agentDetails.sections.versions", { defaultValue: "Versions" }), icon: GitBranch },
-      { id: "compliance", label: tr("ppl.agentDetails.sections.compliance", { defaultValue: "Compliance" }), icon: ShieldCheck },
-    ].filter((section) => !hideTabs.includes(section.id)),
-  [tr, hideTabs, i18n.language]
-);
-
 
   return (
     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
@@ -146,7 +187,7 @@ const sections = useMemo(
         </button>
         <div className="flex-1">
           <div className="flex items-center gap-3">
-            <h1 className={`text-2xl font-medium ${t.textPrimary}`}>{displayAgent?.name || tr("ppl.agentDetails.fallbackTitle", { defaultValue: "Agent Details" })}</h1>
+            <h1 className={`text-2xl font-medium ${t.textPrimary}`}>{agent?.name || tr("ppl.agentDetails.fallbackTitle", { defaultValue: "Agent Details" })}</h1>
              <div className="flex items-center gap-1.5 min-w-0">
   {visibleNames.map((name) => (
     <span
@@ -169,11 +210,7 @@ const sections = useMemo(
   )}
 </div>
           </div>
-          <p className={`text-sm ${t.textSecondary} mt-1`}>{displayAgent?.description
-  ? (displayAgent.description.includes(".")
-      ? displayAgent.description.slice(0, displayAgent.description.indexOf(".") + 1)
-      : displayAgent.description)
-  : tr("ppl.agentDetails.noDescription", { defaultValue: "No description available" })}</p>
+          <p className={`text-sm ${t.textSecondary} mt-1`}>{agent?.description ? (agent.description.includes('.') ? agent.description.slice(0, agent.description.indexOf('.') + 1) : agent.description) : tr("ppl.agentDetails.noDescription", { defaultValue: "No description available" })}</p>
 
         </div>
         <div className="flex items-center gap-3">
@@ -265,7 +302,7 @@ const sections = useMemo(
                       >
                         {f.value || tr("common.na", { defaultValue: "N/A" })}
                    </span>
-                 </div>
+                      </div>
                     ))}
                   </div>
                   <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
@@ -526,7 +563,13 @@ const sections = useMemo(
                     </thead>
                     <tbody>
                       {[
-                          { version: data.version, date: data.lastUpdated, status: "current", changes: "Improved fault detection accuracy by 12%", author: data.publisher },
+                          {
+                            version: data.version,
+                            date: data.lastUpdated,
+                            status: "current",
+                            changes: tr("ppl.agentDetails.versionChanges.improvedFaultDetection", { defaultValue: "Improved fault detection accuracy by 12%" }),
+                            author: data.publisher,
+                          },
                         ].map((v, i) => (
                         <motion.tr key={v.version} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.08 }}
                           className={`border-b last:border-0 ${t.border}`}>

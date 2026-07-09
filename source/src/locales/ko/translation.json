@@ -1836,6 +1836,9 @@
         "impactSummary": "ROI 영향 요약",
         "noSummaryAvailable": "요약이 없습니다."
       },
+      "versionChanges": {
+        "improvedFaultDetection": "장애 감지 정확도 12% 향상"
+      },
       "versionStatus": {
         "current": "현재",
         "stable": "안정",

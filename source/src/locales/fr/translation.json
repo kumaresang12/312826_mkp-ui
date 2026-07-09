@@ -1840,6 +1840,9 @@
         "impactSummary": "Résumé de l’impact ROI",
         "noSummaryAvailable": "Aucun résumé disponible."
       },
+      "versionChanges": {
+        "improvedFaultDetection": "Amélioration de 12 % de la précision de détection des pannes"
+      },
       "versionStatus": {
         "current": "Actuelle",
         "stable": "Stable",

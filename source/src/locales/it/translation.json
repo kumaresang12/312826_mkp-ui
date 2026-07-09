@@ -1836,6 +1836,9 @@
         "impactSummary": "Riepilogo impatto ROI",
         "noSummaryAvailable": "Nessun riepilogo disponibile."
       },
+      "versionChanges": {
+        "improvedFaultDetection": "Precisione del rilevamento guasti migliorata del 12%"
+      },
       "versionStatus": {
         "current": "Corrente",
         "stable": "Stabile",
