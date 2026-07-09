@@ -646,6 +646,7 @@
         "hasUIEndpoint": "UI Endpoint",
         "hasUIEndpointPlaceholder": "e.g., https://example.com/ui",
         "hasUiNoCanvasWarning": "If HasUI is set to No, the contribution will not be included in the Canvas.",
+        "hasUiYesCanvasWarning": "If HasUI is set to Yes, the contribution will not be included in the Canvas.",
         "deployedAgentEndpoint": "Agent endpoint *",
         "deployedAgentEndpointPlaceholder": "Combined service base URL and invocation route (from manifest)",
         "isMcpAgent": "Is the agent an MCP?",
