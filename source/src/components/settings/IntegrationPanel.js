@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import "@/styles/settings_css/integrations.css";
 import CollapsibleIntegrationSection from "./CollapsibleIntegrationSection";
 import SCMAddEdit from "./integrations/SCMAddEdit";
@@ -12,7 +12,6 @@ import ObjectStoreConfiguration from "./integrations/Objectstore";
 
 export default function IntegrationsPanel() {
   const { t: tr } = useTranslation();
-  const [secretStoreReady, setSecretStoreReady] = useState(false);
 
   const integrationSections = [
     {
@@ -21,7 +20,7 @@ export default function IntegrationsPanel() {
       subtitle: tr("settings.integrations.secretStore.subtitle", {
         defaultValue: "Configure Secret systems",
       }),
-      component: <SecretStoreConfiguration onStatusChange={setSecretStoreReady} />,
+      component: <SecretStoreConfiguration />,
       defaultExpanded: true,
       disabled: false,
     },
@@ -32,8 +31,8 @@ export default function IntegrationsPanel() {
         defaultValue: "Configure LLM providers and models",
       }),
       component: <AddEditLLm />,
-      defaultExpanded: false,
-      disabled: !secretStoreReady,
+      defaultExpanded: true,
+      disabled: false,
     },
     {
       id: "scm",
@@ -42,8 +41,8 @@ export default function IntegrationsPanel() {
         defaultValue: "Configure Source Control Management systems",
       }),
       component: <SCMAddEdit/>,
-      defaultExpanded: false,
-      disabled: !secretStoreReady,
+      defaultExpanded: true,
+      disabled: false,
     },
     {
       id: "vector",
@@ -52,8 +51,8 @@ export default function IntegrationsPanel() {
         defaultValue: "Configure and validate your Vector store connection",
       }),
       component: <AddEditVectorStore />,
-      defaultExpanded: false,
-      disabled: !secretStoreReady,
+      defaultExpanded: true,
+      disabled: false,
     },
     {
       id: "db",
@@ -62,8 +61,8 @@ export default function IntegrationsPanel() {
         defaultValue: "Configure Database systems",
       }),
       component: <AddEditDbStore />,
-      defaultExpanded: false,
-      disabled: !secretStoreReady,
+      defaultExpanded: true,
+      disabled: false,
     },
     {
       id: "object",
@@ -72,8 +71,8 @@ export default function IntegrationsPanel() {
         defaultValue: "Configure Object Store systems",
       }),
       component: <ObjectStoreConfiguration />,
-      defaultExpanded: false,
-      disabled: !secretStoreReady,
+      defaultExpanded: true,
+      disabled: false,
     },
   ];
 
