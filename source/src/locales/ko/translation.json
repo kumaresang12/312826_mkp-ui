@@ -1577,6 +1577,7 @@
       "title": "검증 대시보드",
       "subtitle": "제출된 자산을 검토하고 검증",
       "summary": {
+        "total": "총 리뷰 수",
         "pending": "대기",
         "approved": "승인됨",
         "needsChanges": "수정 필요",

@@ -1599,6 +1599,7 @@
       "title": "Review Dashboard",
       "subtitle": "Review and activate contributed assets",
       "summary": {
+        "total": "Total Reviews",
         "pending": "Pending",
         "approved": "Approved",
         "needsChanges": "Needs Changes",

@@ -1577,6 +1577,7 @@
       "title": "Painel de validação",
       "subtitle": "Revisar e validar ativos enviados",
       "summary": {
+        "total": "Total de revisões",
         "pending": "Pendente",
         "approved": "Aprovado",
         "needsChanges": "Precisa de alterações",

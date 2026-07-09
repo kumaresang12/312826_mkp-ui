@@ -1577,6 +1577,7 @@
       "title": "Dashboard di validazione",
       "subtitle": "Rivedi e valida gli asset inviati",
       "summary": {
+        "total": "Totale revisioni",
         "pending": "In sospeso",
         "approved": "Approvato",
         "needsChanges": "Modifiche richieste",

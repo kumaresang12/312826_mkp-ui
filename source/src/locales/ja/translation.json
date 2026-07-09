@@ -1577,6 +1577,7 @@
       "title": "検証ダッシュボード",
       "subtitle": "投稿されたアセットをレビューして検証",
       "summary": {
+        "total": "レビュー総数",
         "pending": "保留",
         "approved": "承認済み",
         "needsChanges": "要修正",

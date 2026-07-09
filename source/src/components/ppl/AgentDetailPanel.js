@@ -12,7 +12,6 @@ import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
 import { accent, usePPLTheme } from "./PPLThemeContext";
 import {getSignedUrl} from "../../helpers/Local/CloudfrontSigner.js"
-import {codeReviewAgent} from "../../data/codeReviewAgent.js";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -65,6 +64,16 @@ const versionStatusColor = (status) => {
   return "bg-[hsl(200_15%_92%)] text-[hsl(200_15%_35%)]";
 };
 
+const statusColor = (status) => {
+  if (status === "passed") {
+    return "bg-[hsl(152_60%_40%/0.12)] text-[hsl(152_60%_38%)]";
+  }
+  if (status === "warning") {
+    return "bg-[hsl(38_80%_50%/0.12)] text-[hsl(38_80%_42%)]";
+  }
+  return "bg-[hsl(200_15%_92%)] text-[hsl(200_15%_35%)]";
+};
+
 export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const { t: tr, i18n } = useTranslation();
   const { theme } = usePPLTheme();
@@ -89,20 +98,9 @@ useEffect(() => {
   }
 }, [agent?.contribution_id]);
 
-// Static data only
 useEffect(() => {
-  const json = {
-    ...codeReviewAgent,
-    name: codeReviewAgent.stepName,
-    catalog_data_names: codeReviewAgent.category?.flatMap((item) => item.values ?? []) ?? [],
-    usage: {
-      ...codeReviewAgent.usage,
-      rating: "4.8",
-    },
-  };
-
-  setData(json);
-}, []);
+  setData(agent || {});
+}, [agent]);
 
 const displayAgent = data?.name ? data : agent;
 

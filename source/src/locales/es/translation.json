@@ -1579,6 +1579,7 @@
       "title": "Panel de validación",
       "subtitle": "Revisa y valida activos aportados",
       "summary": {
+        "total": "Total de revisiones",
         "pending": "Pendiente",
         "approved": "Aprobado",
         "needsChanges": "Requiere cambios",
