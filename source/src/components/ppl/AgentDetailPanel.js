@@ -285,7 +285,7 @@ const remainingNames = catalogNames.slice(2);
                       { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: data.usage?.total_runs },
                       { label: tr("common.integrations", { defaultValue: "Integrations" }), value: String((data.integration || []).length) },
                       { label: tr("common.currentVersion", { defaultValue: "Current Version" }), value: data.version },
-                      { label: tr("common.lastUpdated", { defaultValue: "Last Updated" }), value: data.lastUpdated ? new Date(data.lastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : tr("common.na", { defaultValue: "N/A" }) },
+                      { label: tr("common.lastUpdated", { defaultValue: "Last Updated" }), value: (data.lastUpdated || data.last_updated) ? new Date(data.lastUpdated || data.last_updated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : tr("common.na", { defaultValue: "N/A" }) },
                       { label: tr("common.publisher", { defaultValue: "Publisher" }), value: data.publisher },
                     ].map(f => (
                  
@@ -565,7 +565,7 @@ const remainingNames = catalogNames.slice(2);
                       {[
                           {
                             version: data.version,
-                            date: data.lastUpdated,
+                            date: data.lastUpdated || data.last_updated,
                             status: "current",
                             changes: tr("ppl.agentDetails.versionChanges.improvedFaultDetection", { defaultValue: "Improved fault detection accuracy by 12%" }),
                             author: data.publisher,

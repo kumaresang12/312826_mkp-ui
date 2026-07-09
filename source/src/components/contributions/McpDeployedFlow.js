@@ -1711,7 +1711,7 @@ export function McpDeployedFlow({
       manifestData && typeof manifestData === "object"
         ? removeManifestCommentKeys(manifestData)
         : {};
-    const { updatedBy: _omitUpdatedBy, ...baseWithoutUpdatedBy } = base;
+    const { updatedBy: _omitUpdatedBy, last_updated: _omitLegacyLastUpdated, ...baseWithoutUpdatedBy } = base;
     const resolvedCategories =
       Array.isArray(resolvedCatalogPayload.catalogCategories) && resolvedCatalogPayload.catalogCategories.length > 0
         ? resolvedCatalogPayload.catalogCategories
@@ -1720,7 +1720,7 @@ export function McpDeployedFlow({
           : [];
     const resolvedPublisher = normalizeContributionUser(user) || normalizeContributionUser(base.publisher);
     const resolvedUpdatedBy = normalizeContributionUser(user);
-    const resolvedLastUpdated = String(manifestLastUpdatedAt || base.lastUpdated || "").trim();
+    const resolvedLastUpdated = String(manifestLastUpdatedAt || base.lastUpdated || base.last_updated || "").trim();
     const composedManifest = {
       ...baseWithoutUpdatedBy,
       publisher: resolvedPublisher,

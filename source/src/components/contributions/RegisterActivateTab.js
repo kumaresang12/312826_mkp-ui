@@ -3838,6 +3838,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     };
     if (!isSkillSourceFlow) {
       manifestPayload.lastUpdated = new Date().toISOString();
+    } else {
+      const resolvedSkillLastUpdated = String(
+        manifestPayload.lastUpdated || manifestPayload.last_updated || ""
+      ).trim() || new Date().toISOString();
+      manifestPayload.lastUpdated = resolvedSkillLastUpdated;
+      delete manifestPayload.last_updated;
     }
     if (!isDeployedAgentMode(selectedMode)) {
       manifestPayload.assetType = selectedAssetType === "skill" ? "Skill" : "Agent";
@@ -3983,6 +3989,12 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       }
     })();
     const cleanedManifestPayload = removeManifestCommentKeys(manifestPayload);
+    if (isSkillSourceFlow && cleanedManifestPayload && typeof cleanedManifestPayload === "object") {
+      if (!cleanedManifestPayload.lastUpdated && cleanedManifestPayload.last_updated) {
+        cleanedManifestPayload.lastUpdated = String(cleanedManifestPayload.last_updated).trim();
+      }
+      delete cleanedManifestPayload.last_updated;
+    }
     const fallbackCatalogIdsFromSelection = Object.keys(selectedCatalogMap || {})
       .map((sectionId) => Number.parseInt(String(sectionId || ""), 10))
       .filter(Number.isFinite);
