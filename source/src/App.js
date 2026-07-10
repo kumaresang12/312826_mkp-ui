@@ -45,7 +45,7 @@ import ToastController from "./shared-components/GlobalToastAlert/ToastControlle
 import ScrollToTop from "./components/ScrollToTop";
 import ScrollRestoration from "./components/ScrollRestoration";
 import AuthRoute from "./helpers/AuthRoute";
-import brandConfig from "../config.json";
+import brandConfig, { initBrandConfig } from "../config.js";
 import { primary as brandPrimary, secondary as brandSecondary, hasBrandColors, grad, gradAlpha } from "@/components/ppl/brandColors";
 
 export default function App() {
@@ -241,6 +241,10 @@ export default function App() {
         setCookie(`${cookiesAndSessionCommonKey}CloudFront-Key-Pair-Id`, signedCookie["CloudFront-Key-Pair-Id"], { path: "/" });
         setCookie(`${cookiesAndSessionCommonKey}CloudFront-Policy`, signedCookie["CloudFront-Policy"], { path: "/" });
         setCookie(`${cookiesAndSessionCommonKey}CloudFront-Signature`, signedCookie["CloudFront-Signature"], { path: "/" });
+
+        // Cookies are now available — fetch brand config with a valid signed URL.
+        // This covers the first-ever visit where bootstrap ran before cookies existed.
+        await initBrandConfig();
 
       } catch (error) {
         console.error("Unexpected Error:", error);

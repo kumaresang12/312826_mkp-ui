@@ -1,8 +1,6 @@
-import React from "react";
-import brandConfig from "../../../config.json";
+import React, { useState, useEffect } from "react";
+import brandConfig from "../../../config.js";
 import AccentureMark from "./AccentureMark";
-
-const brandLogo = brandConfig.brand_logo?.src || "";
 
 // Must always match AccentureMark's built-in h-[22px] w-[22px]
 const LOGO_PX = 40;
@@ -50,6 +48,17 @@ function normalizeSvgSize(svgString, px) {
  * it does NOT affect dimensions.
  */
 export default function BrandLogo({ className }) {
+  // Re-render whenever brand config is updated at runtime (e.g. after first login sets cookies).
+  const [, setBrandVersion] = useState(0);
+  useEffect(() => {
+    const handler = () => setBrandVersion((v) => v + 1);
+    window.addEventListener("brandConfigUpdated", handler);
+    return () => window.removeEventListener("brandConfigUpdated", handler);
+  }, []);
+
+  // Read from the live singleton on every render — not a module-level constant.
+  const brandLogo = brandConfig.brand_logo?.src || "";
+
   if (brandLogo) {
     if (isUrl(brandLogo)) {
       return (

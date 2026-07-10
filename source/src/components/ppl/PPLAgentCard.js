@@ -7,7 +7,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../../helpers/GraphQL/Mutations";
 import { useTranslation } from "react-i18next";
 import { runAgentFlow } from "../../helpers/runAgentFlow";
-import brandConfig from "../../../config.json";
+import brandConfig from "../../../config.js";
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
 

@@ -40,7 +40,7 @@ import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import { getTwoInitials } from "@/helpers/util-common";
 import BrandLogo from "@/components/ppl/BrandLogo";
 import { grad, hasBrandColors, primary as brandPrimary } from "@/components/ppl/brandColors";
-import brandConfig from "../../../config.json";
+import brandConfig from "../../../config.js";
 import {
   DropdownMenu,
   DropdownMenuContent,

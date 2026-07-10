@@ -6,7 +6,7 @@ import MarketplaceIcon from '../components/ppl/MarketplaceIcon';
 import '../styles/ThemeLoginMarketplace.css';
 import BrandLogo from "@/components/ppl/BrandLogo";
 import AccentureMark from "@/components/ppl/AccentureMark";
-import brandConfig from "../../config.json";
+import brandConfig from "../../config.js";
  
 const LoginPage = () => {
   const { t } = useTranslation();

@@ -1,8 +1,5 @@
-import React from "react";
-import brandConfig from "../../../config.json";
-
-const bannerSrc = brandConfig.banner_image?.src || "";
-const bannerPosition = brandConfig.banner_image?.position || "top";
+import React, { useState, useEffect } from "react";
+import brandConfig from "../../../config.js";
 
 const bannerContainerStyle = {
   position: "absolute",
@@ -12,11 +9,8 @@ const bannerContainerStyle = {
   pointerEvents: "none",
 };
 
-const bannerImageStyle = {
-  ...bannerContainerStyle,
-  objectFit: "cover",
-  objectPosition: bannerPosition,
-};
+// bannerImageStyle is intentionally computed inside the component (below)
+// because it depends on bannerPosition which comes from the live config.
 
 function isUrl(value) {
   return (
@@ -57,6 +51,23 @@ function normalizeSvgBanner(svgString) {
  * Rendered as the first child so all gradient overlays sit on top.
  */
 export default function BrandBanner() {
+  // Re-render whenever brand config is updated at runtime (e.g. after first login sets cookies).
+  const [, setBrandVersion] = useState(0);
+  useEffect(() => {
+    const handler = () => setBrandVersion((v) => v + 1);
+    window.addEventListener("brandConfigUpdated", handler);
+    return () => window.removeEventListener("brandConfigUpdated", handler);
+  }, []);
+
+  // Read from the live singleton on every render — not module-level constants.
+  const bannerSrc = brandConfig.banner_image?.src || "";
+  const bannerPosition = brandConfig.banner_image?.position || "top";
+  const bannerImageStyle = {
+    ...bannerContainerStyle,
+    objectFit: "cover",
+    objectPosition: bannerPosition,
+  };
+
   if (!bannerSrc) return null;
 
   if (isUrl(bannerSrc)) {

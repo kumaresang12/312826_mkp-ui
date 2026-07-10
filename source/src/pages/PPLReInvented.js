@@ -51,7 +51,7 @@ import PPLAssetPreviewCard from "@/components/ppl/PPLAssetPreviewCard";
 import ReInventedSidebar from "@/components/ppl/PPLReInventedSidebar";
 import BrandLogo from "@/components/ppl/BrandLogo";
 import BrandBanner from "@/components/ppl/BrandBanner";
-import brandConfig from "../../config.json";
+import brandConfig from "../../config.js";
 import MarketplaceIcon from "@/components/ppl/MarketplaceIcon";
 import { PPLThemeProvider, usePPLTheme, p, accent } from "@/components/ppl/PPLThemeContext";
 import {

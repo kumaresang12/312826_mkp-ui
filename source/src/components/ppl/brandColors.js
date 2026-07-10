@@ -1,4 +1,4 @@
-import brandConfig from "../../../config.json";
+import brandConfig from "../../../config.js";
 
 /** Raw values — empty string when not configured */
 export const primary = brandConfig.color?.primary || "";
