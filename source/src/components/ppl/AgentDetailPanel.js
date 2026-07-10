@@ -11,7 +11,7 @@ import {
 import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
 import { accent, usePPLTheme } from "./PPLThemeContext";
-import {getSignedUrl} from "../../helpers/Local/CloudfrontSigner.js"
+import {getSignedUrl, getCdnBaseUrl} from "../../helpers/Local/CloudfrontSigner.js"
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -80,7 +80,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   (async () => {
     try {
       console.log("inside")
-      const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
+      const cdnBaseUrl = getCdnBaseUrl();
+      const rawUrl = `${cdnBaseUrl}/contribution/${assetType}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
 
       const signedUrl = await getSignedUrl(rawUrl);
       if (cancelled) return;
@@ -92,7 +93,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
       });
 
       if (!res.ok) {
-        const signedUrl = await getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`);
+        const signedUrl = await getSignedUrl(`${cdnBaseUrl}/contribution/${assetType}/${contributionId}/manifest/manifest.json`);
         if (signedUrl) {
           res = await fetch(signedUrl, {
             method: "GET",
@@ -487,8 +488,8 @@ const remainingNames = catalogNames.slice(2);
                 <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: data.stepName || "" })}</p>
               </div>
               <WikiDocBody
-                src={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/${s3FolderName}/wiki.txt`)}
-                backupSrc={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
+                src={getSignedUrl(`${getCdnBaseUrl()}/contribution/${assetType}/${contributionId}/policies/documentation/${s3FolderName}/wiki.txt`)}
+                backupSrc={getSignedUrl(`${getCdnBaseUrl()}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
                 t={t}
                 light={light}
                 expandedWiki={expandedWiki}
