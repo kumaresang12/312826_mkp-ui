@@ -6,9 +6,12 @@ set -e
 
 CONFIG_DEST="./build/config.json"
 
-# CONFIG_JSON_S3_URI  : s3://bucket/path/config.json  (uses aws s3 cp — signed)
-# CONFIG_JSON_URL     : https://...                    (uses curl — for public CDN URLs)
-# CDN_URL             : fallback — appends /config.json and uses curl
+# Force AWS CLI to use IMDSv2 (required on EKS clusters with IMDSv2 enforced).
+export AWS_EC2_METADATA_SERVICE_ENDPOINT_MODE=IPv4
+
+# CONFIG_JSON_S3_URI  : s3://bucket/path/config.json  — uses aws s3 cp (signed, node IAM role)
+# CONFIG_JSON_URL     : https://...                    — uses curl (public CDN URLs only)
+# CDN_URL             : fallback, appends /config.json and uses curl
 
 if [ -n "${CONFIG_JSON_S3_URI}" ]; then
   echo "Fetching config.json from S3: ${CONFIG_JSON_S3_URI}"
@@ -19,10 +22,9 @@ if [ -n "${CONFIG_JSON_S3_URI}" ]; then
   fi
 
 elif [ -n "${CONFIG_JSON_URL}" ]; then
-  FETCH_URL="${CONFIG_JSON_URL}"
-  echo "Fetching config.json from URL: ${FETCH_URL}"
+  echo "Fetching config.json from URL: ${CONFIG_JSON_URL}"
   if curl --fail --silent --show-error --max-time 15 --retry 3 --retry-delay 3 \
-          --output "${CONFIG_DEST}" "${FETCH_URL}"; then
+          --output "${CONFIG_DEST}" "${CONFIG_JSON_URL}"; then
     echo "config.json fetched successfully."
   else
     echo "WARNING: curl fetch failed. Falling back to bundled default."
