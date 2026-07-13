@@ -1,0 +1,97 @@
+/* PPL Electric Utilities — Integration Hub Theme */
+/* Scoped under .hub-root so it doesn't affect the rest of the app */
+
+/* ── Dark (default) ── */
+.hub-root {
+  --hub-bg:            216 28% 7%;
+  --hub-bg-sidebar:    216 25% 9%;
+  --hub-bg-surface:    216 22% 11%;
+  --hub-bg-elevated:   216 20% 14%;
+  --hub-border:        215 20% 18%;
+  --hub-border-subtle: 215 20% 14%;
+
+  --hub-text:          210 20% 96%;
+  --hub-text-secondary:210 12% 72%;
+  --hub-text-muted:    215 10% 55%;
+
+  /* PPL brand — deep blue #001489 → hsl(231 100% 27%) */
+  /* PPL accent — sky #009CDE → hsl(198 100% 44%) */
+  --hub-accent:        198 100% 44%;
+  --hub-accent-muted:  198 100% 44% / 0.15;
+  --hub-accent-text:   198 100% 52%;
+  --hub-brand:         231 100% 27%;
+  --hub-brand-glow:    231 100% 40%;
+
+  --hub-success:       152 69% 40%;
+  --hub-success-muted: 152 69% 40% / 0.15;
+  --hub-error:         0 72% 51%;
+  --hub-error-muted:   0 72% 51% / 0.15;
+  --hub-warning:       38 92% 50%;
+  --hub-warning-muted: 38 92% 50% / 0.15;
+  --hub-info:          217 91% 60%;
+  --hub-info-muted:    217 91% 60% / 0.15;
+  --hub-neutral:       215 14% 45%;
+  --hub-neutral-muted: 215 14% 45% / 0.15;
+}
+
+/* ── Light ── */
+.hub-root.hub-light {
+  --hub-bg:            210 20% 97%;
+  --hub-bg-sidebar:    210 18% 95%;
+  --hub-bg-surface:    0 0% 100%;
+  --hub-bg-elevated:   210 14% 93%;
+  --hub-border:        215 18% 86%;
+  --hub-border-subtle: 215 18% 90%;
+
+  --hub-text:          216 28% 12%;
+  --hub-text-secondary:215 15% 40%;
+  --hub-text-muted:    215 12% 55%;
+
+  --hub-accent:        198 100% 36%;
+  --hub-accent-muted:  198 100% 36% / 0.10;
+  --hub-accent-text:   198 100% 30%;
+  --hub-brand:         231 100% 27%;
+  --hub-brand-glow:    231 100% 45%;
+
+  --hub-success:       152 69% 32%;
+  --hub-success-muted: 152 69% 40% / 0.10;
+  --hub-error:         0 72% 48%;
+  --hub-error-muted:   0 72% 51% / 0.10;
+  --hub-warning:       38 80% 42%;
+  --hub-warning-muted: 38 92% 50% / 0.10;
+  --hub-info:          217 80% 50%;
+  --hub-info-muted:    217 91% 60% / 0.10;
+  --hub-neutral:       215 14% 55%;
+  --hub-neutral-muted: 215 14% 50% / 0.10;
+}
+
+/* ── Accenture (light base + purple accents) ── */
+.hub-root.hub-accenture {
+  --hub-bg:            240 10% 97%;
+  --hub-bg-sidebar:    0 0% 100%;
+  --hub-bg-surface:    0 0% 100%;
+  --hub-bg-elevated:   240 8% 95%;
+  --hub-border:        264 15% 88%;
+  --hub-border-subtle: 264 15% 92%;
+
+  --hub-text:          264 30% 12%;
+  --hub-text-secondary:264 12% 40%;
+  --hub-text-muted:    264 10% 55%;
+
+  --hub-accent:        276 100% 50%;
+  --hub-accent-muted:  276 100% 50% / 0.10;
+  --hub-accent-text:   276 100% 40%;
+  --hub-brand:         276 100% 50%;
+  --hub-brand-glow:    276 80% 60%;
+
+  --hub-success:       152 69% 32%;
+  --hub-success-muted: 152 69% 40% / 0.10;
+  --hub-error:         0 72% 48%;
+  --hub-error-muted:   0 72% 51% / 0.10;
+  --hub-warning:       38 80% 42%;
+  --hub-warning-muted: 38 92% 50% / 0.10;
+  --hub-info:          276 80% 55%;
+  --hub-info-muted:    276 80% 55% / 0.10;
+  --hub-neutral:       264 14% 55%;
+  --hub-neutral-muted: 264 14% 50% / 0.10;
+}

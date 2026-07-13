@@ -1,0 +1,2695 @@
+{
+  "common": {
+    "language": "اللغة",
+    "changeLanguage": "تغيير اللغة",
+    "collapse": "طي",
+    "expand": "توسيع",
+    "noPermission": "دور المستخدم الحالي لا يملك الأذونات المطلوبة لتنفيذ هذا الإجراء.",
+    "details": "التفاصيل",
+    "runAgent": "تشغيل الوكيل",
+    "addToFavorites": "إضافة إلى المفضلة",
+    "removeFromFavorites": "إزالة من المفضلة",
+    "search": "بحث",
+    "searchFilters": "البحث في عوامل التصفية",
+    "searching": "جارٍ البحث...",
+    "clear": "مسح",
+    "filters": "عوامل التصفية",
+    "noMatchingFilters": "لا توجد عوامل تصفية مطابقة.",
+    "downloadJson": "تنزيل JSON",
+    "noDataFound": "لم يتم العثور على بيانات",
+    "agent": "وكيل",
+    "agents": "وكلاء",
+    "mcp": "MCP",
+    "mcps": "MCP",
+    "department": "القسم",
+    "status": "الحالة",
+    "lastRun": "آخر تشغيل",
+    "risk": "المخاطر",
+    "favorites": "المفضلة",
+    "recentlyUsed": "المستخدمة مؤخرًا",
+    "totalRuns": "إجمالي عمليات التشغيل",
+    "avgRating": "متوسط التقييم",
+    "activeRuns": "عمليات تشغيل نشطة",
+    "recommendedForYou": "موصى به لك",
+    "unknownAgent": "وكيل غير معروف",
+    "unknownError": "خطأ غير معروف",
+    "error": {
+      "generic": "تعذر تحميل البيانات"
+    },
+    "noDescriptionProvided": "لم يتم تقديم وصف.",
+    "target": "الهدف",
+    "live": "مباشر",
+    "cpuPct": "CPU %",
+    "memory": "الذاكرة",
+    "volume": "الحجم",
+    "cacheHit": "إصابة التخزين المؤقت",
+    "agentProxy": "بروكسي الوكيل",
+    "latency": "زمن الاستجابة",
+    "backToOverview": "العودة إلى النظرة العامة",
+    "prev": "السابق",
+    "next": "التالي",
+    "pagination": {
+      "ariaLabel": "ترقيم الصفحات",
+      "previous": "السابق",
+      "next": "التالي",
+      "goToPreviousPage": "انتقل إلى الصفحة السابقة",
+      "goToNextPage": "انتقل إلى الصفحة التالية",
+      "morePages": "مزيد من الصفحات"
+    },
+    "updated": "تم التحديث",
+    "runId": "معرّف التشغيل",
+    "workflow": "سير العمل",
+    "tenant": "المستأجر",
+    "region": "المنطقة",
+    "started": "بدأ",
+    "duration": "المدة",
+    "created": "تم الإنشاء",
+    "completed": "اكتمل",
+    "step": "خطوة",
+    "type": "النوع",
+    "flags": "إشارات",
+    "event": "حدث",
+    "events": "أحداث",
+    "timestamp": "الطابع الزمني",
+    "traceId": "معرّف التتبع",
+    "connector": "موصل",
+    "version": "الإصدار",
+    "invocations": "الاستدعاءات",
+    "failures": "الإخفاقات",
+    "failureRate": "معدل الإخفاق",
+    "rate": "المعدل",
+    "ratePct": "المعدل %",
+    "http429s": "429s",
+    "throttles429": "تقييدات 429",
+    "lastError": "آخر خطأ",
+    "none": "لا يوجد",
+    "operation": "العملية",
+    "reason": "السبب",
+    "tool": "أداة",
+    "errors": "أخطاء",
+    "errorRate": "معدل الخطأ",
+    "errorRatePct": "معدل الخطأ %",
+    "exportDenials": "رفض التصدير",
+    "artifact": "عنصر",
+    "failedAt": "فشل في",
+    "trace": "تتبع",
+    "calls": "استدعاءات",
+    "perMonth": "شهريًا",
+    "fail": "فشل",
+    "rule": "قاعدة",
+    "detected": "تم الاكتشاف",
+    "section": "القسم",
+    "id": "المعرّف",
+    "na": "غير متاح",
+    "runs": "التشغيلات",
+    "category": "الفئة",
+    "rating": "التقييم",
+    "integrations": "عمليات التكامل",
+    "currentVersion": "الإصدار الحالي",
+    "lastUpdated": "آخر تحديث",
+    "owner": "المالك",
+    "view": "عرض",
+    "download": "تنزيل",
+    "releaseDate": "تاريخ الإصدار",
+    "changes": "التغييرات",
+    "author": "المؤلف",
+    "passed": "تم الاجتياز",
+    "warnings": "تحذيرات",
+    "check": "فحص",
+    "standardVersion": "المعيار/الإصدار",
+    "lastAudit": "آخر تدقيق",
+    "pageNotFound": "عذرًا! الصفحة غير موجودة",
+    "returnToHome": "العودة إلى الصفحة الرئيسية",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "signIn": "تسجيل الدخول",
+    "toggleTheme": "تبديل السمة",
+    "notifications": "الإشعارات",
+    "menu": "القائمة",
+    "comingSoon": "قريبًا",
+    "cancel": "إلغاء",
+    "deploy": "نشر",
+    "close": "إغلاق",
+    "closeMessage": "إغلاق الرسالة",
+    "reject": "رفض",
+    "activate": "تفعيل",
+    "asset": "أصل",
+    "contributor": "المساهم",
+    "deployment": "النشر",
+    "actions": "إجراءات",
+    "tryAgain": "حاول مرة أخرى",
+    "add": "إضافة",
+    "adding": "جارٍ الإضافة...",
+    "edit": "تعديل",
+    "creating": "جارٍ الإنشاء...",
+    "register": "تسجيل",
+    "registering": "جارٍ التسجيل...",
+    "update": "تحديث",
+    "name": "الاسم",
+    "remove": "إزالة",
+    "upload": "رفع",
+    "reset": "إعادة ضبط",
+    "publish": "نشر",
+    "light": "فاتح",
+    "dark": "داكن",
+    "system": "النظام",
+    "toggleAll": "تبديل الكل",
+    "removeItem": "إزالة العنصر",
+    "enterItemName": "أدخل اسم العنصر...",
+    "addItem": "إضافة عنصر",
+    "required": "مطلوب",
+    "mandatory": "إلزامي",
+    "enabled": "مفعل",
+    "loading": "جارٍ التحميل...",
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ...",
+    "networkErrorOccurred": "حدث خطأ في الشبكة",
+    "description": "الوصف",
+    "back": "رجوع",
+    "continue": "متابعة",
+    "select": "اختيار",
+    "selected": "محدد",
+    "approve": "موافقة",
+    "optional": "اختياري",
+    "skip": "تخطي",
+    "load": "تحميل",
+    "time": {
+      "hour": "h",
+      "day": "d"
+    },
+    "unknown": "Unknown"
+  },
+  "ppl": {
+    "brand": {
+      "title": "بي بي إل للكهرباء",
+      "subtitle": "مُعاد ابتكاره"
+    },
+    "searchPlaceholder": "ابحث عن الوكلاء والتشغيلات والموصلات…",
+    "persona": {
+      "label": "الشخصية",
+      "employee": "موظف",
+      "consumer": "مستهلك",
+      "orgadmin": "مسؤول المؤسسة",
+      "engineering": "الهندسة"
+    },
+    "consumerMarketplace": {
+      "title": "كتالوج المستهلك",
+      "emptyState": "لا توجد كتالوجات وكلاء متاحة بعد لوصول المستهلك. يرجى التحقق مرة اخرى قريباً."
+    },
+    "hero": {
+      "badge": "Accenture - منصة ذكاء اصطناعي موحدة",
+      "welcomeBackPrefix": "مرحبًا بعودتك،",
+      "tagline": "سوق الوكلاء · مركز التكامل · برج التحكم — كل شيء في مكان واحد"
+    },
+    "landing": {
+      "header": {
+        "title": "إعادة الابتكار",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "اكتشف وقارن وأطلق وكلاء الذكاء الاصطناعي للمؤسسات من خلال سوق منسق واحد.",
+        "subtitle": "ادخل إلى كتالوج Reinvention عبر نقاط دخول حسب الشخصية، ووكلاء تم التحقق منهم، ومسار أوضح نحو تجربة السوق الكاملة.",
+        "primaryCta": "استكشف الكتالوج الكامل",
+        "secondaryCta": "عرض المعاينة"
+      },
+      "stats": {
+        "departments": "الأقسام",
+        "personas": "الشخصيات",
+        "governance": "الحوكمة"
+      },
+      "overview": {
+        "title": "لماذا تبدأ من الصفحة الافتتاحية",
+        "subtitle": "هذه الصفحة هي المدخل الإرشادي إلى تجربة Reinvention نفسها. فهي تمنح الفرق نظرة سريعة على ما هو متاح، وأي شخصية يجب اختيارها، وإلى أين يذهبون بعد ذلك قبل دخول مساحة العمل الرئيسية."
+      },
+      "features": {
+        "catalog": {
+          "title": "سوق ذكاء اصطناعي منسق",
+          "description": "تصفح وكلاء مؤسسيين جاهزين للاستخدام مع ملكية واضحة وبيانات وصفية وسياق نشر واضح."
+        },
+        "governance": {
+          "title": "حوكمة مدمجة",
+          "description": "الامتثال والتحقق والوصول حسب الشخصية كلها جزء من تجربة الكتالوج بشكل افتراضي."
+        },
+        "visibility": {
+          "title": "رؤية تشغيلية",
+          "description": "راجع الاستخدام والتقييمات والتكاملات ومؤشرات القيمة قبل أن تعتمد الفرق وكيلاً ما."
+        }
+      },
+      "preview": {
+        "title": "معاينة السوق",
+        "subtitle": "راجع معاينة مختصرة للأقسام ووكلاء الأمثلة، ثم انتقل إلى الكتالوج الكامل على `/ppl-reinv`.",
+        "open": "فتح"
+      },
+      "routes": {
+        "title": "اختر إلى أين تريد الذهاب بعد ذلك",
+        "subtitle": "كل نقطة دخول أدناه تعيد التوجيه إلى مساحة عمل Reinvention المقابلة. تفتح واجهة الموظف `/ppl-reinv` مباشرة، بينما تنتقل الشخصيات الأخرى إلى مساراتها المخصصة."
+      },
+      "finalCta": {
+        "title": "هل أنت مستعد لدخول السوق؟",
+        "subtitle": "ابدأ من الصفحة الافتتاحية ثم واصل إلى تجربة سوق الموظفين الكاملة.",
+        "button": "فتح السوق"
+      }
+    },
+    "reinventedLanding": {
+      "hero": {
+        "bannerLabel": "سوق وكلاء الذكاء الاصطناعي",
+        "titleLine1": "اكتشف حلولاً مؤسسية جاهزة",
+        "titleLine2Accent": "الوكلاء،",
+        "titleLine2Rest": "وسير العمل وMCP، كلها في مكان واحد",
+        "titleLine2": "وكلاء وحلول وMCP والمزيد",
+        "subtitle": "يمنحك سوق الوكلاء مكاناً لاكتشاف وتفعيل وإدارة\nالوكلاء الموثوقين وMCP والمهارات عبر Accenture",
+        "exploreFullCatalog": "استكشف الكتالوج الكامل"
+      },
+      "assetTypes": {
+        "agents": "وكلاء الذكاء الاصطناعي",
+        "mcps": "خوادم MCP"
+      },
+      "tabs": {
+        "all": "الكل",
+        "agents": "الوكلاء",
+        "mcps": "MCPs",
+        "skills": "المهارات"
+      },
+      "tiles": {
+        "untitled": "بدون عنوان",
+        "viewMcp": "عرض MCP",
+        "featured": "مميز",
+        "catalog": "الكتالوج"
+      },
+      "sections": {
+        "featuredAgents": "وكلاء وأدوات الذكاء الاصطناعي المميزة",
+        "noAgentsFoundForQuery": "لم يتم العثور على وكلاء لـ \"{{query}}\"",
+        "loadingFeaturedAssets": "جارٍ تحميل الأصول المميزة...",
+        "noFeaturedAssets": "لا توجد أصول مميزة متاحة للعرض المحدد.",
+        "featuredCategoriesIndustries": "الفئات والقطاعات المميزة"
+      },
+      "buttons": {
+        "exploreMore": "استكشف المزيد",
+        "seeAll": "عرض الكل"
+      },
+      "why": {
+        "title": "لماذا Marketplace",
+        "subtitle": "لماذا تختار الشركات الرائدة سوق وكلاء الذكاء الاصطناعي من Accenture.",
+        "cards": {
+          "speed": {
+            "title": "سرعة بدون البدء من الصفر",
+            "body": "انشر وكلاء ذكاء اصطناعي جاهزين بسرعة لتسريع التسليم وتقليل جهد التطوير.",
+            "bullets": {
+              "launch": "أطلق الحلول دون البدء من الصفر",
+              "cost": "قلل التكلفة وجهد التطوير",
+              "value": "سرّع الوصول إلى القيمة"
+            }
+          },
+          "mix": {
+            "title": "امزج وكيّف ووسّع",
+            "body": "اجمع الوكلاء ووسعهم بمرونة لتلبية احتياجات الأعمال المتغيرة على نطاق واسع.",
+            "bullets": {
+              "tailor": "خصص الحلول لحالات استخدام مختلفة",
+              "reuse": "أعد استخدام المكونات بين الفرق",
+              "scale": "توسع دون إعادة هندسة"
+            }
+          },
+          "control": {
+            "title": "مكان واحد وتحكم كامل",
+            "body": "أدر ووجّه وراقب جميع الوكلاء مركزياً لتحقيق الاتساق والتحكم في المخاطر.",
+            "bullets": {
+              "standards": "طبّق المعايير والامتثال",
+              "visibility": "احصل على رؤية واضحة لعمليات النشر",
+              "ops": "بسّط العمليات والإشراف"
+            }
+          }
+        }
+      },
+      "register": {
+        "title": "هل تريد تسجيل الوكلاء و MCPs؟",
+        "subtitle": "يتيح Marketplace ضم الوكلاء من خلال نماذج تسجيل متعددة مع ضمان التوافق مع معايير الصناعة الخاصة بتنظيم الوكلاء.",
+        "buttonTitle": "تسجيل وكيل",
+        "buttonBody": "أضف معرفة مخصصة وسير عمل ومهارات إلى السوق"
+      },
+      "about": {
+        "title": "حول Marketplace",
+        "body": "يربط سوق وكلاء الذكاء الاصطناعي من Accenture فرق المؤسسات بأصول ذكاء اصطناعي جاهزة للإنتاج، مما يسرّع الابتكار ويحقق نتائج أعمال قابلة للقياس."
+      },
+      "footer": {
+        "copyright": "© 2026 Accenture. جميع الحقوق محفوظة.",
+        "columns": {
+          "customers": "للعملاء",
+          "partners": "للشركاء",
+          "business": "الأعمال",
+          "company": "الشركة"
+        },
+        "links": {
+          "aiAgentCatalog": "كتالوج وكلاء الذكاء الاصطناعي",
+          "enterpriseSolutions": "حلول المؤسسات",
+          "pricingPlans": "خطط الأسعار",
+          "supportCenter": "مركز الدعم",
+          "partnerProgram": "برنامج الشركاء",
+          "apiDocumentation": "توثيق API",
+          "integrationHub": "مركز التكامل",
+          "developerPortal": "بوابة المطورين",
+          "caseStudies": "دراسات الحالة",
+          "industryInsights": "رؤى القطاع",
+          "responsibleAi": "الذكاء الاصطناعي المسؤول",
+          "securityCompliance": "الأمن والامتثال",
+          "aboutAccenture": "حول Accenture",
+          "careers": "الوظائف",
+          "newsroom": "الأخبار",
+          "contactUs": "اتصل بنا"
+        }
+      }
+    },
+    "tabs": {
+      "marketplace": "سوق الوكلاء",
+      "hub": "مركز التكامل",
+      "tower": "برج التحكم"
+    },
+    "sidebar": {
+      "main": "الرئيسية",
+      "browseByCategories": "تصفح حسب الفئات",
+      "marketplace": "السوق",
+      "myAgents": "وكلائي",
+      "registerActivate": "تسجيل وتفعيل",
+      "reviewActivate": "مراجعة وتفعيل",
+      "validation": "التحقق",
+      "settings": "الإعدادات"
+    },
+    "marketplace": {
+      "stats": {
+        "agentsAvailable": "الوكلاء المتاحون",
+        "runsThisMonth": "عمليات التشغيل هذا الشهر",
+        "nercCompliance": "الامتثال لـ NERC",
+        "deliveryVelocity": "سرعة التسليم"
+      },
+      "title": {
+        "allAgents": "جميع الوكلاء",
+        "search": "بحث: {{query}}"
+      },
+      "view": {
+        "mcpServers": "خوادم MCP"
+      },
+      "catalogMcp": "MCP الكتالوج",
+      "noAgentsFound": "لم يتم العثور على وكلاء لـ \"{{query}}\"",
+      "noMcpsFound": "لم يتم العثور على أي MCP لـ \"{{query}}\"",
+      "activeAgentRuns": "عمليات تشغيل الوكلاء النشطة",
+      "explore": {
+        "heading": "استكشاف السوق"
+      }
+    },
+    "myAgents": {
+      "subtitle": "وكلاؤك المفضلون لعمليات الشبكة وخدمات الميدان والامتثال.",
+      "recommendedSubtitle": "استنادًا إلى دورك وأنماط الاستخدام",
+      "risk": {
+        "low": "منخفض",
+        "medium": "متوسط",
+        "high": "مرتفع"
+      }
+    },
+    "login": {
+      "subtitle": "سجّل الدخول إلى منصة الذكاء الاصطناعي الخاصة بك",
+      "errorMissingCredentials": "يرجى إدخال بيانات الاعتماد الخاصة بك.",
+      "demoLabel": "عرض:",
+      "demoHint": "استخدم أي بريد إلكتروني وكلمة مرور لتسجيل الدخول"
+    },
+    "registerActivate": {
+      "page": {
+        "subtitle": "تسجيل وتفعيل الوكلاء وMCP والمنتجات والمهارات والأساليب",
+        "dashboardAccess": "وصول لوحة التحكم"
+      },
+      "topTabs": {
+        "contribute": "المساهمة بأصل",
+        "dashboard": "لوحة التحكم"
+      },
+      "assetTypeSelector": {
+        "title": "اختر نوع الأصل",
+        "subtitle": "اختر نوع الأصل الذي تريد المساهمة به",
+        "typesAvailable": "{{value}} أنواع متاحة",
+        "error": "تعذر جلب أنواع الأصول.",
+        "empty": "لا تتوفر أنواع أصول.",
+        "defaultDescription": "المساهمة بهذا النوع من الأصول"
+      },
+      "catalogDestination": {
+        "title": "إلى أين تذهب هذه المساهمة؟",
+        "subtitle": "اختر قسم الكتالوج والفئة المحددة التي سيظهر فيها أصلك في السوق.",
+        "loading": "جارٍ تحميل وجهات الكتالوج...",
+        "error": "تعذر جلب وجهات الكتالوج.",
+        "empty": "لا تتوفر وجهات للكتالوج.",
+        "selectSection": "تحديد القسم",
+        "clearSection": "مسح القسم",
+        "selectedCount": "{{count}} محدد"
+      },
+      "audienceSelector": {
+        "title": "الجمهور المستهدف *",
+        "subtitle": "اختر من سيستخدم هذا الأصل. الأصول الموجهة للمستهلكين تتطلب فحوصات امتثال إضافية.",
+        "mandatoryCount": "{{count}} إلزامي",
+        "internal": {
+          "title": "مستخدم أعمال داخلي",
+          "description": "للموظفين والفرق الداخلية وسير العمل المؤسسي",
+          "standardChecks": "فحوصات قياسية"
+        },
+        "consumer": {
+          "title": "موجه للمستهلك",
+          "description": "لعملاء التجزئة والمستخدمين العامّين والجمهور الخارجي",
+          "enhancedChecks": "فحوصات معززة"
+        },
+        "subtitleInternalExternal": "حدد من سيستخدم هذا الأصل. قد تتطلب الجماهير الموجهة للمستهلك فحوصات امتثال إضافية.",
+        "external": {
+          "title": "موجه للمستهلك",
+          "description": "للمستخدمين الخارجيين والشركاء والتجارب العامة",
+          "enhancedChecks": "فحوصات معززة"
+        }
+      },
+      "complianceChecks": {
+        "title": "فحوصات الامتثال",
+        "passedCount": "{{count}} ناجح",
+        "failedCount": "{{count}} فشل",
+        "consumerBanner": {
+          "title": "أصل موجه للمستهلك",
+          "subtitle": "مطلوب فحوصات امتثال وسلامة معززة قبل النشر."
+        },
+        "mandatory": {
+          "title": "فحوصات إلزامية",
+          "badge": "معوِّقات"
+        },
+        "optional": {
+          "title": "فحوصات اختيارية",
+          "badge": "موصى بها"
+        },
+        "status": {
+          "not_started": "مراجعة معلّقة",
+          "pending": "قيد التنفيذ",
+          "passed": "ناجح",
+          "failed": "فشل"
+        },
+        "howToFix": "كيفية الإصلاح",
+        "viewDocumentation": "عرض الوثائق"
+      },
+      "steps": {
+        "selectAssetType": "اختر نوع الأصل",
+        "selectCatalogDestination": "اختر وجهة الكتالوج",
+        "provideAssetDetails": "قدّم تفاصيل الأصل",
+        "selectContributionMode": "اختر وضع المساهمة",
+        "provideAgentDetails": "قدّم تفاصيل الوكيل ومقاييس ROI",
+        "reviewValidationResults": "راجع نتائج التحقق",
+        "provideMcpDetails": "تقديم تفاصيل MCP"
+      },
+      "bulkUpload": {
+        "title": "رفع دفعي",
+        "subtitle": "ارفع عدة ملفات manifest للأصول دفعة واحدة",
+        "button": "رفع عدة ملفات manifest"
+      },
+      "buttons": {
+        "backToAssetTypes": "العودة إلى أنواع الأصول",
+        "saveContribution": "حفظ المساهمة",
+        "validating": "جارٍ التحقق...",
+        "validateContinue": "تحقق وتابع",
+        "validatingAgent": "جارٍ التحقق من الوكيل...",
+        "validate": "التحقق",
+        "submit": "إرسال"
+      },
+      "modes": {
+        "bannerTitle": "المساهمة بوكيل",
+        "bannerSubtitle": "اختر كيفية المساهمة بالوكيل",
+        "comingSoon": "قريبًا...",
+        "packagedagent": {
+          "title": "وكيل مُعبّأ",
+          "description": "ارفع حزمة الوكيل للتسجيل"
+        },
+        "deployed": {
+          "title": "وكيل منشور",
+          "description": "سجّل وكيلاً منشورًا مع التحقق من نقطة النهاية"
+        },
+        "sourcecode": {
+          "title": "شفرة المصدر",
+          "description": "ارفع شفرة المصدر للبناء والنشر المُدارين من المنصة"
+        }
+      },
+      "step4": {
+        "title": {
+          "packagedagent": "رفع manifest الوكيل",
+          "deployed": "تسجيل وكيل منشور",
+          "sourcecode": "رفع شفرة المصدر"
+        },
+        "subtitle": "قدّم المعلومات المطلوبة لتسجيل وكيلك"
+      },
+      "formTabs": {
+        "technical": "تقني",
+        "basic": "معلومات أساسية",
+        "roi": "ROI والقيمة",
+        "validation": "الجمهور",
+        "catalogPolicy": "سياسة الكتالوج",
+        "source": "المصدر",
+        "runtime": "بيئة التشغيل",
+        "connectionDetails": "تفاصيل الاتصال",
+        "validateConnection": "التحقق من الاتصال",
+        "audience": "الجمهور"
+      },
+      "technical": {
+        "uploadManifest": "رفع ملف manifest",
+        "downloadTemplate": "تنزيل قالب manifest",
+        "dropHere": "أفلت ملف manifest.json هنا",
+        "browseFile": "استعراض ملف",
+        "cancelFile": "إلغاء الملف",
+        "removeFile": "إزالة الملف",
+        "loadedFile": "الملف المحمّل: {{file}}"
+      },
+      "packagedAgent": {
+        "appUrlPrefix": "عنوان URL الأساسي للتطبيق (من البيئة)",
+        "invocationRoutePlaceholder": "حركة الاستدعاء (من الـ manifest)",
+        "invocationRouteEditable": "حركة الاستدعاء القابلة للتعديل",
+        "fullEndpointPreview": "الرابط الكامل:",
+        "authUnknownType": "نوع مصادقة غير مدعوم.",
+        "authEncryptEmpty": "قيمة بيانات الاعتماد فارغة ولا يمكن ترميزها.",
+        "authEncryptFailed": "تعذر ترميز بيانات الاعتماد. حاول مرة أخرى.",
+        "createAgentAuthFailed": "تعذر حفظ المصادقة",
+        "createAgentAuthNoResponse": "لا استجابة من الخادم.",
+        "createAgentAuthRejected": "لم تُقبل المصادقة.",
+        "createAgentAuthSavedGeneric": "تم حفظ المصادقة بنجاح.",
+        "createAgentAuthIdParseFailed": "Authentication was saved but auth ID could not be parsed.",
+        "copied": "Copied",
+        "copiedDesc": "Value copied to clipboard.",
+        "copyFailed": "Copy failed",
+        "copyAction": "Copy",
+        "subtitle": "Register your packaged agent: manifest, details, container image, ROI, and validation.",
+        "uploadImageTab": "Upload Image",
+        "registryUrl": "Registry URL",
+        "registryToken": "Registry Token",
+        "loadingScmConfig": "Loading SCM configuration...",
+        "scmConfigQueryFailed": "Could not load SCM configuration.",
+        "scmConfigUnavailable": "SCM configuration is not available or did not return successfully.",
+        "imageUploadConfirm": "I uploaded the image successfully.",
+        "validationInfo": "Review target audience. Load compliance checks on the next step (Runtime).",
+        "runtimeSubmit": "Submit",
+        "runtimeValidate": "Validate",
+        "uploadManifestMissing": "Manifest file required",
+        "uploadManifestMissingDesc": "Upload a manifest on the Technical step before continuing.",
+        "uploadManifestFailed": "Manifest upload failed",
+        "uploadManifestStaleOrMissing": "Manifest data is missing. Return to Technical and load your manifest again.",
+        "uploadManifestCloneFailed": "Could not prepare manifest for upload. The manifest may contain values that cannot be serialized.",
+        "manifestSerializeFailed": "Could not serialize manifest data.",
+        "manifestDataEmpty": "Manifest data is empty.",
+        "createRepoFailed": "Repository creation failed",
+        "agentNameMissing": "Agent name is required to create the image repository.",
+        "usernameMissing": "Signed-in user could not be determined. Please sign in again.",
+        "createRepoNoResponse": "No response from server.",
+        "createRepoRejected": "Repository creation was not accepted.",
+        "uploadManifestRejected": "Upload was not accepted.",
+        "uploadManifestNoResponse": "No response from server.",
+        "imageCheckFailed": "Image verification failed",
+        "invalidRegistryUrl": "Registry URL is missing or invalid. Ensure the previous step completed and the URL contains /gitlab/.",
+        "imageCheckNetworkError": "Could not verify the image.",
+        "imageCheckNoResponse": "Unexpected or incomplete response from server.",
+        "imageCheckRejected": "The image could not be verified in the registry.",
+        "generateManifestFailed": "Manifest generation failed",
+        "manifestDataMissing": "Manifest data is missing. Go back to Technical and load your manifest again.",
+        "generateManifestInvalid": "Generated manifest is not valid.",
+        "missingContributionId": "Could not generate contribution id. Try again.",
+        "addAgentIdParseFailed": "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage.",
+        "updateAuthFailed": "Agent was created, but failed to update agent authentication.",
+        "updateAuthEmptyResponse": "Agent was created, but no response was received from authentication update.",
+        "objectStoreFailed": "Agent was created and authentication was updated, but could not save manifest to object storage.",
+        "objectStoreNoResponse": "Agent was created and authentication was updated, but the manifest storage response was incomplete.",
+        "objectStoreRejected": "Agent was created and authentication was updated, but manifest was not saved to object storage.",
+        "k8sDeploy": {
+          "failedTitle": "Deployment validation failed",
+          "missingRegistryUrl": "Registry URL is missing. Complete the Upload Image step first.",
+          "invalidRegistryUrl": "Registry URL is invalid. The value from the Upload Image step must include /gitlab/ in the path.",
+          "missingAgentName": "Agent name is required from Basic Info.",
+          "noResponse": "Unexpected or incomplete response from server.",
+          "success": "Deployment validated successfully.",
+          "rejected": "Kubernetes deployment validation was not accepted.",
+          "genericError": "Unable to validate deployment."
+        }
+      },
+      "manifest": {
+        "errors": {
+          "noFileSelected": "يرجى استعراض ملف manifest قبل التحميل.",
+          "parseFailed": "تعذر تحليل ملف manifest بصيغة JSON.",
+          "invalidSubset": "الـ manifest المرفوع ليس جزءًا صالحًا من قالب الـ manifest."
+        }
+      },
+      "basic": {
+        "agentName": "اسم الوكيل *",
+        "agentNamePlaceholder": "مثال: محلل رؤى العملاء",
+        "version": "الإصدار *",
+        "versionPlaceholder": "مثال: 1.0.0",
+        "descriptionPlaceholder": "صف ما يفعله وكيلك...",
+        "domain": "النطاق *",
+        "domainPlaceholder": "اختر النطاق",
+        "departmentPlaceholder": "اختر القسم",
+        "capabilities": "القدرات",
+        "capabilityPlaceholder": "اكتب قدرة",
+        "errors": {
+          "nameRequired": "اسم الوكيل مطلوب.",
+          "versionRequired": "الإصدار مطلوب.",
+          "versionFormat": "يجب أن يكون الإصدار بصيغة 1.0.0.",
+          "descriptionRequired": "الوصف مطلوب.",
+          "descriptionMin": "يجب ألا يقل الوصف عن 10 أحرف.",
+          "domainRequired": "اختر نطاقًا واحدًا على الأقل.",
+          "departmentRequired": "القسم مطلوب.",
+          "capabilitiesRequired": "أضف قدرة واحدة على الأقل.",
+          "tabError": "يرجى إصلاح الأخطاء المميزة في المعلومات الأساسية.",
+          "toastTitle": "توجد أخطاء تحقق في المعلومات الأساسية",
+          "deployedNoUiNoMcpInvalid": "بدون واجهة مستخدم، يجب تسجيل الوكيل كـ MCP أو تمكين Has UI.",
+          "mcpJsonInvalid": "JSON غير صالح. يرجى رفع ملف JSON صالح.",
+          "mcpJsonWrongShape": "يجب أن يتطابق MCP JSON مع القالب: deployment.agentAsMCP.server.authentication و .timeout.",
+          "mcpJsonReadFailed": "تعذر قراءة الملف.",
+          "mcpAuthenticationTypeRequired": "نوع المصادقة مطلوب.",
+          "mcpBearerTokenRequired": "Bearer token مطلوب.",
+          "mcpJwtTokenRequired": "JWT مطلوب.",
+          "mcpOAuthClientIdRequired": "معرّف العميل مطلوب.",
+          "mcpOAuthClientSecretRequired": "Client secret مطلوب.",
+          "mcpOAuthTokenUrlRequired": "رابط Token مطلوب.",
+          "mcpPasswordRequired": "كلمة المرور مطلوبة.",
+          "mcpUsernameRequired": "اسم المستخدم مطلوب."
+        },
+        "hasUI": "هل يحتوي على واجهة مستخدم *",
+        "hasUIPlaceholder": "Select",
+        "hasUIYes": "نعم",
+        "hasUINo": "لا",
+        "hasUiNoCanvasWarning": "إذا تم تعيين HasUI على لا، لن يتم تضمين المساهمة في Canvas.",
+        "deployedAgentEndpoint": "نقطة نهاية الوكيل *",
+        "deployedAgentEndpointPlaceholder": "عنوان URL الأساسي للخدمة وحركة الاستدعاء مجتمعَين (من الـ manifest)",
+        "isMcpAgent": "هل الوكيل من نوع MCP؟",
+        "isMcpAgentPlaceholder": "اختر",
+        "deployedInvalidConfigTitle": "تكوين غير صالح",
+        "mcpJsonUpload": "JSON لوكيل MCP",
+        "mcpTemplateDownload": "تنزيل القالب",
+        "mcpAuthenticationType": "نوع المصادقة",
+        "mcpAuthenticationTypePlaceholder": "اختر نوع المصادقة",
+        "mcpAuth": {
+          "jwt": "JWT",
+          "apiKey": "مفتاح API",
+          "bearerToken": "Bearer Token",
+          "oauth": "OAuth",
+          "basic": "أساسي"
+        },
+        "mcpApiKey": "مفتاح API *",
+        "mcpBearerToken": "Bearer Token *",
+        "mcpApiKeyPh": "أدخل مفتاح API",
+        "mcpBearerTokenPh": "أدخل Bearer Token",
+        "mcpJwtToken": "JWT *",
+        "mcpJwtTokenPh": "أدخل JWT",
+        "mcpOAuthClientId": "معرّف العميل *",
+        "mcpOAuthClientIdPh": "معرّف العميل",
+        "mcpOAuthClientSecret": "سر العميل *",
+        "mcpOAuthClientSecretPh": "سر العميل",
+        "mcpOAuthTokenUrl": "رابط Token *",
+        "mcpOAuthTokenUrlPh": "https://…",
+        "mcpUsername": "اسم المستخدم *",
+        "mcpUsernamePh": "اسم المستخدم",
+        "mcpPassword": "كلمة المرور *",
+        "mcpPasswordPh": "كلمة المرور",
+        "capabilitiesDeployed": "القدرات *",
+        "mcpAuthType": "مصادقة MCP",
+        "mcpJsonFile": "MCP JSON"
+      },
+      "common": {
+        "validationToastDesc": "يرجى مراجعة رسائل الحقول والمحاولة مرة أخرى.",
+        "errors": {
+          "positiveNumber": "أدخل رقمًا موجبًا صالحًا."
+        }
+      },
+      "catalogPolicy": {
+        "title": "متطلبات سياسة الكتالوج",
+        "subtitlePrefix": "تتطلب مؤسستك التفاصيل التالية لكل أصل. العناصر المعلَّمة",
+        "subtitleSuffix": "يجب توفيرها قبل الإرسال.",
+        "addLink": "إضافة رابط",
+        "provide": "توفير",
+        "categories": {
+          "media": {
+            "label": "الوسائط والمرئيات"
+          },
+          "documentation": {
+            "label": "الوثائق"
+          },
+          "metrics": {
+            "label": "المقاييس والتحليلات"
+          },
+          "metadata": {
+            "label": "البيانات الوصفية"
+          }
+        },
+        "items": {
+          "cover_image": {
+            "label": "صورة الغلاف",
+            "description": "الصورة الأساسية أو لقطة شاشة للأصل"
+          },
+          "gallery_images": {
+            "label": "صور المعرض",
+            "description": "لقطات شاشة إضافية أو معاينات مرئية"
+          },
+          "demo_video": {
+            "label": "فيديو توضيحي",
+            "description": "جولة فيديو أو عرض توضيحي"
+          },
+          "architecture_diagram": {
+            "label": "مخطط المعمارية",
+            "description": "معمارية تقنية أو مخطط تدفق"
+          },
+          "wiki": {
+            "label": "ويكي / وثائق",
+            "description": "رابط لويكي أو وثائق تفصيلية"
+          },
+          "how_to_use": {
+            "label": "دليل الاستخدام",
+            "description": "إرشادات استخدام خطوة بخطوة"
+          },
+          "api_reference": {
+            "label": "مرجع API",
+            "description": "نقاط نهاية API وتوثيق المعلمات"
+          },
+          "changelog": {
+            "label": "سجل التغييرات",
+            "description": "سجل الإصدارات وملاحظات الإصدار"
+          },
+          "faq": {
+            "label": "الأسئلة الشائعة",
+            "description": "أسئلة متكررة"
+          },
+          "roi_metrics": {
+            "label": "مقاييس ROI",
+            "description": "حسابات العائد المتوقع على الاستثمار"
+          },
+          "usage_analytics": {
+            "label": "إعداد تحليلات الاستخدام",
+            "description": "إعداد تتبع التحليلات وتقارير الاستخدام"
+          },
+          "sla_definition": {
+            "label": "تعريف SLA",
+            "description": "اتفاقية مستوى الخدمة والتزامات وقت التشغيل"
+          },
+          "cost_model": {
+            "label": "نموذج التكلفة",
+            "description": "تفاصيل التسعير وتكلفة كل استدعاء"
+          },
+          "tags": {
+            "label": "الوسوم والكلمات المفتاحية",
+            "description": "وسوم قابلة للبحث للاكتشاف"
+          },
+          "owner_contact": {
+            "label": "جهة اتصال المالك",
+            "description": "معلومات اتصال المسؤول أو الفريق"
+          },
+          "support_channel": {
+            "label": "قناة الدعم",
+            "description": "قناة Slack أو البريد الإلكتروني أو رابط التذاكر"
+          },
+          "related_assets": {
+            "label": "أصول ذات صلة",
+            "description": "روابط إلى وكلاء أو MCP أو أدوات ذات صلة"
+          }
+        }
+      },
+      "roi": {
+        "bannerTitle": "لماذا تهم مقاييس ROI",
+        "bannerSubtitle": "يساعد تقديم مقاييس ROI دقيقة على حساب العائد المتوقع مقابل الفعلي.",
+        "businessOutcomeTitle": "نتيجة العمل",
+        "expectedOutcome": "نتيجة العمل المتوقعة *",
+        "expectedOutcomePlaceholder": "مثال: تقليل وقت الوصول إلى الرؤى من أيام إلى دقائق",
+        "problemBeingSolved": "المشكلة التي يتم حلها *",
+        "problemBeingSolvedPlaceholder": "مثال: تقضي فرق التسويق أكثر من يومين في تحليل بيانات العملاء يدويًا",
+        "valueMetricsTitle": "مقاييس القيمة",
+        "timeSavedMinutes": "الوقت الموفر لكل تنفيذ (دقائق) *",
+        "timeSavedPlaceholder": "مثال: 45",
+        "costPerExecution": "التكلفة لكل تنفيذ ($) *",
+        "costPerExecutionPlaceholder": "مثال: 12.50",
+        "executionsPerMonth": "عدد التنفيذات في الشهر *",
+        "executionsPerMonthPlaceholder": "مثال: 150",
+        "currentBaselineTitle": "الخط الأساسي الحالي",
+        "monthlyManualEffortHours": "الجهد اليدوي الشهري (ساعات) *",
+        "monthlyManualEffortPlaceholder": "مثال: 480",
+        "monthlyManualCost": "التكلفة اليدوية الشهرية ($) *",
+        "monthlyManualCostPlaceholder": "مثال: 28800",
+        "preview": {
+          "title": "معاينة ROI المتوقعة",
+          "estimatedRoi": "ROI المتوقع",
+          "estimatedTimeSaved": "الوقت المتوقع توفيره/شهر",
+          "estimatedNetValue": "القيمة الصافية المتوقعة/شهر",
+          "footnote": "* تقديرات بناءً على المقاييس المقدمة. سيتم حساب ROI الفعلي من بيانات الاستخدام الحقيقية."
+        },
+        "errors": {
+          "expectedOutcomeRequired": "نتيجة العمل المتوقعة مطلوبة.",
+          "expectedOutcomeMin": "يجب ألا تقل نتيجة العمل المتوقعة عن 10 أحرف.",
+          "problemRequired": "المشكلة التي يتم حلها مطلوبة.",
+          "problemMin": "يجب ألا تقل المشكلة التي يتم حلها عن 10 أحرف.",
+          "timeSavedRequired": "الوقت الموفر لكل تنفيذ مطلوب.",
+          "costRequired": "التكلفة لكل تنفيذ مطلوبة.",
+          "executionsRequired": "عدد التنفيذات في الشهر مطلوب.",
+          "manualEffortRequired": "الجهد اليدوي الشهري مطلوب.",
+          "manualCostRequired": "التكلفة اليدوية الشهرية مطلوبة.",
+          "tabError": "يرجى إصلاح الأخطاء المميزة في ROI والقيمة.",
+          "toastTitle": "توجد أخطاء تحقق في ROI والقيمة"
+        },
+        "deployed": {
+          "pricePerRun": "السعر لكل تشغيل *",
+          "pricePerRunPh": "مثال: 0.15$",
+          "timeSavedPerRun": "الوقت الموفر لكل تشغيل *",
+          "timeSavedPerRunPh": "مثال: 12 دقيقة",
+          "estimatedRunsPerMonth": "التشغيلات المقدرة شهريًا *",
+          "estimatedRunsPerMonthPh": "مثال: 15000",
+          "estimatedMonthlyPrice": "السعر الشهري المقدر *",
+          "estimatedMonthlyPricePh": "مثال: 2250$",
+          "monthlyManualCost": "التكلفة اليدوية الشهرية *",
+          "monthlyManualCostPh": "مثال: 75000$",
+          "monthlyManualHours": "الساعات اليدوية الشهرية *",
+          "monthlyManualHoursPh": "مثال: 3000 ساعة"
+        }
+      },
+      "validation": {
+        "complianceChecks": "فحوصات الامتثال",
+        "mandatoryCount": "{{count}} إلزامي",
+        "a2aLabel": "امتثال بروتوكول A2A",
+        "mcpLabel": "امتثال MCP",
+        "selectStatus": "اختر الحالة",
+        "status": {
+          "compliant": "متوافق",
+          "non_compliant": "غير متوافق"
+        },
+        "errors": {
+          "audienceRequired": "اختر جمهورًا واحدًا على الأقل.",
+          "a2aRequired": "امتثال بروتوكول A2A مطلوب.",
+          "mcpRequired": "امتثال MCP مطلوب.",
+          "tabError": "يرجى إصلاح الأخطاء المميزة في التحقق.",
+          "toastTitle": "توجد أخطاء تحقق في تبويب التحقق"
+        }
+      },
+      "source": {
+        "repoUrl": "رابط المستودع",
+        "noRepoUrl": "لا يوجد رابط مستودع",
+        "branch": "الفرع"
+      },
+      "save": {
+        "failedTitle": "فشل الحفظ",
+        "failedDesc": "تعذر حفظ المساهمة.",
+        "deployedSuccessTitle": "تم حفظ المساهمة",
+        "deployedSuccessDesc": "تم حفظ مساهمة الوكيل المنشور.",
+        "successTitle": "تم حفظ المساهمة",
+        "successDesc": "تم حفظ المساهمة بنجاح."
+      },
+      "review": {
+        "failedTitle": "فشلت المراجعة",
+        "missingAgentDesc": "تعذر تحديد الوكيل لإرسال المراجعة.",
+        "submittedTitle": "تم إرسال المراجعة",
+        "submittedDesc": "تم الإرسال للمراجعة.",
+        "failedDesc": "تعذر إرسال المراجعة.",
+        "submitting": "جارٍ الإرسال...",
+        "submit": "إرسال المراجعة"
+      },
+      "reset": {
+        "toastTitle": "تم الإرسال للمراجعة",
+        "toastDesc": "تم إرسال مساهمتك للتحقق."
+      },
+      "validationResults": {
+        "title": "نتائج التحقق",
+        "summaryLine": "{{passed}} ناجح · {{warnings}} تحذيرات · {{failed}} فشل — {{status}}",
+        "fixErrorsFirst": "أصلح الأخطاء قبل الإرسال",
+        "readyToSubmit": "جاهز للإرسال",
+        "loading": "جارٍ تحميل نتائج التحقق...",
+        "failedLabel": "فشل",
+        "updatedAt": "تم التحديث في {{value}}",
+        "inProgress": "التحقق قيد التنفيذ",
+        "category": {
+          "validations": "التحققات"
+        },
+        "passedOfTotal": "{{passed}}/{{total}} ناجح",
+        "autoFixable": "قابل للإصلاح تلقائيًا",
+        "suggestedFix": "إصلاح مقترح",
+        "fieldSuffixValidation": " التحقق",
+        "status": {
+          "not_started": "غير مبدوء",
+          "in_progress": "قيد التنفيذ",
+          "passed": "ناجح",
+          "failed": "فشل"
+        }
+      },
+      "finalManifest": {
+        "title": "الـ manifest النهائي",
+        "subtitle": "راجع الـ manifest النهائي قبل تشغيل التحقق.",
+        "processing": "جارٍ المعالجة...",
+        "proceed": "متابعة"
+      },
+      "dashboard": {
+        "stats": {
+          "total": "الإجمالي"
+        },
+        "departmentSummary": {
+          "stable": "مستقر",
+          "totalContributions": "إجمالي المساهمات",
+          "approvalRate": "معدل الموافقة"
+        },
+        "departmentOverview": {
+          "title": "نظرة عامة حسب القسم",
+          "subtitle": "صحة المساهمات حسب القسم",
+          "export": "تصدير"
+        },
+        "contributionStatus": {
+          "title": "حالة المساهمات",
+          "count": "{{count}} مساهمات",
+          "inDepartment": " في {{department}}"
+        },
+        "empty": {
+          "title": "لم يتم العثور على مساهمات",
+          "subtitle": "جرّب تعديل عوامل التصفية."
+        },
+        "table": {
+          "loading": "جارٍ تحميل المساهمات...",
+          "failedToFetchReport": "تعذر جلب التقرير",
+          "version": "Version",
+          "type": "Type",
+          "owner": "Owner",
+          "duration": "Duration",
+          "noActionsRequired": "No actions required"
+        },
+        "filters": {
+          "searchPlaceholder": "ابحث عن وكلاء...",
+          "clear": "مسح",
+          "department": {
+            "all": "كل الأقسام"
+          },
+          "status": {
+            "all": "كل الحالات"
+          },
+          "failure": {
+            "all": "كل أنواع الفشل",
+            "placeholder": "نوع الفشل"
+          }
+        },
+        "actions": {
+          "viewFix": "عرض الإصلاح",
+          "resubmit": "إعادة الإرسال",
+          "requestReview": "طلب مراجعة",
+          "approving": "جارٍ الموافقة...",
+          "validate": "تحقق",
+          "package": "تعبئة"
+        },
+        "genAiFix": {
+          "title": "توصية إصلاح GenAI",
+          "subtitle": "تحليل مدعوم بالذكاء الاصطناعي وإصلاح مقترح",
+          "body": "نتائج التحقق متاحة هنا",
+          "loadingReport": "جارٍ تحميل التقرير...",
+          "fallbackReportName": "تقرير",
+          "summaryLabel": "ملخص",
+          "noSummary": "لا يوجد ملخص متاح.",
+          "checksLabel": "فحوصات",
+          "available": "GenAI fix available",
+          "failedOnDate": "Failed on {{date}}",
+          "copySummary": "Copy Summary"
+        },
+        "activateModal": {
+          "fallbackContribution": "هذه المساهمة"
+        },
+        "contributionTypes": {
+          "manifest": "manifest",
+          "deployed": "منشور",
+          "source": "مبني على المصدر",
+          "source_code": "مبني على المصدر",
+          "packaged_agent": "وكيل مُعبّأ",
+          "agent": "Agent",
+          "mcp": "MCP"
+        },
+        "status": {
+          "submitted": "مُرسَل",
+          "validating": "جارٍ التحقق",
+          "in_review": "قيد المراجعة",
+          "validated": "تم التحقق",
+          "approved": "تمت الموافقة",
+          "failed": "فشل",
+          "not_started": "غير مبدوء",
+          "in_progress": "قيد التنفيذ",
+          "stuck": "عالق",
+          "packaged": "Packaged",
+          "rejected": "Rejected",
+          "needs_changes": "Needs Changes",
+          "draft": "Draft"
+        },
+        "failureTypes": {
+          "a2a_non_compliance": "عدم توافق A2A",
+          "mcp_non_compliance": "عدم توافق MCP",
+          "security_vulnerability": "ثغرة أمنية",
+          "responsible_ai_violation": "انتهاك IA المسؤولة",
+          "build_failure": "فشل البناء",
+          "deployment_failure": "فشل النشر",
+          "manifest_validation_error": "Manifest Validation Error"
+        },
+        "toasts": {
+          "exporting": "جارٍ التصدير...",
+          "openValidationFailed": {
+            "title": "تعذر فتح التحقق",
+            "desc": "معرّف المساهمة مفقود."
+          },
+          "approved": {
+            "title": "تمت الموافقة على المساهمة",
+            "desc": "تمت الموافقة بنجاح."
+          },
+          "approvalFailed": {
+            "title": "فشلت الموافقة",
+            "desc": "تعذر الموافقة على المساهمة."
+          },
+          "activating": {
+            "title": "جارٍ تفعيل {{name}}",
+            "desc": "جارٍ النشر إلى {{runtime}}.",
+            "fallbackName": "مساهمة",
+            "fallbackRuntime": "وقت تشغيل محدد"
+          },
+          "viewingFix": "عرض إصلاح {{name}}",
+          "resubmitting": "إعادة إرسال {{name}}",
+          "rejected": {
+            "title": "Contribution rejected",
+            "desc": "Rejected successfully."
+          },
+          "rejectionFailed": {
+            "title": "Rejection failed",
+            "desc": "Unable to reject contribution."
+          }
+        }
+      },
+      "deployedValidationSummary": {
+        "title": "مراجعة قبل الإرسال"
+      },
+      "runtime": {
+        "errors": {
+          "runtimesNetwork": "تعذر تحميل بيئات التشغيل.",
+          "runtimesMalformed": "استجابة بيئات التشغيل غير صالحة أو غير مكتملة.",
+          "runtimesFailed": "تعذر تحميل بيئات التشغيل.",
+          "loadFailed": "تعذر تحميل فحوصات الامتثال.",
+          "loadFailedTitle": "فشل التحميل"
+        },
+        "deployedInfo": "حدد بيئة تشغيل لتحميل فحوصات الامتثال لقسمك قبل التحقق.",
+        "selectLabel": "اختر بيئة التشغيل",
+        "loadingRuntimes": "جارٍ تحميل بيئات التشغيل...",
+        "loadingRuntimesShort": "جارٍ تحميل بيئات التشغيل...",
+        "loadingCompliance": "جارٍ التحميل...",
+        "complianceReady": "تم تحميل فحوصات الامتثال.",
+        "noRuntimesError": "بيئات التشغيل غير متاحة",
+        "noRuntimesListed": "لا توجد بيئات تشغيل متاحة",
+        "placeholder": "اختر بيئة تشغيل",
+        "emptyRuntimeList": "لم يتم إرجاع أي بيئات تشغيل. حاول لاحقًا أو تواصل مع الدعم.",
+        "options": {
+          "default": "افتراضي",
+          "kubernetes": "Kubernetes",
+          "amazonBedrock": "Amazon Bedrock",
+          "azureAiAgentService": "Azure AI Agent Service",
+          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+        },
+        "loadSuccessTitle": "تم تحميل فحوصات الامتثال",
+        "loadSuccessDesc": "بيانات الامتثال جاهزة لهذا القسم.",
+        "section": {
+          "runtime": "بيئة التشغيل",
+          "build": "بناء",
+          "deploy": "نشر"
+        },
+        "environment": "بيئة التشغيل",
+        "environmentPlaceholder": "اختر بيئة التشغيل",
+        "table": {
+          "description": "الوصف",
+          "runtimeService": "خدمة التشغيل",
+          "runtimeType": "نوع التشغيل",
+          "cloudProvider": "مزود السحابة"
+        },
+        "build": {
+          "cta": "بناء الصورة",
+          "inProgress": "جاري بناء الصورة",
+          "inProgressDesc": "بناء الصورة قيد التقدم...",
+          "failedTitle": "فشل بناء الصورة",
+          "failedDesc": "تعذر بناء الصورة.",
+          "startedTitle": "بدأ بناء الصورة",
+          "startedDesc": "بدأ بناء الصورة.",
+          "agentRequired": "يرجى حفظ المساهمة أولاً قبل بناء الصورة.",
+          "runtimeRequired": "تفاصيل بيئة التشغيل مفقودة. اختر بيئة تشغيل صالحة.",
+          "liveStatus": "حالة البناء: {{status}}",
+          "imageName": "اسم الصورة"
+        },
+        "deploy": {
+          "failedTitle": "فشل اختبار النشر",
+          "failedDesc": "تعذر تشغيل اختبار النشر.",
+          "successTitle": "نجح اختبار النشر",
+          "successDesc": "نجح اختبار النشر.",
+          "requiredFields": "معرف الوكيل واسم الصورة والمنفذ مطلوبة.",
+          "invalidConfigmapTitle": "JSON configmap غير صالح",
+          "invalidConfigmapDesc": "يجب أن يكون configmapValues JSON صالح.",
+          "cta": "اختبار النشر",
+          "port": "المنفذ",
+          "deployValues": "قيم النشر",
+          "configmap": "Configmap",
+          "dns": "DNS",
+          "namespace": "Namespace",
+          "regcred": "بيانات اعتماد السجل",
+          "invokePath": "مسار الاستدعاء",
+          "hasUi": "يحتوي على UI",
+          "configmapValues": "قيم configmap",
+          "regcredName": "بيانات اعتماد السجل",
+          "route": "المسار",
+          "loading": "جاري الاختبار..."
+        },
+        "comingSoon": "قريباً..."
+      },
+      "deployedNoUiValidate": {
+        "errorTitle": "فشل التحقق",
+        "successTitle": "تم التحقق من الوكيل بنجاح",
+        "missingMcpJson": "قم بتحميل ملف JSON لوكيل MCP في Basic Info.",
+        "invalidMcpJson": "تعذر معالجة MCP JSON. أعد تحميل ملف صالح.",
+        "invalidMcpStructure": "يجب أن يتضمن MCP JSON الحقول المطلوبة.",
+        "missingJwt": "أدخل JWT token ضمن المصادقة عند اختيار JWT.",
+        "genericPrecheck": "تعذر بناء حمولة التحقق من MCP.",
+        "badPayload": "تعذر تسلسل الـ manifest أو إعداد MCP للتحقق."
+      },
+      "deployedUiValidate": {
+        "errorTitle": "فشل التحقق",
+        "successTitle": "تم التحقق من الوكيل بنجاح",
+        "successDesc": "يمكنك الآن إرسال الوكيل المنشور للتسجيل.",
+        "errorDesc": "لم ينجح التحقق.",
+        "unexpectedError": "حدث خطأ ما.",
+        "networkError": "فشل الطلب.",
+        "emptyResponse": "لا استجابة من خدمة التحقق.",
+        "noManifest": "بيانات الـ manifest مفقودة أو غير صالحة.",
+        "incompleteManifest": "الـ manifest يفتقر إلى حقول مطلوبة للتحقق.",
+        "badPayload": "تعذر تسلسل الـ manifest للتحقق.",
+        "agentNameLine": "اسم الوكيل: {{name}}"
+      },
+      "deployedValidate": {
+        "uiReachableStatus": "واجهة المستخدم قابلة للوصول: {{status}}",
+        "validating": "جارٍ التحقق..."
+      },
+      "deployedAddAgent": {
+        "apiSuccessTitle": "نجاح",
+        "apiFailedTitle": "فشل",
+        "noManifestTitle": "الـ manifest مطلوب",
+        "noManifestDesc": "بيانات الـ manifest مفقودة.",
+        "noEndpointTitle": "نقطة نهاية الوكيل مفقودة",
+        "noEndpointDesc": "أدخل نقطة نهاية الوكيل أو قم بتحميل manifest.",
+        "noDepartmentTitle": "القسم مطلوب",
+        "noDepartmentDesc": "اختر قسماً من الدليل.",
+        "noDomainsTitle": "النطاق مطلوب",
+        "noDomainsDesc": "اختر نطاقاً واحداً على الأقل.",
+        "noCapabilitiesTitle": "القدرات مطلوبة",
+        "noCapabilitiesDesc": "أضف قدرة واحدة على الأقل.",
+        "failedTitle": "فشل إضافة الوكيل",
+        "failedDesc": "تعذر إضافة الوكيل.",
+        "emptyResponse": "لا حمولة استجابة من الخادم.",
+        "successDesc": "تم تسجيل الوكيل المنشور بنجاح.",
+        "submitting": "جارٍ الإرسال..."
+      },
+      "deployedAgent": {
+        "missingContributionId": "تعذر توليد معرّف المساهمة. حاول مرة أخرى.",
+        "objectStoreFailedTitle": "فشل تخزين الـ manifest",
+        "manifestSerializeFailed": "تعذر تسلسل بيانات الـ manifest.",
+        "manifestEmpty": "بيانات الـ manifest فارغة.",
+        "objectStoreFailed": "تعذر حفظ الـ manifest في مخزن الكائنات.",
+        "objectStoreNoResponse": "استجابة غير متوقعة من مخزن الـ manifest.",
+        "objectStoreRejected": "لم يتم حفظ الـ manifest في مخزن الكائنات.",
+        "addAgentIdParseFailed": "تم إنشاء الوكيل لكن استجابة الخادم لم تتضمن معرّف صالحاً."
+      },
+      "mcpModes": {
+        "bannerTitle": "مساهمة MCP",
+        "bannerSubtitle": "اختر كيف تريد المساهمة بـ MCP الخاص بك",
+        "packagedmcp": {
+          "title": "MCP محزم",
+          "description": "قم بتحميل ملف MCP محزم للتسجيل"
+        },
+        "deployedmcp": {
+          "title": "MCP منشور",
+          "description": "سجل MCP منشور موجود مع التحقق من البيان والاتصال"
+        },
+        "sourcecodemcp": {
+          "title": "الكود المصدري",
+          "description": "قم بتحميل الكود المصدري لـ MCP للبناء والنشر المدارين بواسطة المنصة"
+        }
+      },
+      "mcp": {
+        "step4": {
+          "title": "تسجيل MCP منشور",
+          "subtitle": "قدم المعلومات المطلوبة لتسجيل MCP الخاص بك"
+        },
+        "basic": {
+          "mcpName": "اسم MCP *",
+          "version": "الإصدار *",
+          "domain": "المجال *",
+          "domainPlaceholder": "اختر المجال",
+          "departmentPlaceholder": "اختر القسم في وجهة الكتالوج",
+          "capabilities": "القدرات",
+          "errors": {
+            "nameRequired": "اسم MCP مطلوب.",
+            "versionRequired": "الإصدار مطلوب.",
+            "versionFormat": "يجب أن يكون الإصدار بالتنسيق 1.0.0.",
+            "descriptionRequired": "الوصف مطلوب.",
+            "descriptionMin": "يجب أن يكون الوصف 300 حرفا على الأقل.",
+            "domainRequired": "اختر مجالا واحدا على الأقل.",
+            "departmentRequired": "القسم مطلوب.",
+            "capabilitiesRequired": "أضف قدرة واحدة على الأقل."
+          }
+        },
+        "connectionDetails": {
+          "title": "تفاصيل الاتصال",
+          "endpoint": "نقطة النهاية",
+          "transport": "النقل",
+          "authentication": "المصادقة",
+          "type": "النوع",
+          "authTypes": {
+            "bearer": "Bearer",
+            "api_key": "ApiKey",
+            "oauth2": "OAuth2",
+            "basic": "Basic",
+            "none": "بدون"
+          },
+          "header": "الرأس",
+          "prefix": "البادئة",
+          "bearerEnvKey": "مفتاح البيئة",
+          "keyEnv": "بيئة المفتاح",
+          "usernameEnv": "بيئة اسم المستخدم",
+          "passwordEnv": "بيئة كلمة المرور",
+          "tokenEndpoint": "نقطة نهاية الرمز",
+          "clientId": "معرف العميل",
+          "clientSecret": "سر العميل",
+          "scopes": "النطاقات",
+          "customHeaders": "رؤوس مخصصة",
+          "configuration": "الإعداد",
+          "environment": "البيئة",
+          "settingsTitle": "الإعدادات",
+          "settings": {
+            "connectionTimeout": "مهلة الاتصال",
+            "requestTimeout": "مهلة الطلب",
+            "retryAttempts": "محاولات إعادة المحاولة",
+            "retryDelay": "تأخير إعادة المحاولة",
+            "cacheEnabled": "تمكين التخزين المؤقت",
+            "maxConnections": "الحد الأقصى للاتصالات"
+          },
+          "errors": {
+            "endpointRequired": "نقطة النهاية مطلوبة.",
+            "transportRequired": "النقل مطلوب.",
+            "authTypeRequired": "نوع المصادقة مطلوب.",
+            "bearerEnvKeyRequired": "مفتاح البيئة مطلوب.",
+            "apiKeyEnvRequired": "بيئة المفتاح مطلوبة.",
+            "basicUsernameRequired": "بيئة اسم المستخدم مطلوبة.",
+            "basicPasswordRequired": "بيئة كلمة المرور مطلوبة.",
+            "oauth2TokenEndpointRequired": "نقطة نهاية الرمز مطلوبة.",
+            "oauth2ClientIdRequired": "معرف العميل مطلوب.",
+            "oauth2ClientSecretRequired": "سر العميل مطلوب.",
+            "oauth2ScopesRequired": "أضف نطاقا واحدا على الأقل."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "تحقق من اتصال MCP واكتشف الأدوات المتاحة.",
+          "validating": "جار التحقق...",
+          "cta": "تحقق",
+          "failedTitle": "فشل التحقق",
+          "failedDesc": "فشل التحقق من الاتصال.",
+          "successTitle": "تم التحقق من الاتصال",
+          "successDesc": "تم التحقق من اتصال MCP بنجاح."
+        }
+      }
+    },
+    "legacyHeader": {
+      "title": "سوق وكلاء الذكاء الاصطناعي",
+      "searchPlaceholder": "ابحث عن وكلاء، مسارات عمل..."
+    },
+    "legacySidebar": {
+      "brandTitle": "مركز الذكاء الاصطناعي لـ PPL Electric",
+      "sections": {
+        "functions": "الوظائف",
+        "enterpriseSystems": "أنظمة المؤسسة",
+        "serviceAreas": "مناطق الخدمة"
+      },
+      "functions": {
+        "customerService": "خدمة العملاء",
+        "engineering": "الهندسة",
+        "fieldServices": "خدمات الميدان",
+        "finance": "المالية",
+        "gridOperations": "عمليات الشبكة",
+        "hr": "الموارد البشرية",
+        "it": "تقنية المعلومات",
+        "safetyCompliance": "السلامة والامتثال"
+      },
+      "systems": {
+        "gis": "GIS",
+        "oms": "OMS",
+        "sap": "SAP",
+        "scada": "SCADA",
+        "weatherApi": "واجهة برمجة تطبيقات الطقس",
+        "serviceNow": "ServiceNow"
+      },
+      "serviceAreas": {
+        "distribution": "التوزيع",
+        "meteringAmi": "القياس (AMI)",
+        "stormResponse": "الاستجابة للعواصف",
+        "substations": "المحطات الفرعية",
+        "transmission": "النقل",
+        "vegetationMgmt": "إدارة الغطاء النباتي"
+      }
+    },
+    "external": {
+      "utilities": "المرافق",
+      "nav": {
+        "services": "الخدمات",
+        "saveEnergy": "توفير الطاقة",
+        "outages": "الانقطاعات",
+        "contactUs": "اتصل بنا",
+        "myAccount": "حسابي",
+        "chatWithUs": "تحدث معنا"
+      },
+      "hero": {
+        "badge": "خدمة عملاء مدعومة بالذكاء الاصطناعي",
+        "titlePrefix": "كيف يمكننا",
+        "titleHighlight": "مساعدتك اليوم؟",
+        "subtitle": "ادفع فاتورتك، أبلغ عن انقطاع، اعثر على وفورات الطاقة أو أدر حسابك — كل ذلك عبر وكلائنا بالذكاء الاصطناعي.",
+        "browseServices": "تصفح الخدمات",
+        "reportOutage": "الإبلاغ عن انقطاع"
+      },
+      "trust": {
+        "pucApproved": "منظّم ومعتمد من PUC",
+        "secureEncrypted": "آمن ومشفر",
+        "available247": "متاح 24/7",
+        "liveSupport": "دعم مباشر: {{phone}}"
+      },
+      "servicesHeading": "بماذا تحتاج المساعدة؟",
+      "servicesAvailableSingular": "{{count}} خدمة متاحة",
+      "servicesAvailablePlural": "{{count}} خدمات متاحة",
+      "allServices": "جميع الخدمات",
+      "conversationsCount": "{{value}}+ محادثات",
+      "cta": {
+        "payNow": "ادفع الآن",
+        "reportNow": "أبلغ الآن",
+        "getSavings": "احصل على وفورات",
+        "open": "فتح",
+        "getStarted": "ابدأ",
+        "startConversation": "ابدأ محادثة"
+      },
+      "footer": {
+        "rights": "© 2026 PPL Electric Utilities. جميع الحقوق محفوظة.",
+        "privacy": "سياسة الخصوصية",
+        "terms": "شروط الخدمة",
+        "accessibility": "إمكانية الوصول",
+        "spanish": "الإسبانية"
+      }
+    },
+    "validation": {
+      "title": "لوحة التحقق",
+      "subtitle": "راجع وتحقق من الأصول المرسلة",
+      "summary": {
+        "pending": "قيد الانتظار",
+        "approved": "موافق عليه",
+        "needsChanges": "يحتاج تعديلات",
+        "rejected": "مرفوض",
+        "score": "الدرجة"
+      },
+      "reviewQueue": {
+        "title": "قائمة المراجعة",
+        "itemsToReview": "{{count}} عناصر للمراجعة"
+      },
+      "searchPlaceholder": "بحث...",
+      "statusFilter": {
+        "all": "كل الحالات"
+      },
+      "reviewStatus": {
+        "pending": "مراجعة قيد الانتظار",
+        "approved": "موافق عليه",
+        "rejected": "مرفوض",
+        "needs_changes": "يحتاج تعديلات"
+      },
+      "deploymentStatus": {
+        "pending": "قيد الانتظار",
+        "deploying": "جارٍ النشر",
+        "completed": "تم النشر",
+        "failed": "فشل"
+      },
+      "deployment": {
+        "notDeployed": "غير منشور"
+      },
+      "activateModal": {
+        "title": "تفعيل",
+        "subtitle": "اختر Runtime لنشر \"{{name}}\"",
+        "availableRuntimes": "تسجيلات Runtime المتاحة (مراكز التكامل)"
+      },
+      "toasts": {
+        "deploying": "جارٍ نشر {{agent}} على {{runtime}}",
+        "deployed": "تم نشر {{agent}} بنجاح!",
+        "rejected": "مرفوض: {{agent}}"
+      },
+      "reviewDetail": {
+        "byline": "بواسطة {{contributor}} · {{department}} · {{type}}",
+        "fixErrorsFirst": "أصلح الأخطاء أولاً"
+      },
+      "categories": {
+        "metadata": "البيانات الوصفية",
+        "endpoint": "نقطة النهاية",
+        "protocol": "البروتوكول",
+        "security": "الأمان",
+        "catalog": "الكتالوج"
+      },
+      "checkStatus": {
+        "passed": "تم الاجتياز",
+        "warning": "تحذير",
+        "failed": "فشل"
+      },
+      "fixBadge": "إصلاح",
+      "fixPrefix": "إصلاح:",
+      "emptyState": "لا توجد عناصر تطابق عوامل التصفية"
+    },
+    "filters": {
+      "category": {
+        "skill": "مهارة",
+        "function": "وظيفة",
+        "system": "نظام",
+        "tool": "أداة",
+        "navigation": "التنقل",
+        "area": "مجال"
+      }
+    },
+    "theme": {
+      "label": "السمة",
+      "light": "فاتح",
+      "dark": "داكن"
+    },
+    "hub": {
+      "overviewTitle": "مركز التكامل — نظرة عامة",
+      "successRate": "معدل النجاح",
+      "p95Duration": "مدة P95",
+      "activeNow": "نشط الآن",
+      "runVolume24h": "حجم التشغيل (24 ساعة)",
+      "agentRuntimeTitle": "وقت تشغيل الوكيل — مقاييس في الوقت الحقيقي",
+      "cpuMemoryAvgTitle": "CPU والذاكرة (متوسط عبر الوكلاء)",
+      "memoryPct": "الذاكرة %",
+      "cacheHitAndVolumeTitle": "إصابة التخزين المؤقت وحجم الطلبات",
+      "volumeKReq": "الحجم (K طلب)",
+      "cacheHitPct": "إصابة التخزين المؤقت %",
+      "directConnections": "اتصالات مباشرة",
+      "proxiedAgents": "وكلاء عبر بروكسي",
+      "avgProxyLatency": "متوسط زمن استجابة البروكسي",
+      "cacheSavings": "وفورات التخزين المؤقت",
+      "recentRuns": "عمليات تشغيل حديثة",
+      "runNotFound": "لم يتم العثور على التشغيل",
+      "stepTimeline": "الخط الزمني للخطوات",
+      "runEvents": "أحداث التشغيل",
+      "flags": {
+        "policyDenied": "تم رفض السياسة",
+        "budgetExceeded": "تم تجاوز الميزانية"
+      },
+      "status": {
+        "queued": "في الانتظار",
+        "awaiting_input": "بانتظار الإدخال",
+        "running": "قيد التشغيل",
+        "succeeded": "ناجح",
+        "failed": "فشل",
+        "cancelled": "ملغي",
+        "timed_out": "انتهت المهلة",
+        "completed": "مكتمل",
+        "retrying": "إعادة المحاولة",
+        "pending": "معلّق"
+      },
+      "agentStatus": {
+        "running": "قيد التشغيل",
+        "idle": "خامل",
+        "scaling": "توسيع"
+      }
+    },
+    "tower": {
+      "overviewTitle": "برج التحكم — نظرة عامة على المنصة",
+      "health": {
+        "healthy": "سليم",
+        "degraded": "متدهور",
+        "incident": "حادث"
+      },
+      "connectorCalls": "استدعاءات الموصل",
+      "toolInvocations": "استدعاءات الأداة",
+      "policyDenials": "رفض السياسة",
+      "residencyDenials": "رفض الإقامة",
+      "activeAnomalies": "الشذوذات النشطة",
+      "connectorPosture": "حالة الموصلات",
+      "connectorFailureRates": "معدلات فشل الموصلات",
+      "recentConnectorDenials": "عمليات رفض الموصلات الأخيرة",
+      "toolPosture": "حالة الأدوات",
+      "toolErrorRates": "معدلات خطأ الأدوات",
+      "exportDeniedTrend7d": "اتجاه رفض التصدير (7 أيام)",
+      "topFailingTools": "أكثر الأدوات فشلاً",
+      "memoryPosture": "حالة الذاكرة",
+      "memoryDenyRate7d": "معدل رفض الذاكرة (7 أيام)",
+      "recentMemoryDenials": "عمليات رفض الذاكرة الأخيرة",
+      "recentFailedRuns": "عمليات تشغيل فاشلة أخيرة",
+      "connectorNotFound": "لم يتم العثور على الموصل",
+      "toolNotFound": "لم يتم العثور على الأداة",
+      "anomalyNotFound": "لم يتم العثور على الشذوذ",
+      "runNotFound": "لم يتم العثور على التشغيل",
+      "crossProductTimeline": "الخط الزمني للأحداث عبر المنتجات",
+      "recentDenials": "عمليات رفض حديثة",
+      "relatedAnomalies": "شذوذات ذات صلة",
+      "relatedConnector": "موصل ذو صلة",
+      "relatedTool": "أداة ذات صلة",
+      "denialReason": {
+        "residency_denied": "تم رفض الإقامة",
+        "policy_denied": "تم رفض السياسة"
+      }
+    },
+    "agentDetails": {
+      "fallbackTitle": "تفاصيل الوكيل",
+      "noDescription": "لا يوجد وصف متاح",
+      "aboutThisAgent": "حول هذا الوكيل",
+      "quickFacts": "معلومات سريعة",
+      "noIntegrationsListed": "لا توجد عمليات تكامل مدرجة",
+      "noDetailsAvailable": "لا توجد تفاصيل متاحة",
+      "noAboutProvided": "لم يتم تقديم معلومات حول هذا الوكيل.",
+      "executionPreview": "معاينة التنفيذ",
+      "simulatedRunPipelineFor": "مسار تنفيذ مُحاكى لـ {{name}}",
+      "estimatedTotalDuration": "المدة الإجمالية المقدّرة",
+      "noUseCasesAvailable": "لا توجد حالات استخدام متاحة",
+      "noUseCasesProvided": "لم يتم تقديم معلومات حالات استخدام لهذا الوكيل.",
+      "pricingModelTitle": "نموذج التسعير",
+      "pricingModel": "نموذج التسعير",
+      "basePrice": "السعر الأساسي",
+      "perRun": "لكل تشغيل",
+      "estimatedMonthlyCost": "التكلفة الشهرية المقدّرة",
+      "enterpriseTier": "فئة المؤسسات",
+      "costBreakdown": "تفصيل التكاليف",
+      "noCostBreakdownAvailable": "لا يوجد تفصيل للتكاليف متاح",
+      "noPricingAvailable": "لا توجد معلومات تسعير متاحة",
+      "noPricingProvided": "لم يتم تقديم معلومات تسعير لهذا الوكيل.",
+      "noRoiDataAvailable": "لا توجد بيانات عائد الاستثمار متاحة",
+      "noRoiProvided": "لم يتم تقديم معلومات عائد الاستثمار لهذا الوكيل.",
+      "agentWiki": "ويكي الوكيل",
+      "knowledgeBaseFor": "قاعدة المعرفة لـ {{name}}",
+      "versionHistory": "سجل الإصدارات",
+      "allReleasesFor": "كل الإصدارات لـ {{name}}",
+      "noVersionHistoryAvailable": "لا يوجد سجل إصدارات متاح",
+      "noVersionInfoProvided": "لم يتم تقديم معلومات إصدار لهذا الوكيل.",
+      "noComplianceDataAvailable": "لا توجد بيانات امتثال متاحة",
+      "noComplianceProvided": "لم يتم تقديم معلومات امتثال لهذا الوكيل.",
+      "sections": {
+        "about": "حول",
+        "preview": "معاينة التنفيذ",
+        "offers": "ما يقدمه",
+        "pricing": "التسعير",
+        "roi": "عائد الاستثمار",
+        "wiki": "ويكي",
+        "techdocs": "الوثائق التقنية",
+        "versions": "الإصدارات",
+        "compliance": "الامتثال"
+      },
+      "exec": {
+        "initialize": "تهيئة",
+        "authenticate": "مصادقة",
+        "connect": "اتصال",
+        "process": "معالجة",
+        "validate": "تحقق",
+        "output": "إخراج"
+      },
+      "techDocs": {
+        "apiReference": "مرجع API",
+        "apiReferenceDesc": "مواصفات نقاط نهاية REST و A2A",
+        "integrationGuide": "دليل التكامل",
+        "integrationGuideDesc": "الاتصال بـ {{system}}",
+        "systems": "أنظمة",
+        "configurationSchema": "مخطط التكوين",
+        "configurationSchemaDesc": "معلمات تكوين YAML/JSON",
+        "runbook": "دليل التشغيل",
+        "runbookDesc": "إجراءات التشغيل واستكشاف الأخطاء وإصلاحها",
+        "dataDictionary": "قاموس البيانات",
+        "dataDictionaryDesc": "تعريفات حقول الإدخال/الإخراج",
+        "releaseNotes": "ملاحظات الإصدار",
+        "releaseNotesDesc": "سجل التغييرات وأدلة الترحيل"
+      },
+      "roi": {
+        "monthlySavings": "توفير شهري",
+        "hoursSavedPerMonth": "ساعات موفرة/شهر",
+        "errorReduction": "تقليل الأخطاء",
+        "paybackPeriod": "فترة الاسترداد",
+        "adoptionRate": "معدل الاعتماد",
+        "satisfaction": "الرضا",
+        "impactSummary": "ملخص أثر عائد الاستثمار",
+        "noSummaryAvailable": "لا يوجد ملخص متاح."
+      },
+      "versionStatus": {
+        "current": "حالي",
+        "stable": "مستقر",
+        "deprecated": "مهمل"
+      },
+      "complianceStatus": {
+        "passed": "ناجح",
+        "warning": "تحذير",
+        "failed": "فشل"
+      }
+    },
+    "chat": {
+      "suggestedQuestions": "أسئلة مقترحة",
+      "typeAnswerOrClickOption": "اكتب إجابتك أو انقر على خيار...",
+      "askAnything": "اسأل {{name}} أي شيء..."
+    },
+    "mcp": {
+      "title": "خادم MCP للكتالوج",
+      "subtitle": "قم بربط بيئة التطوير أو مساعد الذكاء الاصطناعي بكتالوج وكلاء PPL",
+      "whatIsTitle": "ما هو MCP للكتالوج؟",
+      "serverEndpoint": "نقطة نهاية الخادم",
+      "clientConfigurations": "تهيئات العميل",
+      "availableTools": "الأدوات المتاحة",
+      "securityAccess": "الأمان والوصول"
+    }
+  },
+  "settings": {
+    "tabs": {
+      "catalog": "الكتالوج",
+      "department": "القسم",
+      "iamRbac": "IAM و RBAC",
+      "validation": "التحقق",
+      "branding": "الهوية",
+      "integration": "التكامل",
+      "navigation": "التنقل",
+      "notifications": "الإشعارات",
+      "runtime": "وقت التشغيل"
+    },
+    "orgSettings": {
+      "title": "إعدادات المؤسسة",
+      "subtitle": "قم بتكوين إعدادات المؤسسة وتفضيلاتها",
+      "orgAdmin": "مسؤول المؤسسة",
+      "save": "حفظ إعدادات المؤسسة"
+    },
+    "departments": {
+      "title": "إعدادات الأقسام",
+      "subtitle": "حدد الأقسام وتحكم في أقسام الكتالوج التي يمكن لكل قسم الوصول إليها",
+      "defaultDept": "القسم الافتراضي",
+      "selectDept": "اختر القسم",
+      "activeDepts": "الأقسام النشطة",
+      "deleteDept": "حذف القسم",
+      "enterDeptName": "أدخل اسم القسم...",
+      "addDept": "إضافة قسم",
+      "save": "حفظ إعدادات الأقسام",
+      "catalogAccessTitle": "وصول الكتالوج حسب القسم",
+      "catalogAccessSubtitle": "تحكم في أقسام الكتالوج الظاهرة لكل قسم في السوق",
+      "catalogAccessCount": "وصول إلى {{enabled}} من {{total}} أقسام كتالوج",
+      "workflowTitle": "إعدادات سير العمل",
+      "workflowSubtitle": "قم بتكوين سير عمل الموافقة والتحقق للأقسام",
+      "requireApproval": {
+        "label": "يتطلب موافقة للأصول الجديدة",
+        "help": "كل الإرسالات الجديدة تتطلب موافقة يدوية"
+      },
+      "autoValidation": {
+        "label": "تحقق تلقائي",
+        "help": "تشغيل التحقق التلقائي عند الإرسال"
+      },
+      "enforceCompliance": {
+        "label": "فرض الامتثال",
+        "help": "حظر الأصول التي تفشل فحوصات الامتثال"
+      }
+    },
+    "iam": {
+      "title": "IAM و RBAC للمؤسسة",
+      "subtitle": "قم بتكوين التحكم في الوصول على مستوى المؤسسة وتعيين الأدوار",
+      "identityProvider": "موفر الهوية",
+      "selectProvider": "اختر الموفر",
+      "roleMappings": "تعيينات أدوار المؤسسة",
+      "addRole": "إضافة دور",
+      "save": "حفظ إعدادات IAM",
+      "providers": {
+        "azureAd": "Azure AD",
+        "okta": "Okta",
+        "googleWorkspace": "Google Workspace"
+      },
+      "roles": {
+        "engineering": "الهندسة",
+        "business": "الأعمال",
+        "reviewer": "مراجع",
+        "admin": "مسؤول"
+      },
+      "roleDesc": {
+        "admin": "وصول كامل للمؤسسة",
+        "reviewer": "مراجعة الأصول والموافقة عليها",
+        "engineering": "المساهمة واستهلاك الأصول",
+        "business": "استهلاك الأصول فقط"
+      }
+    },
+    "notifications": {
+      "title": "تفضيلات الإشعارات",
+      "subtitle": "قم بتكوين كيفية تلقي مؤسستك للإشعارات",
+      "email": {
+        "label": "إشعارات البريد الإلكتروني",
+        "help": "تلقي التحديثات عبر البريد الإلكتروني"
+      },
+      "teams": {
+        "label": "Microsoft Teams",
+        "help": "النشر إلى قنوات Teams"
+      },
+      "slack": {
+        "label": "Slack",
+        "help": "النشر إلى قنوات Slack",
+        "webhookLabel": "عنوان URL لـ Slack Webhook",
+        "webhookPlaceholder": "https://hooks.slack.com/..."
+      },
+      "actions": {
+        "save": "حفظ إعدادات الإشعارات"
+      }
+    },
+    "navigation": {
+      "title": "تكوين لوحة التنقل",
+      "subtitle": "تحكم في الأقسام والروابط التي تظهر في الشريط الجانبي لسوق {{tenant}}",
+      "items": {
+        "marketplace": {
+          "label": "السوق",
+          "help": "صفحة الهبوط الرئيسية للسوق"
+        },
+        "my-agents": {
+          "label": "وكلائي",
+          "help": "لوحة معلومات الوكلاء المنشورين للمستخدم"
+        },
+        "functions": {
+          "label": "قسم الوظائف",
+          "help": "قسم الشريط الجانبي لتصفية الأقسام"
+        },
+        "systems": {
+          "label": "قسم الأنظمة",
+          "help": "قسم التصفية لأنظمة المؤسسة"
+        },
+        "service-areas": {
+          "label": "قسم مناطق الخدمة",
+          "help": "قسم التصفية لمناطق الخدمة"
+        }
+      },
+      "alwaysVisible": "مرئي دائمًا",
+      "actions": {
+        "addPane": "إضافة لوحة",
+        "save": "حفظ إعدادات التنقل"
+      },
+      "dialog": {
+        "addTitle": "إضافة لوحة تنقل",
+        "addDescription": "أنشئ لوحة تنقل جديدة للشريط الجانبي في السوق",
+        "paneNameLabel": "اسم اللوحة *",
+        "paneNamePlaceholder": "مثال: testnavigation",
+        "paneDescriptionPlaceholder": "أدخل وصف لوحة التنقل",
+        "activeLabel": "نشط"
+      },
+      "loading": "جارٍ تحميل لوحة التنقل...",
+      "errors": {
+        "failedToLoad": "تعذر تحميل لوحة التنقل",
+        "noResponseSave": "لم يتم تلقي أي استجابة عند حفظ إعدادات لوحة التنقل",
+        "failedToSave": "تعذر حفظ إعدادات لوحة التنقل",
+        "paneNameRequired": "اسم اللوحة مطلوب.",
+        "noResponseAdd": "لم يتم تلقي أي استجابة عند إضافة لوحة التنقل",
+        "failedToAdd": "تعذر إضافة لوحة التنقل"
+      },
+      "messages": {
+        "saved": "تم حفظ إعدادات لوحة التنقل بنجاح",
+        "paneAdded": "تمت إضافة لوحة التنقل بنجاح"
+      },
+      "behavior": {
+        "title": "سلوك الشريط الجانبي",
+        "defaultCollapsed": {
+          "title": "مطوي افتراضيًا",
+          "help": "ابدأ مع الشريط الجانبي مصغرًا"
+        },
+        "showDeptCounts": {
+          "title": "عرض عدد الأقسام",
+          "help": "إظهار عدد الوكلاء لكل قسم"
+        },
+        "collapsibleSections": {
+          "title": "أقسام قابلة للطي",
+          "help": "السماح بتوسيع/طي الأقسام"
+        },
+        "showBrand": {
+          "title": "إظهار اسم العلامة",
+          "help": "عرض اسم المؤسسة في الشريط الجانبي"
+        }
+      }
+    },
+    "runtime": {
+      "title": "تسجيل وقت التشغيل",
+      "subtitle": "سجّل وأدر وقت تشغيل وكلاء الذكاء الاصطناعي عبر مزودي السحابة",
+      "registerRuntime": "تسجيل وقت تشغيل",
+      "newRegistration": "تسجيل وقت تشغيل جديد",
+      "editRegistration": "تعديل تسجيل وقت التشغيل",
+      "runtimeName": "اسم وقت التشغيل",
+      "runtimeNamePlaceholder": "مثال: Grid LangGraph Prod",
+      "endpointOptional": "عنوان URL لنقطة النهاية (اختياري)",
+      "endpointPlaceholder": "https://...",
+      "descriptionPlaceholder": "أدخل وصف وقت التشغيل",
+      "framework": "إطار عمل وقت التشغيل",
+      "cloudProvider": "مزود السحابة",
+      "selectRegion": "اختر المنطقة",
+      "registeredRuntimes": "أوقات التشغيل المسجلة ({{value}})",
+      "runtimeColumn": "وقت التشغيل",
+      "cloudColumn": "السحابة",
+      "registeredColumn": "مسجل",
+      "loadingRuntimes": "جارٍ تحميل أوقات التشغيل...",
+      "errors": {
+        "requiredFields": "يرجى تعبئة جميع الحقول المطلوبة.",
+        "failedToUpdate": "فشل تحديث وقت التشغيل.",
+        "updateUnexpected": "حدث خطأ أثناء تحديث وقت التشغيل.",
+        "failedToRegister": "فشل تسجيل وقت التشغيل.",
+        "registerUnexpected": "حدث خطأ أثناء تسجيل وقت التشغيل.",
+        "failedToLoadRuntimes": "فشل تحميل أوقات التشغيل"
+      },
+      "messages": {
+        "noRuntimesFound": "لم يتم العثور على أوقات تشغيل"
+      },
+      "frameworks": {
+        "langgraph": {
+          "description": "إطار تنسيق LangChain"
+        },
+        "crewai": {
+          "description": "تنسيق متعدد الوكلاء"
+        },
+        "autogen": {
+          "description": "إطار عمل متعدد الوكلاء من Microsoft"
+        },
+        "semantic-kernel": {
+          "description": "حزمة SDK لتنسيق الذكاء الاصطناعي من Microsoft"
+        },
+        "custom": {
+          "description": "استخدم وقت تشغيل خاص بك"
+        }
+      },
+      "cloudProviders": {
+        "aws": {
+          "description": "Amazon Web Services (مُدار)"
+        },
+        "azure": {
+          "description": "Microsoft Azure (مُدار)"
+        },
+        "gcp": {
+          "description": "Google Cloud Platform (مُدار)"
+        },
+        "aws-native": {
+          "description": "AWS Bedrock + Lambda أصلي"
+        },
+        "azure-native": {
+          "description": "Azure AI + Functions أصلي"
+        },
+        "gcp-native": {
+          "description": "Vertex AI + Cloud Run أصلي"
+        }
+      },
+      "status": {
+        "active": "نشط",
+        "inactive": "غير نشط",
+        "provisioning": "قيد التجهيز",
+        "error": "خطأ"
+      }
+    },
+    "validation": {
+      "title": "تكوين التحقق",
+      "subtitle": "قم بتكوين فحوصات التحقق لكل قسم لتسجيل وكلاء الكود المصدري. يمكن لكل قسم أن يكون لديه مجموعة قواعد تحقق خاصة به.",
+      "selectDept": "اختر القسم",
+      "loadingDepts": "جارٍ تحميل الأقسام...",
+      "failedToLoadDepts": "فشل تحميل الأقسام",
+      "showingRulesFor": "عرض قواعد التحقق لـ:"
+    },
+    "integrations": {
+      "tabs": {
+        "llm": "LLM",
+        "scm": "SCM",
+        "vectorStore": "مخزن متجهات",
+        "dbStore": "مخزن قواعد البيانات",
+        "secretStore": "مخزن الأسرار",
+        "objectStore": "مخزن الكائنات"
+      },
+      "llm": {
+        "subtitle": "تكوين مزودي ونماذج LLM",
+        "aria": {
+          "configurationForm": "نموذج تكوين LLM",
+          "descriptionSection": "وصف LLM"
+        },
+        "pageTitle": {
+          "add": "تكوين LLM",
+          "edit": "تعديل تكوين LLM"
+        },
+        "pageSubtitle": {
+          "add": "قم بتكوين وإدارة خدمات LLM المستخدمة عبر سير العمل.",
+          "edit": "تم العثور على تكوين LLM موجود. المزوّد ونقطة النهاية والنموذج للقراءة فقط."
+        },
+        "loadingExisting": "جارٍ تحميل تكوين LLM الحالي...",
+        "labels": {
+          "provider": "المزوّد",
+          "endpointUrl": "عنوان URL لنقطة النهاية",
+          "modelName": "اسم النموذج",
+          "token": "الرمز المميز"
+        },
+        "placeholders": {
+          "selectProvider": "اختر المزوّد",
+          "endpointUrl": "أدخل عنوان URL لنقطة النهاية",
+          "modelName": "أدخل اسم النموذج",
+          "token": "أدخل الرمز المميز",
+          "newToken": "أدخل رمزًا مميزًا جديدًا",
+          "modelDescription": "أدخل وصف النموذج"
+        },
+        "descriptionSubtitle": "أضف وصفًا قصيرًا للنموذج المُكوَّن.",
+        "fieldErrors": {
+          "providerRequired": "المزوّد مطلوب.",
+          "endpointRequired": "عنوان URL لنقطة النهاية مطلوب.",
+          "modelRequired": "اسم النموذج مطلوب.",
+          "tokenRequired": "الرمز المميز مطلوب."
+        },
+        "errors": {
+          "invalidLlmId": "معرّف LLM غير صالح",
+          "failedToUpdate": "تعذر تحديث تكوين LLM",
+          "failedToCreate": "تعذر إنشاء تكوين LLM"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "تم تحديث LLM بنجاح",
+            "description": "تم تحديث تكوين LLM بنجاح."
+          },
+          "added": {
+            "title": "تمت إضافة LLM بنجاح",
+            "description": "تم إنشاء تكوين LLM بنجاح."
+          }
+        }
+      },
+      "scm": {
+        "subtitle": "تكوين أنظمة إدارة التحكم بالمصدر",
+        "pageTitle": {
+          "add": "تكوين SCM",
+          "edit": "تحديث تكوين SCM"
+        },
+        "pageSubtitle": "قم بتكوين وإدارة خدمات SCM المستخدمة عبر سير العمل.",
+        "loadingExisting": "جارٍ تحميل تكوين SCM الحالي...",
+        "aria": {
+          "connectionDetails": "تفاصيل الاتصال",
+          "predefinedChecks": "فحوصات محددة مسبقًا"
+        },
+        "sectionTitles": {
+          "configurationDetails": "تفاصيل التكوين",
+          "predefinedChecks": "فحوصات محددة مسبقًا"
+        },
+        "detailsSubtitle": {
+          "add": "قدّم التفاصيل اللازمة للاتصال بـ SCM الخاص بك.",
+          "edit": "يتم عرض التفاصيل الحالية أدناه. يمكن تعديل الرمز المميز فقط."
+        },
+        "labels": {
+          "scmType": "نوع SCM",
+          "url": "عنوان URL",
+          "server": "الخادم",
+          "group": "مجموعة",
+          "organization": "المؤسسة",
+          "token": "الرمز المميز"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "group": "أدخل المجموعة",
+          "organization": "أدخل المؤسسة",
+          "token": "أدخل رمزًا مميزًا جديدًا"
+        },
+        "buttons": {
+          "validate": "تحقق",
+          "validating": "جارٍ التحقق..."
+        },
+        "tooltips": {
+          "runValidationToEnableSaving": "أكمل التحقق بنجاح لتمكين الحفظ"
+        },
+        "fieldErrors": {
+          "scmTypeRequired": "نوع SCM مطلوب.",
+          "serverRequired": "الخادم مطلوب.",
+          "urlRequired": "عنوان URL مطلوب.",
+          "urlInvalid": "يجب أن يكون عنوان URL صالحًا.",
+          "urlMustStartWithHttps": "يجب أن يبدأ عنوان URL بـ https://",
+          "organizationRequired": "المؤسسة / المجموعة مطلوبة.",
+          "tokenRequired": "الرمز المميز مطلوب."
+        },
+        "errors": {
+          "userNotAvailable": "المستخدم غير متاح بعد. يرجى التحديث أو إعادة تسجيل الدخول ثم المحاولة مرة أخرى.",
+          "validationFailed": "فشل التحقق.",
+          "validationNoResponse": "فشل التحقق: لا توجد استجابة من الخادم.",
+          "validateBeforeSaving": "يرجى التحقق من التكوين بنجاح قبل الحفظ.",
+          "noResponseFromServer": "لا توجد استجابة من الخادم",
+          "failedToSaveScmConfiguration": "فشل حفظ تكوين SCM"
+        },
+        "messages": {
+          "validationSucceeded": "تم التحقق من {{scmType}} بنجاح."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "تم تحديث SCM بنجاح",
+            "description": "تم تحديث تكوين SCM بنجاح."
+          },
+          "added": {
+            "title": "تمت إضافة SCM بنجاح",
+            "description": "تم إنشاء تكوين SCM بنجاح."
+          }
+        },
+        "validation": {
+          "steps": {
+            "connection": {
+              "label": "الاتصال"
+            },
+            "repoProvision": {
+              "label": "إنشاء مستودع مع المستخدم"
+            },
+            "downloadRepo": {
+              "label": "تنزيل المستودع كملف ZIP"
+            },
+            "deprovisionRevoke": {
+              "label": "حذف المستودع وإلغاء الوصول"
+            }
+          },
+          "status": {
+            "pending": "قيد الانتظار",
+            "inProgress": "قيد التقدم",
+            "completed": "مكتمل",
+            "failed": "فشل"
+          }
+        }
+      },
+      "vectorStore": {
+        "subtitle": "تكوين والتحقق من اتصال مخزن المتجهات",
+        "list": {
+          "ariaLabel": "تكوين مخزن المتجهات",
+          "title": "مخزن المتجهات",
+          "subtitle": "يخزن مخزن المتجهات التضمينات ويُمكّن البحث والاسترجاع السريع المعتمد على التشابه.",
+          "emptyNoConfigs": "لا توجد تكوينات لمخزن المتجهات بعد. انقر على \"{{action}}\" لإضافة تكوين."
+        },
+        "pageTitle": {
+          "add": "إضافة مخزن المتجهات",
+          "edit": "تعديل مخزن المتجهات"
+        },
+        "pageSubtitle": {
+          "add": "قم بتكوين وإدارة خدمات مخزن المتجهات المستخدمة عبر سير العمل.",
+          "edit": "تم العثور على تكوين مخزن متجهات موجود. يمكن تغيير كلمة المرور فقط."
+        },
+        "detailsSubtitle": {
+          "add": "قدّم التفاصيل اللازمة للاتصال بمخزن المتجهات الخاص بك.",
+          "edit": "يتم عرض التفاصيل الحالية أدناه. يمكن تعديل كلمة المرور فقط."
+        },
+        "loadingExisting": "جارٍ تحميل مخزن المتجهات الحالي...",
+        "validationApiLabel": "واجهة برمجة تطبيقات التحقق",
+        "aria": {
+          "connectionDetails": "تفاصيل الاتصال",
+          "connectionChecks": "فحوصات الاتصال",
+          "editVectorConfig": "تعديل تكوين المتجه",
+          "deleteVectorConfig": "حذف تكوين المتجه"
+        },
+        "sectionTitles": {
+          "configurationDetails": "تفاصيل التكوين",
+          "connectionChecks": "فحوصات الاتصال"
+        },
+        "labels": {
+          "vectorType": "نوع المتجه",
+          "url": "عنوان URL",
+          "port": "المنفذ",
+          "username": "اسم المستخدم",
+          "password": "كلمة المرور"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "newPassword": "أدخل كلمة المرور الجديدة"
+        },
+        "buttons": {
+          "addVectorConfig": "إضافة تكوين المتجه",
+          "validate": "تحقق",
+          "validateNewPassword": "تحقق من كلمة المرور الجديدة",
+          "validating": "جارٍ التحقق..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "أكمل التحقق بنجاح لتمكين {{action}}."
+        },
+        "fieldErrors": {
+          "urlRequired": "عنوان URL مطلوب.",
+          "portRequired": "المنفذ مطلوب.",
+          "usernameRequired": "اسم المستخدم مطلوب.",
+          "passwordRequired": "كلمة المرور مطلوبة."
+        },
+        "errors": {
+          "failedToLoadConfigs": "فشل تحميل تكوينات مخزن المتجهات.",
+          "validationFailed": "فشل التحقق.",
+          "noResponseForStep": "لا توجد استجابة لهذه الخطوة.",
+          "missingConfigId": "معرّف تكوين مخزن المتجهات مفقود.",
+          "failedToUpdate": "فشل تحديث تكوين مخزن المتجهات.",
+          "failedToSave": "فشل حفظ تكوين مخزن المتجهات."
+        },
+        "actions": {
+          "delete": "حذف"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "تم تحديث مخزن المتجهات بنجاح",
+            "description": "تم تحديث تكوين مخزن المتجهات بنجاح."
+          },
+          "added": {
+            "title": "تمت إضافة مخزن المتجهات بنجاح",
+            "description": "تم إنشاء تكوين مخزن المتجهات بنجاح."
+          }
+        },
+        "checks": {
+          "steps": {
+            "validate": {
+              "label": "اختبار الاتصال"
+            },
+            "create": {
+              "label": "تحقق الإنشاء"
+            },
+            "insert": {
+              "label": "تحقق الإدراج"
+            },
+            "list": {
+              "label": "تحقق القائمة"
+            },
+            "drop": {
+              "label": "تحقق الحذف"
+            }
+          },
+          "status": {
+            "passed": "تم الاجتياز",
+            "failed": "فشل",
+            "inProgress": "قيد التقدم",
+            "idle": "خامل"
+          }
+        }
+      },
+      "dbStore": {
+        "subtitle": "تكوين أنظمة قواعد البيانات",
+        "pageTitle": {
+          "add": "إضافة مخزن قواعد البيانات",
+          "edit": "تعديل مخزن قواعد البيانات"
+        },
+        "pageSubtitle": {
+          "add": "قم بتكوين وإدارة خدمات قواعد البيانات المستخدمة عبر سير العمل.",
+          "edit": "تم العثور على تكوين قاعدة بيانات موجود. يمكن تغيير كلمة المرور فقط."
+        },
+        "detailsSubtitle": {
+          "add": "قدّم التفاصيل اللازمة للاتصال بقاعدة بياناتك.",
+          "edit": "يتم عرض التفاصيل الحالية أدناه. يمكن تعديل كلمة المرور فقط."
+        },
+        "loadingExisting": "جارٍ تحميل مخزن قواعد البيانات الحالي...",
+        "aria": {
+          "connectionDetails": "تفاصيل الاتصال",
+          "connectionChecks": "فحوصات الاتصال"
+        },
+        "sectionTitles": {
+          "configurationDetails": "تفاصيل التكوين",
+          "connectionChecks": "فحوصات الاتصال"
+        },
+        "labels": {
+          "dbType": "نوع قاعدة البيانات",
+          "url": "عنوان URL",
+          "port": "المنفذ",
+          "username": "اسم المستخدم",
+          "password": "كلمة المرور"
+        },
+        "placeholders": {
+          "url": "postgresql-ha-pgpool / host / url",
+          "newPassword": "أدخل كلمة المرور الجديدة"
+        },
+        "buttons": {
+          "validate": "تحقق",
+          "validateNewPassword": "تحقق من كلمة المرور الجديدة",
+          "validating": "جارٍ التحقق...",
+          "updating": "جارٍ التحديث..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "أكمل التحقق بنجاح لتمكين {{action}}."
+        },
+        "fieldErrors": {
+          "urlRequired": "عنوان URL مطلوب.",
+          "portRequired": "المنفذ مطلوب.",
+          "usernameRequired": "اسم المستخدم مطلوب.",
+          "passwordRequired": "كلمة المرور مطلوبة.",
+          "portValidNumber": "يجب أن يكون المنفذ رقمًا صالحًا."
+        },
+        "errors": {
+          "validation": {
+            "emptyResponse": "استجابة فارغة من واجهة برمجة تطبيقات التحقق.",
+            "failed": "فشل التحقق.",
+            "noValidationsReturned": "لم يتم إرجاع أي عمليات تحقق من الخلفية.",
+            "noMatchingValidation": "لم يتم إرجاع عملية تحقق مطابقة من الخلفية.",
+            "someStepsMissing": "لم يتم إرجاع بعض خطوات التحقق من الخلفية.",
+            "overallNotSuccess": "اكتمل التحقق، لكن الحالة العامة ليست نجاحًا.",
+            "oneOrMoreFailed": "فشلت عملية تحقق واحدة أو أكثر."
+          },
+          "save": {
+            "updateEmptyResponse": "فشل التحديث: استجابة فارغة من الخادم.",
+            "failedToUpdate": "فشل تحديث تكوين مخزن قواعد البيانات.",
+            "saveEmptyResponse": "فشل الحفظ: استجابة فارغة من الخادم.",
+            "failedToSave": "فشل حفظ تكوين مخزن قواعد البيانات."
+          }
+        },
+        "messages": {
+          "validationCompleted": "اكتمل التحقق.",
+          "updatedSuccessfully": "تم التحديث بنجاح.",
+          "savedSuccessfully": "تم الحفظ بنجاح."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "تم تحديث مخزن قواعد البيانات بنجاح",
+            "description": "تم تحديث تكوين مخزن قواعد البيانات بنجاح."
+          },
+          "added": {
+            "title": "تمت إضافة مخزن قواعد البيانات بنجاح",
+            "description": "تم إنشاء تكوين مخزن قواعد البيانات بنجاح."
+          }
+        },
+        "checks": {
+          "steps": {
+            "test": {
+              "label": "اختبار اتصال قاعدة البيانات"
+            },
+            "insert": {
+              "label": "تحقق الإدراج"
+            },
+            "get": {
+              "label": "تحقق الاسترجاع"
+            },
+            "update": {
+              "label": "تحقق التحديث"
+            },
+            "delete": {
+              "label": "تحقق الحذف"
+            }
+          },
+          "status": {
+            "passed": "تم الاجتياز",
+            "failed": "فشل",
+            "inProgress": "قيد التقدم",
+            "idle": "خامل"
+          }
+        }
+      },
+      "secretStore": {
+        "subtitle": "تكوين أنظمة الأسرار",
+        "errors": {
+          "failedToLoadConfigs": "فشل تحميل تكوينات مخزن الأسرار."
+        },
+        "sectionTitles": {
+          "secretStoreConfiguration": "تكوين مخزن الأسرار",
+          "configurationDetails": "تفاصيل التكوين",
+          "validationResults": "نتائج التحقق"
+        },
+        "sectionDescriptions": {
+          "secretStoreConfiguration": "قم بتكوين والتحقق من مزود إدارة الأسرار لضمان عمليات تطبيق آمنة.",
+          "configuredReadOnly": "يتم عرض التفاصيل المكوَّنة أدناه؛ الحقول للقراءة فقط",
+          "configurationDetails": "قدّم تفاصيل إدارة الأسرار للتحقق وتمكين عمليات مخزن الأسرار الآمنة",
+          "validationResults": "راجع نتائج التحقق قبل حفظ تفاصيل مخزن الأسرار"
+        },
+        "labels": {
+          "providerType": "نوع مزود الأسرار",
+          "region": "المنطقة",
+          "accessKeyId": "معرّف مفتاح الوصول",
+          "secretAccessKey": "مفتاح الوصول السري",
+          "encryptionKey": "مفتاح التشفير",
+          "namespace": "مساحة الاسم"
+        },
+        "placeholders": {
+          "selectProviderType": "اختر نوع المزود",
+          "selectAwsRegion": "اختر منطقة AWS",
+          "searchRegion": "ابحث عن منطقة...",
+          "namespace": "أدخل مساحة الاسم أو البادئة"
+        },
+        "buttons": {
+          "validate": "تحقق",
+          "validating": "جارٍ التحقق…"
+        },
+        "fieldErrors": {
+          "providerTypeRequired": "نوع مزود الأسرار مطلوب",
+          "regionRequired": "المنطقة مطلوبة",
+          "accessKeyRequired": "مفتاح الوصول مطلوب",
+          "secretKeyRequired": "المفتاح السري مطلوب",
+          "encryptionKeyRequired": "مفتاح التشفير مطلوب",
+          "namespaceRequired": "مساحة الاسم مطلوبة"
+        },
+        "alerts": {
+          "saveSuccess": "تم حفظ تكوين مخزن الأسرار بنجاح!",
+          "saveError": "حدث خطأ أثناء حفظ تكوين مخزن الأسرار: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "createSecret": {
+              "label": "التحقق من الاتصال وإذن الإنشاء"
+            },
+            "getSecret": {
+              "label": "التحقق من إذن استرجاع الأسرار"
+            },
+            "updateSecret": {
+              "label": "التحقق من إذن تحديث الأسرار"
+            },
+            "deleteSecret": {
+              "label": "التحقق من إذن حذف الأسرار"
+            }
+          },
+          "stepMessages": {
+            "createSecret": {
+              "success": "تم التحقق من الاتصال وتم التحقق من إذن إنشاء الأسرار.",
+              "error": "تعذر التحقق من الاتصال. يرجى التحقق من بيانات الاعتماد وأذونات الوصول."
+            },
+            "getSecret": {
+              "success": "تم التحقق من إذن استرجاع الأسرار بنجاح.",
+              "error": "تعذر استرجاع الأسرار. يرجى التحقق من أذونات الوصول."
+            },
+            "updateSecret": {
+              "success": "تم التحقق من إذن تحديث الأسرار بنجاح.",
+              "error": "تعذر تحديث الأسرار. يرجى التحقق من أذونات الوصول."
+            },
+            "deleteSecret": {
+              "success": "تم التحقق من إذن حذف الأسرار بنجاح.",
+              "error": "تعذر حذف الأسرار. يرجى التحقق من أذونات الوصول."
+            }
+          },
+          "status": {
+            "pending": "قيد الانتظار",
+            "inProgress": "قيد التقدم",
+            "pass": "تم الاجتياز",
+            "error": "خطأ"
+          }
+        }
+      },
+      "objectStore": {
+        "subtitle": "تكوين أنظمة مخزن الكائنات",
+        "sectionTitles": {
+          "objectStoreConfiguration": "تكوين مخزن الكائنات",
+          "updateObjectStoreConfiguration": "تحديث تكوين مخزن الكائنات",
+          "configurationDetails": "تفاصيل التكوين",
+          "validationResults": "نتائج التحقق"
+        },
+        "sectionDescriptions": {
+          "objectStoreConfiguration": "قم بتكوين والتحقق من تفاصيل اتصال مخزن الكائنات",
+          "configurationDetails": "قدّم التفاصيل اللازمة للاتصال بمخزن الكائنات الخاص بك",
+          "validationResults": "راجع نتائج التحقق قبل حفظ تفاصيل التخزين"
+        },
+        "labels": {
+          "storeType": "نوع التخزين",
+          "region": "المنطقة",
+          "bucket": "الحاوية",
+          "accessKeyId": "معرّف مفتاح الوصول",
+          "secretAccessKey": "مفتاح الوصول السري"
+        },
+        "placeholders": {
+          "selectStorageType": "اختر نوع التخزين",
+          "bucketName": "أدخل اسم الحاوية",
+          "newPassword": "أدخل كلمة المرور الجديدة"
+        },
+        "buttons": {
+          "validate": "تحقق",
+          "validating": "جارٍ التحقق…",
+          "updating": "جارٍ التحديث..."
+        },
+        "fieldErrors": {
+          "storageTypeRequired": "نوع التخزين مطلوب",
+          "bucketNameRequired": "اسم الحاوية مطلوب",
+          "regionRequired": "المنطقة مطلوبة",
+          "accessKeyRequired": "مفتاح الوصول مطلوب",
+          "secretKeyRequired": "المفتاح السري مطلوب"
+        },
+        "errors": {
+          "failedToLoadConfigs": "فشل تحميل تكوينات مخزن الكائنات."
+        },
+        "alerts": {
+          "storeAlreadyExists": "يوجد مخزن بنفس اسم الحاوية والمنطقة بالفعل. يرجى تعديل المخزن الحالي أو إدخال تفاصيل مختلفة.",
+          "saveSuccess": "تم حفظ تفاصيل المخزن بنجاح!",
+          "saveFailed": "فشل حفظ تفاصيل المخزن.",
+          "saveError": "حدث خطأ أثناء حفظ التخزين: {{message}}",
+          "updateSuccess": "تم تحديث تفاصيل المخزن بنجاح!",
+          "updateFailed": "فشل تحديث تفاصيل المخزن.",
+          "updateError": "حدث خطأ أثناء تحديث التخزين: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "checkConnection": {
+              "label": "التحقق من الاتصال",
+              "message": "التحقق من الاتصال بالحاوية"
+            },
+            "createFile": {
+              "label": "إنشاء ملف",
+              "message": "جارٍ إنشاء ملف في الحاوية"
+            },
+            "readFile": {
+              "label": "قراءة ملف",
+              "message": "جارٍ قراءة ملف من الحاوية"
+            },
+            "deleteFile": {
+              "label": "حذف ملف",
+              "message": "جارٍ حذف ملف من الحاوية"
+            }
+          },
+          "status": {
+            "pending": "قيد الانتظار",
+            "inProgress": "قيد التقدم",
+            "pass": "تم الاجتياز",
+            "error": "خطأ"
+          }
+        }
+      }
+    },
+    "catalog": {
+      "loadingCatalogs": "جارٍ تحميل الكتالوجات...",
+      "visibilityTitle": "سياسات إظهار الكتالوج",
+      "visibilitySubtitle": "تحكم في أقسام وعناصر التنقل الظاهرة في الشريط الجانبي للسوق",
+      "newSectionTitle": "قسم كتالوج جديد",
+      "sectionName": "اسم القسم",
+      "sectionNamePlaceholder": "مثال: مزودو السحابة",
+      "sectionDescPlaceholder": "مثال: فئات مزودي السحابة",
+      "createSection": "إنشاء قسم",
+      "addNewSection": "إضافة قسم جديد",
+      "displayCardPolicyTitle": "سياسة عرض البطاقة",
+      "displayCardPolicySubtitle": "تحكم في المعلومات المعروضة على كل بطاقة وكيل في واجهة السوق",
+      "previewNoteLabel": "ملاحظة المعاينة:",
+      "previewNoteText": "ستظهر الحقول المفعلة على بطاقات الوكلاء عبر جميع عروض السوق.",
+      "policyAgentTitle": "وكيل سياسة الكتالوج",
+      "policyAgentActiveCount": "{{active}}/{{total}} نشط",
+      "addRequirement": "إضافة متطلب",
+      "saveSettings": "حفظ إعدادات الكتالوج",
+      "refreshHint": "انقر على إغلاق لتحديث البيانات وتحميلها.",
+      "defaultSectionDescription": "قسم تنقل مخصص",
+      "policy": {
+        "defaultRequirementDescription": "متطلب مخصص"
+      },
+      "displayCard": {
+        "loadingItems": "جارٍ تحميل عناصر البطاقة...",
+        "failedToLoadItems": "تعذر تحميل عناصر البطاقة",
+        "comingSoonLabel": "قريبًا:",
+        "comingSoonText": "عناصر التحكم في سياسة بطاقة العرض غير متاحة حاليًا.",
+        "fields": {
+          "one_liner": {
+            "label": "وصف من سطر واحد",
+            "description": "نص ملخص قصير على البطاقة"
+          },
+          "compliance_badge": {
+            "label": "شارة الامتثال",
+            "description": "عرض حالة الامتثال"
+          },
+          "a2a_badge": {
+            "label": "بروتوكول A2A",
+            "description": "مؤشر بروتوكول وكيل إلى وكيل"
+          },
+          "mcp_badge": {
+            "label": "بروتوكول MCP",
+            "description": "مؤشر بروتوكول سياق النموذج"
+          },
+          "roi_metrics": {
+            "label": "مقاييس ROI",
+            "description": "عرض العائد على الاستثمار"
+          },
+          "price": {
+            "label": "السعر / التكلفة",
+            "description": "معلومات التسعير أو التكلفة لكل استخدام"
+          },
+          "rating": {
+            "label": "تقييم النجوم",
+            "description": "تقييم المستخدم ودرجة المراجعات"
+          },
+          "usage_count": {
+            "label": "عدد الاستخدام",
+            "description": "عدد الاستدعاءات"
+          },
+          "department_tag": {
+            "label": "وسم القسم",
+            "description": "شارة القسم الوظيفي"
+          },
+          "owner_avatar": {
+            "label": "صورة المالك",
+            "description": "صورة المساهم أو الفريق"
+          },
+          "version_badge": {
+            "label": "شارة الإصدار",
+            "description": "رقم الإصدار الحالي"
+          },
+          "last_updated": {
+            "label": "آخر تحديث",
+            "description": "الطابع الزمني لآخر تعديل"
+          },
+          "sla_indicator": {
+            "label": "مؤشر SLA",
+            "description": "حالة اتفاقية مستوى الخدمة"
+          },
+          "tags": {
+            "label": "الوسوم والكلمات المفتاحية",
+            "description": "وسوم قابلة للبحث على البطاقة"
+          }
+        }
+      },
+      "errors": {
+        "noResponseAddCatalog": "لم يتم تلقي استجابة من واجهة إضافة الكتالوج",
+        "failedToAddCatalog": "تعذر إضافة الكتالوج",
+        "addCatalogGeneric": "حدث خطأ أثناء إضافة الكتالوج",
+        "catalogNotFound": "الكتالوج غير موجود",
+        "catalogIdMissing": "معرّف الكتالوج مفقود لهذا القسم",
+        "noResponseAddCatalogItem": "لم يتم تلقي استجابة من واجهة إضافة عنصر الكتالوج",
+        "failedToAddCatalogItem": "تعذر إضافة عنصر الكتالوج",
+        "addCatalogItemGeneric": "حدث خطأ أثناء إضافة عنصر الكتالوج",
+        "noResponseSaveCatalogData": "لم يتم تلقي استجابة من واجهة حفظ بيانات الكتالوج",
+        "failedToSaveCatalogSettings": "تعذر حفظ إعدادات الكتالوج",
+        "failedToSaveDisplayCardSettings": "تعذر حفظ إعدادات عرض البطاقة",
+        "saveGeneric": "حدث خطأ أثناء حفظ إعدادات الكتالوج"
+      },
+      "messages": {
+        "catalogAdded": "تمت إضافة الكتالوج بنجاح",
+        "catalogItemAdded": "تمت إضافة بيانات الكتالوج بنجاح",
+        "settingsSaved": "تم حفظ إعدادات الكتالوج وعرض البطاقة بنجاح"
+      }
+    },
+    "branding": {
+      "unsaved": {
+        "title": "تغييرات غير منشورة",
+        "desc": "لديك تغييرات غير منشورة. احفظ كمسودة أو انشر لتطبيقها."
+      },
+      "theme": {
+        "title": "إعدادات السمة",
+        "subtitle": "قم بتكوين المظهر المرئي لسوقك",
+        "colorMode": "وضع الألوان",
+        "brandColors": "ألوان العلامة",
+        "primaryColor": "اللون الأساسي",
+        "secondaryColor": "اللون الثانوي",
+        "customHsl": "HSL مخصص:",
+        "applyTheme": "تطبيق السمة",
+        "scope": {
+          "global": "بشكل عام",
+          "globalHelp": "تطبيق على جميع المستخدمين والأقسام",
+          "department": "لكل قسم",
+          "departmentHelp": "تطبيق على قسم محدد فقط"
+        },
+        "selectDepartment": "اختر القسم",
+        "chooseDepartment": "اختر قسمًا",
+        "departments": {
+          "engineering": "الهندسة",
+          "operations": "العمليات",
+          "marketing": "التسويق",
+          "finance": "المالية",
+          "sales": "المبيعات",
+          "support": "الدعم"
+        }
+      },
+      "assets": {
+        "title": "إعدادات الهوية",
+        "subtitle": "قم برفع الشعارات وتكوين أصول الهوية",
+        "headerLogo": "شعار رأس البوابة",
+        "headerLogoHelp": "الحجم الموصى به: 200×50px. يدعم PNG وJPG وSVG.",
+        "noLogo": "لم يتم رفع شعار",
+        "favicon": "أيقونة الموقع",
+        "faviconHelp": "الحجم الموصى به: 32×32px أو 64×64px. يدعم ICO وPNG وSVG.",
+        "noFavicon": "لا توجد أيقونة",
+        "footerLogo": "شعار التذييل",
+        "footerLogoHelp": "الحجم الموصى به: 150×40px. يدعم PNG وJPG وSVG."
+      },
+      "actions": {
+        "resetToDefault": "إعادة إلى الافتراضي",
+        "discardChanges": "تجاهل التغييرات",
+        "saveDraft": "حفظ كمسودة",
+        "saveBrandingSettings": "حفظ إعدادات الهوية"
+      },
+      "resetDialog": {
+        "title": "إعادة ضبط السمة والهوية؟",
+        "desc": "سيؤدي ذلك إلى إعادة ضبط جميع إعدادات السمة والهوية إلى القيم الافتراضية. لا يمكن التراجع عن هذا الإجراء."
+      },
+      "toasts": {
+        "invalidFileType": {
+          "title": "نوع ملف غير صالح",
+          "desc": "يرجى رفع ملف صورة (PNG، JPG، SVG)"
+        },
+        "fileTooLarge": {
+          "title": "الملف كبير جدًا",
+          "desc": "يرجى رفع صورة أصغر من 2MB"
+        },
+        "imageUploaded": {
+          "title": "تم رفع الصورة",
+          "desc": "عاين تغييراتك أدناه. انشر لتطبيقها."
+        },
+        "resetComplete": {
+          "title": "اكتملت إعادة الضبط",
+          "desc": "تمت إعادة جميع الإعدادات إلى الافتراضي."
+        },
+        "draftSaved": {
+          "title": "تم حفظ المسودة",
+          "desc": "تم حفظ تغييراتك كمسودة."
+        },
+        "published": {
+          "title": "تم نشر التغييرات",
+          "desc": "أصبحت تغييرات السمة والهوية فعالة الآن."
+        }
+      }
+    },
+    "validationConfig": {
+      "title": "إعدادات فحوصات التحقق",
+      "titleWithDept": "{{department}} — فحوصات التحقق",
+      "description": "عرّف وأدر فحوصات التحقق المطبّقة أثناء مساهمة الأصول",
+      "descriptionWithDept": "عرّف فحوصات التحقق المطبّقة على مساهمات أصول {{department}}",
+      "loadingValidations": "جارٍ تحميل عمليات التحقق...",
+      "summary": {
+        "internalChecks": "فحوصات داخلية",
+        "consumerChecks": "فحوصات المستهلك",
+        "blockers": "معيقات",
+        "blockersHelp": "سيمنع النشر"
+      },
+      "actions": {
+        "addCheck": "إضافة فحص",
+        "updateCheck": "تحديث الفحص"
+      },
+      "errors": {
+        "failedToLoadValidations": "تعذر تحميل عمليات التحقق",
+        "departmentAndCheckNameRequired": "القسم واسم الفحص مطلوبان.",
+        "failedToUpdateValidation": "تعذر تحديث التحقق",
+        "failedToAddValidation": "تعذر إضافة التحقق",
+        "failedToSaveValidationSettings": "تعذر حفظ إعدادات التحقق",
+        "failedToLoadAgents": "تعذر تحميل الوكلاء",
+        "assetTypeAgentOrMcpRequired": "يرجى اختيار وكيل أو MCP لنوع الأصل."
+      },
+      "table": {
+        "checkName": "اسم الفحص",
+        "audience": "الجمهور",
+        "assetTypes": "أنواع الأصول",
+        "severity": "الخطورة"
+      },
+      "assetTypes": {
+        "agent": "وكيل",
+        "mcp": "MCP",
+        "skill": "مهارات",
+        "product": "منتجات",
+        "method": "أساليب"
+      },
+      "categories": {
+        "security": "الأمن",
+        "privacy": "الخصوصية",
+        "safety": "السلامة",
+        "protocol": "البروتوكول",
+        "regulatory": "تنظيمي",
+        "accessibility": "إمكانية الوصول"
+      },
+      "audience": {
+        "internal": "داخلي",
+        "consumer": "موظف"
+      },
+      "severity": {
+        "blocker": "مُعيق",
+        "warning": "تحذير",
+        "advisory": "إرشادي"
+      },
+      "severityHelp": {
+        "blocker": "الفحوصات تمنع النشر عند الفشل.",
+        "warning": "الفحوصات تعرض تنبيهات لكنها تسمح بالنشر.",
+        "advisory": "الفحوصات مجرد توصيات."
+      },
+      "defaults": {
+        "a2a": {
+          "name": "بروتوكول A2A",
+          "description": "الامتثال لبروتوكول الاتصال بين الوكلاء",
+          "fixSuggestion": "قم بتنفيذ واجهة بروتوكول A2A وتأكد من أن جميع الرسائل بين الوكلاء تتبع المخطط القياسي."
+        }
+      },
+      "save": "حفظ إعدادات التحقق",
+      "dialog": {
+        "editTitle": "تعديل فحص التحقق",
+        "addTitle": "إضافة فحص تحقق مخصص",
+        "subtitle": "قم بتكوين تفاصيل الفحص وتحديد متى يجب تطبيقه",
+        "loadingAgents": "جارٍ تحميل الوكلاء...",
+        "selectAgent": "اختر وكيلاً",
+        "noAgentsFound": "لم يتم العثور على وكلاء",
+        "checkNamePlaceholder": "مثال: SSL مفعّل",
+        "selectCategory": "اختر فئة",
+        "descriptionPlaceholder": "ماذا يتحقق هذا الفحص؟",
+        "fixSuggestion": "اقتراح الإصلاح",
+        "fixSuggestionPlaceholder": "كيفية حل حالات الفشل...",
+        "docsUrl": "رابط الوثائق",
+        "docsUrlPlaceholder": "https://docs...",
+        "mandatoryCheckLabel": "فحص إلزامي"
+      }
+    }
+  }
+}

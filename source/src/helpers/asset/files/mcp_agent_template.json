@@ -1,0 +1,21 @@
+{
+  "deployment": {
+    "agentAsMCP": {
+      "enabled": "",
+      "server": {
+        "url": "",
+        "authentication": {
+          "enabled": "",
+          "type": "",
+          "headers": {
+            "Content-Type": "application/json"
+          }
+        },
+        "timeout": {
+          "connect_seconds": 0,
+          "read_seconds": 0
+        }
+      }
+    }
+  }
+}

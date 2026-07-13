@@ -1,0 +1,192 @@
+.settings-llm-model-detail-page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  
+}
+
+.settings-llm-configuration-card {
+  background: var(--card, #1f2d3d);
+  border: 1px solid var(--border, #1f2937);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+}
+
+.settings-llm-configuration-head {
+  margin-bottom: 14px;
+}
+
+.settings-llm-configuration-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #000000;
+}
+
+.settings-llm-configuration-subtitle {
+  margin-top: 4px;
+  color: var(--muted, #9ca3af);
+  font-size: 13px;
+}
+
+.settings-llm-configuration-body {
+  display: grid;
+  gap: 14px;
+}
+
+.settings-llm-configuration-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.settings-llm-configuration-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-llm-configuration-label {
+  font-size: 13px;
+  font-weight: 600;
+  color:#000000;
+}
+
+.settings-llm-configuration-input,
+.settings-llm-configuration-select {
+  height: 44px;
+  border-radius: 10px;
+  border: 0.2px solid hsl(187, 100%, 35%);
+  background: #ffffff;
+  color: #000000;
+  padding: 0 14px;
+  font-size: 14px;
+  width: 100%;
+  outline: none;
+}
+
+.settings-llm-configuration-input:focus,
+.settings-llm-configuration-select:focus,
+.settings-llm-configuration-textarea:focus {
+  border-color: hsl(187, 100%, 35%) !important;
+  box-shadow: 0 0 0 3px hsla(187, 100%, 35%, 0.25);
+  outline: none;
+}
+
+.settings-llm-configuration-input::placeholder,
+.settings-llm-configuration-select::placeholder,
+.settings-llm-configuration-textarea::placeholder {
+  color: var(--muted, #9ca3af);
+}
+
+.settings-llm-configuration-input:focus,
+.settings-llm-configuration-select:focus,
+.settings-llm-configuration-textarea:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+}
+
+.settings-llm-configuration-selectWrap {
+  width: 100%;
+}
+
+.settings-llm-configuration-textarea {
+  width: 100%;
+  min-height: 120px;
+  border-radius: 10px;
+  border: 0.2px solid hsl(187, 100%, 35%);
+  background:  #ffffff;
+  color:#000000;
+  padding: 12px 14px;
+  font-size: 14px;
+  resize: vertical;
+  outline: none;
+}
+
+.settings-llm-configuration-error-message {
+  color: #ef4444;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.settings-llm-configuration-formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.settings-llm-configuration-saveBtn,
+.settings-llm-configuration-closeBtn {
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.18s ease;
+}
+
+.settings-llm-configuration-saveBtn,
+.settings-llm-configuration-closeBtn,
+.settings-llm-configuration-validateBtn {
+  border: 0.2px solid #4ebdc7;
+  background: #4ebdc7;
+  color: #ffffff;
+}
+
+.settings-llm-configuration-saveBtn:hover:not(:disabled),
+.settings-llm-configuration-closeBtn:hover:not(:disabled),
+.settings-llm-configuration-validateBtn:hover:not(:disabled) {
+  background: hsl(187, 100%, 30%);
+}
+
+.settings-llm-configuration-saveBtn:hover:not(:disabled) {
+  background: hsl(187, 100%, 30%);
+}
+
+.settings-llm-configuration-closeBtn {
+  background: #4ebdc7;
+  color: #ffffff;
+  border: 1px solid #4ebdc7;
+}
+
+.settings-llm-configuration-closeBtn:hover:not(:disabled) {
+  background: hsl(187, 100%, 23%);
+}
+
+.settings-llm-configuration-saveBtn:disabled,
+.settings-llm-configuration-closeBtn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .settings-llm-configuration-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Light theme */
+html[data-theme="light"] .settings-llm-configuration-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .settings-llm-configuration-title,
+html[data-theme="light"] .settings-llm-configuration-label {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .settings-llm-configuration-subtitle {
+  color: rgba(15, 23, 42, 0.72);
+}
+
+html[data-theme="light"] .settings-llm-configuration-input,
+html[data-theme="light"] .settings-llm-configuration-select,
+html[data-theme="light"] .settings-llm-configuration-textarea {
+  background: hsl(187, 100%, 27%, 0.15);
+  color: hsl(187, 100%, 35%);
+}

@@ -1,0 +1,2695 @@
+{
+  "common": {
+    "language": "Lingua",
+    "changeLanguage": "Cambia lingua",
+    "collapse": "Comprimi",
+    "expand": "Espandi",
+    "noPermission": "Il ruolo utente corrente non dispone delle autorizzazioni necessarie per eseguire questa azione.",
+    "details": "Dettagli",
+    "runAgent": "Esegui agente",
+    "addToFavorites": "Aggiungi ai preferiti",
+    "removeFromFavorites": "Rimuovi dai preferiti",
+    "search": "Cerca",
+    "searchFilters": "Cerca filtri",
+    "searching": "Ricerca in corso...",
+    "clear": "Cancella",
+    "filters": "Filtri",
+    "noMatchingFilters": "Nessun filtro corrispondente.",
+    "downloadJson": "Scarica JSON",
+    "noDataFound": "Nessun dato trovato",
+    "agent": "Agente",
+    "agents": "Agenti",
+    "mcp": "MCP",
+    "mcps": "MCP",
+    "department": "Dipartimento",
+    "status": "Stato",
+    "lastRun": "Ultima esecuzione",
+    "risk": "Rischio",
+    "favorites": "Preferiti",
+    "recentlyUsed": "Usati di recente",
+    "totalRuns": "Esecuzioni totali",
+    "avgRating": "Valutazione media",
+    "activeRuns": "Esecuzioni attive",
+    "recommendedForYou": "Consigliato per te",
+    "unknownAgent": "Agente sconosciuto",
+    "unknownError": "Errore sconosciuto",
+    "error": {
+      "generic": "Impossibile caricare i dati"
+    },
+    "noDescriptionProvided": "Nessuna descrizione fornita.",
+    "target": "Obiettivo",
+    "live": "In diretta",
+    "cpuPct": "CPU %",
+    "memory": "Memoria",
+    "volume": "Volume",
+    "cacheHit": "Cache hit",
+    "agentProxy": "Proxy dell’agente",
+    "latency": "Latenza",
+    "backToOverview": "Torna alla panoramica",
+    "prev": "Precedente",
+    "next": "Successivo",
+    "pagination": {
+      "ariaLabel": "Paginazione",
+      "previous": "Precedente",
+      "next": "Successivo",
+      "goToPreviousPage": "Vai alla pagina precedente",
+      "goToNextPage": "Vai alla pagina successiva",
+      "morePages": "Altre pagine"
+    },
+    "updated": "Aggiornato",
+    "runId": "ID esecuzione",
+    "workflow": "Workflow",
+    "tenant": "Tenant",
+    "region": "Regione",
+    "started": "Avviato",
+    "duration": "Durata",
+    "created": "Creato",
+    "completed": "Completato",
+    "step": "Passo",
+    "type": "Tipo",
+    "flags": "Indicatori",
+    "event": "Evento",
+    "events": "Eventi",
+    "timestamp": "Timestamp",
+    "traceId": "ID traccia",
+    "connector": "Connettore",
+    "version": "Versione",
+    "invocations": "Invocazioni",
+    "failures": "Fallimenti",
+    "failureRate": "Tasso di fallimento",
+    "rate": "Tasso",
+    "ratePct": "Tasso %",
+    "http429s": "429",
+    "throttles429": "Limitazioni 429",
+    "lastError": "Ultimo errore",
+    "none": "Nessuno",
+    "operation": "Operazione",
+    "reason": "Motivo",
+    "tool": "Strumento",
+    "errors": "Errori",
+    "errorRate": "Tasso di errore",
+    "errorRatePct": "Tasso di errore %",
+    "exportDenials": "Dinieghi di esportazione",
+    "artifact": "Artefatto",
+    "failedAt": "Fallito il",
+    "trace": "Traccia",
+    "calls": "chiamate",
+    "perMonth": "al mese",
+    "fail": "fallimento",
+    "rule": "Regola",
+    "detected": "Rilevato",
+    "section": "Sezione",
+    "id": "ID",
+    "na": "N/A",
+    "runs": "esecuzioni",
+    "category": "Categoria",
+    "rating": "Valutazione",
+    "integrations": "Integrazioni",
+    "currentVersion": "Versione corrente",
+    "lastUpdated": "Ultimo aggiornamento",
+    "owner": "Proprietario",
+    "view": "Visualizza",
+    "download": "Scarica",
+    "releaseDate": "Data di rilascio",
+    "changes": "Modifiche",
+    "author": "Autore",
+    "passed": "Superato",
+    "warnings": "Avvisi",
+    "check": "Verifica",
+    "standardVersion": "Standard/Versione",
+    "lastAudit": "Ultimo audit",
+    "pageNotFound": "Ops! Pagina non trovata",
+    "returnToHome": "Torna alla Home",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Accedi",
+    "toggleTheme": "Cambia tema",
+    "notifications": "Notifiche",
+    "menu": "Menu",
+    "comingSoon": "In arrivo",
+    "cancel": "Annulla",
+    "deploy": "Distribuisci",
+    "close": "Chiudi",
+    "closeMessage": "Chiudi messaggio",
+    "reject": "Rifiuta",
+    "activate": "Attiva",
+    "asset": "Asset",
+    "contributor": "Collaboratore",
+    "deployment": "Distribuzione",
+    "actions": "Azioni",
+    "tryAgain": "Riprova",
+    "add": "Aggiungi",
+    "adding": "Aggiunta...",
+    "edit": "Modifica",
+    "creating": "Creazione...",
+    "register": "Registra",
+    "registering": "Registrazione...",
+    "update": "Aggiorna",
+    "name": "Nome",
+    "remove": "Rimuovi",
+    "upload": "Carica",
+    "reset": "Reimposta",
+    "publish": "Pubblica",
+    "light": "Chiaro",
+    "dark": "Scuro",
+    "system": "Sistema",
+    "toggleAll": "Attiva/disattiva tutto",
+    "removeItem": "Rimuovi elemento",
+    "enterItemName": "Inserisci nome elemento...",
+    "addItem": "Aggiungi elemento",
+    "required": "Richiesto",
+    "mandatory": "Obbligatorio",
+    "enabled": "Abilitato",
+    "loading": "Caricamento...",
+    "save": "Salva",
+    "saving": "Salvataggio...",
+    "networkErrorOccurred": "Si è verificato un errore di rete",
+    "description": "Descrizione",
+    "back": "Indietro",
+    "continue": "Continua",
+    "select": "Seleziona",
+    "selected": "selezionato",
+    "approve": "Approva",
+    "optional": "Opzionale",
+    "skip": "Salta",
+    "load": "Carica",
+    "time": {
+      "hour": "h",
+      "day": "d"
+    },
+    "unknown": "Unknown"
+  },
+  "ppl": {
+    "brand": {
+      "title": "PPL Elettrica",
+      "subtitle": "Reinventato"
+    },
+    "searchPlaceholder": "Cerca agenti, esecuzioni e connettori…",
+    "persona": {
+      "label": "Persona",
+      "employee": "Dipendente",
+      "consumer": "Consumatore",
+      "orgadmin": "Amministratore dell'organizzazione",
+      "engineering": "Ingegneria"
+    },
+    "consumerMarketplace": {
+      "title": "Catalogo consumatore",
+      "emptyState": "Nessun catalogo agenti e ancora disponibile per l'accesso consumer. Controlla di nuovo piu tardi."
+    },
+    "hero": {
+      "badge": "Accenture - Piattaforma IA unificata",
+      "welcomeBackPrefix": "Bentornato,",
+      "tagline": "Marketplace · Hub di integrazione · Torre di controllo — tutto in un unico posto"
+    },
+    "landing": {
+      "header": {
+        "title": "Reinvention",
+        "subtitle": "Marketplace"
+      },
+      "hero": {
+        "title": "Scopri, confronta e avvia agenti IA enterprise da un marketplace curato.",
+        "subtitle": "Accedi al catalogo Reinvention con punti di ingresso per persona, agenti validati e un percorso più chiaro verso l’esperienza completa del marketplace.",
+        "primaryCta": "Esplora il catalogo completo",
+        "secondaryCta": "Visualizza anteprima"
+      },
+      "stats": {
+        "departments": "Dipartimenti",
+        "personas": "Personas",
+        "governance": "Governance"
+      },
+      "overview": {
+        "title": "Perché iniziare dalla landing page",
+        "subtitle": "Questa pagina è l’ingresso guidato alla stessa esperienza Reinvention. Offre ai team una panoramica rapida di ciò che è disponibile, di quale persona scegliere e di dove andare dopo prima di entrare nell’area principale."
+      },
+      "features": {
+        "catalog": {
+          "title": "Marketplace IA curato",
+          "description": "Sfoglia agenti enterprise pronti all’uso con proprietà, metadati e contesto di distribuzione chiari."
+        },
+        "governance": {
+          "title": "Governance integrata",
+          "description": "Conformità, validazione e accesso per persona fanno parte dell’esperienza del catalogo fin dall’inizio."
+        },
+        "visibility": {
+          "title": "Visibilità operativa",
+          "description": "Esamina utilizzo, valutazioni, integrazioni e indicatori di valore prima che i team adottino un agente."
+        }
+      },
+      "preview": {
+        "title": "Anteprima del marketplace",
+        "subtitle": "Esamina un’anteprima compatta di dipartimenti e agenti di esempio, poi passa al catalogo completo in `/ppl-reinv`.",
+        "open": "Apri"
+      },
+      "routes": {
+        "title": "Scegli dove andare dopo",
+        "subtitle": "Ogni accesso qui sotto reindirizza allo spazio di lavoro Reinvention corrispondente. La vista Dipendente apre direttamente `/ppl-reinv`, mentre le altre personas vanno ai rispettivi percorsi dedicati."
+      },
+      "finalCta": {
+        "title": "Pronto a entrare nel marketplace?",
+        "subtitle": "Inizia dalla landing page e prosegui verso l’esperienza completa del marketplace per dipendenti.",
+        "button": "Apri marketplace"
+      }
+    },
+    "reinventedLanding": {
+      "hero": {
+        "bannerLabel": "MARKETPLACE DI AGENTI AI",
+        "titleLine1": "Scopri soluzioni aziendali pronte",
+        "titleLine2Accent": "Agenti,",
+        "titleLine2Rest": "workflow e MCP, tutto in un unico posto",
+        "titleLine2": "Agenti, soluzioni, MCP e altro ancora",
+        "subtitle": "Agent Marketplace è il luogo in cui scoprire, attivare e gestire\nagenti, MCP e skill affidabili in tutta Accenture",
+        "exploreFullCatalog": "Esplora l'intero catalogo"
+      },
+      "assetTypes": {
+        "agents": "Agenti IA",
+        "mcps": "Server MCP"
+      },
+      "tabs": {
+        "all": "Tutti",
+        "agents": "Agenti",
+        "mcps": "MCP",
+        "skills": "Competenze"
+      },
+      "tiles": {
+        "untitled": "Senza titolo",
+        "viewMcp": "Visualizza MCP",
+        "featured": "In evidenza",
+        "catalog": "Catalogo"
+      },
+      "sections": {
+        "featuredAgents": "Agenti e strumenti AI in evidenza",
+        "noAgentsFoundForQuery": "Nessun agente trovato per \"{{query}}\"",
+        "loadingFeaturedAssets": "Caricamento degli asset in evidenza...",
+        "noFeaturedAssets": "Nessun asset in evidenza disponibile per la vista selezionata.",
+        "featuredCategoriesIndustries": "Categorie e settori in evidenza"
+      },
+      "buttons": {
+        "exploreMore": "Esplora di più",
+        "seeAll": "Vedi tutto"
+      },
+      "why": {
+        "title": "Perché Marketplace",
+        "subtitle": "Perché le aziende leader scelgono l'AI Agent Marketplace di Accenture.",
+        "cards": {
+          "speed": {
+            "title": "Velocità senza partire da zero",
+            "body": "Distribuisci rapidamente agenti IA pronti all'uso per accelerare la delivery e ridurre lo sforzo di sviluppo.",
+            "bullets": {
+              "launch": "Lancia soluzioni senza partire da zero",
+              "cost": "Riduci costi e sforzo di sviluppo",
+              "value": "Accelera il time-to-value"
+            }
+          },
+          "mix": {
+            "title": "Combina, adatta, scala",
+            "body": "Combina ed espandi gli agenti con flessibilità per rispondere a esigenze di business in evoluzione su larga scala.",
+            "bullets": {
+              "tailor": "Adatta le soluzioni a diversi casi d'uso",
+              "reuse": "Riutilizza componenti tra i team",
+              "scale": "Scala senza reingegnerizzare"
+            }
+          },
+          "control": {
+            "title": "Un solo posto, pieno controllo",
+            "body": "Gestisci, governa e monitora tutti gli agenti in modo centralizzato per garantire coerenza e controllo del rischio.",
+            "bullets": {
+              "standards": "Applica standard e conformità",
+              "visibility": "Ottieni visibilità sulle distribuzioni",
+              "ops": "Semplifica operazioni e supervisione"
+            }
+          }
+        }
+      },
+      "register": {
+        "title": "Vuoi registrare agenti e MCP?",
+        "subtitle": "Il Marketplace consente l'onboarding degli agenti tramite diversi modelli di registrazione, garantendo al contempo l'allineamento agli standard di settore per l'orchestrazione degli agenti.",
+        "buttonTitle": "Registra un agente",
+        "buttonBody": "Aggiungi conoscenza personalizzata, workflow e competenze al marketplace"
+      },
+      "about": {
+        "title": "Informazioni su Marketplace",
+        "body": "L'AI Agent Marketplace di Accenture collega i team aziendali a risorse IA pronte per la produzione, accelerando l'innovazione e generando risultati di business misurabili."
+      },
+      "footer": {
+        "copyright": "© 2026 Accenture. Tutti i diritti riservati.",
+        "columns": {
+          "customers": "Per i clienti",
+          "partners": "Per i partner",
+          "business": "Business",
+          "company": "Azienda"
+        },
+        "links": {
+          "aiAgentCatalog": "Catalogo agenti IA",
+          "enterpriseSolutions": "Soluzioni aziendali",
+          "pricingPlans": "Piani tariffari",
+          "supportCenter": "Centro assistenza",
+          "partnerProgram": "Programma partner",
+          "apiDocumentation": "Documentazione API",
+          "integrationHub": "Hub di integrazione",
+          "developerPortal": "Portale sviluppatori",
+          "caseStudies": "Casi di studio",
+          "industryInsights": "Approfondimenti di settore",
+          "responsibleAi": "IA responsabile",
+          "securityCompliance": "Sicurezza e conformità",
+          "aboutAccenture": "Informazioni su Accenture",
+          "careers": "Carriere",
+          "newsroom": "Sala stampa",
+          "contactUs": "Contattaci"
+        }
+      }
+    },
+    "tabs": {
+      "marketplace": "Marketplace degli agenti",
+      "hub": "Hub di integrazione",
+      "tower": "Torre di controllo"
+    },
+    "sidebar": {
+      "main": "Principale",
+      "browseByCategories": "Sfoglia per categorie",
+      "marketplace": "Marketplace",
+      "myAgents": "I miei agenti",
+      "registerActivate": "Registra e attiva",
+      "reviewActivate": "Rivedi e attiva",
+      "validation": "Validazione",
+      "settings": "Impostazioni"
+    },
+    "marketplace": {
+      "stats": {
+        "agentsAvailable": "Agenti disponibili",
+        "runsThisMonth": "Esecuzioni questo mese",
+        "nercCompliance": "Conformità NERC",
+        "deliveryVelocity": "Velocità di consegna"
+      },
+      "title": {
+        "allAgents": "Tutti gli agenti",
+        "search": "Cerca: {{query}}"
+      },
+      "view": {
+        "mcpServers": "Server MCP"
+      },
+      "catalogMcp": "MCP del catalogo",
+      "noAgentsFound": "Nessun agente trovato per \"{{query}}\"",
+      "noMcpsFound": "Nessun MCP trovato per \"{{query}}\"",
+      "activeAgentRuns": "Esecuzioni attive degli agenti",
+      "explore": {
+        "heading": "Esplora Marketplace"
+      }
+    },
+    "myAgents": {
+      "subtitle": "I tuoi agenti preferiti per operazioni di rete, servizi sul campo e conformità.",
+      "recommendedSubtitle": "In base al tuo ruolo e ai tuoi modelli di utilizzo",
+      "risk": {
+        "low": "Basso",
+        "medium": "Medio",
+        "high": "Alto"
+      }
+    },
+    "login": {
+      "subtitle": "Accedi alla tua piattaforma IA",
+      "errorMissingCredentials": "Inserisci le tue credenziali.",
+      "demoLabel": "Demo:",
+      "demoHint": "Usa qualsiasi email e password per accedere"
+    },
+    "registerActivate": {
+      "page": {
+        "subtitle": "Registra e attiva agenti, MCP, prodotti, skill e metodi",
+        "dashboardAccess": "Accesso dashboard"
+      },
+      "topTabs": {
+        "contribute": "Contribuisci asset",
+        "dashboard": "Dashboard"
+      },
+      "assetTypeSelector": {
+        "title": "Seleziona tipo di asset",
+        "subtitle": "Scegli il tipo di asset che vuoi contribuire",
+        "typesAvailable": "{{value}} tipi disponibili",
+        "error": "Impossibile recuperare i tipi di asset.",
+        "empty": "Nessun tipo di asset disponibile.",
+        "defaultDescription": "Contribuisci questo tipo di asset"
+      },
+      "catalogDestination": {
+        "title": "Dove va questa contribuzione?",
+        "subtitle": "Seleziona la sezione del catalogo e la categoria specifica in cui il tuo asset apparirà nel marketplace.",
+        "loading": "Caricamento destinazioni del catalogo...",
+        "error": "Impossibile recuperare le destinazioni del catalogo.",
+        "empty": "Nessuna destinazione del catalogo disponibile.",
+        "selectSection": "Seleziona sezione",
+        "clearSection": "Cancella sezione",
+        "selectedCount": "{{count}} selezionato/i"
+      },
+      "audienceSelector": {
+        "title": "Pubblico target *",
+        "subtitle": "Seleziona chi utilizzerà questo asset. Gli asset consumer-facing richiedono ulteriori controlli di conformità.",
+        "mandatoryCount": "{{count}} obbligatori",
+        "internal": {
+          "title": "Utente interno business",
+          "description": "Per dipendenti, team interni e workflow aziendali",
+          "standardChecks": "Controlli standard"
+        },
+        "consumer": {
+          "title": "Consumer-facing",
+          "description": "Per clienti retail, utenti pubblici e pubblico esterno",
+          "enhancedChecks": "Controlli avanzati"
+        },
+        "subtitleInternalExternal": "Seleziona chi utilizzerà questo asset. Il pubblico rivolto ai consumatori potrebbe richiedere ulteriori verifiche di conformità.",
+        "external": {
+          "title": "Rivolto al consumatore",
+          "description": "Per utenti esterni, partner ed esperienze pubbliche",
+          "enhancedChecks": "Verifiche avanzate"
+        }
+      },
+      "complianceChecks": {
+        "title": "Controlli di conformità",
+        "passedCount": "{{count}} superati",
+        "failedCount": "{{count}} falliti",
+        "consumerBanner": {
+          "title": "Asset consumer-facing",
+          "subtitle": "Sono richiesti controlli di conformità e sicurezza avanzati prima del deploy."
+        },
+        "mandatory": {
+          "title": "Controlli obbligatori",
+          "badge": "Bloccanti"
+        },
+        "optional": {
+          "title": "Controlli opzionali",
+          "badge": "Consigliati"
+        },
+        "status": {
+          "not_started": "Revisione in sospeso",
+          "pending": "In corso",
+          "passed": "Superato",
+          "failed": "Fallito"
+        },
+        "howToFix": "Come risolvere",
+        "viewDocumentation": "Visualizza documentazione"
+      },
+      "steps": {
+        "selectAssetType": "Seleziona tipo di asset",
+        "selectCatalogDestination": "Seleziona destinazione catalogo",
+        "provideAssetDetails": "Fornisci dettagli asset",
+        "selectContributionMode": "Seleziona modalità di contribuzione",
+        "provideAgentDetails": "Fornisci dettagli agente e metriche ROI",
+        "reviewValidationResults": "Rivedi risultati di validazione",
+        "provideMcpDetails": "Fornire dettagli MCP"
+      },
+      "bulkUpload": {
+        "title": "Caricamento massivo",
+        "subtitle": "Carica più manifest di asset in una volta",
+        "button": "Carica più manifest"
+      },
+      "buttons": {
+        "backToAssetTypes": "Torna ai tipi di asset",
+        "saveContribution": "Salva contribuzione",
+        "validating": "Validazione...",
+        "validateContinue": "Valida e continua",
+        "validatingAgent": "Validazione agente...",
+        "validate": "Valida",
+        "submit": "Invia"
+      },
+      "modes": {
+        "bannerTitle": "Contribuisci agente",
+        "bannerSubtitle": "Scegli come vuoi contribuire il tuo agente",
+        "comingSoon": "In arrivo...",
+        "packagedagent": {
+          "title": "Agente impacchettato",
+          "description": "Carica l’artefatto dell’agente impacchettato per la registrazione"
+        },
+        "deployed": {
+          "title": "Agente distribuito",
+          "description": "Registra un agente già distribuito con validazione dell’endpoint"
+        },
+        "sourcecode": {
+          "title": "Codice sorgente",
+          "description": "Carica il codice sorgente per build e deploy gestiti dalla piattaforma"
+        }
+      },
+      "step4": {
+        "title": {
+          "packagedagent": "Carica manifest dell’agente",
+          "deployed": "Registra agente distribuito",
+          "sourcecode": "Carica codice sorgente"
+        },
+        "subtitle": "Fornisci le informazioni richieste per registrare il tuo agente"
+      },
+      "formTabs": {
+        "technical": "Tecnico",
+        "basic": "Info di base",
+        "roi": "ROI e valore",
+        "validation": "Pubblico",
+        "catalogPolicy": "Policy del catalogo",
+        "source": "Sorgente",
+        "runtime": "Ambiente di esecuzione",
+        "connectionDetails": "Dettagli connessione",
+        "validateConnection": "Convalida connessione",
+        "audience": "Pubblico"
+      },
+      "technical": {
+        "uploadManifest": "Carica file manifest",
+        "downloadTemplate": "Scarica template manifest",
+        "dropHere": "Trascina qui il tuo manifest.json",
+        "browseFile": "Sfoglia file",
+        "cancelFile": "Annulla file",
+        "removeFile": "Rimuovi file",
+        "loadedFile": "File caricato: {{file}}"
+      },
+      "packagedAgent": {
+        "appUrlPrefix": "URL base applicazione (dall'ambiente)",
+        "invocationRoutePlaceholder": "Route di invocazione (dal manifest)",
+        "invocationRouteEditable": "Route di invocazione modificabile",
+        "fullEndpointPreview": "URL completo:",
+        "authUnknownType": "Tipo di autenticazione non supportato.",
+        "authEncryptEmpty": "Il valore della credential è vuoto e non può essere codificato.",
+        "authEncryptFailed": "Impossibile codificare la credential. Riprova.",
+        "createAgentAuthFailed": "Impossibile salvare l'autenticazione",
+        "createAgentAuthNoResponse": "Nessuna risposta dal server.",
+        "createAgentAuthRejected": "L'autenticazione non è stata accettata.",
+        "createAgentAuthSavedGeneric": "Autenticazione salvata con successo.",
+        "createAgentAuthIdParseFailed": "Authentication was saved but auth ID could not be parsed.",
+        "copied": "Copied",
+        "copiedDesc": "Value copied to clipboard.",
+        "copyFailed": "Copy failed",
+        "copyAction": "Copy",
+        "subtitle": "Register your packaged agent: manifest, details, container image, ROI, and validation.",
+        "uploadImageTab": "Upload Image",
+        "registryUrl": "Registry URL",
+        "registryToken": "Registry Token",
+        "loadingScmConfig": "Loading SCM configuration...",
+        "scmConfigQueryFailed": "Could not load SCM configuration.",
+        "scmConfigUnavailable": "SCM configuration is not available or did not return successfully.",
+        "imageUploadConfirm": "I uploaded the image successfully.",
+        "validationInfo": "Review target audience. Load compliance checks on the next step (Runtime).",
+        "runtimeSubmit": "Submit",
+        "runtimeValidate": "Validate",
+        "uploadManifestMissing": "Manifest file required",
+        "uploadManifestMissingDesc": "Upload a manifest on the Technical step before continuing.",
+        "uploadManifestFailed": "Manifest upload failed",
+        "uploadManifestStaleOrMissing": "Manifest data is missing. Return to Technical and load your manifest again.",
+        "uploadManifestCloneFailed": "Could not prepare manifest for upload. The manifest may contain values that cannot be serialized.",
+        "manifestSerializeFailed": "Could not serialize manifest data.",
+        "manifestDataEmpty": "Manifest data is empty.",
+        "createRepoFailed": "Repository creation failed",
+        "agentNameMissing": "Agent name is required to create the image repository.",
+        "usernameMissing": "Signed-in user could not be determined. Please sign in again.",
+        "createRepoNoResponse": "No response from server.",
+        "createRepoRejected": "Repository creation was not accepted.",
+        "uploadManifestRejected": "Upload was not accepted.",
+        "uploadManifestNoResponse": "No response from server.",
+        "imageCheckFailed": "Image verification failed",
+        "invalidRegistryUrl": "Registry URL is missing or invalid. Ensure the previous step completed and the URL contains /gitlab/.",
+        "imageCheckNetworkError": "Could not verify the image.",
+        "imageCheckNoResponse": "Unexpected or incomplete response from server.",
+        "imageCheckRejected": "The image could not be verified in the registry.",
+        "generateManifestFailed": "Manifest generation failed",
+        "manifestDataMissing": "Manifest data is missing. Go back to Technical and load your manifest again.",
+        "generateManifestInvalid": "Generated manifest is not valid.",
+        "missingContributionId": "Could not generate contribution id. Try again.",
+        "addAgentIdParseFailed": "Agent was created but the server response did not include a valid agent ID. Manifest was not saved to object storage.",
+        "updateAuthFailed": "Agent was created, but failed to update agent authentication.",
+        "updateAuthEmptyResponse": "Agent was created, but no response was received from authentication update.",
+        "objectStoreFailed": "Agent was created and authentication was updated, but could not save manifest to object storage.",
+        "objectStoreNoResponse": "Agent was created and authentication was updated, but the manifest storage response was incomplete.",
+        "objectStoreRejected": "Agent was created and authentication was updated, but manifest was not saved to object storage.",
+        "k8sDeploy": {
+          "failedTitle": "Deployment validation failed",
+          "missingRegistryUrl": "Registry URL is missing. Complete the Upload Image step first.",
+          "invalidRegistryUrl": "Registry URL is invalid. The value from the Upload Image step must include /gitlab/ in the path.",
+          "missingAgentName": "Agent name is required from Basic Info.",
+          "noResponse": "Unexpected or incomplete response from server.",
+          "success": "Deployment validated successfully.",
+          "rejected": "Kubernetes deployment validation was not accepted.",
+          "genericError": "Unable to validate deployment."
+        }
+      },
+      "manifest": {
+        "errors": {
+          "noFileSelected": "Seleziona un file manifest prima di caricare.",
+          "parseFailed": "Impossibile analizzare il file JSON del manifest.",
+          "invalidSubset": "Il manifest caricato non è un sottoinsieme valido del template."
+        }
+      },
+      "basic": {
+        "agentName": "Nome agente *",
+        "agentNamePlaceholder": "es.: Analizzatore insight clienti",
+        "version": "Versione *",
+        "versionPlaceholder": "es.: 1.0.0",
+        "descriptionPlaceholder": "Descrivi cosa fa il tuo agente...",
+        "domain": "Dominio *",
+        "domainPlaceholder": "Seleziona dominio",
+        "departmentPlaceholder": "Seleziona dipartimento",
+        "capabilities": "Capacità",
+        "capabilityPlaceholder": "Digita una capacità",
+        "errors": {
+          "nameRequired": "Il nome dell’agente è obbligatorio.",
+          "versionRequired": "La versione è obbligatoria.",
+          "versionFormat": "La versione deve essere nel formato 1.0.0.",
+          "descriptionRequired": "La descrizione è obbligatoria.",
+          "descriptionMin": "La descrizione deve avere almeno 10 caratteri.",
+          "domainRequired": "Seleziona almeno un dominio.",
+          "departmentRequired": "Il dipartimento è obbligatorio.",
+          "capabilitiesRequired": "Aggiungi almeno una capacità.",
+          "tabError": "Correggi gli errori evidenziati in Info di base.",
+          "toastTitle": "Info di base contiene errori di validazione",
+          "deployedNoUiNoMcpInvalid": "Senza UI devi registrare l'agente come MCP o abilitare Has UI.",
+          "mcpJsonInvalid": "JSON non valido. Carica un file JSON valido.",
+          "mcpJsonWrongShape": "Il JSON MCP deve corrispondere al template: deployment.agentAsMCP.server.authentication e .timeout.",
+          "mcpJsonReadFailed": "Impossibile leggere il file.",
+          "mcpAuthenticationTypeRequired": "Il tipo di autenticazione è obbligatorio.",
+          "mcpBearerTokenRequired": "Il Bearer token è obbligatorio.",
+          "mcpJwtTokenRequired": "Il JWT è obbligatorio.",
+          "mcpOAuthClientIdRequired": "L'ID client è obbligatorio.",
+          "mcpOAuthClientSecretRequired": "Il Client Secret è obbligatorio.",
+          "mcpOAuthTokenUrlRequired": "L'URL del token è obbligatoria.",
+          "mcpPasswordRequired": "La password è obbligatoria.",
+          "mcpUsernameRequired": "Il nome utente è obbligatorio."
+        },
+        "hasUI": "Ha interfaccia UI *",
+        "hasUIPlaceholder": "Select",
+        "hasUIYes": "Sì",
+        "hasUINo": "No",
+        "hasUiNoCanvasWarning": "Se HasUI è impostato su No, il contributo non sarà incluso nel Canvas.",
+        "deployedAgentEndpoint": "Endpoint dell'agente *",
+        "deployedAgentEndpointPlaceholder": "URL base del servizio e route di invocazione combinati (dal manifest)",
+        "isMcpAgent": "L'agente è un MCP?",
+        "isMcpAgentPlaceholder": "Seleziona",
+        "deployedInvalidConfigTitle": "Configurazione non valida",
+        "mcpJsonUpload": "JSON agente MCP",
+        "mcpTemplateDownload": "Scarica template",
+        "mcpAuthenticationType": "Tipo di autenticazione",
+        "mcpAuthenticationTypePlaceholder": "Seleziona tipo di autenticazione",
+        "mcpAuth": {
+          "jwt": "JWT",
+          "apiKey": "Chiave API",
+          "bearerToken": "Bearer Token",
+          "oauth": "OAuth",
+          "basic": "Base"
+        },
+        "mcpApiKey": "Chiave API *",
+        "mcpBearerToken": "Bearer Token *",
+        "mcpApiKeyPh": "Inserisci chiave API",
+        "mcpBearerTokenPh": "Inserisci bearer token",
+        "mcpJwtToken": "JWT *",
+        "mcpJwtTokenPh": "Inserisci JWT",
+        "mcpOAuthClientId": "ID client *",
+        "mcpOAuthClientIdPh": "ID client",
+        "mcpOAuthClientSecret": "Segreto client *",
+        "mcpOAuthClientSecretPh": "Segreto client",
+        "mcpOAuthTokenUrl": "URL token *",
+        "mcpOAuthTokenUrlPh": "https://…",
+        "mcpUsername": "Nome utente *",
+        "mcpUsernamePh": "Nome utente",
+        "mcpPassword": "Password *",
+        "mcpPasswordPh": "Password",
+        "capabilitiesDeployed": "Capacità *",
+        "mcpAuthType": "Autenticazione MCP",
+        "mcpJsonFile": "MCP JSON"
+      },
+      "common": {
+        "validationToastDesc": "Rivedi i messaggi dei campi e riprova.",
+        "errors": {
+          "positiveNumber": "Inserisci un numero positivo valido."
+        }
+      },
+      "catalogPolicy": {
+        "title": "Requisiti policy del catalogo",
+        "subtitlePrefix": "La tua organizzazione richiede i seguenti dettagli per ogni asset. Gli elementi contrassegnati",
+        "subtitleSuffix": "devono essere forniti prima dell’invio.",
+        "addLink": "Aggiungi link",
+        "provide": "Fornisci",
+        "categories": {
+          "media": {
+            "label": "Media e visual"
+          },
+          "documentation": {
+            "label": "Documentazione"
+          },
+          "metrics": {
+            "label": "Metriche e analytics"
+          },
+          "metadata": {
+            "label": "Metadati"
+          }
+        },
+        "items": {
+          "cover_image": {
+            "label": "Immagine di copertina",
+            "description": "Immagine principale o screenshot dell’asset"
+          },
+          "gallery_images": {
+            "label": "Immagini galleria",
+            "description": "Screenshot aggiuntivi o anteprime visive"
+          },
+          "demo_video": {
+            "label": "Video demo",
+            "description": "Tour video o dimostrazione"
+          },
+          "architecture_diagram": {
+            "label": "Diagramma di architettura",
+            "description": "Architettura tecnica o diagramma di flusso"
+          },
+          "wiki": {
+            "label": "Wiki / Documentazione",
+            "description": "Link a documentazione dettagliata o pagina wiki"
+          },
+          "how_to_use": {
+            "label": "Guida all’uso",
+            "description": "Istruzioni d’uso passo passo"
+          },
+          "api_reference": {
+            "label": "Riferimento API",
+            "description": "Endpoint API e documentazione dei parametri"
+          },
+          "changelog": {
+            "label": "Changelog",
+            "description": "Cronologia versioni e note di rilascio"
+          },
+          "faq": {
+            "label": "FAQ",
+            "description": "Domande frequenti"
+          },
+          "roi_metrics": {
+            "label": "Metriche ROI",
+            "description": "Calcoli del ritorno sull’investimento atteso"
+          },
+          "usage_analytics": {
+            "label": "Configurazione analytics di utilizzo",
+            "description": "Impostazione tracking analytics e report di utilizzo"
+          },
+          "sla_definition": {
+            "label": "Definizione SLA",
+            "description": "Accordo di livello di servizio e impegni di uptime"
+          },
+          "cost_model": {
+            "label": "Modello di costo",
+            "description": "Dettagli prezzi e costo per invocazione"
+          },
+          "tags": {
+            "label": "Tag e parole chiave",
+            "description": "Tag ricercabili per la scoperta"
+          },
+          "owner_contact": {
+            "label": "Contatto owner",
+            "description": "Contatto del maintainer o del team"
+          },
+          "support_channel": {
+            "label": "Canale di supporto",
+            "description": "Canale Slack, email o link ticket"
+          },
+          "related_assets": {
+            "label": "Asset correlati",
+            "description": "Link ad agenti, MCP o strumenti correlati"
+          }
+        }
+      },
+      "roi": {
+        "bannerTitle": "Perché le metriche ROI contano",
+        "bannerSubtitle": "Fornire metriche ROI accurate aiuta a calcolare il ROI previsto vs reale.",
+        "businessOutcomeTitle": "Risultato di business",
+        "expectedOutcome": "Risultato di business previsto *",
+        "expectedOutcomePlaceholder": "es.: Ridurre il tempo per ottenere insight da giorni a minuti",
+        "problemBeingSolved": "Problema da risolvere *",
+        "problemBeingSolvedPlaceholder": "es.: I team marketing impiegano 2+ giorni ad analizzare i dati manualmente",
+        "valueMetricsTitle": "Metriche di valore",
+        "timeSavedMinutes": "Tempo risparmiato per esecuzione (minuti) *",
+        "timeSavedPlaceholder": "es.: 45",
+        "costPerExecution": "Costo per esecuzione ($) *",
+        "costPerExecutionPlaceholder": "es.: 12.50",
+        "executionsPerMonth": "Esecuzioni al mese *",
+        "executionsPerMonthPlaceholder": "es.: 150",
+        "currentBaselineTitle": "Baseline attuale",
+        "monthlyManualEffortHours": "Sforzo manuale mensile (ore) *",
+        "monthlyManualEffortPlaceholder": "es.: 480",
+        "monthlyManualCost": "Costo manuale mensile ($) *",
+        "monthlyManualCostPlaceholder": "es.: 28800",
+        "preview": {
+          "title": "Anteprima ROI stimato",
+          "estimatedRoi": "ROI stimato",
+          "estimatedTimeSaved": "Tempo stimato risparmiato/mese",
+          "estimatedNetValue": "Valore netto stimato/mese",
+          "footnote": "* Stime basate sulle metriche fornite. Il ROI reale sarà calcolato dai dati di utilizzo reali."
+        },
+        "errors": {
+          "expectedOutcomeRequired": "Il risultato di business previsto è obbligatorio.",
+          "expectedOutcomeMin": "Il risultato di business previsto deve avere almeno 10 caratteri.",
+          "problemRequired": "Il problema da risolvere è obbligatorio.",
+          "problemMin": "Il problema da risolvere deve avere almeno 10 caratteri.",
+          "timeSavedRequired": "Il tempo risparmiato per esecuzione è obbligatorio.",
+          "costRequired": "Il costo per esecuzione è obbligatorio.",
+          "executionsRequired": "Le esecuzioni al mese sono obbligatorie.",
+          "manualEffortRequired": "Lo sforzo manuale mensile è obbligatorio.",
+          "manualCostRequired": "Il costo manuale mensile è obbligatorio.",
+          "tabError": "Correggi gli errori evidenziati in ROI e valore.",
+          "toastTitle": "ROI e valore contiene errori di validazione"
+        },
+        "deployed": {
+          "pricePerRun": "Prezzo per esecuzione *",
+          "pricePerRunPh": "es.: $0.15",
+          "timeSavedPerRun": "Tempo risparmiato per esecuzione *",
+          "timeSavedPerRunPh": "es.: 12 minuti",
+          "estimatedRunsPerMonth": "Esecuzioni stimate per mese *",
+          "estimatedRunsPerMonthPh": "es.: 15000",
+          "estimatedMonthlyPrice": "Prezzo mensile stimato *",
+          "estimatedMonthlyPricePh": "es.: $2250",
+          "monthlyManualCost": "Costo manuale mensile *",
+          "monthlyManualCostPh": "es.: $75000",
+          "monthlyManualHours": "Ore manuali mensili *",
+          "monthlyManualHoursPh": "es.: 3000 ore"
+        }
+      },
+      "validation": {
+        "complianceChecks": "Controlli di conformità",
+        "mandatoryCount": "{{count}} obbligatori",
+        "a2aLabel": "Conformità protocollo A2A",
+        "mcpLabel": "Conformità MCP",
+        "selectStatus": "Seleziona stato",
+        "status": {
+          "compliant": "Conforme",
+          "non_compliant": "Non conforme"
+        },
+        "errors": {
+          "audienceRequired": "Seleziona almeno un pubblico.",
+          "a2aRequired": "La conformità al protocollo A2A è obbligatoria.",
+          "mcpRequired": "La conformità MCP è obbligatoria.",
+          "tabError": "Correggi gli errori evidenziati in Validazione.",
+          "toastTitle": "La scheda Validazione contiene errori di validazione"
+        }
+      },
+      "source": {
+        "repoUrl": "URL repository",
+        "noRepoUrl": "Nessun URL repository",
+        "branch": "Branch"
+      },
+      "save": {
+        "failedTitle": "Salvataggio non riuscito",
+        "failedDesc": "Impossibile salvare la contribuzione.",
+        "deployedSuccessTitle": "Contribuzione salvata",
+        "deployedSuccessDesc": "La contribuzione dell'agente implementato è stata salvata.",
+        "successTitle": "Contribuzione salvata",
+        "successDesc": "Contribuzione salvata con successo."
+      },
+      "review": {
+        "failedTitle": "Revisione non riuscita",
+        "missingAgentDesc": "Impossibile identificare l’agente per l’invio della revisione.",
+        "submittedTitle": "Revisione inviata",
+        "submittedDesc": "Inviato per revisione.",
+        "failedDesc": "Impossibile inviare la revisione.",
+        "submitting": "Invio...",
+        "submit": "Invia revisione"
+      },
+      "reset": {
+        "toastTitle": "Inviato per revisione",
+        "toastDesc": "La tua contribuzione è stata inviata per validazione."
+      },
+      "validationResults": {
+        "title": "Risultati di validazione",
+        "summaryLine": "{{passed}} superati · {{warnings}} avvisi · {{failed}} falliti — {{status}}",
+        "fixErrorsFirst": "Correggi gli errori prima di inviare",
+        "readyToSubmit": "Pronto per inviare",
+        "loading": "Caricamento risultati di validazione...",
+        "failedLabel": "Falliti",
+        "updatedAt": "Aggiornato il {{value}}",
+        "inProgress": "Validazione in corso",
+        "category": {
+          "validations": "Validazioni"
+        },
+        "passedOfTotal": "{{passed}}/{{total}} superati",
+        "autoFixable": "Auto-risolvibile",
+        "suggestedFix": "Fix suggerita",
+        "fieldSuffixValidation": " Validazione",
+        "status": {
+          "not_started": "Non avviato",
+          "in_progress": "In corso",
+          "passed": "Superato",
+          "failed": "Fallito"
+        }
+      },
+      "finalManifest": {
+        "title": "Manifest finale",
+        "subtitle": "Rivedi il manifest finale prima di avviare la validazione.",
+        "processing": "Elaborazione...",
+        "proceed": "Procedi"
+      },
+      "dashboard": {
+        "stats": {
+          "total": "Totale"
+        },
+        "departmentSummary": {
+          "stable": "Stabile",
+          "totalContributions": "Contribuzioni totali",
+          "approvalRate": "Tasso di approvazione"
+        },
+        "departmentOverview": {
+          "title": "Panoramica dipartimenti",
+          "subtitle": "Salute delle contribuzioni per dipartimento",
+          "export": "Esporta"
+        },
+        "contributionStatus": {
+          "title": "Stato contribuzioni",
+          "count": "{{count}} contribuzioni",
+          "inDepartment": " in {{department}}"
+        },
+        "empty": {
+          "title": "Nessuna contribuzione trovata",
+          "subtitle": "Prova a modificare i filtri."
+        },
+        "table": {
+          "loading": "Caricamento contribuzioni...",
+          "failedToFetchReport": "Impossibile recuperare il report",
+          "version": "Version",
+          "type": "Type",
+          "owner": "Owner",
+          "duration": "Duration",
+          "noActionsRequired": "No actions required"
+        },
+        "filters": {
+          "searchPlaceholder": "Cerca agenti...",
+          "clear": "Pulisci",
+          "department": {
+            "all": "Tutti i dipartimenti"
+          },
+          "status": {
+            "all": "Tutti gli stati"
+          },
+          "failure": {
+            "all": "Tutti i tipi di errore",
+            "placeholder": "Tipo di errore"
+          }
+        },
+        "actions": {
+          "viewFix": "Vedi fix",
+          "resubmit": "Reinvia",
+          "requestReview": "Richiedi revisione",
+          "approving": "Approvazione...",
+          "validate": "Convalida",
+          "package": "Impacchetta"
+        },
+        "genAiFix": {
+          "title": "Raccomandazione fix GenAI",
+          "subtitle": "Analisi basata su IA e fix suggerita",
+          "body": "Risultati di validazione disponibili qui",
+          "loadingReport": "Caricamento report...",
+          "fallbackReportName": "Report",
+          "summaryLabel": "Riepilogo",
+          "noSummary": "Nessun riepilogo disponibile.",
+          "checksLabel": "Controlli",
+          "available": "GenAI fix available",
+          "failedOnDate": "Failed on {{date}}",
+          "copySummary": "Copy Summary"
+        },
+        "activateModal": {
+          "fallbackContribution": "questa contribuzione"
+        },
+        "contributionTypes": {
+          "manifest": "Manifest",
+          "deployed": "Distribuito",
+          "source": "Basato su codice",
+          "source_code": "Basato su codice",
+          "packaged_agent": "Agente impacchettato",
+          "agent": "Agent",
+          "mcp": "MCP"
+        },
+        "status": {
+          "submitted": "Inviato",
+          "validating": "Validazione",
+          "in_review": "In revisione",
+          "validated": "Validato",
+          "approved": "Approvato",
+          "failed": "Fallito",
+          "not_started": "Non avviato",
+          "in_progress": "In corso",
+          "stuck": "Bloccato",
+          "packaged": "Packaged",
+          "rejected": "Rejected",
+          "needs_changes": "Needs Changes",
+          "draft": "Draft"
+        },
+        "failureTypes": {
+          "a2a_non_compliance": "Non conformità A2A",
+          "mcp_non_compliance": "Non conformità MCP",
+          "security_vulnerability": "Vulnerabilità di sicurezza",
+          "responsible_ai_violation": "Violazione Responsible AI",
+          "build_failure": "Errore di build",
+          "deployment_failure": "Errore di deploy",
+          "manifest_validation_error": "Manifest Validation Error"
+        },
+        "toasts": {
+          "exporting": "Esportazione...",
+          "openValidationFailed": {
+            "title": "Impossibile aprire la validazione",
+            "desc": "ID contribuzione mancante."
+          },
+          "approved": {
+            "title": "Contribuzione approvata",
+            "desc": "Approvata con successo."
+          },
+          "approvalFailed": {
+            "title": "Approvazione non riuscita",
+            "desc": "Impossibile approvare la contribuzione."
+          },
+          "activating": {
+            "title": "Attivazione di {{name}}",
+            "desc": "Deploy su {{runtime}}.",
+            "fallbackName": "contribuzione",
+            "fallbackRuntime": "runtime selezionato"
+          },
+          "viewingFix": "Visualizzazione fix per {{name}}",
+          "resubmitting": "Reinvio {{name}}",
+          "rejected": {
+            "title": "Contribution rejected",
+            "desc": "Rejected successfully."
+          },
+          "rejectionFailed": {
+            "title": "Rejection failed",
+            "desc": "Unable to reject contribution."
+          }
+        }
+      },
+      "deployedValidationSummary": {
+        "title": "Verifica prima di inviare"
+      },
+      "runtime": {
+        "errors": {
+          "runtimesNetwork": "Impossibile caricare i runtime.",
+          "runtimesMalformed": "Risposta dei runtime non valida o incompleta.",
+          "runtimesFailed": "Impossibile caricare i runtime.",
+          "loadFailed": "Impossibile caricare i controlli di conformità.",
+          "loadFailedTitle": "Caricamento non riuscito"
+        },
+        "deployedInfo": "Seleziona un runtime per caricare i controlli di conformità del tuo dipartimento prima della validazione.",
+        "selectLabel": "Seleziona runtime",
+        "loadingRuntimes": "Caricamento runtime...",
+        "loadingRuntimesShort": "Caricamento runtime...",
+        "loadingCompliance": "Caricamento...",
+        "complianceReady": "Controlli di conformità caricati.",
+        "noRuntimesError": "Runtime non disponibili",
+        "noRuntimesListed": "Nessun runtime disponibile",
+        "placeholder": "Scegli un runtime",
+        "emptyRuntimeList": "Nessun runtime restituito. Riprova più tardi o contatta il supporto.",
+        "options": {
+          "default": "Predefinito",
+          "kubernetes": "Kubernetes",
+          "amazonBedrock": "Amazon Bedrock",
+          "azureAiAgentService": "Azure AI Agent Service",
+          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+        },
+        "loadSuccessTitle": "Controlli di conformità caricati",
+        "loadSuccessDesc": "I dati di conformità sono pronti per questo dipartimento.",
+        "section": {
+          "runtime": "Ambiente di esecuzione",
+          "build": "Build",
+          "deploy": "Distribuzione"
+        },
+        "environment": "Ambiente di esecuzione",
+        "environmentPlaceholder": "Seleziona ambiente di esecuzione",
+        "table": {
+          "description": "descrizione",
+          "runtimeService": "servizio di esecuzione",
+          "runtimeType": "tipo di esecuzione",
+          "cloudProvider": "provider cloud"
+        },
+        "build": {
+          "cta": "Crea immagine",
+          "inProgress": "Creazione immagine",
+          "inProgressDesc": "Creazione immagine in corso...",
+          "failedTitle": "Creazione immagine fallita",
+          "failedDesc": "Impossibile creare l'immagine.",
+          "startedTitle": "Creazione immagine avviata",
+          "startedDesc": "La creazione dell'immagine è iniziata.",
+          "agentRequired": "Salva prima la contribuzione prima di creare l'immagine.",
+          "runtimeRequired": "Mancano i dettagli del runtime. Seleziona un runtime valido.",
+          "liveStatus": "Stato build: {{status}}",
+          "imageName": "Nome immagine"
+        },
+        "deploy": {
+          "failedTitle": "Test di distribuzione fallito",
+          "failedDesc": "Impossibile eseguire il test di distribuzione.",
+          "successTitle": "Test di distribuzione riuscito",
+          "successDesc": "Il test di distribuzione è riuscito.",
+          "requiredFields": "Sono richiesti ID agente, nome immagine e porta.",
+          "invalidConfigmapTitle": "JSON configmap non valido",
+          "invalidConfigmapDesc": "configmapValues deve essere JSON valido.",
+          "cta": "Test distribuzione",
+          "port": "Porta",
+          "deployValues": "Valori di distribuzione",
+          "configmap": "Configmap",
+          "dns": "DNS",
+          "namespace": "Namespace",
+          "regcred": "Credenziale registro",
+          "invokePath": "Percorso di invocazione",
+          "hasUi": "Ha UI",
+          "configmapValues": "Valori configmap",
+          "regcredName": "Credenziale registro",
+          "route": "Percorso",
+          "loading": "Test in corso..."
+        },
+        "comingSoon": "Prossimamente..."
+      },
+      "deployedNoUiValidate": {
+        "errorTitle": "Validazione fallita",
+        "successTitle": "Agente validato con successo",
+        "missingMcpJson": "Carica un file JSON dell'agente MCP in Basic Info.",
+        "invalidMcpJson": "Il JSON MCP non ha potuto essere elaborato. Ricarica un file valido.",
+        "invalidMcpStructure": "Il JSON MCP deve includere i campi richiesti.",
+        "missingJwt": "Inserisci il token JWT sotto Autenticazione quando è selezionato JWT.",
+        "genericPrecheck": "Impossibile costruire il payload di validazione MCP.",
+        "badPayload": "Impossibile serializzare il manifest o la config MCP."
+      },
+      "deployedUiValidate": {
+        "errorTitle": "Validazione fallita",
+        "successTitle": "Agente validato con successo",
+        "successDesc": "Puoi inviare l'agente distribuito per la registrazione.",
+        "errorDesc": "La validazione non è riuscita.",
+        "unexpectedError": "Qualcosa è andato storto.",
+        "networkError": "Richiesta fallita.",
+        "emptyResponse": "Nessuna risposta dal servizio di validazione.",
+        "noManifest": "I dati del manifest sono mancanti o non validi.",
+        "incompleteManifest": "Al manifest mancano i campi obbligatori.",
+        "badPayload": "Impossibile serializzare il manifest per la validazione.",
+        "agentNameLine": "Nome agente: {{name}}"
+      },
+      "deployedValidate": {
+        "uiReachableStatus": "UI raggiungibile: {{status}}",
+        "validating": "Validazione in corso..."
+      },
+      "deployedAddAgent": {
+        "apiSuccessTitle": "Successo",
+        "apiFailedTitle": "Fallito",
+        "noManifestTitle": "Manifest richiesto",
+        "noManifestDesc": "I dati del manifest sono mancanti. Ricarica dalla scheda Tecnica.",
+        "noEndpointTitle": "Endpoint agente mancante",
+        "noEndpointDesc": "Inserisci un endpoint agente o carica un manifest.",
+        "noDepartmentTitle": "Dipartimento richiesto",
+        "noDepartmentDesc": "Seleziona un dipartimento dalla directory.",
+        "noDomainsTitle": "Dominio richiesto",
+        "noDomainsDesc": "Seleziona almeno un dominio.",
+        "noCapabilitiesTitle": "Capacità richieste",
+        "noCapabilitiesDesc": "Aggiungi almeno una capacità in Basic Info.",
+        "failedTitle": "Aggiunta agente fallita",
+        "failedDesc": "Impossibile aggiungere l'agente.",
+        "emptyResponse": "Nessun payload di risposta dal server.",
+        "successDesc": "L'agente distribuito è stato registrato con successo.",
+        "submitting": "Invio in corso..."
+      },
+      "deployedAgent": {
+        "missingContributionId": "Impossibile generare l'ID di contribuzione. Riprova.",
+        "objectStoreFailedTitle": "Archiviazione manifest fallita",
+        "manifestSerializeFailed": "Impossibile serializzare i dati del manifest.",
+        "manifestEmpty": "I dati del manifest sono vuoti.",
+        "objectStoreFailed": "Impossibile salvare il manifest nell'object storage.",
+        "objectStoreNoResponse": "Risposta inaspettata dall'archivio manifest.",
+        "objectStoreRejected": "Il manifest non è stato salvato nell'object storage.",
+        "addAgentIdParseFailed": "L'agente è stato creato ma la risposta del server non includeva un ID valido."
+      },
+      "mcpModes": {
+        "bannerTitle": "Contribuisci MCP",
+        "bannerSubtitle": "Scegli come vuoi contribuire il tuo MCP",
+        "packagedmcp": {
+          "title": "MCP Pacchettizzato",
+          "description": "Carica un artefatto MCP pacchettizzato per la registrazione"
+        },
+        "deployedmcp": {
+          "title": "MCP Distribuito",
+          "description": "Registra un MCP distribuito esistente con manifesto e controlli di connessione"
+        },
+        "sourcecodemcp": {
+          "title": "Codice Sorgente",
+          "description": "Carica il codice sorgente MCP per build e distribuzione gestiti dalla piattaforma"
+        }
+      },
+      "mcp": {
+        "step4": {
+          "title": "Registra MCP Distribuito",
+          "subtitle": "Fornisci le informazioni richieste per registrare il tuo MCP"
+        },
+        "basic": {
+          "mcpName": "Nome MCP *",
+          "version": "Versione *",
+          "domain": "Dominio *",
+          "domainPlaceholder": "Seleziona dominio",
+          "departmentPlaceholder": "Seleziona reparto nella Destinazione Catalogo",
+          "capabilities": "Capacita",
+          "errors": {
+            "nameRequired": "Il nome MCP e obbligatorio.",
+            "versionRequired": "La versione e obbligatoria.",
+            "versionFormat": "La versione deve essere nel formato 1.0.0.",
+            "descriptionRequired": "La descrizione e obbligatoria.",
+            "descriptionMin": "La descrizione deve contenere almeno 300 caratteri.",
+            "domainRequired": "Seleziona almeno un dominio.",
+            "departmentRequired": "Il reparto e obbligatorio.",
+            "capabilitiesRequired": "Aggiungi almeno una capacita."
+          }
+        },
+        "connectionDetails": {
+          "title": "Dettagli connessione",
+          "endpoint": "Endpoint",
+          "transport": "Trasporto",
+          "authentication": "Autenticazione",
+          "type": "Tipo",
+          "authTypes": {
+            "bearer": "Bearer",
+            "api_key": "ApiKey",
+            "oauth2": "OAuth2",
+            "basic": "Base",
+            "none": "Nessuno"
+          },
+          "header": "Header",
+          "prefix": "Prefisso",
+          "bearerEnvKey": "Chiave ambiente",
+          "keyEnv": "Ambiente chiave",
+          "usernameEnv": "Ambiente utente",
+          "passwordEnv": "Ambiente password",
+          "tokenEndpoint": "Endpoint token",
+          "clientId": "ID client",
+          "clientSecret": "Segreto client",
+          "scopes": "Ambiti",
+          "customHeaders": "Header personalizzati",
+          "configuration": "Configurazione",
+          "environment": "Ambiente",
+          "settingsTitle": "Impostazioni",
+          "settings": {
+            "connectionTimeout": "Timeout connessione",
+            "requestTimeout": "Timeout richiesta",
+            "retryAttempts": "Tentativi di ripetizione",
+            "retryDelay": "Ritardo di ripetizione",
+            "cacheEnabled": "Cache abilitata",
+            "maxConnections": "Connessioni massime"
+          },
+          "errors": {
+            "endpointRequired": "Endpoint obbligatorio.",
+            "transportRequired": "Trasporto obbligatorio.",
+            "authTypeRequired": "Tipo di autenticazione obbligatorio.",
+            "bearerEnvKeyRequired": "Chiave ambiente obbligatoria.",
+            "apiKeyEnvRequired": "Ambiente chiave obbligatorio.",
+            "basicUsernameRequired": "Ambiente utente obbligatorio.",
+            "basicPasswordRequired": "Ambiente password obbligatorio.",
+            "oauth2TokenEndpointRequired": "Endpoint token obbligatorio.",
+            "oauth2ClientIdRequired": "ID client obbligatorio.",
+            "oauth2ClientSecretRequired": "Segreto client obbligatorio.",
+            "oauth2ScopesRequired": "Aggiungi almeno un ambito."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "Convalida la connettivita MCP e scopri gli strumenti disponibili.",
+          "validating": "Convalida in corso...",
+          "cta": "Convalida",
+          "failedTitle": "Convalida non riuscita",
+          "failedDesc": "La convalida della connessione non e riuscita.",
+          "successTitle": "Connessione convalidata",
+          "successDesc": "La convalida della connessione MCP e riuscita."
+        }
+      }
+    },
+    "legacyHeader": {
+      "title": "Marketplace di agenti IA",
+      "searchPlaceholder": "Cerca agenti, workflow..."
+    },
+    "legacySidebar": {
+      "brandTitle": "Hub IA di PPL Electric",
+      "sections": {
+        "functions": "Funzioni",
+        "enterpriseSystems": "Sistemi aziendali",
+        "serviceAreas": "Aree di servizio"
+      },
+      "functions": {
+        "customerService": "Servizio clienti",
+        "engineering": "Ingegneria",
+        "fieldServices": "Servizi sul campo",
+        "finance": "Finanza",
+        "gridOperations": "Operazioni di rete",
+        "hr": "Risorse umane",
+        "it": "IT",
+        "safetyCompliance": "Sicurezza e conformità"
+      },
+      "systems": {
+        "gis": "GIS",
+        "oms": "OMS",
+        "sap": "SAP",
+        "scada": "SCADA",
+        "weatherApi": "API meteo",
+        "serviceNow": "ServiceNow"
+      },
+      "serviceAreas": {
+        "distribution": "Distribuzione",
+        "meteringAmi": "Misurazione (AMI)",
+        "stormResponse": "Risposta alle tempeste",
+        "substations": "Sottostazioni",
+        "transmission": "Trasmissione",
+        "vegetationMgmt": "Gestione della vegetazione"
+      }
+    },
+    "external": {
+      "utilities": "Servizi pubblici",
+      "nav": {
+        "services": "Servizi",
+        "saveEnergy": "Risparmio energetico",
+        "outages": "Interruzioni",
+        "contactUs": "Contattaci",
+        "myAccount": "Il mio account",
+        "chatWithUs": "Chat con noi"
+      },
+      "hero": {
+        "badge": "Servizio clienti basato su IA",
+        "titlePrefix": "Come possiamo",
+        "titleHighlight": "aiutarti oggi?",
+        "subtitle": "Paga la bolletta, segnala un’interruzione, trova risparmio energetico o gestisci il tuo account — tutto tramite i nostri agenti IA.",
+        "browseServices": "Sfoglia i servizi",
+        "reportOutage": "Segnala interruzione"
+      },
+      "trust": {
+        "pucApproved": "Regolato e approvato dalla PUC",
+        "secureEncrypted": "Sicuro e cifrato",
+        "available247": "Disponibile 24/7",
+        "liveSupport": "Supporto live: {{phone}}"
+      },
+      "servicesHeading": "Di cosa hai bisogno?",
+      "servicesAvailableSingular": "{{count}} servizio disponibile",
+      "servicesAvailablePlural": "{{count}} servizi disponibili",
+      "allServices": "Tutti i servizi",
+      "conversationsCount": "{{value}}+ conversazioni",
+      "cta": {
+        "payNow": "Paga ora",
+        "reportNow": "Segnala ora",
+        "getSavings": "Ottieni risparmi",
+        "open": "Apri",
+        "getStarted": "Inizia",
+        "startConversation": "Avvia conversazione"
+      },
+      "footer": {
+        "rights": "© 2026 PPL Electric Utilities. Tutti i diritti riservati.",
+        "privacy": "Informativa sulla privacy",
+        "terms": "Termini di servizio",
+        "accessibility": "Accessibilità",
+        "spanish": "Spagnolo"
+      }
+    },
+    "validation": {
+      "title": "Dashboard di validazione",
+      "subtitle": "Rivedi e valida gli asset inviati",
+      "summary": {
+        "pending": "In sospeso",
+        "approved": "Approvato",
+        "needsChanges": "Modifiche richieste",
+        "rejected": "Respinto",
+        "score": "Punteggio"
+      },
+      "reviewQueue": {
+        "title": "Coda di revisione",
+        "itemsToReview": "{{count}} elementi da rivedere"
+      },
+      "searchPlaceholder": "Cerca...",
+      "statusFilter": {
+        "all": "Tutti gli stati"
+      },
+      "reviewStatus": {
+        "pending": "Revisione in sospeso",
+        "approved": "Approvato",
+        "rejected": "Respinto",
+        "needs_changes": "Modifiche richieste"
+      },
+      "deploymentStatus": {
+        "pending": "In sospeso",
+        "deploying": "Distribuzione in corso",
+        "completed": "Distribuito",
+        "failed": "Fallito"
+      },
+      "deployment": {
+        "notDeployed": "Non distribuito"
+      },
+      "activateModal": {
+        "title": "Attiva",
+        "subtitle": "Seleziona un runtime per distribuire \"{{name}}\"",
+        "availableRuntimes": "Registrazioni runtime disponibili (hub di integrazione)"
+      },
+      "toasts": {
+        "deploying": "Distribuzione di {{agent}} su {{runtime}}",
+        "deployed": "{{agent}} è stato distribuito correttamente!",
+        "rejected": "Respinto: {{agent}}"
+      },
+      "reviewDetail": {
+        "byline": "da {{contributor}} · {{department}} · {{type}}",
+        "fixErrorsFirst": "Correggi prima gli errori"
+      },
+      "categories": {
+        "metadata": "Metadati",
+        "endpoint": "Endpoint",
+        "protocol": "Protocollo",
+        "security": "Sicurezza",
+        "catalog": "Catalogo"
+      },
+      "checkStatus": {
+        "passed": "Superato",
+        "warning": "Avviso",
+        "failed": "Fallito"
+      },
+      "fixBadge": "Correggi",
+      "fixPrefix": "Correggi:",
+      "emptyState": "Nessun elemento corrisponde ai filtri"
+    },
+    "filters": {
+      "category": {
+        "skill": "Competenza",
+        "function": "Funzione",
+        "system": "Sistema",
+        "tool": "Strumento",
+        "navigation": "Navigazione",
+        "area": "Area"
+      }
+    },
+    "theme": {
+      "label": "Tema",
+      "light": "Chiaro",
+      "dark": "Scuro"
+    },
+    "hub": {
+      "overviewTitle": "Hub di integrazione — Panoramica",
+      "successRate": "Tasso di successo",
+      "p95Duration": "Durata p95",
+      "activeNow": "Attivi ora",
+      "runVolume24h": "Volume esecuzioni (24 h)",
+      "agentRuntimeTitle": "Runtime agente — Metriche in tempo reale",
+      "cpuMemoryAvgTitle": "CPU e memoria (media tra agenti)",
+      "memoryPct": "Memoria %",
+      "cacheHitAndVolumeTitle": "Cache hit e volume richieste",
+      "volumeKReq": "Volume (K req)",
+      "cacheHitPct": "Cache hit %",
+      "directConnections": "Connessioni dirette",
+      "proxiedAgents": "Agenti con proxy",
+      "avgProxyLatency": "Latenza media proxy",
+      "cacheSavings": "Risparmio cache",
+      "recentRuns": "Esecuzioni recenti",
+      "runNotFound": "Esecuzione non trovata",
+      "stepTimeline": "Timeline dei passi",
+      "runEvents": "Eventi dell’esecuzione",
+      "flags": {
+        "policyDenied": "POLITICA NEGATA",
+        "budgetExceeded": "BUDGET SUPERATO"
+      },
+      "status": {
+        "queued": "In coda",
+        "awaiting_input": "In attesa di input",
+        "running": "In esecuzione",
+        "succeeded": "Riuscita",
+        "failed": "Fallita",
+        "cancelled": "Annullata",
+        "timed_out": "Tempo scaduto",
+        "completed": "Completata",
+        "retrying": "Nuovo tentativo",
+        "pending": "In attesa"
+      },
+      "agentStatus": {
+        "running": "In esecuzione",
+        "idle": "Inattivo",
+        "scaling": "Scalando"
+      }
+    },
+    "tower": {
+      "overviewTitle": "Torre di controllo — Panoramica della piattaforma",
+      "health": {
+        "healthy": "Integro",
+        "degraded": "Degradato",
+        "incident": "Incidente"
+      },
+      "connectorCalls": "Chiamate del connettore",
+      "toolInvocations": "Invocazioni strumento",
+      "policyDenials": "Dinieghi di policy",
+      "residencyDenials": "Dinieghi di residenza",
+      "activeAnomalies": "Anomalie attive",
+      "connectorPosture": "Stato dei connettori",
+      "connectorFailureRates": "Tassi di fallimento dei connettori",
+      "recentConnectorDenials": "Dinieghi recenti dei connettori",
+      "toolPosture": "Stato degli strumenti",
+      "toolErrorRates": "Tassi di errore degli strumenti",
+      "exportDeniedTrend7d": "Trend export negato (7 g)",
+      "topFailingTools": "Strumenti con più fallimenti",
+      "memoryPosture": "Stato memoria",
+      "memoryDenyRate7d": "Tasso di diniego memoria (7 g)",
+      "recentMemoryDenials": "Dinieghi memoria recenti",
+      "recentFailedRuns": "Esecuzioni fallite recenti",
+      "connectorNotFound": "Connettore non trovato",
+      "toolNotFound": "Strumento non trovato",
+      "anomalyNotFound": "Anomalia non trovata",
+      "runNotFound": "Esecuzione non trovata",
+      "crossProductTimeline": "Timeline eventi tra prodotti",
+      "recentDenials": "Dinieghi recenti",
+      "relatedAnomalies": "Anomalie correlate",
+      "relatedConnector": "Connettore correlato",
+      "relatedTool": "Strumento correlato",
+      "denialReason": {
+        "residency_denied": "Residenza negata",
+        "policy_denied": "Policy negata"
+      }
+    },
+    "agentDetails": {
+      "fallbackTitle": "Dettagli agente",
+      "noDescription": "Nessuna descrizione disponibile",
+      "aboutThisAgent": "Informazioni su questo agente",
+      "quickFacts": "Dati rapidi",
+      "noIntegrationsListed": "Nessuna integrazione elencata",
+      "noDetailsAvailable": "Nessun dettaglio disponibile",
+      "noAboutProvided": "Non sono state fornite informazioni su questo agente.",
+      "executionPreview": "Anteprima esecuzione",
+      "simulatedRunPipelineFor": "Pipeline di esecuzione simulata per {{name}}",
+      "estimatedTotalDuration": "Durata totale stimata",
+      "noUseCasesAvailable": "Nessun caso d’uso disponibile",
+      "noUseCasesProvided": "Non sono state fornite informazioni sui casi d’uso per questo agente.",
+      "pricingModelTitle": "Modello di prezzo",
+      "pricingModel": "Modello di prezzo",
+      "basePrice": "Prezzo base",
+      "perRun": "Per esecuzione",
+      "estimatedMonthlyCost": "Costo mensile stimato",
+      "enterpriseTier": "Livello enterprise",
+      "costBreakdown": "Dettaglio costi",
+      "noCostBreakdownAvailable": "Nessun dettaglio costi disponibile",
+      "noPricingAvailable": "Nessuna informazione sui prezzi disponibile",
+      "noPricingProvided": "Non sono state fornite informazioni sui prezzi per questo agente.",
+      "noRoiDataAvailable": "Nessun dato ROI disponibile",
+      "noRoiProvided": "Non sono state fornite informazioni ROI per questo agente.",
+      "agentWiki": "Wiki dell’agente",
+      "knowledgeBaseFor": "Base di conoscenza per {{name}}",
+      "versionHistory": "Cronologia versioni",
+      "allReleasesFor": "Tutte le release di {{name}}",
+      "noVersionHistoryAvailable": "Nessuna cronologia versioni disponibile",
+      "noVersionInfoProvided": "Non sono state fornite informazioni sulle versioni per questo agente.",
+      "noComplianceDataAvailable": "Nessun dato di conformità disponibile",
+      "noComplianceProvided": "Non sono state fornite informazioni di conformità per questo agente.",
+      "sections": {
+        "about": "Info",
+        "preview": "Anteprima esecuzione",
+        "offers": "Cosa offre",
+        "pricing": "Prezzi",
+        "roi": "ROI",
+        "wiki": "Wiki",
+        "techdocs": "Documentazione tecnica",
+        "versions": "Versioni",
+        "compliance": "Conformità"
+      },
+      "exec": {
+        "initialize": "Inizializza",
+        "authenticate": "Autentica",
+        "connect": "Connetti",
+        "process": "Elabora",
+        "validate": "Valida",
+        "output": "Output"
+      },
+      "techDocs": {
+        "apiReference": "Riferimento API",
+        "apiReferenceDesc": "Specifiche endpoint REST e A2A",
+        "integrationGuide": "Guida all’integrazione",
+        "integrationGuideDesc": "Connessione con {{system}}",
+        "systems": "sistemi",
+        "configurationSchema": "Schema di configurazione",
+        "configurationSchemaDesc": "Parametri di configurazione YAML/JSON",
+        "runbook": "Runbook",
+        "runbookDesc": "Procedure operative e troubleshooting",
+        "dataDictionary": "Dizionario dati",
+        "dataDictionaryDesc": "Definizioni dei campi di input/output",
+        "releaseNotes": "Note di rilascio",
+        "releaseNotesDesc": "Changelog e guide di migrazione"
+      },
+      "roi": {
+        "monthlySavings": "Risparmi mensili",
+        "hoursSavedPerMonth": "Ore risparmiate/mese",
+        "errorReduction": "Riduzione errori",
+        "paybackPeriod": "Periodo di rientro",
+        "adoptionRate": "Tasso di adozione",
+        "satisfaction": "Soddisfazione",
+        "impactSummary": "Riepilogo impatto ROI",
+        "noSummaryAvailable": "Nessun riepilogo disponibile."
+      },
+      "versionStatus": {
+        "current": "Corrente",
+        "stable": "Stabile",
+        "deprecated": "Deprecato"
+      },
+      "complianceStatus": {
+        "passed": "Superato",
+        "warning": "Avviso",
+        "failed": "Fallito"
+      }
+    },
+    "chat": {
+      "suggestedQuestions": "Domande suggerite",
+      "typeAnswerOrClickOption": "Digita la tua risposta o fai clic su un'opzione...",
+      "askAnything": "Chiedi qualsiasi cosa a {{name}}..."
+    },
+    "mcp": {
+      "title": "Server MCP del Catalogo",
+      "subtitle": "Collega il tuo IDE o assistente IA al catalogo agenti PPL",
+      "whatIsTitle": "Cos’è MCP del Catalogo?",
+      "serverEndpoint": "Endpoint del server",
+      "clientConfigurations": "Configurazioni client",
+      "availableTools": "Strumenti disponibili",
+      "securityAccess": "Sicurezza e accesso"
+    }
+  },
+  "settings": {
+    "tabs": {
+      "catalog": "Catalogo",
+      "department": "Dipartimento",
+      "iamRbac": "IAM e RBAC",
+      "validation": "Validazione",
+      "branding": "Branding",
+      "integration": "Integrazione",
+      "navigation": "Navigazione",
+      "notifications": "Notifiche",
+      "runtime": "Runtime"
+    },
+    "orgSettings": {
+      "title": "Impostazioni dell’organizzazione",
+      "subtitle": "Configura impostazioni e preferenze dell’organizzazione",
+      "orgAdmin": "Admin org.",
+      "save": "Salva impostazioni organizzazione"
+    },
+    "departments": {
+      "title": "Configurazione dipartimento",
+      "subtitle": "Definisci i dipartimenti e controlla quali sezioni del catalogo può accedere ogni dipartimento",
+      "defaultDept": "Dipartimento predefinito",
+      "selectDept": "Seleziona dipartimento",
+      "activeDepts": "Dipartimenti attivi",
+      "deleteDept": "Elimina dipartimento",
+      "enterDeptName": "Inserisci il nome del dipartimento...",
+      "addDept": "Aggiungi dipartimento",
+      "save": "Salva impostazioni dipartimenti",
+      "catalogAccessTitle": "Accesso al catalogo per dipartimento",
+      "catalogAccessSubtitle": "Controlla quali sezioni del catalogo sono visibili a ciascun dipartimento nel marketplace",
+      "catalogAccessCount": "Accesso a {{enabled}} di {{total}} sezioni del catalogo",
+      "workflowTitle": "Impostazioni workflow",
+      "workflowSubtitle": "Configura i workflow di approvazione e validazione per i dipartimenti",
+      "requireApproval": {
+        "label": "Richiedi approvazione per nuovi asset",
+        "help": "Tutte le nuove submission richiedono approvazione manuale"
+      },
+      "autoValidation": {
+        "label": "Validazione automatica",
+        "help": "Esegui validazione automatizzata alla submission"
+      },
+      "enforceCompliance": {
+        "label": "Applica conformità",
+        "help": "Blocca gli asset che falliscono i controlli di conformità"
+      }
+    },
+    "iam": {
+      "title": "IAM e RBAC dell’organizzazione",
+      "subtitle": "Configura controllo accessi a livello organizzazione e mappature dei ruoli",
+      "identityProvider": "Provider di identità",
+      "selectProvider": "Seleziona provider",
+      "roleMappings": "Mappature ruoli dell’organizzazione",
+      "addRole": "Aggiungi ruolo",
+      "save": "Salva impostazioni IAM",
+      "providers": {
+        "azureAd": "Azure AD",
+        "okta": "Okta",
+        "googleWorkspace": "Google Workspace"
+      },
+      "roles": {
+        "engineering": "Ingegneria",
+        "business": "Business",
+        "reviewer": "Revisore",
+        "admin": "Amministratore"
+      },
+      "roleDesc": {
+        "admin": "Accesso completo all’organizzazione",
+        "reviewer": "Rivedi e approva asset",
+        "engineering": "Contribuisci e consuma asset",
+        "business": "Consuma solo asset"
+      }
+    },
+    "notifications": {
+      "title": "Preferenze notifiche",
+      "subtitle": "Configura come la tua organizzazione riceve le notifiche",
+      "email": {
+        "label": "Notifiche email",
+        "help": "Ricevi aggiornamenti via email"
+      },
+      "teams": {
+        "label": "Microsoft Teams",
+        "help": "Pubblica sui canali Teams"
+      },
+      "slack": {
+        "label": "Slack",
+        "help": "Pubblica sui canali Slack",
+        "webhookLabel": "URL webhook Slack",
+        "webhookPlaceholder": "https://hooks.slack.com/..."
+      },
+      "actions": {
+        "save": "Salva impostazioni notifiche"
+      }
+    },
+    "navigation": {
+      "title": "Configurazione riquadro di navigazione",
+      "subtitle": "Controlla quali sezioni e link compaiono nella barra laterale del marketplace {{tenant}}",
+      "items": {
+        "marketplace": {
+          "label": "Marketplace",
+          "help": "Pagina di destinazione principale del marketplace"
+        },
+        "my-agents": {
+          "label": "I miei agenti",
+          "help": "Dashboard degli agenti distribuiti dell’utente"
+        },
+        "functions": {
+          "label": "Sezione Funzioni",
+          "help": "Sezione barra laterale filtro dipartimenti"
+        },
+        "systems": {
+          "label": "Sezione Sistemi",
+          "help": "Sezione filtro sistemi aziendali"
+        },
+        "service-areas": {
+          "label": "Sezione Aree di servizio",
+          "help": "Sezione filtro aree di servizio"
+        }
+      },
+      "alwaysVisible": "Sempre visibile",
+      "actions": {
+        "addPane": "Aggiungi pannello",
+        "save": "Salva configurazione di navigazione"
+      },
+      "dialog": {
+        "addTitle": "Aggiungi pannello di navigazione",
+        "addDescription": "Crea un nuovo pannello di navigazione per la barra laterale del marketplace",
+        "paneNameLabel": "Nome pannello *",
+        "paneNamePlaceholder": "es. testnavigation",
+        "paneDescriptionPlaceholder": "Inserisci la descrizione del pannello di navigazione",
+        "activeLabel": "Attivo"
+      },
+      "loading": "Caricamento pannello di navigazione...",
+      "errors": {
+        "failedToLoad": "Impossibile caricare il pannello di navigazione",
+        "noResponseSave": "Nessuna risposta ricevuta durante il salvataggio della configurazione del pannello di navigazione",
+        "failedToSave": "Impossibile salvare la configurazione del pannello di navigazione",
+        "paneNameRequired": "Il nome del pannello è obbligatorio.",
+        "noResponseAdd": "Nessuna risposta ricevuta durante l’aggiunta del pannello di navigazione",
+        "failedToAdd": "Impossibile aggiungere il pannello di navigazione"
+      },
+      "messages": {
+        "saved": "Configurazione del pannello di navigazione salvata correttamente",
+        "paneAdded": "Pannello di navigazione aggiunto correttamente"
+      },
+      "behavior": {
+        "title": "Comportamento barra laterale",
+        "defaultCollapsed": {
+          "title": "Compressa per impostazione predefinita",
+          "help": "Avvia con barra laterale minimizzata"
+        },
+        "showDeptCounts": {
+          "title": "Mostra conteggi dipartimenti",
+          "help": "Mostra numero agenti per dipartimento"
+        },
+        "collapsibleSections": {
+          "title": "Sezioni comprimibili",
+          "help": "Consenti espansione/compressione sezioni"
+        },
+        "showBrand": {
+          "title": "Mostra etichetta brand",
+          "help": "Mostra nome organizzazione nella barra laterale"
+        }
+      }
+    },
+    "runtime": {
+      "title": "Registrazione runtime",
+      "subtitle": "Registra e gestisci runtime di agenti IA tra provider cloud",
+      "registerRuntime": "Registra runtime",
+      "newRegistration": "Nuova registrazione runtime",
+      "editRegistration": "Modifica registrazione runtime",
+      "runtimeName": "Nome runtime",
+      "runtimeNamePlaceholder": "es. Grid LangGraph Prod",
+      "endpointOptional": "URL endpoint (opzionale)",
+      "endpointPlaceholder": "https://...",
+      "descriptionPlaceholder": "Inserisci la descrizione del runtime",
+      "framework": "Framework runtime",
+      "cloudProvider": "Provider cloud",
+      "selectRegion": "Seleziona regione",
+      "registeredRuntimes": "Runtime registrati ({{value}})",
+      "runtimeColumn": "Runtime",
+      "cloudColumn": "Cloud",
+      "registeredColumn": "Registrato",
+      "loadingRuntimes": "Caricamento runtime...",
+      "errors": {
+        "requiredFields": "Compila tutti i campi obbligatori.",
+        "failedToUpdate": "Impossibile aggiornare il runtime.",
+        "updateUnexpected": "Si è verificato un errore durante l’aggiornamento del runtime.",
+        "failedToRegister": "Impossibile registrare il runtime.",
+        "registerUnexpected": "Si è verificato un errore durante la registrazione del runtime.",
+        "failedToLoadRuntimes": "Impossibile caricare i runtime"
+      },
+      "messages": {
+        "noRuntimesFound": "Nessun runtime trovato"
+      },
+      "frameworks": {
+        "langgraph": {
+          "description": "Framework di orchestrazione LangChain"
+        },
+        "crewai": {
+          "description": "Orchestrazione multi‑agente"
+        },
+        "autogen": {
+          "description": "Framework multi‑agente di Microsoft"
+        },
+        "semantic-kernel": {
+          "description": "SDK di orchestrazione IA di Microsoft"
+        },
+        "custom": {
+          "description": "Porta il tuo runtime"
+        }
+      },
+      "cloudProviders": {
+        "aws": {
+          "description": "Amazon Web Services (gestito)"
+        },
+        "azure": {
+          "description": "Microsoft Azure (gestito)"
+        },
+        "gcp": {
+          "description": "Google Cloud Platform (gestito)"
+        },
+        "aws-native": {
+          "description": "AWS Bedrock + Lambda nativo"
+        },
+        "azure-native": {
+          "description": "Azure AI + Functions nativo"
+        },
+        "gcp-native": {
+          "description": "Vertex AI + Cloud Run nativo"
+        }
+      },
+      "status": {
+        "active": "Attivo",
+        "inactive": "Inattivo",
+        "provisioning": "Provisioning",
+        "error": "Errore"
+      }
+    },
+    "validation": {
+      "title": "Configurazione validazione",
+      "subtitle": "Configura controlli di validazione per dipartimento per la registrazione degli agenti di codice sorgente. Ogni dipartimento può avere il proprio set di regole di validazione.",
+      "selectDept": "Seleziona dipartimento",
+      "loadingDepts": "Caricamento dipartimenti...",
+      "failedToLoadDepts": "Impossibile caricare i dipartimenti",
+      "showingRulesFor": "Mostrando regole di validazione per:"
+    },
+    "integrations": {
+      "tabs": {
+        "llm": "LLM",
+        "scm": "SCM",
+        "vectorStore": "Archivio vettoriale",
+        "dbStore": "Archivio DB",
+        "secretStore": "Archivio segreti",
+        "objectStore": "Archivio oggetti"
+      },
+      "llm": {
+        "subtitle": "Configura provider e modelli LLM",
+        "aria": {
+          "configurationForm": "Modulo di configurazione LLM",
+          "descriptionSection": "Descrizione LLM"
+        },
+        "pageTitle": {
+          "add": "Configura LLM",
+          "edit": "Modifica configurazione LLM"
+        },
+        "pageSubtitle": {
+          "add": "Configura e gestisci i servizi LLM usati nei flussi di lavoro.",
+          "edit": "Configurazione LLM esistente trovata. Provider, endpoint e modello sono in sola lettura."
+        },
+        "loadingExisting": "Caricamento configurazione LLM esistente...",
+        "labels": {
+          "provider": "Provider",
+          "endpointUrl": "URL dell'endpoint",
+          "modelName": "Nome modello",
+          "token": "Token"
+        },
+        "placeholders": {
+          "selectProvider": "Seleziona provider",
+          "endpointUrl": "Inserisci URL dell'endpoint",
+          "modelName": "Inserisci nome modello",
+          "token": "Inserisci token",
+          "newToken": "Inserisci nuovo token",
+          "modelDescription": "Inserisci descrizione del modello"
+        },
+        "descriptionSubtitle": "Aggiungi una breve descrizione per il modello configurato.",
+        "fieldErrors": {
+          "providerRequired": "Il provider è obbligatorio.",
+          "endpointRequired": "L’URL dell'endpoint è obbligatorio.",
+          "modelRequired": "Il modello è obbligatorio.",
+          "tokenRequired": "Il token è obbligatorio."
+        },
+        "errors": {
+          "invalidLlmId": "ID LLM non valido",
+          "failedToUpdate": "Impossibile aggiornare la configurazione LLM",
+          "failedToCreate": "Impossibile creare la configurazione LLM"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "LLM aggiornato correttamente",
+            "description": "La configurazione LLM è stata aggiornata correttamente."
+          },
+          "added": {
+            "title": "LLM aggiunto correttamente",
+            "description": "La configurazione LLM è stata creata correttamente."
+          }
+        }
+      },
+      "scm": {
+        "subtitle": "Configura sistemi di gestione del controllo sorgente",
+        "pageTitle": {
+          "add": "Configura SCM",
+          "edit": "Aggiorna configurazione SCM"
+        },
+        "pageSubtitle": "Configura e gestisci i servizi SCM usati nei workflow.",
+        "loadingExisting": "Caricamento configurazione SCM esistente...",
+        "aria": {
+          "connectionDetails": "Dettagli di connessione",
+          "predefinedChecks": "Controlli predefiniti"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Dettagli di configurazione",
+          "predefinedChecks": "Controlli predefiniti"
+        },
+        "detailsSubtitle": {
+          "add": "Fornisci i dettagli necessari per connetterti al tuo SCM.",
+          "edit": "I dettagli esistenti sono mostrati sotto. Solo il token è modificabile."
+        },
+        "labels": {
+          "scmType": "Tipo di SCM",
+          "url": "URL",
+          "server": "Server",
+          "group": "Gruppo",
+          "organization": "Organizzazione",
+          "token": "Token"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "group": "Inserisci il gruppo",
+          "organization": "Inserisci l’organizzazione",
+          "token": "Inserisci un nuovo token"
+        },
+        "buttons": {
+          "validate": "Convalida",
+          "validating": "Convalida..."
+        },
+        "tooltips": {
+          "runValidationToEnableSaving": "Completa la convalida con esito positivo per abilitare il salvataggio"
+        },
+        "fieldErrors": {
+          "scmTypeRequired": "Il tipo di SCM è obbligatorio.",
+          "serverRequired": "Il server è obbligatorio.",
+          "urlRequired": "L’URL è obbligatorio.",
+          "urlInvalid": "L’URL deve essere un URL valido.",
+          "urlMustStartWithHttps": "L’URL deve iniziare con https://",
+          "organizationRequired": "Organizzazione / Gruppo è obbligatorio.",
+          "tokenRequired": "Token è obbligatorio."
+        },
+        "errors": {
+          "userNotAvailable": "L’utente non è ancora disponibile. Aggiorna o accedi di nuovo e riprova.",
+          "validationFailed": "Convalida non riuscita.",
+          "validationNoResponse": "Convalida non riuscita: nessuna risposta dal server.",
+          "validateBeforeSaving": "Convalida la configurazione con esito positivo prima di salvare.",
+          "noResponseFromServer": "Nessuna risposta dal server",
+          "failedToSaveScmConfiguration": "Impossibile salvare la configurazione SCM"
+        },
+        "messages": {
+          "validationSucceeded": "La convalida di {{scmType}} è riuscita."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "SCM aggiornato correttamente",
+            "description": "La configurazione SCM è stata aggiornata correttamente."
+          },
+          "added": {
+            "title": "SCM aggiunto correttamente",
+            "description": "La configurazione SCM è stata creata correttamente."
+          }
+        },
+        "validation": {
+          "steps": {
+            "connection": {
+              "label": "Connessione"
+            },
+            "repoProvision": {
+              "label": "Crea repository con utente"
+            },
+            "downloadRepo": {
+              "label": "Scarica repository come ZIP"
+            },
+            "deprovisionRevoke": {
+              "label": "Elimina repository e revoca l’accesso"
+            }
+          },
+          "status": {
+            "pending": "In attesa",
+            "inProgress": "In corso",
+            "completed": "Completato",
+            "failed": "Non riuscito"
+          }
+        }
+      },
+      "vectorStore": {
+        "subtitle": "Configura e valida la connessione al tuo vector store",
+        "list": {
+          "ariaLabel": "Configurazione del vector store",
+          "title": "Vector store",
+          "subtitle": "Un vector store archivia embeddings e consente una ricerca e un recupero rapidi basati sulla similarità.",
+          "emptyNoConfigs": "Non ci sono ancora configurazioni di vector store. Fai clic su \"{{action}}\" per aggiungerne una."
+        },
+        "pageTitle": {
+          "add": "Aggiungi vector store",
+          "edit": "Modifica vector store"
+        },
+        "pageSubtitle": {
+          "add": "Configura e gestisci i servizi di vector store usati nei workflow.",
+          "edit": "Trovato un vector store esistente. È possibile modificare solo la password."
+        },
+        "detailsSubtitle": {
+          "add": "Fornisci i dettagli necessari per connetterti al tuo vector store.",
+          "edit": "I dettagli esistenti sono mostrati sotto. Solo la password è modificabile."
+        },
+        "loadingExisting": "Caricamento vector store esistente...",
+        "validationApiLabel": "API di convalida",
+        "aria": {
+          "connectionDetails": "Dettagli di connessione",
+          "connectionChecks": "Controlli di connessione",
+          "editVectorConfig": "Modifica configurazione del vector store",
+          "deleteVectorConfig": "Elimina configurazione del vector store"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Dettagli di configurazione",
+          "connectionChecks": "Controlli di connessione"
+        },
+        "labels": {
+          "vectorType": "Tipo di vettore",
+          "url": "URL",
+          "port": "Porta",
+          "username": "Nome utente",
+          "password": "Password"
+        },
+        "placeholders": {
+          "url": "https://...",
+          "newPassword": "Inserisci nuova password"
+        },
+        "buttons": {
+          "addVectorConfig": "Aggiungi configurazione del vector store",
+          "validate": "Convalida",
+          "validateNewPassword": "Convalida nuova password",
+          "validating": "Convalida..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "Completa la convalida con esito positivo per abilitare {{action}}."
+        },
+        "fieldErrors": {
+          "urlRequired": "L’URL è obbligatorio.",
+          "portRequired": "La porta è obbligatoria.",
+          "usernameRequired": "Il nome utente è obbligatorio.",
+          "passwordRequired": "La password è obbligatoria."
+        },
+        "errors": {
+          "failedToLoadConfigs": "Impossibile caricare le configurazioni del vector store.",
+          "validationFailed": "Convalida non riuscita.",
+          "noResponseForStep": "Nessuna risposta per questo passaggio.",
+          "missingConfigId": "ID di configurazione del vector store mancante.",
+          "failedToUpdate": "Impossibile aggiornare la configurazione del vector store.",
+          "failedToSave": "Impossibile salvare la configurazione del vector store."
+        },
+        "actions": {
+          "delete": "Elimina"
+        },
+        "successDialog": {
+          "updated": {
+            "title": "Vector store aggiornato correttamente",
+            "description": "La configurazione del vector store è stata aggiornata correttamente."
+          },
+          "added": {
+            "title": "Vector store aggiunto correttamente",
+            "description": "La configurazione del vector store è stata creata correttamente."
+          }
+        },
+        "checks": {
+          "steps": {
+            "validate": {
+              "label": "Convalida connessione"
+            },
+            "create": {
+              "label": "Convalida creazione"
+            },
+            "insert": {
+              "label": "Convalida inserimento"
+            },
+            "list": {
+              "label": "Convalida elenco"
+            },
+            "drop": {
+              "label": "Convalida eliminazione"
+            }
+          },
+          "status": {
+            "passed": "Superato",
+            "failed": "Non riuscito",
+            "inProgress": "In corso",
+            "idle": "Inattivo"
+          }
+        }
+      },
+      "dbStore": {
+        "subtitle": "Configura sistemi database",
+        "pageTitle": {
+          "add": "Aggiungi archivio DB",
+          "edit": "Modifica archivio DB"
+        },
+        "pageSubtitle": {
+          "add": "Configura e gestisci i servizi database usati nei workflow.",
+          "edit": "Trovata una configurazione DB esistente. È possibile modificare solo la password."
+        },
+        "detailsSubtitle": {
+          "add": "Fornisci i dettagli necessari per connetterti al tuo database.",
+          "edit": "I dettagli esistenti sono mostrati sotto. Solo la password è modificabile."
+        },
+        "loadingExisting": "Caricamento archivio DB esistente...",
+        "aria": {
+          "connectionDetails": "Dettagli di connessione",
+          "connectionChecks": "Controlli di connessione"
+        },
+        "sectionTitles": {
+          "configurationDetails": "Dettagli di configurazione",
+          "connectionChecks": "Controlli di connessione"
+        },
+        "labels": {
+          "dbType": "Tipo DB",
+          "url": "URL",
+          "port": "Porta",
+          "username": "Nome utente",
+          "password": "Password"
+        },
+        "placeholders": {
+          "url": "postgresql-ha-pgpool / host / url",
+          "newPassword": "Inserisci nuova password"
+        },
+        "buttons": {
+          "validate": "Convalida",
+          "validateNewPassword": "Convalida nuova password",
+          "validating": "Convalida...",
+          "updating": "Aggiornamento..."
+        },
+        "tooltips": {
+          "completeValidationToEnable": "Completa la convalida con esito positivo per abilitare {{action}}."
+        },
+        "fieldErrors": {
+          "urlRequired": "L’URL è obbligatorio.",
+          "portRequired": "La porta è obbligatoria.",
+          "usernameRequired": "Il nome utente è obbligatorio.",
+          "passwordRequired": "La password è obbligatoria.",
+          "portValidNumber": "La porta deve essere un numero valido."
+        },
+        "errors": {
+          "validation": {
+            "emptyResponse": "Risposta vuota dall’API di convalida.",
+            "failed": "Convalida non riuscita.",
+            "noValidationsReturned": "Nessuna convalida restituita dal backend.",
+            "noMatchingValidation": "Nessuna convalida corrispondente restituita dal backend.",
+            "someStepsMissing": "Alcuni passaggi di convalida non sono stati restituiti dal backend.",
+            "overallNotSuccess": "Convalida completata, ma lo stato complessivo non è successo.",
+            "oneOrMoreFailed": "Uno o più controlli di convalida non sono riusciti."
+          },
+          "save": {
+            "updateEmptyResponse": "Aggiornamento non riuscito: risposta vuota dal server.",
+            "failedToUpdate": "Impossibile aggiornare la configurazione dell’archivio DB.",
+            "saveEmptyResponse": "Salvataggio non riuscito: risposta vuota dal server.",
+            "failedToSave": "Impossibile salvare la configurazione dell’archivio DB."
+          }
+        },
+        "messages": {
+          "validationCompleted": "Convalida completata.",
+          "updatedSuccessfully": "Aggiornato correttamente.",
+          "savedSuccessfully": "Salvato correttamente."
+        },
+        "successDialog": {
+          "updated": {
+            "title": "Archivio DB aggiornato correttamente",
+            "description": "La configurazione dell’archivio DB è stata aggiornata correttamente."
+          },
+          "added": {
+            "title": "Archivio DB aggiunto correttamente",
+            "description": "La configurazione dell’archivio DB è stata creata correttamente."
+          }
+        },
+        "checks": {
+          "steps": {
+            "test": {
+              "label": "Test connessione DB"
+            },
+            "insert": {
+              "label": "Convalida inserimento"
+            },
+            "get": {
+              "label": "Convalida recupero"
+            },
+            "update": {
+              "label": "Convalida aggiornamento"
+            },
+            "delete": {
+              "label": "Convalida eliminazione"
+            }
+          },
+          "status": {
+            "passed": "Superato",
+            "failed": "Non riuscito",
+            "inProgress": "In corso",
+            "idle": "Inattivo"
+          }
+        }
+      },
+      "secretStore": {
+        "subtitle": "Configura sistemi di segreti",
+        "errors": {
+          "failedToLoadConfigs": "Impossibile caricare le configurazioni del secret store."
+        },
+        "sectionTitles": {
+          "secretStoreConfiguration": "Configurazione del secret store",
+          "configurationDetails": "Dettagli di configurazione",
+          "validationResults": "Risultati di convalida"
+        },
+        "sectionDescriptions": {
+          "secretStoreConfiguration": "Configura e convalida il tuo provider di gestione dei segreti per operazioni applicative sicure.",
+          "configuredReadOnly": "I dettagli configurati sono mostrati sotto; i campi sono di sola lettura",
+          "configurationDetails": "Fornisci i dettagli di gestione dei segreti per convalidare e abilitare operazioni sicure del secret store",
+          "validationResults": "Rivedi i risultati di convalida prima di salvare i dettagli del secret store"
+        },
+        "labels": {
+          "providerType": "Tipo di provider di segreti",
+          "region": "Regione",
+          "accessKeyId": "ID chiave di accesso",
+          "secretAccessKey": "Chiave di accesso segreta",
+          "encryptionKey": "Chiave di crittografia",
+          "namespace": "Namespace"
+        },
+        "placeholders": {
+          "selectProviderType": "Seleziona il tipo di provider",
+          "selectAwsRegion": "Seleziona la regione AWS",
+          "searchRegion": "Cerca regione...",
+          "namespace": "Inserisci namespace o prefisso"
+        },
+        "buttons": {
+          "validate": "Convalida",
+          "validating": "Convalida…"
+        },
+        "fieldErrors": {
+          "providerTypeRequired": "Il tipo di provider di segreti è obbligatorio",
+          "regionRequired": "La regione è obbligatoria",
+          "accessKeyRequired": "La chiave di accesso è obbligatoria",
+          "secretKeyRequired": "La chiave segreta è obbligatoria",
+          "encryptionKeyRequired": "La chiave di crittografia è obbligatoria",
+          "namespaceRequired": "Il namespace è obbligatorio"
+        },
+        "alerts": {
+          "saveSuccess": "Configurazione del secret store salvata correttamente!",
+          "saveError": "Errore durante il salvataggio della configurazione del secret store: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "createSecret": {
+              "label": "Convalida connessione e permesso di creazione"
+            },
+            "getSecret": {
+              "label": "Verifica permesso di recupero dei segreti"
+            },
+            "updateSecret": {
+              "label": "Verifica permesso di aggiornamento dei segreti"
+            },
+            "deleteSecret": {
+              "label": "Verifica permesso di eliminazione dei segreti"
+            }
+          },
+          "stepMessages": {
+            "createSecret": {
+              "success": "Connessione convalidata e permesso di creazione dei segreti verificato.",
+              "error": "Impossibile convalidare la connessione. Verifica le credenziali e i permessi di accesso."
+            },
+            "getSecret": {
+              "success": "Permesso di recupero dei segreti verificato correttamente.",
+              "error": "Impossibile recuperare i segreti. Verifica i permessi di accesso."
+            },
+            "updateSecret": {
+              "success": "Permesso di aggiornamento dei segreti verificato correttamente.",
+              "error": "Impossibile aggiornare i segreti. Verifica i permessi di accesso."
+            },
+            "deleteSecret": {
+              "success": "Permesso di eliminazione dei segreti verificato correttamente.",
+              "error": "Impossibile eliminare i segreti. Verifica i permessi di accesso."
+            }
+          },
+          "status": {
+            "pending": "In attesa",
+            "inProgress": "In corso",
+            "pass": "Superato",
+            "error": "Errore"
+          }
+        }
+      },
+      "objectStore": {
+        "subtitle": "Configura sistemi di archiviazione oggetti",
+        "sectionTitles": {
+          "objectStoreConfiguration": "Configurazione dell’archivio oggetti",
+          "updateObjectStoreConfiguration": "Aggiorna configurazione dell’archivio oggetti",
+          "configurationDetails": "Dettagli di configurazione",
+          "validationResults": "Risultati di convalida"
+        },
+        "sectionDescriptions": {
+          "objectStoreConfiguration": "Configura e convalida i dettagli di connessione del tuo archivio oggetti",
+          "configurationDetails": "Fornisci i dettagli necessari per connetterti al tuo archivio oggetti",
+          "validationResults": "Rivedi i risultati di convalida prima di salvare i dettagli dell’archivio"
+        },
+        "labels": {
+          "storeType": "Tipo di archivio",
+          "region": "Regione",
+          "bucket": "Bucket",
+          "accessKeyId": "ID chiave di accesso",
+          "secretAccessKey": "Chiave di accesso segreta"
+        },
+        "placeholders": {
+          "selectStorageType": "Seleziona il tipo di archivio",
+          "bucketName": "Inserisci il nome del bucket",
+          "newPassword": "Inserisci nuova password"
+        },
+        "buttons": {
+          "validate": "Convalida",
+          "validating": "Convalida…",
+          "updating": "Aggiornamento..."
+        },
+        "fieldErrors": {
+          "storageTypeRequired": "Il tipo di archivio è obbligatorio",
+          "bucketNameRequired": "Il nome del bucket è obbligatorio",
+          "regionRequired": "La regione è obbligatoria",
+          "accessKeyRequired": "La chiave di accesso è obbligatoria",
+          "secretKeyRequired": "La chiave segreta è obbligatoria"
+        },
+        "errors": {
+          "failedToLoadConfigs": "Impossibile caricare le configurazioni dell’archivio oggetti."
+        },
+        "alerts": {
+          "storeAlreadyExists": "Esiste già un archivio con lo stesso nome bucket e la stessa regione. Modifica l’archivio esistente o fornisci dettagli diversi.",
+          "saveSuccess": "Dettagli dell’archivio salvati correttamente!",
+          "saveFailed": "Impossibile salvare i dettagli dell’archivio.",
+          "saveError": "Errore durante il salvataggio dell’archivio: {{message}}",
+          "updateSuccess": "Dettagli dell’archivio aggiornati correttamente!",
+          "updateFailed": "Impossibile aggiornare i dettagli dell’archivio.",
+          "updateError": "Errore durante l’aggiornamento dell’archivio: {{message}}"
+        },
+        "validation": {
+          "steps": {
+            "checkConnection": {
+              "label": "Verifica connessione",
+              "message": "verifica della connessione con il bucket"
+            },
+            "createFile": {
+              "label": "Crea file",
+              "message": "creazione del file nel bucket"
+            },
+            "readFile": {
+              "label": "Leggi file",
+              "message": "lettura del file dal bucket"
+            },
+            "deleteFile": {
+              "label": "Elimina file",
+              "message": "eliminazione del file dal bucket"
+            }
+          },
+          "status": {
+            "pending": "In attesa",
+            "inProgress": "In corso",
+            "pass": "Superato",
+            "error": "Errore"
+          }
+        }
+      }
+    },
+    "catalog": {
+      "loadingCatalogs": "Caricamento cataloghi...",
+      "visibilityTitle": "Policy di visibilità del catalogo",
+      "visibilitySubtitle": "Controlla quali sezioni di navigazione e elementi sono visibili nella sidebar del Marketplace",
+      "newSectionTitle": "Nuova sezione del catalogo",
+      "sectionName": "Nome sezione",
+      "sectionNamePlaceholder": "es. Provider cloud",
+      "sectionDescPlaceholder": "es. Categorie provider cloud",
+      "createSection": "Crea sezione",
+      "addNewSection": "Aggiungi nuova sezione",
+      "displayCardPolicyTitle": "Policy di visualizzazione card",
+      "displayCardPolicySubtitle": "Controlla quali informazioni vengono mostrate su ogni card agente nell’UI del marketplace",
+      "previewNoteLabel": "Nota anteprima:",
+      "previewNoteText": "I campi abilitati compariranno sulle card agente in tutte le viste del marketplace.",
+      "policyAgentTitle": "Agente policy catalogo",
+      "policyAgentActiveCount": "{{active}}/{{total}} attivi",
+      "addRequirement": "Aggiungi requisito",
+      "saveSettings": "Salva impostazioni catalogo",
+      "refreshHint": "Clicca su chiudi per aggiornare e caricare i dati aggiornati.",
+      "defaultSectionDescription": "Sezione di navigazione personalizzata",
+      "policy": {
+        "defaultRequirementDescription": "Requisito personalizzato"
+      },
+      "displayCard": {
+        "loadingItems": "Caricamento elementi della card...",
+        "failedToLoadItems": "Impossibile caricare gli elementi della card",
+        "comingSoonLabel": "In arrivo:",
+        "comingSoonText": "I controlli della policy delle schede di visualizzazione non sono attualmente disponibili.",
+        "fields": {
+          "one_liner": {
+            "label": "Descrizione in una riga",
+            "description": "Breve riepilogo sulla card"
+          },
+          "compliance_badge": {
+            "label": "Badge di conformità",
+            "description": "Mostra stato di conformità"
+          },
+          "a2a_badge": {
+            "label": "Protocollo A2A",
+            "description": "Indicatore del protocollo agente-a-agente"
+          },
+          "mcp_badge": {
+            "label": "Protocollo MCP",
+            "description": "Indicatore del Model Context Protocol"
+          },
+          "roi_metrics": {
+            "label": "Metriche ROI",
+            "description": "Visualizzazione del ritorno sull’investimento"
+          },
+          "price": {
+            "label": "Prezzo / costo",
+            "description": "Info su prezzo o costo per utilizzo"
+          },
+          "rating": {
+            "label": "Valutazione a stelle",
+            "description": "Valutazione utenti e punteggio recensioni"
+          },
+          "usage_count": {
+            "label": "Conteggio utilizzi",
+            "description": "Numero di invocazioni"
+          },
+          "department_tag": {
+            "label": "Tag dipartimento",
+            "description": "Badge del dipartimento funzionale"
+          },
+          "owner_avatar": {
+            "label": "Avatar proprietario",
+            "description": "Avatar del collaboratore o del team"
+          },
+          "version_badge": {
+            "label": "Badge versione",
+            "description": "Numero versione corrente"
+          },
+          "last_updated": {
+            "label": "Ultimo aggiornamento",
+            "description": "Timestamp dell’ultima modifica"
+          },
+          "sla_indicator": {
+            "label": "Indicatore SLA",
+            "description": "Stato dell’accordo sul livello di servizio"
+          },
+          "tags": {
+            "label": "Tag e parole chiave",
+            "description": "Tag ricercabili sulla card"
+          }
+        }
+      },
+      "errors": {
+        "noResponseAddCatalog": "Nessuna risposta ricevuta dall’API durante l’aggiunta del catalogo",
+        "failedToAddCatalog": "Impossibile aggiungere il catalogo",
+        "addCatalogGeneric": "Qualcosa è andato storto durante l’aggiunta del catalogo",
+        "catalogNotFound": "Catalogo non trovato",
+        "catalogIdMissing": "Manca l’ID del catalogo per questa sezione",
+        "noResponseAddCatalogItem": "Nessuna risposta ricevuta dall’API durante l’aggiunta dell’elemento del catalogo",
+        "failedToAddCatalogItem": "Impossibile aggiungere l’elemento del catalogo",
+        "addCatalogItemGeneric": "Qualcosa è andato storto durante l’aggiunta dell’elemento del catalogo",
+        "noResponseSaveCatalogData": "Nessuna risposta ricevuta dall’API durante il salvataggio dei dati del catalogo",
+        "failedToSaveCatalogSettings": "Impossibile salvare le impostazioni del catalogo",
+        "failedToSaveDisplayCardSettings": "Impossibile salvare le impostazioni della card",
+        "saveGeneric": "Qualcosa è andato storto durante il salvataggio delle impostazioni del catalogo"
+      },
+      "messages": {
+        "catalogAdded": "Catalogo aggiunto con successo",
+        "catalogItemAdded": "Dati del catalogo aggiunti con successo",
+        "settingsSaved": "Impostazioni del catalogo e della card salvate con successo"
+      }
+    },
+    "branding": {
+      "unsaved": {
+        "title": "Modifiche non pubblicate",
+        "desc": "Hai modifiche non pubblicate. Salva come bozza o pubblica per applicarle."
+      },
+      "theme": {
+        "title": "Impostazioni tema",
+        "subtitle": "Configura l’aspetto visivo del tuo marketplace",
+        "colorMode": "Modalità colore",
+        "brandColors": "Colori del brand",
+        "primaryColor": "Colore primario",
+        "secondaryColor": "Colore secondario",
+        "customHsl": "HSL personalizzato:",
+        "applyTheme": "Applica tema",
+        "scope": {
+          "global": "Globalmente",
+          "globalHelp": "Applica a tutti gli utenti e dipartimenti",
+          "department": "Per dipartimento",
+          "departmentHelp": "Applica solo a un dipartimento specifico"
+        },
+        "selectDepartment": "Seleziona dipartimento",
+        "chooseDepartment": "Scegli dipartimento",
+        "departments": {
+          "engineering": "Ingegneria",
+          "operations": "Operazioni",
+          "marketing": "Marketing",
+          "finance": "Finanza",
+          "sales": "Vendite",
+          "support": "Supporto"
+        }
+      },
+      "assets": {
+        "title": "Impostazioni branding",
+        "subtitle": "Carica loghi e configura asset di branding",
+        "headerLogo": "Logo intestazione portale",
+        "headerLogoHelp": "Dimensione consigliata: 200×50px. Supporta PNG, JPG, SVG.",
+        "noLogo": "Nessun logo caricato",
+        "favicon": "Favicon",
+        "faviconHelp": "Dimensione consigliata: 32×32px o 64×64px. Supporta ICO, PNG, SVG.",
+        "noFavicon": "Nessuna favicon",
+        "footerLogo": "Logo footer",
+        "footerLogoHelp": "Dimensione consigliata: 150×40px. Supporta PNG, JPG, SVG."
+      },
+      "actions": {
+        "resetToDefault": "Ripristina predefiniti",
+        "discardChanges": "Scarta modifiche",
+        "saveDraft": "Salva bozza",
+        "saveBrandingSettings": "Salva impostazioni di branding"
+      },
+      "resetDialog": {
+        "title": "Ripristinare tema e branding?",
+        "desc": "Questo ripristinerà tutte le impostazioni di tema e branding ai valori predefiniti. Questa azione non può essere annullata."
+      },
+      "toasts": {
+        "invalidFileType": {
+          "title": "Tipo di file non valido",
+          "desc": "Carica un file immagine (PNG, JPG, SVG)"
+        },
+        "fileTooLarge": {
+          "title": "File troppo grande",
+          "desc": "Carica un’immagine più piccola di 2MB"
+        },
+        "imageUploaded": {
+          "title": "Immagine caricata",
+          "desc": "Visualizza in anteprima le modifiche qui sotto. Pubblica per applicare."
+        },
+        "resetComplete": {
+          "title": "Ripristino completato",
+          "desc": "Tutte le impostazioni sono state ripristinate ai valori predefiniti."
+        },
+        "draftSaved": {
+          "title": "Bozza salvata",
+          "desc": "Le modifiche sono state salvate come bozza."
+        },
+        "published": {
+          "title": "Modifiche pubblicate",
+          "desc": "Le modifiche a tema e branding sono ora attive."
+        }
+      }
+    },
+    "validationConfig": {
+      "title": "Configurazione dei controlli di validazione",
+      "titleWithDept": "{{department}} — Controlli di validazione",
+      "description": "Definisci e gestisci i controlli di validazione applicati durante la contribuzione degli asset",
+      "descriptionWithDept": "Definisci i controlli di validazione applicati alle contribuzioni di asset di {{department}}",
+      "loadingValidations": "Caricamento validazioni...",
+      "summary": {
+        "internalChecks": "Controlli interni",
+        "consumerChecks": "Controlli consumatore",
+        "blockers": "Bloccanti",
+        "blockersHelp": "Impedirà la distribuzione"
+      },
+      "actions": {
+        "addCheck": "Aggiungi controllo",
+        "updateCheck": "Aggiorna controllo"
+      },
+      "errors": {
+        "failedToLoadValidations": "Impossibile caricare le validazioni",
+        "departmentAndCheckNameRequired": "Il dipartimento e il nome del controllo sono obbligatori.",
+        "failedToUpdateValidation": "Impossibile aggiornare la validazione",
+        "failedToAddValidation": "Impossibile aggiungere la validazione",
+        "failedToSaveValidationSettings": "Impossibile salvare le impostazioni di validazione",
+        "failedToLoadAgents": "Impossibile caricare gli agenti",
+        "assetTypeAgentOrMcpRequired": "Per il tipo di asset seleziona Agente o MCP."
+      },
+      "table": {
+        "checkName": "Nome controllo",
+        "audience": "Pubblico",
+        "assetTypes": "Tipi di asset",
+        "severity": "Gravità"
+      },
+      "assetTypes": {
+        "agent": "Agente",
+        "mcp": "MCP",
+        "skill": "Competenze",
+        "product": "Prodotti",
+        "method": "Metodi"
+      },
+      "categories": {
+        "security": "Sicurezza",
+        "privacy": "Privacy",
+        "safety": "Sicurezza",
+        "protocol": "Protocollo",
+        "regulatory": "Normativa",
+        "accessibility": "Accessibilità"
+      },
+      "audience": {
+        "internal": "Interno",
+        "consumer": "Dipendente"
+      },
+      "severity": {
+        "blocker": "Bloccante",
+        "warning": "Avviso",
+        "advisory": "Consiglio"
+      },
+      "severityHelp": {
+        "blocker": "i controlli impediscono la distribuzione se falliscono.",
+        "warning": "i controlli mostrano avvisi ma consentono la distribuzione.",
+        "advisory": "i controlli sono solo raccomandazioni."
+      },
+      "defaults": {
+        "a2a": {
+          "name": "Protocollo A2A",
+          "description": "Conformità al protocollo di comunicazione agente-a-agente",
+          "fixSuggestion": "Implementa l’interfaccia del protocollo A2A e assicurati che tutti i messaggi tra agenti seguano lo schema standard."
+        }
+      },
+      "save": "Salva configurazione di validazione",
+      "dialog": {
+        "editTitle": "Modifica controllo di validazione",
+        "addTitle": "Aggiungi controllo di validazione personalizzato",
+        "subtitle": "Configura i dettagli del controllo e definisci quando deve essere applicato",
+        "loadingAgents": "Caricamento agenti...",
+        "selectAgent": "Seleziona agente",
+        "noAgentsFound": "Nessun agente trovato",
+        "checkNamePlaceholder": "es. SSL abilitato",
+        "selectCategory": "Seleziona categoria",
+        "descriptionPlaceholder": "Cosa valida questo controllo?",
+        "fixSuggestion": "Suggerimento correzione",
+        "fixSuggestionPlaceholder": "Come risolvere i fallimenti...",
+        "docsUrl": "URL documentazione",
+        "docsUrlPlaceholder": "https://docs...",
+        "mandatoryCheckLabel": "Controllo obbligatorio"
+      }
+    }
+  }
+}
