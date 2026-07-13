@@ -764,19 +764,34 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     assetIds: null, // Client-side filtering from Redux data - no API call for search
   }), [selectedLanguage]);
 
+  // Fetch asset types for dynamic tabs - MUST BE FIRST to determine which APIs to call
+  const { data: fetchAssetTypesData } = useQuery(fetchAssetTypesQuery, {
+    skip: isConsumerPersona,
+  });
+
+  // Determine which asset types are enabled based on API response
+  const enabledAssetTypes = useMemo(() => {
+    const assetTypes = fetchAssetTypesData?.fetchAssetTypes?.data || [];
+    return {
+      agentsEnabled: assetTypes.find(t => t.assetTypeId === 1)?.isEnabled ?? true,
+      mcpsEnabled: assetTypes.find(t => t.assetTypeId === 2)?.isEnabled ?? true,
+      skillsEnabled: assetTypes.find(t => t.assetTypeId === 4)?.isEnabled ?? true,
+    };
+  }, [fetchAssetTypesData]);
+
   const { data: fetchAgentData, loading: fetchAgentLoading, refetch: refetchAllAgents } = useQuery(fetchAgentQuery, {
     variables: fetchAgentsVariables,
-    skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter || hasActiveSearch,
+    skip: !enabledAssetTypes.agentsEnabled || isConsumerPersona || !selectedLanguage || hasCatalogFilter || hasActiveSearch,
   });
 
   const { loading: fetchMcpLoading, refetch: refetchAllMcps } = useQuery(fetchMCPsQuery, {
     variables: fetchMcpsVariables,
-    skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter || hasActiveSearch,
+    skip: !enabledAssetTypes.mcpsEnabled || isConsumerPersona || !selectedLanguage || hasCatalogFilter || hasActiveSearch,
   });
 
   const { data: fetchSkillsData, loading: fetchSkillsLoading, refetch: refetchAllSkills } = useQuery(fetchSkillsQuery, {
     variables: fetchAllSkillsVariables,
-    skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter || hasActiveSearch,
+    skip: !enabledAssetTypes.skillsEnabled || isConsumerPersona || !selectedLanguage || hasCatalogFilter || hasActiveSearch,
   });
 
   const { data: fetchCatalogData } = useQuery(fetchCatalogDataQuery, {
@@ -784,15 +799,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     skip: isConsumerPersona || !selectedLanguage,
   });
 
-  // Fetch asset types for dynamic tabs
-  const { data: fetchAssetTypesData } = useQuery(fetchAssetTypesQuery, {
-    skip: isConsumerPersona,
-  });
-
   // Dynamic featured tabs based on asset types API
   const featuredTabs = useMemo(() => {
     const assetTypes = fetchAssetTypesData?.fetchAssetTypes?.data || [];
-    
+
     // Filter to only show asset types where isEnabled is true
     const filteredTypes = assetTypes.filter((type) => type.isEnabled === true);
 
@@ -800,7 +810,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const tabs = filteredTypes.map((type) => {
       const tabConfig = ASSET_TYPE_TAB_MAP[type.assetTypeId];
       if (!tabConfig) return null;
-      
+
       return {
         ...tabConfig,
         assetTypeId: type.assetTypeId,
@@ -832,23 +842,23 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   // First page quick load queries (page 1, limit 9/6) - loads fast for immediate display
   const { data: fetchFirstPageAgentData } = useQuery(fetchAgentQuery, {
     variables: fetchFirstPageAgentsVariables,
-    skip: isConsumerPersona || !selectedLanguage,
+    skip: !enabledAssetTypes.agentsEnabled || isConsumerPersona || !selectedLanguage,
   });
 
   const { data: fetchFirstPageMcpData } = useQuery(fetchMCPsQuery, {
     variables: fetchFirstPageMcpsVariables,
-    skip: isConsumerPersona || !selectedLanguage,
+    skip: !enabledAssetTypes.mcpsEnabled || isConsumerPersona || !selectedLanguage,
   });
 
   // Full data queries (page null, limit null) - loads all data in background
   const { data: fetchAllAgentData, loading: fetchAllAgentLoading } = useQuery(fetchAgentQuery, {
     variables: fetchAllAgentsVariables,
-    skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter,
+    skip: !enabledAssetTypes.agentsEnabled || isConsumerPersona || !selectedLanguage || hasCatalogFilter,
   });
 
   const { data: fetchAllMcpData, loading: fetchAllMcpLoading } = useQuery(fetchMCPsQuery, {
     variables: fetchAllMcpsVariables,
-    skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter,
+    skip: !enabledAssetTypes.mcpsEnabled || isConsumerPersona || !selectedLanguage || hasCatalogFilter,
   });
 
   const totalAgentCount = useMemo(() => {
