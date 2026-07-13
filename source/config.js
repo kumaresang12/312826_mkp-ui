@@ -1,7 +1,6 @@
 import { getSignedUrl } from "./src/helpers/Local/CloudfrontSigner";
 
 const CDN_BASE = "https://reinvention-marketplace-cdn.gvsmb.com";
-const CONFIG_PATH = "/superadmin/Brand_config/pega_config.json";
 
 const EMPTY_CONFIG = {
   brand_name: "",
@@ -58,16 +57,16 @@ async function _tryFetch(url) {
 }
 
 export async function initBrandConfig() {
-  // --- Source 1: /config.json served by the Express pod itself ---------------
+  // --- Primary source: /config.json served by the Express pod itself ---------
   // Pre-fetched from S3 by startup.sh at pod spin-up — no auth required.
-  // This is the only source available on the LOGIN PAGE (before CloudFront
-  // cookies are set by /getcookies).
+  // Works on the LOGIN PAGE (before any CloudFront cookies exist).
+  // Falls back to the bundled public/config.json if startup.sh failed.
   const localUrl = "/config.json";
 
-  // --- Source 2: CloudFront signed URL (requires post-login cookies) ---------
-  // Used as a fallback if the local file is unavailable (e.g. startup.sh
-  // was skipped or CONFIG_JSON_URL was not configured).
-  const cdnUrl = getSignedUrl(`${CDN_BASE}${CONFIG_PATH}`);
+  // --- Emergency fallback: CloudFront signed URL (requires post-login cookies)
+  // Only called if /config.json is unavailable (startup.sh failed AND no
+  // bundled default exists in the image).
+  const cdnUrl = getSignedUrl(`${CDN_BASE}/superadmin/Brand_config/accenture_config.json`);
 
   const data = (await _tryFetch(localUrl)) || (await _tryFetch(cdnUrl));
 
