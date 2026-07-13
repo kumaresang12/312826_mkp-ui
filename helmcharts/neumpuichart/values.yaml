@@ -19,7 +19,7 @@ global:
     MYWD_IV: ""
     MYWD_KEY: ""
     CDN_URL: ""
-    CONFIG_JSON_URL: ""   # optional: full URL to config.json on CDN/S3; defaults to <CDN_URL>/config.json
+    CONFIG_JSON_S3_URI: "" # optional: s3://bucket/path/config.json (uses aws s3 cp — requires IAM role)
     KEYCLOAK_URL: ""
     KEYCLOAK_REALM: ""
     KEYCLOAK_CLIENT_ID: ""

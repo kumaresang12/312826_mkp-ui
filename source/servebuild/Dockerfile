@@ -1,6 +1,6 @@
 ARG WOLFI_TAG=latest
 FROM cgr.dev/chainguard/wolfi-base:"${WOLFI_TAG}"
-RUN apk add nodejs npm curl
+RUN apk add nodejs npm curl aws-cli
 ARG user=neumpuiuser
 ARG group=neumpuiuser
 ARG uid=7080
