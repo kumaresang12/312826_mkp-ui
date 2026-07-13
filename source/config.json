@@ -1,27 +1,28 @@
 {
-  "brand_name": "",
+  "brand_name": "PEGA",
   "brand_logo": {
-    "src": ""
+    "src": "https://www.pega.com/themes/custom/pegawww_theme/images/pega-logo.svg"
   },
   "favicon": {
-    "src": ""
+    "src": "https://www.pega.com/themes/custom/pega_bolt_theme/images/favicons/apple-touch-icon.png"
   },
   "banner_image": {
-    "src": "",
-    "text_color": ""
+    "src": "https://www.pega.com/sites/default/files/styles/1366/public/media/images/2026-04/hp-hero-bg-new3.png?itok=Jpji31JK",
+    "position": "top",
+    "text_color": "#091734"
   },
   "color": {
-    "primary": "",
-    "secondary": "",
-    "background": "",
-    "text": "",
-    "header": "",
-    "footer": ""
+    "primary": "#3e67bb",
+    "secondary": "#0a6266",
+    "background": "#FAFAF9",
+    "text": "#091734",
+    "header": "#ffffff",
+    "footer": "#081c45"
   },
   "button": {
-    "color": ""
+    "color": "#3e67bb"
   },
   "font": {
-    "family": ""
+    "family": "Open Sans"
   }
 }
