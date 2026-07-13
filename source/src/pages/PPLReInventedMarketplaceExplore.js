@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import PPLReInventedMarketplace from "./PPLReInventedMarketplace";
-import AccentureMark from "@/components/ppl/AccentureMark";
 
 // Footer columns copied from landing page
 const footerColumns = [
