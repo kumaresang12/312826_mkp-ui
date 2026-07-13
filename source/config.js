@@ -33,39 +33,46 @@ const EMPTY_CONFIG = {
 };
 
 /** Shared mutable config object — pre-seeded with empty skeleton, then
- *  overwritten in-place by initBrandConfig() once the CDN fetch resolves. */
+ *  overwritten in-place by initBrandConfig() once the fetch resolves. */
 const _config = { ...EMPTY_CONFIG };
 
-export async function initBrandConfig() {
-  // Construct the signed CloudFront URL at runtime using the cookies that
-  // App.js sets after calling /getcookies.  On the very first page load
-  // (before the user has logged in) the cookies won't exist yet, getSignedUrl
-  // returns a URL with empty params, CloudFront returns 403, and the catch
-  // block falls back to the empty skeleton — the app still loads normally.
-  const configUrl = getSignedUrl(`${CDN_BASE}${CONFIG_PATH}`);
-
+/**
+ * Attempt to fetch JSON from a URL.
+ * Returns parsed data on success, null on any failure (network error,
+ * non-OK status, wrong content-type).
+ */
+async function _tryFetch(url) {
   try {
-    const response = await fetch(configUrl, {
+    const response = await fetch(url, {
       method: "GET",
       headers: { Accept: "application/json" },
-      // Revalidate on each load; respect CDN ETag / Last-Modified cache headers.
       cache: "no-cache",
     });
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status} fetching ${configUrl}`);
-    }
-
+    if (!response.ok) return null;
     const contentType = response.headers.get("content-type") || "";
-    if (!contentType.includes("application/json")) {
-      throw new Error(
-        `Unexpected content-type "${contentType}" from ${configUrl}. Expected application/json.`
-      );
-    }
+    if (!contentType.includes("application/json")) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
 
-    const data = await response.json();
-    // Merge into the existing object so all consumers holding a reference to
-    // _config (imported as `brandConfig`) automatically see the updates.
+export async function initBrandConfig() {
+  // --- Source 1: /config.json served by the Express pod itself ---------------
+  // Pre-fetched from S3 by startup.sh at pod spin-up — no auth required.
+  // This is the only source available on the LOGIN PAGE (before CloudFront
+  // cookies are set by /getcookies).
+  const localUrl = "/config.json";
+
+  // --- Source 2: CloudFront signed URL (requires post-login cookies) ---------
+  // Used as a fallback if the local file is unavailable (e.g. startup.sh
+  // was skipped or CONFIG_JSON_URL was not configured).
+  const cdnUrl = getSignedUrl(`${CDN_BASE}${CONFIG_PATH}`);
+
+  const data = (await _tryFetch(localUrl)) || (await _tryFetch(cdnUrl));
+
+  if (data) {
+    // Merge into the singleton so all consumers automatically see the updates.
     Object.assign(_config, data);
 
     // Apply favicon immediately — DOM update, no React re-render required.
@@ -74,14 +81,12 @@ export async function initBrandConfig() {
       if (link) link.href = _config.favicon.src;
     }
 
-    // Notify any mounted React components that captured config values at
-    // module-evaluation time (e.g. BrandLogo, BrandBanner) so they can
-    // force a re-render and pick up the freshly populated values.
+    // Notify mounted React components to re-render with the new values.
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("brandConfigUpdated"));
     }
-  } catch (err) {
-    console.error("[config] Failed to load brand config from CDN:", err);
+  } else {
+    console.error("[config] Failed to load brand config from both local server and CDN.");
   }
 
   return _config;
