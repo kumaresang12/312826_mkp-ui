@@ -28,6 +28,12 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- if and .Values.serviceAccount.create .Values.serviceAccount.name }}
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      {{- end }}
+      {{- if .Values.serviceAccount.automount }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+      {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ default .Values.global.marketplaceui.image }}"
