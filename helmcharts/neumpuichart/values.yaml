@@ -153,6 +153,14 @@ servicePorts:
     protocol: TCP
     name: neumpui
 
+########## Service Account ################
+
+serviceAccount:
+  create: true
+  name: neumpui-sa
+  automount: true
+  roleArn: "arn:aws:iam::{{- .Values.global.config.ACCOUNT_ID }}:role/{{- .Values.global.config.ENVIRONMENT }}-marketplace-irsa"
+
 ###########Ingress Values##############
 
 ingress:
