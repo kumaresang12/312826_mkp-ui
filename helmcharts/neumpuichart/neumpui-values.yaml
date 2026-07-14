@@ -18,7 +18,6 @@ global:
     HOST: "###HOST###"
     AUTH_BASE_PATH: "###AUTH_BASE_PATH###"
     RUN_AGENT_ENDPOINT: "###RUN_AGENT_ENDPOINT###"
-    REGION: "###REGION###"
     ACCOUNT_ID: "###ACCOUNT_ID###"
     ENVIRONMENT: "###ENVIRONMENT###"
     CDN_URL: "###CDN_URL###"
