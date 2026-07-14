@@ -126,7 +126,6 @@ configmap:
     CORS_ORIGINS: "{{- .Values.global.config.CORS_ORIGINS }}"
     AUTH_BASE_PATH: "{{- .Values.global.config.AUTH_BASE_PATH }}"
     RUN_AGENT_ENDPOINT: "{{- .Values.global.config.RUN_AGENT_ENDPOINT }}"
-    REGION: "{{- .Values.global.config.REGION }}"
     KEY_ID: "alias/{{- .Values.global.config.ENVIRONMENT }}-riai-marketplace-secrets"
     COMPANY_NAME: "{{- .Values.global.config.ENVIRONMENT }}"
     CONFIG_JSON_S3_URI: "s3://{{- .Values.global.config.BUCKET_NAME }}/superadmin/Brand_config/{{- .Values.global.config.ENVIRONMENT }}_config.json"
