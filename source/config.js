@@ -1,7 +1,5 @@
 import { getSignedUrl } from "./src/helpers/Local/CloudfrontSigner";
 
-const CDN_BASE = "https://reinvention-marketplace-cdn.gvsmb.com";
-
 const EMPTY_CONFIG = {
   brand_name: "",
   brand_logo: {
@@ -66,7 +64,7 @@ export async function initBrandConfig() {
   // --- Emergency fallback: CloudFront signed URL (requires post-login cookies)
   // Only called if /config.json is unavailable (startup.sh failed AND no
   // bundled default exists in the image).
-  const cdnUrl = getSignedUrl(`${CDN_BASE}/superadmin/Brand_config/accenture_config.json`);
+  const cdnUrl = getSignedUrl(`${process.env.CDN_URL}/superadmin/Brand_config/${process.env.COMPANY_NAME}_config.json`);
 
   const data = (await _tryFetch(localUrl)) || (await _tryFetch(cdnUrl));
 

@@ -9,6 +9,7 @@ find ./build -type f -exec sed -i 's|###MYWD_IV###|'${MYWD_IV}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###MYWD_KEY###|'${MYWD_KEY}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###WEBSOCKET_URL###|'${WEBSOCKET_URL}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###CDN_URL###|'${CDN_URL}'|gI' {} \;
+find ./build -type f -exec sed -i 's|###COMPANY_NAME###|'${COMPANY_NAME}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###AUTH_BASE_PATH###|'${AUTH_BASE_PATH}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###KEYCLOAK_URL###|'${KEYCLOAK_URL}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###KEYCLOAK_REALM###|'${KEYCLOAK_REALM}'|gI' {} \;

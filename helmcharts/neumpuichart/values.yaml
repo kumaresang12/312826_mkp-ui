@@ -19,8 +19,9 @@ global:
     MYWD_IV: ""
     MYWD_KEY: ""
     CDN_URL: ""
-    CONFIG_JSON_URL: ""   # optional: full HTTPS URL to config.json on a public CDN
+    COMPANY_NAME: ""          # e.g. "sap", "adobe", "pega" — CDN fallback
     CONFIG_JSON_S3_URI: "" # optional: s3://bucket/path/config.json (uses aws s3 cp — requires IAM role)
+    AWS_DEFAULT_REGION: "ca-central-1"  # S3 bucket region — used by aws s3 cp in startup.sh
     KEYCLOAK_URL: ""
     KEYCLOAK_REALM: ""
     KEYCLOAK_CLIENT_ID: ""
@@ -109,6 +110,9 @@ configmap:
     API_URL: "{{- .Values.global.config.HOST }}/riai/marketplace-api"
     WEBSOCKET_URL: 'wss://{{ .Values.global.config.HOST | trimPrefix "https://" | trimPrefix "http://" }}/riai/marketplace-api'
     CDN_URL: "{{- .Values.global.config.CDN_URL }}"
+    COMPANY_NAME: "{{- .Values.global.config.COMPANY_NAME }}"
+    CONFIG_JSON_S3_URI: "{{- .Values.global.config.CONFIG_JSON_S3_URI }}"
+    AWS_DEFAULT_REGION: "{{- .Values.global.config.AWS_DEFAULT_REGION }}"
     KEYCLOAK_URL: "{{- .Values.global.config.KEYCLOAK_URL }}"
     KEYCLOAK_REALM: "{{- .Values.global.config.KEYCLOAK_REALM }}"
     KEYCLOAK_CLIENT_ID: "{{- .Values.global.config.KEYCLOAK_CLIENT_ID }}"
