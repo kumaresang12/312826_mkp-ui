@@ -1,5 +1,6 @@
 import React from "react";
 import brandConfig from "../../../config.json";
+import localBannerAsset from "../../assets/SAP_banner.png";
 
 const bannerSrc = brandConfig.banner_image?.src || "";
 const bannerPosition = brandConfig.banner_image?.position || "top";
@@ -80,5 +81,13 @@ export default function BrandBanner() {
     );
   }
 
-  return null;
+  // Non-URL, non-SVG value in config → use the locally imported banner asset
+  return (
+    <img
+      src={localBannerAsset}
+      alt=""
+      aria-hidden="true"
+      style={bannerImageStyle}
+    />
+  );
 }

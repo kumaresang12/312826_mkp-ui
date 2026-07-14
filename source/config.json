@@ -7,9 +7,9 @@
     "src": "https://www.sap.com/etc.clientlibs/sapdx/clientlibs/clientlib-generic-legacy/resources/images/apple-touch-icons/touch-icon-180x180.png"
   },
   "banner_image": {
-    "src": "https://www.sap.com/dam/application/shared/images/open-graph/sapphire_joule_hero-og.jpg.adapt.jpg/1779477261655.jpg",
+    "src": "./src/assets/SAP_banner.png",
     "position": "center",
-    "text_color": "#86919c"
+    "text_color": "#ffffff"
   },
   "color": {
     "primary": "#0070f2",

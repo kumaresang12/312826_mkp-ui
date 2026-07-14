@@ -59,6 +59,11 @@ module.exports = {
           to: "assets/favicon.ico",
           noErrorOnMissing: true,
         },
+        {
+          from: path.resolve(paths.root, "src/assets/SAP_banner.png"),
+          to: "assets/SAP_banner.png",
+          noErrorOnMissing: true,
+        },
       ],
     }),
     new HtmlWebpackPlugin({
