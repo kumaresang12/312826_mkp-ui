@@ -81,7 +81,7 @@ jobs:
         BUCKET_NAME=/riai/marketplace/s3/bucket_name
         ENVIRONMENT=/riai/environment/name
         ACCOUNT_ID=/riai/environment/aws_account_id
-        REGION=/riai/environment/aws_region
+        AWS_DEFAULT_REGION=/riai/environment/aws_region
       ssm-fail-on-missing: true
       
     secrets:
