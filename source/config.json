@@ -1,27 +1,28 @@
 {
-  "brand_name": "",
+  "brand_name": "SAP",
   "brand_logo": {
-    "src": ""
+    "src": "https://www.sap.com/dam/application/shared/logos/sap-logo-svg.svg/sap-logo-svg.svg"
   },
   "favicon": {
-    "src": ""
+    "src": "https://www.sap.com/etc.clientlibs/sapdx/clientlibs/clientlib-generic-legacy/resources/images/apple-touch-icons/touch-icon-180x180.png"
   },
   "banner_image": {
-    "src": "",
-    "text_color": ""
+    "src": "https://www.sap.com/dam/application/shared/images/open-graph/sapphire_joule_hero-og.jpg.adapt.jpg/1779477261655.jpg",
+    "position": "center",
+    "text_color": "#86919c"
   },
   "color": {
-    "primary": "",
-    "secondary": "",
-    "background": "",
-    "text": "",
-    "header": "",
-    "footer": ""
+    "primary": "#0070f2",
+    "secondary": "#7858ff",
+    "background": "#FAFAF9",
+    "text": "#ffffff",
+    "header": "#002a86",
+    "footer": "#1a2733"
   },
   "button": {
-    "color": ""
+    "color": "#0057d2"
   },
   "font": {
-    "family": ""
+    "family": "72 Brand Variable"
   }
 }
