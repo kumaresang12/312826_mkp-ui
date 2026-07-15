@@ -3651,7 +3651,7 @@ const payloadPreview = {
 
     if (!dataProductManifest || Object.keys(dataProductManifest).length === 0) {
       setDataProductSaveDialog({
-        title: "Data Product Save Failed",
+        title: "Data Product Submission Failed",
         message: "DataProduct failed to get added. Final manifest is missing.",
         isError: true,
       });
@@ -3664,7 +3664,7 @@ const payloadPreview = {
       serializedManifest = JSON.stringify(dataProductManifest);
     } catch {
       setDataProductSaveDialog({
-        title: "Data Product Save Failed",
+        title: "Data Product Submission Failed",
         message: "DataProduct failed to get added. Unable to serialize final manifest.",
         isError: true,
       });
@@ -3674,7 +3674,7 @@ const payloadPreview = {
 
     if (!serializedManifest) {
       setDataProductSaveDialog({
-        title: "Data Product Save Failed",
+        title: "Data Product Submission Failed",
         message: "DataProduct failed to get added. Final manifest serialization returned empty payload.",
         isError: true,
       });
@@ -3801,7 +3801,7 @@ const payloadPreview = {
       if (!resolvedDescription) missingParams.push("description");
 
       setDataProductSaveDialog({
-        title: "Data Product Save Failed",
+        title: "Data Product Submission Failed",
         message: `DataProduct failed to get added. Missing required input: ${missingParams.join(", ")}.`,
         isError: true,
       });
@@ -3828,7 +3828,7 @@ const payloadPreview = {
     const savePayload = saveResponse?.data?.saveDataProductContribution;
     if (!savePayload) {
       setDataProductSaveDialog({
-        title: "Data Product Save Failed",
+        title: "Data Product Submission Failed",
         message: "DataProduct failed to get added. Save response is missing.",
         isError: true,
       });
@@ -3841,9 +3841,9 @@ const payloadPreview = {
       const errorMessage =
         String(savePayload?.statusDetails || "").trim() ||
         String(savePayload?.statusMessage || "").trim() ||
-        "Data Product save failed. Please try again.";
+        "Data Product Submission Failed. Please try again.";
       setDataProductSaveDialog({
-        title: "Data Product Save Failed",
+        title: "Data Product Submission Failed",
         message: errorMessage,
         isError: true,
       });
@@ -3855,7 +3855,7 @@ const payloadPreview = {
     const parsedDataProductId = Number.parseInt(String(savePayload?.dataProductId ?? "").trim(), 10);
     if (!contributionId || !Number.isFinite(parsedDataProductId)) {
       setDataProductSaveDialog({
-        title: "Data Product Save Failed",
+        title: "Data Product Submission Failed",
         message: "DataProduct failed to get added. Save response does not include contributionId or dataProductId.",
         isError: true,
       });
@@ -3875,7 +3875,7 @@ const payloadPreview = {
       });
     } catch (objectStoreError) {
       setDataProductSaveDialog({
-        title: "Data Product Save Failed",
+        title: "Data Product Submission Failed",
         message:
           String(objectStoreError?.message || "").trim() ||
           "DataProduct failed to get added.",
@@ -3888,7 +3888,7 @@ const payloadPreview = {
     const objectStorePayload = objectStoreResponse?.data?.addDataProductManifestToObjectStore;
     if (!objectStorePayload) {
       setDataProductSaveDialog({
-        title: "Data Product Save Failed",
+        title: "Data Product Submission Failed",
         message: "DataProduct failed to get added. Object store response is missing.",
         isError: true,
       });
@@ -3899,7 +3899,7 @@ const payloadPreview = {
     const objectStoreStatusCode = Number(objectStorePayload?.statusCode);
     if (objectStoreStatusCode !== 200) {
       setDataProductSaveDialog({
-        title: "Data Product Save Failed",
+        title: "Data Product Submission Failed",
         message:
           String(objectStorePayload?.statusMessage || objectStorePayload?.statusDetails || "").trim() ||
           "DataProduct failed to get added.",
@@ -3919,7 +3919,7 @@ const payloadPreview = {
     navigate(`${contributeBasePath}/dashboard`);
   } catch (error) {
     setDataProductSaveDialog({
-      title: "Data Product Save Failed",
+      title: "Data Product Submission Failed",
       message:
         String(error?.message || "").trim() ||
         "DataProduct failed to get added.",
