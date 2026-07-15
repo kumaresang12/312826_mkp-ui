@@ -9,7 +9,28 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import { getContributionTypeLabel, getStatusLabel } from '@/data/contributions';
-import { fetchDataHubFileContent } from "@/helpers/GraphQL/Queries";
+import { fetchDataHubFileContent, AGENT_AUTHENTICATION_BY_AGENT_NAME } from "@/helpers/GraphQL/Queries";
+import { useMutation } from "@apollo/client/react";
+import {
+  PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION,
+} from "@/helpers/GraphQL/Mutations";
+import { Edit2 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/use-toast";
 
 const getStatusIcon = (s) => {
   const normalizedStatus = String(s || '').toLowerCase().replace(/[\s-]+/g, '_');
@@ -141,6 +162,7 @@ const normalizeReportPayload = (rawData, tr) => {
 
 export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, onValidate, requestReviewLoading = false, selectedAssetType = "agent" }) {
   const { t: tr } = useTranslation();
+  const { toast } = useToast();
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
   const userrole = roles;
   const normalizeRoleValue = (role) => {
@@ -181,11 +203,93 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     }
     return false;
   }, [effectiveRoles]);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [originalEditData, setOriginalEditData] = useState(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [editData, setEditData] = useState({
+    agentAuthenticationId: null,
+    mcpAuthenticationType: "",
+    mcpBearerToken: "",
+    mcpJwtToken: "",
+    mcpOAuthClientId: "",
+    mcpOAuthClientSecret: "",
+    mcpOAuthClientScope: "",
+    mcpOAuthTokenUrl: "",
+  });
+  const handleEditClick = async (contribution) => {
+    
+    try {
+      const response = await getAgentAuthentication({
+        variables: {
+          agentName: contribution.agentName,
+        },
+      });
+      const apiResponse = response?.data?.agentAuthenticationByAgentName;
+      if (apiResponse?.statusCode !== 200) {
+        alert(
+          apiResponse?.statusMessage ||
+          "Failed to fetch authentication details."
+        );
+        return;
+      }
+      const authData = response?.data?.agentAuthenticationByAgentName?.data;
+      if (!authData) {
+        alert("No authentication details found for this agent.");
+        return;
+      }
+      const authType = String(authData?.authType || "").trim().toLowerCase();
+      const formData = {
+        agentAuthenticationId: authData?.agentAuthenticationId,
+        mcpAuthenticationType: authType,
+        mcpBearerToken:
+          authType === "bearer" || authType === "api_key"
+            ? authData?.token || ""
+            : "",
+        mcpJwtToken:
+          authType === "jwt"
+            ? authData?.token || ""
+            : "",
+        mcpOAuthClientId:
+          authType === "oauth"
+            ? authData?.clientId || ""
+            : "",
+        mcpOAuthClientSecret:
+          authType === "oauth"
+            ? authData?.clientSecret || ""
+            : "",
+        mcpOAuthTokenUrl:
+          authType === "oauth"
+            ? authData?.tokenEndpoint || ""
+            : "",
+      };
+      setEditData(formData);
+      setOriginalEditData(formData);
+      setIsEditModalOpen(true);
+        } catch (error) {
+          console.error("Failed to fetch authentication data", error);
+
+          alert(
+            error?.message ||
+            "Unable to fetch authentication details. Please try again later."
+          );
+
+          return;
+        }
+      };
 
   const [expanded, setExpanded] = useState(new Set());
   const [selectedValidationMap, setSelectedValidationMap] = useState({});
   const [reportStateMap, setReportStateMap] = useState({});
   const [getReport] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
+  const [getAgentAuthentication] = useLazyQuery(
+    AGENT_AUTHENTICATION_BY_AGENT_NAME,
+    {
+      fetchPolicy: "no-cache",
+    }
+  );
+  const [updateAgentAuthentication] = useMutation(
+    PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION
+  );
   const failedToFetchReportMessage = tr("ppl.registerActivate.dashboard.table.failedToFetchReport", { defaultValue: "Failed to fetch report" });
   const toggle = (id) => setExpanded(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const canExpandForReport = (c) => {
@@ -202,6 +306,11 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     if (!normalizedOwner || !currentUser) return false;
     // Admins can operate on any contribution.
     if (hasAdminRole) return true;
+    return normalizedOwner === currentUser;
+  };
+  const isOwnerMatched = (owner) => {
+    const normalizedOwner = normalizeIdentity(owner);
+    if (!normalizedOwner || !currentUser) return false;
     return normalizedOwner === currentUser;
   };
   const handleReportDisplay = async (contributionId, validationId) => {
@@ -269,6 +378,55 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     setSelectedValidationMap((prev) => ({ ...prev, [contribution.id]: validationId }));
     await handleReportDisplay(contribution.contributionId, validationId);
   };
+  const handleUpdateAuthentication = async () => {
+    if (!editData.agentAuthenticationId) {
+      alert("Authentication Id not found.");
+      return;
+    }
+    setIsUpdating(true);
+    toast({
+      title: "Submitting",
+      description: "Authentication details are being updated. Please wait...",
+    });
+    try {
+      await updateAgentAuthentication({
+        variables: {
+          agentAuthenticationId:
+            editData.agentAuthenticationId,
+          input: {
+            authType:
+              editData.mcpAuthenticationType,
+            token:
+              editData.mcpAuthenticationType === "jwt"
+                ? editData.mcpJwtToken
+                : editData.mcpBearerToken,
+            clientId:
+              editData.mcpOAuthClientId,
+            clientSecret:
+              editData.mcpOAuthClientSecret,
+            tokenEndpoint:
+              editData.mcpOAuthTokenUrl,
+            scope:
+              editData.mcpOAuthClientScope,
+          },
+        },
+      });
+      toast({
+        title: "Success",
+        description: "Authentication details updated successfully.",
+      });
+      setIsUpdating(false);
+      setIsEditModalOpen(false);
+    } catch (error) {
+        console.error(error);
+        setIsUpdating(false);
+        toast({
+          title: "Error",
+          description: "Failed to update authentication details.",
+        });
+      }
+  };
+  const isFormChanged = JSON.stringify(editData) !== JSON.stringify(originalEditData);
   return (
     <div className="rounded-lg border bg-card">
       <Table>
@@ -306,6 +464,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                   const reviewTargetId = Number(isSkillAsset ? c.id : c.agentId);
                   const durationHours = getDurationHours(c.durationInStatus);
                   const ownerMatched = isOwnerMatch(c.owner);
+                  const owner_Matched = isOwnerMatched(c.owner);
+                  const canEdit = normalizedType === "deployed" && owner_Matched;
                   const canPackage = !isSkillAsset && normalizedStatus === 'validated' && hasContributorRole && ownerMatched;
                   const canRequestReview = (
                     isSkillAsset
@@ -361,6 +521,22 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                       <TableCell><div className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-muted-foreground" /><span className={cn("text-sm", durationHours > 72 && "text-amber-600 font-medium", durationHours > 120 && "text-destructive font-medium")}>{formatDuration(c.durationInStatus, tr)}</span></div></TableCell>
                       <TableCell><span className="text-sm text-muted-foreground">{c.owner}</span></TableCell>
                       <TableCell className="text-right"><div className="flex items-center justify-end gap-1">
+                          {/* Edit button */}
+                        {canEdit && (<div className="group relative inline-flex">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => handleEditClick(c)}
+                          >
+                            <Edit2 className="h-3.5 w-3.5" />
+                          </Button>
+
+                          <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity whitespace-nowrap group-hover:opacity-100 z-10">
+                            {tr("common.edit", { defaultValue: "Edit" })}
+                          </div>
+                        </div>)}
                         {canFixActions && (
                           <>
                             <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" disabled={!isRowEnabled} onClick={() => onViewFix?.(c)}>
@@ -547,6 +723,142 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
           ))}
         </TableBody>
       </Table>
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent
+          className="max-w-2xl"
+          onInteractOutside={(e) => e.preventDefault()}
+        >
+          <DialogHeader>
+            <DialogTitle>Edit Authentication</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* Authentication Type */}
+            <div className="space-y-2">
+              <Label>Authentication Type</Label>
+              <Input
+                value={editData.mcpAuthenticationType || ""}
+                disabled
+                className="bg-gray-100 text-black border-gray-300 opacity-100 disabled:opacity-100 disabled:text-black disabled:bg-gray-100"
+              />
+            </div>
+            {/* API Key */}
+            {(editData.mcpAuthenticationType === "api_key") && (
+              <div className="space-y-2">
+                <Label>API Key</Label>
+                <Input
+                  value={editData.mcpBearerToken}
+                  onChange={(e) =>
+                    setEditData((prev) => ({
+                      ...prev,
+                      mcpBearerToken: e.target.value,
+                    }))
+                  }
+                  placeholder="Enter API Key"
+                />
+              </div>
+            )}
+            {/* Bearer Token */}
+            {(editData.mcpAuthenticationType === "bearer") && (
+              <div className="space-y-2">
+                <Label>Bearer Token</Label>
+                <Input
+                  value={editData.mcpBearerToken}
+                  onChange={(e) =>
+                    setEditData((prev) => ({
+                      ...prev,
+                      mcpBearerToken: e.target.value,
+                    }))
+                  }
+                  placeholder="Enter Bearer Token"
+                />
+              </div>
+            )}
+            {/* JWT */}
+            {editData.mcpAuthenticationType === "jwt" && (
+              <div className="space-y-2">
+                <Label>JWT</Label>
+                <Input
+                  value={editData.mcpJwtToken}
+                  onChange={(e) =>
+                    setEditData((prev) => ({
+                      ...prev,
+                      mcpJwtToken: e.target.value,
+                    }))
+                  }
+                  placeholder="Enter JWT"
+                />
+              </div>
+            )}
+            {/* OAuth */}
+            {editData.mcpAuthenticationType === "oauth" && (
+              <div className="space-y-2">
+                <Label>Client ID</Label>
+                <Input
+                  value={editData.mcpOAuthClientId}
+                  placeholder="Client ID"
+                  onChange={(e) =>
+                    setEditData((prev) => ({
+                      ...prev,
+                      mcpOAuthClientId: e.target.value,
+                    }))
+                  }
+                />
+                <Label>Client Secret</Label>
+                <Input
+                  value={editData.mcpOAuthClientSecret}
+                  placeholder="Client Secret"
+                  onChange={(e) =>
+                    setEditData((prev) => ({
+                      ...prev,
+                      mcpOAuthClientSecret: e.target.value,
+                    }))
+                  }
+                />
+                <Label>Client Scope</Label>
+                <Input
+                  value={editData.mcpOAuthClientScope}
+                  placeholder="Client Scope"
+                  onChange={(e) =>
+                    setEditData((prev) => ({
+                      ...prev,
+                      mcpOAuthClientScope: e.target.value,
+                    }))
+                  }
+                />
+                <Label>Token URL</Label>
+                <Input
+                  value={editData.mcpOAuthTokenUrl}
+                  placeholder="https://..."
+                  onChange={(e) =>
+                    setEditData((prev) => ({
+                      ...prev,
+                      mcpOAuthTokenUrl: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+            )}
+          </div>
+          <div className="flex justify-end pt-3">
+            <Button
+              type="button"
+              className="riai-button-color"
+              onClick={handleUpdateAuthentication}
+              disabled={!isFormChanged || isUpdating}
+            >
+              {isUpdating ? (
+                <>
+                  {/*<Loader2 className="mr-2 h-4 w-4 animate-spin" />*/}
+                  Submitting...
+                </>
+              ) : (
+                "Submit"
+              )}
+            </Button>
+          </div>
+          
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -850,3 +850,27 @@ export const FETCH_SECRET_STORE_CONFIG = gql`
     }
 }
 `
+
+export const AGENT_AUTHENTICATION_BY_AGENT_NAME = gql`
+query AgentAuthenticationByAgentName ($agentName: String!){
+    agentAuthenticationByAgentName (agentName: $agentName){
+        statusCode
+        statusMessage
+        data {
+            agentAuthenticationId
+            agentType
+            agentId
+            agentName
+            authType
+            username
+            password
+            clientId
+            clientSecret
+            tokenEndpoint
+            token
+            createdAt
+            updatedAt
+        }
+    }
+} 
+`
