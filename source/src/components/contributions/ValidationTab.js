@@ -599,6 +599,7 @@ export function ValidationTab() {
   const dispatch = useDispatch();
   const { enterpriseId } = useSelector((state) => state?.UserReducer || {});
   const [runningAgent, setRunningAgent] = useState(null);
+  const [chatLoadHintStage, setChatLoadHintStage] = useState("idle");
   const [runAgentClickedRowIds, setRunAgentClickedRowIds] = useState({});
   const [runningAgentRowId, setRunningAgentRowId] = useState(null);
   const [reviewerApprovedRowIds, setReviewerApprovedRowIds] = useState({});
@@ -631,26 +632,26 @@ const mapValidationItemToRunAgent = (item) => {
             item?.endpointUrl ??
             "",
         };
-        };
-        const handleRunAgent = async (item) => {
-        if (!isReviewerRunAgentOnly(item)) {
-        toast({
-        title: tr("Unable to run agent"),
-        description: tr("Run Agent is allowed only for deployed agents in review."),
-        variant: "destructive",
-        });
-        return;
-        }
-        if (!enterpriseId) {
-        toast({
-        title: tr("Unable to run agent"),
-        description: tr("Enterprise ID is missing."),
-        variant: "destructive",
-        });
-        return;
-        }
-        const mappedAgent = mapValidationItemToRunAgent(item);
+    };
+          useEffect(() => {
+          if (!runningAgent) {
+            setChatLoadHintStage("idle");
+            return;
+          }
 
+          setChatLoadHintStage("loading");
+
+          const slowLoadTimer = window.setTimeout(() => {
+            setChatLoadHintStage("slow");
+          }, 8000);
+
+          return () => {
+            window.clearTimeout(slowLoadTimer);
+          };
+          }, [runningAgent]);
+    
+        const handleRunAgent = async (item) => {
+        const mappedAgent = mapValidationItemToRunAgent(item);
         if (!mappedAgent?.asset_id) {
           toast({
             title: tr("Unable to run agent"),
@@ -2240,7 +2241,7 @@ const mapValidationItemToRunAgent = (item) => {
                 <TableRow>
                   <TableHead>{tr("common.asset", { defaultValue: "Asset" })}</TableHead><TableHead>{tr("common.contributor", { defaultValue: "Contributor" })}</TableHead><TableHead>{tr("common.department", { defaultValue: "Department" })}</TableHead>
                   <TableHead>{tr("common.type", { defaultValue: "Type" })}</TableHead><TableHead>{tr("ppl.validation.summary.score", { defaultValue: "Score" })}</TableHead><TableHead>{tr("common.risk", { defaultValue: "Risk" })}</TableHead>
-                  <TableHead>{tr("common.status", { defaultValue: "Status" })}</TableHead><TableHead>{tr("common.deployment", { defaultValue: "Deployment" })}</TableHead><TableHead className="text-right">{tr("common.actions", { defaultValue: "Actions" })}</TableHead>
+                  <TableHead>{tr("common.status", { defaultValue: "Status" })}</TableHead><TableHead>{tr("common.deployment", { defaultValue: "Deployment" })}</TableHead><TableHead className="text-right w-[720px] min-w-[420px]">{tr("common.actions", { defaultValue: "Actions" })}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -2289,13 +2290,13 @@ const mapValidationItemToRunAgent = (item) => {
                       <TableCell>
                         {item.deploymentStatus ? <DeploymentProgress status={item.deploymentStatus} /> : item.status === 'approved' ? <span className="text-xs text-muted-foreground">{tr("ppl.validation.deployment.notDeployed", { defaultValue: "Not deployed" })}</span> : <span className="text-xs text-muted-foreground">—</span>}
                       </TableCell>
-                      <TableCell className="text-right" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1">
-                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => openReviewDetail(item)}><Eye className="h-4 w-4" /></Button>
+                      <TableCell className="text-left w-[720px] min-w-[720px] align-middle" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-3 whitespace-nowrap min-h-[40px]">
+                          <Button variant="ghost" size="sm" className="h-9 w-9 p-0 shrink-0 flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-muted" onClick={() => openReviewDetail(item)}><Eye className="h-4 w-4" /></Button>
                             {isReviewerRunOnly && (
                               <Button
                                 size="sm"
-                                className="h-8 text-xs gap-1 riai-button-color"
+                                className="h-9 w-[124px] text-xs gap-1 rounded-xl riai-button-color justify-center"
                                 onClick={() => handleRunAgent(item)}
                               >
                                 <Play className="h-3.5 w-3.5" />
@@ -2309,7 +2310,7 @@ const mapValidationItemToRunAgent = (item) => {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 text-xs gap-1 text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
+                                className="h-9 w-[116px] text-xs gap-1 rounded-xl justify-center text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10 disabled:opacity-60"
                                 onClick={() => handleApprove(item)}
                                 disabled={actionLoading || isApproving || disableReviewActions}
                               >
@@ -2328,7 +2329,7 @@ const mapValidationItemToRunAgent = (item) => {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
+                                className="h-9 w-[104px] text-xs gap-1 rounded-xl justify-center text-destructive border-destructive/30 hover:bg-destructive/10 disabled:opacity-60"
                                 onClick={() => handleReject(item)}
                                 disabled={actionLoading || isRejecting || disableReviewActions}
                               >
@@ -2347,7 +2348,7 @@ const mapValidationItemToRunAgent = (item) => {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 text-xs gap-1 text-amber-600 border-amber-500/40 hover:bg-amber-500/10"
+                                className="h-9 w-[164px] text-xs gap-1 rounded-xl justify-center text-amber-600 border-amber-500/40 hover:bg-amber-500/10 disabled:opacity-60"
                                 onClick={() => handleNeedsChange(item)}
                                 disabled={actionLoading || isNeedsChanging|| disableReviewActions}
                               >
@@ -2372,7 +2373,7 @@ const mapValidationItemToRunAgent = (item) => {
                             <Button
                               size="sm"
                               variant={isDeployedAgentInReview(item) ? "secondary" : "default"}
-                              className={`riai-button-color h-8 text-xs gap-1${isDeployedAgentInReview(item) ? " opacity-60 cursor-not-allowed" : ""}`}
+                              className={`riai-button-color h-9 w-[120px] text-xs gap-1 rounded-xl justify-center${isDeployedAgentInReview(item) ? " opacity-60 cursor-not-allowed" : ""}`}
                               onClick={() => handleApproveActivate(item)}
                               disabled={
                                 actionLoading ||
@@ -2407,8 +2408,8 @@ const mapValidationItemToRunAgent = (item) => {
                                     variant={selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item)) ? "secondary" : undefined}
                                     className={
                                       selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item))
-                                        ? "h-8 text-xs gap-1 opacity-60 cursor-not-allowed"
-                                        : "h-8 text-xs gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                        ? "h-9 w-[120px] text-xs gap-1 rounded-xl justify-center opacity-60 cursor-not-allowed"
+                                        : "h-9 w-[120px] text-xs gap-1 rounded-xl justify-center bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                     }
                                     onClick={() => handleDeactivate(item)}
                                     disabled={actionLoading || (selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item)))}
@@ -2421,7 +2422,7 @@ const mapValidationItemToRunAgent = (item) => {
                                 <Button
                                   size="sm"
                                   variant={selectedAssetType === "agent" && isDeployedAgentType(item) ? "secondary" : "default"}
-                                  className={`riai-button-color h-8 text-xs gap-1${selectedAssetType === "agent" && isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
+                                  className={`riai-button-color h-9 w-[120px] text-xs gap-1 rounded-xl justify-center${selectedAssetType === "agent" && isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
                                   onClick={() => handleApproveActivate(item)}
                                   disabled={
                                     actionLoading ||
@@ -2523,18 +2524,66 @@ const mapValidationItemToRunAgent = (item) => {
             packagedApprovedRowIds={packagedApprovedRowIds}
           />
         )}
-            {runningAgent && (
-                <motion.div
+                {runningAgent && (
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[80] bg-background"
           >
+            {chatLoadHintStage !== "idle" && (
+              <div className="absolute inset-0 z-[85] flex items-center justify-center pointer-events-none">
+                <div className="pointer-events-auto mx-4 max-w-md rounded-2xl border border-border bg-card px-6 py-5 text-center shadow-xl">
+                  <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10">
+                    {chatLoadHintStage === "loading" ? (
+                      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                    ) : (
+                      <AlertTriangle className="h-5 w-5 text-amber-500" />
+                    )}
+                  </div>
+
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {chatLoadHintStage === "loading"
+                      ? tr("ppl.validation.chat.connectingTitle", {
+                          defaultValue: "Connecting to the agent",
+                        })
+                      : tr("ppl.validation.chat.unavailableTitle", {
+                          defaultValue: "Agent chat is not available right now",
+                        })}
+                  </h3>
+
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                    {chatLoadHintStage === "loading"
+                      ? tr("ppl.validation.chat.connectingDesc", {
+                          defaultValue:
+                            "We are opening the agent chat. If the screen stays blank, the agent may still be starting.",
+                        })
+                      : tr("ppl.validation.chat.unavailableDesc", {
+                          defaultValue:
+                            "The agent is taking longer than expected to respond. Please close this window and try connecting to the agent again later.",
+                        })}
+                  </p>
+
+                  {chatLoadHintStage === "slow" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-4 h-8 text-xs"
+                      onClick={() => setRunningAgent(null)}
+                    >
+                      <X className="mr-1 h-3.5 w-3.5" />
+                      {tr("common.close", { defaultValue: "Close" })}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+
             <AgentChatCanvas1
               agent={runningAgent}
               onClose={() => setRunningAgent(null)}
             />
-            </motion.div>
+          </motion.div>
           )}
       </AnimatePresence>
     </div>
