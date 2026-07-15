@@ -115,8 +115,8 @@ configmap:
     API_URL: "{{- .Values.global.config.HOST }}/riai/marketplace-api"
     WEBSOCKET_URL: 'wss://{{ .Values.global.config.HOST | trimPrefix "https://" | trimPrefix "http://" }}/riai/marketplace-api'
     CDN_URL: "{{- .Values.global.config.CDN_URL }}"
-    CONFIG_COMPANY_NAME: "{{- .Values.global.config.CONFIG_COMPANY_NAME }}"
-    CONFIG_JSON_S3_URI: "{{- .Values.global.config.CONFIG_JSON_S3_URI }}"
+    CONFIG_COMPANY_NAME: "{{- .Values.global.config.ENVIRONMENT }}"
+    CONFIG_JSON_S3_URI: "s3://{{- .Values.global.config.BUCKET_NAME }}/superadmin/Brand_config/{{- .Values.global.config.ENVIRONMENT }}_config.json"
     AWS_DEFAULT_REGION: "{{- .Values.global.config.AWS_DEFAULT_REGION }}"
     KEYCLOAK_URL: "{{- .Values.global.config.KEYCLOAK_URL }}"
     KEYCLOAK_REALM: "{{- .Values.global.config.KEYCLOAK_REALM }}"
@@ -128,7 +128,6 @@ configmap:
     RUN_AGENT_ENDPOINT: "{{- .Values.global.config.RUN_AGENT_ENDPOINT }}"
     KEY_ID: "alias/{{- .Values.global.config.ENVIRONMENT }}-riai-marketplace-secrets"
     COMPANY_NAME: "{{- .Values.global.config.ENVIRONMENT }}"
-    CONFIG_JSON_S3_URI: "s3://{{- .Values.global.config.BUCKET_NAME }}/superadmin/Brand_config/{{- .Values.global.config.ENVIRONMENT }}_config.json"
 
 ############HPA (HorizontalPodAutoscaler) Section##############
 hpa:
