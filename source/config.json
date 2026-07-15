@@ -1,27 +1,28 @@
 {
-  "brand_name": "",
+  "brand_name": "Oracle",
   "brand_logo": {
-    "src": ""
+    "src": "data:image/svg+xml;charset=utf-8,%3Csvg%20class%3D%22u38-oicn%22%20width%3D%22136%22%20height%3D%2218%22%20viewBox%3D%220%200%20231%2030%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20preserveAspectRatio%3D%22xMinYMid%22%3E%0A%3Cpath%20fill%3D%22%23C74634%22%20d%3D%22M99.61%2C19.52h15.24l-8.05-13L92%2C30H85.27l18-28.17a4.29%2C4.29%2C0%2C0%2C1%2C7-.05L128.32%2C30h-6.73l-3.17-5.25H103l-3.36-5.23m69.93%2C5.23V0.28h-5.72V27.16a2.76%2C2.76%2C0%2C0%2C0%2C.85%2C2%2C2.89%2C2.89%2C0%2C0%2C0%2C2.08.87h26l3.39-5.25H169.54M75%2C20.38A10%2C10%2C0%2C0%2C0%2C75%2C.28H50V30h5.71V5.54H74.65a4.81%2C4.81%2C0%2C0%2C1%2C0%2C9.62H58.54L75.6%2C30h8.29L72.43%2C20.38H75M14.88%2C30H32.15a14.86%2C14.86%2C0%2C0%2C0%2C0-29.71H14.88a14.86%2C14.86%2C0%2C1%2C0%2C0%2C29.71m16.88-5.23H15.26a9.62%2C9.62%2C0%2C0%2C1%2C0-19.23h16.5a9.62%2C9.62%2C0%2C1%2C1%2C0%2C19.23M140.25%2C30h17.63l3.34-5.23H140.64a9.62%2C9.62%2C0%2C1%2C1%2C0-19.23h16.75l3.38-5.25H140.25a14.86%2C14.86%2C0%2C1%2C0%2C0%2C29.71m69.87-5.23a9.62%2C9.62%2C0%2C0%2C1-9.26-7h24.42l3.36-5.24H200.86a9.61%2C9.61%2C0%2C0%2C1%2C9.26-7h16.76l3.35-5.25h-20.5a14.86%2C14.86%2C0%2C0%2C0%2C0%2C29.71h17.63l3.35-5.23h-20.6%22%20transform%3D%22translate(-0.02%200)%22%2F%3E%0A%3C%2Fsvg%3E"
   },
   "favicon": {
-    "src": ""
+    "src": "https://www.oracle.com/asset/web/favicons/favicon.ico"
   },
   "banner_image": {
-    "src": "",
-    "text_color": ""
+    "src": "https://www.oracle.com/a/ocom/img/sc24-ai-database.webp",
+    "position": "top",
+    "text_color": "#ffffff"
   },
   "color": {
-    "primary": "",
-    "secondary": "",
-    "background": "",
-    "text": "",
-    "header": "",
-    "footer": ""
+    "primary": "#006b8f",
+    "secondary": "#d63b25",
+    "background": "#FAFAF9",
+    "text": "#161513",
+    "header": "#ffffff",
+    "footer": "#006b8f"
   },
   "button": {
-    "color": ""
+    "color": "#312d2a"
   },
   "font": {
-    "family": ""
+    "family": "OracleSansVF"
   }
 }
