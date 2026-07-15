@@ -18,7 +18,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import mcpAgentTemplate from "@/helpers/asset/files/mcp_agent_template.json";
 import {
   buildMcpTemplateValidationPopup,
   formatMcpTemplateErrors,
@@ -31,10 +30,15 @@ import {
   getDeployedCommunicationProtocol,
   isDeployedAgentA2aProtocol,
   isDeployedAgentMcpProtocol,
+  parseDeployedManifestFileContent,
 } from "./registerActivateDeployedAgentHelpers";
 import { joinAppUrlAndInvocationRoute } from "./deployedAgentRegistrationUtils";
 
 const MCP_JSON_INPUT_ID = "deployed-mcp-agent-json-upload";
+const DEPLOYED_MCP_CONFIG_TEMPLATE_URL = new URL(
+  "../../../helpers/asset/files/deployed_mcp_config_template.txt",
+  import.meta.url
+);
 
 function DeployedAgentBasicFields({
   tr,
@@ -62,39 +66,35 @@ function DeployedAgentBasicFields({
   const mcpJsonInputRef = useRef(null);
   const deployedAgentEndpointBackupRef = useRef("");
 
-  /** Deployed default: Has UI = Yes when unset (new contribution). Existing "no"/manifest values are preserved. */
+  /**
+   * Deployed Agent: Has UI has been removed — the flow is protocol-based (A2A / MCP) only.
+   * Normalize any legacy/saved/uploaded `hasUI` value to "no" so the manifest stays consistent
+   * (deployment.hasUI.enabled = false) and A2A/MCP logic keeps working.
+   */
   useEffect(() => {
     if (packagedEndpointSplit) return;
-    const current = basicInfo.hasUI;
-    if (current == null || String(current).trim() === "") {
-      setBasicInfo((prev) => {
-        const v = prev.hasUI;
-        return v == null || String(v).trim() === "" ? { ...prev, hasUI: "yes" } : prev;
-      });
+    if (basicInfo.hasUI !== "no") {
+      setBasicInfo((prev) => (prev.hasUI === "no" ? prev : { ...prev, hasUI: "no" }));
     }
   }, [packagedEndpointSplit, basicInfo.hasUI, setBasicInfo]);
 
-  /** Deployed default: Communication Protocol = MCP when Has UI = No (legacy: isMcpAgent yes). */
+  /** Deployed Agent default protocol: A2A when unset. */
   useEffect(() => {
-    if (
-      basicInfo.hasUI === "no" &&
-      !packagedEndpointSplit &&
-      getDeployedCommunicationProtocol(basicInfo) === ""
-    ) {
-      setBasicInfo((prev) =>
-        getDeployedCommunicationProtocol(prev) === ""
-          ? { ...prev, communicationProtocol: DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP }
-          : prev
-      );
-    }
-  }, [basicInfo.hasUI, basicInfo.communicationProtocol, packagedEndpointSplit, setBasicInfo]);
+    if (packagedEndpointSplit) return;
+    if (getDeployedCommunicationProtocol(basicInfo) !== "") return;
+    setBasicInfo((prev) =>
+      getDeployedCommunicationProtocol(prev) === ""
+        ? { ...prev, communicationProtocol: DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A }
+        : prev
+    );
+  }, [packagedEndpointSplit, basicInfo, setBasicInfo]);
 
   /** Packaged Agent: force MCP protocol when Has UI = No (same as prior isMcpAgent yes). */
   useEffect(() => {
     if (packagedEndpointSplit && basicInfo.hasUI === "no" && !isDeployedAgentMcpProtocol(basicInfo)) {
       setBasicInfo((prev) => ({ ...prev, communicationProtocol: DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP }));
     }
-  }, [packagedEndpointSplit, basicInfo.hasUI, basicInfo.communicationProtocol, setBasicInfo]);
+  }, [packagedEndpointSplit, basicInfo, setBasicInfo]);
 
   /** Deployed Agent: legacy "basic" auth type removed — clear stale state. */
   useEffect(() => {
@@ -128,14 +128,29 @@ function DeployedAgentBasicFields({
 
   const [showMcpDownloadWarning, setShowMcpDownloadWarning] = useState(false);
 
-  const executeMcpDownload = () => {
-    const blob = new Blob([JSON.stringify(mcpAgentTemplate, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "mcp_agent_template.json";
-    anchor.click();
-    URL.revokeObjectURL(url);
+  const executeMcpDownload = async () => {
+    try {
+      const response = await fetch(DEPLOYED_MCP_CONFIG_TEMPLATE_URL, { cache: "no-cache" });
+      if (!response.ok) throw new Error(`Template fetch failed (${response.status})`);
+      const text = await response.text();
+      if (!String(text).trim()) throw new Error("empty template");
+      const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "MCP Config Template.json";
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast?.({
+        variant: "destructive",
+        title: tr("ppl.registerActivate.deployed.templateDownloadFailedTitle", { defaultValue: "Download failed" }),
+        description: tr("ppl.registerActivate.deployed.mcpTemplateDownloadFailedDesc", {
+          defaultValue:
+            "Could not load mcp_agent_template.json. Verify the app build includes helpers/asset/files/deployed_mcp_config_template.txt.",
+        }),
+      });
+    }
   };
 
   const handleDownloadMcpTemplate = () => {
@@ -148,15 +163,31 @@ function DeployedAgentBasicFields({
     setBasicErrors((prev) => ({ ...prev, mcpAgentJson: "" }));
     try {
       const text = await file.text();
+      if (!String(text).trim()) {
+        setBasicInfo((prev) => ({
+          ...prev,
+          mcpAgentJsonFileName: file.name,
+          mcpAgentJsonData: null,
+        }));
+        setMcpJsonSchemaResult?.(null);
+        setBasicErrors((prev) => ({
+          ...prev,
+          mcpAgentJson: tr("ppl.registerActivate.basic.errors.mcpJsonEmpty", {
+            defaultValue: "The uploaded file is empty. Please upload a valid MCP config JSON file.",
+          }),
+        }));
+        return;
+      }
       let parsed;
       try {
-        parsed = JSON.parse(text);
+        parsed = parseDeployedManifestFileContent(text);
       } catch {
         setBasicInfo((prev) => ({
           ...prev,
           mcpAgentJsonFileName: file.name,
           mcpAgentJsonData: null,
         }));
+        setMcpJsonSchemaResult?.(null);
         setBasicErrors((prev) => ({
           ...prev,
           mcpAgentJson: tr("ppl.registerActivate.basic.errors.mcpJsonInvalid", {
@@ -171,6 +202,7 @@ function DeployedAgentBasicFields({
           mcpAgentJsonFileName: file.name,
           mcpAgentJsonData: null,
         }));
+        setMcpJsonSchemaResult?.(null);
         setBasicErrors((prev) => ({
           ...prev,
           mcpAgentJson: tr("ppl.registerActivate.basic.errors.mcpJsonInvalid", {
@@ -213,6 +245,7 @@ function DeployedAgentBasicFields({
         mcpAgentJsonFileName: file.name,
         mcpAgentJsonData: null,
       }));
+      setMcpJsonSchemaResult?.(null);
       setBasicErrors((prev) => ({
         ...prev,
         mcpAgentJson: tr("ppl.registerActivate.basic.errors.mcpJsonReadFailed", {
@@ -237,17 +270,16 @@ function DeployedAgentBasicFields({
 
   /**
    * Packaged: auth when Has UI Yes, or No + MCP.
-   * Deployed: No + MCP or No + A2A (authentication only; no MCP JSON for A2A).
+   * Deployed: MCP or A2A (authentication only; no MCP JSON for A2A) — protocol-based, Has UI removed.
    */
   const showMcpAuthenticationSection =
-    (packagedEndpointSplit && basicInfo.hasUI === "yes") ||
-    (basicInfo.hasUI === "no" &&
-      (packagedEndpointSplit ||
-        isDeployedAgentMcpProtocol(basicInfo) ||
-        (!packagedEndpointSplit && isDeployedAgentA2aProtocol(basicInfo))));
+    (packagedEndpointSplit && (basicInfo.hasUI === "yes" || basicInfo.hasUI === "no")) ||
+    (!packagedEndpointSplit &&
+      (isDeployedAgentMcpProtocol(basicInfo) || isDeployedAgentA2aProtocol(basicInfo)));
 
   return (
     <>
+      {packagedEndpointSplit && (
       <div className="space-y-2">
         <Label>{tr("ppl.registerActivate.basic.hasUI", { defaultValue: "Has UI" })}</Label>
         <Select
@@ -333,6 +365,7 @@ function DeployedAgentBasicFields({
           </p>
         )}
       </div>
+      )}
       {basicInfo.hasUI === "yes" && packagedEndpointSplit && (
         <div className="space-y-2">
           <Label>
@@ -375,32 +408,7 @@ function DeployedAgentBasicFields({
           )}
         </div>
       )}
-      {basicInfo.hasUI === "yes" && !packagedEndpointSplit && (
-        <div className="space-y-2">
-          <Label>
-            {tr("ppl.registerActivate.basic.deployedAgentEndpoint", {
-              defaultValue: "Agent endpoint",
-            })}{" "}
-            <span className="text-foreground">*</span>
-          </Label>
-          <Input
-            className="h-10 w-full min-w-0 font-mono text-xs sm:text-sm"
-            value={basicInfo.deployedAgentEndpoint}
-            onChange={(e) => {
-              setBasicInfo((prev) => ({ ...prev, deployedAgentEndpoint: e.target.value }));
-              setBasicErrors((prev) => ({ ...prev, deployedAgentEndpoint: "" }));
-            }}
-            placeholder={tr("ppl.registerActivate.basic.deployedAgentEndpointPlaceholder", {
-              defaultValue: "Combined service base URL and invocation route (from manifest)",
-            })}
-            title={basicInfo.deployedAgentEndpoint || undefined}
-          />
-          {basicErrors.deployedAgentEndpoint && (
-            <p className="text-xs text-destructive">{basicErrors.deployedAgentEndpoint}</p>
-          )}
-        </div>
-      )}
-      {basicInfo.hasUI === "no" && (
+      {(!packagedEndpointSplit || basicInfo.hasUI === "no") && (
         <>
           {!packagedEndpointSplit && (
             <>
@@ -478,7 +486,7 @@ function DeployedAgentBasicFields({
               </div>
             </>
           )}
-            {basicInfo.hasUI === "no" && !packagedEndpointSplit && isDeployedAgentA2aProtocol(basicInfo) && toast ? (
+            {!packagedEndpointSplit && isDeployedAgentA2aProtocol(basicInfo) && toast ? (
               <DeployedAgentTechnicalManifestPanel
                 tr={tr}
                 toast={toast}
@@ -492,7 +500,7 @@ function DeployedAgentBasicFields({
                 inputId="deployed-basic-manifest-upload"
               />
             ) : null}
-          {basicInfo.hasUI === "no" && !packagedEndpointSplit && isDeployedAgentMcpProtocol(basicInfo) && (
+          {!packagedEndpointSplit && isDeployedAgentMcpProtocol(basicInfo) && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label>{tr("ppl.registerActivate.basic.mcpJsonUpload", { defaultValue: "MCP agent JSON" })} <span className="text-foreground">*</span></Label>
@@ -1021,7 +1029,7 @@ function DeployedAgentRoiFields({ tr, roiValue, setRoiValue, roiErrors, setRoiEr
 }
 
 /** Read-only recap on the deployed agent Audience / validation step. */
-export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr }) {
+export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr, manifestFileName }) {
   if (!basicInfo) return null;
   const name = String(basicInfo.name || "").trim();
   const endpoint = String(basicInfo.deployedAgentEndpoint || "").trim();
@@ -1035,9 +1043,6 @@ export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr }
         ? "A2A"
         : "—";
   const authType = String(basicInfo.mcpAuthenticationType || "").trim();
-
-  const yes = tr("ppl.registerActivate.basic.hasUIYes", { defaultValue: "Yes" });
-  const no = tr("ppl.registerActivate.basic.hasUINo", { defaultValue: "No" });
 
   return (
     <Alert className="mb-4 border-primary/25 bg-primary/5">
@@ -1054,13 +1059,6 @@ export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr }
             {name}
           </p>
         ) : null}
-        <p>
-          <span className="font-medium text-foreground">
-            {tr("ppl.registerActivate.basic.hasUI", { defaultValue: "Has UI *" })}
-          </span>
-          {": "}
-          {hasUiYes ? yes : hasUiNo ? no : "—"}
-        </p>
         {hasUiYes && endpoint ? (
           <p>
             <span className="font-medium text-foreground">

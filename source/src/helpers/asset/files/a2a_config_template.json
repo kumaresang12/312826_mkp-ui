@@ -1,15 +1,14 @@
 {
   "deployment": {
     "agentAsA2A": {
-      "enabled": true,
+      "enabled": true, // Set to true if the contributed agent is an A2A wrapper agent.
       "server": {
-        "agent_card_path_url": "",
-        "authentication": {
-          "enabled": true,
-          "type": "",
+        "agent_card_path_url": "", // URL of the Agent Card endpoint that exposes metadata for the A2A wrapper agent.
+        "authentication": { // Authentication configuration for accessing the A2A agent.
+          "enabled": true, // Set to true if the A2A wrapper agent requires authentication.
+          "type": "", // Authentication scheme used by the agent. Supported values: "Bearer", "apikey", "oauth2", "jwt".
           "headers": {
-            "Content-Type": "application/json",
-            "": ""
+            "Content-Type": "application/json" // Replace, add, or remove headers as required.
           }
         }
       }

@@ -48,6 +48,7 @@ import {
   isDeployedAgentA2aProtocol,
   isDeployedAgentBasicInfoNextBlocked,
   isDeployedAgentMode,
+  parseDeployedManifestFileContent,
   parseManifestJsonForAgentMode,
   removeManifestCommentKeys,
   runDeployedAgentSaveSuccessHandlers,
@@ -1170,6 +1171,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   useMutation(SAVE_DATA_PRODUCT_CONTRIBUTION);
   const [addDataProductManifestToObjectStore, { loading: addDataProductManifestToObjectStoreLoading }] =
   useMutation(ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE);
+  // Full-page loader shows while any Data Product contribution API is running.
+  const isDataProductApiLoading =
+    validateDataProductManifestLoading ||
+    saveDataProductContributionLoading ||
+    addDataProductManifestToObjectStoreLoading;
   const validateBasicTabRef = useRef(() => false);
   const validateRoiTabRef = useRef(() => false);
   const validateValidationTabRef = useRef(() => false);
@@ -1216,13 +1222,11 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       }
       const useStoredMainManifestForA2a =
         isDeployedAgentMode(selectedMode) &&
-        basicInfo?.hasUI === "no" &&
         isDeployedAgentA2aProtocol(basicInfo) &&
         !currentHasEndpoints &&
         (storedHasEndpoints || hasDeployedManifestValidationEndpoints(fallbackManifestFromFile));
       const useStoredMainManifestForMcp =
         isDeployedAgentMode(selectedMode) &&
-        basicInfo?.hasUI === "no" &&
         !isDeployedAgentA2aProtocol(basicInfo) &&
         !currentHasEndpoints &&
         (storedHasEndpoints || hasDeployedManifestValidationEndpoints(fallbackManifestFromFile));
@@ -1492,6 +1496,14 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     else if (normalizedPath.endsWith("/deployed")) setSelectedMode("deployed");
     else if (normalizedPath.endsWith("/deployedmcp")) setSelectedMode("deployedmcp");
   }, [normalizedPath]);
+
+  // Data Product skips the catalog mode-selection step. Redirect any stale/direct
+  // navigation to that step straight to the upload form.
+  useEffect(() => {
+    if (currentStep === 3 && selectedAssetType === "dataproduct") {
+      navigate(`${contributeBasePath}/asset/dataproduct/catalog/sourcecode`, { replace: true });
+    }
+  }, [currentStep, selectedAssetType, contributeBasePath, navigate]);
 
   useEffect(() => {
     if (!encryptedContributionIdFromPath) return;
@@ -2210,6 +2222,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   }, [basicInfo.departmentId, departmentApiOptions]);
   const handleCatalogNext = () => {
     if (!canContinueCatalog || !selectedAssetType) return;
+    // Data Product has no separate mode-selection step; go straight to the upload form.
+    if (selectedAssetType === "dataproduct") {
+      setSelectedMode("sourcecode");
+      setActiveFormTab("technical");
+      navigate(`${contributeBasePath}/asset/dataproduct/catalog/sourcecode`);
+      return;
+    }
     navigate(`${contributeBasePath}/asset/${selectedAssetType}/catalog`);
   };
   const handleModeSelect = (mode) => {
@@ -2291,7 +2310,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       }
       let parsed;
       try {
-        parsed = JSON.parse(text);
+        parsed = parseDeployedManifestFileContent(text);
         if (selectedAssetType === "dataproduct") {
           const schemaResult = validateDataProductTemplate(parsed);
           if (!schemaResult.isValid) {
@@ -4072,6 +4091,9 @@ const payloadPreview = {
       }
        if (selectedAssetType === "dataproduct" && activeFormTab === "technical") {
         clearDataProductManifest();
+        // Data Product has no mode-selection step; go back to the department step.
+        navigate(`${contributeBasePath}/asset/dataproduct`);
+        return;
       }
       navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}/catalog`);
     }
@@ -5174,6 +5196,14 @@ const payloadPreview = {
       getContext={getDeployedAgentContext}
       apiRef={deployedAgentApiRef}
     >
+      {isDataProductFlow && isDataProductApiLoading && (
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-background/30 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-3">
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            <span className="text-sm font-medium text-primary">Loading...</span>
+          </div>
+        </div>
+      )}
       <div className="riai-background space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -5428,71 +5458,6 @@ const payloadPreview = {
                     ))}
                   </div>
                   <Button variant="outline" className="text-foreground hover:text-foreground" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
-                </div>
-              )}
-              {currentStep === 3 && selectedAssetType === "dataproduct" && (
-                <div className="space-y-4">
-
-                  {/* Banner */}
-                  <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
-                    <Package className="h-6 w-6 text-primary" />
-                    <div>
-                      <h3 className="font-semibold text-foreground">
-                        {tr("ppl.registerActivate.dataproductModes.bannerTitle", {
-                          defaultValue: "Contribute Data Product",
-                        })}
-                      </h3>
-                      <p className="text-sm text-muted-foreground">
-                        {tr("ppl.registerActivate.dataproductModes.bannerSubtitle", {
-                          defaultValue: "Register your Data Product",
-                        })}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* ✅ SINGLE CARD ONLY */}
-                  <div className="flex justify-start">
-                    <Card
-                      className={cn(
-                        "w-[320px] transition-all cursor-pointer hover:border-primary hover:shadow-md",
-                        selectedMode === "dataproduct" && "border-primary ring-2 ring-primary/20"
-                      )}
-                      onClick={() => {
-                        setSelectedMode("sourcecode");
-                        navigate(`${contributeBasePath}/asset/dataproduct/catalog/sourcecode`);
-                      }}
-                    >
-                      <CardHeader>
-                        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                          <Package className="h-6 w-6" />
-                        </div>
-
-                        <CardTitle className="text-lg">
-                          {tr("ppl.registerActivate.dataproduct.card.title", {
-                            defaultValue: "Data Product",
-                          })}
-                        </CardTitle>
-
-                        <CardDescription>
-                          {tr("ppl.registerActivate.dataproduct.card.description", {
-                            defaultValue: "Register and Deploy your Data Product with manifest-based validations.",
-                          })}
-                        </CardDescription>
-                      </CardHeader>
-
-                      <CardContent>
-                        <Button variant="ghost" className="w-full gap-2">
-                          {tr("common.select", { defaultValue: "Select" })}
-                          <ChevronRight className="h-4 w-4" />
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  </div>
-
-                  {/* Back button */}
-                  <Button variant="outline" onClick={handleBack}>
-                    {tr("common.back", { defaultValue: "Back" })}
-                  </Button>
                 </div>
               )}
 
@@ -6798,13 +6763,11 @@ const payloadPreview = {
                         {isDataProductFlow && activeFormTab === "audience" && (
                           <Button
                             onClick={isDataProductValidated ? handleSubmitDataProductContribution : handleValidateProceed}
-                            disabled={validateDataProductManifestLoading || saveDataProductContributionLoading || addDataProductManifestToObjectStoreLoading}
+                            disabled={isDataProductApiLoading}
                           >
-                        {validateDataProductManifestLoading || saveDataProductContributionLoading || addDataProductManifestToObjectStoreLoading
-                    ? tr("ppl.registerActivate.finalManifest.processing", { defaultValue: "Processing..." })
-                    : isDataProductValidated
-                      ? tr("ppl.registerActivate.finalManifest.submit", { defaultValue: "Submit" })
-                      : tr("ppl.registerActivate.buttons.validate", { defaultValue: "Validate" })}
+                            {isDataProductValidated
+                              ? tr("ppl.registerActivate.finalManifest.submit", { defaultValue: "Submit" })
+                              : tr("ppl.registerActivate.buttons.validate", { defaultValue: "Validate" })}
                           </Button>
                         )}
                         {activeFormTab !== "technical" &&
