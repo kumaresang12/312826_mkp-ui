@@ -2148,7 +2148,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   };
 
   const handleAssetTypeSelect = (type) => {
-    const rawType = String(type || "").trim().toLowerCase();
+    const rawType = String(type || "").toLowerCase().replace(/[^a-z]/g, "");
     const normalizedType =
       rawType === "agent" || rawType === "agents"
         ? "agent"
@@ -2159,8 +2159,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
              : rawType === "product" ||
               rawType === "products" ||
               rawType === "dataproduct" ||
-              rawType === "dataproducts"||
-              rawType === "data product"
+              rawType === "dataproducts"
               ? "dataproduct"
               : "";
     if (normalizedType !== "agent" && normalizedType !== "mcp" && normalizedType !== "skill" &&   normalizedType !== "dataproduct") return;
@@ -3839,11 +3838,13 @@ const payloadPreview = {
 
     const saveStatusCode = Number(savePayload?.statusCode);
     if (saveStatusCode !== 200) {
+      const errorMessage =
+        String(savePayload?.statusDetails || "").trim() ||
+        String(savePayload?.statusMessage || "").trim() ||
+        "Data Product save failed. Please try again.";
       setDataProductSaveDialog({
         title: "Data Product Save Failed",
-        message:
-          String(savePayload?.statusMessage || savePayload?.statusDetails || "").trim() ||
-          "DataProduct failed to get added.",
+        message: errorMessage,
         isError: true,
       });
       setIsDataProductSaveDialogOpen(true);
