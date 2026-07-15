@@ -33,30 +33,30 @@ const SecretStoreConfiguration = ({ onStatusChange }) => {
       variables: { configType: CONFIG_TYPE, configName: CONFIG_NAME },
     }).then(({ data, error }) => {
       if (error) {
-        setPopup({
-          open: true,
-          type: "error",
-          message: "Request failed. Please try again.",
-        });
+        // setPopup({
+        //   open: true,
+        //   type: "error",
+        //   message: "Request failed. Please try again.",
+        // });
         return;
       }
 
       const res = data?.fetchConfigSecretstoreByTypeAndName;
       if (!res) {
-        setPopup({
-          open: true,
-          type: "error",
-          message: "Operation failed.",
-        });
+        // setPopup({
+        //   open: true,
+        //   type: "error",
+        //   message: "Operation failed.",
+        // });
         return;
       }
 
       if (Number(res.statusCode) !== 200) {
-        setPopup({
-          open: true,
-          type: "error",
-          message: res.statusMessage || "Operation failed.",
-        });
+        // setPopup({
+        //   open: true,
+        //   type: "error",
+        //   message: res.statusMessage || "Operation failed.",
+        // });
         return;
       }
 
