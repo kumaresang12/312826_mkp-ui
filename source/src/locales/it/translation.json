@@ -277,7 +277,7 @@
         "catalog": "Catalogo"
       },
       "sections": {
-        "featuredAgents": "Agenti e strumenti AI in evidenza",
+        "featuredAgents": "Prodotti Dati in Evidenza",
         "noAgentsFoundForQuery": "Nessun agente trovato per \"{{query}}\"",
         "loadingFeaturedAssets": "Caricamento degli asset in evidenza...",
         "noFeaturedAssets": "Nessun asset in evidenza disponibile per la vista selezionata.",

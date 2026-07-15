@@ -277,7 +277,7 @@
         "catalog": "Katalog"
       },
       "sections": {
-        "featuredAgents": "Empfohlene KI-Agenten und Tools",
+        "featuredAgents": "Ausgewählte Datenprodukte",
         "noAgentsFoundForQuery": "Keine Agenten gefunden für \"{{query}}\"",
         "loadingFeaturedAssets": "Empfohlene Assets werden geladen...",
         "noFeaturedAssets": "Für die ausgewählte Ansicht sind keine empfohlenen Assets verfügbar.",

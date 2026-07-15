@@ -278,7 +278,7 @@
         "catalog": "Catálogo"
       },
       "sections": {
-        "featuredAgents": "Agentes y herramientas de IA destacados",
+        "featuredAgents": "Productos de Datos Destacados",
         "noAgentsFoundForQuery": "No se encontraron agentes para \"{{query}}\"",
         "loadingFeaturedAssets": "Cargando activos destacados...",
         "noFeaturedAssets": "No hay activos destacados disponibles para la vista seleccionada.",

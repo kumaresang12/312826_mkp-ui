@@ -277,7 +277,7 @@
         "catalog": "Catalogue"
       },
       "sections": {
-        "featuredAgents": "Agents et outils IA en vedette",
+        "featuredAgents": "Produits de Données à la Une",
         "noAgentsFoundForQuery": "Aucun agent trouvé pour \"{{query}}\"",
         "loadingFeaturedAssets": "Chargement des actifs en vedette...",
         "noFeaturedAssets": "Aucun actif en vedette disponible pour la vue sélectionnée.",

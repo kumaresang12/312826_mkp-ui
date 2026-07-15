@@ -277,7 +277,7 @@
         "catalog": "الكتالوج"
       },
       "sections": {
-        "featuredAgents": "وكلاء وأدوات الذكاء الاصطناعي المميزة",
+        "featuredAgents": "منتجات البيانات المميزة",
         "noAgentsFoundForQuery": "لم يتم العثور على وكلاء لـ \"{{query}}\"",
         "loadingFeaturedAssets": "جارٍ تحميل الأصول المميزة...",
         "noFeaturedAssets": "لا توجد أصول مميزة متاحة للعرض المحدد.",

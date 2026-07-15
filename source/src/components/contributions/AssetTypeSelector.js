@@ -48,8 +48,12 @@ const styleForType = (normalized) => {
   return { color: "text-primary", bgColor: "bg-primary/10" };
 };
 
+/** Letters-only, case-insensitive compare key — ignores spaces/hyphens/underscores so
+ * labels like "Data Products" match the same asset type as "dataproducts". */
+const compactAssetTypeToken = (value = "") => String(value).toLowerCase().replace(/[^a-z]/g, "");
+
 const toCanonicalId = (value = "") => {
-  const normalized = value.toLowerCase().trim();
+  const normalized = compactAssetTypeToken(value);
   if (normalized === "agent" || normalized === "agents") return "agent";
   if (normalized === "mcp" || normalized === "mcps") return "mcp";
   if (normalized === "product" || normalized === "products") return "dataproduct";
@@ -60,7 +64,7 @@ const toCanonicalId = (value = "") => {
 };
 
 const getTranslatedTypeTitle = (rawValue, tr) => {
-  const normalized = (rawValue || "").toLowerCase().trim();
+  const normalized = compactAssetTypeToken(rawValue);
 
   if (
     normalized === "product" ||
@@ -92,8 +96,11 @@ const getTranslatedTypeTitle = (rawValue, tr) => {
 const normalizeFetchedTypes = (types = [], tr) =>
   types.map((type) => {
     const rawDisplayName = type?.assetTypeName || type?.label || "";
+    // Prefer the API's stable referenceTableName (e.g. "dataproduct") for identification —
+    // assetTypeName/label are display text and can vary ("Data Product", "Data Products", etc.).
+    const typeKeySource = type?.referenceTableName || rawDisplayName || type?.assetTypeId || "";
 
-    let normalizedName = rawDisplayName.toLowerCase().trim();
+    let normalizedName = compactAssetTypeToken(typeKeySource);
     if (normalizedName === "product" || normalizedName === "products") {
       normalizedName = "dataproduct";
     }
@@ -101,7 +108,7 @@ const normalizeFetchedTypes = (types = [], tr) =>
     const displayName = getTranslatedTypeTitle(rawDisplayName, tr);
     const Icon = ASSET_ICON_MAP[normalizedName] || Bot;
     const { color, bgColor } = styleForType(normalizedName);
-    const canonicalId = toCanonicalId(type?.assetTypeName || type?.label || type?.assetTypeId || "");
+    const canonicalId = toCanonicalId(typeKeySource);
 
     return {
       id: canonicalId,
