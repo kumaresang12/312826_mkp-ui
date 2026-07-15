@@ -64,7 +64,7 @@ export async function initBrandConfig() {
   // --- Emergency fallback: CloudFront signed URL (requires post-login cookies)
   // Only called if /config.json is unavailable (startup.sh failed AND no
   // bundled default exists in the image).
-  const cdnUrl = getSignedUrl(`${process.env.CDN_URL}/superadmin/Brand_config/${process.env.COMPANY_NAME}_config.json`);
+  const cdnUrl = getSignedUrl(`${process.env.CDN_URL}/superadmin/Brand_config/${process.env.CONFIG_COMPANY_NAME}_config.json`);
 
   const data = (await _tryFetch(localUrl)) || (await _tryFetch(cdnUrl));
 

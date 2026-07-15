@@ -44,7 +44,7 @@ module.exports = {
       MYWD_IV: "###MYWD_IV###",
       WEBSOCKET_URL: "###WEBSOCKET_URL###",
       CDN_URL: "###CDN_URL###",
-      COMPANY_NAME: "###COMPANY_NAME###",
+      CONFIG_COMPANY_NAME: "###COMPANY_NAME###",
       KEYCLOAK_URL: "###KEYCLOAK_URL###",
       KEYCLOAK_REALM: "###KEYCLOAK_REALM###",
       KEYCLOAK_CLIENT_ID: "###KEYCLOAK_CLIENT_ID###",
