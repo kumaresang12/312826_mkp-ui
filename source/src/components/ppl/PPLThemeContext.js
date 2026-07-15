@@ -1,6 +1,6 @@
 import React from "react";
 import { createContext, useContext, useEffect, useState } from "react";
-import { hasBrandColors, primary as brandPrimary, secondary as brandSecondary, hexToHslComponents } from "./brandColors";
+import { hasBrandColors, primary as brandPrimary, hexToHslComponents } from "./brandColors";
 
 /** @typedef {'dark'|'light'} Theme */
 
