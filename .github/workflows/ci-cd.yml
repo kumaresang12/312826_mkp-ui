@@ -78,6 +78,10 @@ jobs:
         KEYCLOAK_REALM=/riai/keycloak/realm_name
         KEYCLOAK_CLIENT_ID=/riai/marketplace/keycloak/client_id
         CDN_URL=/riai/marketplace/cdn/distribution_domain
+        BUCKET_NAME=/riai/marketplace/s3/bucket_name
+        ENVIRONMENT=/riai/environment/name
+        ACCOUNT_ID=/riai/environment/aws_account_id
+        AWS_DEFAULT_REGION=/riai/environment/aws_region
       ssm-fail-on-missing: true
       
     secrets:

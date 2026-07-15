@@ -28,6 +28,8 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      serviceAccountName: secretstoremcp-sa 
+      automountServiceAccountToken: true
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ default .Values.global.marketplaceui.image }}"
