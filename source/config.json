@@ -7,7 +7,7 @@
         "src": ""
     },
     "banner_image": {
-        "src": "assets/ADGP_banner.png",
+        "src": "./src/assets/ADGP_banner.png",
         "position": "bottom",
         "text_color": "#ffffff"
     },

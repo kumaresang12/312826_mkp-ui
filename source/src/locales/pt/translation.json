@@ -252,13 +252,13 @@
     },
     "reinventedLanding": {
       "hero": {
-        "bannerLabel": "MARKETPLACE DE AGENTES DE IA",
-        "titleLine1": "Descubra soluções empresariais prontas",
-        "titleLine2Accent": "Agentes,",
-        "titleLine2Rest": "fluxos de trabalho e MCPs, tudo em um só lugar",
-        "titleLine2": "Agentes, soluções, MCPs e muito mais",
-        "subtitle": "O Agent Marketplace é o seu lugar para descobrir, ativar e gerenciar\nagentes, MCPs e skills confiáveis em toda a Accenture",
-        "exploreFullCatalog": "Explorar catálogo completo"
+        "bannerLabel": "Marketplace de Produtos de Dados da Accenture",
+        "titleLine1": "Descubra Produtos de Dados",
+        "titleLine2Accent": "Accenture,",
+        "titleLine2Rest": "Produtos de dados da Accenture, clientes e terceiros, tudo em um só lugar",
+        "titleLine2": "Agentes, Soluções, MCPs e muito mais",
+        "subtitle": "O ADGP Marketplace é o lugar para descobrir, registrar e gerenciar produtos de dados confiáveis em toda a Accenture",
+        "exploreFullCatalog": "Explorar Catálogo Completo"
       },
       "assetTypes": {
         "agents": "Agentes de IA",

@@ -1860,7 +1860,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       className={`inline-block bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
                       style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
                     >
-                      {tr("ppl.reinventedLanding.sections.featuredAgents", { defaultValue: "Featured AI Agents & Tools" })}
+                      {tr("ppl.reinventedLanding.sections.featuredAgents", { defaultValue: "Featured Data Products" })}
                     </h2>
                     <div className={`mt-7 flex flex-wrap items-center justify-center gap-10 text-[13px] ${landingTheme.tabsText}`}>
                       {featuredTabs.map((tab) => {

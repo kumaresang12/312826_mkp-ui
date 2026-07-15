@@ -64,6 +64,11 @@ module.exports = {
           to: "assets/ADGP_banner.png",
           noErrorOnMissing: true,
         },
+        {
+          from: path.resolve(paths.root, "src/assets/SAP_banner.png"),
+          to: "assets/SAP_banner.png",
+          noErrorOnMissing: true,
+        },
       ],
     }),
     new HtmlWebpackPlugin({

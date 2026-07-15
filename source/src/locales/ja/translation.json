@@ -252,12 +252,12 @@
     },
     "reinventedLanding": {
       "hero": {
-        "bannerLabel": "AIエージェント マーケットプレイス",
-        "titleLine1": "エンタープライズ対応のソリューションを発見",
-        "titleLine2Accent": "エージェント、",
-        "titleLine2Rest": "ワークフローとMCPを1か所で",
+        "bannerLabel": "Accenture データプロダクト マーケットプレイス",
+        "titleLine1": "データプロダクトを発見",
+        "titleLine2Accent": "Accenture、",
+        "titleLine2Rest": "Accenture、クライアント、サードパーティのデータプロダクトを1か所で",
         "titleLine2": "エージェント、ソリューション、MCP など",
-        "subtitle": "Agent Marketplace は、信頼できるエージェント、MCP、スキルを\nAccenture 全体で発見、有効化、管理するための場所です",
+        "subtitle": "ADGP Marketplace は、Accenture 全体で信頼できるデータプロダクトを検索、登録、管理するための場所です",
         "exploreFullCatalog": "カタログ全体を見る"
       },
       "assetTypes": {

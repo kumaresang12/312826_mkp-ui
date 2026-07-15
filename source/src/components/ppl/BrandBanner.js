@@ -1,5 +1,6 @@
 import React from "react";
 import brandConfig from "../../../config.json";
+import localBannerAsset from "../../assets/ADGP_banner.png";
 
 /* global __webpack_public_path__ */
 
@@ -20,6 +21,11 @@ function resolveBannerSrc(src) {
     src.startsWith("/") ||
     src.trimStart().startsWith("<svg")
   ) {
+    return src;
+  }
+  // Paths starting with ./ or ../ are source-relative (not served assets).
+  // Return as-is so the component falls through to the locally-imported banner asset fallback.
+  if (src.startsWith("./") || src.startsWith("../")) {
     return src;
   }
   // Bare relative path — prepend webpack's public path (e.g. /riai/marketplace-ui/)
@@ -106,5 +112,13 @@ export default function BrandBanner() {
     );
   }
 
-  return null;
+  // Non-URL, non-SVG value in config → use the locally imported banner asset
+  return (
+    <img
+      src={localBannerAsset}
+      alt=""
+      aria-hidden="true"
+      style={bannerImageStyle}
+    />
+  );
 }

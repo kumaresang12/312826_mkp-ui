@@ -17,7 +17,7 @@ const SECTIONS = [
   { id: "dataquality", label: "Data Quality", icon: CheckCircle2 },
   { id: "lineage", label: "Lineage", icon: GitBranch },
   { id: "metrics", label: "Metrics", icon: BarChart3 },
-  { id: "governance", label: "Governance", icon: Shield },
+  { id: "governance", label: "Ownership", icon: Shield },
 ];
 
 export default function DataProductDetailPanel({ agent, light, t, onBack, manifestData }) {

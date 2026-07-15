@@ -216,7 +216,7 @@
       "stats": {
         "departments": "Departments",
         "personas": "Personas",
-        "governance": "Governance"
+        "governance": "Ownership"
       },
       "overview": {
         "title": "Why start from the landing page",
@@ -253,12 +253,12 @@
     },
     "reinventedLanding": {
       "hero": {
-        "bannerLabel": "AI AGENT MARKETPLACE",
-        "titleLine1": "Discover enterprise-ready",
-        "titleLine2Accent": "Agents,",
-        "titleLine2Rest": "Workflows and MCP's, all in one place",
+        "bannerLabel": "Accenture Data Product Marketplace",
+        "titleLine1": "Discover Data Products",
+        "titleLine2Accent": "Accenture,",
+        "titleLine2Rest": "Client and Third Party Data Products, all in one place",
         "titleLine2": "Agents, Solutions, MCP's and more",
-        "subtitle": "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture",
+        "subtitle": "ADGP Marketplace is your place to discover, register and managed\ntrusted data products across Accenture",
         "exploreFullCatalog": "Explore Full Catalog"
       },
       "assetTypes": {
@@ -279,7 +279,7 @@
         "catalog": "Catalog"
       },
       "sections": {
-        "featuredAgents": "Featured AI Agents & Tools",
+        "featuredAgents": "Featured Data Products",
         "noAgentsFoundForQuery": "No agents found for \"{{query}}\"",
         "loadingFeaturedAssets": "Loading featured assets...",
         "noFeaturedAssets": "No featured assets available for the selected view.",
