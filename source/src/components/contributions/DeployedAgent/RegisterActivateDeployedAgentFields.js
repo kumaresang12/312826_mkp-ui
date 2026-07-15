@@ -464,7 +464,7 @@ function DeployedAgentBasicFields({
                       setMcpJsonSchemaResult?.(null);
                     }
                     if (protocolChanged) {
-                      onClearManifest?.({ preserveMainManifest: true });
+                      onClearManifest?.();
                     }
                   }}
                 >

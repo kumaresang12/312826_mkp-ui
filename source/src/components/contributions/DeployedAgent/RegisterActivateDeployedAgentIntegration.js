@@ -411,11 +411,11 @@ function deployedAuthTypeSuccessLabel(mcpType) {
 /**
  * @returns {{ mode: "skip" } | { mode: "call" } | { mode: "error", description: string }}
  * @param {object} [manifestData] — Resolved main manifest (service_endpoint, etc.)
- * @param {object} [uploadedManifestData] — Raw manifest state (often the uploaded A2A JSON when split uploads)
+ * @param {object} [a2aConfigData] — Basic Info A2A config upload (separate from the main manifest)
  */
-function deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, uploadedManifestData) {
+function deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, a2aConfigData) {
   if (isDeployedAgentA2aProtocol(basicInfo)) {
-    let ext = extractDeployedA2aConfigFromManifest(uploadedManifestData);
+    let ext = extractDeployedA2aConfigFromManifest(a2aConfigData);
     if (!ext.ok) ext = extractDeployedA2aConfigFromManifest(manifestData);
     if (!ext.ok) {
       return {
@@ -519,9 +519,9 @@ function pickDeployedA2aServerObject(manifestMaybe) {
  * Deployed Agent + A2A only: `agentcardEndpoint` for PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION.
  * Reads `agent_card_path_url` (full URL) from the A2A config server object.
  */
-function getDeployedAgentcardEndpointForAuthInput(basicInfo, mainManifestData, uploadedManifestData) {
+function getDeployedAgentcardEndpointForAuthInput(basicInfo, mainManifestData, a2aConfigData) {
   if (!isDeployedAgentA2aProtocol(basicInfo)) return "";
-  const serverFromUpload = pickDeployedA2aServerObject(uploadedManifestData);
+  const serverFromUpload = pickDeployedA2aServerObject(a2aConfigData);
   const serverFromMain = pickDeployedA2aServerObject(mainManifestData);
   const server = serverFromUpload || serverFromMain;
   if (!server) return "";
@@ -540,14 +540,14 @@ function getDeployedAgentcardEndpointForAuthInput(basicInfo, mainManifestData, u
 /**
  * @returns {{ ok: true, input: object } | { ok: false, message: string }}
  */
-function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, mainManifestData, uploadedManifestData) {
+function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, mainManifestData, a2aConfigData) {
   const agentName = String(basicInfo.name ?? "").trim();
   const idNum = agentId != null && Number.isFinite(Number(agentId)) ? Number(agentId) : null;
   const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
   const agentcardEndpoint = getDeployedAgentcardEndpointForAuthInput(
     basicInfo,
     mainManifestData,
-    uploadedManifestData ?? mainManifestData
+    a2aConfigData ?? mainManifestData
   );
   const empty = {
     agentType: "deployed",
@@ -795,14 +795,14 @@ export function useDeployedAgentRegistration({
     const ctx = getContext();
     if (ctx.selectedMode !== "deployed") return;
     if (!validateBasicTab()) return;
-    const { basicInfo, setActiveFormTab, agentId, manifestData, uploadedManifestData } = ctx;
+    const { basicInfo, setActiveFormTab, agentId, manifestData, a2aConfigData } = ctx;
     const needsAuthSave =
       isDeployedAgentMcpProtocol(basicInfo) || isDeployedAgentA2aProtocol(basicInfo);
     if (!needsAuthSave) {
       setActiveFormTab("additional-info");
       return;
     }
-    const pre = deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, uploadedManifestData);
+    const pre = deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, a2aConfigData);
     if (pre.mode === "error") {
       toast({
         title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
@@ -825,7 +825,7 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
-    const built = buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, manifestData, uploadedManifestData);
+    const built = buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, manifestData, a2aConfigData);
     if (!built.ok) {
       toast({
         title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
@@ -1160,7 +1160,7 @@ export function useDeployedAgentRegistration({
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
 
-    const { manifestData, uploadedManifestData, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm } = ctxPre;
+    const { manifestData, a2aConfigData, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm } = ctxPre;
     const uploadedManifest = manifestData;
     if (!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) {
       setDeployedAgentValidatePassed(false);
@@ -1182,7 +1182,7 @@ export function useDeployedAgentRegistration({
       return;
     }
 
-    const uploadedA2a = getUploadedA2aConfigForValidate(uploadedManifestData ?? uploadedManifest);
+    const uploadedA2a = getUploadedA2aConfigForValidate(a2aConfigData);
     if (!uploadedA2a.ok) {
       setDeployedAgentValidatePassed(false);
       const description = deployedValidationA2aPrecheckDescription(uploadedA2a.reason, tr);

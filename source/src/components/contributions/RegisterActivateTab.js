@@ -94,7 +94,6 @@ import dataproductManifestTemplate from "../../helpers/asset/files/dataproduct-m
 import {
   validateDataProductTemplate,
   formatDataProductTemplateErrors,
-  buildDataProductTemplateValidationPopup
 } from "./DataProduct/validateDataProductManifestSchema";
 import {FORM_DATA_TAB_ORDERS} from "./DataProduct/RegisterDataProductHelpers";
 import RegisterDataProductAgentFields from "./DataProduct/RegisterDataProductAgentFields";
@@ -566,7 +565,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
 
   setFileInputKey((prev) => prev + 1);
     }, []);
-    const [isDataProductSchemaError, setIsDataProductSchemaError] = useState(false);
     const [showManifestErrors, setShowManifestErrors] = useState(false);
     const [selectedCatalogMap, setSelectedCatalogMap] = useState(() => {
     try {
@@ -587,6 +585,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [manifestData, setManifestData] = useState(null);
   const [manifestErrors, setManifestErrors] = useState([]);
   const [manifestSchemaResult, setManifestSchemaResult] = useState(null);
+  // Basic Info → A2A config upload (Deployed Agent only). Kept fully separate from the
+  // Technical section's main manifest state above so uploads never overwrite each other.
+  const [a2aConfigFileName, setA2aConfigFileName] = useState("");
+  const [a2aConfigData, setA2aConfigData] = useState(null);
+  const [a2aConfigErrors, setA2aConfigErrors] = useState([]);
+  const [a2aConfigSchemaResult, setA2aConfigSchemaResult] = useState(null);
+  const a2aConfigInputRef = useRef(null);
   const [mcpJsonSchemaResult, setMcpJsonSchemaResult] = useState(null);
   const [catalogDepartmentId, setCatalogDepartmentId] = useState("");
   const manifestInputRef = useRef(null);
@@ -1243,6 +1248,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         selectedMode,
         manifestData: resolvedMainManifest,
         uploadedManifestData: manifestData,
+        a2aConfigData,
         manifestFileContent,
         basicInfo,
         roiValue,
@@ -1264,6 +1270,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     [
       selectedMode,
       manifestData,
+      a2aConfigData,
       manifestFileContent,
       basicInfo,
       roiValue,
@@ -1300,6 +1307,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setManifestFileContent("");
     setManifestData(null);
     deployedMainManifestRef.current = null;
+    setA2aConfigFileName("");
+    setA2aConfigData(null);
+    setA2aConfigErrors([]);
+    setA2aConfigSchemaResult(null);
+    if (a2aConfigInputRef.current) {
+      a2aConfigInputRef.current.value = "";
+    }
     appliedResumeValidateStateRef.current.clear();
     hydratedCatalogPolicyManifestContributionIdsRef.current.clear();
     hydratingCatalogPolicyManifestContributionIdsRef.current.clear();
@@ -2291,17 +2305,18 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       setManifestData(null);
     }
   };
-  const handleDeployedBasicManifestBrowse = async (event) => {
+  /** Basic Info → A2A config upload (Deployed Agent only). Writes only to a2aConfig* state — never touches the Technical section's main manifest state. */
+  const handleDeployedA2aConfigBrowse = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    setManifestFileName(file.name);
-    setManifestErrors([]);
-    setManifestSchemaResult(null);
+    setA2aConfigFileName(file.name);
+    setA2aConfigErrors([]);
+    setA2aConfigSchemaResult(null);
     try {
       const text = await file.text();
       if (!String(text).trim()) {
-        setManifestData(null);
-        setManifestErrors([
+        setA2aConfigData(null);
+        setA2aConfigErrors([
           tr("ppl.registerActivate.basic.errors.a2aJsonEmpty", {
             defaultValue: "The uploaded file is empty. Please upload a valid A2A config JSON file.",
           }),
@@ -2311,23 +2326,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       let parsed;
       try {
         parsed = parseDeployedManifestFileContent(text);
-        if (selectedAssetType === "dataproduct") {
-          const schemaResult = validateDataProductTemplate(parsed);
-          if (!schemaResult.isValid) {
-            setManifestData(null);
-            setManifestSchemaResult(schemaResult);
-            setIsDataProductSchemaError(true);   
-            setShowManifestErrors(false);
-            toast(buildDataProductTemplateValidationPopup(schemaResult, tr));
-            return;   
-          } else {
-            setIsDataProductSchemaError(false);  
-            setManifestSchemaResult(null);
-          }
-        }
       } catch {
-        setManifestData(null);
-        setManifestErrors([
+        setA2aConfigData(null);
+        setA2aConfigErrors([
           tr("ppl.registerActivate.basic.errors.a2aJsonInvalid", {
             defaultValue: "Invalid JSON. Please upload a valid A2A config JSON file.",
           }),
@@ -2335,8 +2336,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         return;
       }
       if (parsed == null || typeof parsed !== "object" || Array.isArray(parsed)) {
-        setManifestData(null);
-        setManifestErrors([
+        setA2aConfigData(null);
+        setA2aConfigErrors([
           tr("ppl.registerActivate.basic.errors.a2aJsonInvalid", {
             defaultValue: "Invalid JSON. Please upload a valid A2A config JSON file.",
           }),
@@ -2345,29 +2346,37 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       }
       const schemaResult = validateA2aConfigTemplate(parsed);
       if (!schemaResult.isValid) {
-        setManifestData(null);
-        setManifestSchemaResult(schemaResult);
+        setA2aConfigData(null);
+        setA2aConfigSchemaResult(schemaResult);
         const errorMsgs = formatA2aTemplateErrors(schemaResult, tr);
-        setManifestErrors(errorMsgs.length > 0 ? errorMsgs : []);
+        setA2aConfigErrors(errorMsgs.length > 0 ? errorMsgs : []);
         toast(buildA2aTemplateValidationPopup(schemaResult, tr));
         return;
       }
-      setManifestFileContent(text);
-      setManifestData(parsed);
-      setManifestErrors([]);
+      setA2aConfigData(parsed);
+      setA2aConfigErrors([]);
       deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
     } catch {
-      setManifestFileContent("");
-      setManifestData(null);
-      setManifestErrors([
+      setA2aConfigData(null);
+      setA2aConfigErrors([
         tr("ppl.registerActivate.manifest.errors.readFailed", {
           defaultValue: "Could not read the selected manifest file.",
         }),
       ]);
     }
   };
-  const clearManifestFile = (options = {}) => {
-    const preserveMainManifest = Boolean(options?.preserveMainManifest);
+  /** Basic Info → A2A config remove/clear (Deployed Agent only). Clears only a2aConfig* state. */
+  const clearA2aConfigFile = () => {
+    setA2aConfigFileName("");
+    setA2aConfigData(null);
+    setA2aConfigErrors([]);
+    setA2aConfigSchemaResult(null);
+    deployedAgentApiRef.current?.clearDeployedValidatePassed?.();
+    if (a2aConfigInputRef.current) {
+      a2aConfigInputRef.current.value = "";
+    }
+  };
+  const clearManifestFile = () => {
     const resetSourceSkillManifestLoadedState = () => {
       if (!isSkillSourceFlow) return;
       setBasicInfo((prev) => ({
@@ -2389,9 +2398,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setManifestFileName("");
     setManifestFileContent("");
     setManifestData(null);
-    if (!preserveMainManifest) {
-      deployedMainManifestRef.current = null;
-    }
+    deployedMainManifestRef.current = null;
     setManifestErrors([]);
     setManifestSchemaResult(null);
     resetSourceSkillManifestLoadedState();
@@ -5868,12 +5875,12 @@ const payloadPreview = {
                             setIsCapabilityInputOpen={setIsCapabilityInputOpen}
                             capabilityInput={capabilityInput}
                             setCapabilityInput={setCapabilityInput}
-                            manifestFileName={manifestFileName}
-                            manifestErrors={manifestErrors}
-                            manifestSchemaResult={manifestSchemaResult}
-                            manifestInputRef={manifestInputRef}
-                            onManifestBrowse={handleDeployedBasicManifestBrowse}
-                            onClearManifest={clearManifestFile}
+                            manifestFileName={a2aConfigFileName}
+                            manifestErrors={a2aConfigErrors}
+                            manifestSchemaResult={a2aConfigSchemaResult}
+                            manifestInputRef={a2aConfigInputRef}
+                            onManifestBrowse={handleDeployedA2aConfigBrowse}
+                            onClearManifest={clearA2aConfigFile}
                             mcpJsonSchemaResult={mcpJsonSchemaResult}
                             setMcpJsonSchemaResult={setMcpJsonSchemaResult}
                           />
