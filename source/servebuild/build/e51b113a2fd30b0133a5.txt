@@ -1,14 +1,14 @@
 {
   "deployment": {
     "agentAsMCP": {
-      "enabled": "", // Set to true if the contributed agent is an MCP wrapper agent.
+      "enabled": "", // Set to true if the contributed agent is an agent wrapped as MCP.
       "server": {
-        "url": "", // URL of the MCP server endpoint for the agent.
+        "url": "", // URL of the MCP server endpoint of the agent.
         "authentication": { // Authentication configuration for accessing the agent.
-          "enabled": "", // Set to true if the MCP wrapper agent requires authentication.
+          "enabled": "", // Set to true if the agent requires authentication.
           "type": "", // Authentication scheme used by the agent. Supported values: "Bearer", "apikey", "oauth2", "jwt".
-          "headers": { // Specifies request headers required to communicate with the MCP wrapper agent.
-            "Content-Type": "application/json" // Replace, add, or remove headers as required.
+          "headers": { // Specifies request headers required to communicate with the agent.
+            "Content-Type": "application/json"
           }
         },
         "timeout": {
