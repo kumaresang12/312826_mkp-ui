@@ -2,8 +2,8 @@ import { SET_USER_DATA, USER_AUTH_FAILED } from "../store/action-types";
 
 export const fetchUserData = () => {
   return async (dispatch) => {
-    const baseUrl = process.env?.API_URL;
-    const auth_basePath = process.env?.AUTH_BASE_PATH;
+    const baseUrl = process.env.API_URL;
+    const auth_basePath = process.env.AUTH_BASE_PATH;
     if (!baseUrl) {
       dispatch({ type: USER_AUTH_FAILED });
       return;

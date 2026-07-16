@@ -857,7 +857,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     [runtimeApiOptions, runtimeEnvironment]
   );
   const appUrlDnsValue = useMemo(
-    () => resolveDnsFromAppUrl(process?.env?.APP_URL),
+    () => resolveDnsFromAppUrl(process.env.APP_URL),
     []
   );
   const isCommonRuntimeSelected = useMemo(() => {
