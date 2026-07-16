@@ -1,27 +1,28 @@
 {
-  "brand_name": "",
+  "brand_name": "Adobe",
   "brand_logo": {
-    "src": ""
+    "src": "https://www.adobe.com/federal/assets/svgs/adobe-logo.svg"
   },
   "favicon": {
-    "src": ""
+    "src": "https://www.adobe.com/upp/img/favicons/favicon.ico"
   },
   "banner_image": {
-    "src": "",
-    "text_color": ""
+    "src": "https://www.adobe.com/upp-shared/media_183f251f557a09b04ecf77defb4d18c59318db8c3.png?width=2000&format=webply&optimize=medium",
+    "position": "top",
+    "text_color": "#ffffff"
   },
   "color": {
-    "primary": "",
-    "secondary": "",
-    "background": "",
-    "text": "",
-    "header": "",
-    "footer": ""
+    "primary": "#274dea",
+    "secondary": "#000000",
+    "background": "#FAFAF9",
+    "text": "#091734",
+    "header": "#ffffff",
+    "footer": "#081c45"
   },
   "button": {
-    "color": ""
+    "color": "#000000"
   },
   "font": {
-    "family": ""
+    "family": "Open Sans"
   }
 }
