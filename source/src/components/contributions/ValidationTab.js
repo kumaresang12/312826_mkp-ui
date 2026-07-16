@@ -1023,9 +1023,22 @@ export function ValidationTab() {
       setSelectedAssetType(activeAssetTypeOptions[0].value);
     }
   }, [activeAssetTypeOptions, selectedAssetType]);
+  const reviewItemsAssetTypeRef = useRef(selectedAssetType);
   useEffect(() => {
-    setReviewItems(mappedReviewItems);
-  }, [mappedReviewItems]);
+    const assetTypeChanged = reviewItemsAssetTypeRef.current !== selectedAssetType;
+    reviewItemsAssetTypeRef.current = selectedAssetType;
+    setReviewItems((prev) => {
+      // Keep the already-rendered rows during a same-asset background refetch. The list
+      // queries use fetchPolicy "no-cache", so an action-triggered refetch momentarily
+      // empties the data — syncing that empty result would blank the table (white flash /
+      // height collapse). Sync normally on asset-type change, once data arrives, or when
+      // the refetch has finished.
+      if (!assetTypeChanged && contributionsLoading && mappedReviewItems.length === 0 && prev.length > 0) {
+        return prev;
+      }
+      return mappedReviewItems;
+    });
+  }, [mappedReviewItems, contributionsLoading, selectedAssetType]);
   useEffect(() => {
     if (!activateItem || selectedAssetType !== "agent") return;
     fetchRuntimesForActivate({
@@ -2475,7 +2488,7 @@ export function ValidationTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {contributionsLoading && (
+                {contributionsLoading && filtered.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={tableColSpan} className="py-10">
                       <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
@@ -2578,7 +2591,7 @@ export function ValidationTab() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 text-xs gap-1 text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
+                                className="h-8 min-w-[7rem] text-xs gap-1 text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
                                 onClick={() => handleApprove(item)}
                                 disabled={disableDataProductStatusActions}
                               >
@@ -2597,7 +2610,7 @@ export function ValidationTab() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
+                                className="h-8 min-w-[7rem] text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
                                 onClick={() => handleReject(item)}
                                 disabled={disableDataProductStatusActions}
                               >
@@ -2616,7 +2629,7 @@ export function ValidationTab() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 text-xs gap-1 text-amber-600 border-amber-500/40 hover:bg-amber-500/10"
+                                className="h-8 min-w-[7rem] text-xs gap-1 text-amber-600 border-amber-500/40 hover:bg-amber-500/10"
                                 onClick={() => handleNeedsChange(item)}
                                 disabled={disableDataProductStatusActions}
                               >
@@ -2634,7 +2647,7 @@ export function ValidationTab() {
                               </Button>
                               <Button
                                 size="sm"
-                                className="riai-button-color h-8 text-xs gap-1"
+                                className="riai-button-color min-w-[7rem] h-8 text-xs gap-1"
                                 onClick={() => handleApproveActivate(item)}
                                 disabled={disableDataProductActivate}
                               >
@@ -2660,7 +2673,7 @@ export function ValidationTab() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 text-xs gap-1 text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
+                                className="h-8 min-w-[7rem] text-xs gap-1 text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
                                 onClick={() => handleApprove(item)}
                                 disabled={actionLoading || isApproving}
                               >
@@ -2679,7 +2692,7 @@ export function ValidationTab() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
+                                className="h-8 min-w-[7rem] text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
                                 onClick={() => handleReject(item)}
                                 disabled={actionLoading || isRejecting}
                               >
@@ -2698,7 +2711,7 @@ export function ValidationTab() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 text-xs gap-1 text-amber-600 border-amber-500/40 hover:bg-amber-500/10"
+                                className="h-8 min-w-[7rem] text-xs gap-1 text-amber-600 border-amber-500/40 hover:bg-amber-500/10"
                                 onClick={() => handleNeedsChange(item)}
                                 disabled={actionLoading || isNeedsChanging}
                               >
@@ -2723,7 +2736,7 @@ export function ValidationTab() {
                             <Button
                               size="sm"
                               variant={isDeployedAgentInReview(item) ? "secondary" : "default"}
-                              className={`riai-button-color h-8 text-xs gap-1${isDeployedAgentInReview(item) ? " opacity-60 cursor-not-allowed" : ""}`}
+                              className={`riai-button-color min-w-[7rem] h-8 text-xs gap-1${isDeployedAgentInReview(item) ? " opacity-60 cursor-not-allowed" : ""}`}
                               onClick={() => handleApproveActivate(item)}
                               disabled={
                                 actionLoading ||
@@ -2772,7 +2785,7 @@ export function ValidationTab() {
                                 <Button
                                   size="sm"
                                   variant={selectedAssetType === "agent" && isDeployedAgentType(item) ? "secondary" : "default"}
-                                  className={`riai-button-color h-8 text-xs gap-1${selectedAssetType === "agent" && isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
+                                  className={`riai-button-color min-w-[7rem] h-8 text-xs gap-1${selectedAssetType === "agent" && isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
                                   onClick={() => handleApproveActivate(item)}
                                   disabled={
                                     actionLoading ||
@@ -2803,7 +2816,7 @@ export function ValidationTab() {
                                 <Button
                                   size="sm"
                                   variant={isDeployedAgentType(item) ? "secondary" : "default"}
-                                  className={`riai-button-color h-8 text-xs gap-1${isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
+                                  className={`riai-button-color min-w-[7rem] h-8 text-xs gap-1${isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
                                   onClick={() => handleApproveActivate(item)}
                                   disabled={
                                     actionLoading ||

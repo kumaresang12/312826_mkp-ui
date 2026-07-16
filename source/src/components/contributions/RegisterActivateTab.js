@@ -577,6 +577,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
   });
   const [selectedMode, setSelectedMode] = useState(null);
+  // Data Product shares the single /asset/dataproduct URL for both the department
+  // selection and the Upload Data Product form. This flag toggles between them.
+  const [isDataProductUploadReady, setIsDataProductUploadReady] = useState(false);
   const [activeFormTab, setActiveFormTab] = useState("technical");
   const [isCapabilityInputOpen, setIsCapabilityInputOpen] = useState(false);
   const [capabilityInput, setCapabilityInput] = useState("");
@@ -668,21 +671,22 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const encryptedContributionIdFromPath = validationRouteMatch?.[2] ? decodeURIComponent(validationRouteMatch[2]) : "";
   const encryptedContributionIdFromPackagePath = packageRouteMatch?.[2] ? decodeURIComponent(packageRouteMatch[2]) : "";
   const routeAssetTypeFromSourceFlow = String(validationRouteMatch?.[1] || packageRouteMatch?.[1] || "").trim().toLowerCase();
-  const currentStep = validationRouteMatch
+  const currentStep = normalizedPath.endsWith("/asset/dataproduct")
+    ? (isDataProductUploadReady ? 4 : 2)
+    : validationRouteMatch
     ? 5
     : packageRouteMatch
       ? 4
       : normalizedPath.endsWith("/asset/agent/catalog/sourcecode") ||
         normalizedPath.endsWith("/asset/skill/catalog/sourcecode") ||
-         normalizedPath.endsWith("/asset/dataproduct/catalog/sourcecode") ||
         normalizedPath.endsWith("/asset/agent/catalog/packagedagent") ||
         normalizedPath.endsWith("/asset/agent/catalog/deployed") ||
         normalizedPath.endsWith("/asset/skill/catalog/deployed") ||
         normalizedPath.endsWith("/asset/mcp/catalog/deployedmcp")
         ? 4
-        : normalizedPath.endsWith("/asset/agent/catalog") || normalizedPath.endsWith("/asset/mcp/catalog") ||  normalizedPath.endsWith("/asset/dataproduct/catalog") ||normalizedPath.endsWith("/asset/skill/catalog")
+        : normalizedPath.endsWith("/asset/agent/catalog") || normalizedPath.endsWith("/asset/mcp/catalog") ||normalizedPath.endsWith("/asset/skill/catalog")
           ? 3
-          : normalizedPath.endsWith("/asset/agent") || normalizedPath.endsWith("/asset/mcp") || normalizedPath.endsWith("/asset/skill") || normalizedPath.endsWith("/asset/dataproduct") 
+          : normalizedPath.endsWith("/asset/agent") || normalizedPath.endsWith("/asset/mcp") || normalizedPath.endsWith("/asset/skill") 
             ? 2
             : 1;
   const selectedAssetType = useMemo(() => {
@@ -1300,6 +1304,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     }
     setSelectedCatalogMap({});
     setSelectedMode(null);
+    setIsDataProductUploadReady(false);
     setActiveFormTab("technical");
     setIsCapabilityInputOpen(false);
     setCapabilityInput("");
@@ -1511,13 +1516,14 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     else if (normalizedPath.endsWith("/deployedmcp")) setSelectedMode("deployedmcp");
   }, [normalizedPath]);
 
-  // Data Product skips the catalog mode-selection step. Redirect any stale/direct
-  // navigation to that step straight to the upload form.
+  // Data Product contributes directly under /asset/dataproduct with no inner catalog
+  // or mode sub-route. Redirect any stale/direct navigation to those old paths back
+  // to the canonical Data Product route.
   useEffect(() => {
-    if (currentStep === 3 && selectedAssetType === "dataproduct") {
-      navigate(`${contributeBasePath}/asset/dataproduct/catalog/sourcecode`, { replace: true });
+    if (normalizedPath.includes("/asset/dataproduct/")) {
+      navigate(`${contributeBasePath}/asset/dataproduct`, { replace: true });
     }
-  }, [currentStep, selectedAssetType, contributeBasePath, navigate]);
+  }, [normalizedPath, contributeBasePath, navigate]);
 
   useEffect(() => {
     if (!encryptedContributionIdFromPath) return;
@@ -2163,6 +2169,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
               ? "dataproduct"
               : "";
     if (normalizedType !== "agent" && normalizedType !== "mcp" && normalizedType !== "skill" &&   normalizedType !== "dataproduct") return;
+    // Reset the Data Product view flag so selecting the tile always starts at
+    // department selection, never a stale upload view.
+    setIsDataProductUploadReady(false);
     navigate(`${contributeBasePath}/asset/${normalizedType}`);
   };
   const handleToggleCatalogItem = (section, item) => {
@@ -2233,16 +2242,23 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     if (matchedByName) return String(matchedByName.departmentName || "").replace(/\//g, " ").trim();
     return selectedDepartmentId;
   }, [basicInfo.departmentId, departmentApiOptions]);
+  // Resolve the contribution entry route for a given asset type. Data Product has no
+  // inner catalog/mode sub-route, so it contributes directly under its asset route.
+  const buildAssetContributionRoute = (assetType) =>
+    assetType === "dataproduct"
+      ? `${contributeBasePath}/asset/dataproduct`
+      : `${contributeBasePath}/asset/${assetType || "agent"}/catalog`;
   const handleCatalogNext = () => {
     if (!canContinueCatalog || !selectedAssetType) return;
-    // Data Product has no separate mode-selection step; go straight to the upload form.
+    // Data Product has no separate mode-selection or contribution sub-route. Reveal the
+    // upload form in place; the URL stays at /asset/dataproduct.
     if (selectedAssetType === "dataproduct") {
       setSelectedMode("sourcecode");
       setActiveFormTab("technical");
-      navigate(`${contributeBasePath}/asset/dataproduct/catalog/sourcecode`);
+      setIsDataProductUploadReady(true);
       return;
     }
-    navigate(`${contributeBasePath}/asset/${selectedAssetType}/catalog`);
+    navigate(buildAssetContributionRoute(selectedAssetType));
   };
   const handleModeSelect = (mode) => {
     if (!mode?.enabled) return;
@@ -4099,8 +4115,9 @@ const payloadPreview = {
       }
        if (selectedAssetType === "dataproduct" && activeFormTab === "technical") {
         clearDataProductManifest();
-        // Data Product has no mode-selection step; go back to the department step.
-        navigate(`${contributeBasePath}/asset/dataproduct`);
+        // Data Product has no mode-selection step; return to the department selection
+        // view in place. The URL is already /asset/dataproduct.
+        setIsDataProductUploadReady(false);
         return;
       }
       navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}/catalog`);
