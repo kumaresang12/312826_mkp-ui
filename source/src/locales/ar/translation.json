@@ -252,12 +252,12 @@
     },
     "reinventedLanding": {
       "hero": {
-        "bannerLabel": "سوق منتجات البيانات من أكسنتشر",
-        "titleLine1": "اكتشف منتجات البيانات",
-        "titleLine2Accent": "أكسنتشر،",
-        "titleLine2Rest": "ومنتجات بيانات العملاء والأطراف الثالثة، كل ذلك في مكان واحد",
-        "titleLine2": "الوكلاء، الحلول، MCP والمزيد",
-        "subtitle": "يُعد ADGP Marketplace المكان الذي يمكنك من خلاله اكتشاف وتسجيل وإدارة\nمنتجات البيانات الموثوقة عبر أكسنتشر",
+        "bannerLabel": "سوق وكلاء الذكاء الاصطناعي",
+        "titleLine1": "اكتشف حلولاً مؤسسية جاهزة",
+        "titleLine2Accent": "الوكلاء،",
+        "titleLine2Rest": "وسير العمل وMCP، كلها في مكان واحد",
+        "titleLine2": "وكلاء وحلول وMCP والمزيد",
+        "subtitle": "يمنحك سوق الوكلاء مكاناً لاكتشاف وتفعيل وإدارة\nالوكلاء الموثوقين وMCP والمهارات عبر Accenture",
         "exploreFullCatalog": "استكشف الكتالوج الكامل"
       },
       "assetTypes": {
@@ -277,7 +277,7 @@
         "catalog": "الكتالوج"
       },
       "sections": {
-        "featuredAgents": "منتجات البيانات المميزة",
+        "featuredAgents": "وكلاء وأدوات الذكاء الاصطناعي المميزة",
         "noAgentsFoundForQuery": "لم يتم العثور على وكلاء لـ \"{{query}}\"",
         "loadingFeaturedAssets": "جارٍ تحميل الأصول المميزة...",
         "noFeaturedAssets": "لا توجد أصول مميزة متاحة للعرض المحدد.",

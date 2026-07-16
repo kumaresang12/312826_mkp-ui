@@ -252,13 +252,13 @@
     },
     "reinventedLanding": {
       "hero": {
-        "bannerLabel": "Accenture 데이터 제품 마켓플레이스",
-        "titleLine1": "데이터 제품 살펴보기",
-        "titleLine2Accent": "Accenture,",
-        "titleLine2Rest": "Accenture, 고객 및 제3자 데이터 제품을 한곳에서",
-        "titleLine2": "에이전트, 솔루션, MCP 등",
-        "subtitle": "ADGP Marketplace는 Accenture 전반의 신뢰할 수 있는 데이터 제품을 검색하고 등록하며 관리하는 공간입니다",
-        "exploreFullCatalog": "전체 카탈로그 보기"
+        "bannerLabel": "AI 에이전트 마켓플레이스",
+        "titleLine1": "엔터프라이즈에 바로 적용 가능한 솔루션 발견",
+        "titleLine2Accent": "에이전트,",
+        "titleLine2Rest": "워크플로와 MCP를 한 곳에서",
+        "titleLine2": "에이전트, 솔루션, MCP 등 더 많은 것",
+        "subtitle": "Agent Marketplace는 신뢰할 수 있는 에이전트, MCP, 스킬을\nAccenture 전반에서 발견하고 활성화하며 관리할 수 있는 공간입니다",
+        "exploreFullCatalog": "전체 카탈로그 탐색"
       },
       "assetTypes": {
         "agents": "AI 에이전트",
@@ -277,8 +277,8 @@
         "catalog": "카탈로그"
       },
       "sections": {
-        "featuredAgents": "추천 데이터 제품",
-        "noAgentsFoundForQuery": "\"{{query}}\"에 대한 에이전트를 찾을 수 없습c니다",
+        "featuredAgents": "추천 AI 에이전트 및 도구",
+        "noAgentsFoundForQuery": "\"{{query}}\"에 대한 에이전트를 찾을 수 없습니다",
         "loadingFeaturedAssets": "추천 자산 불러오는 중...",
         "noFeaturedAssets": "선택한 보기에서 사용할 추천 자산이 없습니다.",
         "featuredCategoriesIndustries": "추천 카테고리 및 산업"

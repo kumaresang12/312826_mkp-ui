@@ -252,12 +252,12 @@
     },
     "reinventedLanding": {
       "hero": {
-        "bannerLabel": "Accenture Data Product Marketplace",
-        "titleLine1": "Datenprodukte entdecken",
-        "titleLine2Accent": "Accenture,",
-        "titleLine2Rest": "Datenprodukte von Accenture, Kunden und Drittanbietern – alles an einem Ort",
+        "bannerLabel": "KI-AGENTEN-MARKTPLATZ",
+        "titleLine1": "Entdecken Sie sofort einsatzbereite Unternehmenslösungen",
+        "titleLine2Accent": "Agenten,",
+        "titleLine2Rest": "Workflows und MCPs, alles an einem Ort",
         "titleLine2": "Agenten, Lösungen, MCPs und mehr",
-        "subtitle": "Der ADGP Marketplace ist Ihr zentraler Ort, um vertrauenswürdige Datenprodukte bei Accenture zu entdecken, zu registrieren und zu verwalten",
+        "subtitle": "Der Agent Marketplace ist Ihr Ort, um vertrauenswürdige\nAgenten, MCPs und Skills in ganz Accenture zu entdecken, zu aktivieren und zu verwalten",
         "exploreFullCatalog": "Gesamten Katalog erkunden"
       },
       "assetTypes": {
@@ -277,7 +277,7 @@
         "catalog": "Katalog"
       },
       "sections": {
-        "featuredAgents": "Ausgewählte Datenprodukte",
+        "featuredAgents": "Empfohlene KI-Agenten und Tools",
         "noAgentsFoundForQuery": "Keine Agenten gefunden für \"{{query}}\"",
         "loadingFeaturedAssets": "Empfohlene Assets werden geladen...",
         "noFeaturedAssets": "Für die ausgewählte Ansicht sind keine empfohlenen Assets verfügbar.",

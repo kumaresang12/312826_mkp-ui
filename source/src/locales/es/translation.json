@@ -253,13 +253,13 @@
     },
     "reinventedLanding": {
       "hero": {
-        "bannerLabel": "Marketplace de Productos de Datos de Accenture",
-        "titleLine1": "Descubre Productos de Datos",
-        "titleLine2Accent": "Accenture,",
-        "titleLine2Rest": "Productos de datos de Accenture, clientes y terceros, todo en un solo lugar",
-        "titleLine2": "Agentes, Soluciones, MCP y más",
-        "subtitle": "ADGP Marketplace es el lugar para descubrir, registrar y gestionar productos de datos confiables en Accenture",
-        "exploreFullCatalog": "Explorar el Catálogo Completo"
+        "bannerLabel": "MARKETPLACE DE AGENTES DE IA",
+        "titleLine1": "Descubre soluciones empresariales listas",
+        "titleLine2Accent": "Agentes,",
+        "titleLine2Rest": "flujos de trabajo y MCP, todo en un solo lugar",
+        "titleLine2": "Agentes, soluciones, MCP y más",
+        "subtitle": "Agent Marketplace es tu lugar para descubrir, activar y gestionar\nagentes, MCP y habilidades de confianza en Accenture",
+        "exploreFullCatalog": "Explorar catálogo completo"
       },
       "assetTypes": {
         "agents": "Agentes de IA",
@@ -278,7 +278,7 @@
         "catalog": "Catálogo"
       },
       "sections": {
-        "featuredAgents": "Productos de Datos Destacados",
+        "featuredAgents": "Agentes y herramientas de IA destacados",
         "noAgentsFoundForQuery": "No se encontraron agentes para \"{{query}}\"",
         "loadingFeaturedAssets": "Cargando activos destacados...",
         "noFeaturedAssets": "No hay activos destacados disponibles para la vista seleccionada.",
