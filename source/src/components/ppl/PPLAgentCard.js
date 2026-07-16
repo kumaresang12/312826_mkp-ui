@@ -25,7 +25,7 @@ const headerDepartmentColors = {
   dark: "bg-[hsl(25_32%_18%)] text-[hsl(28_80%_76%)]",
 };
 
-const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite, filterLabel }) => {
+const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,filterLabel }) => {
   const { t: tr } = useTranslation();
   const dispatch = useDispatch();
   const { theme } = usePPLTheme();
@@ -117,14 +117,14 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite, 
   }
 
   const normalizedFilter = filterLabel?.includes(":")
-    ? filterLabel.split(":")[1].trim().toLowerCase()
-    : filterLabel?.trim().toLowerCase();
+  ? filterLabel.split(":")[1].trim().toLowerCase()
+  : filterLabel?.trim().toLowerCase();
 
-  const names = Array.isArray(agent?.catalog_data_names)
-    ? agent.catalog_data_names
-    : agent?.catalog_data_names
-      ? [agent.catalog_data_names]
-      : [];
+ const names = Array.isArray(agent?.catalog_data_names)
+  ? agent.catalog_data_names
+  : agent?.catalog_data_names
+  ? [agent.catalog_data_names]
+  : [];
 
   const sortedNames = normalizedFilter
     ? names.slice().sort((a, b) => {
@@ -135,10 +135,10 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite, 
 
       return bMatch - aMatch;
     })
-    : names;
+  : names;
 
 
-  const catalogLabel = sortedNames.join(", ");
+const catalogLabel = sortedNames.join(", ");
 
 
 
@@ -158,11 +158,12 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite, 
         <div className="min-w-0 space-y-2">
           <span
             title={catalogLabel}
-            className={`inline-block max-w-full px-3.5 py-1.5 rounded-[18px] text-[9px] font-medium tracking-[0.12em] uppercase truncate whitespace-nowrap overflow-hidden ${light ? headerDepartmentColors.light : headerDepartmentColors.dark
-              }`}
-          >
-            {catalogLabel}
-          </span>
+          className={`inline-block max-w-full px-3.5 py-1.5 rounded-[18px] text-[9px] font-medium tracking-[0.12em] uppercase truncate whitespace-nowrap overflow-hidden ${
+            light ? headerDepartmentColors.light : headerDepartmentColors.dark
+          }`}
+        >
+          {catalogLabel}
+        </span>
           <div>
             {/*<span className={`inline-flex px-3 py-1 rounded-full text-[10px] font-medium uppercase tracking-[0.12em] ${headerStatus}`}>
               {enriched.status}
@@ -226,10 +227,10 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite, 
         <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>•</span>
         <span className="truncate">
           {Array.isArray(integrations)
-            ? integrations
-              .map(i => i.charAt(0).toUpperCase() + i.slice(1))
-              .join(" · ")
-            : ""}
+    ? integrations
+        .map(i => i.charAt(0).toUpperCase() + i.slice(1))
+        .join(" · ")
+    : ""}
         </span>
       </div>
 
@@ -269,14 +270,13 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite, 
             className={primaryButtonClass}
             style={primaryButtonStyle}>
             {tr("common.runAgent", { defaultValue: "Run Agent" })}
-          </button>
+          </button> 
         )}
         <button onClick={() => onDetails?.(agent)}
           className={secondaryButtonClass}
           style={secondaryButtonStyle}>
           {tr("common.details", { defaultValue: "Details" })}
         </button>
-
       </div>
     </motion.div>
   );

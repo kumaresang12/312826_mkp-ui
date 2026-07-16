@@ -99,7 +99,7 @@ if (typeof window !== "undefined") {
     }
 
     document.documentElement.lang = normalized;
-    // document.documentElement.dir = normalized === "ar" ? "rtl" : "ltr";
+    document.documentElement.dir = normalized === "ar" ? "rtl" : "ltr";
   });
 }
 

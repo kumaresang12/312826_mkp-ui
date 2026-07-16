@@ -225,7 +225,6 @@ export default function App() {
         if (cancelled || !token) {
           return;
         }
-        //cdn cookies backend
         const resp = await fetch(`${apiBaseUrl}/getcookies`, {
           headers: {
             Authorization: `Bearer ${token}`,
