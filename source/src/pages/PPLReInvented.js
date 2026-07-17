@@ -1187,7 +1187,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   // Get total count from API for pagination (use first page API totalCount when full data not loaded yet)
   const firstPageAgentTotalCount = fetchFirstPageAgentData?.fetchAgents?.totalCount ?? 0;
   const firstPageMcpTotalCount = fetchFirstPageMcpData?.fetchMCPs?.totalCount ?? 0;
-   
+ 
   // Use API totalCount for pagination when showing first page data, otherwise use actual data length
   const landingTotalItems = useMemo(() => {
     const hasNoFilters = effectiveLandingFilters.length === 0;
@@ -2269,4 +2269,3 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     </>
   );
 }
-
