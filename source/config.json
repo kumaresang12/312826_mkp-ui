@@ -1,5 +1,5 @@
 ﻿{
-    "brand_name": "Accenture",
+    "brand_name": "",
     "brand_logo": {
         "src": ""
     },
@@ -7,22 +7,22 @@
         "src": ""
     },
     "banner_image": {
-        "src": "assets/ADGP_banner.png",
-        "position": "bottom",
-        "text_color": "#ffffff"
+        "src": "",
+        "position": "",
+        "text_color": ""
     },
     "color": {
-        "primary": "#a100ff",
-        "secondary": "#000000",
-        "background": "#FAFAF9",
-        "text": "#a100ff",
-        "header": "#a100ff",
-        "footer": "#240c24"
+        "primary": "",
+        "secondary": "",
+        "background": "",
+        "text": "",
+        "header": "",
+        "footer": ""
     },
     "button": {
-        "color": "#a100ff"
+        "color": ""
     },
     "font": {
-        "family": "Segoe UI Webfont"
+        "family": ""
     }
 }
