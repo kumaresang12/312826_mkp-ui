@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTheme } from "next-themes";
-import { Sonner, toast } from "sonner";
+import { Toaster as Sonner, toast } from "sonner";
 
 const PPL_THEME_KEY = "ppl-theme";
 const Toaster = (props) => {
