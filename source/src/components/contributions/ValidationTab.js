@@ -9,13 +9,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Progress } from '@/components/ui/progress';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
-import { fetchAssetTypesQuery, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
-import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution, approveSkillContribution, rejectSkillContribution, needsChangesSkillContribution, activateSkillContribution } from "@/helpers/GraphQL/Mutations";
-import { useSelector,useDispatch } from "react-redux";
+import { fetchAssetTypesQuery, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery, FETCH_DATA_PRODUCT_CONTRIBUTIONS } from "@/helpers/GraphQL/Queries";
+import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution, approveSkillContribution, rejectSkillContribution, needsChangesSkillContribution, activateSkillContribution, UPDATE_DATA_PRODUCT_CONTRIBUTION_STATUS, ACTIVATE_DATA_PRODUCT_CONTRIBUTION } from "@/helpers/GraphQL/Mutations";
+import { useSelector, useDispatch } from "react-redux";
 import { getContributionTypeLabel } from "@/data/contributions";
 import { AGENT_ADD_MANIFEST_TO_VECTOR_STORE, DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, Manifest_Language_Translation, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
 import { FETCH_AGENT_AUTHENTICATIONS } from "../../helpers/GraphQL/Queries";
@@ -346,9 +347,16 @@ const ReviewDetailPanel = ({
   onDeactivate,
   actionLoading = false,
   packagedApprovedRowIds = {},
+  dataProductActivatedRowIds = {},
 }) => {
   const { t: tr } = useTranslation();
   const isSkillAsset = selectedAssetType === "skill";
+  const isDataProductAsset = selectedAssetType === "dataproduct";
+  const isDataProductPublished = item?.published === true || String(item?.published).trim().toLowerCase() === "true";
+  const isDataProductActivated =
+    isDataProductAsset &&
+    ((String(item?.backendStatus || "").trim().toLowerCase().replace(/[\s-]+/g, "_") === "approved" && isDataProductPublished) ||
+      Boolean(dataProductActivatedRowIds[item?.id]));
   const isFixedDeployedAgent = selectedAssetType === "agent" && isDeployedAgentType(item);
   const isSourceCodeAgent = selectedAssetType === "agent" && isSourceCodeAgentType(item);
   const mappedValidators = useMemo(
@@ -446,7 +454,30 @@ const ReviewDetailPanel = ({
           <Button variant="ghost" size="sm" onClick={onClose}>
             {tr("common.close", { defaultValue: "Close" })}
           </Button>
+          {hasAdminRole && isDataProductActivated && (
+            <TooltipProvider delayDuration={0}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled
+                      className="opacity-60 cursor-not-allowed pointer-events-none"
+                    >
+                      <XCircle className="h-3.5 w-3.5 mr-1" />
+                      {tr("common.deactivate", { defaultValue: "Deactivate" })}
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{tr("common.comingSoon", { defaultValue: "Coming soon" })}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
           {hasAdminRole &&
+            !isDataProductActivated &&
             item.backendStatus === "in_review" &&
             !(isPackagedAgentType(item) && packagedApprovedRowIds[item.id]) && (
             <>
@@ -483,6 +514,7 @@ const ReviewDetailPanel = ({
             </>
           )}
           {hasAdminRole &&
+            !isDataProductActivated &&
             item.backendStatus === "in_review" &&
             ((isPackagedAgentType(item) && packagedApprovedRowIds[item.id]) ||
               isDeployedAgentInReview(item)) && (
@@ -497,7 +529,7 @@ const ReviewDetailPanel = ({
               {tr("common.activate", { defaultValue: "Activate" })}
             </Button>
           )}
-          {hasAdminRole && item.status === "approved" && (
+          {hasAdminRole && !isDataProductActivated && item.status === "approved" && (
             (selectedAssetType === "agent" || selectedAssetType === "skill") && item.deploymentStatus === "completed" ? (
               selectedAssetType === "skill" ? null : (
                 <Button
@@ -560,7 +592,7 @@ export function ValidationTab() {
   const [statusFilter, setStatusFilter] = useState('_all');
   const [selectedAssetType, setSelectedAssetType] = useState(() => {
     const normalized = String(queryAssetType || "agent").trim().toLowerCase();
-    if (normalized === "mcp" || normalized === "skill") return normalized;
+    if (normalized === "mcp" || normalized === "skill" || normalized === "dataproduct") return normalized;
     return "agent";
   });
   const [reviewItems, setReviewItems] = useState([]);
@@ -571,6 +603,7 @@ export function ValidationTab() {
   const [rejectingRowId, setRejectingRowId] = useState(null);
   const [needsChangingRowId, setNeedsChangingRowId] = useState(null);
   const [activatingRowId, setActivatingRowId] = useState(null);
+  const [dataProductActivatedRowIds, setDataProductActivatedRowIds] = useState({});
   /** After `PACKAGED_AGENT_UPDATE_APPROVE_STATUS` succeeds for a row, show Activate until refetch/navigation. */
   const [packagedApprovedRowIds, setPackagedApprovedRowIds] = useState({});
   const [isDeployingFromModal, setIsDeployingFromModal] = useState(false);
@@ -712,6 +745,7 @@ const mapValidationItemToRunAgent = (item) => {
           normalized === "agents" ? "agent"
             : normalized === "mcps" ? "mcp"
               : normalized === "skills" ? "skill"
+                : normalized === "dataproducts" || normalized === "data product" || normalized === "data products" ? "dataproduct"
                 : normalized;
         const label = raw;
         return { value, label };
@@ -746,6 +780,15 @@ const mapValidationItemToRunAgent = (item) => {
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "skill",
   });
+  const {
+    data: dataProductContributionsResponse,
+    error: dataProductContributionsError,
+    loading: dataProductContributionsLoading,
+    refetch: refetchDataProductContributions,
+  } = useQuery(FETCH_DATA_PRODUCT_CONTRIBUTIONS, {
+    fetchPolicy: "no-cache",
+    skip: selectedAssetType !== "dataproduct",
+  });
   const [fetchValidatorStatus, { data: validatorStatusResponse, error: validatorStatusError, loading: validatorStatusLoading }] = useLazyQuery(fetchValidatorStatusQuery, {
     fetchPolicy: "no-cache",
   });
@@ -762,15 +805,23 @@ const mapValidationItemToRunAgent = (item) => {
   const [activateMcpContributionMutation] = useMutation(activateMcpContribution);
   const [activateAgentContributionMutation] = useMutation(activateAgentContribution);
   const [activateSkillContributionMutation] = useMutation(activateSkillContribution);
+  const [updateDataProductContributionStatus] = useMutation(UPDATE_DATA_PRODUCT_CONTRIBUTION_STATUS);
+  const [activateDataProductContribution] = useMutation(ACTIVATE_DATA_PRODUCT_CONTRIBUTION);
   const contributionsLoading = selectedAssetType === "mcp"
     ? mcpContributionsLoading
     : selectedAssetType === "skill"
       ? skillContributionsLoading
+      : selectedAssetType === "dataproduct"
+        ? dataProductContributionsLoading
       : agentContributionsLoading;
   const rawContributionRows = selectedAssetType === "mcp"
     ? (mcpContributionsResponse?.fetchMcpContributions?.data || [])
     : selectedAssetType === "skill"
       ? (skillContributionsResponse?.fetchContributionSkill?.data || [])
+      : selectedAssetType === "dataproduct"
+        ? (Array.isArray(dataProductContributionsResponse?.fetchDataProductContribution?.data)
+          ? dataProductContributionsResponse?.fetchDataProductContribution?.data
+          : [])
       : selectedAssetType === "agent"
         ? (contributionsResponse?.fetchContributions?.data || [])
         : [];
@@ -880,6 +931,26 @@ const mapValidationItemToRunAgent = (item) => {
     }
   }, [skillContributionsResponse, skillContributionsError, selectedAssetType]);
   useEffect(() => {
+    const payload = dataProductContributionsResponse?.fetchDataProductContribution;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchDataProductContribution",
+        tr("Unable to load data"),
+        tr("ppl.validation.errors.dataProductContributionsFetchFailed", { defaultValue: "Unable to load Data Product contributions." }),
+        payload?.statusMessage
+      );
+    } else if (dataProductContributionsError && selectedAssetType === "dataproduct") {
+      toastContributionApiFailure(
+        "fetchDataProductContribution",
+        tr("Unable to load data"),
+        tr("ppl.validation.errors.dataProductContributionsFetchFailed", { defaultValue: "Unable to load Data Product contributions." }),
+        "",
+        dataProductContributionsError?.message
+      );
+    }
+  }, [dataProductContributionsResponse, dataProductContributionsError, selectedAssetType]);
+  useEffect(() => {
     const payload = validatorStatusResponse?.fetchValidatorStatus;
     if (Number(payload?.statusCode) === 200) return;
     if (payload) {
@@ -977,6 +1048,8 @@ const mapValidationItemToRunAgent = (item) => {
         ? String(row?.mcpType || "mcp").trim().toLowerCase()
         : selectedAssetType === "skill"
           ? (String(row?.skillType || "source_code").trim().toLowerCase().includes("source") ? "source" : String(row?.skillType || "").trim().toLowerCase())
+        : selectedAssetType === "dataproduct"
+          ? String(row?.dataProductType || "dataproduct").trim().toLowerCase() || "dataproduct"
         : (() => {
           const rawType = String(row?.agentType || "").trim().toLowerCase();
           if (!rawType) return "agent";
@@ -988,27 +1061,41 @@ const mapValidationItemToRunAgent = (item) => {
             ? (row?.id || row?.assetId || index)
             : selectedAssetType === "skill"
               ? (row?.id || row?.contributionId || row?.assetId || index)
+              : selectedAssetType === "dataproduct"
+                ? (row?.contributionId || row?.id || row?.assetId || index)
               : (row?.contributionId || row?.agentId || index)
         ),
         contributionId: String(selectedAssetType === "mcp" ? (row?.id || "") : (row?.contributionId || row?.id || "")),
-        agentId: selectedAssetType === "mcp" ? row?.assetId : selectedAssetType === "skill" ? (row?.id ?? row?.assetId) : row?.agentId,
-        agentType: selectedAssetType === "mcp" ? row?.mcpType : selectedAssetType === "skill" ? row?.skillType : row?.agentType,
+        asset_id: String(selectedAssetType === "dataproduct" ? (row?.assetId || row?.id || "") : (row?.agentId || "")),
+        runtime: String(row?.runtime || row?.agentRuntimeType || row?.runtimeType || ""),
+        has_ui: row?.has_ui ?? row?.hasUi ?? false,
+        agentasmcp: row?.agentasmcp ?? row?.agentAsMcp ?? false,
+        integrations: row?.integrations || [],
+        rating: row?.rating || 0,
+        badges: row?.badges || [],
+        usageCount: row?.usageCount || 0,
+        rawRow: row,
+        agentId: selectedAssetType === "mcp" ? row?.assetId : selectedAssetType === "skill" ? (row?.id ?? row?.assetId) : selectedAssetType === "dataproduct" ? (row?.id ?? row?.assetId) : row?.agentId,
+        agentType: selectedAssetType === "mcp" ? row?.mcpType : selectedAssetType === "skill" ? row?.skillType : selectedAssetType === "dataproduct" ? row?.dataProductType : row?.agentType,
         assetType: selectedAssetType,
         branch: row?.branch,
         repo_url: String(row?.repo_url ?? row?.repoUrl ?? "").trim(),
         name: String(row?.name ?? row?.agentName ?? "").trim(),
         backendStatus,
-        agentName: row?.name || tr("common.unknown", { defaultValue: "Unknown" }),
-        contributor: selectedAssetType === "mcp" || selectedAssetType === "skill" ? (row?.publisher || "—") : (row?.createdBy || "—"),
-        department: row?.departmentName || "—",
+        dataProductId: selectedAssetType === "dataproduct"
+          ? Number.parseInt(String(row?.dataProductId ?? row?.id ?? "").trim(), 10)
+          : null,
+        agentName: String(row?.name || "").trim() || tr("common.unknown", { defaultValue: "Unknown" }),
+        contributor: selectedAssetType === "mcp" || selectedAssetType === "skill" || selectedAssetType === "dataproduct" ? (row?.publisher || "—") : (row?.createdBy || "—"),
+        department: String(row?.departmentName || "").trim() || "—",
         submittedAt: "",
         status: reviewStatus,
         type: getContributionTypeDisplayLabel(mappedType, tr),
         complianceScore,
         scoreLabel: `${complianceScore}%`,
         riskLevel: getRiskLevelFromBackendStatus(backendStatus),
-        deploymentStatus: showAsDeployed ? "completed" : undefined,
-        deploymentRuntime: showAsDeployed ? runtimeName : "",
+        deploymentStatus: selectedAssetType === "dataproduct" ? undefined : (showAsDeployed ? "completed" : undefined),
+        deploymentRuntime: selectedAssetType === "dataproduct" ? "" : (showAsDeployed ? runtimeName : ""),
         published,
         mergeRef: row?.mergeRef || null,
         runtimeName,
@@ -1023,7 +1110,7 @@ const mapValidationItemToRunAgent = (item) => {
   }, [runtimesResponse]);
   useEffect(() => {
     const normalized = String(new URLSearchParams(location.search).get("assetType") || "agent").trim().toLowerCase();
-    const nextAssetType = normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : "agent";
+    const nextAssetType = normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : normalized === "dataproduct" ? "dataproduct" : "agent";
     setSelectedAssetType(nextAssetType);
   }, [location.search]);
   useEffect(() => {
@@ -1033,9 +1120,22 @@ const mapValidationItemToRunAgent = (item) => {
       setSelectedAssetType(activeAssetTypeOptions[0].value);
     }
   }, [activeAssetTypeOptions, selectedAssetType]);
+  const reviewItemsAssetTypeRef = useRef(selectedAssetType);
   useEffect(() => {
-    setReviewItems(mappedReviewItems);
-  }, [mappedReviewItems]);
+    const assetTypeChanged = reviewItemsAssetTypeRef.current !== selectedAssetType;
+    reviewItemsAssetTypeRef.current = selectedAssetType;
+    setReviewItems((prev) => {
+      // Keep the already-rendered rows during a same-asset background refetch. The list
+      // queries use fetchPolicy "no-cache", so an action-triggered refetch momentarily
+      // empties the data — syncing that empty result would blank the table (white flash /
+      // height collapse). Sync normally on asset-type change, once data arrives, or when
+      // the refetch has finished.
+      if (!assetTypeChanged && contributionsLoading && mappedReviewItems.length === 0 && prev.length > 0) {
+        return prev;
+      }
+      return mappedReviewItems;
+    });
+  }, [mappedReviewItems, contributionsLoading, selectedAssetType]);
   useEffect(() => {
     if (!activateItem || selectedAssetType !== "agent") return;
     fetchRuntimesForActivate({
@@ -1063,6 +1163,8 @@ const mapValidationItemToRunAgent = (item) => {
       refetchCalls.push(refetchMcpContributions());
       } else if (selectedAssetType === "skill") {
         refetchCalls.push(refetchSkillContributions());
+      } else if (selectedAssetType === "dataproduct") {
+        refetchCalls.push(refetchDataProductContributions());
     } else {
       refetchCalls.push(refetchAgentContributions());
     }
@@ -1221,6 +1323,54 @@ const mapValidationItemToRunAgent = (item) => {
     setActionLoading(true);
     setRejectingRowId(item?.id || null);
     try {
+      if (selectedAssetType === "dataproduct") {
+        const dataProductId = Number.parseInt(
+          String(item?.dataProductId ?? item?.rawRow?.dataProductId ?? item?.rawRow?.id ?? item?.agentId ?? item?.id ?? "").trim(),
+          10
+        );
+        if (!Number.isFinite(dataProductId)) {
+          throw new Error(tr("ppl.validation.errors.missingDataProductId", { defaultValue: "Unable to identify Data Product ID." }));
+        }
+        const response = await updateDataProductContributionStatus({
+          variables: {
+            dataProductId,
+            status: "rejected",
+          },
+        });
+        const payload = response?.data?.updateDataProductContributionStatus;
+        if (!payload) {
+          throw new Error(tr("ppl.validation.errors.dataProductStatusMissingResponse", {
+            defaultValue: "Data Product status update response is missing.",
+          }));
+        }
+        const isSuccess = Number(payload?.statusCode) === 200;
+        toast({
+          title: isSuccess
+            ? tr("ppl.registerActivate.dashboard.toasts.rejected.title", { defaultValue: "Contribution rejected" })
+            : tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.title", { defaultValue: "Rejection failed" }),
+          description:
+            String(payload?.statusMessage || payload?.statusDetails || "").trim() ||
+            (isSuccess
+              ? tr("ppl.registerActivate.dashboard.toasts.rejected.desc", { defaultValue: "Rejected successfully." })
+              : tr("ppl.registerActivate.dashboard.toasts.rejectionFailed.desc", { defaultValue: "Unable to reject contribution." })),
+          variant: isSuccess ? "default" : "destructive",
+        });
+        if (isSuccess) {
+          try {
+            await refreshReviewPageData();
+          } catch {
+            toast({
+              title: tr("Unable to refresh data"),
+              description: tr("ppl.validation.errors.dataProductRefreshFailed", {
+                defaultValue: "Action succeeded, but list refresh failed.",
+              }),
+              variant: "destructive",
+            });
+          }
+          setReviewDetailItem(null);
+        }
+        return;
+      }
       if (selectedAssetType === "mcp") {
         const mcpId = Number(item?.contributionId || item?.id);
         if (!Number.isFinite(mcpId) || mcpId <= 0) {
@@ -1313,6 +1463,54 @@ const mapValidationItemToRunAgent = (item) => {
     setActionLoading(true);
     setApprovingRowId(item?.id || null);
     try {
+      if (selectedAssetType === "dataproduct") {
+        const dataProductId = Number.parseInt(
+          String(item?.dataProductId ?? item?.rawRow?.dataProductId ?? item?.rawRow?.id ?? item?.agentId ?? item?.id ?? "").trim(),
+          10
+        );
+        if (!Number.isFinite(dataProductId)) {
+          throw new Error(tr("ppl.validation.errors.missingDataProductId", { defaultValue: "Unable to identify Data Product ID." }));
+        }
+        const response = await updateDataProductContributionStatus({
+          variables: {
+            dataProductId,
+            status: "approved",
+          },
+        });
+        const payload = response?.data?.updateDataProductContributionStatus;
+        if (!payload) {
+          throw new Error(tr("ppl.validation.errors.dataProductStatusMissingResponse", {
+            defaultValue: "Data Product status update response is missing.",
+          }));
+        }
+        const isSuccess = Number(payload?.statusCode) === 200;
+        toast({
+          title: isSuccess
+            ? tr("ppl.registerActivate.dashboard.toasts.approved.title", { defaultValue: "Contribution approved" })
+            : tr("ppl.registerActivate.dashboard.toasts.approvalFailed.title", { defaultValue: "Approval failed" }),
+          description:
+            String(payload?.statusMessage || payload?.statusDetails || "").trim() ||
+            (isSuccess
+              ? tr("ppl.registerActivate.dashboard.toasts.approved.desc", { defaultValue: "Approved successfully." })
+              : tr("ppl.registerActivate.dashboard.toasts.approvalFailed.desc", { defaultValue: "Unable to approve contribution." })),
+          variant: isSuccess ? "default" : "destructive",
+        });
+        if (isSuccess) {
+          try {
+            await refreshReviewPageData();
+          } catch {
+            toast({
+              title: tr("Unable to refresh data"),
+              description: tr("ppl.validation.errors.dataProductRefreshFailed", {
+                defaultValue: "Action succeeded, but list refresh failed.",
+              }),
+              variant: "destructive",
+            });
+          }
+          setReviewDetailItem(null);
+        }
+        return;
+      }
       if (selectedAssetType === "mcp") {
         const mcpId = Number(item?.contributionId || item?.id);
         if (!Number.isFinite(mcpId) || mcpId <= 0) {
@@ -1671,6 +1869,57 @@ const mapValidationItemToRunAgent = (item) => {
     setActionLoading(true);
     setNeedsChangingRowId(item?.id || null);
     try {
+      if (selectedAssetType === "dataproduct") {
+        const dataProductId = Number.parseInt(
+          String(item?.dataProductId ?? item?.rawRow?.dataProductId ?? item?.rawRow?.id ?? item?.agentId ?? item?.id ?? "").trim(),
+          10
+        );
+        if (!Number.isFinite(dataProductId)) {
+          throw new Error(tr("ppl.validation.errors.missingDataProductId", { defaultValue: "Unable to identify Data Product ID." }));
+        }
+        const response = await updateDataProductContributionStatus({
+          variables: {
+            dataProductId,
+            status: "needs_changes",
+          },
+        });
+        const payload = response?.data?.updateDataProductContributionStatus;
+        if (!payload) {
+          throw new Error(tr("ppl.validation.errors.dataProductStatusMissingResponse", {
+            defaultValue: "Data Product status update response is missing.",
+          }));
+        }
+        const isSuccess = Number(payload?.statusCode) === 200;
+        toast({
+          title: isSuccess
+            ? tr("ppl.validation.toasts.needsChanges", {
+              defaultValue: "Marked as Needs Changes: {{agent}}",
+              agent: item.agentName,
+            })
+            : tr("ppl.validation.toasts.needsChangesFailed", { defaultValue: "Needs Changes update failed" }),
+          description:
+            String(payload?.statusMessage || payload?.statusDetails || "").trim() ||
+            (isSuccess
+              ? tr("ppl.validation.toasts.needsChangesSuccessDesc", { defaultValue: "Status updated successfully." })
+              : tr("ppl.validation.toasts.needsChangesFailedDesc", { defaultValue: "Unable to update status." })),
+          variant: isSuccess ? "default" : "destructive",
+        });
+        if (isSuccess) {
+          try {
+            await refreshReviewPageData();
+          } catch {
+            toast({
+              title: tr("Unable to refresh data"),
+              description: tr("ppl.validation.errors.dataProductRefreshFailed", {
+                defaultValue: "Action succeeded, but list refresh failed.",
+              }),
+              variant: "destructive",
+            });
+          }
+          setReviewDetailItem(null);
+        }
+        return;
+      }
       if (selectedAssetType === "mcp") {
         const mcpId = Number(item?.contributionId || item?.id);
         if (!Number.isFinite(mcpId) || mcpId <= 0) {
@@ -1777,6 +2026,83 @@ const mapValidationItemToRunAgent = (item) => {
   };
 
   const handleApproveActivate = async(item) => {
+    if (selectedAssetType === "dataproduct") {
+      const normalizedStatus = String(item?.backendStatus || item?.status || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+      if (normalizedStatus !== "approved") {
+        toast({
+          title: tr("Unable to process action"),
+          description: tr("ppl.validation.errors.dataProductActivateOnlyApproved", {
+            defaultValue: "Activate is allowed only for approved Data Products.",
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      const dataProductId = Number.parseInt(
+        String(item?.dataProductId ?? item?.rawRow?.dataProductId ?? item?.rawRow?.id ?? item?.agentId ?? item?.id ?? "").trim(),
+        10
+      );
+      if (!Number.isFinite(dataProductId)) {
+        toast({
+          title: tr("Unable to process action"),
+          description: tr("ppl.validation.errors.missingDataProductId", { defaultValue: "Unable to identify Data Product ID." }),
+          variant: "destructive",
+        });
+        return;
+      }
+      setActionLoading(true);
+      setActivatingRowId(item?.id || null);
+      try {
+        const response = await activateDataProductContribution({
+          variables: {
+            dataProductId,
+          },
+        });
+        const payload = response?.data?.activateDataProductContribution;
+        if (!payload) {
+          throw new Error(tr("ppl.validation.errors.dataProductActivateMissingResponse", {
+            defaultValue: "Data Product activation response is missing.",
+          }));
+        }
+        const isSuccess = Number(payload?.statusCode) === 200;
+        toast({
+          title: isSuccess
+            ? tr("ppl.validation.toasts.activatedSuccess", { defaultValue: "Activated successfully" })
+            : tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+          description:
+            String(payload?.statusMessage || payload?.statusDetails || "").trim() ||
+            (isSuccess
+              ? tr("ppl.validation.toasts.deployedSuccessDesc", { defaultValue: "Activated successfully." })
+              : tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." })),
+          variant: isSuccess ? "default" : "destructive",
+        });
+        if (isSuccess) {
+          setDataProductActivatedRowIds((prev) => ({ ...prev, [item.id]: true }));
+          try {
+            await refreshReviewPageData();
+          } catch {
+            toast({
+              title: tr("Unable to refresh data"),
+              description: tr("ppl.validation.errors.dataProductRefreshFailed", {
+                defaultValue: "Action succeeded, but list refresh failed.",
+              }),
+              variant: "destructive",
+            });
+          }
+          setReviewDetailItem(null);
+        }
+      } catch (error) {
+        toast({
+          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
+          description: error?.message || tr("ppl.validation.toasts.activationFailedDesc", { defaultValue: "Unable to activate contribution." }),
+          variant: "destructive",
+        });
+      } finally {
+        setActivatingRowId(null);
+        setActionLoading(false);
+      }
+      return;
+    }
     if (selectedAssetType === "mcp") {
       const mcpId = Number(item?.contributionId || item?.id);
       if (!Number.isFinite(mcpId) || mcpId <= 0) {
@@ -2157,6 +2483,15 @@ const mapValidationItemToRunAgent = (item) => {
     }
     setActivateItem(item);
   };
+  const mapRuntimeType = (runtime) => {
+  const r = String(runtime || "").toLowerCase();
+
+  if (r.includes("external")) return "external";
+  if (r.includes("hosted")) return "hosted";
+  if (r.includes("packaged")) return "packaged";
+
+  return runtime;
+};
 
   return (
     <div className="riai-background space-y-6">
@@ -2236,18 +2571,22 @@ const mapValidationItemToRunAgent = (item) => {
             </Select>
           </div>
           <ScrollArea className="rounded-md border h-[440px] w-full">
-            <Table className="min-w-[1000px]">
+            {(() => {
+              const showDeploymentColumn = selectedAssetType !== "dataproduct";
+              const tableColSpan = showDeploymentColumn ? 9 : 8;
+              return (
+            <Table className="min-w-[1200px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>{tr("common.asset", { defaultValue: "Asset" })}</TableHead><TableHead>{tr("common.contributor", { defaultValue: "Contributor" })}</TableHead><TableHead>{tr("common.department", { defaultValue: "Department" })}</TableHead>
+                  <TableHead className="min-w-[320px]">{tr("common.asset", { defaultValue: "Asset" })}</TableHead><TableHead>{tr("common.contributor", { defaultValue: "Contributor" })}</TableHead><TableHead>{tr("common.department", { defaultValue: "Department" })}</TableHead>
                   <TableHead>{tr("common.type", { defaultValue: "Type" })}</TableHead><TableHead>{tr("ppl.validation.summary.score", { defaultValue: "Score" })}</TableHead><TableHead>{tr("common.risk", { defaultValue: "Risk" })}</TableHead>
-                  <TableHead>{tr("common.status", { defaultValue: "Status" })}</TableHead><TableHead>{tr("common.deployment", { defaultValue: "Deployment" })}</TableHead><TableHead className="text-right w-[720px] min-w-[420px]">{tr("common.actions", { defaultValue: "Actions" })}</TableHead>
+                  <TableHead>{tr("common.status", { defaultValue: "Status" })}</TableHead>{showDeploymentColumn ? <TableHead>{tr("common.deployment", { defaultValue: "Deployment" })}</TableHead> : null}<TableHead className="text-right">{tr("common.actions", { defaultValue: "Actions" })}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {contributionsLoading && (
+                {contributionsLoading && filtered.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} className="py-10">
+                    <TableCell colSpan={tableColSpan} className="py-10">
                       <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                         <Loader2 className="h-4 w-4 animate-spin" />
                         {tr("ppl.validation.loading", { defaultValue: "Loading contributions..." })}
@@ -2262,13 +2601,41 @@ const mapValidationItemToRunAgent = (item) => {
                   const isRejecting = rejectingRowId === item.id;
                   const isNeedsChanging = needsChangingRowId === item.id;
                   const isActivating = activatingRowId === item.id;
+                  const isDataProductAsset = selectedAssetType === "dataproduct";
+                  const isDataProductActivated = isDataProductAsset && Boolean(dataProductActivatedRowIds[item.id]);
+                  const normalizedDataProductStatus = String(item?.backendStatus || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+                  const isDataProductApproved = normalizedDataProductStatus === "approved";
+                  const isDataProductPublished = item?.published === true || String(item?.published).trim().toLowerCase() === "true";
+                  const showDataProductDeactivateOnly =
+                    isDataProductAsset && ((isDataProductApproved && isDataProductPublished) || isDataProductActivated);
+                  const parsedDataProductId = Number.parseInt(
+                    String(item?.dataProductId ?? item?.rawRow?.dataProductId ?? item?.rawRow?.id ?? item?.agentId ?? item?.id ?? "").trim(),
+                    10
+                  );
+                  const hasValidDataProductId = Number.isFinite(parsedDataProductId);
+                  const disableDataProductStatusActions =
+                    !hasValidDataProductId ||
+                    actionLoading ||
+                    isApproving ||
+                    isRejecting ||
+                    isNeedsChanging ||
+                    isActivating ||
+                    isDataProductApproved;
+                  const disableDataProductActivate =
+                    !hasValidDataProductId ||
+                    actionLoading ||
+                    isApproving ||
+                    isRejecting ||
+                    isNeedsChanging ||
+                    isActivating ||
+                    !isDataProductApproved;
                   const isReviewerRunOnly = isReviewerRunAgentOnly(item);
                   const hasRunAgentOnce = !!runAgentClickedRowIds[item.id];
                   const disableReviewActions =
                     isReviewerRunOnly && !hasRunAgentOnce;
                   return (
                     <TableRow key={item.id} className="hover:bg-muted/30">
-                      <TableCell className="font-medium">{item.agentName}</TableCell>
+                      <TableCell className="font-medium min-w-[320px]">{item.agentName}</TableCell>
                       <TableCell>{item.contributor}</TableCell>
                       <TableCell>{item.department}</TableCell>
                       <TableCell><Badge variant="outline">{getContributionTypeDisplayLabel(item.type, tr)}</Badge></TableCell>
@@ -2287,30 +2654,137 @@ const mapValidationItemToRunAgent = (item) => {
                           {statusLabel}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        {item.deploymentStatus ? <DeploymentProgress status={item.deploymentStatus} /> : item.status === 'approved' ? <span className="text-xs text-muted-foreground">{tr("ppl.validation.deployment.notDeployed", { defaultValue: "Not deployed" })}</span> : <span className="text-xs text-muted-foreground">—</span>}
-                      </TableCell>
-                      <TableCell className="text-left w-[720px] min-w-[720px] align-middle" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-3 whitespace-nowrap min-h-[40px]">
-                          <Button variant="ghost" size="sm" className="h-9 w-9 p-0 shrink-0 flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-muted" onClick={() => openReviewDetail(item)}><Eye className="h-4 w-4" /></Button>
-                            {isReviewerRunOnly && (
+                      {showDeploymentColumn ? (
+                        <TableCell>
+                          {item.deploymentStatus ? <DeploymentProgress status={item.deploymentStatus} /> : item.status === 'approved' ? <span className="text-xs text-muted-foreground">{tr("ppl.validation.deployment.notDeployed", { defaultValue: "Not deployed" })}</span> : <span className="text-xs text-muted-foreground">—</span>}
+                        </TableCell>
+                      ) : null}
+                      <TableCell className="text-right" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => openReviewDetail(item)}><Eye className="h-4 w-4" /></Button>
+
+                          {isDataProductAsset && hasAdminOrReviewerRole && showDataProductDeactivateOnly && (
+                            <TooltipProvider delayDuration={0}>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="inline-flex">
+                                    <Button
+                                      size="sm"
+                                      variant="secondary"
+                                      className="h-8 text-xs gap-1 opacity-60 cursor-not-allowed pointer-events-none"
+                                      disabled
+                                    >
+                                      <XCircle className="h-3.5 w-3.5" />
+                                      {tr("common.deactivate", { defaultValue: "Deactivate" })}
+                                    </Button>
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>{tr("common.comingSoon", { defaultValue: "Coming soon" })}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          )}
+
+                          {isDataProductAsset && hasAdminOrReviewerRole && !showDataProductDeactivateOnly && (
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 min-w-[7rem] text-xs gap-1 text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
+                                onClick={() => handleApprove(item)}
+                                disabled={disableDataProductStatusActions}
+                              >
+                                {isApproving ? (
+                                  <>
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    {tr("ppl.registerActivate.dashboard.actions.approving", { defaultValue: "Approving..." })}
+                                  </>
+                                ) : (
+                                  <>
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                    {tr("common.approve", { defaultValue: "Approve" })}
+                                  </>
+                                )}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 min-w-[7rem] text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
+                                onClick={() => handleReject(item)}
+                                disabled={disableDataProductStatusActions}
+                              >
+                                {isRejecting ? (
+                                  <>
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    {tr("ppl.registerActivate.dashboard.actions.rejecting", { defaultValue: "Rejecting..." })}
+                                  </>
+                                ) : (
+                                  <>
+                                    <XCircle className="h-3.5 w-3.5" />
+                                    {tr("common.reject", { defaultValue: "Reject" })}
+                                  </>
+                                )}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 min-w-[7rem] text-xs gap-1 text-amber-600 border-amber-500/40 hover:bg-amber-500/10"
+                                onClick={() => handleNeedsChange(item)}
+                                disabled={disableDataProductStatusActions}
+                              >
+                                {isNeedsChanging ? (
+                                  <>
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    {tr("ppl.registerActivate.dashboard.actions.updating", { defaultValue: "Updating..." })}
+                                  </>
+                                ) : (
+                                  <>
+                                    <AlertTriangle className="h-3.5 w-3.5" />
+                                    {tr("ppl.validation.reviewStatus.needs_changes", { defaultValue: "Needs Changes" })}
+                                  </>
+                                )}
+                              </Button>
                               <Button
                                 size="sm"
-                                className="h-9 w-[124px] text-xs gap-1 rounded-xl riai-button-color justify-center"
-                                onClick={() => handleRunAgent(item)}
+                                className="riai-button-color min-w-[7rem] h-8 text-xs gap-1"
+                                onClick={() => handleApproveActivate(item)}
+                                disabled={disableDataProductActivate}
                               >
-                                <Play className="h-3.5 w-3.5" />
-                                {tr("common.runAgent", { defaultValue: "Run Agent" })}
+                                {isActivating ? (
+                                  <>
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    {tr("common.activating", { defaultValue: "Activating..." })}
+                                  </>
+                                ) : (
+                                  <>
+                                    <Rocket className="h-3.5 w-3.5" />
+                                    {tr("common.activate", { defaultValue: "Activate" })}
+                                  </>
+                                )}
                               </Button>
-                            )}
-                          {hasAdminOrReviewerRole &&
+                            </>
+                          )}
+
+                          {!isDataProductAsset && isReviewerRunOnly && (
+                            <Button
+                              size="sm"
+                              className="h-8 min-w-[7rem] text-xs gap-1 riai-button-color"
+                              onClick={() => handleRunAgent(item)}
+                            >
+                              <Play className="h-3.5 w-3.5" />
+                              {tr("common.runAgent", { defaultValue: "Run Agent" })}
+                            </Button>
+                          )}
+
+                          {!isDataProductAsset && hasAdminOrReviewerRole &&
                             item.backendStatus === "in_review" &&
                             !(isPackagedAgentType(item) && packagedApprovedRowIds[item.id]) && (
                             <>
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-9 w-[116px] text-xs gap-1 rounded-xl justify-center text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10 disabled:opacity-60"
+                                className="h-8 min-w-[7rem] text-xs gap-1 text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
                                 onClick={() => handleApprove(item)}
                                 disabled={actionLoading || isApproving || disableReviewActions}
                               >
@@ -2329,7 +2803,7 @@ const mapValidationItemToRunAgent = (item) => {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-9 w-[104px] text-xs gap-1 rounded-xl justify-center text-destructive border-destructive/30 hover:bg-destructive/10 disabled:opacity-60"
+                                className="h-8 min-w-[7rem] text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
                                 onClick={() => handleReject(item)}
                                 disabled={actionLoading || isRejecting || disableReviewActions}
                               >
@@ -2348,9 +2822,9 @@ const mapValidationItemToRunAgent = (item) => {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-9 w-[164px] text-xs gap-1 rounded-xl justify-center text-amber-600 border-amber-500/40 hover:bg-amber-500/10 disabled:opacity-60"
+                                className="h-8 min-w-[7rem] text-xs gap-1 text-amber-600 border-amber-500/40 hover:bg-amber-500/10"
                                 onClick={() => handleNeedsChange(item)}
-                                disabled={actionLoading || isNeedsChanging|| disableReviewActions}
+                                disabled={actionLoading || isNeedsChanging || disableReviewActions}
                               >
                                 {isNeedsChanging ? (
                                   <>
@@ -2366,14 +2840,15 @@ const mapValidationItemToRunAgent = (item) => {
                               </Button>
                             </>
                           )}
-                          {hasAdminOrReviewerRole &&
+
+                          {!isDataProductAsset && hasAdminOrReviewerRole &&
                             item.backendStatus === "in_review" &&
                             ((isPackagedAgentType(item) && packagedApprovedRowIds[item.id]) ||
                               isDeployedAgentInReview(item)) && (
                             <Button
                               size="sm"
                               variant={isDeployedAgentInReview(item) ? "secondary" : "default"}
-                              className={`riai-button-color h-9 w-[120px] text-xs gap-1 rounded-xl justify-center${isDeployedAgentInReview(item) ? " opacity-60 cursor-not-allowed" : ""}`}
+                              className={`riai-button-color min-w-[7rem] h-8 text-xs gap-1${isDeployedAgentInReview(item) ? " opacity-60 cursor-not-allowed" : ""}`}
                               onClick={() => handleApproveActivate(item)}
                               disabled={
                                 actionLoading ||
@@ -2399,7 +2874,8 @@ const mapValidationItemToRunAgent = (item) => {
                               )}
                             </Button>
                           )}
-                          {hasAdminOrReviewerRole && item.status === "approved" && (
+
+                          {!isDataProductAsset && hasAdminOrReviewerRole && item.status === "approved" && (
                             (selectedAssetType === "agent" || selectedAssetType === "skill") ? (
                               item.deploymentStatus === "completed" ? (
                                 selectedAssetType === "skill" ? null : (
@@ -2408,8 +2884,8 @@ const mapValidationItemToRunAgent = (item) => {
                                     variant={selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item)) ? "secondary" : undefined}
                                     className={
                                       selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item))
-                                        ? "h-9 w-[120px] text-xs gap-1 rounded-xl justify-center opacity-60 cursor-not-allowed"
-                                        : "h-9 w-[120px] text-xs gap-1 rounded-xl justify-center bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                        ? "h-8 min-w-[7rem] text-xs gap-1 opacity-60 cursor-not-allowed"
+                                        : "h-8 min-w-[7rem] text-xs gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                     }
                                     onClick={() => handleDeactivate(item)}
                                     disabled={actionLoading || (selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item)))}
@@ -2422,7 +2898,7 @@ const mapValidationItemToRunAgent = (item) => {
                                 <Button
                                   size="sm"
                                   variant={selectedAssetType === "agent" && isDeployedAgentType(item) ? "secondary" : "default"}
-                                  className={`riai-button-color h-9 w-[120px] text-xs gap-1 rounded-xl justify-center${selectedAssetType === "agent" && isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
+                                  className={`riai-button-color min-w-[7rem] h-8 text-xs gap-1${selectedAssetType === "agent" && isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
                                   onClick={() => handleApproveActivate(item)}
                                   disabled={
                                     actionLoading ||
@@ -2453,7 +2929,7 @@ const mapValidationItemToRunAgent = (item) => {
                                 <Button
                                   size="sm"
                                   variant={isDeployedAgentType(item) ? "secondary" : "default"}
-                                  className={`riai-button-color h-8 text-xs gap-1${isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
+                                  className={`riai-button-color min-w-[7rem] h-8 text-xs gap-1${isDeployedAgentType(item) ? " opacity-60 cursor-not-allowed" : ""}`}
                                   onClick={() => handleApproveActivate(item)}
                                   disabled={
                                     actionLoading ||
@@ -2487,10 +2963,12 @@ const mapValidationItemToRunAgent = (item) => {
                   );
                 })}
                 {!contributionsLoading && filtered.length === 0 && (
-                  <TableRow><TableCell colSpan={9} className="text-center py-12"><Filter className="mx-auto h-8 w-8 text-muted-foreground mb-2" /><p className="text-sm text-muted-foreground">{tr("ppl.validation.emptyState", { defaultValue: "No items match your filters" })}</p></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={tableColSpan} className="text-center py-12"><Filter className="mx-auto h-8 w-8 text-muted-foreground mb-2" /><p className="text-sm text-muted-foreground">{tr("ppl.validation.emptyState", { defaultValue: "No items match your filters" })}</p></TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
+              );
+            })()}
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
         </CardContent>
@@ -2522,6 +3000,7 @@ const mapValidationItemToRunAgent = (item) => {
             onDeactivate={handleDeactivate}
             actionLoading={actionLoading || addAgentToVectorStoreLoading}
             packagedApprovedRowIds={packagedApprovedRowIds}
+            dataProductActivatedRowIds={dataProductActivatedRowIds}
           />
         )}
                 {runningAgent && (
