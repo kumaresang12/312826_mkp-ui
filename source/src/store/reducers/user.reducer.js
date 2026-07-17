@@ -2,34 +2,14 @@
 import * as type from "../action-types";
 
 const initialState = {
-    username: "kiruthiga.kumaran",
-   email: "kiruthiga.kumaran@accenture.com",
-   roles: [
-           "uma_authorization",
-           "default-roles-devopsplatform",
-           "contribution-contributor",
-           "contribution-admin",
-           "offline_access",
-           "admin",
-           "sreadmin",
-           "contributor",
-           "reviewer",
-           "contribution-reviewer",
-            "312826-RIAI-marketplace-N-admin",
-"312826-RIAI-marketplace-N-contributor",
-"312826-RIAI-marketplace-N-reviewer",
-"312826-RIAI-marketplace-N-user"
-       ],
-   groups: [
-       "/DefaultProject",
-       "/Engineering",
-       "/Finance",
-       "/Global",
-       "/cloveui-group",
-       "/reviewer"
-   ],
-   isAuthenticated: true,
-   userLoaded: false
+    username: "",
+    email: "",
+    roles: [],
+    groups: [],
+    isAuthenticated: false,
+    userLoaded: false,
+    enterpriseId: "",
+    sessionId:""
 };
 
 const UserReducer = (state = initialState, action) => {
