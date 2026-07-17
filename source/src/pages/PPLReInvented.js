@@ -77,6 +77,7 @@ import { languageOptions, langNames } from "@/data/accenturePplAgents";
 import { setRefetchAllAgents, setRefetchAllMcps, setRefetchAllSkills } from "../store/actions/common.action";
 import { grad, gradAlpha, hasBrandColors, primary as brandPrimary } from "@/components/ppl/brandColors";
 import AccentureMark from "../../src/components/ppl/AccentureMark";
+import { toast } from "@/components/ui/sonner";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -409,7 +410,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
         >
           RE<span style={{fontWeight:"200"}}>INVENTION.AI</span>
           </span>
-      </span>
+       </span>
     </div>
   );
 }
@@ -833,7 +834,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const tabs = filteredTypes.map((type) => {
       const tabConfig = ASSET_TYPE_TAB_MAP[type.assetTypeId];
       if (!tabConfig) return null;
-
+      
       return {
         ...tabConfig,
         assetTypeId: type.assetTypeId,
@@ -986,7 +987,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         footerHeading: "text-[#3f718a]",
         footerLink: "text-[#6f706d]",
       }
-      : {
+      :{
         header: "border-b border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.92)]",
         topControlHover: "hover:bg-[hsl(183_30%_16%)] hover:text-white",
         bellButton: "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]",
@@ -1183,14 +1184,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       ? LANDING_SKILL_PAGE_SIZE
       : LANDING_AGENT_PAGE_SIZE;
 
-   // Get total count from API for pagination (use first page API totalCount when full data not loaded yet)
-   const firstPageAgentTotalCount = fetchFirstPageAgentData?.fetchAgents?.totalCount ?? 0;
-   const firstPageMcpTotalCount = fetchFirstPageMcpData?.fetchMCPs?.totalCount ?? 0;
+  // Get total count from API for pagination (use first page API totalCount when full data not loaded yet)
+  const firstPageAgentTotalCount = fetchFirstPageAgentData?.fetchAgents?.totalCount ?? 0;
+  const firstPageMcpTotalCount = fetchFirstPageMcpData?.fetchMCPs?.totalCount ?? 0;
 
-   // Use API totalCount for pagination when showing first page data, otherwise use actual data length
-   const landingTotalItems = useMemo(() => {
-     const hasNoFilters = effectiveLandingFilters.length === 0;
-     const hasNoSearch = !activeSearchQuery;
+  // Use API totalCount for pagination when showing first page data, otherwise use actual data length
+  const landingTotalItems = useMemo(() => {
+    const hasNoFilters = effectiveLandingFilters.length === 0;
+    const hasNoSearch = !activeSearchQuery;
 
     if (featuredTab === "agents") {
       // If showing first page quick data, use API totalCount for correct pagination
@@ -1321,7 +1322,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
     // Use full data from Redux and filter client-side when category filter is active
     const sourceData = allAgentsData || [];
-
+    
     if (hasCatalogFilter) {
       // Client-side filtering using Redux data
       const filteredData = sourceData.filter(asset => matchesCatalogFilter(asset, sidebarFilter));
@@ -1532,9 +1533,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       const blob = new Blob([bytes], { type: "application/zip" });
       const url = window.URL.createObjectURL(blob);
 
+      const downloadName = (asset?.name || asset?.asset_name || "repository")
+        .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+        .trim();
       const link = document.createElement("a");
       link.href = url;
-      link.download = result.filename || "repository.zip";
+      link.download = downloadName.endsWith(".zip") ? downloadName : `${downloadName}.zip`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -1582,13 +1586,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft:0 }}>
               <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
                <div className="ml-auto flex items-center gap-1.5">
-                   {/* <button
+                  {/* <button
                   type="button"
                   title={tr("common.search", { defaultValue: "Search" })}
                   className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                  >
-                    <Search className="h-[16px] w-[16px]" />
-                    </button> */}
+                >
+                  <Search className="h-[16px] w-[16px]" />
+                  </button> */}
                   <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
@@ -1639,7 +1643,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   <DropdownMenuContent
                     align="end"
                     className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
-                    >
+                  >
                     {/* Old className: "px-4 py-3 text-sm font-medium" */}
                     <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
                       {tr("changeLanguage", { defaultValue: "Language" })}
@@ -1659,11 +1663,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
+
                 <button
-                 className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
+                  className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
                   style={{ pointerEvents: "none" }}
                   title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
-                    type="button"
+                  type="button"
                 >
                   <Bell className="h-[18px] w-[18px]" />
                 </button>
@@ -1671,7 +1676,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             </div>
           </header>
            
-        <ReInventedSidebar
+           <ReInventedSidebar
           persona={persona}
           collapsed={sidebarCollapsed}
           setCollapsed={setSidebarCollapsed}
@@ -1791,6 +1796,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                         ))}
                       </DropdownMenuContent>
                     </DropdownMenu> */}
+
                     <div
                       className={`relative flex-1 rounded-[12px] p-px ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]"}`}
                       style={hasBrandColors ? { background: grad(90) } : undefined}
@@ -1820,10 +1826,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 
                   {/* <motion.div
                       initial={{ opacity: 0, y: 16 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.5, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-                      className="mt-10"
-                    >
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+                    className="mt-10"
+                  >
                       <button
                         type="button"
                         onClick={handleExploreMarketplace}
@@ -2041,6 +2047,51 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               <div className="mx-auto -mt-1 max-w-[1220px] px-6 md:px-10 lg:px-12">
                 <div className={`h-px ${landingTheme.divider}`} />
               </div>
+              {/* <section id="featured-categories-section" className={`px-6 py-8 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
+                <div className="mx-auto max-w-[1220px] text-center text-white">
+                  <h2 className="text-[2rem] font-light tracking-[-0.03em] md:text-[2.5rem]">{tr("ppl.reinventedLanding.sections.featuredCategoriesIndustries", { defaultValue: "Featured categories and industries" })}</h2>
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-[11px] text-white/85">
+                    {featuredCatalogSections.map((section) => (
+                      <button
+                        key={section.catalogId}
+                        type="button"
+                        onClick={() => setCatalogSectionId(section.catalogId)}
+                        className={`relative pb-2 transition-colors ${activeCatalogSection?.catalogId === section.catalogId ? "font-medium text-white" : "font-normal text-white/78 hover:text-white"}`}
+                      >
+                        {section.catalogName}
+                        {activeCatalogSection?.catalogId === section.catalogId && <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-white" />}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mx-auto mt-8 flex max-w-5xl flex-wrap items-center justify-center gap-3">
+                    {activeCatalogSection?.catalogData.map((item) => {
+                      const active = sidebarFilter.category === activeCatalogSection.catalogId && sidebarFilter.catalogDataId === item.catalogDataId;
+                      const Icon = getCatalogIcon(item.icon);
+                      return (
+                        <button
+                          key={`${activeCatalogSection.catalogId}-${item.catalogDataId}`}
+                          type="button"
+                          onClick={() => handleCategoryChip(item)}
+                          className={`inline-flex items-center gap-2 rounded-[10px] px-4 py-[10px] text-[12px] font-medium shadow-[0_6px_16px_rgba(44,113,117,0.10)] transition-all ${active ? landingTheme.categoryChipActive : landingTheme.categoryChipInactive}`}
+                        >
+                          {Icon && <Icon className="h-[14px] w-[14px] shrink-0" />}
+                          {item.catalogDataName}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-8">
+                    <button
+                      type="button"
+                      onClick={handleExploreMarketplace}
+                      className={`inline-flex h-[34px] items-center gap-2 rounded-md px-[18px] text-[10px] font-medium transition-opacity ${landingTheme.categorySeeAll}`}
+                    >
+                      {tr("ppl.reinventedLanding.buttons.seeAll", { defaultValue: "See all" })}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </section> */}
 
               <section
                 className="px-6 py-[35px] md:px-10 lg:px-12"
@@ -2069,7 +2120,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                             ? "border-[rgba(221,229,233,0.95)] bg-white hover:border-[rgba(188,218,208,0.95)] hover:shadow-[0_16px_36px_rgba(162,185,176,0.18)]"
                             : "border-[hsl(183_25%_20%)] bg-[hsl(183_29%_13%)] hover:border-[hsl(174_28%_36%)] hover:shadow-[0_16px_36px_rgba(4,16,18,0.35)]",
                         ].join(" ")}
-                        style={{pointerEvents: persona !== "engineering" ? "none" : "default" }}
+                        style={{pointerEvents: persona !== "engineering" ? "none" : "default"}}
                       >
                         <span
                           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] ${hasBrandColors ? "" : "bg-[linear-gradient(135deg,#7bbd67_0%,#69a95c_100%)]"} text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]`}

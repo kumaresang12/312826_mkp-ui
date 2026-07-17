@@ -116,7 +116,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
     }
   }
 
-  const normalizedFilter = filterLabel?.includes(":")
+const normalizedFilter = filterLabel?.includes(":")
   ? filterLabel.split(":")[1].trim().toLowerCase()
   : filterLabel?.trim().toLowerCase();
 
@@ -126,8 +126,8 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
   ? [agent.catalog_data_names]
   : [];
 
-  const sortedNames = normalizedFilter
-    ? names.slice().sort((a, b) => {
+const sortedNames = normalizedFilter
+  ? names.slice().sort((a, b) => {
       const aMatch =
         a?.toLowerCase().trim() === normalizedFilter.toLowerCase();
       const bMatch =
@@ -157,7 +157,7 @@ const catalogLabel = sortedNames.join(", ");
       <div className="relative flex items-start justify-between mb-3 gap-3">
         <div className="min-w-0 space-y-2">
           <span
-            title={catalogLabel}
+          title={catalogLabel}
           className={`inline-block max-w-full px-3.5 py-1.5 rounded-[18px] text-[9px] font-medium tracking-[0.12em] uppercase truncate whitespace-nowrap overflow-hidden ${
             light ? headerDepartmentColors.light : headerDepartmentColors.dark
           }`}
@@ -226,7 +226,7 @@ const catalogLabel = sortedNames.join(", ");
         <span className="font-medium">{usageData?.total_runs}</span>
         <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>•</span>
         <span className="truncate">
-          {Array.isArray(integrations)
+           {Array.isArray(integrations)
     ? integrations
         .map(i => i.charAt(0).toUpperCase() + i.slice(1))
         .join(" · ")
