@@ -3004,9 +3004,25 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       const encryptedContributionId = encodeContributionIdForUrl(String(contributionId));
       navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode/validation:${encodeURIComponent(encryptedContributionId)}`);
       try {
+        // Get current language for translation
+        const currentLanguage = i18n.language || 'en';
+        const languageMap = {
+          'en': 'en-English',
+          'es': 'es-Spanish',
+          'fr': 'fr-French',
+          'de': 'de-German',
+          'pt': 'pt-Portuguese',
+          'it': 'it-Italian',
+          'ar': 'ar-Arabic',
+          'ja': 'ja-Japanese',
+          'ko': 'ko-Korean'
+        };
+        const langForApi = languageMap[currentLanguage] || 'en-English';
+
         const response = await runValidateSkillContribution({
           variables: {
             skillId: Number(validateAgentId),
+            lang: langForApi,
           },
         });
         const payload = response?.data?.validateSkillContribution;
@@ -3040,12 +3056,17 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         const isPassed =
           payload?.statusCode === 200 &&
           ["pass", "passed", "success", "true", "ok"].some((token) => resultText.includes(token));
-        setSkillValidationResult({
-          status: isPassed ? "passed" : "failed",
-          message: String(payload?.statusMessage || "").trim() ||
+
+        // Use translatedMessage if available, fallback to statusMessage
+        const translatedMessage = String(payload?.translatedMessage || "").trim();
+        const displayMessage = translatedMessage || String(payload?.statusMessage || "").trim() ||
             (parsedViolations[0]?.message
               ? String(parsedViolations[0].message).trim()
-              : tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." })),
+              : tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }));
+
+        setSkillValidationResult({
+          status: isPassed ? "passed" : "failed",
+          message: displayMessage,
           result: String(payload?.result || "").trim(),
           violations: parsedViolations,
         });

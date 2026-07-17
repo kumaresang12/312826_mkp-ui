@@ -617,7 +617,7 @@ export function McpDeployedFlow({
   onSavedSuccess,
   user = "",
 }) {
-  const { t: tr } = useTranslation();
+  const { t: tr, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -1295,11 +1295,28 @@ export function McpDeployedFlow({
         const sanitizedSkillManifest = sanitizeSkillManifestForSecretPayloads(finalManifestPayload || {});
         const encodedSkillAuthDetails = encodeObjectToBase64(buildAuthDetailsPayload());
         const encodedSkillRequestHeaders = encodeObjectToBase64(buildRequestHeadersPairsPayload());
+
+        // Get current language for translation
+        const currentLanguage = i18n.language || 'en';
+        const languageMap = {
+          'en': 'en-English',
+          'es': 'es-Spanish',
+          'fr': 'fr-French',
+          'de': 'de-German',
+          'pt': 'pt-Portuguese',
+          'it': 'it-Italian',
+          'ar': 'ar-Arabic',
+          'ja': 'ja-Japanese',
+          'ko': 'ko-Korean'
+        };
+        const langForApi = languageMap[currentLanguage] || 'en-English';
+
         const response = await runValidateDeployedSkillContribution({
           variables: {
             manifest: JSON.stringify(sanitizedSkillManifest),
             authDetails: encodedSkillAuthDetails,
             requestHeaders: encodedSkillRequestHeaders,
+            lang: langForApi,
           },
         });
         const payload = response?.data?.validateDeployedSkillContribution;
@@ -1313,10 +1330,13 @@ export function McpDeployedFlow({
           })
           .filter(Boolean)
           ;
-        const successMessage = String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.skill.validate.successDesc", {
+
+        // Use translatedMessage if available, fallback to statusMessage
+        const translatedMessage = String(payload?.translatedMessage || "").trim();
+        const successMessage = translatedMessage || String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.skill.validate.successDesc", {
           defaultValue: "Skill validation completed successfully.",
         });
-        const failedMessage = violationMessages[0] || String(payload?.statusMessage || "").trim() || tr(
+        const failedMessage = violationMessages[0] || translatedMessage || String(payload?.statusMessage || "").trim() || tr(
           "ppl.registerActivate.skill.validate.failedDesc",
           { defaultValue: "Skill validation failed." }
         );
