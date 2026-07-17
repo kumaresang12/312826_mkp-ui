@@ -713,6 +713,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   );
    //Data Product flows tab order
   const isDataProductFlow = selectedAssetType === "dataproduct";
+  // Data Product contribution is disabled — redirect away if the route is
+  // reached directly (e.g. by typing/pasting the URL or a stale link).
+  useEffect(() => {
+    if (normalizedPath.includes("/asset/dataproduct") || normalizedPath.includes("/asset/product")) {
+      navigate(contributeBasePath, { replace: true });
+    }
+  }, [normalizedPath, navigate, contributeBasePath]);
   const areJsonEqual = useCallback((left, right) => {
     try {
       return JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
@@ -2169,6 +2176,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
               ? "dataproduct"
               : "";
     if (normalizedType !== "agent" && normalizedType !== "mcp" && normalizedType !== "skill" &&   normalizedType !== "dataproduct") return;
+    // Data Product contribution is disabled — block selecting/navigating to it.
+    if (normalizedType === "dataproduct") return;
     // Reset the Data Product view flag so selecting the tile always starts at
     // department selection, never a stale upload view.
     setIsDataProductUploadReady(false);

@@ -175,33 +175,31 @@ export function AssetTypeSelector({
       )}
 
       <div className="grid gap-4 md:grid-cols-2 md:auto-rows-fr lg:grid-cols-3">
-        {displayAssetTypes.map((type) => (
+        {displayAssetTypes.map((type) => {
+          // Data Product contribution is disabled: its tile is not clickable
+          // and cannot be selected.
+          const isDataProduct = type.id === "dataproduct";
+          const isTypeDisabled =
+            isDataProduct ||
+            (hasEnabledConstraint && !normalizedEnabledTypeIds.includes(type.id));
+
+          return (
           <Card
             key={type.id}
             className={cn(
               "flex h-full flex-col transition-all",
-              type.id !== "dataproduct" && hasEnabledConstraint && !normalizedEnabledTypeIds.includes(type.id)
-
+              isTypeDisabled
                 ? "cursor-not-allowed opacity-50"
                 : "cursor-pointer hover:border-primary hover:shadow-md",
               selectedType === type.id && "border-primary ring-2 ring-primary/20"
             )}
-            // onClick={() => {
-            //   if (type.id !== "dataproduct" && hasEnabledConstraint && !normalizedEnabledTypeIds.includes(type.id)) return;
-            //   onSelect(type.id);
-            // }}
             onClick={() => {
+              if (isTypeDisabled) {
+                return;
+              }
 
-  if (
-    type.id !== "dataproduct" &&
-    hasEnabledConstraint &&
-    !normalizedEnabledTypeIds.includes(type.id)
-  ) {
-    return;
-  }
-
-  onSelect(type.id);
-}}
+              onSelect(type.id);
+            }}
           >
             <CardHeader className="flex-1 pb-3">
               <div className={cn("flex h-10 w-10 items-center justify-center rounded-lg", type.bgColor)}>
@@ -217,7 +215,7 @@ export function AssetTypeSelector({
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={type.id !== "dataproduct" && hasEnabledConstraint && !normalizedEnabledTypeIds.includes(type.id)}
+                disabled={isTypeDisabled}
                 className="w-full gap-2"
               >
                 {tr("common.select", { defaultValue: "Select" })}
@@ -225,7 +223,8 @@ export function AssetTypeSelector({
               </Button>
             </CardContent>
           </Card>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
