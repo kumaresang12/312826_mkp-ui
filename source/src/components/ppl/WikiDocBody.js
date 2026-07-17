@@ -2,20 +2,20 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, AlertTriangle, Loader2, ChevronDown, ChevronRight } from "lucide-react";
 import { accent, usePPLTheme } from "./PPLThemeContext";
-
+ 
 const MotionDiv = motion.div;
-
+ 
 // Parse txt file into sections: title followed by content paragraph
 function parseTxtToSections(text) {
   const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
   const sections = [];
   let i = 0;
-
+ 
   // Skip the first line if it's a main title (agent name)
   if (lines.length > 0 && lines[0] && !lines[0].includes(":")) {
     i = 1;
   }
-
+ 
   while (i < lines.length) {
     const title = lines[i];
     i++;
@@ -36,14 +36,14 @@ function parseTxtToSections(text) {
   }
   return sections;
 }
-
+ 
 export default function WikiDocBody({ src, backupSrc, content, t, light, expandedWiki, setExpandedWiki }) {
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const [sections, setSections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
+ 
   useEffect(() => {
     // If raw content is provided, use it directly (for local testing)
     if (content) {
@@ -52,13 +52,13 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       setLoading(false);
       return;
     }
-
+ 
     if (!src) return;
     let cancelled = false;
     setLoading(true);
     setError("");
     setSections([]);
-
+ 
     (async () => {
       try {
         if (cancelled) return;
@@ -68,6 +68,7 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
           headers: { Accept: "text/plain" },
         });
         if (!res.ok) {
+          // If 404, try backup source
           if (backupSrc) {
             res = await fetch(backupSrc, {
               method: "GET",
@@ -75,11 +76,21 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
               headers: { Accept: "text/plain" },
             });
             if (!res.ok) {
+              // If 404 on backup too, wiki is not present - not an error
+              if (res.status === 404 || res.status === 403) {
+                if (!cancelled) setSections([]);
+                return;
+              }
               const text = await res.text().catch(() => "");
               throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
             }
           }
           else {
+            // If 404 and no backup, wiki is not present - not an error
+            if (res.status === 404 || res.status === 403) {
+              if (!cancelled) setSections([]);
+              return;
+            }
             const text = await res.text().catch(() => "");
             throw new Error(`Fetch failed: ${res.status} ${res.statusText} ${text}`);
           }
@@ -96,10 +107,10 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
         if (!cancelled) setLoading(false);
       }
     })();
-
+ 
     return () => { cancelled = true; };
   }, [src, content, backupSrc]);
-
+ 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
@@ -108,7 +119,7 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       </div>
     );
   }
-
+ 
   if (error) {
     return (
       <div className={`flex flex-col items-center justify-center gap-2 py-16 rounded-xl ${light ? "bg-[hsl(0_72%_50%/0.06)]" : "bg-[hsl(0_72%_50%/0.1)]"}`}>
@@ -117,7 +128,7 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       </div>
     );
   }
-
+ 
   if (!sections.length) {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-2">
@@ -126,7 +137,7 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       </div>
     );
   }
-
+ 
   return (
     <div className="divide-y divide-[hsl(200_15%_90%)]">
       {sections.map((ws, i) => (
@@ -148,3 +159,4 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
     </div>
   );
 }
+ 
