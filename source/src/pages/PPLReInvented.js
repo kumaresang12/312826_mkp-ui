@@ -64,15 +64,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
+import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
-import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails } from "@/store/actions/common.action";
+import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
-import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData } from "@/components/ppl/PPLReInventedUtils";
+import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
 import { languageOptions, langNames } from "@/data/accenturePplAgents";
-import { setRefetchAllAgents, setRefetchAllMcps, setRefetchAllSkills } from "../store/actions/common.action";
+import { setRefetchAllAgents, setRefetchAllMcps, setRefetchAllSkills, setRefetchAllDataProducts } from "../store/actions/common.action";
 import { grad, gradAlpha, hasBrandColors, primary as brandPrimary } from "@/components/ppl/brandColors";
 import AccentureMark from "../../src/components/ppl/AccentureMark";
 
@@ -92,6 +92,7 @@ const assetTypeOptions = [
 const ASSET_TYPE_TAB_MAP = {
   1: { id: "agents", defaultLabel: "Agents" },
   2: { id: "mcps", defaultLabel: "MCPs" },
+  3: { id: "data_products", defaultLabel: "Data Products" },
   4: { id: "skills", defaultLabel: "Skills" },
 };
 
@@ -425,7 +426,9 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     ? tr("common.agent", { defaultValue: "Agent" })
     : type === "skills"
       ? tr("ppl.reinventedLanding.tabs.skills", { defaultValue: "Skills" })
-      : tr("common.mcps", { defaultValue: "MCP Servers" }));
+      : type === "data_products"
+        ? tr("ppl.reinventedLanding.tabs.dataProducts", { defaultValue: "Data Products" })
+        : tr("common.mcps", { defaultValue: "MCP Servers" }));
   const badges = Array.isArray(asset?.capabilities)
     ? asset.capabilities.filter(Boolean)
     : [];
@@ -563,15 +566,18 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
           </p>
         </div>
 
-        <div className={`relative mb-3 flex items-center gap-1.5 text-[11px] ${metaClass}`}>
-          <Activity className="h-3.5 w-3.5" />
-          <span className="font-medium">{runCount}</span>
-          <span className={metaDividerClass}>•</span>
-          <span className="truncate">{integrationsLabel}</span>
-        </div>
+        {type !== "data_products" && (
+          <div className={`relative mb-3 flex items-center gap-1.5 text-[11px] ${metaClass}`}>
+            <Activity className="h-3.5 w-3.5" />
+            <span className="font-medium">{runCount}</span>
+            <span className={metaDividerClass}>•</span>
+            <span className="truncate">{integrationsLabel}</span>
+          </div>
+        )}
+
 
         <div className="relative mb-4 flex items-center gap-1.5 min-w-0">
-          {(badges.length > 0 ? badges.slice(0, 2) : labels).map((badge) => {
+          {(badges.length > 0 ? badges.slice(0, 2) : type !== "data_products" ? labels : []).map((badge) => {
             const Icon = assetPreviewBadgeIcons[badge] || ShieldCheck;
             return (
               <span
@@ -591,6 +597,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             </span>
           )}
         </div>
+
 
         <div className={`relative mt-auto flex flex-nowrap items-center justify-center gap-3 border-t pt-4 ${light ? "border-[#d9e3e8]" : "border-[hsl(183_26%_18%)]"}`}>
           {hasPrimaryAction ? (
@@ -649,14 +656,17 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const LANDING_AGENT_PAGE_SIZE = 9;
   const LANDING_MCP_PAGE_SIZE = 9;
   const LANDING_SKILL_PAGE_SIZE = 9;
+  const LANDING_DATA_PRODUCT_PAGE_SIZE = 9;
   const [agentPage, setAgentPage] = useState(1);
   const [landingPage, setLandingPage] = useState(1);
   const [landingMcpPage, setLandingMcpPage] = useState(1);
   const [landingSkillPage, setLandingSkillPage] = useState(1);
+  const [landingDataProductPage, setLandingDataProductPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchData, setSearchData] = useState([]);
   const [searchTriggered, setSearchTriggered] = useState(false);
-  const [featuredTab, setFeaturedTab] = useState("agents");
+  // Generated by GitHub Copilot
+  const [featuredTab, setFeaturedTab] = useState("data_products");
   const [assetType, setAssetType] = useState("agents");
   const [assetTypeMenuOpen, setAssetTypeMenuOpen] = useState(false);
   const [catalogSectionId, setCatalogSectionId] = useState(null);
@@ -671,13 +681,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const isConsumerPersona = persona === "consumer";
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
+  const allDataProductsFromStore = useSelector((state) => state?.commonReducer?.allDataProductDetails) || EMPTY_ASSETS;
   const allSkills = useSelector((state) => state?.commonReducer?.allSkillDetails) || EMPTY_ASSETS;
 
   // Search API call to get matching asset IDs
   const [fetchSearch, { data: searchCatalogData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
 
   const activeSearchQuery = searchTriggered && searchText.trim() ? searchText.trim() : "";
-  const localSearchAssets = useMemo(() => [...allAgents, ...allMcps, ...allSkills], [allAgents, allMcps, allSkills]);
+  const localSearchAssets = useMemo(() => [...allAgents, ...allMcps, ...allDataProductsFromStore, ...allSkills], [allAgents, allMcps, allDataProductsFromStore, allSkills]);
 
   // Get search IDs from API response, then filter from Redux data (no second API call)
   const searchIds = useMemo(() => {
@@ -765,6 +776,17 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     assetIds: null, // Client-side filtering from Redux data - no API call for search
   }), [selectedLanguage]);
 
+  const fetchAllDataProductsVariables = useMemo(() => ({
+    assetId: null,
+    lang: selectedLanguage,
+    assetIds: searchTriggered ? searchIds : null,
+    page: null,
+    limit: null,
+    catalogId: null,
+    catalogDataId: null,
+    audience: null,
+  }), [selectedLanguage, searchTriggered, searchIds]);
+
   const { data: fetchAgentData, loading: fetchAgentLoading, refetch: refetchAllAgents } = useQuery(fetchAgentQuery, {
     variables: fetchAgentsVariables,
     skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter || hasActiveSearch,
@@ -778,6 +800,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const { data: fetchSkillsData, loading: fetchSkillsLoading, refetch: refetchAllSkills } = useQuery(fetchSkillsQuery, {
     variables: fetchAllSkillsVariables,
     skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter || hasActiveSearch,
+  });
+
+  const { data: fetchDataProductsData, loading: fetchDataProductsLoading, refetch: refetchAllDataProducts } = useQuery(fetchDataProductsQuery, {
+    variables: fetchAllDataProductsVariables,
+    skip: isConsumerPersona || !selectedLanguage,
   });
 
   const { data: fetchCatalogData } = useQuery(fetchCatalogDataQuery, {
@@ -810,7 +837,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       };
     }).filter(Boolean);
 
-    // Sort by asset type ID to maintain order (agents, mcps, skills)
+
+    // Sort by asset type ID to maintain order (agents, mcps, skills, data_products)
     tabs.sort((a, b) => a.assetTypeId - b.assetTypeId);
 
     // Fallback to default tabs if API returns empty
@@ -819,6 +847,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         { id: "agents", assetTypeName: "Agents", status: "Active" },
         { id: "mcps", assetTypeName: "MCPs", status: "Active" },
         { id: "skills", assetTypeName: "Skills", status: "Upcoming" },
+        { id: "data_products", assetTypeName: "Data Products", status: "Active" },
       ];
     }
 
@@ -879,6 +908,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     () => normalizeSkillsData(fetchSkillsData?.fetchSkills?.data),
     [fetchSkillsData],
   );
+
+  const allDataProductsData = useMemo(() => {
+    const apiData = normalizeDataProductsData(fetchDataProductsData?.fetchDataProducts?.data);
+    return apiData.length > 0 ? apiData : [];
+  }, [fetchDataProductsData]);
 
   const catalogSections = useMemo(() => normalizeCatalogSections(fetchCatalogData?.fetchCatalogData?.data), [fetchCatalogData]);
   const featuredCatalogSections = useMemo(() => catalogSections.slice(0, 3), [catalogSections]);
@@ -1039,7 +1073,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     dispatch(setRefetchAllAgents(refetchAllAgents));
     dispatch(setRefetchAllMcps(refetchAllMcps));
     dispatch(setRefetchAllSkills(refetchAllSkills));
-  }, [dispatch, refetchAllAgents, refetchAllMcps, refetchAllSkills]);
+    dispatch(setRefetchAllDataProducts(refetchAllDataProducts));
+  }, [dispatch, refetchAllAgents, refetchAllMcps, refetchAllSkills, refetchAllDataProducts]);
 
   useEffect(() => {
     if (fetchFavoriteAgentsData?.fetchFavoriteAgents?.statusCode === 200) {
@@ -1143,13 +1178,31 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     return nextSkills;
   }, [activeSearchQuery, allSkillsData, effectiveLandingFilters, searchIds]);
 
+  const landingDataProductResults = useMemo(() => {
+    let nextDataProducts = Array.isArray(allDataProductsData) ? allDataProductsData : [];
+
+    if (effectiveLandingFilters.length > 0) {
+      nextDataProducts = nextDataProducts.filter((asset) => effectiveLandingFilters.some((filter) => matchesCatalogFilter(asset, filter)));
+    }
+
+    if (activeSearchQuery) {
+      if (searchIds.length === 0) return [];
+      const dataProductMap = new Map(nextDataProducts.map((asset) => [String(asset?.asset_id || "").trim(), asset]));
+      return searchIds.map((id) => dataProductMap.get(String(id || "").trim())).filter(Boolean);
+    }
+
+    return nextDataProducts;
+  }, [activeSearchQuery, allDataProductsData, effectiveLandingFilters, searchIds]);
+
   const landingCombinedResults = useMemo(() => interleaveAssets(landingAgentResults, landingMcpResults), [landingAgentResults, landingMcpResults]);
 
   const landingPageSize = featuredTab === "mcps"
     ? LANDING_MCP_PAGE_SIZE
     : featuredTab === "skills"
       ? LANDING_SKILL_PAGE_SIZE
-      : LANDING_AGENT_PAGE_SIZE;
+      : featuredTab === "data_products"
+        ? LANDING_DATA_PRODUCT_PAGE_SIZE
+        : LANDING_AGENT_PAGE_SIZE;
 
   // Get total count from API for pagination (use first page API totalCount when full data not loaded yet)
   const firstPageAgentTotalCount = fetchFirstPageAgentData?.fetchAgents?.totalCount ?? 0;
@@ -1177,12 +1230,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     if (featuredTab === "skills") {
       return landingSkillResults.length;
     }
+    if (featuredTab === "data_products") {
+      return landingDataProductResults.length;
+    }
     return landingCombinedResults.length;
-  }, [featuredTab, effectiveLandingFilters, activeSearchQuery, fetchAllAgentLoading, fetchAllMcpLoading, firstPageAgentTotalCount, firstPageMcpTotalCount, landingAgentResults.length, landingMcpResults.length, landingCombinedResults.length]);
+  }, [featuredTab, effectiveLandingFilters, activeSearchQuery, fetchAllAgentLoading, fetchAllMcpLoading, firstPageAgentTotalCount, firstPageMcpTotalCount, landingAgentResults.length, landingMcpResults.length, landingDataProductResults.length, landingCombinedResults.length]);
 
   const landingTotalPages = Math.max(1, Math.ceil(Number(landingTotalItems || 0) / Number(landingPageSize || 1)));
   const landingCurrentPage = Math.min(
-    Math.max(Number((featuredTab === "mcps" ? landingMcpPage : featuredTab === "skills" ? landingSkillPage : landingPage) || 1), 1),
+    Math.max(Number((featuredTab === "mcps" ? landingMcpPage : featuredTab === "skills" ? landingSkillPage : featuredTab === "data_products" ? landingDataProductPage : landingPage) || 1), 1),
     landingTotalPages,
   );
 
@@ -1197,8 +1253,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     if (featuredTab === "skills") {
       return landingSkillResults.slice(start, start + landingPageSize).map((asset) => ({ type: "skills", asset }));
     }
+    if (featuredTab === "data_products") {
+      return landingDataProductResults.slice(start, start + landingPageSize).map((asset) => ({ type: "data_products", asset }));
+    }
     return landingCombinedResults.slice(start, start + landingPageSize);
-  }, [featuredTab, landingAgentResults, landingCombinedResults, landingCurrentPage, landingMcpResults, landingPageSize, landingSkillResults]);
+  }, [featuredTab, landingAgentResults, landingCombinedResults, landingCurrentPage, landingDataProductResults, landingMcpResults, landingPageSize, landingSkillResults]);
 
   const landingPaginationItems = useMemo(() => {
     if (landingTotalPages <= 7) return Array.from({ length: landingTotalPages }, (_, index) => index + 1);
@@ -1211,16 +1270,18 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   useEffect(() => {
     if (!activeSearchQuery || !searchTriggered) return;
-    if (fetchAgentLoading || fetchMcpLoading || fetchSkillsLoading || SearcgAgentLoading) return;
+    if (fetchAgentLoading || fetchMcpLoading || fetchSkillsLoading || fetchDataProductsLoading || SearcgAgentLoading) return;
 
     const hasAgentResults = landingAgentResults.length > 0;
     const hasMcpResults = landingMcpResults.length > 0;
     const hasSkillResults = landingSkillResults.length > 0;
+    const hasDataProductResults = landingDataProductResults.length > 0;
 
     if (
       (featuredTab === "agents" && hasAgentResults)
       || (featuredTab === "mcps" && hasMcpResults)
       || (featuredTab === "skills" && hasSkillResults)
+      || (featuredTab === "data_products" && hasDataProductResults)
     ) {
       return;
     }
@@ -1235,15 +1296,21 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
     if (hasSkillResults) {
       setFeaturedTab("skills");
+      return;
+    }
+    if (hasDataProductResults) {
+      setFeaturedTab("data_products");
     }
   }, [
     activeSearchQuery,
     fetchAgentLoading,
     fetchMcpLoading,
     fetchSkillsLoading,
+    fetchDataProductsLoading,
     landingAgentResults.length,
     landingMcpResults.length,
     landingSkillResults.length,
+    landingDataProductResults.length,
     SearcgAgentLoading,
     searchTriggered,
   ]);
@@ -1320,6 +1387,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [allMcpsData, dispatch, fetchAllMcpData]);
 
   useEffect(() => {
+    if (fetchDataProductsData?.fetchDataProducts?.statusCode === 200) {
+      dispatch(setAllDataProductDetails(allDataProductsData));
+    }
+  }, [allDataProductsData, dispatch, fetchDataProductsData]);
+
+  useEffect(() => {
     if (fetchSkillsData?.fetchSkills?.statusCode === 200) {
       dispatch(setAllSkillDetails(allSkillsData));
     }
@@ -1346,10 +1419,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     setLandingPage(1);
     setLandingMcpPage(1);
     setLandingSkillPage(1);
+    setLandingDataProductPage(1);
     setSearchText("");
     setSearchData([]);
     setSearchTriggered(false);
-    setFeaturedTab("agents");
+    setFeaturedTab("data_products");
     setAssetType("agents");
     setMarketplaceView("agents");
   }, [persona]);
@@ -1362,6 +1436,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     setLandingPage(1);
     setLandingMcpPage(1);
     setLandingSkillPage(1);
+    setLandingDataProductPage(1);
   }, [activeFilters, activeSearchQuery, featuredTab, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
   useEffect(() => {
@@ -1373,8 +1448,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       if (landingSkillPage > landingTotalPages) setLandingSkillPage(landingTotalPages);
       return;
     }
+    if (featuredTab === "data_products") {
+      if (landingDataProductPage > landingTotalPages) setLandingDataProductPage(landingTotalPages);
+      return;
+    }
     if (landingPage > landingTotalPages) setLandingPage(landingTotalPages);
-  }, [featuredTab, landingMcpPage, landingPage, landingSkillPage, landingTotalPages]);
+  }, [featuredTab, landingDataProductPage, landingMcpPage, landingPage, landingSkillPage, landingTotalPages]);
 
   useEffect(() => {
     if (!catalogSectionId && featuredCatalogSections.length > 0) {
@@ -1861,7 +1940,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>
                       {tr("common.loading", { defaultValue: "Loading..." })}
                     </div>
-                  ) : (fetchMcpLoading || fetchSkillsLoading || SearcgAgentLoading) && featuredAssets.length === 0 ? (
+                  ) : (fetchMcpLoading || fetchSkillsLoading || fetchDataProductsLoading || SearcgAgentLoading) && featuredAssets.length === 0 ? (
                     <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>{tr("ppl.reinventedLanding.sections.loadingFeaturedAssets", { defaultValue: "Loading featured assets..." })}</div>
                   ) : featuredAssets.length === 0 ? (
                     <div className={`mt-12 rounded-[24px] border px-6 py-10 text-center text-sm ${landingTheme.emptyState}`}>
@@ -1898,6 +1977,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                   setLandingMcpPage(landingCurrentPage - 1);
                                 } else if (featuredTab === "skills") {
                                   setLandingSkillPage(landingCurrentPage - 1);
+                                } else if (featuredTab === "data_products") {
+                                  setLandingDataProductPage(landingCurrentPage - 1);
                                 } else {
                                   setLandingPage(landingCurrentPage - 1);
                                 }
@@ -1923,6 +2004,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                       setLandingMcpPage(item);
                                     } else if (featuredTab === "skills") {
                                       setLandingSkillPage(item);
+                                    } else if (featuredTab === "data_products") {
+                                      setLandingDataProductPage(item);
                                     } else {
                                       setLandingPage(item);
                                     }
@@ -1960,6 +2043,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                   setLandingMcpPage(landingCurrentPage + 1);
                                 } else if (featuredTab === "skills") {
                                   setLandingSkillPage(landingCurrentPage + 1);
+                                } else if (featuredTab === "data_products") {
+                                  setLandingDataProductPage(landingCurrentPage + 1);
                                 } else {
                                   setLandingPage(landingCurrentPage + 1);
                                 }
@@ -2152,6 +2237,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     allAgentsData,
                     allMcpsData,
                     allSkillsData,
+                    allDataProductsData,
                     setFiltered,
                     SearcgAgentLoading,
                     fetchAgentLoading,

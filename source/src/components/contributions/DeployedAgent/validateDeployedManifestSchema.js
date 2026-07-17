@@ -119,6 +119,16 @@ function schemaKind(value) {
 }
 
 /**
+ * Paths where only object-shape should be validated (keys inside are flexible).
+ * Missing-key validation still applies at parent level because these paths are
+ * present in the schema and recursed only when uploaded path exists.
+ */
+const FLEXIBLE_OBJECT_PATHS = new Set([
+  "deployment.agentAsA2A.server.authentication.headers",
+  "deployment.agentAsMCP.server.authentication.headers",
+]);
+
+/**
  * Recursively walks `uploaded` against `schema`, accumulating:
  *   extraKeys  — keys in upload that are not in the schema
  *   missingKeys — keys in schema that are absent from the upload
@@ -211,6 +221,17 @@ function collectIssues(uploaded, schema, path, extraKeys, missingKeys, typeError
 
   // ── Object ───────────────────────────────────────────────────────────────
   if (kind === "object") {
+    if (FLEXIBLE_OBJECT_PATHS.has(path)) {
+      if (typeof uploaded !== "object" || Array.isArray(uploaded) || uploaded === null) {
+        typeErrors.push({
+          path,
+          expected: "object",
+          got: uploaded === null ? "null" : Array.isArray(uploaded) ? "array" : typeof uploaded,
+        });
+      }
+      return;
+    }
+
     if (typeof uploaded !== "object" || Array.isArray(uploaded) || uploaded === null) {
       typeErrors.push({
         path,
@@ -526,9 +547,7 @@ const MCP_AGENT_UPLOAD_SCHEMA = {
         authentication: {
           enabled: "",
           type: "",
-          headers: {
-            "Content-Type": "",
-          },
+          headers: {},
         },
         timeout: {
           connect_seconds: 0,
@@ -731,10 +750,7 @@ const A2A_CONFIG_UPLOAD_SCHEMA = {
         authentication: {
           enabled: true,
           type: "",
-          headers: {
-            "Content-Type": "",
-            "": "",
-          },
+          headers: {},
         },
       },
     },

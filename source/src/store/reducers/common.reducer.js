@@ -21,6 +21,8 @@ const initialState = {
   refetchAllAgents: null,
   refetchAllMcps: null,
   refetchAllSkills: null,
+  allDataProductDetails: [],
+  refetchAllDataProducts: null,
 };
 
 const reducerCommon = (state = initialState, action) => {
@@ -112,6 +114,12 @@ const reducerCommon = (state = initialState, action) => {
 
     case type.REFETCH_ALL_SKILLS:
       return { ...state, refetchAllSkills: action.refetchAllSkills };
+
+    case type.ALL_DATA_PRODUCT_DETAILS:
+      return { ...state, allDataProductDetails: action.allDataProductDetails };
+
+    case type.REFETCH_ALL_DATA_PRODUCTS:
+      return { ...state, refetchAllDataProducts: action.refetchAllDataProducts };
 
     default:
       return state;
