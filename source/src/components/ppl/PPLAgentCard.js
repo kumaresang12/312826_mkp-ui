@@ -119,7 +119,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
  const normalizedFilter = filterLabel?.includes(":")
   ? filterLabel.split(":")[1].trim().toLowerCase()
   : filterLabel?.trim().toLowerCase();
-   
+  
  const names = Array.isArray(agent?.catalog_data_names)
   ? agent.catalog_data_names
   : agent?.catalog_data_names

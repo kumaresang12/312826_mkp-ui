@@ -987,7 +987,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         footerHeading: "text-[#3f718a]",
         footerLink: "text-[#6f706d]",
       }
-   :  {
+    : {
         header: "border-b border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.92)]",
         topControlHover: "hover:bg-[hsl(183_30%_16%)] hover:text-white",
         bellButton: "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]",
@@ -1187,7 +1187,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   // Get total count from API for pagination (use first page API totalCount when full data not loaded yet)
   const firstPageAgentTotalCount = fetchFirstPageAgentData?.fetchAgents?.totalCount ?? 0;
   const firstPageMcpTotalCount = fetchFirstPageMcpData?.fetchMCPs?.totalCount ?? 0;
- 
+   
   // Use API totalCount for pagination when showing first page data, otherwise use actual data length
   const landingTotalItems = useMemo(() => {
     const hasNoFilters = effectiveLandingFilters.length === 0;
@@ -1586,16 +1586,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft:0 }}>
               <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
 
-               <div className="ml-auto flex items-center gap-1.5">
-                  {/* <button
+              <div className="ml-auto flex items-center gap-1.5">
+                {/* <button
                   type="button"
                   title={tr("common.search", { defaultValue: "Search" })}
                   className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
                 >
                   <Search className="h-[16px] w-[16px]" />
-                  </button> */}
+                </button> */}
 
-                  <DropdownMenu>
+                <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
                       className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
@@ -1678,7 +1678,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             </div>
           </header>
 
-          <ReInventedSidebar
+        <ReInventedSidebar
           persona={persona}
           collapsed={sidebarCollapsed}
           setCollapsed={setSidebarCollapsed}
@@ -1748,7 +1748,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       </span>
                       <span>{" "}</span>
                       <span style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}>
-                        {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP's, all in one place" })}
+                        {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP’s, all in one place" })}
                       </span>
                     </div>
                     <p
@@ -1836,7 +1836,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       type="button"
                       onClick={handleExploreMarketplace}
                       className={`inline-flex h-[42px] items-center gap-2 rounded-[10px] px-6 text-[14px] font-medium transition-colors ${landingTheme.heroCta}`}
-                      >
+                    >
                       {tr("ppl.reinventedLanding.hero.exploreFullCatalog", { defaultValue: "Explore Full Catalog" })}
                       <ArrowRight className="h-4 w-4" />
                     </button>
@@ -2084,7 +2084,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       );
                     })}
                   </div>
-                  
+
                   <div className="mt-8">
                     <button
                       type="button"
