@@ -410,7 +410,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
         >
           RE<span style={{fontWeight:"200"}}>INVENTION.AI</span>
           </span>
-       </span>
+        </span>
     </div>
   );
 }
@@ -987,7 +987,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         footerHeading: "text-[#3f718a]",
         footerLink: "text-[#6f706d]",
       }
-      :{
+   :  {
         header: "border-b border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.92)]",
         topControlHover: "hover:bg-[hsl(183_30%_16%)] hover:text-white",
         bellButton: "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]",
@@ -1183,16 +1183,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     : featuredTab === "skills"
       ? LANDING_SKILL_PAGE_SIZE
       : LANDING_AGENT_PAGE_SIZE;
-
+  
   // Get total count from API for pagination (use first page API totalCount when full data not loaded yet)
   const firstPageAgentTotalCount = fetchFirstPageAgentData?.fetchAgents?.totalCount ?? 0;
   const firstPageMcpTotalCount = fetchFirstPageMcpData?.fetchMCPs?.totalCount ?? 0;
-
+ 
   // Use API totalCount for pagination when showing first page data, otherwise use actual data length
   const landingTotalItems = useMemo(() => {
     const hasNoFilters = effectiveLandingFilters.length === 0;
     const hasNoSearch = !activeSearchQuery;
-
+    
     if (featuredTab === "agents") {
       // If showing first page quick data, use API totalCount for correct pagination
       if (hasNoFilters && hasNoSearch && fetchAllAgentLoading && firstPageAgentTotalCount > 0) {
@@ -1585,6 +1585,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         <header className={`fixed inset-x-0 top-0 z-50 backdrop-blur-md ${landingTheme.header}`}>
             <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft:0 }}>
               <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
+
                <div className="ml-auto flex items-center gap-1.5">
                   {/* <button
                   type="button"
@@ -1593,6 +1594,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 >
                   <Search className="h-[16px] w-[16px]" />
                   </button> */}
+
                   <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
@@ -1675,8 +1677,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </div>
             </div>
           </header>
-           
-           <ReInventedSidebar
+
+          <ReInventedSidebar
           persona={persona}
           collapsed={sidebarCollapsed}
           setCollapsed={setSidebarCollapsed}
@@ -1823,22 +1825,22 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       </div>
                     </div>
                   </motion.div>
-                
+
                   {/* <motion.div
-                      initial={{ opacity: 0, y: 16 }}
+                    initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
                     className="mt-10"
                   >
-                      <button
-                        type="button"
-                        onClick={handleExploreMarketplace}
-                        className={`inline-flex h-[42px] items-center gap-2 rounded-[10px] px-6 text-[14px] font-medium transition-colors ${landingTheme.heroCta}`}
+                    <button
+                      type="button"
+                      onClick={handleExploreMarketplace}
+                      className={`inline-flex h-[42px] items-center gap-2 rounded-[10px] px-6 text-[14px] font-medium transition-colors ${landingTheme.heroCta}`}
                       >
-                        {tr("ppl.reinventedLanding.hero.exploreFullCatalog", { defaultValue: "Explore Full Catalog" })}
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
-                    </motion.div> */}
+                      {tr("ppl.reinventedLanding.hero.exploreFullCatalog", { defaultValue: "Explore Full Catalog" })}
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </motion.div> */}
                 </div>
               </section>
 
@@ -2047,6 +2049,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               <div className="mx-auto -mt-1 max-w-[1220px] px-6 md:px-10 lg:px-12">
                 <div className={`h-px ${landingTheme.divider}`} />
               </div>
+
               {/* <section id="featured-categories-section" className={`px-6 py-8 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
                 <div className="mx-auto max-w-[1220px] text-center text-white">
                   <h2 className="text-[2rem] font-light tracking-[-0.03em] md:text-[2.5rem]">{tr("ppl.reinventedLanding.sections.featuredCategoriesIndustries", { defaultValue: "Featured categories and industries" })}</h2>
@@ -2063,6 +2066,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       </button>
                     ))}
                   </div>
+
                   <div className="mx-auto mt-8 flex max-w-5xl flex-wrap items-center justify-center gap-3">
                     {activeCatalogSection?.catalogData.map((item) => {
                       const active = sidebarFilter.category === activeCatalogSection.catalogId && sidebarFilter.catalogDataId === item.catalogDataId;
@@ -2080,6 +2084,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       );
                     })}
                   </div>
+                  
                   <div className="mt-8">
                     <button
                       type="button"
