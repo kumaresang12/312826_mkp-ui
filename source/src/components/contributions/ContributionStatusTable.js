@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { getContributionTypeLabel, getStatusLabel } from '@/data/contributions';
 import { fetchDataHubFileContent } from "@/helpers/GraphQL/Queries";
@@ -25,6 +26,7 @@ const getStatusIcon = (s) => {
 };
 
 const getTypeIcon = (t) => {
+  if (t === 'dataproduct') return null;
   if (t === 'packaged') return <FileJson className="h-4 w-4" />;
   if (t === 'deployed') return <Server className="h-4 w-4" />;
   return <Code className="h-4 w-4" />;
@@ -271,10 +273,11 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   };
   return (
     <div className="rounded-lg border bg-card">
-      <Table>
+      <ScrollArea className="w-full">
+      <Table className="min-w-[1100px]">
         <TableHeader><TableRow>
           <TableHead className="w-[40px]"></TableHead>
-          <TableHead>{tr("common.asset", { defaultValue: "Asset" })}</TableHead>
+          <TableHead className="min-w-[320px]">{tr("common.asset", { defaultValue: "Asset" })}</TableHead>
           <TableHead>{tr("common.type", { defaultValue: "Type" })}</TableHead>
           <TableHead>{tr("common.status", { defaultValue: "Status" })}</TableHead>
           <TableHead>{tr("common.duration", { defaultValue: "Duration" })}</TableHead>
@@ -334,14 +337,16 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                   return (
                     <TableRow className={cn("transition-colors", canExpandForReport(c) && "bg-destructive/5", expanded.has(c.id) && "border-b-0", !isRowEnabled && "opacity-60")}>
                       <TableCell>{canExpandForReport(c) && isRowEnabled && <CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => handleToggle(c)}>{expanded.has(c.id) ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button></CollapsibleTrigger>}</TableCell>
-                      <TableCell><div className="flex flex-col"><span className="font-medium text-foreground">{c.agentName}</span><span className="text-xs text-muted-foreground">v{c.version}</span></div></TableCell>
+                      <TableCell className="min-w-[320px]"><div className="flex flex-col"><span className="font-medium text-foreground">{c.agentName}</span><span className="text-xs text-muted-foreground">v{c.version}</span></div></TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           {getTypeIcon(normalizedType)}
                           <span className="text-sm">
-                            {tr(`ppl.registerActivate.dashboard.contributionTypes.${normalizedType}`, {
-                              defaultValue: getContributionTypeLabel(c.contributionType, tr) || String(c.contributionType || ""),
-                            })}
+                            {normalizedType === "dataproduct"
+                              ? "dataproduct"
+                              : tr(`ppl.registerActivate.dashboard.contributionTypes.${normalizedType}`, {
+                                defaultValue: getContributionTypeLabel(c.contributionType, tr) || String(c.contributionType || ""),
+                              })}
                           </span>
                         </div>
                       </TableCell>
@@ -547,6 +552,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
           ))}
         </TableBody>
       </Table>
+      <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </div>
   );
 }
