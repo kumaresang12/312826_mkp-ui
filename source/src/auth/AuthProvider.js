@@ -8,8 +8,8 @@ const AuthProvider = ({ children }) => {
   const { isAuthenticated, userLoaded } =
     useSelector((state) => state.UserReducer);
 
-  const apiUrl = process.env?.API_URL;
-  const auth_basePath = process.env?.AUTH_BASE_PATH;
+  const apiUrl = process.env.API_URL;
+  const auth_basePath = process.env.AUTH_BASE_PATH;
   const redirectRef = useRef(false);
 
   // Fetch user data once
