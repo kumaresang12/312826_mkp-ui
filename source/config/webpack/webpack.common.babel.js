@@ -21,6 +21,7 @@ module.exports = {
     alias: {
       crypto: false,
       "@": path.resolve(paths.root, "src"),
+      "framer-motion": path.resolve(paths.root, "node_modules/framer-motion/dist/cjs/index.js"),
       react: path.resolve(paths.root, "node_modules/react"),
       "react-dom": path.resolve(paths.root, "node_modules/react-dom"),
     },
@@ -57,6 +58,11 @@ module.exports = {
         {
           from: path.resolve(paths.root, "src/assets/favicon.ico"),
           to: "assets/favicon.ico",
+          noErrorOnMissing: true,
+        },
+        {
+          from: path.resolve(paths.root, "src/assets/ADGP_banner.png"),
+          to: "assets/ADGP_banner.png",
           noErrorOnMissing: true,
         },
       ],

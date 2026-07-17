@@ -57,6 +57,7 @@ export default function PPLReInventedMyAgents() {
     if (asset?.asset_id?.startsWith("mcp_")) return "mcps";
     if (String(asset?.category || asset?.assetType || "").trim().toLowerCase() === "skill") return "skills";
     if (asset?.asset_id?.startsWith("skill_")) return "skills";
+    if (asset?.asset_id?.startsWith("dataproduct_")) return "data_products";
     return "agents";
   };
 

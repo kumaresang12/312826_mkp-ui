@@ -1,27 +1,28 @@
-{
-  "brand_name": "",
-  "brand_logo": {
-    "src": ""
-  },
-  "favicon": {
-    "src": ""
-  },
-  "banner_image": {
-    "src": "",
-    "text_color": ""
-  },
-  "color": {
-    "primary": "",
-    "secondary": "",
-    "background": "",
-    "text": "",
-    "header": "",
-    "footer": ""
-  },
-  "button": {
-    "color": ""
-  },
-  "font": {
-    "family": ""
-  }
+﻿{
+    "brand_name": "Accenture",
+    "brand_logo": {
+        "src": ""
+    },
+    "favicon": {
+        "src": ""
+    },
+    "banner_image": {
+        "src": "assets/ADGP_banner.png",
+        "position": "bottom",
+        "text_color": "#ffffff"
+    },
+    "color": {
+        "primary": "#a100ff",
+        "secondary": "#000000",
+        "background": "#FAFAF9",
+        "text": "#a100ff",
+        "header": "#a100ff",
+        "footer": "#240c24"
+    },
+    "button": {
+        "color": "#a100ff"
+    },
+    "font": {
+        "family": "Segoe UI Webfont"
+    }
 }
