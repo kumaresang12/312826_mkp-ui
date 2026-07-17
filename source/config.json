@@ -1,27 +1,28 @@
 {
-  "brand_name": "",
+  "brand_name": "Access Denied",
   "brand_logo": {
     "src": ""
   },
   "favicon": {
-    "src": ""
+    "src": "https://www.bigbasket.com/favicon.ico"
   },
   "banner_image": {
     "src": "",
-    "text_color": ""
+    "position": "top",
+    "text_color": "#000000"
   },
   "color": {
-    "primary": "",
-    "secondary": "",
-    "background": "",
-    "text": "",
-    "header": "",
-    "footer": ""
+    "primary": "#000000",
+    "secondary": "#6c5454",
+    "background": "#FAFAF9",
+    "text": "#000000",
+    "header": "#fcfcfc",
+    "footer": "#fcfcfc"
   },
   "button": {
-    "color": ""
+    "color": "#000000"
   },
   "font": {
-    "family": ""
+    "family": "Times New Roman"
   }
 }
