@@ -632,7 +632,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
                 className={`${secondaryButtonClass} gap-1.5 disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 <Download className="h-3.5 w-3.5" />
-                {tr("common.download", { defaultValue: "Download" })}
+                {tr("common.install", { defaultValue: "Install" })}
               </button>
             </span>
           ) : null}
@@ -1514,50 +1514,91 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     navigate(detailsPath, { state: { from: location.pathname, view: type } });
   };
 
+  // const handleSkillDownload = async (asset) => {
+  //   const repoUrl = asset?.repo_url || asset?.repoUrl;
+  //   const branch = asset?.branch || "main";
+  //   const skillName = asset?.name || asset?.asset_name;
+
+  //   if (!repoUrl) return;
+
+  //   try {
+  //     const { data } = await cloneAndDownload({
+  //       variables: { skillName, branch },
+  //     });
+
+  //     const result = data?.cloneAndDownloadRepo;
+  //     if (!result?.success) throw new Error(result?.error || "Download failed");
+
+  //     const bytes = Uint8Array.from(atob(result.fileContent), (c) => c.charCodeAt(0));
+  //     const blob = new Blob([bytes], { type: "application/zip" });
+  //     const url = window.URL.createObjectURL(blob);
+
+  //     const downloadName = (asset?.name || asset?.asset_name || "repository")
+  //       .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+  //       .trim();
+  //     const link = document.createElement("a");
+  //     link.href = url;
+  //     link.download = downloadName.endsWith(".zip") ? downloadName : `${downloadName}.zip`;
+  //     document.body.appendChild(link);
+  //     link.click();
+  //     link.remove();
+  //     window.URL.revokeObjectURL(url);
+  //   } catch (err) {
+  //     toast.error("Download failed", {
+  //       // description: err?.message || "Could not download repository",
+  //       duration: 10000,
+  //       closeButton: false,
+  //       position: "bottom-right",
+  //       classNames: {
+  //         toast:
+  //           "group-[.toaster]:!bg-red-100/90 group-[.toaster]:!border-red-300/70 group-[.toaster]:!text-red-900 group-[.toaster]:backdrop-blur-md",
+  //         description: "group-[.toast]:!text-red-800/85",
+  //       },
+  //     });
+  //   }
+  // };
+  
   const handleSkillDownload = async (asset) => {
-    const repoUrl = asset?.repo_url || asset?.repoUrl;
-    const branch = asset?.branch || "main";
-    const skillName = asset?.name || asset?.asset_name;
+  const skillName = asset?.name || asset?.asset_name || "download";
 
-    if (!repoUrl) return;
+  try {
+    const { data } = await cloneAndDownload({
+      variables: { skillName, branch: "main" },
+    });
 
-    try {
-      const { data } = await cloneAndDownload({
-        variables: { skillName, branch },
-      });
-
-      const result = data?.cloneAndDownloadRepo;
-      if (!result?.success) throw new Error(result?.error || "Download failed");
-
-      const bytes = Uint8Array.from(atob(result.fileContent), (c) => c.charCodeAt(0));
-      const blob = new Blob([bytes], { type: "application/zip" });
-      const url = window.URL.createObjectURL(blob);
-
-      const downloadName = (asset?.name || asset?.asset_name || "repository")
-        .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
-        .trim();
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = downloadName.endsWith(".zip") ? downloadName : `${downloadName}.zip`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      toast.error("Download failed", {
-        // description: err?.message || "Could not download repository",
-        duration: 10000,
-        closeButton: false,
-        position: "bottom-right",
-        classNames: {
-          toast:
-            "group-[.toaster]:!bg-red-100/90 group-[.toaster]:!border-red-300/70 group-[.toaster]:!text-red-900 group-[.toaster]:backdrop-blur-md",
-          description: "group-[.toast]:!text-red-800/85",
-        },
-      });
+    const result = data?.cloneAndDownloadRepo;
+    if (!result?.success) {
+      throw new Error(result?.error || "Download failed");
     }
-  };
 
+    const bytes = Uint8Array.from(
+      atob(result.fileContent),
+      (char) => char.charCodeAt(0)
+    );
+
+    const blob = new Blob([bytes], { type: "application/zip" });
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = result.filename || "2-design-tdd.zip";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (err) {
+    toast.error("Download failed", {
+      duration: 10000,
+      closeButton: false,
+      position: "bottom-right",
+      classNames: {
+        toast:
+          "group-[.toaster]:!bg-red-100/90 group-[.toaster]:!border-red-300/70 group-[.toaster]:!text-red-900 group-[.toaster]:backdrop-blur-md",
+        description: "group-[.toast]:!text-red-800/85",
+      },
+    });
+  }
+};
   const handleRunAgent = async (asset) => {
     try {
       await runAgentFlow({
