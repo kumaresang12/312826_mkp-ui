@@ -1,28 +1,28 @@
-﻿{
-    "brand_name": "",
-    "brand_logo": {
-        "src": ""
-    },
-    "favicon": {
-        "src": ""
-    },
-    "banner_image": {
-        "src": "",
-        "position": "",
-        "text_color": ""
-    },
-    "color": {
-        "primary": "",
-        "secondary": "",
-        "background": "",
-        "text": "",
-        "header": "",
-        "footer": ""
-    },
-    "button": {
-        "color": ""
-    },
-    "font": {
-        "family": ""
-    }
+{
+  "brand_name": "HDFC Bank",
+  "brand_logo": {
+    "src": "https://s7ap1.scene7.com/is/content/hdfcbankPWS/hdfc-bank-logo?fmt=webp"
+  },
+  "favicon": {
+    "src": "https://www.hdfc.bank.in/favicon.ico"
+  },
+  "banner_image": {
+    "src": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/home-page/hdfc-bank-logo.svg",
+    "position": "top",
+    "text_color": "#000000"
+  },
+  "color": {
+    "primary": "#3788d8",
+    "secondary": "#8fdf82",
+    "background": "#FAFAF9",
+    "text": "#000000",
+    "header": "#3788d8",
+    "footer": "#2c3e50"
+  },
+  "button": {
+    "color": "#e7131a"
+  },
+  "font": {
+    "family": "Open Sans"
+  }
 }
