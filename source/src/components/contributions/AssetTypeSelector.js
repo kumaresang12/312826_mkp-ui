@@ -14,6 +14,8 @@ const ASSET_ICON_MAP = {
   dataproducts: Package,
   skill: Sparkles,
   skills: Sparkles,
+  skillplugin: Sparkles,
+  skillplugins: Sparkles,
   method: BookOpen,
   methods: BookOpen,
 };
@@ -25,8 +27,8 @@ const ASSET_LABEL_DEFAULTS = {
   mcps: "MCP",
   dataproduct: "Data Product",
   dataproducts: "Data Products",
-  skill: "Skill",
-  skills: "Skills",
+  skill: "Skill/Plugin",
+  skills: "Skill/Plugin",
   method: "Method",
   methods: "Methods",
 };
