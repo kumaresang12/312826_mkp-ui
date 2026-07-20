@@ -1,28 +1,26 @@
-﻿{
-    "brand_name": "",
-    "brand_logo": {
-        "src": ""
-    },
-    "favicon": {
-        "src": ""
-    },
-    "banner_image": {
-        "src": "",
-        "position": "",
-        "text_color": ""
-    },
-    "color": {
-        "primary": "",
-        "secondary": "",
-        "background": "",
-        "text": "",
-        "header": "",
-        "footer": ""
-    },
-    "button": {
-        "color": ""
-    },
-    "font": {
-        "family": ""
-    }
+{
+  "brand_name": "aa",
+  "brand_logo": {
+    "src": ""
+  },
+  "favicon": {
+    "src": ""
+  },
+  "banner_image": {
+    "src": "",
+    "position": "top",
+    "text_color": "#1C1917"
+  },
+  "color": {
+    "primary": "#6B21A8",
+    "secondary": "#1E3A5F",
+    "background": "#FAFAF9",
+    "text": "#1C1917"
+  },
+  "button": {
+    "color": "#6B21A8"
+  },
+  "font": {
+    "family": "Segoe UI, Arial, sans-serif"
+  }
 }
