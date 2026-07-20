@@ -1,8 +1,8 @@
 import { gql } from "@apollo/client";
 
 export const fetchAgentQuery = gql`
-query FetchAgents($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String], $assetIds:[String], $projectId:Int) {
-  fetchAgents(lang:$lang, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience, assetIds:$assetIds, projectId:$projectId) {
+query FetchAgents($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String], $assetIds:[String]) {
+  fetchAgents(lang:$lang, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience, assetIds:$assetIds) {
     statusCode
     statusMessage
     totalCount
@@ -11,8 +11,8 @@ query FetchAgents($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogD
 }`;
 
 export const fetchMCPsQuery = gql`
-query FetchMCPs($lang: String, $page:Int, $limit:Int, $assetId:String, $assetIds:[String], $catalogId:Int, $catalogDataId:Int, $projectId:Int) {
-  fetchMCPs(lang: $lang, page:$page, limit:$limit, assetId:$assetId, assetIds:$assetIds, catalogId:$catalogId, catalogDataId:$catalogDataId, projectId:$projectId) {
+query FetchMCPs($lang: String, $page:Int, $limit:Int, $assetId:String, $assetIds:[String], $catalogId:Int, $catalogDataId:Int) {
+  fetchMCPs(lang: $lang, page:$page, limit:$limit, assetId:$assetId, assetIds:$assetIds, catalogId:$catalogId, catalogDataId:$catalogDataId) {
     statusCode
     statusMessage
     totalCount
@@ -21,8 +21,18 @@ query FetchMCPs($lang: String, $page:Int, $limit:Int, $assetId:String, $assetIds
 }`;
 
 export const fetchSkillsQuery = gql`
-query FetchSkills($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String], $assetIds:[String], $projectId:Int) {
-  fetchSkills(lang:$lang, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience, assetIds:$assetIds, projectId:$projectId) {
+query FetchSkills($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String], $assetIds:[String]) {
+  fetchSkills(lang:$lang, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience, assetIds:$assetIds) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
+}`;
+
+export const fetchDataProductsQuery = gql`
+query FetchDataProducts($assetId:String, $lang:String, $assetIds:[String], $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String]) {
+  fetchDataProducts(assetId:$assetId, lang:$lang, assetIds:$assetIds, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience) {
     statusCode
     statusMessage
     totalCount
@@ -874,7 +884,7 @@ export const FETCH_SECRET_STORE_CONFIG = gql`
 }
 `
 
-export const FETCH_USER_PROJECTS_QUERY = gql`
+/* export const FETCH_USER_PROJECTS_QUERY = gql`
   query FetchUserProjects($enterpriseId: String!) {
     fetchUserProjects(enterpriseId: $enterpriseId) {
       statusCode
@@ -888,4 +898,52 @@ export const FETCH_USER_PROJECTS_QUERY = gql`
       }
     }
   }
-`;
+`; */
+export const VALIDATE_DATA_SKILL_MANIFEST= gql`
+query ValidateDataSkillsManifest($manifestFile: Upload!)
+ {
+  validateDataSkillsManifest(manifestFile: $manifestFile) {
+    statusCode
+    statusMessage
+    data {
+      outcome
+      summary
+      findings
+      inferences
+      riskLevel
+      manifestName
+      assetType
+    }
+  }
+}
+`
+
+export const FETCH_DATA_PRODUCT_CONTRIBUTIONS = gql`
+  query FetchDataProductContribution {
+    fetchDataProductContribution {
+        statusCode
+        statusMessage
+        data {
+            id
+            contributionId
+            assetId
+            name
+            description
+            dataProductType
+            version
+            publisher
+            domain
+            department
+            departmentName
+            published
+            contributionStatus
+            catalog
+            catalogData
+            usage
+            duration
+            enabledForUser
+        }
+    }
+}
+
+`

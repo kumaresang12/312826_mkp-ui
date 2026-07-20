@@ -80,16 +80,15 @@ import {
 } from "@/components/ui/dialog";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
-import { getSignedUrl } from "../helpers/Local/CloudfrontSigner.js";
+import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
-import { setAllAssetsDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite } from "@/store/actions/common.action";
+import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
-import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData } from "@/components/ppl/PPLReInventedUtils";
+import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
 import { languageOptions, langNames } from "@/data/accenturePplAgents";
-import { setRefetchAllAgents, setRefetchAllMcps, setRefetchAllSkills } from "../store/actions/common.action";
+import { setRefetchAllAgents, setRefetchAllMcps, setRefetchAllSkills, setRefetchAllDataProducts } from "../store/actions/common.action";
 import { grad, gradAlpha, hasBrandColors, primary as brandPrimary } from "@/components/ppl/brandColors";
 import AccentureMark from "../../src/components/ppl/AccentureMark";
 
@@ -109,6 +108,7 @@ const assetTypeOptions = [
 const ASSET_TYPE_TAB_MAP = {
   1: { id: "agents", defaultLabel: "Agents" },
   2: { id: "mcps", defaultLabel: "MCPs" },
+  3: { id: "data_products", defaultLabel: "Data Products" },
   4: { id: "skills", defaultLabel: "Skills" },
 };
 
@@ -467,9 +467,9 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
           className={`text-[17px] font-medium uppercase ${hasBrandColors ? "" : light ? "text-[#2f2947]" : "text-[hsl(0_0%_94%)]"}`}
           style={hasBrandColors ? { color: brandPrimary } : undefined}
         >
-          RE<span style={{fontWeight:"200"}}>INVENTION.AI</span>
-          </span>
+          RE<span style={{ fontWeight: "200" }}>INVENTION.AI</span>
         </span>
+      </span>
     </div>
   );
 }
@@ -488,7 +488,9 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     ? tr("common.agent", { defaultValue: "Agent" })
     : type === "skills"
       ? tr("ppl.reinventedLanding.tabs.skills", { defaultValue: "Skills" })
-      : tr("common.mcps", { defaultValue: "MCP Servers" }));
+      : type === "data_products"
+        ? tr("ppl.reinventedLanding.tabs.dataProducts", { defaultValue: "Data Products" })
+        : tr("common.mcps", { defaultValue: "MCP Servers" }));
   const badges = Array.isArray(asset?.capabilities)
     ? asset.capabilities.filter(Boolean)
     : [];
@@ -503,13 +505,13 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const runCount = usage?.total_runs == null ? "-" : String(usage.total_runs);
   const hasPrimaryAction = type === "agents";
   const normalizedSkillType = String(asset?.type || "")
-  .trim()
-  .toLowerCase()
-  .replace(/[\s-]+/g, "_");
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
 
-const skillRepoUrl = asset?.repo_url || asset?.repoUrl;
+  const skillRepoUrl = asset?.repo_url || asset?.repoUrl;
 
-const canDownloadSkill = type === "skills" && normalizedSkillType === "source_code" && Boolean(skillRepoUrl);
+  const canDownloadSkill = type === "skills" && normalizedSkillType === "source_code" && Boolean(skillRepoUrl);
   const highlighted = emphasized || hovered;
   const shellClass = light
     ? highlighted
@@ -682,15 +684,18 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
           </p>
         </div>
 
-        <div className={`relative mb-3 flex items-center gap-1.5 text-[11px] ${metaClass}`}>
-          <Activity className="h-3.5 w-3.5" />
-          <span className="font-medium">{runCount}</span>
-          <span className={metaDividerClass}>•</span>
-          <span className="truncate">{integrationsLabel}</span>
-        </div>
+        {type !== "data_products" && (
+          <div className={`relative mb-3 flex items-center gap-1.5 text-[11px] ${metaClass}`}>
+            <Activity className="h-3.5 w-3.5" />
+            <span className="font-medium">{runCount}</span>
+            <span className={metaDividerClass}>•</span>
+            <span className="truncate">{integrationsLabel}</span>
+          </div>
+        )}
+
 
         <div className="relative mb-4 flex items-center gap-1.5 min-w-0">
-          {(badges.length > 0 ? badges.slice(0, 2) : labels).map((badge) => {
+          {(badges.length > 0 ? badges.slice(0, 2) : type !== "data_products" ? labels : []).map((badge) => {
             const Icon = assetPreviewBadgeIcons[badge] || ShieldCheck;
             return (
               <span
@@ -711,6 +716,7 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
           )}
         </div>
 
+
         <div className={`relative mt-auto flex flex-nowrap items-center justify-center gap-3 border-t pt-4 ${light ? "border-[#d9e3e8]" : "border-[hsl(183_26%_18%)]"}`}>
           {hasPrimaryAction ? (
             <button
@@ -723,28 +729,28 @@ const canDownloadSkill = type === "skills" && normalizedSkillType === "source_co
             </button>
           ) : null}
           {type === "skills" ? (
-  <span
-    className="inline-flex"
-    title={
-      canDownloadSkill
-        ? tr("common.download",{ defaultValue: "Download" })
-        : tr("common.notAvailable", {
-            defaultValue: "Download is available only for source code type.",
-          })
-    }
-  >
-    <button
-      type="button"
-      onClick={canDownloadSkill ? () => onDownload?.(asset) : undefined}
-      disabled={!canDownloadSkill}
-      className={`${secondaryButtonClass} gap-1.5 disabled:cursor-not-allowed disabled:opacity-50`}
-    >
-      <Download className="h-3.5 w-3.5" />
-      {tr("common.download", { defaultValue: "Download" })}
-    </button>
-  </span>
-) : null}
-            
+            <span
+              className="inline-flex"
+              title={
+                canDownloadSkill
+                  ? tr("common.download", { defaultValue: "Download" })
+                  : tr("common.notAvailable", {
+                    defaultValue: "Download is available only for source code type.",
+                  })
+              }
+            >
+              <button
+                type="button"
+                onClick={canDownloadSkill ? () => onDownload?.(asset) : undefined}
+                disabled={!canDownloadSkill}
+                className={`${secondaryButtonClass} gap-1.5 disabled:cursor-not-allowed disabled:opacity-50`}
+              >
+                <Download className="h-3.5 w-3.5" />
+                {tr("common.download", { defaultValue: "Download" })}
+              </button>
+            </span>
+          ) : null}
+
           <button
             type="button"
             onClick={onDetails}
@@ -793,10 +799,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const LANDING_AGENT_PAGE_SIZE = 9;
   const LANDING_MCP_PAGE_SIZE = 9;
   const LANDING_SKILL_PAGE_SIZE = 9;
+  const LANDING_DATA_PRODUCT_PAGE_SIZE = 9;
   const [agentPage, setAgentPage] = useState(1);
   const [landingPage, setLandingPage] = useState(1);
   const [landingMcpPage, setLandingMcpPage] = useState(1);
   const [landingSkillPage, setLandingSkillPage] = useState(1);
+  const [landingDataProductPage, setLandingDataProductPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchData, setSearchData] = useState([]);
   const [searchTriggered, setSearchTriggered] = useState(false);
@@ -815,7 +823,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const isConsumerPersona = persona === "consumer";
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
-  const currentProjectId = useSelector((state) => state?.commonReducer?.currentProjectId) ?? null;
+  // const currentProjectId = useSelector((state) => state?.commonReducer?.currentProjectId) ?? null;
   const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH);
   const [installingAssetId, setInstallingAssetId] = useState(null);
   const [pendingInstallAsset, setPendingInstallAsset] = useState(null);
@@ -885,11 +893,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
       const refetchAll = async () => {
         await Promise.all([
-          typeof refetchAllAgents     === 'function' && refetchAllAgents(),
+          typeof refetchAllAgents === 'function' && refetchAllAgents(),
           typeof refetchAllFullAgents === 'function' && refetchAllFullAgents(),
-          typeof refetchAllMcps       === 'function' && refetchAllMcps(),
-          typeof refetchAllFullMcps   === 'function' && refetchAllFullMcps(),
-          typeof refetchAllSkills     === 'function' && refetchAllSkills(),
+          typeof refetchAllMcps === 'function' && refetchAllMcps(),
+          typeof refetchAllFullMcps === 'function' && refetchAllFullMcps(),
+          typeof refetchAllSkills === 'function' && refetchAllSkills(),
         ].filter(Boolean));
       };
 
@@ -931,12 +939,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }
 
 
+  const allDataProductsFromStore = useSelector((state) => state?.commonReducer?.allDataProductDetails) || EMPTY_ASSETS;
+  const allSkills = useSelector((state) => state?.commonReducer?.allSkillDetails) || EMPTY_ASSETS;
 
   // Search API call to get matching asset IDs
   const [fetchSearch, { data: searchCatalogData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
 
   const activeSearchQuery = searchTriggered && searchText.trim() ? searchText.trim() : "";
-  const localSearchAssets = useMemo(() => [...allAgents, ...allMcps], [allAgents, allMcps]);
+  const localSearchAssets = useMemo(() => [...allAgents, ...allMcps, ...allDataProductsFromStore, ...allSkills], [allAgents, allMcps, allDataProductsFromStore, allSkills]);
 
   // Get search IDs from API response, then filter from Redux data (no second API call)
   const searchIds = useMemo(() => {
@@ -963,8 +973,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogDataId: sidebarFilter?.catalogDataId != null ? Number(sidebarFilter.catalogDataId) : null,
     audience,
     assetIds: null, // Client-side filtering from Redux data - no API call for search
-    projectId: currentProjectId ?? null,
-  }), [AGENT_PAGE_SIZE, agentPage, audience, currentProjectId, hasCatalogFilter, isExploreRoute, searchIds.length, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+  }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, isExploreRoute, searchIds.length, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
   const fetchMcpsVariables = useMemo(() => ({
     lang: selectedLanguage,
@@ -973,8 +982,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: hasCatalogFilter ? Number(sidebarFilter.category) : null,
     catalogDataId: sidebarFilter?.catalogDataId != null ? Number(sidebarFilter.catalogDataId) : null,
     assetIds: isExploreRoute ? null : searchTriggered ? searchIds : null,
-    projectId: currentProjectId ?? null,
-  }), [currentProjectId, hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+  }), [hasCatalogFilter, isExploreRoute, searchIds, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
   // First page quick load variables (page 1, limit 9 for agents, limit 6 for MCPs)
   const fetchFirstPageAgentsVariables = useMemo(() => ({
@@ -985,8 +993,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: null,
     catalogDataId: null,
     assetIds: null,
-    projectId: currentProjectId ?? null,
-  }), [audience, currentProjectId, selectedLanguage, LANDING_AGENT_PAGE_SIZE]);
+  }), [audience, selectedLanguage, LANDING_AGENT_PAGE_SIZE]);
 
   const fetchFirstPageMcpsVariables = useMemo(() => ({
     lang: selectedLanguage,
@@ -995,8 +1002,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: null,
     catalogDataId: null,
     assetIds: null,
-    projectId: currentProjectId ?? null,
-  }), [currentProjectId, selectedLanguage, LANDING_MCP_PAGE_SIZE]);
+  }), [selectedLanguage, LANDING_MCP_PAGE_SIZE]);
 
   // Full data load variables (page null, limit null for all data)
   const fetchAllAgentsVariables = useMemo(() => ({
@@ -1007,8 +1013,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: null,
     catalogDataId: null,
     assetIds: null,
-    projectId: currentProjectId ?? null,
-  }), [audience, currentProjectId, selectedLanguage]);
+  }), [audience, selectedLanguage]);
 
   const fetchAllMcpsVariables = useMemo(() => ({
     lang: selectedLanguage,
@@ -1017,8 +1022,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: null,
     catalogDataId: null,
     assetIds: null,
-    projectId: currentProjectId ?? null,
-  }), [currentProjectId, selectedLanguage]);
+  }), [selectedLanguage]);
 
   const fetchAllSkillsVariables = useMemo(() => ({
     lang: selectedLanguage,
@@ -1028,8 +1032,18 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: null,
     catalogDataId: null,
     assetIds: null, // Client-side filtering from Redux data - no API call for search
-    projectId: currentProjectId ?? null,
-  }), [currentProjectId, selectedLanguage]);
+  }), [selectedLanguage]);
+
+  const fetchAllDataProductsVariables = useMemo(() => ({
+    assetId: null,
+    lang: selectedLanguage,
+    assetIds: searchTriggered ? searchIds : null,
+    page: null,
+    limit: null,
+    catalogId: null,
+    catalogDataId: null,
+    audience: null,
+  }), [selectedLanguage, searchTriggered, searchIds]);
 
   const { data: fetchAgentData, loading: fetchAgentLoading, refetch: refetchAllAgents } = useQuery(fetchAgentQuery, {
     variables: fetchAgentsVariables,
@@ -1046,6 +1060,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter || hasActiveSearch,
   });
 
+  const { data: fetchDataProductsData, loading: fetchDataProductsLoading, refetch: refetchAllDataProducts } = useQuery(fetchDataProductsQuery, {
+    variables: fetchAllDataProductsVariables,
+    skip: isConsumerPersona || !selectedLanguage,
+  });
+
   const { data: fetchCatalogData } = useQuery(fetchCatalogDataQuery, {
     variables: { lang: selectedLanguage },
     skip: isConsumerPersona || !selectedLanguage,
@@ -1059,7 +1078,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   // Dynamic featured tabs based on asset types API
   const featuredTabs = useMemo(() => {
     const assetTypes = fetchAssetTypesData?.fetchAssetTypes?.data || [];
-    
+
     // Filter to only show asset types where isEnabled is true
     const filteredTypes = assetTypes.filter((type) => type.isEnabled === true);
 
@@ -1067,7 +1086,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const tabs = filteredTypes.map((type) => {
       const tabConfig = ASSET_TYPE_TAB_MAP[type.assetTypeId];
       if (!tabConfig) return null;
-      
+
       return {
         ...tabConfig,
         assetTypeId: type.assetTypeId,
@@ -1076,7 +1095,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       };
     }).filter(Boolean);
 
-    // Sort by asset type ID to maintain order (agents, mcps, skills)
+
+    // Sort by asset type ID to maintain order (agents, mcps, skills, data_products)
     tabs.sort((a, b) => a.assetTypeId - b.assetTypeId);
 
     // Fallback to default tabs if API returns empty
@@ -1085,6 +1105,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         { id: "agents", assetTypeName: "Agents", status: "Active" },
         { id: "mcps", assetTypeName: "MCPs", status: "Active" },
         { id: "skills", assetTypeName: "Skills", status: "Upcoming" },
+        { id: "data_products", assetTypeName: "Data Products", status: "Active" },
       ];
     }
 
@@ -1146,6 +1167,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     [fetchSkillsData],
   );
 
+  const allDataProductsData = useMemo(() => {
+    const apiData = normalizeDataProductsData(fetchDataProductsData?.fetchDataProducts?.data);
+    return apiData.length > 0 ? apiData : [];
+  }, [fetchDataProductsData]);
+
   const catalogSections = useMemo(() => normalizeCatalogSections(fetchCatalogData?.fetchCatalogData?.data), [fetchCatalogData]);
   const featuredCatalogSections = useMemo(() => catalogSections.slice(0, 3), [catalogSections]);
   const activeCatalogSection = useMemo(
@@ -1188,101 +1214,101 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [location.pathname]);
   const landingTheme = light
     ? {
-        header: "border-b border-[rgba(232,238,240,0.7)] bg-white/72",
-        topControlHover: "hover:bg-white/75 hover:text-[hsl(183_43%_18%)]",
-        bellButton: "text-[hsl(192_26%_33%)] hover:bg-white/75",
-        heroSelectShell: hasBrandColors ? "" : "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]",
-        heroSelectShellStyle: hasBrandColors ? { background: grad(90) } : undefined,
-        heroSelectButton: "bg-white/95 text-[hsl(183_43%_18%)] shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
-        heroSearchShell: "bg-white shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
-        heroSearchIcon: "text-[hsl(210_10%_68%)]",
-        heroSearchInput: "text-[#667085] placeholder:text-[#98a2b3]",
-        heroSearchClear: "text-[hsl(210_8%_68%)]",
-        heroCta: "bg-[#49bcc4] hover:bg-[#40aeb6] text-white",
-        divider: "bg-[linear-gradient(90deg,transparent,rgba(190,210,216,0.9),transparent)]",
-        featuredSectionStyle: {
-          background:
-            "radial-gradient(circle at 18% 18%, rgba(196, 236, 244, 0.34) 0%, rgba(196, 236, 244, 0.12) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 82% 20%, rgba(197, 235, 242, 0.2) 0%, rgba(197, 235, 242, 0.08) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 78% 78%, rgba(237, 209, 142, 0.18) 0%, rgba(237, 209, 142, 0.08) 20%, rgba(255, 255, 255, 0) 42%), radial-gradient(circle at 24% 82%, rgba(237, 209, 142, 0.12) 0%, rgba(237, 209, 142, 0.05) 18%, rgba(255, 255, 255, 0) 40%), linear-gradient(180deg, rgba(252, 252, 249, 0.92) 0%, rgba(251, 251, 248, 0.98) 100%)",
-        },
-        tabsText: "text-[#3d4262]",
-        tabActive: "font-medium text-[#232946]",
-        tabInactive: "font-normal text-[#4b5170] hover:text-[#232946]",
-        filterPill: "bg-white/80 text-[hsl(212_10%_38%)] shadow-[0_12px_28px_rgba(217,226,230,0.2)]",
-        loadingText: "text-[hsl(214_10%_50%)]",
-        emptyState: "border-[hsl(190_25%_86%)] bg-white/82 text-[hsl(214_10%_48%)] shadow-[0_20px_40px_rgba(216,226,230,0.18)]",
-        exploreMore: "bg-black text-white hover:opacity-86",
-        categoriesSection: "bg-[#57bcc2]",
-        categoryChipActive: "bg-[hsl(206_60%_14%)] text-white",
-        categoryChipInactive: "bg-white text-[#8f6bc0] hover:-translate-y-[1px] hover:bg-[#fbfdfe]",
-        categorySeeAll: "bg-black text-white hover:opacity-86",
-        whySectionStyle: {
-          background:
-            "radial-gradient(circle at 17% 10%, rgba(195, 234, 241, 0.18) 0%, rgba(195, 234, 241, 0.08) 17%, rgba(255, 255, 255, 0) 39%), radial-gradient(circle at 79% 12%, rgba(231, 214, 167, 0.16) 0%, rgba(231, 214, 167, 0.07) 16%, rgba(255, 255, 255, 0) 36%), linear-gradient(180deg, #ffffff 0%, #fffdfa 100%)",
-        },
-        whySubtext: "text-[#565e71]",
-        whyCardShell: hasBrandColors ? `shadow-[0_10px_26px_rgba(218,226,231,0.14)]` : "bg-[linear-gradient(180deg,#74cdd2_0%,#e4bc67_100%)] shadow-[0_10px_26px_rgba(218,226,231,0.14)]",
-        whyCardShellStyle: hasBrandColors ? { background: grad(180) } : undefined,
-        whyCardSurface: "bg-white",
-        whyCardIcon: hasBrandColors ? "" : "bg-[#edf5f1] text-[#66beb8]",
-        whyCardIconStyle: hasBrandColors ? { background: `${brandPrimary}1a`, color: brandPrimary } : undefined,
-        whyCardTitle: "text-[#151b2f]",
-        whyCardBody: "text-[#51586a]",
-        whyCardBullet: "text-[#1f2540]",
-        whyCardBulletDot: "bg-[#232842]",
-        footer: "bg-[#f5f5f2]",
-        footerBorder: "border-t border-[rgba(210,220,224,0.92)]",
-        footerBody: "text-[#6c726f]",
-        footerHeading: "text-[#3f718a]",
-        footerLink: "text-[#6f706d]",
-      }
+      header: "border-b border-[rgba(232,238,240,0.7)] bg-white/72",
+      topControlHover: "hover:bg-white/75 hover:text-[hsl(183_43%_18%)]",
+      bellButton: "text-[hsl(192_26%_33%)] hover:bg-white/75",
+      heroSelectShell: hasBrandColors ? "" : "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]",
+      heroSelectShellStyle: hasBrandColors ? { background: grad(90) } : undefined,
+      heroSelectButton: "bg-white/95 text-[hsl(183_43%_18%)] shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
+      heroSearchShell: "bg-white shadow-[0_8px_22px_rgba(214,227,232,0.18)]",
+      heroSearchIcon: "text-[hsl(210_10%_68%)]",
+      heroSearchInput: "text-[#667085] placeholder:text-[#98a2b3]",
+      heroSearchClear: "text-[hsl(210_8%_68%)]",
+      heroCta: "bg-[#49bcc4] hover:bg-[#40aeb6] text-white",
+      divider: "bg-[linear-gradient(90deg,transparent,rgba(190,210,216,0.9),transparent)]",
+      featuredSectionStyle: {
+        background:
+          "radial-gradient(circle at 18% 18%, rgba(196, 236, 244, 0.34) 0%, rgba(196, 236, 244, 0.12) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 82% 20%, rgba(197, 235, 242, 0.2) 0%, rgba(197, 235, 242, 0.08) 18%, rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 78% 78%, rgba(237, 209, 142, 0.18) 0%, rgba(237, 209, 142, 0.08) 20%, rgba(255, 255, 255, 0) 42%), radial-gradient(circle at 24% 82%, rgba(237, 209, 142, 0.12) 0%, rgba(237, 209, 142, 0.05) 18%, rgba(255, 255, 255, 0) 40%), linear-gradient(180deg, rgba(252, 252, 249, 0.92) 0%, rgba(251, 251, 248, 0.98) 100%)",
+      },
+      tabsText: "text-[#3d4262]",
+      tabActive: "font-medium text-[#232946]",
+      tabInactive: "font-normal text-[#4b5170] hover:text-[#232946]",
+      filterPill: "bg-white/80 text-[hsl(212_10%_38%)] shadow-[0_12px_28px_rgba(217,226,230,0.2)]",
+      loadingText: "text-[hsl(214_10%_50%)]",
+      emptyState: "border-[hsl(190_25%_86%)] bg-white/82 text-[hsl(214_10%_48%)] shadow-[0_20px_40px_rgba(216,226,230,0.18)]",
+      exploreMore: "bg-black text-white hover:opacity-86",
+      categoriesSection: "bg-[#57bcc2]",
+      categoryChipActive: "bg-[hsl(206_60%_14%)] text-white",
+      categoryChipInactive: "bg-white text-[#8f6bc0] hover:-translate-y-[1px] hover:bg-[#fbfdfe]",
+      categorySeeAll: "bg-black text-white hover:opacity-86",
+      whySectionStyle: {
+        background:
+          "radial-gradient(circle at 17% 10%, rgba(195, 234, 241, 0.18) 0%, rgba(195, 234, 241, 0.08) 17%, rgba(255, 255, 255, 0) 39%), radial-gradient(circle at 79% 12%, rgba(231, 214, 167, 0.16) 0%, rgba(231, 214, 167, 0.07) 16%, rgba(255, 255, 255, 0) 36%), linear-gradient(180deg, #ffffff 0%, #fffdfa 100%)",
+      },
+      whySubtext: "text-[#565e71]",
+      whyCardShell: hasBrandColors ? `shadow-[0_10px_26px_rgba(218,226,231,0.14)]` : "bg-[linear-gradient(180deg,#74cdd2_0%,#e4bc67_100%)] shadow-[0_10px_26px_rgba(218,226,231,0.14)]",
+      whyCardShellStyle: hasBrandColors ? { background: grad(180) } : undefined,
+      whyCardSurface: "bg-white",
+      whyCardIcon: hasBrandColors ? "" : "bg-[#edf5f1] text-[#66beb8]",
+      whyCardIconStyle: hasBrandColors ? { background: `${brandPrimary}1a`, color: brandPrimary } : undefined,
+      whyCardTitle: "text-[#151b2f]",
+      whyCardBody: "text-[#51586a]",
+      whyCardBullet: "text-[#1f2540]",
+      whyCardBulletDot: "bg-[#232842]",
+      footer: "bg-[#f5f5f2]",
+      footerBorder: "border-t border-[rgba(210,220,224,0.92)]",
+      footerBody: "text-[#6c726f]",
+      footerHeading: "text-[#3f718a]",
+      footerLink: "text-[#6f706d]",
+    }
     : {
-        header: "border-b border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.92)]",
-        topControlHover: "hover:bg-[hsl(183_30%_16%)] hover:text-white",
-        bellButton: "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]",
-        heroSelectShell: hasBrandColors ? "" : "bg-[linear-gradient(90deg,rgba(83,192,200,0.95)_0%,rgba(213,168,77,0.9)_100%)]",
-        heroSelectShellStyle: hasBrandColors ? { background: gradAlpha(90, 0.95, 0.9) } : undefined,
-        heroSelectButton: "bg-[hsl(183_30%_12%)] text-[hsl(0_0%_96%)] shadow-[0_10px_28px_rgba(5,18,20,0.34)]",
-        heroSearchShell: "bg-[hsl(183_31%_10%)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]",
-        heroSearchIcon: "text-[hsl(174_12%_60%)]",
-        heroSearchInput: "text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_46%)]",
-        heroSearchClear: "text-[hsl(174_10%_62%)]",
-        heroCta: "bg-[hsl(187_54%_50%)] hover:bg-[hsl(187_54%_44%)] text-[hsl(183_43%_8%)]",
-        divider: "bg-[linear-gradient(90deg,transparent,rgba(70,111,117,0.9),transparent)]",
-        featuredSectionStyle: {
-          background:
-            "radial-gradient(circle at 18% 18%, rgba(55, 122, 131, 0.28) 0%, rgba(55, 122, 131, 0.12) 18%, rgba(7, 19, 22, 0) 42%), radial-gradient(circle at 82% 20%, rgba(196, 156, 78, 0.14) 0%, rgba(196, 156, 78, 0.05) 18%, rgba(7, 19, 22, 0) 40%), radial-gradient(circle at 78% 78%, rgba(66, 112, 118, 0.18) 0%, rgba(66, 112, 118, 0.06) 20%, rgba(7, 19, 22, 0) 44%), linear-gradient(180deg, rgba(8, 22, 24, 0.96) 0%, rgba(11, 27, 30, 0.98) 100%)",
-        },
-        tabsText: "text-[hsl(174_12%_66%)]",
-        tabActive: "font-medium text-[hsl(0_0%_96%)]",
-        tabInactive: "font-normal text-[hsl(174_12%_60%)] hover:text-[hsl(0_0%_96%)]",
-        filterPill: "bg-[hsl(183_28%_14%/0.92)] text-[hsl(174_12%_74%)] shadow-[0_14px_32px_rgba(4,16,18,0.34)]",
-        loadingText: "text-[hsl(174_12%_60%)]",
-        emptyState: "border-[hsl(183_28%_20%)] bg-[hsl(183_30%_12%)] text-[hsl(174_12%_68%)] shadow-[0_20px_40px_rgba(4,16,18,0.28)]",
-        exploreMore: "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)] hover:bg-[hsl(183_30%_20%)]",
-        categoriesSection: "bg-[linear-gradient(135deg,hsl(187_48%_34%)_0%,hsl(174_28%_28%)_55%,hsl(42_45%_39%)_100%)]",
-        categoryChipActive: "bg-[hsl(183_43%_10%)] text-white",
-        categoryChipInactive: "bg-[hsl(183_30%_12%)] text-[hsl(174_18%_80%)] hover:-translate-y-[1px] hover:bg-[hsl(183_30%_16%)]",
-        categorySeeAll: "bg-[hsl(183_43%_10%)] text-white hover:bg-[hsl(183_43%_14%)]",
-        whySectionStyle: {
-          background:
-            "radial-gradient(circle at 17% 10%, rgba(64, 125, 133, 0.22) 0%, rgba(64, 125, 133, 0.08) 18%, rgba(8, 22, 24, 0) 40%), radial-gradient(circle at 79% 12%, rgba(192, 157, 84, 0.15) 0%, rgba(192, 157, 84, 0.06) 17%, rgba(8, 22, 24, 0) 38%), linear-gradient(180deg, rgba(9, 22, 25, 1) 0%, rgba(13, 28, 31, 1) 100%)",
-        },
-        whySubtext: "text-[hsl(174_12%_64%)]",
-        whyCardShell: hasBrandColors ? `shadow-[0_14px_28px_rgba(4,16,18,0.34)]` : "bg-[linear-gradient(180deg,rgba(116,205,210,0.72)_0%,rgba(228,188,103,0.66)_100%)] shadow-[0_14px_28px_rgba(4,16,18,0.34)]",
-        whyCardShellStyle: hasBrandColors ? { background: gradAlpha(180, 0.72, 0.66) } : undefined,
-        whyCardSurface: "bg-[hsl(183_30%_12%)]",
-        whyCardIcon: hasBrandColors ? "" : "bg-[hsl(183_24%_18%)] text-[hsl(174_40%_65%)]",
-        whyCardIconStyle: hasBrandColors ? { background: `${brandPrimary}2e`, color: brandPrimary } : undefined,
-        whyCardTitle: "text-[hsl(0_0%_96%)]",
-        whyCardBody: "text-[hsl(174_12%_68%)]",
-        whyCardBullet: "text-[hsl(174_12%_78%)]",
-        whyCardBulletDot: "bg-[hsl(174_34%_62%)]",
-        footer: "bg-[hsl(183_33%_9%)]",
-        footerBorder: "border-t border-[hsl(183_26%_18%)] shadow-[inset_0_1px_0_rgba(114,166,171,0.12)]",
-        footerBody: "text-[hsl(174_10%_62%)]",
-        footerHeading: "text-[hsl(184_34%_66%)]",
-        footerLink: "text-[hsl(174_10%_68%)]",
-      };
+      header: "border-b border-[hsl(183_30%_18%)] bg-[hsl(183_35%_10%/0.92)]",
+      topControlHover: "hover:bg-[hsl(183_30%_16%)] hover:text-white",
+      bellButton: "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]",
+      heroSelectShell: hasBrandColors ? "" : "bg-[linear-gradient(90deg,rgba(83,192,200,0.95)_0%,rgba(213,168,77,0.9)_100%)]",
+      heroSelectShellStyle: hasBrandColors ? { background: gradAlpha(90, 0.95, 0.9) } : undefined,
+      heroSelectButton: "bg-[hsl(183_30%_12%)] text-[hsl(0_0%_96%)] shadow-[0_10px_28px_rgba(5,18,20,0.34)]",
+      heroSearchShell: "bg-[hsl(183_31%_10%)] shadow-[0_12px_32px_rgba(4,15,17,0.38)]",
+      heroSearchIcon: "text-[hsl(174_12%_60%)]",
+      heroSearchInput: "text-[hsl(0_0%_96%)] placeholder:text-[hsl(174_12%_46%)]",
+      heroSearchClear: "text-[hsl(174_10%_62%)]",
+      heroCta: "bg-[hsl(187_54%_50%)] hover:bg-[hsl(187_54%_44%)] text-[hsl(183_43%_8%)]",
+      divider: "bg-[linear-gradient(90deg,transparent,rgba(70,111,117,0.9),transparent)]",
+      featuredSectionStyle: {
+        background:
+          "radial-gradient(circle at 18% 18%, rgba(55, 122, 131, 0.28) 0%, rgba(55, 122, 131, 0.12) 18%, rgba(7, 19, 22, 0) 42%), radial-gradient(circle at 82% 20%, rgba(196, 156, 78, 0.14) 0%, rgba(196, 156, 78, 0.05) 18%, rgba(7, 19, 22, 0) 40%), radial-gradient(circle at 78% 78%, rgba(66, 112, 118, 0.18) 0%, rgba(66, 112, 118, 0.06) 20%, rgba(7, 19, 22, 0) 44%), linear-gradient(180deg, rgba(8, 22, 24, 0.96) 0%, rgba(11, 27, 30, 0.98) 100%)",
+      },
+      tabsText: "text-[hsl(174_12%_66%)]",
+      tabActive: "font-medium text-[hsl(0_0%_96%)]",
+      tabInactive: "font-normal text-[hsl(174_12%_60%)] hover:text-[hsl(0_0%_96%)]",
+      filterPill: "bg-[hsl(183_28%_14%/0.92)] text-[hsl(174_12%_74%)] shadow-[0_14px_32px_rgba(4,16,18,0.34)]",
+      loadingText: "text-[hsl(174_12%_60%)]",
+      emptyState: "border-[hsl(183_28%_20%)] bg-[hsl(183_30%_12%)] text-[hsl(174_12%_68%)] shadow-[0_20px_40px_rgba(4,16,18,0.28)]",
+      exploreMore: "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)] hover:bg-[hsl(183_30%_20%)]",
+      categoriesSection: "bg-[linear-gradient(135deg,hsl(187_48%_34%)_0%,hsl(174_28%_28%)_55%,hsl(42_45%_39%)_100%)]",
+      categoryChipActive: "bg-[hsl(183_43%_10%)] text-white",
+      categoryChipInactive: "bg-[hsl(183_30%_12%)] text-[hsl(174_18%_80%)] hover:-translate-y-[1px] hover:bg-[hsl(183_30%_16%)]",
+      categorySeeAll: "bg-[hsl(183_43%_10%)] text-white hover:bg-[hsl(183_43%_14%)]",
+      whySectionStyle: {
+        background:
+          "radial-gradient(circle at 17% 10%, rgba(64, 125, 133, 0.22) 0%, rgba(64, 125, 133, 0.08) 18%, rgba(8, 22, 24, 0) 40%), radial-gradient(circle at 79% 12%, rgba(192, 157, 84, 0.15) 0%, rgba(192, 157, 84, 0.06) 17%, rgba(8, 22, 24, 0) 38%), linear-gradient(180deg, rgba(9, 22, 25, 1) 0%, rgba(13, 28, 31, 1) 100%)",
+      },
+      whySubtext: "text-[hsl(174_12%_64%)]",
+      whyCardShell: hasBrandColors ? `shadow-[0_14px_28px_rgba(4,16,18,0.34)]` : "bg-[linear-gradient(180deg,rgba(116,205,210,0.72)_0%,rgba(228,188,103,0.66)_100%)] shadow-[0_14px_28px_rgba(4,16,18,0.34)]",
+      whyCardShellStyle: hasBrandColors ? { background: gradAlpha(180, 0.72, 0.66) } : undefined,
+      whyCardSurface: "bg-[hsl(183_30%_12%)]",
+      whyCardIcon: hasBrandColors ? "" : "bg-[hsl(183_24%_18%)] text-[hsl(174_40%_65%)]",
+      whyCardIconStyle: hasBrandColors ? { background: `${brandPrimary}2e`, color: brandPrimary } : undefined,
+      whyCardTitle: "text-[hsl(0_0%_96%)]",
+      whyCardBody: "text-[hsl(174_12%_68%)]",
+      whyCardBullet: "text-[hsl(174_12%_78%)]",
+      whyCardBulletDot: "bg-[hsl(174_34%_62%)]",
+      footer: "bg-[hsl(183_33%_9%)]",
+      footerBorder: "border-t border-[hsl(183_26%_18%)] shadow-[inset_0_1px_0_rgba(114,166,171,0.12)]",
+      footerBody: "text-[hsl(174_10%_62%)]",
+      footerHeading: "text-[hsl(184_34%_66%)]",
+      footerLink: "text-[hsl(174_10%_68%)]",
+    };
 
   const filterCategoryLabel =
     sidebarFilter.category === 2
@@ -1323,7 +1349,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     dispatch(setRefetchAllAgents(() => Promise.all([refetchAllAgents(), refetchAllFullAgents()])));
     dispatch(setRefetchAllMcps(() => Promise.all([refetchAllMcps(), refetchAllFullMcps()])));
     dispatch(setRefetchAllSkills(refetchAllSkills));
-  }, [dispatch, refetchAllAgents, refetchAllFullAgents, refetchAllMcps, refetchAllFullMcps, refetchAllSkills]);
+    dispatch(setRefetchAllDataProducts(refetchAllDataProducts));
+  }, [dispatch, refetchAllAgents, refetchAllFullAgents, refetchAllMcps, refetchAllFullMcps, refetchAllSkills, refetchAllDataProducts]);
+
 
   useEffect(() => {
     if (fetchFavoriteAgentsData?.fetchFavoriteAgents?.statusCode === 200) {
@@ -1427,23 +1455,41 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     return nextSkills;
   }, [activeSearchQuery, allSkillsData, effectiveLandingFilters, searchIds]);
 
+  const landingDataProductResults = useMemo(() => {
+    let nextDataProducts = Array.isArray(allDataProductsData) ? allDataProductsData : [];
+
+    if (effectiveLandingFilters.length > 0) {
+      nextDataProducts = nextDataProducts.filter((asset) => effectiveLandingFilters.some((filter) => matchesCatalogFilter(asset, filter)));
+    }
+
+    if (activeSearchQuery) {
+      if (searchIds.length === 0) return [];
+      const dataProductMap = new Map(nextDataProducts.map((asset) => [String(asset?.asset_id || "").trim(), asset]));
+      return searchIds.map((id) => dataProductMap.get(String(id || "").trim())).filter(Boolean);
+    }
+
+    return nextDataProducts;
+  }, [activeSearchQuery, allDataProductsData, effectiveLandingFilters, searchIds]);
+
   const landingCombinedResults = useMemo(() => interleaveAssets(landingAgentResults, landingMcpResults), [landingAgentResults, landingMcpResults]);
 
   const landingPageSize = featuredTab === "mcps"
     ? LANDING_MCP_PAGE_SIZE
     : featuredTab === "skills"
       ? LANDING_SKILL_PAGE_SIZE
-      : LANDING_AGENT_PAGE_SIZE;
-  
+      : featuredTab === "data_products"
+        ? LANDING_DATA_PRODUCT_PAGE_SIZE
+        : LANDING_AGENT_PAGE_SIZE;
+
   // Get total count from API for pagination (use first page API totalCount when full data not loaded yet)
   const firstPageAgentTotalCount = fetchFirstPageAgentData?.fetchAgents?.totalCount ?? 0;
   const firstPageMcpTotalCount = fetchFirstPageMcpData?.fetchMCPs?.totalCount ?? 0;
-  
+
   // Use API totalCount for pagination when showing first page data, otherwise use actual data length
   const landingTotalItems = useMemo(() => {
     const hasNoFilters = effectiveLandingFilters.length === 0;
     const hasNoSearch = !activeSearchQuery;
-    
+
     if (featuredTab === "agents") {
       // If showing first page quick data, use API totalCount for correct pagination
       if (hasNoFilters && hasNoSearch && fetchAllAgentLoading && firstPageAgentTotalCount > 0) {
@@ -1461,12 +1507,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     if (featuredTab === "skills") {
       return landingSkillResults.length;
     }
+    if (featuredTab === "data_products") {
+      return landingDataProductResults.length;
+    }
     return landingCombinedResults.length;
-  }, [featuredTab, effectiveLandingFilters, activeSearchQuery, fetchAllAgentLoading, fetchAllMcpLoading, firstPageAgentTotalCount, firstPageMcpTotalCount, landingAgentResults.length, landingMcpResults.length, landingCombinedResults.length]);
+  }, [featuredTab, effectiveLandingFilters, activeSearchQuery, fetchAllAgentLoading, fetchAllMcpLoading, firstPageAgentTotalCount, firstPageMcpTotalCount, landingAgentResults.length, landingMcpResults.length, landingDataProductResults.length, landingCombinedResults.length]);
 
   const landingTotalPages = Math.max(1, Math.ceil(Number(landingTotalItems || 0) / Number(landingPageSize || 1)));
   const landingCurrentPage = Math.min(
-    Math.max(Number((featuredTab === "mcps" ? landingMcpPage : featuredTab === "skills" ? landingSkillPage : landingPage) || 1), 1),
+    Math.max(Number((featuredTab === "mcps" ? landingMcpPage : featuredTab === "skills" ? landingSkillPage : featuredTab === "data_products" ? landingDataProductPage : landingPage) || 1), 1),
     landingTotalPages,
   );
 
@@ -1481,8 +1530,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     if (featuredTab === "skills") {
       return landingSkillResults.slice(start, start + landingPageSize).map((asset) => ({ type: "skills", asset }));
     }
+    if (featuredTab === "data_products") {
+      return landingDataProductResults.slice(start, start + landingPageSize).map((asset) => ({ type: "data_products", asset }));
+    }
     return landingCombinedResults.slice(start, start + landingPageSize);
-  }, [featuredTab, landingAgentResults, landingCombinedResults, landingCurrentPage, landingMcpResults, landingPageSize, landingSkillResults]);
+  }, [featuredTab, landingAgentResults, landingCombinedResults, landingCurrentPage, landingDataProductResults, landingMcpResults, landingPageSize, landingSkillResults]);
 
   const landingPaginationItems = useMemo(() => {
     if (landingTotalPages <= 7) return Array.from({ length: landingTotalPages }, (_, index) => index + 1);
@@ -1495,16 +1547,18 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   useEffect(() => {
     if (!activeSearchQuery || !searchTriggered) return;
-    if (fetchAgentLoading || fetchMcpLoading || fetchSkillsLoading || SearcgAgentLoading) return;
+    if (fetchAgentLoading || fetchMcpLoading || fetchSkillsLoading || fetchDataProductsLoading || SearcgAgentLoading) return;
 
     const hasAgentResults = landingAgentResults.length > 0;
     const hasMcpResults = landingMcpResults.length > 0;
     const hasSkillResults = landingSkillResults.length > 0;
+    const hasDataProductResults = landingDataProductResults.length > 0;
 
     if (
       (featuredTab === "agents" && hasAgentResults)
       || (featuredTab === "mcps" && hasMcpResults)
       || (featuredTab === "skills" && hasSkillResults)
+      || (featuredTab === "data_products" && hasDataProductResults)
     ) {
       return;
     }
@@ -1519,15 +1573,21 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
     if (hasSkillResults) {
       setFeaturedTab("skills");
+      return;
+    }
+    if (hasDataProductResults) {
+      setFeaturedTab("data_products");
     }
   }, [
     activeSearchQuery,
     fetchAgentLoading,
     fetchMcpLoading,
     fetchSkillsLoading,
+    fetchDataProductsLoading,
     landingAgentResults.length,
     landingMcpResults.length,
     landingSkillResults.length,
+    landingDataProductResults.length,
     SearcgAgentLoading,
     searchTriggered,
   ]);
@@ -1573,7 +1633,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
     // Use full data from Redux and filter client-side when category filter is active
     const sourceData = allAgentsData || [];
-    
+
     if (hasCatalogFilter) {
       // Client-side filtering using Redux data
       const filteredData = sourceData.filter(asset => matchesCatalogFilter(asset, sidebarFilter));
@@ -1603,6 +1663,18 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
   }, [allMcpsData, dispatch, fetchAllMcpData]);
 
+  useEffect(() => {
+    if (fetchDataProductsData?.fetchDataProducts?.statusCode === 200) {
+      dispatch(setAllDataProductDetails(allDataProductsData));
+    }
+  }, [allDataProductsData, dispatch, fetchDataProductsData]);
+
+  useEffect(() => {
+    if (fetchSkillsData?.fetchSkills?.statusCode === 200) {
+      dispatch(setAllSkillDetails(allSkillsData));
+    }
+  }, [allSkillsData, dispatch, fetchSkillsData]);
+
   // Store search results from API for use in filtering
   useEffect(() => {
     if (searchCatalogData?.catalogSearch?.statusCode === 200) {
@@ -1624,6 +1696,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     setLandingPage(1);
     setLandingMcpPage(1);
     setLandingSkillPage(1);
+    setLandingDataProductPage(1);
     setSearchText("");
     setSearchData([]);
     setSearchTriggered(false);
@@ -1640,6 +1713,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     setLandingPage(1);
     setLandingMcpPage(1);
     setLandingSkillPage(1);
+    setLandingDataProductPage(1);
   }, [activeFilters, activeSearchQuery, featuredTab, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
   useEffect(() => {
@@ -1651,8 +1725,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       if (landingSkillPage > landingTotalPages) setLandingSkillPage(landingTotalPages);
       return;
     }
+    if (featuredTab === "data_products") {
+      if (landingDataProductPage > landingTotalPages) setLandingDataProductPage(landingTotalPages);
+      return;
+    }
     if (landingPage > landingTotalPages) setLandingPage(landingTotalPages);
-  }, [featuredTab, landingMcpPage, landingPage, landingSkillPage, landingTotalPages]);
+  }, [featuredTab, landingDataProductPage, landingMcpPage, landingPage, landingSkillPage, landingTotalPages]);
 
   useEffect(() => {
     if (!catalogSectionId && featuredCatalogSections.length > 0) {
@@ -1765,49 +1843,49 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     navigate(detailsPath, { state: { from: location.pathname, view: type } });
   };
 
-const normalizeRepoUrl = (repoUrl) => {
-  const raw = String(repoUrl || "").trim();
-  const markdownMatch = raw.match(/\((https?:\/\/[^)]+)\)/);
-  const url = markdownMatch ? markdownMatch[1] : raw;
+  const normalizeRepoUrl = (repoUrl) => {
+    const raw = String(repoUrl || "").trim();
+    const markdownMatch = raw.match(/\((https?:\/\/[^)]+)\)/);
+    const url = markdownMatch ? markdownMatch[1] : raw;
 
-  return url.replace(/\.git$/, "");
-};
+    return url.replace(/\.git$/, "");
+  };
 
-const buildRepoZipUrl = (repoUrl, branch = "main") => {
-  const cleanRepoUrl = normalizeRepoUrl(repoUrl);
-  const cleanBranch = String(branch || "main").trim();
+  const buildRepoZipUrl = (repoUrl, branch = "main") => {
+    const cleanRepoUrl = normalizeRepoUrl(repoUrl);
+    const cleanBranch = String(branch || "main").trim();
 
-  if (!cleanRepoUrl) return "";
+    if (!cleanRepoUrl) return "";
 
-  if (cleanRepoUrl.includes("github")) {
-    return `${cleanRepoUrl}/archive/refs/heads/${encodeURIComponent(cleanBranch)}.zip`;
-  }
+    if (cleanRepoUrl.includes("github")) {
+      return `${cleanRepoUrl}/archive/refs/heads/${encodeURIComponent(cleanBranch)}.zip`;
+    }
 
-  if (cleanRepoUrl.includes("gitlab")) {
-    const repoName = cleanRepoUrl.split("/").filter(Boolean).pop();
-    return `${cleanRepoUrl}/-/archive/${encodeURIComponent(cleanBranch)}/${repoName}-${encodeURIComponent(cleanBranch)}.zip`;
-  }
+    if (cleanRepoUrl.includes("gitlab")) {
+      const repoName = cleanRepoUrl.split("/").filter(Boolean).pop();
+      return `${cleanRepoUrl}/-/archive/${encodeURIComponent(cleanBranch)}/${repoName}-${encodeURIComponent(cleanBranch)}.zip`;
+    }
 
-  return cleanRepoUrl;
-};
+    return cleanRepoUrl;
+  };
 
-const getRepoDownloadFileName = (repoUrl, branch = "main") => {
-  const cleanRepoUrl = normalizeRepoUrl(repoUrl);
-  const repoName = cleanRepoUrl.split("/").filter(Boolean).pop() || "skill-source";
-  return `${repoName}-${branch}.zip`;
-};
+  const getRepoDownloadFileName = (repoUrl, branch = "main") => {
+    const cleanRepoUrl = normalizeRepoUrl(repoUrl);
+    const repoName = cleanRepoUrl.split("/").filter(Boolean).pop() || "skill-source";
+    return `${repoName}-${branch}.zip`;
+  };
 
-const handleSkillDownload = (asset) => {
-  const repoUrl = asset?.repo_url || asset?.repoUrl;
-  const branch = asset?.branch || "main";
-  const downloadUrl = buildRepoZipUrl(repoUrl, branch);
+  const handleSkillDownload = (asset) => {
+    const repoUrl = asset?.repo_url || asset?.repoUrl;
+    const branch = asset?.branch || "main";
+    const downloadUrl = buildRepoZipUrl(repoUrl, branch);
 
-  if (!downloadUrl) return;
+    if (!downloadUrl) return;
 
-  window.open(downloadUrl, "_blank", "noopener,noreferrer");
-};
+    window.open(downloadUrl, "_blank", "noopener,noreferrer");
+  };
 
-const handleRunAgent = async (asset) => {
+  const handleRunAgent = async (asset) => {
     try {
       await runAgentFlow({
         agent: asset,
@@ -1830,141 +1908,138 @@ const handleRunAgent = async (asset) => {
 
   return (
     <>
-      {/* Install confirmation dialog */}
-      <Dialog open={Boolean(pendingInstallAsset)} onOpenChange={(open) => { if (!open) setPendingInstallAsset(null); }}>
-        <DialogContent
-          className={`max-w-md rounded-[16px] ${dark ? "border-[hsl(183_26%_18%)] text-[hsl(0_0%_96%)]" : "border-slate-200 text-slate-900"}`}
-          style={{ backgroundColor: dark ? "hsl(183, 32%, 10%)" : "#ffffff" }}
-        >
-          <DialogHeader>
-            <DialogTitle className="text-[16px] font-semibold">
-              Add to IntegrationHub
-            </DialogTitle>
-            <DialogDescription className={`text-[13px] mt-1 leading-relaxed ${dark ? "text-[hsl(174_12%_62%)]" : "text-slate-500"}`}>
-              You're adding{" "}
-              <span className="font-semibold">{pendingInstallAsset?.name || pendingInstallAsset?.title || "this asset"}</span>
-              {pendingInstallAsset?._assetKind && <span> ({pendingInstallAsset._assetKind})</span>}{" "}
-              from the marketplace to your IntegrationHub. Once deployed, it will be discoverable and ready to use across your integrations.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-4 flex gap-2 justify-end">
-            <button
-              type="button"
-              onClick={() => setPendingInstallAsset(null)}
-              className={`inline-flex h-9 items-center justify-center rounded-[8px] border px-5 text-[12px] font-medium transition-colors ${
-                dark ? "border-[hsl(183_26%_24%)] text-[hsl(174_12%_62%)] hover:bg-[hsl(183_30%_16%)]" : "border-slate-200 text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => { const asset = pendingInstallAsset; setPendingInstallAsset(null); handleInstall(asset); }}
-              className="inline-flex h-9 items-center justify-center rounded-[8px] bg-[#53c0c8] px-5 text-[12px] font-medium text-white transition-colors hover:bg-[#40aeb6]"
-            >
-              Proceed
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <header className={`fixed inset-x-0 top-0 z-[60] backdrop-blur-md ${landingTheme.header}`}>
-        <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft: 0 }}>
-          <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
-
-          <div className="ml-auto flex items-center gap-1.5">
-            {/* <button
-                type="button"
-                title={tr("common.search", { defaultValue: "Search" })}
-                className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-              >
-                <Search className="h-[16px] w-[16px]" />
-              </button> */}
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                  title={tr("ppl.theme.label", { defaultValue: "Theme" })}
-                  aria-label={tr("ppl.theme.label", { defaultValue: "Theme" })}
-                  type="button"
-                >
-                  {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
-                </button>
-              </DropdownMenuTrigger>
-              {/* Old className: "w-40 rounded-2xl" */}
-              <DropdownMenuContent
-                align="end"
-                className={`w-40 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
-              >
-                {[
-                  { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
-                  { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
-                ].map((option) => (
-                  <DropdownMenuItem
-                    key={option.id}
-                    onClick={() => setTheme(option.id)}
-                    /* Old className: "cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? 'font-medium' : 'font-normal'}" */
-                    className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946]" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
-                  >
-                    <option.icon className="mr-2 h-4 w-4" />
-                    {option.label}
-                    {theme === option.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: themeAccent.color }} />}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                  title={tr("changeLanguage", { defaultValue: "Change language" })}
-                  aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
-                  type="button"
-                >
-                  <Globe className="h-4 w-4" />
-                  <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
-                </button>
-              </DropdownMenuTrigger>
-              {/* Old className: "w-52 rounded-2xl p-0 overflow-hidden" */}
-              <DropdownMenuContent
-                align="end"
-                className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
-              >
-                {/* Old className: "px-4 py-3 text-sm font-medium" */}
-                <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
-                  {tr("changeLanguage", { defaultValue: "Language" })}
-                </DropdownMenuLabel>
-                {/* Old className: default separator */}
-                <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
-                {languageOptions.map((option) => (
-                  <DropdownMenuItem
-                    key={option.id}
-                    onClick={() => i18n.changeLanguage(option.id)}
-                    /* Old className: "cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? 'font-medium' : 'font-normal'}" */
-                    className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
-                  >
-                    <span>{option.label}</span>
-                    {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <button
-              className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
-              style={{ pointerEvents: "none" }}
-              title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
-              type="button"
-            >
-              <Bell className="h-[18px] w-[18px]" />
-            </button>
-          </div>
-        </div>
-      </header>
-
       <div data-ppl-theme={theme} className={`relative isolate flex h-screen overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300 riai-background`}>
+        <Dialog open={Boolean(pendingInstallAsset)} onOpenChange={(open) => { if (!open) setPendingInstallAsset(null); }}>
+          <DialogContent
+            className={`max-w-md rounded-[16px] ${dark ? "border-[hsl(183_26%_18%)] text-[hsl(0_0%_96%)]" : "border-slate-200 text-slate-900"}`}
+            style={{ backgroundColor: dark ? "hsl(183, 32%, 10%)" : "#ffffff" }}
+          >
+            <DialogHeader>
+              <DialogTitle className="text-[16px] font-semibold">
+                Add to IntegrationHub
+              </DialogTitle>
+              <DialogDescription className={`text-[13px] mt-1 leading-relaxed ${dark ? "text-[hsl(174_12%_62%)]" : "text-slate-500"}`}>
+                You're adding{" "}
+                <span className="font-semibold">{pendingInstallAsset?.name || pendingInstallAsset?.title || "this asset"}</span>
+                {pendingInstallAsset?._assetKind && <span> ({pendingInstallAsset._assetKind})</span>}{" "}
+                from the marketplace to your IntegrationHub. Once deployed, it will be discoverable and ready to use across your integrations.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="mt-4 flex gap-2 justify-end">
+              <button
+                type="button"
+                onClick={() => setPendingInstallAsset(null)}
+                className={`inline-flex h-9 items-center justify-center rounded-[8px] border px-5 text-[12px] font-medium transition-colors ${dark ? "border-[hsl(183_26%_24%)] text-[hsl(174_12%_62%)] hover:bg-[hsl(183_30%_16%)]" : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                  }`}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => { const asset = pendingInstallAsset; setPendingInstallAsset(null); handleInstall(asset); }}
+                className="inline-flex h-9 items-center justify-center rounded-[8px] bg-[#53c0c8] px-5 text-[12px] font-medium text-white transition-colors hover:bg-[#40aeb6]"
+              >
+                Proceed
+              </button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <header className={`fixed inset-x-0 top-0 z-50 backdrop-blur-md ${landingTheme.header}`}>
+          <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft: 0 }}>
+            <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
+
+            <div className="ml-auto flex items-center gap-1.5">
+              {/* <button
+                  type="button"
+                  title={tr("common.search", { defaultValue: "Search" })}
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
+                >
+                  <Search className="h-[16px] w-[16px]" />
+                </button> */}
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
+                    title={tr("ppl.theme.label", { defaultValue: "Theme" })}
+                    aria-label={tr("ppl.theme.label", { defaultValue: "Theme" })}
+                    type="button"
+                  >
+                    {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
+                  </button>
+                </DropdownMenuTrigger>
+                {/* Old className: "w-40 rounded-2xl" */}
+                <DropdownMenuContent
+                  align="end"
+                  className={`w-40 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+                >
+                  {[
+                    { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
+                    { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
+                  ].map((option) => (
+                    <DropdownMenuItem
+                      key={option.id}
+                      onClick={() => setTheme(option.id)}
+                      /* Old className: "cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? 'font-medium' : 'font-normal'}" */
+                      className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946]" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
+                    >
+                      <option.icon className="mr-2 h-4 w-4" />
+                      {option.label}
+                      {theme === option.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: themeAccent.color }} />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
+                    title={tr("changeLanguage", { defaultValue: "Change language" })}
+                    aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
+                    type="button"
+                  >
+                    <Globe className="h-4 w-4" />
+                    <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
+                  </button>
+                </DropdownMenuTrigger>
+                {/* Old className: "w-52 rounded-2xl p-0 overflow-hidden" */}
+                <DropdownMenuContent
+                  align="end"
+                  className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+                >
+                  {/* Old className: "px-4 py-3 text-sm font-medium" */}
+                  <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
+                    {tr("changeLanguage", { defaultValue: "Language" })}
+                  </DropdownMenuLabel>
+                  {/* Old className: default separator */}
+                  <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
+                  {languageOptions.map((option) => (
+                    <DropdownMenuItem
+                      key={option.id}
+                      onClick={() => i18n.changeLanguage(option.id)}
+                      /* Old className: "cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? 'font-medium' : 'font-normal'}" */
+                      className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
+                    >
+                      <span>{option.label}</span>
+                      {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <button
+                className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
+                style={{ pointerEvents: "none" }}
+                title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
+                type="button"
+              >
+                <Bell className="h-[18px] w-[18px]" />
+              </button>
+            </div>
+          </div>
+        </header>
+
         <ReInventedSidebar
           persona={persona}
           collapsed={sidebarCollapsed}
@@ -2033,7 +2108,7 @@ const handleRunAgent = async (asset) => {
                     </h1>
                     <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-[#70767d] md:text-[2rem]">
                       <span className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent"
-                      style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}>
+                        style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}>
                         {tr("ppl.reinventedLanding.hero.titleLine2Accent", { defaultValue: "Agents," })}
                       </span>
                       <span>{" "}</span>
@@ -2179,7 +2254,7 @@ const handleRunAgent = async (asset) => {
                             title={isUpcoming ? tr("common.comingSoon", { defaultValue: "Coming soon" }) : tab.status}
                           >
                             {tab.assetTypeName}
-                            {isActiveTab && <span 
+                            {isActiveTab && <span
                               className={`absolute inset-x-0 bottom-0 mx-auto h-[2px] w-10 rounded-full ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#53c0c8_0%,#d6aa48_100%)]"}`}
                               style={hasBrandColors ? { background: grad(90) } : undefined}
                             />}
@@ -2229,7 +2304,7 @@ const handleRunAgent = async (asset) => {
                     <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>
                       {tr("common.loading", { defaultValue: "Loading..." })}
                     </div>
-                  ) : (fetchMcpLoading || fetchSkillsLoading || SearcgAgentLoading) && featuredAssets.length === 0 ? (
+                  ) : (fetchMcpLoading || fetchSkillsLoading || fetchDataProductsLoading || SearcgAgentLoading) && featuredAssets.length === 0 ? (
                     <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>{tr("ppl.reinventedLanding.sections.loadingFeaturedAssets", { defaultValue: "Loading featured assets..." })}</div>
                   ) : featuredAssets.length === 0 ? (
                     <div className={`mt-12 rounded-[24px] border px-6 py-10 text-center text-sm ${landingTheme.emptyState}`}>
@@ -2251,7 +2326,7 @@ const handleRunAgent = async (asset) => {
                           isInstalling={installingAssetId === String(asset.asset_id || "")}
                           isIhRegistered={Boolean(asset.is_ih_registered)}
                           onDownload={() => handleSkillDownload(asset)}
-                       />
+                        />
                       ))}
                     </div>
                   )}
@@ -2270,6 +2345,8 @@ const handleRunAgent = async (asset) => {
                                   setLandingMcpPage(landingCurrentPage - 1);
                                 } else if (featuredTab === "skills") {
                                   setLandingSkillPage(landingCurrentPage - 1);
+                                } else if (featuredTab === "data_products") {
+                                  setLandingDataProductPage(landingCurrentPage - 1);
                                 } else {
                                   setLandingPage(landingCurrentPage - 1);
                                 }
@@ -2295,6 +2372,8 @@ const handleRunAgent = async (asset) => {
                                       setLandingMcpPage(item);
                                     } else if (featuredTab === "skills") {
                                       setLandingSkillPage(item);
+                                    } else if (featuredTab === "data_products") {
+                                      setLandingDataProductPage(item);
                                     } else {
                                       setLandingPage(item);
                                     }
@@ -2332,6 +2411,8 @@ const handleRunAgent = async (asset) => {
                                   setLandingMcpPage(landingCurrentPage + 1);
                                 } else if (featuredTab === "skills") {
                                   setLandingSkillPage(landingCurrentPage + 1);
+                                } else if (featuredTab === "data_products") {
+                                  setLandingDataProductPage(landingCurrentPage + 1);
                                 } else {
                                   setLandingPage(landingCurrentPage + 1);
                                 }
@@ -2525,6 +2606,7 @@ const handleRunAgent = async (asset) => {
                     allMcpsData,
                     allSkillsData,
                     fetchSkillsLoading,
+                    allDataProductsData,
                     setFiltered,
                     SearcgAgentLoading,
                     fetchAgentLoading,

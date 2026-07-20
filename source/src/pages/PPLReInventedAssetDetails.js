@@ -4,8 +4,8 @@ import { useSelector } from "react-redux";
 import { useQuery } from "@apollo/client/react";
 
 import AgentDetailPanel from "@/components/ppl/AgentDetailPanel";
-import { fetchAgentsWithAssetIdQuery } from "@/helpers/GraphQL/Queries";
-import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
+import { fetchAgentsWithAssetIdQuery, fetchDataProductsQuery } from "@/helpers/GraphQL/Queries";
+import { normalizeAgentsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
 
 export default function PPLReInventedAssetDetails() {
   const { assetsId } = useParams();
@@ -15,6 +15,7 @@ export default function PPLReInventedAssetDetails() {
   const view = location.state?.view || "agents";
   const pplAgentsData = useSelector((state) => state?.commonReducer?.allAssetsDetails) ?? [];
   const mcpsData = useSelector((state) => state?.commonReducer?.allMcpDetails) ?? [];
+  const dataProductsData = useSelector((state) => state?.commonReducer?.allDataProductDetails) ?? [];
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   
   // Track if we've found the agent before (to prevent navigation on language change)
@@ -22,19 +23,24 @@ export default function PPLReInventedAssetDetails() {
 
   const agentFromStore = pplAgentsData.find((a) => a.asset_id === assetsId)
     || mcpsData.find((m) => m.asset_id === assetsId)
-    || (view === "skills" ? allSkillsData.find((skill) => skill.asset_id === assetsId) : null);
+    || (view === "skills" ? allSkillsData.find((skill) => skill.asset_id === assetsId) : null)
+    || dataProductsData.find((dp) => dp.asset_id === assetsId);
+
+  const isDataProductView = view === "data_products";
 
   const { data: fetchedAgentData, loading: fetchedAgentLoading } = useQuery(fetchAgentsWithAssetIdQuery, {
     variables: { assetId: assetsId, lang: selectedLanguage },
-    // Skills always come from allSkillsData (outlet context), never from fetchAgentsWithAssetIdQuery.
-    // Allowing the query for skills creates a race condition: fetchedAgent arrives first (triggering
-    // AgentDetailPanel mount + manifest fetch), then agentFromStore arrives and Apollo clears
-    // fetchedAgentData, causing an unmount/remount and a second manifest fetch.
-    skip: Boolean(agentFromStore) || !assetsId || !selectedLanguage || view === "skills",
+    skip: Boolean(agentFromStore) || !assetsId || !selectedLanguage || isDataProductView,
+  });
+
+  const { data: fetchedDataProductData, loading: fetchedDataProductLoading } = useQuery(fetchDataProductsQuery, {
+    variables: { assetId: assetsId, lang: selectedLanguage },
+    skip: Boolean(agentFromStore) || !assetsId || !selectedLanguage || !isDataProductView,
   });
 
   const fetchedAgent = normalizeAgentsData(fetchedAgentData?.fetchAgents?.data)[0];
-  const agent = agentFromStore || fetchedAgent;
+  const fetchedDataProduct = normalizeDataProductsData(fetchedDataProductData?.fetchDataProducts?.data)[0];
+  const agent = agentFromStore || fetchedAgent || fetchedDataProduct;
   
   // Update ref when we find the agent
   if (agent) {
@@ -46,7 +52,7 @@ export default function PPLReInventedAssetDetails() {
   // - Parent data is loading
   // - Skills are still being fetched (prevents premature redirect before allSkillsData is ready)
   // - We previously found the agent but currently don't have it (language change transition)
-  const isLoading = fetchedAgentLoading || parentLoading || (view === "skills" && fetchSkillsLoading) || (hasFoundAgentRef.current && !agent);
+  const isLoading = fetchedAgentLoading || fetchedDataProductLoading || parentLoading || (hasFoundAgentRef.current && !agent);
 
   if (!agent && isLoading) {
     return (

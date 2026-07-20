@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import threeDots from "../../assets/three_dots.svg";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { FETCH_USER_PROJECTS_QUERY } from "../../helpers/GraphQL/Queries";
+// import { FETCH_USER_PROJECTS_QUERY } from "../../helpers/GraphQL/Queries";
 // import { InstallAgentToIH } from "../../helpers/GraphQL/Mutations";
 import {
   Activity,
@@ -43,9 +43,7 @@ import {
 
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import { getTwoInitials } from "@/helpers/util-common";
-import BrandLogo from "@/components/ppl/BrandLogo";
 import { grad, hasBrandColors, primary as brandPrimary } from "@/components/ppl/brandColors";
-import brandConfig from "../../../config.json";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -185,7 +183,7 @@ export default function ReInventedSidebar({
   const { currentProjectId, userProjects: userProjectsFromStore } = useSelector((state) => state.commonReducer);
 
   // Fetch projects for this user from the API
-  const { data: userProjectsData } = useQuery(FETCH_USER_PROJECTS_QUERY, {
+  /* const { data: userProjectsData } = useQuery(FETCH_USER_PROJECTS_QUERY, {
     variables: { enterpriseId },
     skip: !enterpriseId,
     fetchPolicy: "network-only",
@@ -195,15 +193,15 @@ export default function ReInventedSidebar({
         dispatch(setUserProjects(fetched.map((p) => ({ project_id: p.projectId, project_name: p.projectName }))));
       }
     },
-  });
+  }); */
 
   // Use fetched projects → fallback to Redux store → empty list
   const userProjects = (() => {
-    const fromQuery = (userProjectsData?.fetchUserProjects?.data ?? []).map((p) => ({
-      project_id: p.projectId,
-      project_name: p.projectName,
-    }));
-    if (fromQuery.length > 0) return fromQuery;
+    // const fromQuery = (userProjectsData?.fetchUserProjects?.data ?? []).map((p) => ({
+    //   project_id: p.projectId,
+    //   project_name: p.projectName,
+    // }));
+    // if (fromQuery.length > 0) return fromQuery;
     if (userProjectsFromStore?.length > 0) return userProjectsFromStore;
     return [];
   })();

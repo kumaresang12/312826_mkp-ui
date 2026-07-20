@@ -32,7 +32,7 @@ import {
   isDeployedAgentMode,
   parseDeployedManifestFileContent,
 } from "./registerActivateDeployedAgentHelpers";
-import { FETCH_RUNTIMES, VALIDATE_A2A_AGENT, VALIDATE_DEPLOYED_AGENT_QUERY, VALIDATE_MCP_AGENT } from "../../../helpers/GraphQL/Queries";
+import { FETCH_RUNTIMES, VALIDATE_A2A_AGENT, VALIDATE_MCP_AGENT } from "../../../helpers/GraphQL/Queries";
 import { buildHostedManifestJsonForObjectStore } from "../hostedAgentManifestForObjectStore";
 import { useSelector } from "react-redux";
 import { audienceUiSelectionToApi } from "../agentAudienceTypes";
@@ -411,11 +411,11 @@ function deployedAuthTypeSuccessLabel(mcpType) {
 /**
  * @returns {{ mode: "skip" } | { mode: "call" } | { mode: "error", description: string }}
  * @param {object} [manifestData] — Resolved main manifest (service_endpoint, etc.)
- * @param {object} [uploadedManifestData] — Raw manifest state (often the uploaded A2A JSON when split uploads)
+ * @param {object} [a2aConfigData] — Basic Info A2A config upload (separate from the main manifest)
  */
-function deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, uploadedManifestData) {
-  if (basicInfo?.hasUI === "no" && isDeployedAgentA2aProtocol(basicInfo)) {
-    let ext = extractDeployedA2aConfigFromManifest(uploadedManifestData);
+function deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, a2aConfigData) {
+  if (isDeployedAgentA2aProtocol(basicInfo)) {
+    let ext = extractDeployedA2aConfigFromManifest(a2aConfigData);
     if (!ext.ok) ext = extractDeployedA2aConfigFromManifest(manifestData);
     if (!ext.ok) {
       return {
@@ -519,10 +519,9 @@ function pickDeployedA2aServerObject(manifestMaybe) {
  * Deployed Agent + A2A only: `agentcardEndpoint` for PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION.
  * Reads `agent_card_path_url` (full URL) from the A2A config server object.
  */
-function getDeployedAgentcardEndpointForAuthInput(basicInfo, mainManifestData, uploadedManifestData) {
-  if (basicInfo?.hasUI === "yes") return "";
+function getDeployedAgentcardEndpointForAuthInput(basicInfo, mainManifestData, a2aConfigData) {
   if (!isDeployedAgentA2aProtocol(basicInfo)) return "";
-  const serverFromUpload = pickDeployedA2aServerObject(uploadedManifestData);
+  const serverFromUpload = pickDeployedA2aServerObject(a2aConfigData);
   const serverFromMain = pickDeployedA2aServerObject(mainManifestData);
   const server = serverFromUpload || serverFromMain;
   if (!server) return "";
@@ -541,14 +540,14 @@ function getDeployedAgentcardEndpointForAuthInput(basicInfo, mainManifestData, u
 /**
  * @returns {{ ok: true, input: object } | { ok: false, message: string }}
  */
-function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, mainManifestData, uploadedManifestData) {
+function buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, mainManifestData, a2aConfigData) {
   const agentName = String(basicInfo.name ?? "").trim();
   const idNum = agentId != null && Number.isFinite(Number(agentId)) ? Number(agentId) : null;
   const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
   const agentcardEndpoint = getDeployedAgentcardEndpointForAuthInput(
     basicInfo,
     mainManifestData,
-    uploadedManifestData ?? mainManifestData
+    a2aConfigData ?? mainManifestData
   );
   const empty = {
     agentType: "deployed",
@@ -681,8 +680,6 @@ export function useDeployedAgentRegistration({
 }) {
   /** MCP validation passed when Has UI is no and agent is MCP. */
   const [deployedAgentValidatePassed, setDeployedAgentValidatePassed] = useState(false);
-  /** validateAgent (deployed manifest) passed when Has UI is yes. */
-  const [deployedUiValidatePassed, setDeployedUiValidatePassed] = useState(false);
   const [deployedValidateDialogOpen, setDeployedValidateDialogOpen] = useState(false);
   const [deployedValidateDialog, setDeployedValidateDialog] = useState(INITIAL_DIALOG);
   /** From successful `createAgentAuthentication` (No-UI MCP/A2A); used to link auth after `addAgent`. */
@@ -693,9 +690,6 @@ export function useDeployedAgentRegistration({
   const [createAgentAuthentication, { loading: createAgentAuthenticationLoading }] = useMutation(
     PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION
   );
-  const [validateDeployedAgent, { loading: validateDeployedAgentLoading }] = useLazyQuery(VALIDATE_DEPLOYED_AGENT_QUERY, {
-    fetchPolicy: "no-cache",
-  });
   const [runAddAgent, { loading: addAgentLoading }] = useMutation(ADD_AGENT_MUTATION);
   const [addManifestToObjectStore, { loading: addManifestToObjectStoreLoading }] = useMutation(
     AGENT_ADD_MANIFEST_TO_OBJECT_STORE
@@ -788,12 +782,10 @@ export function useDeployedAgentRegistration({
 
   const clearDeployedValidatePassed = useCallback(() => {
     setDeployedAgentValidatePassed(false);
-    setDeployedUiValidatePassed(false);
   }, []);
 
   const resetDeployedAgentGraphqlState = useCallback(() => {
     setDeployedAgentValidatePassed(false);
-    setDeployedUiValidatePassed(false);
     setDeployedValidateDialogOpen(false);
     setDeployedValidateDialog(INITIAL_DIALOG);
     deployedStoredAgentAuthenticationIdRef.current = null;
@@ -803,15 +795,14 @@ export function useDeployedAgentRegistration({
     const ctx = getContext();
     if (ctx.selectedMode !== "deployed") return;
     if (!validateBasicTab()) return;
-    const { basicInfo, setActiveFormTab, agentId, manifestData, uploadedManifestData } = ctx;
+    const { basicInfo, setActiveFormTab, agentId, manifestData, a2aConfigData } = ctx;
     const needsAuthSave =
-      basicInfo?.hasUI === "no" &&
-      (isDeployedAgentMcpProtocol(basicInfo) || isDeployedAgentA2aProtocol(basicInfo));
+      isDeployedAgentMcpProtocol(basicInfo) || isDeployedAgentA2aProtocol(basicInfo);
     if (!needsAuthSave) {
       setActiveFormTab("additional-info");
       return;
     }
-    const pre = deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, uploadedManifestData);
+    const pre = deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, a2aConfigData);
     if (pre.mode === "error") {
       toast({
         title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
@@ -834,7 +825,7 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
-    const built = buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, manifestData, uploadedManifestData);
+    const built = buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, manifestData, a2aConfigData);
     if (!built.ok) {
       toast({
         title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
@@ -908,7 +899,7 @@ export function useDeployedAgentRegistration({
   const handleDeployedMcpValidate = useCallback(async () => {
     const ctxPre = getContext();
     if (ctxPre.selectedMode !== "deployed") return;
-    if (ctxPre.basicInfo?.hasUI !== "no" || !isDeployedAgentMcpProtocol(ctxPre.basicInfo)) return;
+    if (!isDeployedAgentMcpProtocol(ctxPre.basicInfo)) return;
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
 
@@ -1165,11 +1156,11 @@ export function useDeployedAgentRegistration({
   const handleDeployedA2aValidate = useCallback(async () => {
     const ctxPre = getContext();
     if (ctxPre.selectedMode !== "deployed") return;
-    if (ctxPre.basicInfo?.hasUI !== "no" || !isDeployedAgentA2aProtocol(ctxPre.basicInfo)) return;
+    if (!isDeployedAgentA2aProtocol(ctxPre.basicInfo)) return;
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
 
-    const { manifestData, uploadedManifestData, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm } = ctxPre;
+    const { manifestData, a2aConfigData, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm } = ctxPre;
     const uploadedManifest = manifestData;
     if (!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) {
       setDeployedAgentValidatePassed(false);
@@ -1191,7 +1182,7 @@ export function useDeployedAgentRegistration({
       return;
     }
 
-    const uploadedA2a = getUploadedA2aConfigForValidate(uploadedManifestData ?? uploadedManifest);
+    const uploadedA2a = getUploadedA2aConfigForValidate(a2aConfigData);
     if (!uploadedA2a.ok) {
       setDeployedAgentValidatePassed(false);
       const description = deployedValidationA2aPrecheckDescription(uploadedA2a.reason, tr);
@@ -1432,219 +1423,11 @@ export function useDeployedAgentRegistration({
     }
   }, [getContext, validateBasicTab, validateValidationTab, validateA2aAgent, tr, toast]);
 
-  const handleDeployedUiValidate = useCallback(async () => {
-    const ctxPre = getContext();
-    if (ctxPre.selectedMode !== "deployed") return;
-    if (ctxPre.basicInfo?.hasUI !== "yes") return;
-    if (!validateBasicTab()) return;
-    if (!validateValidationTab()) return;
-    const { manifestData, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm } = ctxPre;
-    const uploadedManifest = manifestData;
-    if (!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) {
-      setDeployedUiValidatePassed(false);
-      const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
-        defaultValue: "Manifest data is missing or invalid. Load a manifest from the Technical tab.",
-      });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        variant: "destructive",
-      });
-      return;
-    }
-    const mergedForValidate = buildDeployedFinalManifest(
-      uploadedManifest,
-      { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm }
-    );
-    if (!mergedForValidate) {
-      setDeployedUiValidatePassed(false);
-      const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
-        defaultValue: "Manifest data is missing or invalid. Load a manifest from the Technical tab.",
-      });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        variant: "destructive",
-      });
-      return;
-    }
-    const hostedResultUi = buildHostedManifestJsonForObjectStore(mergedForValidate, { assetType: "deployed", contributionType: "Deployed" });
-    if (!hostedResultUi.ok) {
-      setDeployedUiValidatePassed(false);
-      const desc = tr("ppl.registerActivate.deployedUiValidate.badPayload", {
-        defaultValue: "Could not serialize manifest for validation.",
-      });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        variant: "destructive",
-      });
-      return;
-    }
-    let manifestFile;
-    try {
-      manifestFile = new File(
-        [hostedResultUi.manifestJson],
-        "hostedagentmanifesttemplate.json",
-        { type: "application/json" }
-      );
-    } catch {
-      setDeployedUiValidatePassed(false);
-      const desc = tr("ppl.registerActivate.deployedUiValidate.badPayload", {
-        defaultValue: "Could not serialize manifest for validation.",
-      });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        variant: "destructive",
-      });
-      return;
-    }
-    try {
-      const { data, error: gqlErr } = await validateDeployedAgent({
-        variables: { manifestFile },
-      });
-      if (gqlErr) {
-        setDeployedUiValidatePassed(false);
-        const genericNetwork = tr("ppl.registerActivate.deployedUiValidate.networkError", { defaultValue: "Request failed." });
-        setDeployedValidateDialog({
-          variant: "destructive",
-          title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: genericNetwork,
-          bullets: [],
-        });
-        setDeployedValidateDialogOpen(true);
-        deployedAgentApiToastFailed(toast, "", genericNetwork);
-        return;
-      }
-      const result = data?.validateAgent;
-      if (!result || typeof result !== "object") {
-        setDeployedUiValidatePassed(false);
-        setDeployedValidateDialog({
-          variant: "destructive",
-          title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: tr("ppl.registerActivate.deployedUiValidate.emptyResponse", {
-            defaultValue: "No response from validation service.",
-          }),
-          bullets: [],
-        });
-        setDeployedValidateDialogOpen(true);
-        toast({
-          title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-          description: tr("ppl.registerActivate.deployedUiValidate.emptyResponse", {
-            defaultValue: "No response from validation service.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
-      const statusCode = result?.statusCode;
-      const statusMessage = String(result?.statusMessage || "").trim();
-      const httpOk = Number(statusCode) === 200;
-      const success = httpOk;
-      setDeployedUiValidatePassed(success);
-      if (success) {
-        const desc =
-          statusMessage ||
-          tr("ppl.registerActivate.deployedUiValidate.successDesc", {
-            defaultValue: "You can submit to register the deployed agent.",
-          });
-        setDeployedValidateDialog({
-          variant: "success",
-          title: tr("ppl.registerActivate.deployedUiValidate.successTitle", { defaultValue: "Agent validated successfully" }),
-          description: desc,
-          bullets: [],
-          sections: [],
-        });
-        setDeployedValidateDialogOpen(true);
-        deployedAgentApiToastSuccess(
-          toast,
-          statusMessage,
-          tr("ppl.registerActivate.deployedUiValidate.successDesc", {
-            defaultValue: "You can submit to register the deployed agent.",
-          })
-        );
-        return;
-      }
-      const failDesc =
-        statusMessage ||
-        tr("ppl.registerActivate.deployedUiValidate.errorDesc", {
-          defaultValue: "Validation did not succeed.",
-        });
-      let uiResultData = result?.data;
-      if (typeof uiResultData === "string") {
-        try { uiResultData = JSON.parse(uiResultData); } catch { uiResultData = null; }
-      }
-      const uiErrors = Array.isArray(uiResultData?.errors) ? uiResultData.errors.map(String).filter(Boolean) : [];
-      const uiSuggestions = Array.isArray(uiResultData?.suggestions) ? uiResultData.suggestions.map(String).filter(Boolean) : [];
-      const uiSections = [];
-      if (uiErrors.length > 0) uiSections.push({ label: tr("ppl.registerActivate.deployedUiValidate.errorsLabel", { defaultValue: "Errors" }), items: uiErrors });
-      if (uiSuggestions.length > 0) uiSections.push({ label: tr("ppl.registerActivate.deployedUiValidate.suggestionsLabel", { defaultValue: "Recommended Actions" }), items: uiSuggestions });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: failDesc,
-        bullets: [],
-        sections: uiSections,
-      });
-      setDeployedValidateDialogOpen(true);
-      deployedAgentApiToastFailed(
-        toast,
-        statusMessage,
-        tr("ppl.registerActivate.deployedUiValidate.errorDesc", {
-          defaultValue: "Validation did not succeed.",
-        })
-      );
-    } catch (e) {
-      setDeployedUiValidatePassed(false);
-      const msg = tr("ppl.registerActivate.deployedUiValidate.unexpectedError", { defaultValue: "Something went wrong." });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: msg,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      deployedAgentApiToastFailed(toast, "", msg);
-    }
-  }, [getContext, validateBasicTab, validateValidationTab, validateDeployedAgent, tr, toast]);
-
   const handleDeployedSubmitContribution = useCallback(async () => {
       if (addAgentLoading || addManifestToObjectStoreLoading || updateAgentAuthenticationLoading) return;
       const ctx0 = getContext();
       if (ctx0.selectedMode !== "deployed") return;
-      const hasUi = ctx0.basicInfo?.hasUI === "yes";
-      if (hasUi && !deployedUiValidatePassed) return;
       if (
-        !hasUi &&
         (isDeployedAgentMcpProtocol(ctx0.basicInfo) || isDeployedAgentA2aProtocol(ctx0.basicInfo)) &&
         !deployedAgentValidatePassed
       )
@@ -1910,7 +1693,7 @@ export function useDeployedAgentRegistration({
               });
             }
           }
-          const includeMcpClientForStore = basicInfo?.hasUI === "no" && isDeployedAgentMcpProtocol(basicInfo);
+          const includeMcpClientForStore = isDeployedAgentMcpProtocol(basicInfo);
           const finalManifestForStore = buildDeployedFinalManifest(
             manifestData,
             { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm },
@@ -1983,7 +1766,6 @@ export function useDeployedAgentRegistration({
               return;
             }
             setDeployedAgentValidatePassed(false);
-            setDeployedUiValidatePassed(false);
             toast({
               title: "Success",
               description:
@@ -2022,7 +1804,6 @@ export function useDeployedAgentRegistration({
     addManifestToObjectStore,
     addManifestToObjectStoreLoading,
     deployedAgentValidatePassed,
-    deployedUiValidatePassed,
     getContext,
     runAddAgent,
     tr,
@@ -2043,10 +1824,6 @@ export function useDeployedAgentRegistration({
     if (ctx.selectedMode !== "deployed") return;
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
-    if (ctx.basicInfo?.hasUI === "yes") {
-      void handleDeployedUiValidate();
-      return;
-    }
     if (isDeployedAgentMcpProtocol(ctx.basicInfo)) {
       void handleDeployedMcpValidate();
       return;
@@ -2058,15 +1835,13 @@ export function useDeployedAgentRegistration({
     getContext,
     handleDeployedA2aValidate,
     handleDeployedMcpValidate,
-    handleDeployedUiValidate,
     validateBasicTab,
     validateValidationTab,
   ]);
 
   return {
     deployedAgentValidatePassed,
-    deployedUiValidatePassed,
-    validateDeployedAgentLoading: validateDeployedAgentLoading || validateMCPAgentLoading || validateA2aAgentLoading,
+    validateDeployedAgentLoading: validateMCPAgentLoading || validateA2aAgentLoading,
     addAgentLoading,
     addManifestToObjectStoreLoading,
     createAgentAuthenticationLoading,
@@ -2121,7 +1896,6 @@ export function RegisterActivateDeployedAgentProvider({
   const contextValue = useMemo(
     () => ({
       deployedAgentValidatePassed: gql.deployedAgentValidatePassed,
-      deployedUiValidatePassed: gql.deployedUiValidatePassed,
       validateDeployedAgentLoading: gql.validateDeployedAgentLoading,
       addAgentLoading: gql.addAgentLoading,
       addManifestToObjectStoreLoading: gql.addManifestToObjectStoreLoading,
@@ -2135,7 +1909,6 @@ export function RegisterActivateDeployedAgentProvider({
     }),
     [
       gql.deployedAgentValidatePassed,
-      gql.deployedUiValidatePassed,
       gql.validateDeployedAgentLoading,
       gql.addAgentLoading,
       gql.addManifestToObjectStoreLoading,
@@ -2174,7 +1947,6 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
   const validationTabBlocked =
     Boolean(basicInfo) &&
     (isDeployedAgentMcpBasicConfigIncomplete(basicInfo) || isDeployedAgentA2aBasicConfigIncomplete(basicInfo));
-  const hasUi = basicInfo?.hasUI === "yes";
   const isMcpProtocol = isDeployedAgentMcpProtocol(basicInfo);
   const isA2aProtocol = isDeployedAgentA2aProtocol(basicInfo);
   if (isDeployedAgentMode(selectedMode) && activeFormTab === "basic" && ctx?.runDeployedBasicNextStep) {
@@ -2190,12 +1962,8 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
   if (!isDeployedAgentMode(selectedMode) || activeFormTab !== "runtime" || !ctx) {
     return fallback;
   }
-  const needsUiValidateFirst = hasUi && !ctx.deployedUiValidatePassed;
-  const needsNoUiProtocolValidateFirst = !hasUi && (isMcpProtocol || isA2aProtocol) && !ctx.deployedAgentValidatePassed;
-  const showValidateFirst = needsUiValidateFirst || needsNoUiProtocolValidateFirst;
-  const validating =
-    (needsUiValidateFirst && ctx.validateDeployedAgentLoading) ||
-    (needsNoUiProtocolValidateFirst && ctx.validateDeployedAgentLoading);
+  const showValidateFirst = (isMcpProtocol || isA2aProtocol) && !ctx.deployedAgentValidatePassed;
+  const validating = showValidateFirst && ctx.validateDeployedAgentLoading;
   return (
     <Button
       type="button"

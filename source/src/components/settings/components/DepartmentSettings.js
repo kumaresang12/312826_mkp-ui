@@ -151,7 +151,6 @@ export function DepartmentSettings({
     UpdateDepartmentCatalog,
     {
       onCompleted: (response) => {
-        console.log('Department catalog updated:', response);
         getDepartmentCatalog({
           variables: { departmentId: Number(selectedDepartmentId) },
         });

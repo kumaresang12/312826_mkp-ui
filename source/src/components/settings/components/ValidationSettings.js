@@ -27,7 +27,6 @@ export function ValidationSettings() {
   useEffect(() => {
     // error from apollo
     if (departmentsError) {
-      console.log("the error is", departmentsError);
       setLoadError(
         departmentsError?.message ||
           tr("settings.validation.failedToLoadDepts", {
