@@ -883,22 +883,6 @@ export const FETCH_SECRET_STORE_CONFIG = gql`
     }
 }
 `
-
-/* export const FETCH_USER_PROJECTS_QUERY = gql`
-  query FetchUserProjects($enterpriseId: String!) {
-    fetchUserProjects(enterpriseId: $enterpriseId) {
-      statusCode
-      statusMessage
-      data {
-        projectId
-        projectName
-        projectDescription
-        projectOwner
-        isActive
-      }
-    }
-  }
-`; */
 export const VALIDATE_DATA_SKILL_MANIFEST= gql`
 query ValidateDataSkillsManifest($manifestFile: Upload!)
  {

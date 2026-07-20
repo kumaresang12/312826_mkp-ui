@@ -104,7 +104,6 @@ import RegisterDataProductAudience from "./DataProduct/RegisterDataProductAudien
 import RegisterDataProductUseCase from "./DataProduct/RegisterDataProductUseCase";
 import RegisterDataProductGovernance from "./DataProduct/RegisterDataProductGoverence";
 
-
 const agentContributionModeMeta = [
   {
     id: 'packagedagent',

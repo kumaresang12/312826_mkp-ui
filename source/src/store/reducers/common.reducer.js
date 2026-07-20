@@ -21,8 +21,6 @@ const initialState = {
   refetchAllAgents: null,
   refetchAllMcps: null,
   refetchAllSkills: null,
-  currentProjectId: null,
-  userProjects: [],
   allDataProductDetails: [],
   refetchAllDataProducts: null,
 };
@@ -122,12 +120,6 @@ const reducerCommon = (state = initialState, action) => {
 
     case type.REFETCH_ALL_DATA_PRODUCTS:
       return { ...state, refetchAllDataProducts: action.refetchAllDataProducts };
-
-    case type.SET_CURRENT_PROJECT:
-      return { ...state, currentProjectId: action.currentProjectId };
-
-    case type.SET_USER_PROJECTS:
-      return { ...state, userProjects: action.userProjects };
 
     default:
       return state;
