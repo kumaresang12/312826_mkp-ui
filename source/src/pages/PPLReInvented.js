@@ -823,7 +823,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const isConsumerPersona = persona === "consumer";
   const allAgents = useSelector((state) => state?.commonReducer?.allAssetsDetails) || EMPTY_ASSETS;
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
-  // const currentProjectId = useSelector((state) => state?.commonReducer?.currentProjectId) ?? null;
+
   const [installAgentToIH, { loading: installing }] = useMutation(InstallAgentToIH);
   const [installingAssetId, setInstallingAssetId] = useState(null);
   const [pendingInstallAsset, setPendingInstallAsset] = useState(null);
