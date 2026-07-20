@@ -1,82 +1,89 @@
 import * as type from '../action-types';
 
 export const setUser = (user) => {
-    const payload = user
-        ? {
-            username: user.username || "",
-            email: user.email || "",
-            roles: user.roles || [],
-            groups: user.groups || [],
-            isAuthenticated: user.isAuthenticated ?? true,
-        }
-        : {
-            username: "",
-            email: "",
-            roles: [],
-            groups: [],
-            isAuthenticated: false,
-        };
-
-    return {
-        type: type.SET_USER_DATA,
-        payload
+  const payload = user
+    ? {
+      username: user.username || "",
+      email: user.email || "",
+      roles: user.roles || [],
+      groups: user.groups || [],
+      isAuthenticated: user.isAuthenticated ?? true,
+    }
+    : {
+      username: "",
+      email: "",
+      roles: [],
+      groups: [],
+      isAuthenticated: false,
     };
+
+  return {
+    type: type.SET_USER_DATA,
+    payload
+  };
 };
 
 export const setAllAssetsDetails = (allAssetsDetails) => {
-    return{
-        type: type.ALL_ASSETS_DETAILS,
-        allAssetsDetails
-    }
+  return {
+    type: type.ALL_ASSETS_DETAILS,
+    allAssetsDetails
+  }
 };
 
 export const setSelectedFavorite = (selectedFavorite) => {
-    return{
-        type: type.SELECTED_FAVORITE,
-        selectedFavorite
-    }
+  return {
+    type: type.SELECTED_FAVORITE,
+    selectedFavorite
+  }
 };
 
 export const setAllMcpDetails = (allMcpDetails) => {
-    return{
-        type: type.ALL_MCP_DETAILS,
-        allMcpDetails
-    }
+  return {
+    type: type.ALL_MCP_DETAILS,
+    allMcpDetails
+  }
+};
+
+export const setAllSkillDetails = (allSkillDetails) => {
+  return {
+    type: type.ALL_SKILL_DETAILS,
+    allSkillDetails
+  }
 };
 
 export const setEnterpriseId = (enterpriseId) => {
-    return{
-        type: type.ENTERPRISE_ID,
-        enterpriseId
-    }
+  return {
+    type: type.ENTERPRISE_ID,
+    enterpriseId
+  }
 };
 
 export const setSessionId = (sessionId) => {
-    return{
-        type: type.SESSIONID,
-        sessionId
-    }
+  return {
+    type: type.SESSIONID,
+    sessionId
+  }
 };
 
 export const setValidatorStatusMap = (validatorStatusMap) => {
-    return{
-        type: type.VALIDATOR_STATUS_MAP,
-        validatorStatusMap
-    }
+  return {
+    type: type.VALIDATOR_STATUS_MAP,
+    validatorStatusMap
+  }
 };
 
 export const setImageGenerationStatusMap = (imageGenerationStatusMap) => {
-    return{
-        type: type.IMAGE_GENERATION_STATUS_MAP,
-        imageGenerationStatusMap
-    }
+  return {
+    type: type.IMAGE_GENERATION_STATUS_MAP,
+    imageGenerationStatusMap
+  }
 };
 
 export const setCurrentLanguage = (currentLang) => {
-    return{
-        type: type.CURRENT_LANG,
-        currentLang
-    }
+  return {
+    type: type.CURRENT_LANG,
+    currentLang
+  }
 };
 
 export const setCatalogConfig = (catalogConfig) => {
