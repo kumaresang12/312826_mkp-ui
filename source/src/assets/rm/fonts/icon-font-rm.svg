@@ -1,0 +1,15 @@
+<?xml version="1.0" standalone="no"?> 
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" >
+<svg xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <font id="icon-font-cac" horiz-adv-x="16">
+    <font-face font-family="icon-font-cac"
+      units-per-em="1001" ascent="1001"
+      descent="0" />
+    <missing-glyph horiz-adv-x="0" />
+    <glyph glyph-name="add-action"
+      unicode="&#xE001;"
+      horiz-adv-x="1001" d=" M980.22925 0A21.021 21.021 0 0 0 964.6511874999998 7.0070000000001L589.2761874999999 382.8199375000001A353.66581249999996 353.66581249999996 0 1 0 620.5574374999999 414.1011875000001L995.9324374999998 34.7221875A21.146125 21.146125 0 0 0 995.9324374999998 7.0070000000001A20.8333125 20.8333125 0 0 0 980.22925 0zM353.978625 959.1456875H353.978625A312.06175 312.06175 0 1 1 666.1029375 647.021375A312.4996875 312.4996875 0 0 1 353.978625 959.083125z" />
+  </font>
+</defs>
+</svg>

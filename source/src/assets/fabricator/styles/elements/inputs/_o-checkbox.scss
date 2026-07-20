@@ -1,0 +1,82 @@
+
+.c-checkbox {
+    position: relative;
+    display: inline-flex;
+    user-select: none;
+    align-items: center;
+
+      label {
+      cursor: pointer;
+      padding-left: 8px;
+      font-size: 14px;
+    }
+
+      &__checked {
+      width: 1rem;
+      height: 1rem;
+      border: 1px solid transparent;
+      background: 
+        linear-gradient($white, $white) padding-box,
+        linear-gradient(var(--mp-card-border, #DFE7E8), var(--mp-card-border, #DFE7E8)) border-box;
+      border-radius: 0;
+      display: block;
+      position: relative;
+      flex-shrink: 0;
+      border-radius: 0.125rem;
+      overflow: hidden;
+      &:before {
+        position: absolute;
+        left: 3px;
+        top: 3px;
+        font-size: 8px;
+        background: linear-gradient(92deg, var(--mp-primary-color, #46AFB8) 41.13%, var(--mp-secondary-color, #D9A439) 77.97%);
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        z-index: 1;
+      }
+    }
+
+      &__input {
+      z-index: 1;
+      opacity: 0;
+      left: 10px;
+      top: 10px;
+      transform: translateX(-50%) translateY(-50%);
+      display: block;
+      cursor: pointer;
+      width: 20px;
+      height: 20px;
+      position: absolute;
+      &:hover + .c-checkbox__checked {
+        background: 
+          linear-gradient($white, $white) padding-box,
+          linear-gradient(90deg, var(--mp-primary-color, #46AFB8) 0%, var(--mp-secondary-color, #D9A439) 100%) border-box;
+        transition: all 400ms cubic-bezier(0.19,1,0.22,1);
+      }
+
+        &:checked + .c-checkbox__checked {
+        background: 
+          linear-gradient($white, $white) padding-box,
+          linear-gradient(90deg, var(--mp-primary-color, #46AFB8) 0%, var(--mp-secondary-color, #D9A439) 100%) border-box;
+        display: block;
+
+          &:before {
+          @extend .icon-tick;
+        }
+      }
+      &:disabled + .c-checkbox__checked {
+        display: block;
+        border-color: var(--mp-disabled-color, #9b9b9b);
+        &:before {
+          color: var(--mp-disabled-color, #9b9b9b);
+        }
+      }
+    }
+  }
+
+
+
+
+
+

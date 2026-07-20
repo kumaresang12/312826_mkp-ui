@@ -1,0 +1,21 @@
+.c-rm-no-agent {
+    border-radius: 8px;
+    border: 1px solid var(--rm-card-border, #DFE7E8);
+    background: var(--rm-white, #fff);
+    min-height: 235px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    &__text {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--rm-font-gray2, #75787A);
+        & img {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+    }
+}

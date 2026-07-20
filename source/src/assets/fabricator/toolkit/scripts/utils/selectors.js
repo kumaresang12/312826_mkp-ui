@@ -1,0 +1,66 @@
+
+const Selectors = {
+    find(selector, element = document.documentElement) {
+      return [].concat(...Element.prototype.querySelectorAll.call(element, selector));
+    },
+
+      findOne(selector, element = document.documentElement) {
+      return Element.prototype.querySelector.call(element, selector);
+    },
+
+      children(element, selector) {
+      return [].concat(...element.children)
+        .filter(child => child.matches(selector));
+    },
+
+      parents(element, selector) {
+      const parents = [];
+
+        let ancestor = element.parentNode;
+
+        while (ancestor && ancestor.nodeType === Node.ELEMENT_NODE && ancestor.nodeType !== NODE_TEXT) {
+        if (ancestor.matches(selector)) {
+          parents.push(ancestor);
+        }
+
+          ancestor = ancestor.parentNode;
+      }
+
+        return parents;
+    },
+
+      prev(element, selector) {
+      let previous = element.previousElementSibling;
+
+        while (previous) {
+        if (previous.matches(selector)) {
+          return [previous];
+        }
+
+          previous = previous.previousElementSibling;
+      }
+
+        return [];
+    },
+
+      next(element, selector) {
+      let next = element.nextElementSibling;
+
+        while (next) {
+        if (next.matches(selector)) {
+          return [next];
+        }
+
+          next = next.nextElementSibling;
+      }
+
+        return [];
+    },
+
+    parent(element, selector) {
+        while ((element = element.parentElement) && !element.classList.contains(selector));
+        return element;
+    }
+  }
+
+    export default Selectors;

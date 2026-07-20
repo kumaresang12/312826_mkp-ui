@@ -1,0 +1,52 @@
+.c-rm-marketplace-card {
+    border-radius: 16px;
+    border: 1px solid transparent;
+    background: var(--rm-white, #fff);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    min-height: 280px;
+    background: linear-gradient(var(--rm-white, #fff), var(--rm-white, #fff)) padding-box, linear-gradient(180deg, var(--rm-primary-color, #46AFB8) 0%, var(--rm-secondary-color, #D9A439) 100%) border-box;
+    &__header {
+        padding: 2rem 0.875rem 0.625rem 2rem;
+    }
+    &__icon {
+        margin-bottom: 0.875rem;
+        width: 2.625rem;
+        height: 2.625rem;
+        & img {
+            max-width: 100%;
+            height: auto;
+        }
+    }
+    &__title {
+        color: var(--rm-black, #000);
+        font-size: 1.125rem;
+        font-weight: 500;
+    }
+    &__body {
+        padding: 0 0.875rem 1.5rem 2rem;
+        flex: 1;
+    }
+    &__text {
+        color: var(--rm-font-color, #1D163D);
+        margin-bottom: 1.25rem;
+    }
+    &__list {
+        & li {
+            &:not(:last-child) {
+                margin-bottom: 0.25rem;
+            }
+            &::before {
+                content: '';
+                width: 0.3125rem;
+                height: 0.3125rem;
+                background-color: var(--rm-font-color, #1D163D);
+                border-radius: 50%;
+                display: inline-block;
+                margin-right: 6px;
+
+            }
+        }
+    }
+}

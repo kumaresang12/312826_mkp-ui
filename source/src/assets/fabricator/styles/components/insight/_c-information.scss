@@ -1,0 +1,114 @@
+.c-mp-information {
+  position: relative;
+  border-radius: 12px;
+  border: 1px solid var(--mp-card-border, #DFE7E8);
+  background: $white;
+  display: flex;
+  flex-direction: column;
+  &:not(:first-child) {
+    margin-top: 2rem;
+  }
+
+  &__header {
+    padding: 1.5rem 1.5rem 0.625rem;
+  }
+
+  &__title {
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--mp-font-color, #1D163D);
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0;
+
+    & img {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+  }
+
+  &__body {
+    padding: 0 1.5rem;
+  }
+
+  &__price {
+    border-radius: 0.625rem;
+    background: var(--mp-background-gray2, #F4F4F4);
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem 1rem;
+    margin-top: 0.75rem;
+    &-label {
+      color: var(--mp-font-gray, #282828);
+    }
+    &-value {
+      color: var(--mp-font-gray, #282828);
+      font-size: 1.375rem;
+      font-weight: 400;
+      margin-top: 0.25rem;
+      & span {
+        font-size: 1.625rem;
+        font-weight: 500;
+      }
+    }
+  }
+  &__values {
+    padding: 1.5rem 0;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid rgba(65, 65, 65, 0.4);
+  }
+
+  &__value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    color: rgba(13, 13, 13, 0.50);
+    font-size: 14px;
+    &:not(:first-child) {
+      margin-top: 1.25rem;
+    }
+    & span {
+      color: var(--mp-font-gray, #282828);
+      font-size: 15px;
+    }
+  }
+
+  &__items {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  &__item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.375rem 0;
+    border-bottom: 1px solid rgba(195, 195, 195, 0.40);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  &__item-label {
+    font-size: 1rem;
+    color: var(--mp-font-secondary, #4B4F5C);
+  }
+
+  &__item-value {
+    font-size: 1rem;
+    color: var(--mp-font-color, #1D163D);
+    font-weight: 500;
+    & .-cost {
+      color: var(--mp-font-success, #4C8443);
+    }
+  }
+  & .c-mp-marketplace__btn {
+    width: 100%;
+    margin: 1rem 0 1.5rem;
+  }
+}

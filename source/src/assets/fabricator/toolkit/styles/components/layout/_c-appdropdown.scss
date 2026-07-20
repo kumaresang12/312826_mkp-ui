@@ -1,0 +1,28 @@
+.c-dropdown.c-appdropdown{
+    & .c-dropdown-menu{
+        border: 0;
+        box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+        & .c-dropdown-body{
+            max-height: 70vh;
+            & .c-dropdown-item{
+                padding: .625rem 1rem;
+                text-decoration: none;
+                & .-icon{
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                & span{
+                    margin-left: .75rem;
+                }
+                &:last-child{
+                    padding-top: .375rem;
+                    color: #A100FF;
+                }
+            }
+            & .c-dropdown-divider{
+                margin: .375rem 0;
+            }
+        }
+    }
+} 
