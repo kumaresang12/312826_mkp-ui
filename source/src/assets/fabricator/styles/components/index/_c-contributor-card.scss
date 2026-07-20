@@ -1,0 +1,58 @@
+.c-mp-contributor-card {
+    border-radius: 0.875rem;
+    border: 1px solid var(--mp-agent-border, #E4E4E4);
+    background: $white;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    &__header {
+        padding: 1.5rem 1.5rem 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    &__img {
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        color: $white;
+        text-transform: capitalize;
+        background: url('../images/index/circle-bg.svg') no-repeat;
+        background-size: 2rem;
+    }
+    &__title {
+        color: var(--mp-font-primary, #1D1D1F);
+        font-size: 0.875rem;
+    }
+    &__body {
+        padding: 0 1.5rem 0.75rem;
+        flex: 1;
+    }
+    &__item {
+        padding: 0.75rem 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        color: var(--mp-contributor-font, #737373);
+        font-size: 0.75rem;
+        &:not(:last-child) {
+            border-bottom: 1px solid var(--mp-card-border, #DFE7E8);
+        }
+        &:hover, &:focus {
+            color: var(--mp-contributor-font, #737373);
+            text-decoration: none;
+        }
+        & .icon-chevron-right {
+            font-size: 0.875rem;
+            color: var(--mp-primary-color, #46AFB8);
+            display: inline-flex;
+            margin-left: auto;
+            margin-top: 1px;
+        }
+    }
+}

@@ -1,0 +1,195 @@
+.c-table-responsive {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    box-shadow: 0 .125rem .625rem rgba(0, 0, 0, 0.04);
+    color: #000000;
+
+        scrollbar-width: thin;
+    scrollbar-color: #A100FF #FFFFFF; 
+    &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+    background-color: #FFFFFF;
+    }
+    &::-webkit-scrollbar-thumb {
+    background-color: #A100FF;
+    border-radius: 6px / 2;
+    cursor: pointer;
+    min-height: 40px;
+    }
+    &::-webkit-scrollbar-track {
+    border-radius: 6px / 2;
+    background-color: #FFFFFF;
+    cursor: pointer;
+    }
+    &.-nowrap{
+        & .c-table {
+            white-space: nowrap;
+        }
+    }
+}
+.c-table {
+    color: inherit;
+    overflow-wrap: break-word;
+    width: 100%;
+    border-collapse: collapse;
+    border-spacing: 0;    
+    & thead {
+        & th {
+            position: relative;
+            font-size: .875rem;
+            font-weight: 600;
+            text-align: inherit;
+            padding: .5rem .625rem;
+            height: 60px;
+            background-color: #F1F1F1;
+            color: #000;
+            &:first-child{
+                padding-left: 1.5rem;
+            }
+            &:last-child{
+                padding-right: 1.5rem;
+            }
+        }
+    }
+    & tbody {
+        & tr {
+            position: relative;
+            border-bottom: 1px solid rgba(217, 225, 237, 0.5);
+            background-color: #fff;
+            & td {
+                font-size: 1rem;
+                padding: .5rem .625rem;
+                height: 60px;
+                vertical-align: middle;
+                color: #222;
+                &:first-child{
+                    padding-left: 1.5rem;
+                }
+                &:last-child{
+                    padding-right: 1.5rem;
+                }
+                & a:hover, & a:focus{
+                    text-decoration: none;
+                }
+            }
+        }
+        & a.-disabled{
+            pointer-events: none;
+            opacity: .5;
+            & img{
+                opacity: .5;
+            }
+            & i{
+                color: var(--mp-gray, #ccc);
+            }
+        }
+
+        }
+    & .c-table-link{
+        color: #A100FF;
+        text-decoration: none;
+    }
+}
+.c-table-fixed {
+    table-layout: fixed;
+}
+.c-text-center {
+    text-align: center!important;
+}
+.c-text-right {
+    text-align: right!important;
+}
+.c-table-sort{ 
+    display: inline-block; 
+    text-decoration: none; 
+    color: inherit; 
+    position: relative; 
+    padding-right: .75rem; 
+    &:hover, &:focus {
+        text-decoration: none; 
+        color: inherit;
+    }
+    &:before { 
+        content: ''; 
+        display: block; 
+        width: 0; 
+        height: 0; 
+        position: absolute;
+        border: .25rem solid transparent; 
+        top: 50%; 
+        right: 0; 
+        border-top-color: var(--mp-contributor-font, #737373);
+    }
+    &.active:before{ border-bottom-color: #000; border-top-color: transparent; margin-top: -.335rem; }
+}
+th .-required:after{
+    content: "*";
+    position: absolute;
+    color: #DB2828;
+    margin-left: .25rem;
+}
+.c-inner__padding{
+    padding: 0!important;
+}
+.c-table__inner{
+    & tbody tr td{
+        background-color: #F8F7FD;
+        height: 50px;
+    }
+}
+.c-cloud-table{
+    & .c-table{
+        white-space: nowrap;
+        & tbody tr{
+            & td{
+                font-size: .875rem;
+            }
+            & b{
+                font-weight: 500;
+            }
+        }
+    }
+    & .c-accordion td > .c-collapse{
+        padding: 0.625rem 0.6875rem;
+        max-width: 1.25rem;
+        &:after{
+            height: .5rem;
+            width: .5rem;
+            border-right-width: 2px;
+            border-bottom-width: 2px;
+        }
+    }
+}
+.c-network-table{
+    margin-top: 2.25rem;
+    & .c-table{
+        & thead tr th, & tbody tr td{
+            font-size: .75rem;
+            height: 40px;
+        }
+    }
+}
+.c-table-responsive {
+    &.-border{
+        border-top: .125rem solid #A100FF;
+    }
+    & .c-table{
+        &.-hover{
+            & tbody tr{
+                &:hover{
+                    box-shadow: 0px 1px 1px rgba(117, 0, 192, 0.5);
+                    background-color: rgba(245, 229, 255, 0.5);
+                    z-index: 1;
+                }
+            }
+        }
+    }
+}
+.c-text-wrap{
+    max-width: 9.125rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}

@@ -1,0 +1,3 @@
+const primaryButton = () => {
+  const name = ""
+}

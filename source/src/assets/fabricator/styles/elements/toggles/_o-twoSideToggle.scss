@@ -1,0 +1,72 @@
+.c-twoSideToggle__sap {
+    display: flex;
+    align-items: center;
+    & .c-twoSideToggle__switch {
+        margin-left: 0;
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        font-size: .875rem;
+        & .-prev {
+            &.-active {
+                font-weight: 500;
+            }
+        }
+        & .-next {
+            &.-active {
+                font-weight: 500;
+            }
+        }
+        .c-twoSideToggle__switch-label span {
+            background: #fff;
+            &::after {
+                background: #A100FF;
+            }
+        }
+        & .c-twoSideToggle__switch {
+            &-label {
+                width: 48px;
+                height: 24px;
+                position: relative;
+                cursor: pointer;
+                & input {
+                    position: absolute;
+                    z-index: -1;
+                    opacity: 0;
+                    &:checked + span{
+                        background: #fff;
+                        &::after {
+                            background: #A100FF;
+                            left: auto;
+                            right: 4px;
+                        }
+                    }
+                    &:focus-visible + span{
+                        outline: 1px dashed #000;
+                    }
+                }
+                & span {
+                    width: 48px;
+                    height: 24px;
+                    background: #D8D8D8;
+                    border-radius: 2px;
+                    border: 1px solid var(--mp-gray, #ccc);
+                    display: flex;
+                    position: relative;
+                    &::after {
+                        position: absolute;
+                        content: '';
+                        width: 16px;
+                        height: 16px;
+                        background: #fff;
+                        box-shadow: -1px 1px 3px rgba(0, 0, 0, 0.12);
+                        border-radius: 2px;
+                        left: 4px;
+                        top: 4px;
+                        transition: all;
+                    }
+                }
+            }
+        }
+    }
+}

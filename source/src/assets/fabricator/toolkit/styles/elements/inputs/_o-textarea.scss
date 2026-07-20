@@ -1,0 +1,48 @@
+
+.o-text-area {
+    position: relative;
+    &__input {
+      font-weight: normal;
+      font-size: 14px;
+      height: 100px;
+      width: 100%;
+      padding: 16px;
+      background-color: var(--mp-white, #fff);
+      border: 1px solid #d8d8d8;
+      overflow: auto;
+      resize: none;
+      &::-webkit-scrollbar {
+        background: transparent;
+      }
+      &::placeholder {
+        color: #b4b4b4;
+      }
+      &:focus {
+        outline: none;
+        border-color: var(--mp-black, #000);
+      }
+    }
+    &__total-count {
+      position: absolute;
+      right: 0;
+      font-size: 12px;
+      bottom: -20px;
+      color: #505050;
+    }
+    &.-disabled {
+      color: #b4b4b4;
+      pointer-events: none;
+    }
+    & .-label{
+      font-size: 1rem;
+      color: var(--mp-font-gray, #282828);
+      & + textarea{
+        margin-top: 1rem;
+      }
+    }
+  }
+
+
+
+
+

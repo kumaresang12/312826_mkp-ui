@@ -1,0 +1,70 @@
+.c-mp-usage-insight {
+  position: relative;
+  border-radius: 12px;
+  border: 1px solid var(--mp-card-border, #DFE7E8);
+  background: $white;
+  display: flex;
+  flex-direction: column;
+  margin-top: 2rem;
+
+  &__header {
+    padding: 1.5rem 1.5rem 0.625rem;
+  }
+
+  &__title {
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--mp-font-color, #1D163D);
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0;
+
+    & img {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+  }
+
+  &__body {
+    padding: 0 1.5rem;
+  }
+
+  &__metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  &__metric {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.625rem 0;
+    &:not(:last-child) {
+      border-bottom: 1px solid rgba(223, 231, 232, 0.40);
+    }
+  }
+
+  &__metric-content {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+
+    & img {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+  }
+
+  &__metric-label {
+    font-size: 1rem;
+    color: var(--mp-font-secondary, #4B4F5C);
+  }
+
+  &__metric-value {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--mp-font-color, #1D163D);
+  }
+}

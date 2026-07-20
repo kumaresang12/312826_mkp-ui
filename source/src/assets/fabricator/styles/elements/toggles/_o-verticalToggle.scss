@@ -1,0 +1,11 @@
+.o-ias__vToggleGroup { display: flex; flex-direction: column; flex: 1 1 auto; width: 100%; }
+.o-ias__vToggleGroup-header { font-size: .875rem; font-weight: 500; color: #000; margin-bottom: 2rem;}
+
+.o-ias__vToggleGroup-body { display: flex; flex-direction: column; flex: 1 1 auto; }
+.o-ias__vToggleGroup-btn { 
+    width: 100%; display: inline-block; padding: .5rem 1rem; position: relative; color: #505050; font-size: .875rem; 
+
+    &:hover, &:focus { color: #505050; text-decoration: none; }
+}
+.o-ias__vToggleGroup-btn::before{ content: ""; position: absolute; top: 0; left: 0; width: 1px; height: 100%; background-color: #707070; z-index: 2; transform: translateX(-50%);}
+.o-ias__vToggleGroup-btn.-active::before { width: 2px; background-color: #a123ff; }

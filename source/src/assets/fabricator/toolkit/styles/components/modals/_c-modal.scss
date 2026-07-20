@@ -1,0 +1,318 @@
+
+@keyframes modalFadeIn{ 0%{ opacity: 0; } 100%{ opacity: 1; } }
+@keyframes modalPopUp{ 0%{ opacity: 0; } 25%{ transform: scale(.9); } 100%{ opacity: 1; transform: scale(1); } }
+
+.c-modal {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    outline: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    z-index: 1052;
+    --left-padding: 2.5rem;
+
+    &[aria-hidden='true'] {
+        display: none;
+    }
+
+    & .c-modal__overlay {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        background: rgba(0,0,0,.4);
+        animation: modalFadeIn .2s both;
+    }
+
+    & .c-modal__container {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: auto;
+        max-width: calc(500px + 1.25rem);
+        margin: .9375rem auto;
+        height: calc(100% - 1.875rem);
+        min-height: calc(100% - 1.875rem);
+        z-index: 1;
+        pointer-events: none;
+        transform-origin: center;
+        animation: modalFadeIn .2s .2s both, modalPopUp .2s .2s both;
+
+        &.-size-small {
+            max-width: calc(300px + 1.25rem);
+        }
+
+        &.-size-medium {
+            max-width: calc(800px + 1.25rem);
+        }
+
+        &.-size-large {
+            max-width: calc(1140px + 1.25rem);
+        }
+
+        &.c-pipeline-modal {
+            max-width: calc(900px + 1.25rem);
+            & img {
+                max-width: 100%;
+                max-height: 425px;
+                margin: 1.25rem 0 .5rem;
+            }
+        }
+
+        & .c-modal__content {
+            position: relative;
+            display:flex;
+            flex-direction: column;
+            width: 100%;
+            margin: 0 .625rem;
+            pointer-events: auto;
+            background-clip: padding-box;
+            border-radius:  .625rem;
+            outline: 0;
+            max-height: 100%;
+            overflow: hidden;
+            background-color: #fff;
+            border: 1px solid #fff;
+            box-shadow: 0 12px 24px 0 rgb(0 0 0 / 10%);
+            border-top: 4px solid #a100ff;
+            border-radius: 0;
+
+
+                      & .c-modal__header {
+                padding:  1.5rem var(--mp-left-padding) 1.25rem;
+                flex-shrink: 0;
+                display:flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                border-radius: 0;
+                color: #fff;
+                border-bottom: none;
+                border-color: transparent!important;
+                background-color: transparent!important;
+
+                & h6 {
+                    color: #000000;
+                    font-size: 2rem;
+                    font-weight: 400;
+                    margin-top: 0;
+                    margin-bottom: 0;
+                    align-items: center;
+                }
+
+                & .-dismiss-modal {
+                    background: url(../images/modal/cross.svg) no-repeat center;
+                    position: relative;
+                    right: -0.3125rem;
+                    border: 0;
+                    width: 1.5rem;
+                    height: 1.5rem;
+                    text-shadow: none;
+                    padding: 0;
+                    margin: 0;
+                    opacity: 0.8;
+                    outline: 0;
+                }
+
+                & .c-modal__header-close {
+                    margin-left: auto;
+                }
+            }
+
+            & .c-modal__body{
+                position: relative;
+                flex: 1 1 auto;
+                overflow-y: auto;
+                padding: 0 var(--mp-left-padding) 1.5rem;
+            }
+
+
+                     & .c-modal__footer {
+                flex-shrink: 0;
+                display:flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: flex-end;
+                padding: 1.5rem var(--mp-left-padding);
+                border-radius: 0;
+
+                box-shadow: 0px -3px 16px rgba(0, 0, 0, 0.06);
+                .c-modal__footer-btnGroup { display: flex; justify-content: flex-end; gap: 1rem;  }
+                &.-msg {
+                    justify-content: space-between;
+                    gap: .5rem 1rem;
+                    & .c-checkbox__input:not(:checked) ~ .c-checkbox__label {
+                        color: #505050;
+                    }
+                }
+            }
+            .modal-buttons {
+                display: flex;
+                padding: 20px 29px;
+                background-color: #f8f8f7;
+                justify-content: flex-end;
+            }
+        }
+    }
+
+      .c-modal__body::-webkit-scrollbar {
+        width: 6px;
+        background-color: #A100FF;
+    }
+    .c-modal__body::-webkit-scrollbar-thumb{
+        background-color: #A100FF;
+    }
+    .c-modal__body::-webkit-scrollbar-track{
+        background-color: #fafafa;
+    }
+}
+.c-modal__text {
+    font-size: 1.5rem;
+    font-weight: 300;
+    color: #000;
+    margin: 3.5rem 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+}
+.-login-modal {
+    display: none;
+    overflow: hidden;
+    height: 0;
+    width: 0;
+    z-index: -1;
+}
+#tabnine {
+    .c-modal {
+        &__container {
+          max-width: 56.063rem;
+        }
+        &__desc {
+            font-size: 1rem;
+            font-weight: 400;
+            color: #000;
+        }
+        &__tabnine-wrap {
+            display: flex;
+            gap: 40px;
+            width: 100%;
+            margin-top: 3.125rem;
+        }
+        &__tabnine-wrap-left {
+            flex-basis: 60%;
+            padding-right: 2.5rem;
+            border-right: 1px solid #d3d3d3;
+        }
+        &__tabnine-wrap-right {
+            flex-basis: 40%;
+            .-mrbtm {
+                margin-bottom: 1.438rem;
+            }
+            .c-add-service-card__col .o-input__input {
+                max-width: 4.563rem;
+                font-size: 0.875rem;
+                color: #505050;
+            }
+        }
+        &__head-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #222;
+            padding: 0 0 1.563rem 0;
+        }
+
+                .c-add-service-card__col {
+            .-label {
+                font-size: 1rem;
+                font-weight: 400;
+                color: #000;
+            }
+        }
+
+            }
+}
+
+#gitlaps {
+    .c-modal {
+        &__container {
+          max-width: 56.063rem;
+        }
+        &__desc {
+            font-size: 1rem;
+            font-weight: 400;
+            color: #000;
+        }
+        &__tabnine-wrap {
+            display: flex;
+            gap: 40px;
+            width: 100%;
+            margin-top: 3.125rem;
+        }
+        &__tabnine-wrap-left {
+            flex-basis: 60%;
+            padding-right: 2.5rem;
+            border-right: 1px solid #d3d3d3;
+        }
+        &__tabnine-wrap-right {
+            flex-basis: 40%;
+            .-mrbtm {
+                margin-bottom: 1.438rem;
+            }
+            .c-add-service-card__col .o-input__input {
+                max-width: 4.563rem;
+                font-size: 0.875rem;
+                color: #505050;
+            }
+        }
+        &__head-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #222;
+            padding: 0 0 1.563rem 0;
+        }
+
+                .c-add-service-card__col {
+            .-label {
+                font-size: 1rem;
+                font-weight: 400;
+                color: #000;
+            }
+        }
+        &__capacity-level {
+            margin-top: 1.75rem;
+            .c-language__select {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .c-radio {
+                align-items: start;
+            }
+            .c-language__radio {
+                min-height: 7rem;
+                border-radius: 0.25rem;
+            }
+            .-title {
+                font-size: 0.875rem;
+                font-weight: 500;
+                color: #252525;
+                display: inline-block;
+                margin: 0.625rem 0.313rem 0.625rem 2.188rem;
+            }
+            .content {
+                display: flex;
+                flex-direction: column;
+                gap: 0.313rem;
+                padding: 0 0 0 2.25rem;
+                font-size: 0.75rem;
+                font-weight: 400;
+                color: #222;
+                margin-top: 0.75rem;
+            }
+        }
+
+
+                    }
+}

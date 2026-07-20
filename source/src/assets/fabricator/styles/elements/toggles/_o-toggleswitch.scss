@@ -1,0 +1,8 @@
+
+.o-ias__toggleGroup{ display: flex; align-items: center; padding: .25rem; margin: 0; border-radius: .25rem; border: 1px solid var(--mp-gray, #ccc); position: relative; width: fit-content; min-height: 2.125rem; }
+.o-ias__toggleGroup-overlay{ position: absolute; height: calc(100% - .5rem); top: .25rem; width: 100px; left: .25rem; background: #F5E5FF; border-radius: .25rem; transition: all .5s ease; }
+.o-ias__toggleGroup-btn{ display: inline-block; padding: .25rem; font-size: .875rem; line-height: 1; color: #505050; min-width: 9rem; text-align: center; z-index: 1; flex: 1; }
+.o-ias__toggleGroup-btn.-disabled,  .o-ias__toggleGroup-btn:disabled{ pointer-events: none; }
+.o-ias__toggleGroup-btn:hover, .o-ias__toggleGroup-btn:focus{ text-decoration: none; color: #505050; }
+.o-ias__toggleGroup-btn.-active { color: #A100FF; font-weight: 500; border-radius: .25rem; pointer-events: none; }
+.o-ias__toggleGroup-btn.-active:hover, .o-ias__toggleGroup-btn.-active:focus { text-decoration: none; color: #a100ff; }

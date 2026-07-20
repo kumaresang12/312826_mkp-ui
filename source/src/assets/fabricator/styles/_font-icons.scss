@@ -1,0 +1,350 @@
+@font-face {
+  font-family: "icon-font";
+  src: url('../fonts/icon-font.eot');
+  src: url('../fonts/icon-font.eot?#iefix') format('eot'),
+  url('../fonts/icon-font.woff') format('woff'),
+  url('../fonts/icon-font.ttf') format('truetype'),
+  url('../fonts/icon-font.svg#icon-font') format('svg');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@mixin icon-styles {
+  font-family: "icon-font";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  font-weight: 400;
+  font-style: normal;
+  speak: none;
+  text-decoration: inherit;
+  text-rendering: auto;
+  display: inline-block;
+}
+
+%icon {
+  @include icon-styles;
+}
+
+@function icon-char($filename) {
+  $char: "";
+
+      @if $filename == add {
+      $char: "\E001";
+  }
+    @if $filename == alert-traingle {
+      $char: "\E002";
+  }
+    @if $filename == arrow-down {
+      $char: "\E003";
+  }
+    @if $filename == arrow-o {
+      $char: "\E004";
+  }
+    @if $filename == ball {
+      $char: "\E005";
+  }
+    @if $filename == banner-arrow {
+      $char: "\E006";
+  }
+    @if $filename == calender {
+      $char: "\E007";
+  }
+    @if $filename == check {
+      $char: "\E008";
+  }
+    @if $filename == chevron-left {
+      $char: "\E009";
+  }
+    @if $filename == chevron-right {
+      $char: "\E00A";
+  }
+    @if $filename == copy {
+      $char: "\E00B";
+  }
+    @if $filename == cross {
+      $char: "\E00C";
+  }
+    @if $filename == delete {
+      $char: "\E00D";
+  }
+    @if $filename == dislike {
+      $char: "\E00E";
+  }
+    @if $filename == download {
+      $char: "\E00F";
+  }
+    @if $filename == edit-icon {
+      $char: "\E010";
+  }
+    @if $filename == edit {
+      $char: "\E011";
+  }
+    @if $filename == enhanced-productivity {
+      $char: "\E012";
+  }
+    @if $filename == export {
+      $char: "\E013";
+  }
+    @if $filename == external-link {
+      $char: "\E014";
+  }
+    @if $filename == feather-download {
+      $char: "\E015";
+  }
+    @if $filename == gear {
+      $char: "\E016";
+  }
+    @if $filename == generate {
+      $char: "\E017";
+  }
+    @if $filename == globe {
+      $char: "\E018";
+  }
+    @if $filename == help {
+      $char: "\E019";
+  }
+    @if $filename == ias-User {
+      $char: "\E01A";
+  }
+    @if $filename == info-icon {
+      $char: "\E01B";
+  }
+    @if $filename == info {
+      $char: "\E01C";
+  }
+    @if $filename == librarian {
+      $char: "\E01D";
+  }
+    @if $filename == like {
+      $char: "\E01E";
+  }
+    @if $filename == more {
+      $char: "\E01F";
+  }
+    @if $filename == notification {
+      $char: "\E020";
+  }
+    @if $filename == previous {
+      $char: "\E021";
+  }
+    @if $filename == refresh-icon {
+      $char: "\E022";
+  }
+    @if $filename == refresh {
+      $char: "\E023";
+  }
+    @if $filename == reload {
+      $char: "\E024";
+  }
+    @if $filename == search {
+      $char: "\E025";
+  }
+    @if $filename == searchicon {
+      $char: "\E026";
+  }
+    @if $filename == settings {
+      $char: "\E027";
+  }
+    @if $filename == sort-down {
+      $char: "\E028";
+  }
+    @if $filename == sort-up {
+      $char: "\E029";
+  }
+    @if $filename == sSpy-featured {
+      $char: "\E02A";
+  }
+    @if $filename == sSpy-profile {
+      $char: "\E02B";
+  }
+    @if $filename == sSpy-projects {
+      $char: "\E02C";
+  }
+    @if $filename == sSpy-skills {
+      $char: "\E02D";
+  }
+    @if $filename == star {
+      $char: "\E02E";
+  }
+    @if $filename == tick {
+      $char: "\E02F";
+  }
+    @if $filename == track {
+      $char: "\E030";
+  }
+    @if $filename == uploading {
+      $char: "\E031";
+  }
+    @if $filename == user {
+      $char: "\E032";
+  }
+
+  @return $char;
+}
+
+@mixin icon($filename, $insert: before, $extend: true) {
+  &:#{$insert} {
+    @if $extend {
+      @extend %icon;
+    }
+    @else {
+      @include icon-styles;
+    }
+    content: icon-char($filename);
+  }
+}
+
+.icon-add {
+  @include icon(add);
+}
+.icon-alert-traingle {
+  @include icon(alert-traingle);
+}
+.icon-arrow-down {
+  @include icon(arrow-down);
+}
+.icon-arrow-o {
+  @include icon(arrow-o);
+}
+.icon-ball {
+  @include icon(ball);
+}
+.icon-banner-arrow {
+  @include icon(banner-arrow);
+}
+.icon-calender {
+  @include icon(calender);
+}
+.icon-check {
+  @include icon(check);
+}
+.icon-chevron-left {
+  @include icon(chevron-left);
+}
+.icon-chevron-right {
+  @include icon(chevron-right);
+}
+.icon-copy {
+  @include icon(copy);
+}
+.icon-cross {
+  @include icon(cross);
+}
+.icon-delete {
+  @include icon(delete);
+}
+.icon-dislike {
+  @include icon(dislike);
+}
+.icon-download {
+  @include icon(download);
+}
+.icon-edit-icon {
+  @include icon(edit-icon);
+}
+.icon-edit {
+  @include icon(edit);
+}
+.icon-enhanced-productivity {
+  @include icon(enhanced-productivity);
+}
+.icon-export {
+  @include icon(export);
+}
+.icon-external-link {
+  @include icon(external-link);
+}
+.icon-feather-download {
+  @include icon(feather-download);
+}
+.icon-gear {
+  @include icon(gear);
+}
+.icon-generate {
+  @include icon(generate);
+}
+.icon-globe {
+  @include icon(globe);
+}
+.icon-help {
+  @include icon(help);
+}
+.icon-ias-User {
+  @include icon(ias-User);
+}
+.icon-info-icon {
+  @include icon(info-icon);
+}
+.icon-info {
+  @include icon(info);
+}
+.icon-librarian {
+  @include icon(librarian);
+}
+.icon-like {
+  @include icon(like);
+}
+.icon-more {
+  @include icon(more);
+}
+.icon-notification {
+  @include icon(notification);
+}
+.icon-previous {
+  @include icon(previous);
+}
+.icon-refresh-icon {
+  @include icon(refresh-icon);
+}
+.icon-refresh {
+  @include icon(refresh);
+}
+.icon-reload {
+  @include icon(reload);
+}
+.icon-search {
+  @include icon(search);
+}
+.icon-searchicon {
+  @include icon(searchicon);
+}
+.icon-settings {
+  @include icon(settings);
+}
+.icon-sort-down {
+  @include icon(sort-down);
+}
+.icon-sort-up {
+  @include icon(sort-up);
+}
+.icon-sSpy-featured {
+  @include icon(sSpy-featured);
+}
+.icon-sSpy-profile {
+  @include icon(sSpy-profile);
+}
+.icon-sSpy-projects {
+  @include icon(sSpy-projects);
+}
+.icon-sSpy-skills {
+  @include icon(sSpy-skills);
+}
+.icon-star {
+  @include icon(star);
+}
+.icon-tick {
+  @include icon(tick);
+}
+.icon-track {
+  @include icon(track);
+}
+.icon-uploading {
+  @include icon(uploading);
+}
+.icon-user {
+  @include icon(user);
+}
+
