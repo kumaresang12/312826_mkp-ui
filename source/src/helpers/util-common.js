@@ -121,7 +121,7 @@ export const getImage = (imagename) => {
     const rmLandingImages = allImagesArray(require.context('../assets/rm/images/rm-landing', false, /\.(png|jpe?g|svg)$/));
 
     try {
-        image = rmLandingImages[imagename];
+        image = rmLandingImages[imagename] || Images[imagename];
         if (image !== undefined) {
             src = image;
         } else {

@@ -48,23 +48,9 @@ module.exports = {
         },
       },
     }),
-    new CopyWebpackPlugin({
-      patterns: [
-        {
-          from: path.resolve(paths.root, "public/config.json"),
-          to: "config.json",
-          noErrorOnMissing: true,
-        },
-        {
-          from: path.resolve(paths.root, "src/assets/favicon.ico"),
-          to: "assets/favicon.ico",
-          noErrorOnMissing: true,
-        },
-      ],
-    }),
     new HtmlWebpackPlugin({
       template: paths.templatePath,
-      favicon: './src/assets/toolkit/images/logo/acn-logo-w.svg',
+      favicon: "./src/assets/toolkit/images/logo/accenture.svg",
       // Do not inject the federated container entry into the standalone page.
       // Hosts will load `remoteEntry.js` directly; the remote page should only run `main`.
       chunks: ["main"],
