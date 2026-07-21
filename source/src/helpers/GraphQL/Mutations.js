@@ -1055,3 +1055,77 @@ export const ADD_SECRET_STORE_CONFIG = gql`
     }
   }
 `;
+export const SAVE_DATA_PRODUCT_CONTRIBUTION = gql`
+mutation SaveDataProductContribution(  
+      $catalog: [Int!]!,
+      $catalogData: [Int!]!,
+      $department: Int!,
+        $description:String!,
+        $name: String!,
+        $type: String!,
+        $version:String!,
+        $domain: [Int],
+        $usage: JSONString) {
+        saveDataProductContribution(
+          catalog:$catalog,
+          catalogData:$catalogData,
+          department:$department,
+          description:$description,
+          name:$name,
+          type:$type,
+          version:$version,
+          domain:$domain,
+          usage:$usage
+        ) {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+        dataProductId
+    }
+}
+`
+export const ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE = gql`
+   mutation AddDataProductManifestToObjectStore (
+    $assetType:String!,
+     $contributionId:String!,
+     $dataProductId:Int!,
+     $manifest:JSONString!
+   )
+   {
+    addDataProductManifestToObjectStore(
+      assetType:$assetType
+      contributionId:$contributionId
+      dataProductId:$dataProductId
+      manifest:$manifest
+    )
+    {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+        dataProductId
+        finalManifest
+    }
+   }
+`
+
+export const UPDATE_DATA_PRODUCT_CONTRIBUTION_STATUS = gql`
+  mutation UpdateDataProductContributionStatus ($dataProductId: Int!, $status: String!) {
+    updateDataProductContributionStatus(dataProductId: $dataProductId, status: $status) {
+        statusCode
+        statusMessage
+        statusDetails
+        dataProductId
+        contributionStatus
+    }
+}`
+
+export const ACTIVATE_DATA_PRODUCT_CONTRIBUTION = gql`
+  mutation ActivateDataProductContribution ($dataProductId: Int!) {
+    activateDataProductContribution(dataProductId: $dataProductId) {
+        statusCode
+        statusMessage
+    }
+}
+`

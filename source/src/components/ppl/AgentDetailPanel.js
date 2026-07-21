@@ -10,8 +10,9 @@ import {
 } from "lucide-react";
 import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
+import DataProductDetailPanel from "./DataProductDetailPanel";
 import { accent, usePPLTheme } from "./PPLThemeContext";
-import {getSignedUrl} from "../../helpers/Local/CloudfrontSigner.js"
+import {getSignedUrl, getCdnBaseUrl} from "../../helpers/Local/CloudfrontSigner.js"
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -80,7 +81,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   (async () => {
     try {
       console.log("inside")
-      const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
+      const cdnBaseUrl = getCdnBaseUrl();
+      const rawUrl = `${cdnBaseUrl}/contribution/${assetType}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
 
       const signedUrl = await getSignedUrl(rawUrl);
       if (cancelled) return;
@@ -92,7 +94,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
       });
 
       if (!res.ok) {
-        const signedUrl = await getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`);
+        const signedUrl = await getSignedUrl(`${cdnBaseUrl}/contribution/${assetType}/${contributionId}/manifest/manifest.json`);
         if (signedUrl) {
           res = await fetch(signedUrl, {
             method: "GET",
@@ -174,8 +176,21 @@ const visibleNames = catalogNames.slice(0, 2);
 const remainingCount = catalogNames.length - visibleNames.length;
 const remainingNames = catalogNames.slice(2);
 
+const isDataProduct = assetType === "dataproduct";
+
   return (
     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
+
+      {isDataProduct ? (
+        <DataProductDetailPanel
+          agent={agent}
+          light={light}
+          t={t}
+          onBack={onBack}
+          manifestData={data}
+        />
+      ) : (
+      <>
       {/* Back + Header */}
       <div className="flex items-center gap-4 mb-6">
         <button onClick={onBack} className={`h-9 w-9 rounded-xl flex items-center justify-center ${t.cardBg} border ${t.border} ${t.textSecondary} hover:${t.textPrimary} transition-colors`}>
@@ -476,26 +491,26 @@ const remainingNames = catalogNames.slice(2);
             )
           )}
 
-          {/* Wiki */}
-          {activeSection === "wiki" && (
-            <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
-              <div className="p-6 pb-3">
-                <div className="flex items-center gap-2 mb-1">
-                  <BookOpen className={`h-5 w-5 ${a.softText}`} />
-                  <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("ppl.agentDetails.agentWiki", { defaultValue: "Agent Wiki" })}</h2>
+            {/* Wiki */}
+            {activeSection === "wiki" && (
+              <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
+                <div className="p-6 pb-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <BookOpen className={`h-5 w-5 ${a.softText}`} />
+                    <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("ppl.agentDetails.agentWiki", { defaultValue: "Agent Wiki" })}</h2>
+                  </div>
+                  <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: data.stepName || "" })}</p>
                 </div>
-                <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: data.stepName || "" })}</p>
+                <WikiDocBody
+                  src={getSignedUrl(`${getCdnBaseUrl()}/contribution/${assetType}/${contributionId}/policies/documentation/${s3FolderName}/wiki.txt`)}
+                  backupSrc={getSignedUrl(`${getCdnBaseUrl()}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
+                  t={t}
+                  light={light}
+                  expandedWiki={expandedWiki}
+                  setExpandedWiki={setExpandedWiki}
+                />
               </div>
-              <WikiDocBody
-                src={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/${s3FolderName}/wiki.txt`)}
-                backupSrc={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
-                t={t}
-                light={light}
-                expandedWiki={expandedWiki}
-                setExpandedWiki={setExpandedWiki}
-              />
-            </div>
-          )}
+            )}
 
           {/* Tech Docs */}
           {activeSection === "techdocs" && (
@@ -633,6 +648,8 @@ const remainingNames = catalogNames.slice(2);
 
         </motion.div>
       </AnimatePresence>) : null}
+      </>
+      )}
     </motion.div>
   );
 }

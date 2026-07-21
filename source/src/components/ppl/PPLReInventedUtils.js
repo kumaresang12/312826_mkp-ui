@@ -46,6 +46,16 @@ export function normalizeSkillsData(raw) {
 }
 
 /**
+ * Normalize `fetchDataProducts.data` to an array.
+ *
+ * @param {unknown} raw
+ * @returns {any[]}
+ */
+export function normalizeDataProductsData(raw) {
+  return normalizeAssetArray(raw);
+}
+
+/**
  * Build search asset IDs from catalog search results, while prioritizing the
  * first case-insensitive local asset name match at index 0 when present.
  *
