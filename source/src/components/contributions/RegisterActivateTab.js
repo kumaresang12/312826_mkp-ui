@@ -713,13 +713,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   );
    //Data Product flows tab order
   const isDataProductFlow = selectedAssetType === "dataproduct";
-  // Data Product contribution is disabled — redirect away if the route is
-  // reached directly (e.g. by typing/pasting the URL or a stale link).
-  useEffect(() => {
-    if (normalizedPath.includes("/asset/dataproduct") || normalizedPath.includes("/asset/product")) {
-      navigate(contributeBasePath, { replace: true });
-    }
-  }, [normalizedPath, navigate, contributeBasePath]);
   const areJsonEqual = useCallback((left, right) => {
     try {
       return JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
@@ -2176,8 +2169,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
               ? "dataproduct"
               : "";
     if (normalizedType !== "agent" && normalizedType !== "mcp" && normalizedType !== "skill" &&   normalizedType !== "dataproduct") return;
-    // Data Product contribution is disabled — block selecting/navigating to it.
-    if (normalizedType === "dataproduct") return;
     // Reset the Data Product view flag so selecting the tile always starts at
     // department selection, never a stale upload view.
     setIsDataProductUploadReady(false);
@@ -4371,10 +4362,18 @@ const payloadPreview = {
   const handleFormTabChange = (nextTab) => {
       //DataProduct tab change 
     if (isDataProductFlow) {
-      // Restrict Data Product step navigation to Next/Back buttons only.
-      // Ignore direct tab header clicks that attempt to jump tabs.
-      if (nextTab !== activeFormTab) {
-        return;
+      const allowedDataProductTabs = new Set([
+        "technical",
+        "basic",
+        "schema",
+        "lineage",
+        "usecase",
+        "governance",
+        "audience",
+      ]);
+      if (allowedDataProductTabs.has(nextTab)) {
+        setTabErrorMessage("");
+        setActiveFormTab(nextTab);
       }
       return;
     }
@@ -5586,13 +5585,13 @@ const payloadPreview = {
                          {/* ──── Data Product Flow Tabs ──── */}
                         {isDataProductFlow && (
                           <>
-                            <TabsTrigger value="technical" disabled>{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
-                            <TabsTrigger value="basic" disabled>{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
-                            <TabsTrigger value="schema" disabled>{tr("ppl.registerActivate.formTabs.schema", { defaultValue: "Schema" })}</TabsTrigger>
-                            <TabsTrigger value="lineage" disabled>{tr("ppl.registerActivate.formTabs.lineage", { defaultValue: "Lineage" })}</TabsTrigger>
-                            <TabsTrigger value="usecase" disabled>{tr("ppl.registerActivate.formTabs.usecase", { defaultValue: "Use Case" })}</TabsTrigger>
-                            <TabsTrigger value="governance" disabled>{tr("ppl.registerActivate.formTabs.governance", { defaultValue: "Governance" })}</TabsTrigger>
-                            <TabsTrigger value="audience" disabled>{tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })}</TabsTrigger>
+                            <TabsTrigger value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
+                            <TabsTrigger value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
+                            <TabsTrigger value="schema">{tr("ppl.registerActivate.formTabs.schema", { defaultValue: "Schema" })}</TabsTrigger>
+                            <TabsTrigger value="lineage">{tr("ppl.registerActivate.formTabs.lineage", { defaultValue: "Lineage" })}</TabsTrigger>
+                            <TabsTrigger value="usecase">{tr("ppl.registerActivate.formTabs.usecase", { defaultValue: "Use Case" })}</TabsTrigger>
+                            <TabsTrigger value="governance">{tr("ppl.registerActivate.formTabs.governance", { defaultValue: "Governance" })}</TabsTrigger>
+                            <TabsTrigger value="audience">{tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })}</TabsTrigger>
                           </>
                         )}
                           {!isDataProductFlow && (
