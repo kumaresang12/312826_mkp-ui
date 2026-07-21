@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { AGENT_TYPES, FEATURED_AGENTS } from '@/data/marketplace.data';
-import AgentCard from './AgentCard';
+import AssetCard from './assetCard';
 import { getImage } from '../../helpers/util-common';
 
-const AgentGrid = ({ agents = FEATURED_AGENTS }) => {
+const AssetTypes = ({ agents = FEATURED_AGENTS }) => {
   const [selectedType, setSelectedType] = useState('All');
 
   const filteredAgents = useMemo(() => {
@@ -40,11 +40,11 @@ const AgentGrid = ({ agents = FEATURED_AGENTS }) => {
       </div>
       <div className="c-rm-index__cards">
         {filteredAgents.map((agent) => (
-          <AgentCard key={agent.id} agent={agent} />
+          <AssetCard key={agent.id} agent={agent} />
         ))}
       </div>
     </>
   );
 };
 
-export default AgentGrid;
+export default AssetTypes;

@@ -2,13 +2,12 @@ import React, { useState } from 'react';
 import Header from '@/shared-components/layout/Header';
 import Sidebar from '@/shared-components/layout/Sidebar';
 import SubBar from '@/shared-components/layout/SubBar';
-import Banner from '@/components/marketplace/Banner';
-import AgentGrid from '@/components/marketplace/AgentGrid';
-import CategoryCard from '@/components/marketplace/CategoryCard';
-import MarketplaceCard from '@/components/marketplace/MarketplaceCard';
-import ContributeSection from '@/components/marketplace/ContributeSection';
+import Banner from './Banner';
+import AssetTypes from './AssetTypes';
+import PopularCategory from './popularCategory';
+import MarketplaceCard from './MarketplaceCard';
+import ContributeSection from './ContributeSection';
 import { POPULAR_CATEGORIES, WHY_MARKETPLACE, FEATURED_AGENTS } from '@/data/marketplace.data';
-import '@/assets/styles/landingPage-overrides.css';
 
 const LandingPage = () => {
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -77,13 +76,13 @@ const LandingPage = () => {
               <Banner onSearch={handleSearch} onPromptClick={handlePromptClick} />
 
               {/* Featured Agents Section */}
-              <AgentGrid agents={FEATURED_AGENTS} />
+              <AssetTypes agents={FEATURED_AGENTS} />
 
               {/* Popular Categories Section */}
               <div className="c-rm-index__title">Popular Categories</div>
               <div className="c-rm-index__categories">
                 {POPULAR_CATEGORIES.map((category) => (
-                  <CategoryCard
+                  <PopularCategory
                     key={category.id}
                     category={category}
                     onClick={handleCategoryClick}

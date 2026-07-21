@@ -1,7 +1,8 @@
 import React from 'react';
+
 import { getImage } from '../../helpers/util-common';
 
-const AgentCard = ({ agent }) => {
+const AssetCard = ({ agent }) => {
   return (
     <div className="c-rm-agent-card">
       <div className="c-rm-agent-card__header">
@@ -66,4 +67,4 @@ const AgentCard = ({ agent }) => {
   );
 };
 
-export default AgentCard;
+export default AssetCard;
