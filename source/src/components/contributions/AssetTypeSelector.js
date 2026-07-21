@@ -176,11 +176,7 @@ export function AssetTypeSelector({
 
       <div className="grid gap-4 md:grid-cols-2 md:auto-rows-fr lg:grid-cols-3">
         {displayAssetTypes.map((type) => {
-          // Data Product contribution is disabled: its tile is not clickable
-          // and cannot be selected.
-          const isDataProduct = type.id === "dataproduct";
           const isTypeDisabled =
-            isDataProduct ||
             (hasEnabledConstraint && !normalizedEnabledTypeIds.includes(type.id));
 
           return (
