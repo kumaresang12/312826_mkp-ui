@@ -8,6 +8,7 @@ import "./assets/toolkit/styles/toolkit.css";
 import "./assets/rm/styles/rm.css";
 import ScrollToTop from "./shared-components/ScrollToTop";
 import LandingPage from "./components/landingPage/landingPage";
+import ExploreAll from "./components/exploreAll/exploreAll";
 
 export default function App() {
 
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="/" element={<Navigate to="/riai-marketplace" replace />} />
           <Route path="/ppl-reinv" element={<Navigate to="/riai-marketplace" replace />} />
           <Route path="/riai-marketplace" element={<LandingPage />} />
+          <Route path="/explore" element={<ExploreAll />} />
         </Routes>
       </Router>
     </ApolloProvider>
