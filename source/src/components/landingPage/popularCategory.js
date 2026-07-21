@@ -2,7 +2,7 @@ import React from 'react';
 import { MARKETPLACE_CATEGORY_ICONS } from '@/data/marketplace.data';
 import { getImage } from '../../helpers/util-common';
 
-const CategoryCard = ({ category, onClick }) => {
+const PopularCategory = ({ category, onClick }) => {
   const iconName = MARKETPLACE_CATEGORY_ICONS[category.icon] || MARKETPLACE_CATEGORY_ICONS.analytics;
 
   return (
@@ -21,4 +21,4 @@ const CategoryCard = ({ category, onClick }) => {
   );
 };
 
-export default CategoryCard;
+export default PopularCategory;

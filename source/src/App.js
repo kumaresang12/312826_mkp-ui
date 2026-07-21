@@ -6,6 +6,7 @@ import { ApolloProvider } from "@apollo/client/react";
 import { onError } from "@apollo/client/link/error";
 import "./assets/toolkit/styles/toolkit.css";
 import "./assets/rm/styles/rm.css";
+import "./assets/css/style.css";
 import ScrollToTop from "./shared-components/ScrollToTop";
 import LandingPage from "./components/landingPage/landingPage";
 import DetailsPage from "./components/detailsPage/detailsPage";

@@ -1,13 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { BANNER_PROMPTS } from '@/data/marketplace.data';
 import { getImage } from '../../helpers/util-common';
+import SearchTab from './searchTab';
 
 const Banner = ({ onSearch, onPromptClick }) => {
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const handleSearch = () => {
-    onSearch?.(searchQuery);
-  };
 
   return (
     <div className="c-rm-banner">
@@ -24,19 +20,7 @@ const Banner = ({ onSearch, onPromptClick }) => {
             skills across Accenture
           </div>
           <div className="c-rm-banner__usercase">
-            <div className="c-rm-banner__search">
-              <a href="javascript:;" className="c-rm-banner__search-icon">
-                <img src={getImage('search.svg')} alt="Search" />
-              </a>
-              <input
-                type="text"
-                placeholder="Search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                className="c-rm-banner__search-input"
-              />
-            </div>
+            <SearchTab onSearch={onSearch} />
           </div>
           <div className="c-rm-banner__prompts">
             {BANNER_PROMPTS.map((prompt, idx) => (
