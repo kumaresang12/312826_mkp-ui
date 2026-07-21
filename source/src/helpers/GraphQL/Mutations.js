@@ -310,6 +310,7 @@ mutation SaveMcpContribution(
         data {
             mcpDetails {
                 id
+                contributionId
                 assetId
                 name
                 mcpType
@@ -319,6 +320,41 @@ mutation SaveMcpContribution(
                 createdAt
             }
         }
+    }
+}
+`;
+
+export const reviewMcpContribution = gql`
+mutation ReviewMcpContribution($id: Int!) {
+    reviewMcpContribution(id: $id) {
+        status
+        statusMessage
+        data {
+            mcpDetails {
+                id
+                contributionId
+                assetId
+                name
+                mcpType
+                version
+                publisher
+                status
+                published
+                deployed
+                updatedBy
+            }
+        }
+    }
+}
+`;
+
+export const uploadMcpWiki = gql`
+mutation UploadMcpWiki($content: String!, $contributionId: String!) {
+    uploadMcpWiki(content: $content, contributionId: $contributionId) {
+        statusCode
+        statusMessage
+        statusDetailsa
+        uploadStatus
     }
 }
 `;
