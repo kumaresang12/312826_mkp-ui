@@ -117,8 +117,8 @@ const allImagesArray = (img) => {
 
 export const getImage = (imagename) => {
     let src = '', image = '';
-    const Images = allImagesArray(require.context('../assets/toolkit/images', false, /\.(png|jpe?g|svg)$/));
-    const rmLandingImages = allImagesArray(require.context('../assets/rm/images/rm-landing', false, /\.(png|jpe?g|svg)$/));
+    const Images = allImagesArray(require.context('../assets/toolkit/images', true, /\.(png|jpe?g|svg)$/));
+    const rmLandingImages = allImagesArray(require.context('../assets/rm/images/rm-landing', true, /\.(png|jpe?g|svg)$/));
 
     try {
         image = rmLandingImages[imagename] || Images[imagename];
