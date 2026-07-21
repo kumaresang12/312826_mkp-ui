@@ -928,12 +928,55 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     fetchPolicy: "no-cache",
     skip: !shouldFetchAssetTypes,
   });
+  const assetTypesResponse = assetTypeData?.fetchAssetTypes;
+  const isAssetTypesStatusOk = String(assetTypesResponse?.statusCode ?? "") === "200";
+  const isAssetTypesFetchError = Boolean(
+    assetTypesError ||
+    (assetTypeData && assetTypesResponse == null) ||
+    (assetTypesResponse != null && !isAssetTypesStatusOk)
+  );
   const fetchedAssetTypes = useMemo(() => {
-    const payload = assetTypeData?.fetchAssetTypes?.data;
+    if (!isAssetTypesStatusOk) return [];
+    const payload = assetTypesResponse?.data;
     if (Array.isArray(payload)) return payload;
     if (payload && typeof payload === "object") return Object.values(payload);
     return [];
-  }, [assetTypeData]);
+  }, [assetTypesResponse, isAssetTypesStatusOk]);
+  useEffect(() => {
+    if (!shouldFetchAssetTypes || assetTypesLoading) return;
+    if (assetTypesError) {
+      toast({
+        title: tr("ppl.registerActivate.assetTypeSelector.error", { defaultValue: "Unable to fetch asset types." }),
+        description: String(assetTypesError?.message || "").trim() || undefined,
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!assetTypeData) return;
+    if (assetTypesResponse == null) {
+      toast({
+        title: tr("ppl.registerActivate.assetTypeSelector.error", { defaultValue: "Unable to fetch asset types." }),
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!isAssetTypesStatusOk) {
+      toast({
+        title: tr("ppl.registerActivate.assetTypeSelector.error", { defaultValue: "Unable to fetch asset types." }),
+        description: String(assetTypesResponse?.statusMessage || "").trim() || undefined,
+        variant: "destructive",
+      });
+    }
+  }, [
+    shouldFetchAssetTypes,
+    assetTypesLoading,
+    assetTypesError,
+    assetTypeData,
+    assetTypesResponse,
+    isAssetTypesStatusOk,
+    toast,
+    tr,
+  ]);
   const { data: catalogDataResponse, loading: catalogDataLoading, error: catalogDataError } = useQuery(fetchDepartmentCatalogQuery, {
     fetchPolicy: "no-cache",
     skip: !shouldFetchCatalogData,
@@ -2169,6 +2212,41 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
               ? "dataproduct"
               : "";
     if (normalizedType !== "agent" && normalizedType !== "mcp" && normalizedType !== "skill" &&   normalizedType !== "dataproduct") return;
+
+    // Block navigation for inactive/disabled API asset types (selector also guards clicks).
+    const isApiTypeEnabled = fetchedAssetTypes.some((assetType) => {
+      const keySource = String(
+        assetType?.referenceTableName || assetType?.assetTypeName || assetType?.label || ""
+      )
+        .toLowerCase()
+        .replace(/[^a-z]/g, "");
+      const canonical =
+        keySource === "agent" || keySource === "agents"
+          ? "agent"
+          : keySource === "mcp" || keySource === "mcps"
+            ? "mcp"
+            : keySource === "skill" || keySource === "skills"
+              ? "skill"
+              : keySource === "product" ||
+                keySource === "products" ||
+                keySource === "dataproduct" ||
+                keySource === "dataproducts"
+                ? "dataproduct"
+                : keySource;
+      const active =
+        assetType?.isActive === true ||
+        assetType?.isActive === "true" ||
+        assetType?.isActive === 1 ||
+        assetType?.isActive === "1";
+      const enabled =
+        assetType?.isEnabled === true ||
+        assetType?.isEnabled === "true" ||
+        assetType?.isEnabled === 1 ||
+        assetType?.isEnabled === "1";
+      return canonical === normalizedType && active && enabled;
+    });
+    if (!isApiTypeEnabled) return;
+
     // Reset the Data Product view flag so selecting the tile always starts at
     // department selection, never a stale upload view.
     setIsDataProductUploadReady(false);
@@ -5294,7 +5372,7 @@ const payloadPreview = {
                     onSelect={handleAssetTypeSelect}
                     assetTypes={fetchedAssetTypes}
                     isLoading={assetTypesLoading}
-                    isError={Boolean(assetTypesError)}
+                    isError={isAssetTypesFetchError}
                   />
                   <Card className="border-dashed opacity-60 pointer-events-none select-none">
                     <CardHeader>
