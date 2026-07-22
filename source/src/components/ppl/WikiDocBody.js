@@ -43,6 +43,7 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
   const [sections, setSections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [wikiNotPresent, setWikiNotPresent] = useState(false);
  
   useEffect(() => {
     // If raw content is provided, use it directly (for local testing)
@@ -52,26 +53,18 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       setLoading(false);
       return;
     }
- 
-    if (!src) return;
+
+    if (!src) {
+      setLoading(false);
+      setWikiNotPresent(true);
+      return;
+    }
+    
     let cancelled = false;
     setLoading(true);
     setError("");
     setSections([]);
- 
-    // Check if response indicates "wiki not present" (404, 403 with NoSuchKey/AccessDenied)
-    const isWikiNotPresent = (status, responseText = "") => {
-      if (status === 404) return true;
-      if (status === 403) {
-        // 403 covers NoSuchKey, AccessDenied, and other S3/storage permission errors
-        // All 403 responses indicate wiki is not available for this agent
-        return true;
-      }
-      return false;
-    };
-
-    // Check if response is a server error (5xx)
-    const isServerError = (status) => status >= 500 && status < 600;
+    setWikiNotPresent(false);
 
     const fetchWiki = async (url) => {
       const res = await fetch(url, {
@@ -88,15 +81,21 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
         
         let res = await fetchWiki(src);
         let responseText = "";
-
+        
         // If primary source fails with 404/403, try backup source
         if (!res.ok && (res.status === 404 || res.status === 403) && backupSrc) {
-          res = await fetchWiki(backupSrc);
+          try {
+            res = await fetchWiki(backupSrc);
+          } catch (backupErr) {
+            // Backup fetch threw error - wiki not present
+            console.warn("WikiDocBody backup fetch failed:", backupErr);
+            if (!cancelled) setWikiNotPresent(true);
+            return;
+          }
         }
 
-        // Handle different response scenarios
+        // HTTP 200 OK - Display wiki content
         if (res.ok) {
-          // HTTP 200 OK - Display wiki content
           const text = await res.text();
           if (!cancelled) {
             const parsed = parseTxtToSections(text);
@@ -105,25 +104,52 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
           return;
         }
 
-        // Try to read response body for error details
-        responseText = await res.text().catch(() => "");
+        // Read response body for error analysis
+        try {
+          responseText = await res.text();
+        } catch (e) {
+          responseText = "";
+        }
+        
+        const lowerText = responseText.toLowerCase();
+        const status = res.status;
 
-        // HTTP 404 or 403 (NoSuchKey/AccessDenied) - Wiki not present
-        if (isWikiNotPresent(res.status, responseText)) {
-          if (!cancelled) setSections([]);
+        // HTTP 404 - Wiki not present
+        if (status === 404) {
+          if (!cancelled) setWikiNotPresent(true);
           return;
         }
 
-        // HTTP 5xx - Server error
-        if (isServerError(res.status)) {
-          throw new Error("Failed to load wiki content");
+        // HTTP 403 - Check specific error type
+        if (status === 403) {
+          // Signature/auth errors → "Failed to load wiki content"
+          if (lowerText.includes("signature") ||
+              lowerText.includes("signaturedoesnotmatch") ||
+              lowerText.includes("expired") ||
+              lowerText.includes("requesttimetooskewed") ||
+              lowerText.includes("invalidaccesskeyid") ||
+              lowerText.includes("credential")) {
+            if (!cancelled) setError("Failed to load wiki content");
+            return;
+          }
+          
+          // NoSuchKey or AccessDenied → "Wiki not present"
+          // (This includes when file doesn't exist in S3)
+          if (!cancelled) setWikiNotPresent(true);
+          return;
         }
 
-        // Other HTTP errors - treat as failure
-        throw new Error("Failed to load wiki content");
+        // HTTP 5xx - Server error → "Failed to load wiki content"
+        if (status >= 500 && status < 600) {
+          if (!cancelled) setError("Failed to load wiki content");
+          return;
+        }
+
+        // Other HTTP errors → "Failed to load wiki content"
+        if (!cancelled) setError("Failed to load wiki content");
 
       } catch (e) {
-        // Network errors, CORS errors, invalid signing params, fetch failures
+        // Network errors, CORS errors, fetch failures → "Failed to load wiki content"
         console.error("WikiDocBody fetch error:", e);
         if (!cancelled) setError("Failed to load wiki content");
       } finally {
@@ -151,8 +177,8 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       </div>
     );
   }
- 
-  if (!sections.length) {
+
+  if (wikiNotPresent || !sections.length) {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-2">
         <BookOpen className={`h-8 w-8 ${t.textMuted}`} />
