@@ -1355,6 +1355,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
           ))}
         </TableBody>
       </Table>
+      <ScrollBar orientation="horizontal" />
+      </ScrollArea>
       <Dialog open={isEditModalOpen} onOpenChange={handleAuthEditModalOpenChange}>
         <DialogContent
           className="max-w-2xl"
