@@ -108,32 +108,45 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
     };
 
     const loadWiki = async (url) => {
+      console.log("[WikiDocBody] fetching", url);
       let response;
       try {
         response = await fetchWiki(url);
       } catch (fetchError) {
-        console.error("WikiDocBody fetch error:", fetchError);
-        return { status: "error" };
+        console.error("[WikiDocBody] fetch threw (network/CORS)", fetchError);
+        return { status: "error", reason: "fetch-threw" };
       }
+
+      console.log("[WikiDocBody] response", {
+        url,
+        status: response.status,
+        ok: response.ok,
+        type: response.type,
+        contentType: response.headers.get("content-type"),
+      });
 
       if (response.ok) {
         let text = "";
         try {
           text = await response.text();
         } catch (readError) {
-          console.error("WikiDocBody content read error:", readError);
-          return { status: "error" };
+          console.error("[WikiDocBody] body read error", readError);
+          return { status: "error", reason: "body-read-failed" };
         }
         const parsed = parseTxtToSections(text);
-        // 200 OK but empty/unparsable body means the file exists but has no
-        // usable content — treat as missing rather than an error.
+        console.log("[WikiDocBody] 200 OK", {
+          bodyLength: text.length,
+          firstChars: text.slice(0, 120),
+          parsedSections: parsed.length,
+        });
         return parsed.length
           ? { status: "found", sections: parsed }
-          : { status: "missing" };
+          : { status: "missing", reason: "empty-or-unparsable-body" };
       }
 
       const failure = await classifyFailure(response);
-      return { status: failure };
+      console.log("[WikiDocBody] non-OK classified as", failure, "for status", response.status);
+      return { status: failure, reason: `http-${response.status}` };
     };
 
     (async () => {
@@ -156,6 +169,8 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       }
 
       if (cancelled) return;
+
+      console.log("[WikiDocBody] final result", { src, backupSrc, result });
 
       if (result.status === "found") {
         setSections(result.sections);
