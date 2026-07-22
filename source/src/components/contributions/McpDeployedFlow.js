@@ -41,6 +41,7 @@ const SKILL_SETTINGS_DEFAULTS = {
 const HTTP_METHOD_OPTIONS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const SKILL_INVOKE_METHOD_OPTIONS = ["GET", "POST"];
 const SKILL_HEALTH_DISCOVERY_METHOD_OPTIONS = ["GET"];
+const MCP_AUTH_TYPE_OPTIONS = ["bearer", "api_key", "oauth2", "basic", "none"];
 const withRequiredAsterisk = (label, required = true) => {
   const text = String(label || "").trimEnd();
   if (!required) return text;
@@ -175,16 +176,6 @@ const normalizeToolDetails = (toolDetailsRaw) => {
   return toolDetailsRaw.map((tool) => ({
     name: String(tool?.name || "").trim(),
     description: String(tool?.description || "").trim(),
-    inputSchema:
-      tool?.inputSchema ??
-      tool?.input_schema ??
-      tool?.input ??
-      {},
-    outputSchema:
-      tool?.outputSchema ??
-      tool?.output_schema ??
-      tool?.output ??
-      {},
   }));
 };
 const stripJsonComments = (jsonLike) => {
@@ -289,6 +280,10 @@ const normalizeContributionUser = (value) => {
   if (!raw) return "";
   const withoutDomain = raw.includes("@") ? raw.split("@")[0] : raw;
   return String(withoutDomain || "").trim();
+};
+const normalizeContributionId = (value) => {
+  const normalized = String(value ?? "").trim();
+  return normalized || null;
 };
 const cloneTemplate = (template) => JSON.parse(JSON.stringify(template || {}));
 const isExecutableSkill = (value) => String(value || "").trim().toLowerCase() === "yes";
@@ -645,6 +640,7 @@ export function McpDeployedFlow({
   const [submitEnabled, setSubmitEnabled] = useState(false);
   const [skillSaveEnabled, setSkillSaveEnabled] = useState(false);
   const [savedSkillId, setSavedSkillId] = useState(null);
+  const [savedMcpId, setSavedMcpId] = useState(null);
   const [savedMcpContributionId, setSavedMcpContributionId] = useState(null);
   const [isMcpSaved, setIsMcpSaved] = useState(false);
   const [isSkillSaved, setIsSkillSaved] = useState(false);
@@ -686,11 +682,18 @@ export function McpDeployedFlow({
     return null;
   }, [manifestData]);
   const resolvedSkillId = savedSkillId || skillIdFromRoute || skillIdFromManifest;
-  const resolvedMcpContributionId = useMemo(() => {
-    const candidate = savedMcpContributionId ?? manifestData?.contributionId ?? manifestData?.id;
+  const resolvedMcpId = useMemo(() => {
+    const candidate = savedMcpId ?? manifestData?.id;
     const parsed = Number.parseInt(String(candidate ?? "").trim(), 10);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-  }, [savedMcpContributionId, manifestData]);
+  }, [savedMcpId, manifestData]);
+  const resolvedMcpContributionId = useMemo(() => (
+    normalizeContributionId(
+      savedMcpContributionId
+      ?? manifestData?.contributionId
+      ?? manifestData?.contribution_id
+    )
+  ), [savedMcpContributionId, manifestData]);
   const flowTabs = isSkillFlow ? MCP_TABS : MCP_TABS_WITH_CATALOG_POLICY;
   const inputRef = useRef(null);
   const manifestReadSequenceRef = useRef(0);
@@ -765,6 +768,7 @@ export function McpDeployedFlow({
     setSubmitEnabled(false);
     setValidatedSkillManifest(null);
     setSkillSaveEnabled(false);
+    setSavedMcpId(null);
     setSavedMcpContributionId(null);
     setIsMcpSaved(false);
     setWikiFileName("");
@@ -1438,6 +1442,7 @@ export function McpDeployedFlow({
         statusMessage: statusMessage || tr("ppl.registerActivate.mcp.validateConnection.failedDesc", { defaultValue: "Connection validation failed." }),
         tools: [],
       });
+      setValidatedConnectionSignature(buildConnectionValidationSignature(connectionDetails));
       setSubmitEnabled(false);
       toast({
         title: tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" }),
@@ -1451,6 +1456,7 @@ export function McpDeployedFlow({
         statusMessage: String(error?.message || "").trim() || fallbackMessage,
         tools: [],
       });
+      setValidatedConnectionSignature(buildConnectionValidationSignature(connectionDetails));
       setSubmitEnabled(false);
       toast({
         title: tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" }),
@@ -1666,6 +1672,35 @@ export function McpDeployedFlow({
       catalogCategories: catalogCategories.filter((entry) => entry?.name),
     };
   }, [selectedCatalogMap, catalogData]);
+  const isPinkfishOnlyCatalogSelection = useMemo(() => {
+    if (isSkillFlow) return false;
+    const selectedEntries = Object.entries(selectedCatalogMap || {}).filter(([, selectedValues]) => (
+      Array.isArray(selectedValues) && selectedValues.length > 0
+    ));
+    if (selectedEntries.length !== 1) return false;
+    const [[selectedSectionId, selectedValues]] = selectedEntries;
+    if (!Array.isArray(selectedValues) || selectedValues.length !== 1) return false;
+    const selectedSection = (catalogData || []).find(
+      (catalog) => String(catalog?.catalogId ?? "") === String(selectedSectionId || "")
+    );
+    if (!selectedSection) return false;
+    const sectionItems = Array.isArray(selectedSection.catalogItems)
+      ? selectedSection.catalogItems
+      : Array.isArray(selectedSection.catalogData)
+        ? selectedSection.catalogData
+        : Array.isArray(selectedSection.items)
+          ? selectedSection.items
+          : [];
+    const selectedItem = sectionItems.find(
+      (catalogItem) => String(catalogItem?.catalogDataId ?? catalogItem?.id ?? catalogItem?.valueId ?? "") === String(selectedValues[0] || "")
+    );
+    const selectedLabel = String(selectedItem?.catalogDataName ?? selectedItem?.name ?? selectedItem?.label ?? "").trim().toLowerCase();
+    return selectedLabel === "pinkfish";
+  }, [isSkillFlow, selectedCatalogMap, catalogData]);
+  const mcpAuthTypeOptions = useMemo(
+    () => (isPinkfishOnlyCatalogSelection ? ["bearer"] : MCP_AUTH_TYPE_OPTIONS),
+    [isPinkfishOnlyCatalogSelection]
+  );
   const finalManifestPayload = useMemo(() => {
     const base =
       manifestData && typeof manifestData === "object"
@@ -1734,6 +1769,18 @@ export function McpDeployedFlow({
       };
     });
   }, [resolvedCatalogPayload.catalogCategories]);
+  useEffect(() => {
+    if (!isPinkfishOnlyCatalogSelection) return;
+    setConnectionDetails((prev) => {
+      if (String(prev?.authType || "").trim().toLowerCase() === "bearer") return prev;
+      return { ...prev, authType: "bearer" };
+    });
+    setConnectionErrors((prev) => {
+      if (!prev || typeof prev !== "object") return prev;
+      if (!prev.authType) return prev;
+      return { ...prev, authType: "" };
+    });
+  }, [isPinkfishOnlyCatalogSelection]);
 
   const handleSaveContribution = async ({ advanceToCatalogPolicy = false } = {}) => {
     const nowIso = new Date().toISOString();
@@ -1771,6 +1818,20 @@ export function McpDeployedFlow({
           ...finalManifestPayload,
           lastUpdated: nowIso,
         };
+      const {
+        usage: _omitUsageFromMcpManifest,
+        license: manifestLicense,
+        ...mcpManifestWithoutUsage
+      } = finalManifestPayload || {};
+      const mcpUsagePayload = {
+        rating: "4.3/5.0",
+        total_runs: 0,
+      };
+      const mcpManifestPayload = {
+        ...mcpManifestWithoutUsage,
+        ...(manifestLicense !== undefined ? { license: manifestLicense } : {}),
+        usage: mcpUsagePayload,
+      };
       const response = isSkillFlow
         ? await runSaveSkillContribution({
           variables: {
@@ -1799,7 +1860,7 @@ export function McpDeployedFlow({
         : await runSaveMcpContribution({
           variables: {
             department: Number.parseInt(String(basicInfo.departmentId || ""), 10),
-            manifest: JSON.stringify(finalManifestPayload),
+            manifest: JSON.stringify(mcpManifestPayload),
             mcpType: "deployed",
             name: String(basicInfo.name || "").trim(),
             version: String(basicInfo.version || "").trim() || "1.0.0",
@@ -1814,10 +1875,7 @@ export function McpDeployedFlow({
             runtime: String(connectionDetails.transport || ""),
             authDetails: authDetailsEncoded,
             updatedBy: normalizeContributionUser(user),
-            usage: {
-              rating: usageRating,
-              total_runs: usageTotalRuns,
-            },
+            usage: mcpUsagePayload,
           },
         });
       const payload = isSkillFlow ? response?.data?.saveSkillContribution : response?.data?.saveMcpContribution;
@@ -1848,11 +1906,18 @@ export function McpDeployedFlow({
         setSubmitEnabled(true);
         return;
       }
-      const mcpContributionId = Number.parseInt(
-        String(payload?.data?.mcpDetails?.contributionId ?? payload?.data?.mcpDetails?.id ?? ""),
+      const mcpId = Number.parseInt(
+        String(payload?.data?.mcpDetails?.id ?? payload?.id ?? ""),
         10
       );
-      if (Number.isFinite(mcpContributionId) && mcpContributionId > 0) {
+      if (Number.isFinite(mcpId) && mcpId > 0) {
+        setSavedMcpId(mcpId);
+      }
+      const mcpContributionId = normalizeContributionId(
+        payload?.contributionId
+        ?? payload?.data?.mcpDetails?.contributionId
+      );
+      if (mcpContributionId) {
         setSavedMcpContributionId(mcpContributionId);
       }
       setIsMcpSaved(true);
@@ -1880,11 +1945,11 @@ export function McpDeployedFlow({
   };
   const handleProceedSave = async () => {
     if (!isSkillFlow && submitDialogAction === "review") {
-      if (!Number.isFinite(resolvedMcpContributionId) || resolvedMcpContributionId <= 0) {
+      if (!resolvedMcpId) {
         toast({
           title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Submit failed" }),
           description: tr("ppl.registerActivate.mcp.review.missingContributionId", {
-            defaultValue: "Contribution id is missing. Save contribution before submitting review.",
+            defaultValue: "MCP id is missing. Save contribution before submitting review.",
           }),
           variant: "destructive",
         });
@@ -1895,7 +1960,7 @@ export function McpDeployedFlow({
       try {
         const response = await runReviewMcpContribution({
           variables: {
-            id: Number(resolvedMcpContributionId),
+            id: Number(resolvedMcpId),
           },
         });
         const payload = response?.data?.reviewMcpContribution;
@@ -1942,7 +2007,7 @@ export function McpDeployedFlow({
       event.target.value = "";
     }
     if (!file) return;
-    if (!Number.isFinite(resolvedMcpContributionId) || resolvedMcpContributionId <= 0) {
+    if (!resolvedMcpContributionId) {
       setWikiFileName("");
       setIsWikiUploaded(false);
       toast({
@@ -2455,16 +2520,29 @@ export function McpDeployedFlow({
             </h4>
             <div className="space-y-2">
               <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.type", { defaultValue: "Type" }))}</Label>
-              <Select value={connectionDetails.authType} onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, authType: value }))}>
+              <Select
+                value={connectionDetails.authType}
+                onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, authType: value }))}
+              >
                 <SelectTrigger className="bg-background w-full">
                   <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
                 </SelectTrigger>
                 <SelectContent className="bg-card">
-                  <SelectItem value="bearer">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.bearer", { defaultValue: "Bearer" })}</SelectItem>
-                  <SelectItem value="api_key">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.api_key", { defaultValue: "ApiKey" })}</SelectItem>
-                  <SelectItem value="oauth2">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.oauth2", { defaultValue: "OAuth2" })}</SelectItem>
-                  <SelectItem value="basic">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.basic", { defaultValue: "Basic" })}</SelectItem>
-                  <SelectItem value="none">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.none", { defaultValue: "None" })}</SelectItem>
+                  {mcpAuthTypeOptions.includes("bearer") && (
+                    <SelectItem value="bearer">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.bearer", { defaultValue: "Bearer" })}</SelectItem>
+                  )}
+                  {mcpAuthTypeOptions.includes("api_key") && (
+                    <SelectItem value="api_key">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.api_key", { defaultValue: "ApiKey" })}</SelectItem>
+                  )}
+                  {mcpAuthTypeOptions.includes("oauth2") && (
+                    <SelectItem value="oauth2">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.oauth2", { defaultValue: "OAuth2" })}</SelectItem>
+                  )}
+                  {mcpAuthTypeOptions.includes("basic") && (
+                    <SelectItem value="basic">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.basic", { defaultValue: "Basic" })}</SelectItem>
+                  )}
+                  {mcpAuthTypeOptions.includes("none") && (
+                    <SelectItem value="none">{tr("ppl.registerActivate.mcp.connectionDetails.authTypes.none", { defaultValue: "None" })}</SelectItem>
+                  )}
                 </SelectContent>
               </Select>
               {connectionErrors.authType && <p className="text-xs text-destructive">{connectionErrors.authType}</p>}

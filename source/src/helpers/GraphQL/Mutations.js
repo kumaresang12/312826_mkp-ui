@@ -258,8 +258,6 @@ mutation ValidateDeployedMcpContribution(
             toolDetails {
                 name
                 description
-                inputSchema
-                outputSchema
             }
         }
     }
