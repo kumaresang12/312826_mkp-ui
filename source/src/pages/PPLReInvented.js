@@ -90,6 +90,7 @@ import { runAgentFlow } from "@/helpers/runAgentFlow";
 import { languageOptions, langNames } from "@/data/accenturePplAgents";
 import { setRefetchAllAgents, setRefetchAllMcps, setRefetchAllSkills, setRefetchAllDataProducts } from "../store/actions/common.action";
 import { grad, gradAlpha, hasBrandColors, primary as brandPrimary } from "@/components/ppl/brandColors";
+import { getCdnBaseUrl, getSignedUrl } from "../helpers/Local/CloudfrontSigner.js";
 import AccentureMark from "../../src/components/ppl/AccentureMark";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
@@ -625,47 +626,30 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
               <span className="text-[12px]">{rating}</span>
             </div>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild disabled={isInstalling}>
-                <span
-                  onClick={(e) => e.stopPropagation()}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={tr("common.moreActions", { defaultValue: "More" })}
-                  className={`ml-2 p-1 rounded-full transition-colors ${isInstalling ? "opacity-50 cursor-not-allowed" : light ? "hover:bg-gray-200" : "hover:bg-[hsl(183_26%_20%)]"}`}
-                >
-                  {isInstalling ? (
-                    <svg className="h-4 w-4 animate-spin text-[#53c0c8]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                    </svg>
-                  ) : isIhRegistered ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                      <CheckCircle2 className="h-3 w-3" />
-                      {tr("common.hydrated", { defaultValue: "Hydrated" })}
-                    </span>
-                  ) : (
-                    <img
-                      src={threeDots}
-                      alt="More"
-                      className={`h-4 w-4 ${dark ? "filter brightness-0 invert opacity-60" : ""}`}
-                    />
-                  )}
-                </span>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                side="top"
-                align="end"
-                className={`min-w-fit w-fit p-0 border shadow-none ${dark ? "bg-transparent" : "bg-transparent"}`}
+            {isIhRegistered ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                <CheckCircle2 className="h-3 w-3" />
+                {tr("common.hydrated", { defaultValue: "Hydrated" })}
+              </span>
+            ) : (
+              <button
+                type="button"
+                disabled={isInstalling}
+                onClick={(e) => { e.stopPropagation(); onInstall?.(asset); }}
+                title={tr("common.install", { defaultValue: "Install" })}
+                aria-label={tr("common.install", { defaultValue: "Install" })}
+                className={`ml-2 p-1 rounded-full transition-colors ${isInstalling ? "opacity-50 cursor-not-allowed" : light ? "hover:bg-gray-200" : "hover:bg-[hsl(183_26%_20%)]"}`}
               >
-                <DropdownMenuItem
-                  onClick={() => onInstall?.(asset)}
-                  className={installButtonClass}
-                >
-                  {tr("common.install", { defaultValue: "Install" })}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                {isInstalling ? (
+                  <svg className="h-4 w-4 animate-spin text-[#53c0c8]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                  </svg>
+                ) : (
+                  <Download className="h-4 w-4 text-teal-400" />
+                )}
+              </button>
+            )}
 
           </div>
         </div>
@@ -849,11 +833,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     if (contributionId && process.env.CDN_URL) {
       try {
         const s3FolderName = currentLanguage.split("-")[0] || "en";
-        const cdnBase = process.env.CDN_URL.replace(/\/+$/, "");
+        const cdnBase = getCdnBaseUrl();
         const primaryUrl = `${cdnBase}/contribution/${assetFolder}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
         const fallbackUrl = `${cdnBase}/contribution/${assetFolder}/${contributionId}/manifest/manifest.json`;
 
-        const signedPrimary = await getSignedUrl(primaryUrl);
+        const signedPrimary = getSignedUrl(primaryUrl);
         let res = await fetch(signedPrimary, {
           method: "GET",
           credentials: "include",
@@ -861,7 +845,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         });
 
         if (!res.ok) {
-          const signedFallback = await getSignedUrl(fallbackUrl);
+          const signedFallback = getSignedUrl(fallbackUrl);
           res = await fetch(signedFallback, {
             method: "GET",
             credentials: "include",
