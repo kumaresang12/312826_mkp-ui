@@ -68,9 +68,10 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
 
     const fetchWiki = (url) => fetch(url, {
       method: "GET",
-      // S3 signed URLs must not receive cookies; sending credentials can also
-      // trigger CORS failures that surface as generic network errors.
-      credentials: "omit",
+      // CloudFront authorization is supplied through the application's
+      // session cookies as well as the signed URL parameters. This matches
+      // the manifest request in AgentDetailPanel.
+      credentials: "include",
       headers: { Accept: "text/plain" },
     });
 
