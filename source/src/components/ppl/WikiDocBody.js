@@ -74,11 +74,8 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       headers: { Accept: "text/plain" },
     });
 
-    // Classify a non-OK S3 response. S3 uses different codes depending on
-    // bucket permissions: 404 NoSuchKey when ListBucket is granted, otherwise
-    // 403 AccessDenied for a missing object. We treat both as "missing".
-    // Truly broken responses (bad signature, expired URL, 5xx, CORS) are
-    // classified as "error".
+    // A wiki is missing only when S3 explicitly reports that its key does not
+    // exist. AccessDenied alone is ambiguous, so it must remain an error.
     const classifyFailure = async (response) => {
       if (response.status === 404) return "missing";
 
@@ -89,88 +86,63 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
         } catch {
           body = "";
         }
-        const lower = body.toLowerCase();
-        // Real auth/signature problems → error, not missing.
-        if (
-          lower.includes("signaturedoesnotmatch") ||
-          lower.includes("invalidsignature") ||
-          lower.includes("expiredtoken") ||
-          lower.includes("request has expired")
-        ) {
-          return "error";
-        }
-        // NoSuchKey, AccessDenied, or empty body on a signed URL → object is
-        // effectively not there.
-        return "missing";
+        return body.toLowerCase().includes("nosuchkey") ? "missing" : "error";
       }
 
       return "error";
     };
 
     const loadWiki = async (url) => {
-      console.log("[WikiDocBody] fetching", url);
       let response;
       try {
         response = await fetchWiki(url);
       } catch (fetchError) {
-        console.error("[WikiDocBody] fetch threw (network/CORS)", fetchError);
+        console.error("WikiDocBody fetch error:", fetchError);
         return { status: "error", reason: "fetch-threw" };
       }
-
-      console.log("[WikiDocBody] response", {
-        url,
-        status: response.status,
-        ok: response.ok,
-        type: response.type,
-        contentType: response.headers.get("content-type"),
-      });
 
       if (response.ok) {
         let text = "";
         try {
           text = await response.text();
         } catch (readError) {
-          console.error("[WikiDocBody] body read error", readError);
+          console.error("WikiDocBody content read error:", readError);
           return { status: "error", reason: "body-read-failed" };
         }
         const parsed = parseTxtToSections(text);
-        console.log("[WikiDocBody] 200 OK", {
-          bodyLength: text.length,
-          firstChars: text.slice(0, 120),
-          parsedSections: parsed.length,
-        });
-        return parsed.length
-          ? { status: "found", sections: parsed }
-          : { status: "missing", reason: "empty-or-unparsable-body" };
+        if (parsed.length) return { status: "found", sections: parsed };
+
+        // An empty file is equivalent to an absent wiki. Non-empty content
+        // that cannot be parsed is corrupt/unsupported wiki data.
+        return text.trim()
+          ? { status: "error", reason: "unparsable-content" }
+          : { status: "missing", reason: "empty-content" };
       }
 
       const failure = await classifyFailure(response);
-      console.log("[WikiDocBody] non-OK classified as", failure, "for status", response.status);
       return { status: failure, reason: `http-${response.status}` };
     };
 
     (async () => {
       if (cancelled) return;
 
-      // Always try the primary URL first, then fall back to the backup URL
-      // regardless of whether the primary was "missing" or "error" — the
-      // backup is precisely there to cover both scenarios.
-      let result = await loadWiki(src);
+      const primaryResult = await loadWiki(src);
+      let result = primaryResult;
       if (result.status !== "found" && backupSrc && backupSrc !== src) {
         const backupResult = await loadWiki(backupSrc);
-        // Prefer the backup outcome unless it's strictly worse than primary.
-        // Priority: found > missing > error.
-        if (
-          backupResult.status === "found" ||
-          (backupResult.status === "missing" && result.status === "error")
-        ) {
+        if (backupResult.status === "found") {
           result = backupResult;
+        } else if (primaryResult.status === "missing" && backupResult.status === "missing") {
+          // Display "Wiki not present" only after every supported location
+          // explicitly confirms that the wiki does not exist.
+          result = { status: "missing" };
+        } else {
+          // A failure at either location must never be hidden as "missing".
+          result = { status: "error" };
         }
       }
 
       if (cancelled) return;
-
-      console.log("[WikiDocBody] final result", { src, backupSrc, result });
 
       if (result.status === "found") {
         setSections(result.sections);
