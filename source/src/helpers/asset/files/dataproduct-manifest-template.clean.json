@@ -1,0 +1,116 @@
+{
+  "assetType": "data-product",
+  "contributionType": "Data-Product",
+  "name": "",
+  "description": "",
+  "dataProductType": "",
+  "valueProposition": "",
+  "refresh": {
+    "frequency": "",
+    "customFrequency": ""
+  },
+  "version": "",
+  "publisher": "",
+  "license": "",
+  "lastUpdated": "",
+  "domain": [
+    ""
+  ],
+  "department": "",
+  "classification": {
+    "industry": [
+      ""
+    ],
+    "function": "",
+    "dataType": [
+      ""
+    ],
+    "reinventionPartner": ""
+  },
+  "audience": {
+    "consumers": [],
+    "usecases": [
+      {
+        "title": "",
+        "description": ""
+      }
+    ]
+  },
+  "schema": {
+    "dataElements": [
+      {
+        "businessTerm": "",
+        "criticalDataElement": false,
+        "systemOfRecord": "",
+        "defaultValue": "",
+        "validValues": "",
+        "derived": false,
+        "description": ""
+      }
+    ],
+    "dataQualityRules": [
+      {
+        "elementName": "",
+        "description": "",
+        "attributeType": "",
+        "pii": false,
+        "sourceSystem": "",
+        "dimension": "",
+        "rule": ""
+      }
+    ],
+    "lineage": [
+      {
+        "sourceSystem": "",
+        "sourceSchema": "",
+        "sourceTable": "",
+        "sourceField": "",
+        "sourceFunctionalName": "",
+        "sourceMetricName": "",
+        "sourceDataType": "",
+        "sourcePrecision": "",
+        "sourceIsKey": false,
+        "sourceNotNull": false,
+        "transformationLogic": "",
+        "errorHandling": "",
+        "joinKey": "",
+        "transformationComments": "",
+        "targetSchema": "",
+        "targetTable": "",
+        "targetBusinessFieldName": "",
+        "targetTechnicalFieldName": "",
+        "targetDescription": "",
+        "targetTechnicalAlias": "",
+        "targetFormat": "",
+        "targetLength": "",
+        "targetDataType": "",
+        "targetPrecision": "",
+        "targetIsKey": false,
+        "targetNotNull": false,
+        "pii": false,
+        "piiHandling": "",
+        "securityComments": ""
+      }
+    ],
+    "metrics": [
+      {
+        "name": "",
+        "category": "",
+        "description": "",
+        "granularity": "",
+        "derivedFrom": "",
+        "computationLogic": ""
+      }
+    ]
+  },
+  "governance": {
+    "dataProductOwnerEnterpriseId": "",
+    "dataOwnerEnterpriseId": "",
+    "dataStewardEnterpriseId": "",
+    "credentialed": "",
+    "sensitiveDataTypes": [
+      ""
+    ],
+    "status": ""
+  }
+}
