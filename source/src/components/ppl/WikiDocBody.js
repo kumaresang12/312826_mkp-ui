@@ -37,7 +37,7 @@ function parseTxtToSections(text) {
   return sections;
 }
  
-export default function WikiDocBody({ src, backupSrc, content, wikiProvided, t, light, expandedWiki, setExpandedWiki }) {
+export default function WikiDocBody({ src, backupSrc, content, t, light, expandedWiki, setExpandedWiki }) {
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const [sections, setSections] = useState([]);
@@ -54,11 +54,9 @@ export default function WikiDocBody({ src, backupSrc, content, wikiProvided, t, 
       return;
     }
 
-    // The manifest is authoritative when it explicitly says no wiki was
-    // supplied. Do not make a CDN request in this case.
-    if (wikiProvided === false || !src) {
+    if (!src) {
       setLoading(false);
-      setWikiNotPresent(true);
+      setError("Failed to load wiki content");
       return;
     }
     
@@ -96,9 +94,9 @@ export default function WikiDocBody({ src, backupSrc, content, wikiProvided, t, 
       return response.status === 403 ? "missing" : "error";
     };
 
-    const loadWiki = async (url) => {
+    const fetchWikiContent = async (url) => {
       if (!hasValidCloudFrontCredentials(url)) {
-        return { status: "error", reason: "invalid-signing-parameters" };
+        return { failedToLoad: true };
       }
 
       let response;
@@ -106,7 +104,7 @@ export default function WikiDocBody({ src, backupSrc, content, wikiProvided, t, 
         response = await fetchWiki(url);
       } catch (fetchError) {
         console.error("WikiDocBody fetch error:", fetchError);
-        return { status: "error", reason: "fetch-threw" };
+        return { failedToLoad: true };
       }
 
       if (response.ok) {
@@ -115,46 +113,41 @@ export default function WikiDocBody({ src, backupSrc, content, wikiProvided, t, 
           text = await response.text();
         } catch (readError) {
           console.error("WikiDocBody content read error:", readError);
-          return { status: "error", reason: "body-read-failed" };
+          return { failedToLoad: true };
         }
         const parsed = parseTxtToSections(text);
-        if (parsed.length) return { status: "found", sections: parsed };
+        if (parsed.length) return { success: true, sections: parsed };
 
-        // An empty file is equivalent to an absent wiki. Non-empty content
-        // that cannot be parsed is corrupt/unsupported wiki data.
         return text.trim()
-          ? { status: "error", reason: "unparsable-content" }
-          : { status: "missing", reason: "empty-content" };
+          ? { failedToLoad: true }
+          : { notPresent: true };
       }
 
       const failure = classifyFailure(response);
-      return { status: failure, reason: `http-${response.status}` };
+      return failure === "missing" ? { notPresent: true } : { failedToLoad: true };
     };
 
     (async () => {
       if (cancelled) return;
 
-      const primaryResult = await loadWiki(src);
+      const primaryResult = await fetchWikiContent(src);
       let result = primaryResult;
-      if (result.status !== "found" && backupSrc && backupSrc !== src) {
-        const backupResult = await loadWiki(backupSrc);
-        if (backupResult.status === "found") {
+      if (!result.success && backupSrc && backupSrc !== src) {
+        const backupResult = await fetchWikiContent(backupSrc);
+        if (backupResult.success) {
           result = backupResult;
-        } else if (primaryResult.status === "missing" && backupResult.status === "missing") {
-          // Display "Wiki not present" only after every supported location
-          // explicitly confirms that the wiki does not exist.
-          result = { status: "missing" };
+        } else if (primaryResult.notPresent && backupResult.notPresent) {
+          result = { notPresent: true };
         } else {
-          // A failure at either location must never be hidden as "missing".
-          result = { status: "error" };
+          result = { failedToLoad: true };
         }
       }
 
       if (cancelled) return;
 
-      if (result.status === "found") {
+      if (result.success) {
         setSections(result.sections);
-      } else if (result.status === "missing") {
+      } else if (result.notPresent) {
         setWikiNotPresent(true);
       } else {
         setError("Failed to load wiki content");
@@ -163,7 +156,7 @@ export default function WikiDocBody({ src, backupSrc, content, wikiProvided, t, 
     })();
 
     return () => { cancelled = true; };
-  }, [src, content, backupSrc, wikiProvided]);
+  }, [src, content, backupSrc]);
 
   if (loading) {
     return (

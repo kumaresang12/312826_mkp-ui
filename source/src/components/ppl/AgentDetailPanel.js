@@ -504,7 +504,6 @@ const isDataProduct = assetType === "dataproduct";
                 <WikiDocBody
                   src={getSignedUrl(`${getCdnBaseUrl()}/contribution/${assetType}/${contributionId}/policies/documentation/${s3FolderName}/wiki.txt`)}
                   backupSrc={getSignedUrl(`${getCdnBaseUrl()}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
-                  wikiProvided={data?.wikiProvided}
                   t={t}
                   light={light}
                   expandedWiki={expandedWiki}
