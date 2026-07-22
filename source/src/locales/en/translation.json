@@ -269,7 +269,8 @@
         "all": "All",
         "agents": "Agents",
         "mcps": "MCPs",
-        "skills": "Skills"
+        "skills": "Skills",
+        "dataProducts": "Data Products"
       },
       "tiles": {
         "untitled": "Untitled",
