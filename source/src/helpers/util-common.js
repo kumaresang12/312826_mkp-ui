@@ -118,10 +118,10 @@ const allImagesArray = (img) => {
 export const getImage = (imagename) => {
     let src = '', image = '';
     const Images = allImagesArray(require.context('../assets/toolkit/images', true, /\.(png|jpe?g|svg)$/));
-    const rmLandingImages = allImagesArray(require.context('../assets/rm/images/rm-landing', true, /\.(png|jpe?g|svg)$/));
+    const rmImages = allImagesArray(require.context('../assets/rm/images', true, /\.(png|jpe?g|svg)$/));
 
     try {
-        image = rmLandingImages[imagename] || Images[imagename];
+        image = rmImages[imagename] || Images[imagename];
         if (image !== undefined) {
             src = image;
         } else {

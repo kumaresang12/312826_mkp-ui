@@ -25,45 +25,45 @@ export const ICON_MAP = {
 };
 
 export const CATEGORY_ICONS = {
-  engineering: 'engineering.svg',
-  electrical: 'electrical.svg',
-  heirarchy: 'heirarchy.svg',
-  'high-volt': 'high-volt.svg',
-  substations: 'substations.svg',
-  relays: 'relays.svg',
-  breakers: 'breakers.svg',
-  lines: 'lines.svg',
-  'mid-volt': 'mid-volt.svg',
-  mechanical: 'mechanical.svg',
-  civil: 'civil.svg',
-  customer: 'customer.svg',
-  field: 'field.svg',
-  finance: 'finance.svg',
-  grid: 'grid.svg',
-  it: 'it.svg',
+  engineering: 'rm-landing/engineering.svg',
+  electrical: 'rm-landing/electrical.svg',
+  heirarchy: 'rm-landing/heirarchy.svg',
+  'high-volt': 'rm-landing/high-volt.svg',
+  substations: 'rm-landing/substations.svg',
+  relays: 'rm-landing/relays.svg',
+  breakers: 'rm-landing/breakers.svg',
+  lines: 'rm-landing/lines.svg',
+  'mid-volt': 'rm-landing/mid-volt.svg',
+  mechanical: 'rm-landing/mechanical.svg',
+  civil: 'rm-landing/civil.svg',
+  customer: 'rm-landing/customer.svg',
+  field: 'rm-landing/field.svg',
+  finance: 'rm-landing/finance.svg',
+  grid: 'rm-landing/grid.svg',
+  it: 'rm-landing/it.svg',
 };
 
 export const NAV_ICONS = {
-  marketplace: 'marketplace.svg',
-  myagents: 'my-agent.svg',
-  register: 'register.svg',
+  marketplace: 'rm-landing/marketplace.svg',
+  myagents: 'rm-landing/my-agent.svg',
+  register: 'rm-landing/register.svg',
 };
 
 export const MARKETPLACE_ICONS = {
-  speed: 'speed.svg',
-  scale: 'scale.svg',
-  control: 'control.svg',
+  speed: 'rm-landing/speed.svg',
+  scale: 'rm-landing/scale.svg',
+  control: 'rm-landing/control.svg',
 };
 
 export const MARKETPLACE_CATEGORY_ICONS = {
-  analytics: 'analytics.svg',
-  data: 'data.svg',
-  sales: 'sales.svg',
-  solution: 'solution.svg',
-  technology: 'technology.svg',
-  tool: 'tool.svg',
-  commerce: 'commerce.svg',
-  business: 'business.svg',
+  analytics: 'rm-landing/analytics.svg',
+  data: 'rm-landing/data.svg',
+  sales: 'rm-landing/sales.svg',
+  solution: 'rm-landing/solution.svg',
+  technology: 'rm-landing/technology.svg',
+  tool: 'rm-landing/tool.svg',
+  commerce: 'rm-landing/commerce.svg',
+  business: 'rm-landing/business.svg',
 };
 
 export const SUBBAR_NAVIGATION = [
@@ -173,7 +173,7 @@ export const OTHER_CATEGORIES = [
   },
 ];
 
-export const FEATURED_AGENTS = [
+export const FEATURED_ASSETS = [
   {
     id: 1,
     category: 'HR',
@@ -252,9 +252,35 @@ export const FEATURED_AGENTS = [
     isVerified: true,
     trend: 'Trending',
   },
+  {
+    id: 7,
+    category: 'Platform',
+    title: 'Knowledge Gateway',
+    description: 'Connects approved enterprise tools through a managed MCP endpoint.',
+    type: 'MCP',
+    source: 'Internal',
+    version: 'v1.0',
+    rating: 4.1,
+    isSecured: true,
+    isVerified: true,
+    trend: null,
+  },
+  {
+    id: 8,
+    category: 'Developer',
+    title: 'Code Review Pack',
+    description: 'Bundles reusable review skills for quality, security, and standards checks.',
+    type: 'Skills',
+    source: 'SAP',
+    version: 'v1.3',
+    rating: 4.3,
+    isSecured: true,
+    isVerified: true,
+    trend: 'Used in your team',
+  },
 ];
 
-export const AGENT_TYPES = ['All', 'Agent', 'MCP', 'Skills', 'Workflows'];
+export const ASSET_TYPES = ['All', 'Agent', 'MCP', 'Skills', 'Workflows'];
 
 export const POPULAR_CATEGORIES = [
   { id: 1, name: 'Analytics', icon: 'analytics' },

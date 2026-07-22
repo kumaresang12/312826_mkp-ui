@@ -10,7 +10,7 @@ const SearchTab = ({ onSearch }) => {
     return(
         <div className="c-rm-banner__search">
             <a href="javascript:;" className="c-rm-banner__search-icon">
-            <img src={getImage('search.svg')} alt="Search" />
+            <img src={getImage('rm-landing/search.svg')} alt="Search" />
             </a>
             <input
             type="text"

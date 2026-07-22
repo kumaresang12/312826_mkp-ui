@@ -6,11 +6,11 @@ const ContributeSection = ({ onRegisterClick, onLearnMoreClick }) => {
     <div className="c-rm-contribute">
       <div className="c-rm-contribute__img">
         <span className="c-rm-contribute__icon -flash">
-          <img src={getImage('flash.svg')} alt="Flash" />
+          <img src={getImage('rm-landing/flash.svg')} alt="Flash" />
         </span>
-        <img src={getImage('contribute.svg')} alt="Contribute" />
+        <img src={getImage('rm-landing/contribute.svg')} alt="Contribute" />
         <span className="c-rm-contribute__icon -share">
-          <img src={getImage('share.svg')} alt="Share" />
+          <img src={getImage('rm-landing/share.svg')} alt="Share" />
         </span>
       </div>
       <div className="c-rm-contribute__content">

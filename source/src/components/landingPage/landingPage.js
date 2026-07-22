@@ -7,7 +7,7 @@ import AssetTypes from './AssetTypes';
 import PopularCategory from './popularCategory';
 import MarketplaceCard from './MarketplaceCard';
 import ContributeSection from './ContributeSection';
-import { POPULAR_CATEGORIES, WHY_MARKETPLACE, FEATURED_AGENTS } from '@/data/marketplace.data';
+import { POPULAR_CATEGORIES, WHY_MARKETPLACE, FEATURED_ASSETS } from '@/data/marketplace.data';
 
 const LandingPage = () => {
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -75,8 +75,8 @@ const LandingPage = () => {
               {/* Banner Section */}
               <Banner onSearch={handleSearch} onPromptClick={handlePromptClick} />
 
-              {/* Featured Agents Section */}
-              <AssetTypes agents={FEATURED_AGENTS} />
+              {/* Featured Assets Section */}
+              <AssetTypes assets={FEATURED_ASSETS} />
 
               {/* Popular Categories Section */}
               <div className="c-rm-index__title">Popular Categories</div>

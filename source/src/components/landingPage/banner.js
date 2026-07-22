@@ -30,7 +30,7 @@ const Banner = ({ onSearch, onPromptClick }) => {
                 onClick={() => onPromptClick?.(prompt)}
                 className="c-rm-banner__prompt"
               >
-                <img src={getImage('ai.svg')} alt="AI" />
+                <img src={getImage('rm-landing/ai.svg')} alt="AI" />
                 {prompt}
               </a>
             ))}

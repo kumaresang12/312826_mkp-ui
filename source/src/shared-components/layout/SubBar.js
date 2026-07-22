@@ -114,7 +114,7 @@ const SubBar = ({ isOpen = true, onToggle }) => {
       </div>
       <div className="c-rm-subbar__footer">
         <a href="javascript:;" className="c-rm-subbar__toggle" onClick={handleToggle}>
-          <img src={getImage('toggle.svg')} alt="Toggle" />
+          <img src={getImage('rm-landing/toggle.svg')} alt="Toggle" />
         </a>
       </div>
     </div>
