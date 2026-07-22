@@ -879,7 +879,7 @@ export function McpDeployedFlow({
       healthMethod: SKILL_HEALTH_DISCOVERY_METHOD_OPTIONS.includes(normalizedHealthMethod) ? normalizedHealthMethod : "GET",
       discoveryEndpoint: String(discoveryEndpointDetails?.discovery || "").trim(),
       discoveryMethod: SKILL_HEALTH_DISCOVERY_METHOD_OPTIONS.includes(normalizedDiscoveryMethod) ? normalizedDiscoveryMethod : "GET",
-      authType,
+      authType: !isSkillFlow && isPinkfishOnlyCatalogSelection ? "bearer" : authType,
       apiKeyHeader: String(apiKey?.header || "X-API-Key"),
       bearerEnvKey: String(bearer?.env_key || bearer?.token_env || ""),
       apiKeyEnv: String(apiKey?.api_key || apiKey?.key_env || ""),
@@ -1685,33 +1685,19 @@ export function McpDeployedFlow({
   }, [selectedCatalogMap, catalogData]);
   const isPinkfishOnlyCatalogSelection = useMemo(() => {
     if (isSkillFlow) return false;
-    const selectedEntries = Object.entries(selectedCatalogMap || {}).filter(([, selectedValues]) => (
-      Array.isArray(selectedValues) && selectedValues.length > 0
-    ));
-    if (selectedEntries.length !== 1) return false;
-    const [[selectedSectionId, selectedValues]] = selectedEntries;
-    if (!Array.isArray(selectedValues) || selectedValues.length !== 1) return false;
-    const selectedSection = (catalogData || []).find(
-      (catalog) => String(catalog?.catalogId ?? "") === String(selectedSectionId || "")
-    );
-    if (!selectedSection) return false;
-    const sectionItems = Array.isArray(selectedSection.catalogItems)
-      ? selectedSection.catalogItems
-      : Array.isArray(selectedSection.catalogData)
-        ? selectedSection.catalogData
-        : Array.isArray(selectedSection.items)
-          ? selectedSection.items
-          : [];
-    const selectedItem = sectionItems.find(
-      (catalogItem) => String(catalogItem?.catalogDataId ?? catalogItem?.id ?? catalogItem?.valueId ?? "") === String(selectedValues[0] || "")
-    );
-    const selectedLabel = String(selectedItem?.catalogDataName ?? selectedItem?.name ?? selectedItem?.label ?? "").trim().toLowerCase();
-    return selectedLabel === "pinkfish";
-  }, [isSkillFlow, selectedCatalogMap, catalogData]);
+    if (resolvedCatalogPayload.catalogIds.length !== 1 || resolvedCatalogPayload.catalogDataIds.length !== 1) return false;
+    if (!Array.isArray(resolvedCatalogPayload.catalogCategories) || resolvedCatalogPayload.catalogCategories.length !== 1) return false;
+    const [firstCategory] = resolvedCatalogPayload.catalogCategories;
+    if (!Array.isArray(firstCategory?.values) || firstCategory.values.length !== 1) return false;
+    return String(firstCategory.values[0] || "").trim().toLowerCase() === "pinkfish";
+  }, [isSkillFlow, resolvedCatalogPayload]);
   const mcpAuthTypeOptions = useMemo(
     () => (isPinkfishOnlyCatalogSelection ? ["bearer"] : MCP_AUTH_TYPE_OPTIONS),
     [isPinkfishOnlyCatalogSelection]
   );
+  const resolvedConnectionAuthType = isPinkfishOnlyCatalogSelection
+    ? "bearer"
+    : String(connectionDetails.authType || "none").trim().toLowerCase() || "none";
   const finalManifestPayload = useMemo(() => {
     const base =
       manifestData && typeof manifestData === "object"
@@ -2062,7 +2048,7 @@ export function McpDeployedFlow({
           title: tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailed", { defaultValue: "Wiki upload failed" }),
           description:
             String(payload?.statusMessage || "").trim() ||
-            String(payload?.statusDetailsa || "").trim() ||
+            String(payload?.statusDetails || "").trim() ||
             tr("ppl.registerActivate.catalogPolicy.docs.errors.uploadFailedDesc", {
               defaultValue: "Unable to upload wiki.txt. Please try again.",
             }),
@@ -2532,8 +2518,11 @@ export function McpDeployedFlow({
             <div className="space-y-2">
               <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.type", { defaultValue: "Type" }))}</Label>
               <Select
-                value={connectionDetails.authType}
-                onValueChange={(value) => setConnectionDetails((prev) => ({ ...prev, authType: value }))}
+                value={resolvedConnectionAuthType}
+                onValueChange={(value) => {
+                  if (isPinkfishOnlyCatalogSelection) return;
+                  setConnectionDetails((prev) => ({ ...prev, authType: value }));
+                }}
               >
                 <SelectTrigger className="bg-background w-full">
                   <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />

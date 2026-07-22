@@ -351,7 +351,7 @@ mutation UploadMcpWiki($content: String!, $contributionId: String!) {
     uploadMcpWiki(content: $content, contributionId: $contributionId) {
         statusCode
         statusMessage
-        statusDetailsa
+        statusDetails
         uploadStatus
     }
 }
