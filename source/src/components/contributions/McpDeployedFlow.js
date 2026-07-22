@@ -285,6 +285,17 @@ const normalizeContributionId = (value) => {
   const normalized = String(value ?? "").trim();
   return normalized || null;
 };
+const getMcpDetailsFromSavePayload = (payload) => {
+  const details = payload?.data?.mcpDetails;
+  if (Array.isArray(details)) {
+    const first = details[0];
+    return first && typeof first === "object" && !Array.isArray(first) ? first : {};
+  }
+  if (details && typeof details === "object" && !Array.isArray(details)) {
+    return details;
+  }
+  return {};
+};
 const cloneTemplate = (template) => JSON.parse(JSON.stringify(template || {}));
 const isExecutableSkill = (value) => String(value || "").trim().toLowerCase() === "yes";
 const stringifyJsonForEditor = (value) => {
@@ -1906,16 +1917,16 @@ export function McpDeployedFlow({
         setSubmitEnabled(true);
         return;
       }
+      const mcpDetails = getMcpDetailsFromSavePayload(payload);
       const mcpId = Number.parseInt(
-        String(payload?.data?.mcpDetails?.id ?? payload?.id ?? ""),
+        String(mcpDetails?.id ?? ""),
         10
       );
       if (Number.isFinite(mcpId) && mcpId > 0) {
         setSavedMcpId(mcpId);
       }
       const mcpContributionId = normalizeContributionId(
-        payload?.contributionId
-        ?? payload?.data?.mcpDetails?.contributionId
+        mcpDetails?.contributionId
       );
       if (mcpContributionId) {
         setSavedMcpContributionId(mcpContributionId);
