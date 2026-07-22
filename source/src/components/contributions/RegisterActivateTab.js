@@ -3057,9 +3057,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           payload?.statusCode === 200 &&
           ["pass", "passed", "success", "true", "ok"].some((token) => resultText.includes(token));
 
-        // Use translatedMessage if available, fallback to statusMessage
-        const translatedMessage = String(payload?.translatedMessage || "").trim();
-        const displayMessage = translatedMessage || String(payload?.statusMessage || "").trim() ||
+        // statusMessage and result are already translated by the API
+        const displayMessage = String(payload?.statusMessage || "").trim() ||
             (parsedViolations[0]?.message
               ? String(parsedViolations[0].message).trim()
               : tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }));

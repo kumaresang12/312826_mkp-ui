@@ -1331,12 +1331,11 @@ export function McpDeployedFlow({
           .filter(Boolean)
           ;
 
-        // Use translatedMessage if available, fallback to statusMessage
-        const translatedMessage = String(payload?.translatedMessage || "").trim();
-        const successMessage = translatedMessage || String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.skill.validate.successDesc", {
+        // statusMessage and result are already translated by the API
+        const successMessage = String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.skill.validate.successDesc", {
           defaultValue: "Skill validation completed successfully.",
         });
-        const failedMessage = violationMessages[0] || translatedMessage || String(payload?.statusMessage || "").trim() || tr(
+        const failedMessage = violationMessages[0] || String(payload?.statusMessage || "").trim() || tr(
           "ppl.registerActivate.skill.validate.failedDesc",
           { defaultValue: "Skill validation failed." }
         );
@@ -1356,6 +1355,7 @@ export function McpDeployedFlow({
           setConnectionValidationResult({
             status: "success",
             statusMessage: successMessage,
+            result: String(payload?.result || "").trim(),
             tools: [],
             errorLines: [],
           });
@@ -1369,6 +1369,7 @@ export function McpDeployedFlow({
         setConnectionValidationResult({
           status: "failed",
           statusMessage: failedMessage,
+          result: String(payload?.result || "").trim(),
           tools: [],
           errorLines: violationMessages,
         });
@@ -2546,6 +2547,11 @@ export function McpDeployedFlow({
                 <p className="mt-1 text-sm text-foreground">
                   {String(connectionValidationResult.statusMessage || "").trim()}
                 </p>
+                {connectionValidationResult.result && (
+                  <p className="mt-1 text-sm font-semibold text-foreground">
+                    {String(connectionValidationResult.result || "").trim()}
+                  </p>
+                )}
               </div>
             )}
             {connectionValidationResult.statusMessage &&
@@ -2564,6 +2570,11 @@ export function McpDeployedFlow({
                 ).map((line, idx) => (
                   <p key={`${line}-${idx}`} className="mt-1 text-sm text-foreground">{line}</p>
                 ))}
+                {connectionValidationResult.result && (
+                  <p className="mt-2 text-sm font-semibold text-foreground">
+                    {String(connectionValidationResult.result || "").trim()}
+                  </p>
+                )}
               </div>
             )}
           </div>

@@ -554,6 +554,7 @@ export function ValidationTab() {
   const location = useLocation();
   const queryAssetType = new URLSearchParams(location.search).get("assetType");
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
+  const { t: tr, i18n } = useTranslation();
   const userrole = roles;
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('_all');
@@ -574,7 +575,6 @@ export function ValidationTab() {
   const [packagedApprovedRowIds, setPackagedApprovedRowIds] = useState({});
   const [isDeployingFromModal, setIsDeployingFromModal] = useState(false);
   const { toast } = useToast();
-  const { t: tr } = useTranslation();
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
   const {refetchAllAgents, refetchAllSkills, refetchAllMcps} = useSelector((state) => state?.commonReducer);
   const effectiveRoles = useMemo(() => {
