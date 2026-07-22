@@ -75,9 +75,23 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       headers: { Accept: "text/plain" },
     });
 
-    // A wiki is missing only when S3 explicitly reports that its key does not
-    // exist. AccessDenied alone is ambiguous, so it must remain an error.
-    const classifyFailure = async (response) => {
+    const hasCloudFrontCredentials = (url) => {
+      try {
+        const signedUrl = new URL(url, window.location.origin);
+        return ["Key-Pair-Id", "Policy", "Signature"].every((key) => {
+          const value = signedUrl.searchParams.get(key);
+          return value && value !== "undefined" && value !== "null";
+        });
+      } catch {
+        return false;
+      }
+    };
+
+    // S3 returns AccessDenied for a missing object when its ListBucket
+    // permission is unavailable. Treat that as missing only for an otherwise
+    // authenticated CloudFront request; invalid signing and transport errors
+    // must remain fetch failures.
+    const classifyFailure = async (response, authenticated) => {
       if (response.status === 404) return "missing";
 
       if (response.status === 403) {
@@ -87,7 +101,21 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
         } catch {
           body = "";
         }
-        return body.toLowerCase().includes("nosuchkey") ? "missing" : "error";
+        const errorBody = body.toLowerCase();
+        if (errorBody.includes("nosuchkey")) return "missing";
+        if (
+          errorBody.includes("signaturedoesnotmatch") ||
+          errorBody.includes("invalidsignature") ||
+          errorBody.includes("expiredtoken") ||
+          errorBody.includes("request has expired") ||
+          errorBody.includes("missing key-pair-id") ||
+          errorBody.includes("invalid policy")
+        ) {
+          return "error";
+        }
+        return authenticated && (errorBody.includes("accessdenied") || !errorBody)
+          ? "missing"
+          : "error";
       }
 
       return "error";
@@ -120,7 +148,7 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
           : { status: "missing", reason: "empty-content" };
       }
 
-      const failure = await classifyFailure(response);
+      const failure = await classifyFailure(response, hasCloudFrontCredentials(url));
       return { status: failure, reason: `http-${response.status}` };
     };
 
