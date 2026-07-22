@@ -66,167 +66,71 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
     setSections([]);
     setWikiNotPresent(false);
 
-    const fetchWiki = async (url) => {
-      const res = await fetch(url, {
+    const fetchWiki = (url) => fetch(url, {
         method: "GET",
         credentials: "include",
         headers: { Accept: "text/plain" },
       });
-      return res;
-    };
 
-    // Helper to check if 403 response indicates wiki doesn't exist vs auth/signing error
-    const analyze403Response = async (response) => {
+    const isMissingWikiResponse = async (response) => {
+      if (response.status === 404) {
+        return true;
+      }
+
+      if (response.status !== 403) {
+        return false;
+      }
+
       let responseText = "";
       try {
         responseText = await response.clone().text();
-      } catch (e) {
+      } catch {
         responseText = "";
       }
-      const lowerText = responseText.toLowerCase();
-      
-      // Signature/auth errors → should show "Failed to load"
-      if (lowerText.includes("signature") ||
-          lowerText.includes("signaturedoesnotmatch") ||
-          lowerText.includes("expired") ||
-          lowerText.includes("requesttimetooskewed") ||
-          lowerText.includes("invalidaccesskeyid") ||
-          lowerText.includes("credential") ||
-          lowerText.includes("token")) {
-        return "auth_error";
+      return responseText.toLowerCase().includes("nosuchkey");
+    };
+
+    const loadWiki = async (url) => {
+      let response;
+      try {
+        response = await fetchWiki(url);
+      } catch (fetchError) {
+        console.error("WikiDocBody fetch error:", fetchError);
+        return { status: "error" };
       }
-      
-      // NoSuchKey → file doesn't exist
-      if (lowerText.includes("nosuchkey")) {
-        return "not_found";
+
+      if (response.ok) {
+        try {
+          const text = await response.text();
+          const parsed = parseTxtToSections(text);
+          return parsed.length ? { status: "found", sections: parsed } : { status: "missing" };
+        } catch (readError) {
+          console.error("WikiDocBody content read error:", readError);
+          return { status: "error" };
+        }
       }
-      
-      // Plain AccessDenied → file doesn't exist (no permission to non-existent file)
-      if (lowerText.includes("accessdenied")) {
-        return "not_found";
-      }
-      
-      // Empty body or unknown 403 → treat as auth error (safer)
-      return "auth_error";
+
+      return (await isMissingWikiResponse(response)) ? { status: "missing" } : { status: "error" };
     };
 
     (async () => {
       try {
         if (cancelled) return;
-        
-        let res;
-        try {
-          res = await fetchWiki(src);
-        } catch (fetchErr) {
-          // Primary fetch threw error (network/CORS) → "Failed to load"
-          console.error("WikiDocBody primary fetch error:", fetchErr);
-          if (!cancelled) setError("Failed to load wiki content");
-          return;
+        let result = await loadWiki(src);
+
+        if (result.status === "missing" && backupSrc) {
+          result = await loadWiki(backupSrc);
         }
 
-        // HTTP 200 OK from primary - Display wiki content
-        if (res.ok) {
-          const text = await res.text();
-          if (!cancelled) {
-            const parsed = parseTxtToSections(text);
-            setSections(parsed);
-            if (parsed.length === 0) {
-              setWikiNotPresent(true);
-            }
-          }
-          return;
+        if (cancelled) return;
+
+        if (result.status === "found") {
+          setSections(result.sections);
+        } else if (result.status === "missing") {
+          setWikiNotPresent(true);
+        } else {
+          setError("Failed to load wiki content");
         }
-
-        // Handle non-OK responses from primary
-        const primaryStatus = res.status;
-
-        // Status 0 = CORS/network issue → "Failed to load"
-        if (primaryStatus === 0) {
-          if (!cancelled) setError("Failed to load wiki content");
-          return;
-        }
-
-        // HTTP 5xx from primary → "Failed to load"
-        if (primaryStatus >= 500 && primaryStatus < 600) {
-          if (!cancelled) setError("Failed to load wiki content");
-          return;
-        }
-
-        // HTTP 403 from primary - analyze the error type FIRST
-        if (primaryStatus === 403) {
-          const errorType = await analyze403Response(res);
-          
-          // If it's an auth/signing error → "Failed to load" (don't try backup)
-          if (errorType === "auth_error") {
-            if (!cancelled) setError("Failed to load wiki content");
-            return;
-          }
-          
-          // If it's "not_found" type, try backup if available
-          if (backupSrc) {
-            try {
-              res = await fetchWiki(backupSrc);
-              if (res.ok) {
-                const text = await res.text();
-                if (!cancelled) {
-                  const parsed = parseTxtToSections(text);
-                  setSections(parsed);
-                  if (parsed.length === 0) {
-                    setWikiNotPresent(true);
-                  }
-                }
-                return;
-              }
-              // Backup also failed → "Wiki not present"
-              if (!cancelled) setWikiNotPresent(true);
-              return;
-            } catch (backupErr) {
-              // Backup fetch threw error → "Failed to load"
-              console.error("WikiDocBody backup fetch error:", backupErr);
-              if (!cancelled) setError("Failed to load wiki content");
-              return;
-            }
-          }
-          
-          // No backup, and primary was "not_found" type → "Wiki not present"
-          if (!cancelled) setWikiNotPresent(true);
-          return;
-        }
-
-        // HTTP 404 from primary - try backup if available
-        if (primaryStatus === 404) {
-          if (backupSrc) {
-            try {
-              res = await fetchWiki(backupSrc);
-              if (res.ok) {
-                const text = await res.text();
-                if (!cancelled) {
-                  const parsed = parseTxtToSections(text);
-                  setSections(parsed);
-                  if (parsed.length === 0) {
-                    setWikiNotPresent(true);
-                  }
-                }
-                return;
-              }
-              // Backup also not found → "Wiki not present"
-              if (!cancelled) setWikiNotPresent(true);
-              return;
-            } catch (backupErr) {
-              // Backup fetch threw error → "Failed to load"
-              console.error("WikiDocBody backup fetch error:", backupErr);
-              if (!cancelled) setError("Failed to load wiki content");
-              return;
-            }
-          }
-          
-          // No backup → "Wiki not present"
-          if (!cancelled) setWikiNotPresent(true);
-          return;
-        }
-
-        // Any other HTTP error → "Failed to load"
-        if (!cancelled) setError("Failed to load wiki content");
 
       } catch (e) {
         // Any uncaught errors → "Failed to load wiki content"
