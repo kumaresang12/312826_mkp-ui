@@ -348,6 +348,7 @@ const ReviewDetailPanel = ({
   actionLoading = false,
   packagedApprovedRowIds = {},
   dataProductActivatedRowIds = {},
+  disableReviewActions = false,
 }) => {
   const { t: tr } = useTranslation();
   const isSkillAsset = selectedAssetType === "skill";
@@ -424,7 +425,7 @@ const ReviewDetailPanel = ({
           <h3 className="text-xs font-semibold text-muted-foreground mb-3">
             {tr("ppl.validation.reviewDetail.validationResults", { defaultValue: "Validation Results" })}
           </h3>
-          {!isSkillAsset && validatorStatusLoading ? (
+          {!isSkillAsset && !isDataProductAsset && validatorStatusLoading ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
               {tr("ppl.validation.loadingValidations", { defaultValue: "Loading validations..." })}
@@ -486,7 +487,7 @@ const ReviewDetailPanel = ({
                 size="sm"
                 className="text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
                 onClick={() => onApprove(item)}
-                disabled={actionLoading}
+                disabled={actionLoading || disableReviewActions}
               >
                 <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
                 {tr("common.approve", { defaultValue: "Approve" })}
@@ -496,7 +497,7 @@ const ReviewDetailPanel = ({
                 size="sm"
                 className="text-destructive border-destructive/30 hover:bg-destructive/10"
                 onClick={() => onReject(item)}
-                disabled={actionLoading}
+                disabled={actionLoading || disableReviewActions}
               >
                 <XCircle className="h-3.5 w-3.5 mr-1" />
                 {tr("common.reject", { defaultValue: "Reject" })}
@@ -506,7 +507,7 @@ const ReviewDetailPanel = ({
                 size="sm"
                 className="text-amber-600 border-amber-500/40 hover:bg-amber-500/10"
                 onClick={() => onNeedsChange(item)}
-                disabled={actionLoading}
+                disabled={actionLoading || disableReviewActions}
               >
                 <AlertTriangle className="h-3.5 w-3.5 mr-1" />
                 {tr("ppl.validation.reviewStatus.needs_changes", { defaultValue: "Needs Changes" })}
@@ -951,6 +952,8 @@ const mapValidationItemToRunAgent = (item) => {
     }
   }, [dataProductContributionsResponse, dataProductContributionsError, selectedAssetType]);
   useEffect(() => {
+    // Data Product does not use fetchValidatorStatus — skip error toasts for this type.
+    if (selectedAssetType === "dataproduct") return;
     const payload = validatorStatusResponse?.fetchValidatorStatus;
     if (Number(payload?.statusCode) === 200) return;
     if (payload) {
@@ -969,7 +972,7 @@ const mapValidationItemToRunAgent = (item) => {
         validatorStatusError?.message
       );
     }
-  }, [validatorStatusResponse, validatorStatusError]);
+  }, [validatorStatusResponse, validatorStatusError, selectedAssetType]);
 
   useEffect(() => {
   if (agentAuthenticationLoading) return;
@@ -1191,7 +1194,14 @@ const mapValidationItemToRunAgent = (item) => {
 
   const openReviewDetail = (item) => {
     setReviewDetailItem(item);
-    if (selectedAssetType === "skill") return;
+    const rowDataProductType = String(item?.dataProductType || item?.agentType || "").trim().toLowerCase();
+    const isDataProduct =
+      selectedAssetType === "dataproduct" ||
+      String(item?.assetType || "").trim().toLowerCase() === "dataproduct" ||
+      rowDataProductType === "dataproduct" ||
+      rowDataProductType === "data product";
+    // Skill and Data Product do not use fetchValidatorStatus — open details from row data only.
+    if (selectedAssetType === "skill" || isDataProduct) return;
     const contributionId = String(item?.contributionId || "").trim();
     if (!contributionId) return;
     fetchValidatorStatus({ variables: { contributionId } });
@@ -1320,6 +1330,7 @@ const mapValidationItemToRunAgent = (item) => {
   };
 
   const handleReject = async (item) => {
+    if (!ensureReviewerRanAgent(item)) return;
     setActionLoading(true);
     setRejectingRowId(item?.id || null);
     try {
@@ -1460,6 +1471,7 @@ const mapValidationItemToRunAgent = (item) => {
     }
   };
   const handleApprove = async (item) => {
+    if (!ensureReviewerRanAgent(item)) return;
     setActionLoading(true);
     setApprovingRowId(item?.id || null);
     try {
@@ -1866,6 +1878,7 @@ const mapValidationItemToRunAgent = (item) => {
     }
   };
   const handleNeedsChange = async (item) => {
+    if (!ensureReviewerRanAgent(item)) return;
     setActionLoading(true);
     setNeedsChangingRowId(item?.id || null);
     try {
@@ -2991,8 +3004,8 @@ const mapValidationItemToRunAgent = (item) => {
             onClose={() => setReviewDetailItem(null)}
             selectedAssetType={selectedAssetType}
             hasAdminRole={hasAdminOrReviewerRole}
-            validatorStatusLoading={validatorStatusLoading}
-            validators={selectedAssetType === "skill" ? [] : (validatorStatusResponse?.fetchValidatorStatus?.data?.validators || [])}
+            validatorStatusLoading={selectedAssetType === "dataproduct" ? false : validatorStatusLoading}
+            validators={selectedAssetType === "skill" || selectedAssetType === "dataproduct" ? [] : (validatorStatusResponse?.fetchValidatorStatus?.data?.validators || [])}
             onApprove={handleApprove}
             onReject={handleReject}
             onNeedsChange={handleNeedsChange}
@@ -3001,6 +3014,10 @@ const mapValidationItemToRunAgent = (item) => {
             actionLoading={actionLoading || addAgentToVectorStoreLoading}
             packagedApprovedRowIds={packagedApprovedRowIds}
             dataProductActivatedRowIds={dataProductActivatedRowIds}
+            disableReviewActions={
+              isReviewerRunAgentOnly(reviewDetailItem) &&
+              !runAgentClickedRowIds[reviewDetailItem?.id]
+            }
           />
         )}
                 {runningAgent && (
