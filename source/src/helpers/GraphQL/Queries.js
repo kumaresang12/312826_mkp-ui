@@ -221,6 +221,8 @@ query FetchContributions(
             runtime
             enabledForUser
             repoUrl
+            a2aCompliant
+            mcpCompliant
             data {
                 id
                 validatorId
@@ -787,7 +789,7 @@ query FetchContributionSkill($skillName: String, $departments: [String], $status
 `;
 
 export const VALIDATE_MCP_AGENT = gql`
-  query ValidateMcpAgent ($manifestFile:Upload!, $mcpManifestFile: Upload!) {
+  query ValidateMcpAgent ($manifestFile:Upload!, $mcpManifestFile: Upload) {
     validateMcpAgent(manifestFile: $manifestFile, mcpManifestFile: $mcpManifestFile) {
         statusCode
         statusMessage
@@ -808,7 +810,7 @@ export const VALIDATE_MCP_AGENT = gql`
 }`;
 
 export const VALIDATE_A2A_AGENT = gql`
-  query ValidateA2AAgent($manifestFile: Upload!, $a2aConfig: Upload!) {
+  query ValidateA2AAgent($manifestFile: Upload!, $a2aConfig: Upload) {
     validateA2AAgent(manifestFile: $manifestFile, a2aConfig: $a2aConfig) {
         statusCode
         statusMessage
@@ -874,3 +876,12 @@ query AgentAuthenticationByAgentName ($agentName: String!){
     }
 } 
 `
+
+export const FETCH_MANIFEST_FROM_OBJECT_STORE = gql`
+  query FetchManifestFromObjectStore($contributionId: String!) {
+    fetchManifestFromObjectStore(contributionId: $contributionId) {
+        statusCode
+        statusMessage
+        data
+    }
+}`

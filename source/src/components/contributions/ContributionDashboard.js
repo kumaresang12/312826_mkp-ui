@@ -357,6 +357,11 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       mergeRef: row.mergeRef,
       enabledUser: row.enabledUser,
       enabledForUser: row.enabledForUser,
+      a2a_compliant: row.a2aCompliant ?? row.a2a_compliant,
+      mcp_compliant: row.mcpCompliant ?? row.mcp_compliant,
+      a2aCompliant: row.a2aCompliant ?? row.a2a_compliant,
+      mcpCompliant: row.mcpCompliant ?? row.mcp_compliant,
+      protocol: row.protocol || row.communicationProtocol || "",
     }));
   }, [contributionRows, selectedAssetType, tr]);
 
