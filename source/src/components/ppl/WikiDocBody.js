@@ -37,7 +37,7 @@ function parseTxtToSections(text) {
   return sections;
 }
  
-export default function WikiDocBody({ src, backupSrc, content, t, light, expandedWiki, setExpandedWiki }) {
+export default function WikiDocBody({ src, backupSrc, content, wikiProvided, t, light, expandedWiki, setExpandedWiki }) {
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const [sections, setSections] = useState([]);
@@ -54,7 +54,9 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       return;
     }
 
-    if (!src) {
+    // The manifest is authoritative when it explicitly says no wiki was
+    // supplied. Do not make a CDN request in this case.
+    if (wikiProvided === false || !src) {
       setLoading(false);
       setWikiNotPresent(true);
       return;
@@ -75,75 +77,23 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       headers: { Accept: "text/plain" },
     });
 
-    const decodeCloudFrontPolicy = (policy) => {
-      const base64Policy = policy
-        .replace(/-/g, "+")
-        .replace(/_/g, "=")
-        .replace(/~/g, "/");
-      return JSON.parse(window.atob(base64Policy));
-    };
-
     const hasValidCloudFrontCredentials = (url) => {
       try {
         const signedUrl = new URL(url, window.location.origin);
-        const keyPairId = signedUrl.searchParams.get("Key-Pair-Id") || "";
-        const policyValue = signedUrl.searchParams.get("Policy") || "";
-        const signature = signedUrl.searchParams.get("Signature") || "";
-        if (
-          !/^[A-Za-z0-9]+$/.test(keyPairId) ||
-          !/^[A-Za-z0-9_~-]+$/.test(policyValue) ||
-          !/^[A-Za-z0-9_~-]+$/.test(signature)
-        ) {
-          return false;
-        }
-
-        const policy = decodeCloudFrontPolicy(policyValue);
-        const statements = policy?.Statement;
-        if (!Array.isArray(statements) || !statements.length) return false;
-
-        const expiry = statements[0]?.Condition?.DateLessThan?.["AWS:EpochTime"];
-        return Number.isFinite(Number(expiry)) && Number(expiry) > Date.now() / 1000;
+        return ["Key-Pair-Id", "Policy", "Signature"].every((key) => {
+          const value = signedUrl.searchParams.get(key);
+          return value && value !== "undefined" && value !== "null";
+        });
       } catch {
         return false;
       }
     };
 
-    // S3 returns AccessDenied for an absent object when the caller does not
-    // have ListBucket permission. Both documented missing-object responses
-    // are intentionally displayed as "Wiki not present".
-    const classifyFailure = async (response) => {
+    // Per the wiki API contract, every 403 response represents a missing
+    // wiki. Signing values are validated before the request is made.
+    const classifyFailure = (response) => {
       if (response.status === 404) return "missing";
-
-      if (response.status === 403) {
-        let body = "";
-        try {
-          body = (await response.clone().text()) || "";
-        } catch {
-          body = "";
-        }
-        const errorBody = body.toLowerCase();
-        if (
-          errorBody.includes("signaturedoesnotmatch") ||
-          errorBody.includes("invalidsignature") ||
-          errorBody.includes("expiredtoken") ||
-          errorBody.includes("request has expired") ||
-          errorBody.includes("missing key-pair-id") ||
-          errorBody.includes("invalid policy") ||
-          errorBody.includes("malformedpolicy")
-        ) {
-          return "error";
-        }
-        if (
-          errorBody.includes("nosuchkey") ||
-          errorBody.includes("accessdenied") ||
-          errorBody.includes("access denied")
-        ) {
-          return "missing";
-        }
-        return "error";
-      }
-
-      return "error";
+      return response.status === 403 ? "missing" : "error";
     };
 
     const loadWiki = async (url) => {
@@ -177,7 +127,7 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
           : { status: "missing", reason: "empty-content" };
       }
 
-      const failure = await classifyFailure(response);
+      const failure = classifyFailure(response);
       return { status: failure, reason: `http-${response.status}` };
     };
 
@@ -213,7 +163,7 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
     })();
 
     return () => { cancelled = true; };
-  }, [src, content, backupSrc]);
+  }, [src, content, backupSrc, wikiProvided]);
 
   if (loading) {
     return (
