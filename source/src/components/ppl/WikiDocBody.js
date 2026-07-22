@@ -67,27 +67,44 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
     setWikiNotPresent(false);
 
     const fetchWiki = (url) => fetch(url, {
-        method: "GET",
-        credentials: "include",
-        headers: { Accept: "text/plain" },
-      });
+      method: "GET",
+      // S3 signed URLs must not receive cookies; sending credentials can also
+      // trigger CORS failures that surface as generic network errors.
+      credentials: "omit",
+      headers: { Accept: "text/plain" },
+    });
 
-    const isMissingWikiResponse = async (response) => {
-      if (response.status === 404) {
-        return true;
+    // Classify a non-OK S3 response. S3 uses different codes depending on
+    // bucket permissions: 404 NoSuchKey when ListBucket is granted, otherwise
+    // 403 AccessDenied for a missing object. We treat both as "missing".
+    // Truly broken responses (bad signature, expired URL, 5xx, CORS) are
+    // classified as "error".
+    const classifyFailure = async (response) => {
+      if (response.status === 404) return "missing";
+
+      if (response.status === 403) {
+        let body = "";
+        try {
+          body = (await response.clone().text()) || "";
+        } catch {
+          body = "";
+        }
+        const lower = body.toLowerCase();
+        // Real auth/signature problems → error, not missing.
+        if (
+          lower.includes("signaturedoesnotmatch") ||
+          lower.includes("invalidsignature") ||
+          lower.includes("expiredtoken") ||
+          lower.includes("request has expired")
+        ) {
+          return "error";
+        }
+        // NoSuchKey, AccessDenied, or empty body on a signed URL → object is
+        // effectively not there.
+        return "missing";
       }
 
-      if (response.status !== 403) {
-        return false;
-      }
-
-      let responseText = "";
-      try {
-        responseText = await response.clone().text();
-      } catch {
-        responseText = "";
-      }
-      return responseText.toLowerCase().includes("nosuchkey");
+      return "error";
     };
 
     const loadWiki = async (url) => {
@@ -100,45 +117,54 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       }
 
       if (response.ok) {
+        let text = "";
         try {
-          const text = await response.text();
-          const parsed = parseTxtToSections(text);
-          return parsed.length ? { status: "found", sections: parsed } : { status: "missing" };
+          text = await response.text();
         } catch (readError) {
           console.error("WikiDocBody content read error:", readError);
           return { status: "error" };
         }
+        const parsed = parseTxtToSections(text);
+        // 200 OK but empty/unparsable body means the file exists but has no
+        // usable content — treat as missing rather than an error.
+        return parsed.length
+          ? { status: "found", sections: parsed }
+          : { status: "missing" };
       }
 
-      return (await isMissingWikiResponse(response)) ? { status: "missing" } : { status: "error" };
+      const failure = await classifyFailure(response);
+      return { status: failure };
     };
 
     (async () => {
-      try {
-        if (cancelled) return;
-        let result = await loadWiki(src);
+      if (cancelled) return;
 
-        if (result.status === "missing" && backupSrc) {
-          result = await loadWiki(backupSrc);
+      // Always try the primary URL first, then fall back to the backup URL
+      // regardless of whether the primary was "missing" or "error" — the
+      // backup is precisely there to cover both scenarios.
+      let result = await loadWiki(src);
+      if (result.status !== "found" && backupSrc && backupSrc !== src) {
+        const backupResult = await loadWiki(backupSrc);
+        // Prefer the backup outcome unless it's strictly worse than primary.
+        // Priority: found > missing > error.
+        if (
+          backupResult.status === "found" ||
+          (backupResult.status === "missing" && result.status === "error")
+        ) {
+          result = backupResult;
         }
-
-        if (cancelled) return;
-
-        if (result.status === "found") {
-          setSections(result.sections);
-        } else if (result.status === "missing") {
-          setWikiNotPresent(true);
-        } else {
-          setError("Failed to load wiki content");
-        }
-
-      } catch (e) {
-        // Any uncaught errors → "Failed to load wiki content"
-        console.error("WikiDocBody error:", e);
-        if (!cancelled) setError("Failed to load wiki content");
-      } finally {
-        if (!cancelled) setLoading(false);
       }
+
+      if (cancelled) return;
+
+      if (result.status === "found") {
+        setSections(result.sections);
+      } else if (result.status === "missing") {
+        setWikiNotPresent(true);
+      } else {
+        setError("Failed to load wiki content");
+      }
+      setLoading(false);
     })();
 
     return () => { cancelled = true; };
