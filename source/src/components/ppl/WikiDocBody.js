@@ -75,13 +75,34 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
       headers: { Accept: "text/plain" },
     });
 
+    const decodeCloudFrontPolicy = (policy) => {
+      const base64Policy = policy
+        .replace(/-/g, "+")
+        .replace(/_/g, "=")
+        .replace(/~/g, "/");
+      return JSON.parse(window.atob(base64Policy));
+    };
+
     const hasValidCloudFrontCredentials = (url) => {
       try {
         const signedUrl = new URL(url, window.location.origin);
-        return ["Key-Pair-Id", "Policy", "Signature"].every((key) => {
-          const value = signedUrl.searchParams.get(key);
-          return value && value !== "undefined" && value !== "null" && value !== "";
-        });
+        const keyPairId = signedUrl.searchParams.get("Key-Pair-Id") || "";
+        const policyValue = signedUrl.searchParams.get("Policy") || "";
+        const signature = signedUrl.searchParams.get("Signature") || "";
+        if (
+          !/^[A-Za-z0-9]+$/.test(keyPairId) ||
+          !/^[A-Za-z0-9_~-]+$/.test(policyValue) ||
+          !/^[A-Za-z0-9_~-]+$/.test(signature)
+        ) {
+          return false;
+        }
+
+        const policy = decodeCloudFrontPolicy(policyValue);
+        const statements = policy?.Statement;
+        if (!Array.isArray(statements) || !statements.length) return false;
+
+        const expiry = statements[0]?.Condition?.DateLessThan?.["AWS:EpochTime"];
+        return Number.isFinite(Number(expiry)) && Number(expiry) > Date.now() / 1000;
       } catch {
         return false;
       }
