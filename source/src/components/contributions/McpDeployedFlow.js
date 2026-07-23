@@ -1331,11 +1331,16 @@ export function McpDeployedFlow({
           .filter(Boolean)
           ;
 
-        // statusMessage and result are already translated by the API
-        const successMessage = String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.skill.validate.successDesc", {
+        // Use translatedStatusMessage and translatedResult if available, fallback to original
+        const translatedStatusMessage = String(payload?.translatedStatusMessage || "").trim();
+        const translatedResult = String(payload?.translatedResult || "").trim();
+
+        const successMessage = translatedStatusMessage || String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.skill.validate.successDesc", {
           defaultValue: "Skill validation completed successfully.",
         });
-        const failedMessage = violationMessages[0] || String(payload?.statusMessage || "").trim() || tr(
+        const displayResult = translatedResult || String(payload?.result || "").trim();
+
+        const failedMessage = violationMessages[0] || translatedStatusMessage || String(payload?.statusMessage || "").trim() || tr(
           "ppl.registerActivate.skill.validate.failedDesc",
           { defaultValue: "Skill validation failed." }
         );
@@ -1355,7 +1360,7 @@ export function McpDeployedFlow({
           setConnectionValidationResult({
             status: "success",
             statusMessage: successMessage,
-            result: String(payload?.result || "").trim(),
+            result: displayResult,
             tools: [],
             errorLines: [],
           });
@@ -1369,7 +1374,7 @@ export function McpDeployedFlow({
         setConnectionValidationResult({
           status: "failed",
           statusMessage: failedMessage,
-          result: String(payload?.result || "").trim(),
+          result: displayResult,
           tools: [],
           errorLines: violationMessages,
         });

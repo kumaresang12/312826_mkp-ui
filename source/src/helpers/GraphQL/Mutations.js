@@ -957,6 +957,8 @@ mutation ValidateSkillContribution(
         statusMessage
         result
         skillId
+        translatedStatusMessage
+        translatedResult
         violations {
             section
             message
@@ -1029,6 +1031,8 @@ mutation ValidateDeployedSkillContribution($manifest: JSONString!, $requestHeade
         result
         skillId
         manifest
+        translatedStatusMessage
+        translatedResult
         violations {
             section
             message
