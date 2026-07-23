@@ -6590,6 +6590,7 @@ const payloadPreview = {
                                     const ItemIcon = cat.key === 'media' ? (item.key.includes('video') ? Video : Image) : cat.key === 'documentation' ? BookOpen : cat.key === 'metrics' ? (item.key.includes('cost') ? DollarSign : BarChart3) : (item.key.includes('tag') ? Tag : item.key.includes('support') ? MessageSquare : FileText);
                                     const itemLabel = tr(`ppl.registerActivate.catalogPolicy.items.${item.key}.label`, { defaultValue: item.label });
                                     const itemDesc = tr(`ppl.registerActivate.catalogPolicy.items.${item.key}.description`, { defaultValue: item.description });
+                                    const isItemMandatory = isPluginSourceFlow ? false : Boolean(item.mandatory);
                                     return (
                                       <div key={item.key} className="flex items-center justify-between p-3 rounded-lg border border-border">
                                         <div className="flex items-center gap-3">
@@ -6597,12 +6598,12 @@ const payloadPreview = {
                                           <div>
                                             <div className="flex items-center gap-2">
                                               <span className="text-sm font-medium text-foreground">{itemLabel}</span>
-                                              {item.mandatory && (
+                                              {isItemMandatory && (
                                                 <Badge variant="destructive" className="text-[10px] px-1.5 py-0">
                                                   {tr("common.required", { defaultValue: "Required" })}
                                                 </Badge>
                                               )}
-                                              {!item.mandatory && (
+                                              {!isItemMandatory && (
                                                 <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                                                   {tr("common.optional", { defaultValue: "Optional" })}
                                                 </Badge>
