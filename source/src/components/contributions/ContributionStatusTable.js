@@ -31,6 +31,15 @@ const getTypeIcon = (t) => {
   if (t === 'deployed') return <Server className="h-4 w-4" />;
   return <Code className="h-4 w-4" />;
 };
+const getPluginTypeLabel = (normalizedType, tr) => {
+  if (normalizedType === "platform_specific" || normalizedType === "platformspecific") {
+    return tr("ppl.registerActivate.dashboard.contributionTypes.platform_specific", { defaultValue: "Platform Specific" });
+  }
+  if (normalizedType === "generic") {
+    return tr("ppl.registerActivate.dashboard.contributionTypes.generic", { defaultValue: "Generic" });
+  }
+  return null;
+};
 
 const getDurationHours = (value) => {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -333,7 +342,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                     ));
                   const canFixActions = normalizedStatus === 'needs_changes' && hasContributorRole && ownerMatched;
                   const canValidate = normalizedStatus === "submitted"
-                    && normalizedType === "source"
+                    && (isPluginAsset
+                      ? (normalizedType === "platform_specific" || normalizedType === "platformspecific")
+                      : normalizedType === "source")
                     && hasContributorRole
                     && ownerMatched
                     && String(c.contributionId || "").trim().length > 0;
@@ -347,6 +358,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                           <span className="text-sm">
                             {normalizedType === "dataproduct"
                               ? "dataproduct"
+                              : (isPluginAsset && getPluginTypeLabel(normalizedType, tr))
+                                ? getPluginTypeLabel(normalizedType, tr)
                               : tr(`ppl.registerActivate.dashboard.contributionTypes.${normalizedType}`, {
                                 defaultValue: getContributionTypeLabel(c.contributionType, tr) || String(c.contributionType || ""),
                               })}

@@ -126,6 +126,12 @@ const getRiskLevelFromBackendStatus = (backendStatus) => {
   if (backendStatus === "rejected") return "high";
   return "medium";
 };
+const deriveGenericCheckStatusFromBackend = (backendStatus) => {
+  const normalized = String(backendStatus || "").trim().toLowerCase();
+  if (normalized === "rejected" || normalized === "failed") return "failed";
+  if (normalized === "needs_changes") return "warning";
+  return "passed";
+};
 const getStatusesForFetchContributions = (statusFilter) => {
   if (statusFilter === "pending") return ["in_review"];
   if (statusFilter === "approved") return ["approved"];
@@ -150,6 +156,12 @@ const getComplianceScoreFromReviewStatus = (reviewStatus) => {
 const normalizeContributionType = (value) => String(value || "").toLowerCase().replace(/[\s-]+/g, "_");
 const getContributionTypeDisplayLabel = (value, tr) => {
   const normalizedType = normalizeContributionType(value);
+  if (normalizedType === "platform_specific" || normalizedType === "platformspecific") {
+    return tr("ppl.registerActivate.dashboard.contributionTypes.platform_specific", { defaultValue: "Platform Specific" });
+  }
+  if (normalizedType === "generic") {
+    return tr("ppl.registerActivate.dashboard.contributionTypes.generic", { defaultValue: "Generic" });
+  }
   return tr(`ppl.registerActivate.dashboard.contributionTypes.${normalizedType}`, {
     defaultValue: getContributionTypeLabel(normalizedType) || String(value || "—"),
   });
@@ -353,8 +365,10 @@ const ReviewDetailPanel = ({
 }) => {
   const { t: tr } = useTranslation();
   const isSkillAsset = selectedAssetType === "skill";
-  const isDataProductAsset = selectedAssetType === "dataproduct";
+  const isMcpAsset = selectedAssetType === "mcp";
   const isPluginAsset = selectedAssetType === "plugin";
+  const useSimpleValidationRows = isSkillAsset || isMcpAsset || isPluginAsset;
+  const isDataProductAsset = selectedAssetType === "dataproduct";
   const isDataProductPublished = item?.published === true || String(item?.published).trim().toLowerCase() === "true";
   const isPluginPublished =
     isPluginAsset &&
@@ -369,15 +383,41 @@ const ReviewDetailPanel = ({
   const isSourceCodeAgent = selectedAssetType === "agent" && isSourceCodeAgentType(item);
   const mappedValidators = useMemo(
     () => {
-      if (isSkillAsset) {
+      if (useSimpleValidationRows) {
+        const singleLabel = isSkillAsset
+          ? tr("ppl.registerActivate.validationResults.skillValidationName", { defaultValue: "Skill Validation" })
+          : isMcpAsset
+            ? tr("ppl.validation.mcp.singleValidationLabel", { defaultValue: "MCP Validation" })
+            : tr("ppl.validation.plugin.singleValidationLabel", { defaultValue: "Plugin Validation" });
+        const fallbackStatus = deriveGenericCheckStatusFromBackend(item?.backendStatus);
+        const fallbackMessage = String(
+          item?.rawRow?.statusMessage ||
+          item?.rawRow?.result ||
+          item?.rawRow?.contributionStatus ||
+          tr("ppl.validation.validationStatus.notAvailable", { defaultValue: "Status not available" })
+        ).trim();
+        if (!Array.isArray(item?.checks) || item.checks.length === 0) {
+          return [{
+            validationId: "simple-validation-fallback",
+            validatorId: "simple-validation-fallback",
+            validatorName: singleLabel,
+            validatorStatus: fallbackStatus,
+            mappedStatus: fallbackStatus,
+            message: fallbackMessage,
+          }];
+        }
+        const preferredStatus = String(item?.checks?.[0]?.status || "").trim().toLowerCase();
+        const mappedStatus = ["passed", "failed", "warning"].includes(preferredStatus)
+          ? preferredStatus
+          : fallbackStatus;
         return (item?.checks || []).map((check, checkIndex) => ({
-          validationId: `skill-validation-${checkIndex}`,
-          validatorId: `skill-validation-${checkIndex}`,
-          validatorName: check?.field || tr("common.validation", { defaultValue: "Validation" }),
-          validatorStatus: check?.status || "warning",
+          validationId: `simple-validation-${checkIndex}`,
+          validatorId: `simple-validation-${checkIndex}`,
+          validatorName: check?.field || singleLabel,
+          validatorStatus: check?.status || mappedStatus,
           mappedStatus: ["passed", "failed", "warning"].includes(String(check?.status || "").toLowerCase())
             ? String(check.status).toLowerCase()
-            : mapValidatorStatusToCheckStatus(check?.status || check?.message),
+            : mappedStatus,
         }));
       }
       return (validators || []).map((validator) => ({
@@ -385,7 +425,7 @@ const ReviewDetailPanel = ({
         mappedStatus: mapValidatorStatusToCheckStatus(validator?.validatorStatus),
       }));
     },
-    [isSkillAsset, item?.checks, tr, validators]
+    [isSkillAsset, isMcpAsset, isPluginAsset, item?.backendStatus, item?.checks, item?.rawRow?.contributionStatus, item?.rawRow?.result, item?.rawRow?.statusMessage, tr, useSimpleValidationRows, validators]
   );
   const passed = mappedValidators.filter((validator) => validator.mappedStatus === "passed").length;
   const warnings = mappedValidators.filter((validator) => validator.mappedStatus === "warning").length;
@@ -432,7 +472,7 @@ const ReviewDetailPanel = ({
           <h3 className="text-xs font-semibold text-muted-foreground mb-3">
             {tr("ppl.validation.reviewDetail.validationResults", { defaultValue: "Validation Results" })}
           </h3>
-          {!isSkillAsset && validatorStatusLoading ? (
+          {!useSimpleValidationRows && validatorStatusLoading ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
               {tr("ppl.validation.loadingValidations", { defaultValue: "Loading validations..." })}
@@ -1080,7 +1120,7 @@ const mapValidationItemToRunAgent = (item) => {
         ""
       ).trim();
       const skillCheckStatus = deriveSkillCheckStatus(skillRawValidationSignal, backendStatus);
-      const checks = selectedAssetType === "skill"
+    const checks = selectedAssetType === "skill"
         ? [{
           field: tr("ppl.validation.skill.singleValidationLabel", { defaultValue: "Skill Validation" }),
           status: skillCheckStatus,
@@ -1094,7 +1134,21 @@ const mapValidationItemToRunAgent = (item) => {
           ).trim() || "Status not available",
           category: "Validation",
         }]
-        : (selectedAssetType === "mcp" ? [] : (row?.data || [])).map((validator, validatorIndex) => {
+        : selectedAssetType === "mcp"
+          ? [{
+            field: tr("ppl.validation.mcp.singleValidationLabel", { defaultValue: "MCP Validation" }),
+            status: deriveGenericCheckStatusFromBackend(backendStatus),
+            message: String(row?.statusMessage || row?.contributionStatus || "").trim() || "Status not available",
+            category: tr("ppl.validation.category.validation", { defaultValue: "Validation" }),
+          }]
+          : selectedAssetType === "plugin"
+            ? [{
+              field: tr("ppl.validation.plugin.singleValidationLabel", { defaultValue: "Plugin Validation" }),
+              status: deriveGenericCheckStatusFromBackend(backendStatus),
+              message: String(row?.statusMessage || row?.result || row?.contributionStatus || "").trim() || "Status not available",
+              category: tr("ppl.validation.category.validation", { defaultValue: "Validation" }),
+            }]
+            : (row?.data || []).map((validator, validatorIndex) => {
         const validatorStatus = String(validator?.validatorStatus || "").trim();
         return {
           field: validator?.validatorName || `Validation ${validatorIndex + 1}`,
@@ -1109,7 +1163,15 @@ const mapValidationItemToRunAgent = (item) => {
         : selectedAssetType === "skill"
           ? (String(row?.skillType || "source_code").trim().toLowerCase().includes("source") ? "source" : String(row?.skillType || "").trim().toLowerCase())
         : selectedAssetType === "plugin"
-          ? (String(row?.pluginType || "platformspecific").trim().toLowerCase().includes("platform") ? "source" : String(row?.pluginType || "").trim().toLowerCase())
+          ? (() => {
+            const rawPluginType = String(row?.pluginType || "platform_specific").trim().toLowerCase();
+            if (!rawPluginType) return "platform_specific";
+            if (rawPluginType === "platformspecific" || rawPluginType === "platform_specific" || rawPluginType === "platform-specific") {
+              return "platform_specific";
+            }
+            if (rawPluginType === "generic") return "generic";
+            return rawPluginType.replace(/[\s-]+/g, "_");
+          })()
         : selectedAssetType === "dataproduct"
           ? String(row?.dataProductType || "dataproduct").trim().toLowerCase() || "dataproduct"
         : (() => {
@@ -1257,7 +1319,7 @@ const mapValidationItemToRunAgent = (item) => {
 
   const openReviewDetail = (item) => {
     setReviewDetailItem(item);
-    if (selectedAssetType === "skill") return;
+    if (selectedAssetType === "skill" || selectedAssetType === "mcp" || selectedAssetType === "plugin") return;
     const contributionId = String(item?.contributionId || "").trim();
     if (!contributionId) return;
     fetchValidatorStatus({ variables: { contributionId } });
@@ -3212,7 +3274,7 @@ const mapValidationItemToRunAgent = (item) => {
             selectedAssetType={selectedAssetType}
             hasAdminRole={hasAdminOrReviewerRole}
             validatorStatusLoading={validatorStatusLoading}
-            validators={selectedAssetType === "skill" ? [] : (validatorStatusResponse?.fetchValidatorStatus?.data?.validators || [])}
+            validators={selectedAssetType === "skill" || selectedAssetType === "mcp" || selectedAssetType === "plugin" ? [] : (validatorStatusResponse?.fetchValidatorStatus?.data?.validators || [])}
             onApprove={handleApprove}
             onReject={handleReject}
             onNeedsChange={handleNeedsChange}

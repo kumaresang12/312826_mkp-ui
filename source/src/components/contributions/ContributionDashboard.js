@@ -425,11 +425,15 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     }
     if (selectedAssetType === "plugin") {
       return contributionRows.map((row) => {
-        const rawPluginType = String(row.pluginType || "platformspecific").trim().toLowerCase();
-        const normalizedPluginType =
-          rawPluginType.includes("source") || rawPluginType.includes("platform")
-            ? "source"
-            : rawPluginType;
+        const rawPluginType = String(row.pluginType || "platform_specific").trim().toLowerCase();
+        const normalizedPluginType = (() => {
+          if (!rawPluginType) return "platform_specific";
+          if (rawPluginType === "platformspecific" || rawPluginType === "platform_specific" || rawPluginType === "platform-specific") {
+            return "platform_specific";
+          }
+          if (rawPluginType === "generic") return "generic";
+          return rawPluginType.replace(/[\s-]+/g, "_");
+        })();
         return {
           id: String(row.id || row.assetId || row.contributionId || row.name || ""),
           contributionId: row.contributionId || row.id || "",
@@ -595,7 +599,10 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       });
       return;
     }
-    if (contributionType !== "source") {
+    const isPluginValidateType = normalizedAssetType === "plugin"
+      ? (contributionType === "platform_specific" || contributionType === "platformspecific")
+      : contributionType === "source";
+    if (!isPluginValidateType) {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
         description: tr("ppl.registerActivate.validation.sourceOnlyDesc", {

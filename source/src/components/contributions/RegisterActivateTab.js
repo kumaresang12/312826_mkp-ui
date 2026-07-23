@@ -4838,6 +4838,13 @@ const payloadPreview = {
     Array.isArray(pluginValidationResult?.failures) &&
     pluginValidationResult.failures.length === 0;
   const manifestDownloadPayload = useMemo(() => {
+    if (isPluginSourceFlow && typeof pluginValidationResult?.manifest === "string" && pluginValidationResult.manifest.trim()) {
+      try {
+        return JSON.stringify(removeManifestCommentKeys(JSON.parse(pluginValidationResult.manifest)), null, 2);
+      } catch {
+        return pluginValidationResult.manifest;
+      }
+    }
     if (isDashboardValidateResume && hasManifestContent(manifestData)) {
       return JSON.stringify(removeManifestCommentKeys(manifestData || {}), null, 2);
     }
@@ -4849,7 +4856,7 @@ const payloadPreview = {
       }
     }
     return JSON.stringify(removeManifestCommentKeys(manifestData || {}), null, 2);
-  }, [finalManifest, isDashboardValidateResume, manifestData]);
+  }, [finalManifest, isDashboardValidateResume, isPluginSourceFlow, manifestData, pluginValidationResult?.manifest]);
   const manifestMarkdown = useMemo(() => `\`\`\`json\n${manifestDownloadPayload || "{}"}\n\`\`\``, [manifestDownloadPayload]);
   const normalizedChecks = useMemo(() => {
     const deployed = isDeployedAgentMode(selectedMode);
@@ -6962,98 +6969,120 @@ const payloadPreview = {
                             </div>
                           )}
                           {(pluginValidationResult.statusMessage || pluginValidationResult.result) && (
-                            <div className="rounded-lg border border-border/70 bg-muted/20 p-4 space-y-3">
-                              <h4 className="text-sm font-semibold">
-                                {tr("ppl.registerActivate.validationResults.title", { defaultValue: "Validation Results" })}
-                              </h4>
-                              <div className="grid gap-3 md:grid-cols-2">
-                                <div className="rounded-md border bg-background p-3">
-                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">statusMessage</p>
-                                  <p className="mt-1 text-sm text-foreground break-words">{pluginValidationResult.statusMessage || "-"}</p>
-                                </div>
-                                <div className="rounded-md border bg-background p-3">
-                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">result</p>
-                                  <p className="mt-1 text-sm text-foreground">{pluginValidationResult.result || "-"}</p>
-                                </div>
-                                <div className="rounded-md border bg-background p-3">
-                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">provider</p>
-                                  <p className="mt-1 text-sm text-foreground">{pluginValidationResult.provider || "-"}</p>
-                                </div>
-                                <div className="rounded-md border bg-background p-3">
-                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">providerCompatible</p>
-                                  <p className="mt-1 text-sm text-foreground">
-                                    {pluginValidationResult.providerCompatible === null
-                                      ? "-"
-                                      : pluginValidationResult.providerCompatible
-                                        ? "true"
-                                        : "false"}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="rounded-md border bg-background p-3">
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">validationReport</p>
-                                <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">
-                                  {pluginValidationResult.validationReport || "-"}
-                                </p>
-                              </div>
-                              <div className="rounded-md border bg-background p-3">
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">manifest</p>
-                                <p className="mt-1 text-xs text-muted-foreground">
-                                  {pluginValidationResult.manifest
-                                    ? tr("ppl.registerActivate.finalManifest.ready", { defaultValue: "Manifest is captured and ready for final review." })
-                                    : "-"}
-                                </p>
-                              </div>
-                              <div className="rounded-md border bg-background p-3">
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">components</p>
-                                {Array.isArray(pluginValidationResult.components) && pluginValidationResult.components.length > 0 ? (
-                                  <div className="mt-2 space-y-2">
-                                    {pluginValidationResult.components.map((entry, index) => (
-                                      <div key={`${entry?.component || "component"}-${index}`} className="rounded border p-2">
-                                        <p className="text-xs font-medium">component: {String(entry?.component || "-")}</p>
-                                        <p className="mt-1 text-xs text-muted-foreground break-words">
-                                          items: {Array.isArray(entry?.items) ? entry.items.join(", ") : String(entry?.items || "-")}
-                                        </p>
-                                      </div>
-                                    ))}
+                            (() => {
+                              const warningRows = Array.isArray(pluginValidationResult.warnings) ? pluginValidationResult.warnings : [];
+                              const failureRows = Array.isArray(pluginValidationResult.failures) ? pluginValidationResult.failures : [];
+                              const componentRows = Array.isArray(pluginValidationResult.components) ? pluginValidationResult.components : [];
+                              const validationReportRows = (() => {
+                                const raw = pluginValidationResult.validationReport;
+                                if (Array.isArray(raw)) return raw;
+                                if (typeof raw === "string") {
+                                  try {
+                                    const parsed = JSON.parse(raw);
+                                    return Array.isArray(parsed) ? parsed : [];
+                                  } catch {
+                                    return [];
+                                  }
+                                }
+                                return [];
+                              })();
+                              return (
+                                <div className="rounded-xl border border-cyan-200/60 bg-gradient-to-br from-cyan-50/70 via-background to-emerald-50/50 p-4 space-y-4">
+                                  <h4 className="text-sm font-semibold text-cyan-800">
+                                    {tr("ppl.registerActivate.validationResults.title", { defaultValue: "Validation Results" })}
+                                  </h4>
+                                  <div className="grid gap-3 md:grid-cols-2">
+                                    <div className="rounded-md border border-cyan-200/60 bg-background p-3">
+                                      <p className="text-[11px] uppercase tracking-wide text-cyan-700">STATUS MESSAGE</p>
+                                      <p className="mt-1 text-sm text-foreground break-words">{pluginValidationResult.statusMessage || "-"}</p>
+                                    </div>
+                                    <div className="rounded-md border border-cyan-200/60 bg-background p-3">
+                                      <p className="text-[11px] uppercase tracking-wide text-cyan-700">RESULT</p>
+                                      <p className="mt-1 text-sm text-foreground">{pluginValidationResult.result || "-"}</p>
+                                    </div>
+                                    <div className="rounded-md border border-cyan-200/60 bg-background p-3">
+                                      <p className="text-[11px] uppercase tracking-wide text-cyan-700">PROVIDER</p>
+                                      <p className="mt-1 text-sm text-foreground">{pluginValidationResult.provider || "-"}</p>
+                                    </div>
+                                    <div className="rounded-md border border-cyan-200/60 bg-background p-3">
+                                      <p className="text-[11px] uppercase tracking-wide text-cyan-700">PROVIDER COMPATIBLE</p>
+                                      <p className="mt-1 text-sm text-foreground">
+                                        {pluginValidationResult.providerCompatible === null
+                                          ? "-"
+                                          : pluginValidationResult.providerCompatible
+                                            ? "true"
+                                            : "false"}
+                                      </p>
+                                    </div>
                                   </div>
-                                ) : (
-                                  <p className="mt-1 text-sm text-muted-foreground">-</p>
-                                )}
-                              </div>
-                              <div className="rounded-md border bg-background p-3">
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">warnings</p>
-                                {Array.isArray(pluginValidationResult.warnings) && pluginValidationResult.warnings.length > 0 ? (
-                                  <div className="mt-2 space-y-2">
-                                    {pluginValidationResult.warnings.map((entry, index) => (
-                                      <div key={`${entry?.section || "warning"}-${index}`} className="rounded border p-2">
-                                        <p className="text-xs font-medium">section: {String(entry?.section || "-")}</p>
-                                        <p className="mt-1 text-xs text-muted-foreground">status: {String(entry?.status || "-")}</p>
-                                        <p className="mt-1 text-xs text-muted-foreground break-words">message: {String(entry?.message || "-")}</p>
+                                  <div className="rounded-md border border-cyan-200/60 bg-background p-3">
+                                    <p className="text-[11px] uppercase tracking-wide text-cyan-700">VALIDATION REPORT</p>
+                                    {validationReportRows.length > 0 ? (
+                                      <div className="mt-2 space-y-2">
+                                        {validationReportRows.map((entry, index) => (
+                                          <div key={`validation-report-${index}`} className="rounded border border-cyan-100 bg-cyan-50/40 p-2">
+                                            <p className="text-xs font-medium text-foreground">{String(entry?.section || "-")}</p>
+                                            <p className="mt-1 text-xs text-muted-foreground">{String(entry?.status || "-")}</p>
+                                            <p className="mt-1 text-xs text-foreground break-words">{String(entry?.message || "-")}</p>
+                                          </div>
+                                        ))}
                                       </div>
-                                    ))}
+                                    ) : (
+                                      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">
+                                        {pluginValidationResult.validationReport || "-"}
+                                      </p>
+                                    )}
                                   </div>
-                                ) : (
-                                  <p className="mt-1 text-sm text-muted-foreground">-</p>
-                                )}
-                              </div>
-                              <div className="rounded-md border bg-background p-3">
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">failures</p>
-                                {Array.isArray(pluginValidationResult.failures) && pluginValidationResult.failures.length > 0 ? (
-                                  <div className="mt-2 space-y-2">
-                                    {pluginValidationResult.failures.map((entry, index) => (
-                                      <div key={`${entry?.section || "failure"}-${index}`} className="rounded border p-2">
-                                        <p className="text-xs font-medium">section: {String(entry?.section || "-")}</p>
-                                        <p className="mt-1 text-xs text-muted-foreground">status: {String(entry?.status || "-")}</p>
-                                        <p className="mt-1 text-xs text-muted-foreground break-words">message: {String(entry?.message || "-")}</p>
+                                  <div className="rounded-md border border-cyan-200/60 bg-background p-3">
+                                    <p className="text-[11px] uppercase tracking-wide text-cyan-700">COMPONENTS</p>
+                                    {componentRows.length > 0 ? (
+                                      <div className="mt-2 space-y-2">
+                                        {componentRows.map((entry, index) => {
+                                          const componentValue = String(entry?.component || "").trim();
+                                          const itemsValue = Array.isArray(entry?.items) ? entry.items.join(", ") : String(entry?.items || "").trim();
+                                          const merged = [componentValue, itemsValue].filter(Boolean).join(": ");
+                                          return (
+                                            <div key={`component-${index}`} className="rounded border border-cyan-100 bg-cyan-50/40 p-2 text-xs text-foreground break-words">
+                                              {merged || "-"}
+                                            </div>
+                                          );
+                                        })}
                                       </div>
-                                    ))}
+                                    ) : (
+                                      <p className="mt-1 text-sm text-muted-foreground">-</p>
+                                    )}
                                   </div>
-                                ) : (
-                                  <p className="mt-1 text-sm text-muted-foreground">-</p>
-                                )}
-                              </div>
-                            </div>
+                                  {warningRows.length > 0 && (
+                                    <div className="rounded-md border border-amber-200/70 bg-amber-50/60 p-3">
+                                      <p className="text-[11px] uppercase tracking-wide text-amber-700">WARNINGS</p>
+                                      <div className="mt-2 space-y-2">
+                                        {warningRows.map((entry, index) => (
+                                          <div key={`warning-${index}`} className="rounded border border-amber-200/70 bg-background p-2">
+                                            <p className="text-xs font-medium text-foreground">{String(entry?.section || "-")}</p>
+                                            <p className="mt-1 text-xs text-muted-foreground">{String(entry?.status || "-")}</p>
+                                            <p className="mt-1 text-xs text-foreground break-words">{String(entry?.message || "-")}</p>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                  {failureRows.length > 0 && (
+                                    <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3">
+                                      <p className="text-[11px] uppercase tracking-wide text-destructive">FAILURES</p>
+                                      <div className="mt-2 space-y-2">
+                                        {failureRows.map((entry, index) => (
+                                          <div key={`failure-${index}`} className="rounded border border-destructive/20 bg-background p-2">
+                                            <p className="text-xs font-medium text-foreground">{String(entry?.section || "-")}</p>
+                                            <p className="mt-1 text-xs text-muted-foreground">{String(entry?.status || "-")}</p>
+                                            <p className="mt-1 text-xs text-foreground break-words">{String(entry?.message || "-")}</p>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()
                           )}
                         </TabsContent>
                       )}
