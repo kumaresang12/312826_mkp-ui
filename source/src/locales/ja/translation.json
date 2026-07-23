@@ -253,11 +253,11 @@
     "reinventedLanding": {
       "hero": {
         "bannerLabel": "Accenture データプロダクト マーケットプレイス",
-        "titleLine1": "データプロダクトを発見",
+        "titleLine1": "Accenture データインテリジェンス",
         "titleLine2Accent": "Accenture、",
         "titleLine2Rest": "Accenture、クライアント、サードパーティのデータプロダクトを1か所で",
         "titleLine2": "エージェント、ソリューション、MCP など",
-        "subtitle": "ADGP Marketplace は、Accenture 全体で信頼できるデータプロダクトを検索、登録、管理するための場所です",
+        "subtitle": "ユニークな Accenture データプロダクト、すべて一箇所に",
         "exploreFullCatalog": "カタログ全体を見る"
       },
       "assetTypes": {
