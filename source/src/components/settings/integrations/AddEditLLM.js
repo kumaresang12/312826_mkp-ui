@@ -469,7 +469,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
             >
               {isSaving
                 ? tr("common.saving", { defaultValue: "Saving..." })
-                : tr("common.save", { defaultValue: "Save" })}
+                : endpoint ? tr("common.update", { defaultValue: "Update" }) : tr("common.save", { defaultValue: "Save" })}
             </button>
           </div>
         </div>

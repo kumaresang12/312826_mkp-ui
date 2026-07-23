@@ -20,7 +20,7 @@ const DISABLED_PROVIDER_VALUES = new Set(["azure-openai"]);
 
 const EMBEDDING_PROVIDER_CONFIG_NAME_MAP = {
   "azure-openai": "AZUREOPENAI_EMBEDDING",
-  "lite-llm": "LITELLM_EMBEDDING_TEST1"
+  "lite-llm": "LITELLM_EMBEDDING"
 };
 
 function getEmbeddingConfigName(providerValue) {
@@ -466,7 +466,7 @@ export default function AddEditEmbedding({ onBack, onSaved }) {
             >
               {isSaving
                 ? tr("common.saving", { defaultValue: "Saving..." })
-                : tr("common.save", { defaultValue: "Save" })}
+                : endpoint ? tr("common.update", { defaultValue: "Update" }) : tr("common.save", { defaultValue: "Save" })}
             </button>
           </div>
         </div>
