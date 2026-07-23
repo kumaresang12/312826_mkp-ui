@@ -713,13 +713,6 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   );
    //Data Product flows tab order
   const isDataProductFlow = selectedAssetType === "dataproduct";
-  // Data Product contribution is disabled — redirect away if the route is
-  // reached directly (e.g. by typing/pasting the URL or a stale link).
-  useEffect(() => {
-    if (normalizedPath.includes("/asset/dataproduct") || normalizedPath.includes("/asset/product")) {
-      navigate(contributeBasePath, { replace: true });
-    }
-  }, [normalizedPath, navigate, contributeBasePath]);
   const areJsonEqual = useCallback((left, right) => {
     try {
       return JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
@@ -935,12 +928,55 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     fetchPolicy: "no-cache",
     skip: !shouldFetchAssetTypes,
   });
+  const assetTypesResponse = assetTypeData?.fetchAssetTypes;
+  const isAssetTypesStatusOk = String(assetTypesResponse?.statusCode ?? "") === "200";
+  const isAssetTypesFetchError = Boolean(
+    assetTypesError ||
+    (assetTypeData && assetTypesResponse == null) ||
+    (assetTypesResponse != null && !isAssetTypesStatusOk)
+  );
   const fetchedAssetTypes = useMemo(() => {
-    const payload = assetTypeData?.fetchAssetTypes?.data;
+    if (!isAssetTypesStatusOk) return [];
+    const payload = assetTypesResponse?.data;
     if (Array.isArray(payload)) return payload;
     if (payload && typeof payload === "object") return Object.values(payload);
     return [];
-  }, [assetTypeData]);
+  }, [assetTypesResponse, isAssetTypesStatusOk]);
+  useEffect(() => {
+    if (!shouldFetchAssetTypes || assetTypesLoading) return;
+    if (assetTypesError) {
+      toast({
+        title: tr("ppl.registerActivate.assetTypeSelector.error", { defaultValue: "Unable to fetch asset types." }),
+        description: String(assetTypesError?.message || "").trim() || undefined,
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!assetTypeData) return;
+    if (assetTypesResponse == null) {
+      toast({
+        title: tr("ppl.registerActivate.assetTypeSelector.error", { defaultValue: "Unable to fetch asset types." }),
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!isAssetTypesStatusOk) {
+      toast({
+        title: tr("ppl.registerActivate.assetTypeSelector.error", { defaultValue: "Unable to fetch asset types." }),
+        description: String(assetTypesResponse?.statusMessage || "").trim() || undefined,
+        variant: "destructive",
+      });
+    }
+  }, [
+    shouldFetchAssetTypes,
+    assetTypesLoading,
+    assetTypesError,
+    assetTypeData,
+    assetTypesResponse,
+    isAssetTypesStatusOk,
+    toast,
+    tr,
+  ]);
   const { data: catalogDataResponse, loading: catalogDataLoading, error: catalogDataError } = useQuery(fetchDepartmentCatalogQuery, {
     fetchPolicy: "no-cache",
     skip: !shouldFetchCatalogData,
@@ -2176,8 +2212,41 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
               ? "dataproduct"
               : "";
     if (normalizedType !== "agent" && normalizedType !== "mcp" && normalizedType !== "skill" &&   normalizedType !== "dataproduct") return;
-    // Data Product contribution is disabled — block selecting/navigating to it.
-    if (normalizedType === "dataproduct") return;
+
+    // Block navigation for inactive/disabled API asset types (selector also guards clicks).
+    const isApiTypeEnabled = fetchedAssetTypes.some((assetType) => {
+      const keySource = String(
+        assetType?.referenceTableName || assetType?.assetTypeName || assetType?.label || ""
+      )
+        .toLowerCase()
+        .replace(/[^a-z]/g, "");
+      const canonical =
+        keySource === "agent" || keySource === "agents"
+          ? "agent"
+          : keySource === "mcp" || keySource === "mcps"
+            ? "mcp"
+            : keySource === "skill" || keySource === "skills"
+              ? "skill"
+              : keySource === "product" ||
+                keySource === "products" ||
+                keySource === "dataproduct" ||
+                keySource === "dataproducts"
+                ? "dataproduct"
+                : keySource;
+      const active =
+        assetType?.isActive === true ||
+        assetType?.isActive === "true" ||
+        assetType?.isActive === 1 ||
+        assetType?.isActive === "1";
+      const enabled =
+        assetType?.isEnabled === true ||
+        assetType?.isEnabled === "true" ||
+        assetType?.isEnabled === 1 ||
+        assetType?.isEnabled === "1";
+      return canonical === normalizedType && active && enabled;
+    });
+    if (!isApiTypeEnabled) return;
+
     // Reset the Data Product view flag so selecting the tile always starts at
     // department selection, never a stale upload view.
     setIsDataProductUploadReady(false);
@@ -4371,10 +4440,18 @@ const payloadPreview = {
   const handleFormTabChange = (nextTab) => {
       //DataProduct tab change 
     if (isDataProductFlow) {
-      // Restrict Data Product step navigation to Next/Back buttons only.
-      // Ignore direct tab header clicks that attempt to jump tabs.
-      if (nextTab !== activeFormTab) {
-        return;
+      const allowedDataProductTabs = new Set([
+        "technical",
+        "basic",
+        "schema",
+        "lineage",
+        "usecase",
+        "governance",
+        "audience",
+      ]);
+      if (allowedDataProductTabs.has(nextTab)) {
+        setTabErrorMessage("");
+        setActiveFormTab(nextTab);
       }
       return;
     }
@@ -5295,7 +5372,7 @@ const payloadPreview = {
                     onSelect={handleAssetTypeSelect}
                     assetTypes={fetchedAssetTypes}
                     isLoading={assetTypesLoading}
-                    isError={Boolean(assetTypesError)}
+                    isError={isAssetTypesFetchError}
                   />
                   <Card className="border-dashed opacity-60 pointer-events-none select-none">
                     <CardHeader>
@@ -5586,13 +5663,13 @@ const payloadPreview = {
                          {/* ──── Data Product Flow Tabs ──── */}
                         {isDataProductFlow && (
                           <>
-                            <TabsTrigger value="technical" disabled>{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
-                            <TabsTrigger value="basic" disabled>{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
-                            <TabsTrigger value="schema" disabled>{tr("ppl.registerActivate.formTabs.schema", { defaultValue: "Schema" })}</TabsTrigger>
-                            <TabsTrigger value="lineage" disabled>{tr("ppl.registerActivate.formTabs.lineage", { defaultValue: "Lineage" })}</TabsTrigger>
-                            <TabsTrigger value="usecase" disabled>{tr("ppl.registerActivate.formTabs.usecase", { defaultValue: "Use Case" })}</TabsTrigger>
-                            <TabsTrigger value="governance" disabled>{tr("ppl.registerActivate.formTabs.governance", { defaultValue: "Governance" })}</TabsTrigger>
-                            <TabsTrigger value="audience" disabled>{tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })}</TabsTrigger>
+                            <TabsTrigger value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
+                            <TabsTrigger value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
+                            <TabsTrigger value="schema">{tr("ppl.registerActivate.formTabs.schema", { defaultValue: "Schema" })}</TabsTrigger>
+                            <TabsTrigger value="lineage">{tr("ppl.registerActivate.formTabs.lineage", { defaultValue: "Lineage" })}</TabsTrigger>
+                            <TabsTrigger value="usecase">{tr("ppl.registerActivate.formTabs.usecase", { defaultValue: "Use Case" })}</TabsTrigger>
+                            <TabsTrigger value="governance">{tr("ppl.registerActivate.formTabs.governance", { defaultValue: "Governance" })}</TabsTrigger>
+                            <TabsTrigger value="audience">{tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })}</TabsTrigger>
                           </>
                         )}
                           {!isDataProductFlow && (
