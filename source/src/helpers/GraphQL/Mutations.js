@@ -962,6 +962,8 @@ mutation ValidateSkillContribution(
         violations {
             section
             message
+            translatedSection
+            translatedMessage
         }
     }
 }
@@ -1036,6 +1038,8 @@ mutation ValidateDeployedSkillContribution($manifest: JSONString!, $requestHeade
         violations {
             section
             message
+            translatedSection
+            translatedMessage
         }
     }
 }

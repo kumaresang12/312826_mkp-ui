@@ -5864,9 +5864,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                               {skillValidationResult.violations.map((violation, index) => (
                                 <div key={`${violation?.section || "section"}-${index}`} className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs">
                                   <p className="font-medium text-foreground">
-                                    {String(violation?.section || tr("common.section", { defaultValue: "Section" }))}
+                                    {String(violation?.translatedSection || violation?.section || tr("common.section", { defaultValue: "Section" }))}
                                   </p>
-                                  <p className="text-muted-foreground">{String(violation?.message || "")}</p>
+                                  <p className="text-muted-foreground">{String(violation?.translatedMessage || violation?.message || "")}</p>
                                 </div>
                               ))}
                             </div>
