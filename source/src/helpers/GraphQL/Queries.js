@@ -908,3 +908,31 @@ export const FETCH_DATA_PRODUCT_CONTRIBUTIONS = gql`
 }
 
 `
+
+export const fetchPluginContributions = gql`
+query FetchPluginContributions($pluginName: String, $departments: [String], $statuses: [String]) {
+    fetchPluginContributions(pluginName: $pluginName, departments: $departments, statuses: $statuses) {
+        statusCode
+        statusMessage
+        data {
+            id
+            contributionId
+            assetId
+            name
+            pluginType
+            version
+            contributionStatus
+            repoUrl
+            branch
+            mergeRef
+            duration
+            publisher
+            provider
+            departmentName
+            published
+            usage
+            enabledForUser
+        }
+    }
+}
+`;

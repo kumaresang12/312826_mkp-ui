@@ -93,6 +93,14 @@ const getTranslatedTypeTitle = (rawValue, tr) => {
   });
 };
 
+const isAssetTypeEnabled = (value) => {
+  if (value === undefined || value === null || value === "") return true;
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1;
+  const normalized = String(value || "").trim().toLowerCase();
+  return normalized === "true" || normalized === "1";
+};
+
 const normalizeFetchedTypes = (types = [], tr) =>
   types.map((type) => {
     const rawDisplayName = type?.assetTypeName || type?.label || "";
@@ -117,6 +125,7 @@ const normalizeFetchedTypes = (types = [], tr) =>
       icon: Icon,
       color,
       bgColor,
+      isEnabled: isAssetTypeEnabled(type?.isEnabled),
     };
   }).filter((type) => type.id);
 
@@ -177,6 +186,7 @@ export function AssetTypeSelector({
       <div className="grid gap-4 md:grid-cols-2 md:auto-rows-fr lg:grid-cols-3">
         {displayAssetTypes.map((type) => {
           const isTypeDisabled =
+            type.isEnabled === false ||
             (hasEnabledConstraint && !normalizedEnabledTypeIds.includes(type.id));
 
           return (
