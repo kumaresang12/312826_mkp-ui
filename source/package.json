@@ -132,8 +132,7 @@
     "react": "$react",
     "react-dom": "$react-dom",
     "@types/react": "$@types/react",
-    "@types/react-dom": "$@types/react-dom",
-    "shell-quote": ">=1.9.0"
+    "@types/react-dom": "$@types/react-dom"
   },
   "browserslist": {
     "production": [
