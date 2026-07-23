@@ -1742,7 +1742,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     >
                       {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
                     </h1>
-                    <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-[#70767d] md:text-[2rem]">
+                    {/* <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-[#70767d] md:text-[2rem]">
                       <span className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent"
                       style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}>
                         {tr("ppl.reinventedLanding.hero.titleLine2Accent", { defaultValue: "Agents," })}
@@ -1751,7 +1751,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <span style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}>
                         {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP’s, all in one place" })}
                       </span>
-                    </div>
+                    </div> */}
                     <p
                       className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-[#67727b] md:text-[1rem]"
                       style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}
