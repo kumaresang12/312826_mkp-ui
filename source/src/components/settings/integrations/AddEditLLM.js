@@ -11,10 +11,16 @@ import {
 } from "../../../helpers/GraphQL/Mutations";
 import { FETCH_CONFIG_BY_TYPE_AND_NAME } from "../../../helpers/GraphQL/Queries";
 
-const PROVIDER_OPTIONS = [{ value: "azure-openai", label: "Azure OpenAI" }];
+const PROVIDER_OPTIONS = [
+  { value: "lite-llm", label: "Lite LLM" },
+  { value: "azure-openai", label: "Azure OpenAI" },
+];
+
+const DISABLED_PROVIDER_VALUES = new Set(["azure-openai"]);
 
 const LLM_PROVIDER_CONFIG_NAME_MAP = {
   "azure-openai": "AZUREOPENAI",
+  "lite-llm": "LITELLM"
 };
 
 function getLLMConfigName(providerValue) {
@@ -157,7 +163,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
           provider: provider.trim(),
           model: model.trim(),
           model_description: modelDescription.trim(),
-          version: version.trim(),
+          // version: version.trim(),
           endpoint: endpoint.trim(),
         },
         secretData: {
@@ -267,7 +273,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
                     setFieldError((prev) => ({ ...prev, provider: "" }));
                     clearTopError();
                   }}
-                  disabled={isSaving || isUpdate}
+                  disabled={isSaving}
                 >
                   <option value="" disabled>
                     {tr("settings.integrations.llm.placeholders.selectProvider", {
@@ -276,7 +282,16 @@ export default function AddEditLLm({ onBack, onSaved }) {
                   </option>
 
                   {PROVIDER_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
+                    <option
+                      key={opt.value}
+                      title={
+                        DISABLED_PROVIDER_VALUES.has(opt.value)
+                          ? tr("common.comingSoon", { defaultValue: "Coming soon" })
+                          : undefined
+                      }
+                      value={opt.value}
+                      disabled={DISABLED_PROVIDER_VALUES.has(opt.value)}
+                    >
                       {opt.label}
                     </option>
                   ))}
@@ -290,7 +305,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
               )}
             </div>
 
-            <div className="settings-llm-configuration-field">
+            {/* <div className="settings-llm-configuration-field">
               <label className="settings-llm-configuration-label" htmlFor="mdVersion">
                 {tr("settings.integrations.llm.labels.version", { defaultValue: "Version" })}
               </label>
@@ -309,7 +324,7 @@ export default function AddEditLLm({ onBack, onSaved }) {
                 autoComplete="off"
                 disabled={isSaving || isUpdate}
               />
-            </div>
+            </div> */}
           </div>
 
           <div className="settings-llm-configuration-field">
