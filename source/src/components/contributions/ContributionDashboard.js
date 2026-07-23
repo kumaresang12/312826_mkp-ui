@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { fetchAssetTypesQuery, fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchDepartmentsQuery, fetchMcpContributions, FETCH_DATA_PRODUCT_CONTRIBUTIONS, fetchPluginContributions } from "@/helpers/GraphQL/Queries";
-import { reviewContribution, reviewSkillContribution } from "@/helpers/GraphQL/Mutations";
+import { reviewContribution, reviewSkillContribution, reviewPluginContribution } from "@/helpers/GraphQL/Mutations";
 import { DepartmentSummaryCard } from './DepartmentSummaryCard';
 import { ContributionStatusTable } from './ContributionStatusTable';
 
@@ -56,6 +56,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const { toast } = useToast();
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
   const [runReviewSkillContribution, { loading: reviewSkillFromDashboardLoading }] = useMutation(reviewSkillContribution);
+  const [runReviewPluginContribution, { loading: reviewPluginFromDashboardLoading }] = useMutation(reviewPluginContribution);
   const { data: countResponse, error: countError, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
   const { data: departmentResponse, error: departmentError, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
   const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
@@ -432,6 +433,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         return {
           id: String(row.id || row.assetId || row.contributionId || row.name || ""),
           contributionId: row.contributionId || row.id || "",
+          pluginId: row.id || row.assetId || null,
           agentId: row.id || row.assetId || null,
           agentName: row.name,
           version: row.version,
@@ -618,16 +620,20 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   };
   const handleRequestReview = async (contribution) => {
     const isSkillAsset = selectedAssetType === "skill";
+    const isPluginAsset = selectedAssetType === "plugin";
     const reviewAgentId = Number(
       isSkillAsset
         ? contribution?.id
+        : isPluginAsset
+          ? contribution?.pluginId
         : (contribution?.agentId)
     );
     const reviewBranch = String(contribution?.branch || "").trim();
     const reviewName = String(contribution?.agentName || "").trim();
     const hasRequiredSkillFields = Number.isFinite(reviewAgentId) && reviewAgentId > 0;
+    const hasRequiredPluginFields = Number.isFinite(reviewAgentId) && reviewAgentId > 0;
     const hasRequiredAgentFields = Number.isFinite(reviewAgentId) && reviewAgentId > 0 && !!reviewBranch && !!reviewName;
-    if (!(isSkillAsset ? hasRequiredSkillFields : hasRequiredAgentFields)) {
+    if (!(isSkillAsset ? hasRequiredSkillFields : isPluginAsset ? hasRequiredPluginFields : hasRequiredAgentFields)) {
       toast({
         title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
         description: tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
@@ -642,6 +648,12 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
             skillId: reviewAgentId,
           },
         })
+        : selectedAssetType === "plugin"
+          ? await runReviewPluginContribution({
+            variables: {
+              pluginId: reviewAgentId,
+            },
+          })
         : await runReviewContribution({
           variables: {
             agentId: reviewAgentId,
@@ -649,7 +661,12 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
             name: reviewName,
           },
         });
-      const payload = selectedAssetType === "skill" ? response?.data?.reviewSkillContribution : response?.data?.reviewContribution;
+      const payload =
+        selectedAssetType === "skill"
+          ? response?.data?.reviewSkillContribution
+          : selectedAssetType === "plugin"
+            ? response?.data?.reviewPluginContribution
+            : response?.data?.reviewContribution;
       if (Number(payload?.statusCode) !== 200) {
         toast({
           title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
@@ -666,6 +683,8 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         refetchMcpContributions();
       } else if (selectedAssetType === "skill") {
         refetchSkillContributions();
+      } else if (selectedAssetType === "plugin") {
+        refetchPluginContributions();
       } else if (selectedAssetType === "dataproduct") {
         refetchDataProductContributions();
       } else {
@@ -813,7 +832,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
             onPackage={handlePackage}
             onRequestReview={handleRequestReview}
             onValidate={handleValidate}
-            requestReviewLoading={reviewFromDashboardLoading || reviewSkillFromDashboardLoading}
+            requestReviewLoading={reviewFromDashboardLoading || reviewSkillFromDashboardLoading || reviewPluginFromDashboardLoading}
           />
           {!contributionsLoading && filtered.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-center">

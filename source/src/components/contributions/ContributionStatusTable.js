@@ -306,10 +306,11 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                     .toLowerCase()
                     .replace(/[\s-]+/g, '_');
                   const isSkillAsset = String(selectedAssetType || "").trim().toLowerCase() === "skill";
-                  const reviewTargetId = Number(isSkillAsset ? c.id : c.agentId);
+                  const isPluginAsset = String(selectedAssetType || "").trim().toLowerCase() === "plugin";
+                  const reviewTargetId = Number(isSkillAsset ? c.id : isPluginAsset ? c.pluginId : c.agentId);
                   const durationHours = getDurationHours(c.durationInStatus);
                   const ownerMatched = isOwnerMatch(c.owner);
-                  const canPackage = !isSkillAsset && normalizedStatus === 'validated' && hasContributorRole && ownerMatched;
+                  const canPackage = !isSkillAsset && !isPluginAsset && normalizedStatus === 'validated' && hasContributorRole && ownerMatched;
                   const canRequestReview = (
                     isSkillAsset
                       ? (
@@ -319,12 +320,14 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                         ((normalizedType === "deployed" || normalizedType === "deployed_skill") &&
                           ["saved", "draft", "submitted"].includes(normalizedStatus))
                       )
+                      : isPluginAsset
+                        ? normalizedStatus === "validated"
                       : normalizedStatus === 'packaged'
                   ) && hasContributorRole
                     && (isSkillAsset || ownerMatched)
                     && Number.isFinite(reviewTargetId)
                     && reviewTargetId > 0
-                    && (isSkillAsset || (
+                    && (isSkillAsset || isPluginAsset || (
                       String(c.branch || "").trim().length > 0 &&
                       String(c.agentName || "").trim().length > 0
                     ));
@@ -407,7 +410,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                               ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
                               : isSkillAsset
                                 ? tr("common.review", { defaultValue: "Review" })
-                                : tr("ppl.registerActivate.dashboard.actions.requestReview", { defaultValue: "Request Review" })}
+                                : isPluginAsset
+                                  ? tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })
+                                  : tr("ppl.registerActivate.dashboard.actions.requestReview", { defaultValue: "Request Review" })}
                           </Button>
                         )}
                         {canValidate && (

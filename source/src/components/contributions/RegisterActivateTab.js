@@ -2543,9 +2543,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     const usageBlock = parsedManifest.usage && typeof parsedManifest.usage === "object" ? parsedManifest.usage : {};
     const runsFromUsage = usageBlock.total_runs != null ? usageBlock.total_runs : usageBlock.totalRuns;
     const hasWikiPathInCatalogPolicies = hasManifestCatalogPolicyWikiPath(parsedManifest);
-    if (hasWikiPathInCatalogPolicies) {
-      setDocumentationUploadMap((prev) => ({ ...prev, wiki: true }));
-    }
+    setDocumentationUploadMap((prev) => ({ ...prev, wiki: hasWikiPathInCatalogPolicies }));
 
     const rawDomain = Array.isArray(parsedManifest.domain) ? parsedManifest.domain : basic.domain;
     const manifestDomains = Array.isArray(rawDomain)
@@ -4230,6 +4228,7 @@ const payloadPreview = {
     const repositoryUrl = String(savedSource.repoUrl || "").trim();
     const branch = String(savedSource.branch || "").trim();
     const provider = String(basicInfo.platform || "").trim();
+    const providerForValidation = provider.toLowerCase();
     if (!Number.isFinite(reviewPluginId) || reviewPluginId <= 0) {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
@@ -4263,7 +4262,7 @@ const payloadPreview = {
         variables: {
           branch,
           pluginId: reviewPluginId,
-          provider,
+          provider: providerForValidation,
           repositoryUrl,
         },
       });
@@ -5055,6 +5054,8 @@ const payloadPreview = {
       if (isPluginSourceFlow) {
         manifestPayload.pluginName = String(basicInfo.name || baseManifest.pluginName || "").trim();
         manifestPayload.platform = String(basicInfo.platform || baseManifest.platform || "").trim();
+        delete manifestPayload.roiAndValue;
+        delete manifestPayload.validations;
       }
       manifestPayload.description = String(basicInfo.description || baseManifest.description || "").trim();
       manifestPayload.version = String(basicInfo.version || baseManifest.version || "1.0.0").trim();
@@ -5087,7 +5088,7 @@ const payloadPreview = {
         manifestPayload.isExecutable =
           executableFromBasicInfo != null ? executableFromBasicInfo : executableFromManifest;
       }
-      if (!isSkillSourceFlow) {
+      if (!isSkillSourceFlow && !isPluginSourceFlow) {
         manifestPayload.roiAndValue = {
           ...existingRoiAndValue,
           businessOutcomes: {
@@ -6360,7 +6361,7 @@ const payloadPreview = {
                                 <SelectValue placeholder={tr("ppl.registerActivate.plugin.basic.platformPlaceholder", { defaultValue: "Select platform" })} />
                               </SelectTrigger>
                               <SelectContent className="bg-card">
-                                <SelectItem value="Cluade">Cluade</SelectItem>
+                                <SelectItem value="Claude">Claude</SelectItem>
                                 <SelectItem value="CoPilot">CoPilot</SelectItem>
                                 <SelectItem value="VsCode">VsCode</SelectItem>
                               </SelectContent>
@@ -6562,7 +6563,11 @@ const payloadPreview = {
                             </div>
                           </div>
                           {POLICY_CATEGORIES.map(cat => {
-                            const items = DEFAULT_CATALOG_POLICY.filter(p => p.category === cat.key && p.enabled);
+                            const items = DEFAULT_CATALOG_POLICY.filter((p) => {
+                              if (!(p.category === cat.key && p.enabled)) return false;
+                              if (!isPluginSourceFlow) return true;
+                              return cat.key === "documentation" && p.key === "wiki";
+                            });
                             if (items.length === 0) return null;
                             const catIcon = cat.key === 'media' ? Image : cat.key === 'documentation' ? BookOpen : cat.key === 'metrics' ? BarChart3 : Tag;
                             const CatIcon = catIcon;
@@ -6930,13 +6935,6 @@ const payloadPreview = {
                                 {validatePluginLoading || isValidating
                                 ? tr("ppl.registerActivate.mcp.validateConnection.validating", { defaultValue: "Validating..." })
                                 : tr("ppl.registerActivate.mcp.validateConnection.cta", { defaultValue: "Validate" })}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                onClick={() => setIsFinalManifestOpen(true)}
-                                disabled={!pluginValidationPassed || reviewPluginLoading}
-                              >
-                                {tr("ppl.registerActivate.validation.submitReview", { defaultValue: "Submit Review" })}
                               </Button>
                             </div>
                           </div>
@@ -7515,6 +7513,15 @@ const payloadPreview = {
                             {validateLoading
                               ? tr("ppl.registerActivate.buttons.validating", { defaultValue: "Validating..." })
                               : tr("ppl.registerActivate.buttons.validate", { defaultValue: "Validate" })}
+                          </Button>
+                        )}
+                        {isPluginSourceFlow && activeFormTab === "validation" && (
+                          <Button
+                            className="riai-button-color"
+                            onClick={() => setIsFinalManifestOpen(true)}
+                            disabled={!pluginValidationPassed || reviewPluginLoading}
+                          >
+                            {tr("ppl.registerActivate.validation.submitReview", { defaultValue: "Submit Review" })}
                           </Button>
                         )}
                         {/* ── Data Product: Submit button on the final Audience tab ── */}
