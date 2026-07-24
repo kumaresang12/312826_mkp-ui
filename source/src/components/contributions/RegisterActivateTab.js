@@ -4231,8 +4231,8 @@ const payloadPreview = {
     const reviewPluginId = Number(pluginId ?? agentId);
     const repositoryUrl = String(savedSource.repoUrl || "").trim();
     const branch = String(savedSource.branch || "").trim();
-    const provider = String(basicInfo.platform || "").trim();
-    const providerForValidation = provider.toLowerCase();
+    const platform = String(basicInfo.platform || "").trim();
+    const platformForValidation = platform.toLowerCase();
     if (!Number.isFinite(reviewPluginId) || reviewPluginId <= 0) {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
@@ -4253,7 +4253,7 @@ const payloadPreview = {
       });
       return;
     }
-    if (!provider) {
+    if (!platform) {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
         description: tr("ppl.registerActivate.plugin.basic.errors.platformRequired", { defaultValue: "Platform is required." }),
@@ -4266,7 +4266,7 @@ const payloadPreview = {
         variables: {
           branch,
           pluginId: reviewPluginId,
-          provider: providerForValidation,
+          platform: platformForValidation,
           repositoryUrl,
         },
       });
@@ -4277,9 +4277,9 @@ const payloadPreview = {
         tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." });
       const resultText = String(payload?.result || "").trim();
       const resultNormalized = resultText.toLowerCase();
-      const providerCompatible =
-        payload?.providerCompatible === true ||
-        String(payload?.providerCompatible || "").trim().toLowerCase() === "true";
+      const platformCompatible =
+        payload?.platformCompatible === true ||
+        String(payload?.platformCompatible || "").trim().toLowerCase() === "true";
       const failureLines = (Array.isArray(payload?.failures) ? payload.failures : [])
         .map((entry) => String(entry?.message || "").trim())
         .filter(Boolean);
@@ -4304,8 +4304,8 @@ const payloadPreview = {
         status: success ? "passed" : "failed",
         statusMessage,
         result: resultText,
-        provider: String(payload?.provider || "").trim(),
-        providerCompatible,
+        provider: String(payload?.platform || payload?.provider || "").trim(),
+        providerCompatible: platformCompatible,
         validationReport: String(payload?.validationReport || "").trim(),
         manifest: manifestFromResponse,
         components: Array.isArray(payload?.components) ? payload.components : [],
@@ -4333,7 +4333,7 @@ const payloadPreview = {
         status: "failed",
         statusMessage: message,
         result: "",
-        provider: provider,
+        provider: platform,
         providerCompatible: false,
         validationReport: "",
         manifest: "",
@@ -5366,7 +5366,7 @@ const payloadPreview = {
               description: basicInfo.description || "",
               domain: domainIds,
               license: String(cleanedManifestPayload?.license || "").trim() || null,
-              provider: String(basicInfo.platform || "").trim() || null,
+              platform: String(basicInfo.platform || "").trim() || null,
             },
           })
           : await runSaveContribution({

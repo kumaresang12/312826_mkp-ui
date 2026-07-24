@@ -1132,7 +1132,7 @@ mutation SavePluginContribution(
         $description: String
         $domain: [Int]
         $license: String
-        $provider: String
+        $platform: String
     ) {
     savePluginContribution(
         manifest: $manifest
@@ -1146,7 +1146,7 @@ mutation SavePluginContribution(
         description: $description
         domain: $domain
         license: $license
-        provider: $provider
+        platform: $platform
     ) {
         statusCode
         statusMessage
@@ -1174,20 +1174,20 @@ export const validatePluginContribution = gql`
 mutation ValidatePluginContribution(
         $branch: String!
         $pluginId: Int!
-        $provider: String!
+        $platform: String!
         $repositoryUrl: String!
     ) {
     validatePluginContribution(
         branch: $branch
         pluginId: $pluginId
-        provider: $provider
+        platform: $platform
         repositoryUrl: $repositoryUrl
     ) {
         statusCode
         statusMessage
         result
-        provider
-        providerCompatible
+        platform
+        platformCompatible
         validationReport
         components {
             component
