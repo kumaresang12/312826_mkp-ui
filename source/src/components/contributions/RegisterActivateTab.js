@@ -686,6 +686,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     errorLines: [],
   });
   const [isPluginValidationLocked, setIsPluginValidationLocked] = useState(false);
+  const [isPluginFinalManifestLoading, setIsPluginFinalManifestLoading] = useState(false);
+  const [pluginFinalManifestFetchError, setPluginFinalManifestFetchError] = useState("");
   const [basicInfo, setBasicInfo] = useState(INITIAL_BASIC_INFO);
   const [roiValue, setRoiValue] = useState(INITIAL_ROI_VALUE);
   /** Deployed Agent only — Additional Info tab state */
@@ -1431,6 +1433,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       errorLines: [],
     });
     setIsPluginValidationLocked(false);
+    setIsPluginFinalManifestLoading(false);
+    setPluginFinalManifestFetchError("");
     setBasicInfo(INITIAL_BASIC_INFO);
     setRoiValue(INITIAL_ROI_VALUE);
     setAdditionalInfo(DEPLOYED_AGENT_ADDITIONAL_INFO_INITIAL_STATE);
@@ -4391,6 +4395,78 @@ const payloadPreview = {
       });
     }
   };
+  const fetchPluginFinalManifestForPopup = async () => {
+    if (!isPluginSourceFlow) return;
+    if (isPluginFinalManifestLoading) return;
+    const pluginContributionIdRaw = String(pluginContributionId || contributionId || "").trim();
+    if (!pluginContributionIdRaw) {
+      setPluginFinalManifestFetchError(
+        tr("ppl.registerActivate.finalManifest.pluginFetchFailed", {
+          defaultValue: "Unable to load final manifest for this plugin contribution.",
+        })
+      );
+      return;
+    }
+    setIsPluginFinalManifestLoading(true);
+    setPluginFinalManifestFetchError("");
+    try {
+      const response = await fetchContributionManifestContent({
+        variables: {
+          filePath: `contribution/plugin/${pluginContributionIdRaw}/manifest/manifest.json`,
+          fileName: "manifest.json",
+        },
+      });
+      const payload = response?.data?.fetchDataHubFileContent;
+      if (Number(payload?.statusCode) !== 200) {
+        const errMessage =
+          String(payload?.statusMessage || "").trim() ||
+          tr("ppl.registerActivate.finalManifest.pluginFetchFailed", {
+            defaultValue: "Unable to load final manifest for this plugin contribution.",
+          });
+        setPluginFinalManifestFetchError(errMessage);
+        toast({
+          title: tr("ppl.registerActivate.finalManifest.fetchFailedTitle", { defaultValue: "Manifest load failed" }),
+          description: errMessage,
+          variant: "destructive",
+        });
+        return;
+      }
+      const parsed = normalizeDeepJson(payload?.data);
+      const manifestObject = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+      if (!manifestObject) {
+        const errMessage = tr("ppl.registerActivate.finalManifest.pluginFetchFailed", {
+          defaultValue: "Unable to load final manifest for this plugin contribution.",
+        });
+        setPluginFinalManifestFetchError(errMessage);
+        toast({
+          title: tr("ppl.registerActivate.finalManifest.fetchFailedTitle", { defaultValue: "Manifest load failed" }),
+          description: errMessage,
+          variant: "destructive",
+        });
+        return;
+      }
+      setFinalManifest(JSON.stringify(removeManifestCommentKeys(manifestObject), null, 2));
+      setPluginFinalManifestFetchError("");
+    } catch (error) {
+      const errMessage =
+        String(error?.message || "").trim() ||
+        tr("ppl.registerActivate.finalManifest.pluginFetchFailed", {
+          defaultValue: "Unable to load final manifest for this plugin contribution.",
+        });
+      setPluginFinalManifestFetchError(errMessage);
+      toast({
+        title: tr("ppl.registerActivate.finalManifest.fetchFailedTitle", { defaultValue: "Manifest load failed" }),
+        description: errMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsPluginFinalManifestLoading(false);
+    }
+  };
+  const handleOpenPluginFinalManifestPopup = async () => {
+    setIsFinalManifestOpen(true);
+    await fetchPluginFinalManifestForPopup();
+  };
   const handlePackageFromValidation = () => {
     const contributionIdRaw = String(contributionId || "").trim();
     const validationData = validatorStatusResponse?.fetchValidatorStatus?.data;
@@ -5061,6 +5137,7 @@ const payloadPreview = {
       if (isPluginSourceFlow) {
         manifestPayload.pluginName = String(basicInfo.name || baseManifest.pluginName || "").trim();
         manifestPayload.platform = String(basicInfo.platform || baseManifest.platform || "").trim();
+        delete manifestPayload.integration;
         delete manifestPayload.roiAndValue;
         delete manifestPayload.validations;
       }
@@ -5288,7 +5365,6 @@ const payloadPreview = {
               department: Number.isFinite(Number(selectedDepartmentApiId)) ? Number(selectedDepartmentApiId) : null,
               description: basicInfo.description || "",
               domain: domainIds,
-              integrations: integrationPayload,
               license: String(cleanedManifestPayload?.license || "").trim() || null,
               provider: String(basicInfo.platform || "").trim() || null,
             },
@@ -7548,7 +7624,7 @@ const payloadPreview = {
                         {isPluginSourceFlow && activeFormTab === "validation" && (
                           <Button
                             className="riai-button-color"
-                            onClick={() => setIsFinalManifestOpen(true)}
+                            onClick={handleOpenPluginFinalManifestPopup}
                             disabled={!pluginValidationPassed || reviewPluginLoading}
                           >
                             {tr("ppl.registerActivate.validation.submitReview", { defaultValue: "Submit Review" })}
@@ -7917,6 +7993,11 @@ const payloadPreview = {
                 open={isFinalManifestOpen}
                 onOpenChange={(open) => {
                   if (isPluginSourceFlow && reviewPluginLoading) return;
+                  if (open && isPluginSourceFlow) {
+                    setIsFinalManifestOpen(true);
+                    void fetchPluginFinalManifestForPopup();
+                    return;
+                  }
                   setIsFinalManifestOpen(open);
                 }}
               >
@@ -7924,21 +8005,23 @@ const payloadPreview = {
                   <DialogHeader>
                     <div className="flex items-center justify-between pr-8">
                       <DialogTitle>{tr("ppl.registerActivate.finalManifest.title", { defaultValue: "Final Manifest" })}</DialogTitle>
-                      <button
-                        type="button"
-                        className="rounded p-1 text-muted-foreground hover:text-foreground"
-                        onClick={() => {
-                          const blob = new Blob([manifestDownloadPayload], { type: "application/json" });
-                          const url = URL.createObjectURL(blob);
-                          const anchor = document.createElement("a");
-                          anchor.href = url;
-                          anchor.download = "final-manifest.json";
-                          anchor.click();
-                          URL.revokeObjectURL(url);
-                        }}
-                      >
-                        <Download className="h-4 w-4" />
-                      </button>
+                      {(!isPluginSourceFlow || (!isPluginFinalManifestLoading && !pluginFinalManifestFetchError && Boolean(String(manifestDownloadPayload || "").trim()))) && (
+                        <button
+                          type="button"
+                          className="rounded p-1 text-muted-foreground hover:text-foreground"
+                          onClick={() => {
+                            const blob = new Blob([manifestDownloadPayload], { type: "application/json" });
+                            const url = URL.createObjectURL(blob);
+                            const anchor = document.createElement("a");
+                            anchor.href = url;
+                            anchor.download = "final-manifest.json";
+                            anchor.click();
+                            URL.revokeObjectURL(url);
+                          }}
+                        >
+                          <Download className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                     <DialogDescription>
                       {isPluginSourceFlow
@@ -7949,9 +8032,22 @@ const payloadPreview = {
                     </DialogDescription>
                   </DialogHeader>
                   <div className="max-h-96 overflow-auto rounded-md border bg-muted/20 p-3">
-                    <div className="text-xs">
-                      <ReactMarkdown>{manifestMarkdown}</ReactMarkdown>
-                    </div>
+                    {isPluginSourceFlow && isPluginFinalManifestLoading ? (
+                      <div className="flex min-h-48 items-center justify-center">
+                        <div className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          {tr("ppl.registerActivate.finalManifest.loading", { defaultValue: "Loading final manifest..." })}
+                        </div>
+                      </div>
+                    ) : isPluginSourceFlow && pluginFinalManifestFetchError ? (
+                      <div className="flex min-h-48 items-center justify-center">
+                        <p className="text-sm text-destructive">{pluginFinalManifestFetchError}</p>
+                      </div>
+                    ) : (
+                      <div className="text-xs">
+                        <ReactMarkdown>{manifestMarkdown}</ReactMarkdown>
+                      </div>
+                    )}
                   </div>
                   <DialogFooter>
                     <Button
@@ -7962,7 +8058,16 @@ const payloadPreview = {
                       {tr("common.cancel", { defaultValue: "Cancel" })}
                     </Button>
                     {isPluginSourceFlow ? (
-                      <Button onClick={handleSubmitPluginReview} disabled={!pluginValidationPassed || reviewPluginLoading}>
+                      <Button
+                        onClick={handleSubmitPluginReview}
+                        disabled={
+                          !pluginValidationPassed ||
+                          reviewPluginLoading ||
+                          isPluginFinalManifestLoading ||
+                          Boolean(pluginFinalManifestFetchError) ||
+                          !String(manifestDownloadPayload || "").trim()
+                        }
+                      >
                         {reviewPluginLoading
                           ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
                           : tr("ppl.registerActivate.finalManifest.proceed", { defaultValue: "Proceed" })}

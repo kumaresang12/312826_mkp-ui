@@ -1131,7 +1131,6 @@ mutation SavePluginContribution(
         $department: Int
         $description: String
         $domain: [Int]
-        $integrations: [String]
         $license: String
         $provider: String
     ) {
@@ -1146,7 +1145,6 @@ mutation SavePluginContribution(
         department: $department
         description: $description
         domain: $domain
-        integrations: $integrations
         license: $license
         provider: $provider
     ) {
@@ -1157,7 +1155,6 @@ mutation SavePluginContribution(
         pluginId
         repoUrl
         branch
-        finalManifest
     }
 }
 `;
@@ -1192,7 +1189,6 @@ mutation ValidatePluginContribution(
         provider
         providerCompatible
         validationReport
-        manifest
         components {
             component
             items
