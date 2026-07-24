@@ -46,6 +46,16 @@ export function normalizeSkillsData(raw) {
 }
 
 /**
+ * Normalize `fetchDataProducts.data` to an array.
+ *
+ * @param {unknown} raw
+ * @returns {any[]}
+ */
+export function normalizeDataProductsData(raw) {
+  return normalizeAssetArray(raw);
+}
+
+/**
  * Build search asset IDs from catalog search results, while prioritizing the
  * first case-insensitive local asset name match at index 0 when present.
  *
@@ -124,4 +134,18 @@ export const tk = (light) => ({
     : "hover:text-white hover:bg-[hsl(200_30%_14%)]",
   sectionLabel: light ? "text-[hsl(200_10%_55%)]" : "text-[hsl(200_10%_50%)]",
 });
+
+export function triggerZipDownload(base64Content, filename = "repository.zip") {
+  const bytes = Uint8Array.from(atob(base64Content), (c) => c.charCodeAt(0));
+  const blob = new Blob([bytes], { type: "application/zip" });
+  const url = window.URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+}
 

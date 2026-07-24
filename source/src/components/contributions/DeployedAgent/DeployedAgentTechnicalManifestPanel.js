@@ -31,7 +31,7 @@ const A2A_CONFIG_TEMPLATE_URL = new URL(
 );
 
 export const DEPLOYED_AGENT_MANIFEST_DOWNLOAD_FILENAME = "deployedagentmanifesttemplate.json";
-export const DEPLOYED_AGENT_A2A_CONFIG_DOWNLOAD_FILENAME = "a2a_config_template.json";
+export const DEPLOYED_AGENT_A2A_CONFIG_DOWNLOAD_FILENAME = "A2A Config Template.json";
 
 function isLikelyJsonManifestFile(file) {
   if (!file) return false;

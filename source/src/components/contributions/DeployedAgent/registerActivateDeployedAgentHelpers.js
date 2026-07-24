@@ -441,8 +441,9 @@ export function isDeployedAgentOAuthConfigIncomplete(basicInfo) {
   );
 }
 
-/** True when Has UI = No, Communication Protocol = A2A, and auth fields are incomplete (Deployed only). */
+/** True when Communication Protocol = A2A and auth fields are incomplete (Deployed only). */
 export function isDeployedAgentA2aBasicConfigIncomplete(basicInfo) {
+  if (!isDeployedAgentA2aProtocol(basicInfo)) return false;
   if (!isDeployedAgentA2aProtocol(basicInfo)) return false;
   const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
   if (t === "basic") return true;
@@ -463,6 +464,7 @@ export function isDeployedAgentBasicInfoNextBlocked(basicInfo) {
 
 /** True when deployed Basic Info (MCP branch) is incomplete for validate/submit. */
 export function isDeployedAgentMcpBasicConfigIncomplete(basicInfo) {
+  if (!isDeployedAgentMcpProtocol(basicInfo)) return false;
   if (!isDeployedAgentMcpProtocol(basicInfo)) return false;
   if (basicInfo.mcpAgentJsonData == null) return true;
   const t = basicInfo.mcpAuthenticationType;
@@ -510,6 +512,7 @@ function deepMergeDeployed(base, overlay) {
  * Merges the MCP template with uploaded JSON, then applies Authentication Type + credentials from Basic Info.
  */
 export function buildDeployedValidationMcpConfig(basicInfo) {
+  if (!isDeployedAgentMcpProtocol(basicInfo)) {
   if (!isDeployedAgentMcpProtocol(basicInfo)) {
     return { ok: false, reason: "skip" };
   }
@@ -626,7 +629,7 @@ export function buildDeployedValidationMcpConfig(basicInfo) {
   return { ok: true, mcpConfig };
 }
 
-/** Manifest-compatible auth `type` values for `VALIDATE_DEPLOYED_AGENT_QUERY` (MCP / Has UI = No). */
+/** Manifest-compatible auth `type` values for MCP validation. */
 const MCP_VALIDATE_AUTH_VALUES = new Set(["apikey", "jwt", "bearer", "oauth"]);
 
 /**
@@ -1225,6 +1228,99 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
     errors.mcpAuthenticationType = tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeUnsupported", {
       defaultValue: "Select a supported authentication type.",
     });
+  const isPackaged = isPackagedAgentMode(selectedMode);
+  const isDeployed = isDeployedAgentMode(selectedMode);
+  if (!isDeployed && !isPackaged) return;
+
+  // Packaged Agent still uses the Has UI flow; Deployed Agent is protocol-based only (Has UI removed).
+  if (isPackaged) {
+    if (!basicInfo.hasUI) {
+      errors.hasUI = tr("ppl.registerActivate.basic.errors.hasUIRequired", { defaultValue: "Has UI is required." });
+    }
+    if (basicInfo.hasUI === "yes" && !basicInfo.deployedAgentEndpoint.trim()) {
+      errors.deployedAgentEndpoint = tr("ppl.registerActivate.basic.errors.deployedEndpointRequired", {
+        defaultValue: "Agent endpoint is required.",
+      });
+    }
+  }
+
+  const runProtocolValidations = isDeployed || basicInfo.hasUI === "no";
+  if (runProtocolValidations) {
+    if (!isPackaged) {
+      if (!getDeployedCommunicationProtocol(basicInfo)) {
+        errors.communicationProtocol = tr("ppl.registerActivate.basic.errors.communicationProtocolRequired", {
+          defaultValue: "Please select a communication protocol.",
+        });
+      }
+    }
+    const requireMcpAgentJson = !isPackaged && isDeployedAgentMcpProtocol(basicInfo);
+    const requireNoUiAuth =
+      isPackaged || isDeployedAgentMcpProtocol(basicInfo) || (!isPackaged && isDeployedAgentA2aProtocol(basicInfo));
+    if (requireNoUiAuth) {
+      if (requireMcpAgentJson && basicInfo.mcpAgentJsonData == null) {
+        errors.mcpAgentJson = tr("ppl.registerActivate.basic.errors.mcpJsonRequired", {
+          defaultValue: "Upload a valid MCP agent JSON file.",
+        });
+      }
+      if (!basicInfo.mcpAuthenticationType) {
+        errors.mcpAuthenticationType = tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeRequired", {
+          defaultValue: "Authentication type is required.",
+        });
+      } else if (!isPackaged && basicInfo.mcpAuthenticationType === "basic") {
+        errors.mcpAuthenticationType = tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeUnsupported", {
+          defaultValue: "Select a supported authentication type.",
+        });
+      } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.API_KEY) {
+        if (!String(basicInfo.mcpBearerToken ?? "").trim()) {
+          errors.mcpBearerToken = tr("ppl.registerActivate.basic.errors.mcpBearerTokenRequired", {
+            defaultValue: "Bearer token is required.",
+          });
+        }
+      } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.BEARER) {
+        if (!String(basicInfo.mcpBearerToken ?? "").trim()) {
+          errors.mcpBearerToken = tr("ppl.registerActivate.basic.errors.mcpBearerTokenRequired", {
+            defaultValue: "Bearer token is required.",
+          });
+        }
+      } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT) {
+        if (!String(basicInfo.mcpJwtToken ?? "").trim()) {
+          errors.mcpJwtToken = tr("ppl.registerActivate.basic.errors.mcpJwtTokenRequired", {
+            defaultValue: "JWT is required.",
+          });
+        }
+      } else if (basicInfo.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.OAUTH) {
+        if (!String(basicInfo.mcpOAuthClientId ?? "").trim()) {
+          errors.mcpOAuthClientId = tr("ppl.registerActivate.basic.errors.mcpOAuthClientIdRequired", {
+            defaultValue: "Client ID is required.",
+          });
+        }
+        if (!String(basicInfo.mcpOAuthClientSecret ?? "").trim()) {
+          errors.mcpOAuthClientSecret = tr("ppl.registerActivate.basic.errors.mcpOAuthClientSecretRequired", {
+            defaultValue: "Client secret is required.",
+          });
+        }
+        if (!String(basicInfo.mcpOAuthTokenUrl ?? "").trim()) {
+          errors.mcpOAuthTokenUrl = tr("ppl.registerActivate.basic.errors.mcpOAuthTokenUrlRequired", {
+            defaultValue: "Token URL is required.",
+          });
+        }
+      } else if (isPackaged && basicInfo.mcpAuthenticationType === "basic") {
+        if (!String(basicInfo.mcpUsername ?? "").trim()) {
+          errors.mcpUsername = tr("ppl.registerActivate.basic.errors.mcpUsernameRequired", {
+            defaultValue: "Username is required.",
+          });
+        }
+        if (!String(basicInfo.mcpPassword ?? "").trim()) {
+          errors.mcpPassword = tr("ppl.registerActivate.basic.errors.mcpPasswordRequired", {
+            defaultValue: "Password is required.",
+          });
+        }
+      } else if (!isPackaged) {
+        errors.mcpAuthenticationType = tr("ppl.registerActivate.basic.errors.mcpAuthenticationTypeUnsupported", {
+          defaultValue: "Select a supported authentication type.",
+        });
+      }
+    }
   }
 }
 

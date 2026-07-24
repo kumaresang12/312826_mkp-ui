@@ -269,7 +269,8 @@
         "all": "All",
         "agents": "Agents",
         "mcps": "MCPs",
-        "skills": "Skills"
+        "skills": "Skills",
+        "dataProducts": "Data Products"
       },
       "tiles": {
         "untitled": "Untitled",
@@ -1908,6 +1909,7 @@
     "integrations": {
       "tabs": {
         "llm": "LLM",
+        "embedding": "Embedding",
         "scm": "SCM",
         "vectorStore": "Vector Store",
         "dbStore": "DB Store",
@@ -1965,6 +1967,9 @@
             "description": "Your LLM configuration has been created successfully."
           }
         }
+      },
+      "embedding": {
+        "subtitle": "Configure Embedding for your models"
       },
       "scm": {
         "subtitle": "Configure Source Control Management systems",

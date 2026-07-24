@@ -1890,6 +1890,7 @@
     "integrations": {
       "tabs": {
         "llm": "LLM",
+        "embedding": "Incorporazione",
         "scm": "SCM",
         "vectorStore": "Archivio vettoriale",
         "dbStore": "Archivio DB",
@@ -1947,6 +1948,9 @@
             "description": "La configurazione LLM è stata creata correttamente."
           }
         }
+      },
+      "embedding": {
+        "subtitle": "Configura gli embedding per i tuoi modelli"
       },
       "scm": {
         "subtitle": "Configura sistemi di gestione del controllo sorgente",

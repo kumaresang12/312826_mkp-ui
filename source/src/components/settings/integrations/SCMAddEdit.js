@@ -582,7 +582,6 @@ export default function SCMAddEdit({ onClose, onSaved }) {
             <button
               className="settings-scm-configuration-saveBtn settings-scm-configuration-validateBtn"
               type="button"
-              style={{ backgroundColor: "hsl(var(--primary))" }}
               onClick={handleValidate}
               disabled={!canValidate || isValidating}
             >

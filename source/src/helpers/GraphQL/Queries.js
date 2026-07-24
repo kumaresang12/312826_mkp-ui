@@ -30,6 +30,16 @@ query FetchSkills($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogD
   }
 }`;
 
+export const fetchDataProductsQuery = gql`
+query FetchDataProducts($assetId:String, $lang:String, $assetIds:[String], $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String]) {
+  fetchDataProducts(assetId:$assetId, lang:$lang, assetIds:$assetIds, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
+}`;
+
 export const recommendAgentsQuery = gql`
 query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lang: String) {
     recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
@@ -877,3 +887,51 @@ export const USER_TOKEN_GENERATION = gql`
         tokenType
     }
 }`
+export const VALIDATE_DATA_SKILL_MANIFEST= gql`
+query ValidateDataSkillsManifest($manifestFile: Upload!)
+ {
+  validateDataSkillsManifest(manifestFile: $manifestFile) {
+    statusCode
+    statusMessage
+    data {
+      outcome
+      summary
+      findings
+      inferences
+      riskLevel
+      manifestName
+      assetType
+    }
+  }
+}
+`
+
+export const FETCH_DATA_PRODUCT_CONTRIBUTIONS = gql`
+  query FetchDataProductContribution {
+    fetchDataProductContribution {
+        statusCode
+        statusMessage
+        data {
+            id
+            contributionId
+            assetId
+            name
+            description
+            dataProductType
+            version
+            publisher
+            domain
+            department
+            departmentName
+            published
+            contributionStatus
+            catalog
+            catalogData
+            usage
+            duration
+            enabledForUser
+        }
+    }
+}
+
+`
