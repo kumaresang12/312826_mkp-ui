@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { CheckCircle2, XCircle, AlertTriangle, Clock, Search, Filter, Eye, FileCheck, Rocket, Server, Loader2, X } from 'lucide-react';
+import { CheckCircle2, XCircle, AlertTriangle, Clock, Search, Filter, Eye, FileCheck, Rocket, Server, Loader2, X ,Play} from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,12 +16,13 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import { fetchAssetTypesQuery, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery, FETCH_DATA_PRODUCT_CONTRIBUTIONS } from "@/helpers/GraphQL/Queries";
 import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution, approveSkillContribution, rejectSkillContribution, needsChangesSkillContribution, activateSkillContribution, UPDATE_DATA_PRODUCT_CONTRIBUTION_STATUS, ACTIVATE_DATA_PRODUCT_CONTRIBUTION } from "@/helpers/GraphQL/Mutations";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import { getContributionTypeLabel } from "@/data/contributions";
 import { AGENT_ADD_MANIFEST_TO_VECTOR_STORE, DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, Manifest_Language_Translation, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
 import { FETCH_AGENT_AUTHENTICATIONS } from "../../helpers/GraphQL/Queries";
 import { languageOptions } from "@/data/accenturePplAgents";
-
+import AgentChatCanvas1 from "@/components/ppl/AgentChatCanvas1";
+import { runAgentFlow } from "@/helpers/runAgentFlow";
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
 
@@ -347,6 +348,7 @@ const ReviewDetailPanel = ({
   actionLoading = false,
   packagedApprovedRowIds = {},
   dataProductActivatedRowIds = {},
+  disableReviewActions = false,
 }) => {
   const { t: tr } = useTranslation();
   const isSkillAsset = selectedAssetType === "skill";
@@ -423,7 +425,7 @@ const ReviewDetailPanel = ({
           <h3 className="text-xs font-semibold text-muted-foreground mb-3">
             {tr("ppl.validation.reviewDetail.validationResults", { defaultValue: "Validation Results" })}
           </h3>
-          {!isSkillAsset && validatorStatusLoading ? (
+          {!isSkillAsset && !isDataProductAsset && validatorStatusLoading ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
               {tr("ppl.validation.loadingValidations", { defaultValue: "Loading validations..." })}
@@ -485,7 +487,7 @@ const ReviewDetailPanel = ({
                 size="sm"
                 className="text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
                 onClick={() => onApprove(item)}
-                disabled={actionLoading}
+                disabled={actionLoading || disableReviewActions}
               >
                 <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
                 {tr("common.approve", { defaultValue: "Approve" })}
@@ -495,7 +497,7 @@ const ReviewDetailPanel = ({
                 size="sm"
                 className="text-destructive border-destructive/30 hover:bg-destructive/10"
                 onClick={() => onReject(item)}
-                disabled={actionLoading}
+                disabled={actionLoading || disableReviewActions}
               >
                 <XCircle className="h-3.5 w-3.5 mr-1" />
                 {tr("common.reject", { defaultValue: "Reject" })}
@@ -505,7 +507,7 @@ const ReviewDetailPanel = ({
                 size="sm"
                 className="text-amber-600 border-amber-500/40 hover:bg-amber-500/10"
                 onClick={() => onNeedsChange(item)}
-                disabled={actionLoading}
+                disabled={actionLoading || disableReviewActions}
               >
                 <AlertTriangle className="h-3.5 w-3.5 mr-1" />
                 {tr("ppl.validation.reviewStatus.needs_changes", { defaultValue: "Needs Changes" })}
@@ -627,6 +629,102 @@ export function ValidationTab() {
     return hasMarketplaceScopedRole(effectiveRoles, "reviewer");
   }, [effectiveRoles]);
   const hasAdminOrReviewerRole = hasAdminRole || hasReviewerRole;
+  //Run Agent logic
+  const dispatch = useDispatch();
+  const { enterpriseId } = useSelector((state) => state?.UserReducer || {});
+  const [runningAgent, setRunningAgent] = useState(null);
+  const [chatLoadHintStage, setChatLoadHintStage] = useState("idle");
+  const [runAgentClickedRowIds, setRunAgentClickedRowIds] = useState({});
+  const [runningAgentRowId, setRunningAgentRowId] = useState(null);
+  const [reviewerApprovedRowIds, setReviewerApprovedRowIds] = useState({});
+  const [reviewerActivatedRowIds, setReviewerActivatedRowIds] = useState({});
+  const isReviewerRunAgentOnly= (item) => {
+  return (
+    hasReviewerRole &&
+     //!hasAdminRole
+    item?.backendStatus === "in_review" &&
+    isDeployedAgentType(item)
+  );
+};
+const mapValidationItemToRunAgent = (item) => {
+  const rawAgentId = item?.agentId ?? item?.id ?? item?.assetId;
+  const agentIdNum = Number(rawAgentId);
+  const assetId = Number.isFinite(agentIdNum) && agentIdNum > 0 ? `agent_${agentIdNum}` : "";
+
+        return {
+          asset_id: assetId,
+          name: item?.agentName || item?.name || "Agent",
+          department: item?.department || "",
+          has_ui:
+            item?.has_ui ??
+            item?.hasUi ??
+            item?.hasUI ??
+            false,
+          agent_endpoint:
+            item?.agent_endpoint ??
+            item?.agentEndpoint ??
+            item?.endpointUrl ??
+            "",
+        };
+    };
+          useEffect(() => {
+          if (!runningAgent) {
+            setChatLoadHintStage("idle");
+            return;
+          }
+
+          setChatLoadHintStage("loading");
+
+          const slowLoadTimer = window.setTimeout(() => {
+            setChatLoadHintStage("slow");
+          }, 8000);
+
+          return () => {
+            window.clearTimeout(slowLoadTimer);
+          };
+          }, [runningAgent]);
+    
+        const handleRunAgent = async (item) => {
+        const mappedAgent = mapValidationItemToRunAgent(item);
+        if (!mappedAgent?.asset_id) {
+          toast({
+            title: tr("Unable to run agent"),
+            description: tr("Agent ID is missing."),
+            variant: "destructive",
+          });
+          return;
+        }
+        try {
+          await runAgentFlow({
+            agent: mappedAgent,
+            enterpriseId,
+            dispatch,
+            onRunNoUi: setRunningAgent,
+          });
+            setRunAgentClickedRowIds((prev) => ({ ...prev, [item.id]: true }));
+        } catch (error) {
+          toast({
+            title: tr("Unable to run agent"),
+            description: error?.message || tr("Something went wrong while starting the agent."),
+            variant: "destructive",
+          });
+        }
+        finally {
+        setRunningAgentRowId(null);
+        }
+        };
+      const ensureReviewerRanAgent = (item) => {
+      if (isReviewerRunAgentOnly(item) && !runAgentClickedRowIds[item.id]) {
+        toast({
+          title: tr("Action not allowed"),
+          description: tr("Please run the agent once before approving, rejecting, or marking Needs Changes."),
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      return true;
+      };
   const contributionStatuses = useMemo(() => getStatusesForFetchContributions(statusFilter), [statusFilter]);
   const mcpContributionStatuses = useMemo(() => getStatusesForFetchMcpContributions(statusFilter), [statusFilter]);
   const { data: countResponse, error: countError, refetch: refetchCount } = useQuery(fetchContributionCount, {
@@ -854,6 +952,8 @@ export function ValidationTab() {
     }
   }, [dataProductContributionsResponse, dataProductContributionsError, selectedAssetType]);
   useEffect(() => {
+    // Data Product does not use fetchValidatorStatus — skip error toasts for this type.
+    if (selectedAssetType === "dataproduct") return;
     const payload = validatorStatusResponse?.fetchValidatorStatus;
     if (Number(payload?.statusCode) === 200) return;
     if (payload) {
@@ -872,7 +972,7 @@ export function ValidationTab() {
         validatorStatusError?.message
       );
     }
-  }, [validatorStatusResponse, validatorStatusError]);
+  }, [validatorStatusResponse, validatorStatusError, selectedAssetType]);
 
   useEffect(() => {
   if (agentAuthenticationLoading) return;
@@ -1094,7 +1194,14 @@ export function ValidationTab() {
 
   const openReviewDetail = (item) => {
     setReviewDetailItem(item);
-    if (selectedAssetType === "skill") return;
+    const rowDataProductType = String(item?.dataProductType || item?.agentType || "").trim().toLowerCase();
+    const isDataProduct =
+      selectedAssetType === "dataproduct" ||
+      String(item?.assetType || "").trim().toLowerCase() === "dataproduct" ||
+      rowDataProductType === "dataproduct" ||
+      rowDataProductType === "data product";
+    // Skill and Data Product do not use fetchValidatorStatus — open details from row data only.
+    if (selectedAssetType === "skill" || isDataProduct) return;
     const contributionId = String(item?.contributionId || "").trim();
     if (!contributionId) return;
     fetchValidatorStatus({ variables: { contributionId } });
@@ -1223,6 +1330,7 @@ export function ValidationTab() {
   };
 
   const handleReject = async (item) => {
+    if (!ensureReviewerRanAgent(item)) return;
     setActionLoading(true);
     setRejectingRowId(item?.id || null);
     try {
@@ -1363,6 +1471,7 @@ export function ValidationTab() {
     }
   };
   const handleApprove = async (item) => {
+    if (!ensureReviewerRanAgent(item)) return;
     setActionLoading(true);
     setApprovingRowId(item?.id || null);
     try {
@@ -1769,6 +1878,7 @@ export function ValidationTab() {
     }
   };
   const handleNeedsChange = async (item) => {
+    if (!ensureReviewerRanAgent(item)) return;
     setActionLoading(true);
     setNeedsChangingRowId(item?.id || null);
     try {
@@ -2473,7 +2583,6 @@ export function ValidationTab() {
               </SelectContent>
             </Select>
           </div>
-
           <ScrollArea className="rounded-md border h-[440px] w-full">
             {(() => {
               const showDeploymentColumn = selectedAssetType !== "dataproduct";
@@ -2533,6 +2642,10 @@ export function ValidationTab() {
                     isNeedsChanging ||
                     isActivating ||
                     !isDataProductApproved;
+                  const isReviewerRunOnly = isReviewerRunAgentOnly(item);
+                  const hasRunAgentOnce = !!runAgentClickedRowIds[item.id];
+                  const disableReviewActions =
+                    isReviewerRunOnly && !hasRunAgentOnce;
                   return (
                     <TableRow key={item.id} className="hover:bg-muted/30">
                       <TableCell className="font-medium min-w-[320px]">{item.agentName}</TableCell>
@@ -2666,6 +2779,17 @@ export function ValidationTab() {
                             </>
                           )}
 
+                          {!isDataProductAsset && isReviewerRunOnly && (
+                            <Button
+                              size="sm"
+                              className="h-8 min-w-[7rem] text-xs gap-1 riai-button-color"
+                              onClick={() => handleRunAgent(item)}
+                            >
+                              <Play className="h-3.5 w-3.5" />
+                              {tr("common.runAgent", { defaultValue: "Run Agent" })}
+                            </Button>
+                          )}
+
                           {!isDataProductAsset && hasAdminOrReviewerRole &&
                             item.backendStatus === "in_review" &&
                             !(isPackagedAgentType(item) && packagedApprovedRowIds[item.id]) && (
@@ -2675,7 +2799,7 @@ export function ValidationTab() {
                                 size="sm"
                                 className="h-8 min-w-[7rem] text-xs gap-1 text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
                                 onClick={() => handleApprove(item)}
-                                disabled={actionLoading || isApproving}
+                                disabled={actionLoading || isApproving || disableReviewActions}
                               >
                                 {isApproving ? (
                                   <>
@@ -2694,7 +2818,7 @@ export function ValidationTab() {
                                 size="sm"
                                 className="h-8 min-w-[7rem] text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
                                 onClick={() => handleReject(item)}
-                                disabled={actionLoading || isRejecting}
+                                disabled={actionLoading || isRejecting || disableReviewActions}
                               >
                                 {isRejecting ? (
                                   <>
@@ -2713,7 +2837,7 @@ export function ValidationTab() {
                                 size="sm"
                                 className="h-8 min-w-[7rem] text-xs gap-1 text-amber-600 border-amber-500/40 hover:bg-amber-500/10"
                                 onClick={() => handleNeedsChange(item)}
-                                disabled={actionLoading || isNeedsChanging}
+                                disabled={actionLoading || isNeedsChanging || disableReviewActions}
                               >
                                 {isNeedsChanging ? (
                                   <>
@@ -2729,6 +2853,7 @@ export function ValidationTab() {
                               </Button>
                             </>
                           )}
+
                           {!isDataProductAsset && hasAdminOrReviewerRole &&
                             item.backendStatus === "in_review" &&
                             ((isPackagedAgentType(item) && packagedApprovedRowIds[item.id]) ||
@@ -2762,6 +2887,7 @@ export function ValidationTab() {
                               )}
                             </Button>
                           )}
+
                           {!isDataProductAsset && hasAdminOrReviewerRole && item.status === "approved" && (
                             (selectedAssetType === "agent" || selectedAssetType === "skill") ? (
                               item.deploymentStatus === "completed" ? (
@@ -2771,8 +2897,8 @@ export function ValidationTab() {
                                     variant={selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item)) ? "secondary" : undefined}
                                     className={
                                       selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item))
-                                        ? "h-8 text-xs gap-1 opacity-60 cursor-not-allowed"
-                                        : "h-8 text-xs gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                        ? "h-8 min-w-[7rem] text-xs gap-1 opacity-60 cursor-not-allowed"
+                                        : "h-8 min-w-[7rem] text-xs gap-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                     }
                                     onClick={() => handleDeactivate(item)}
                                     disabled={actionLoading || (selectedAssetType === "agent" && (isDeployedAgentType(item) || isSourceCodeAgentType(item)))}
@@ -2878,8 +3004,8 @@ export function ValidationTab() {
             onClose={() => setReviewDetailItem(null)}
             selectedAssetType={selectedAssetType}
             hasAdminRole={hasAdminOrReviewerRole}
-            validatorStatusLoading={validatorStatusLoading}
-            validators={selectedAssetType === "skill" ? [] : (validatorStatusResponse?.fetchValidatorStatus?.data?.validators || [])}
+            validatorStatusLoading={selectedAssetType === "dataproduct" ? false : validatorStatusLoading}
+            validators={selectedAssetType === "skill" || selectedAssetType === "dataproduct" ? [] : (validatorStatusResponse?.fetchValidatorStatus?.data?.validators || [])}
             onApprove={handleApprove}
             onReject={handleReject}
             onNeedsChange={handleNeedsChange}
@@ -2888,8 +3014,73 @@ export function ValidationTab() {
             actionLoading={actionLoading || addAgentToVectorStoreLoading}
             packagedApprovedRowIds={packagedApprovedRowIds}
             dataProductActivatedRowIds={dataProductActivatedRowIds}
+            disableReviewActions={
+              isReviewerRunAgentOnly(reviewDetailItem) &&
+              !runAgentClickedRowIds[reviewDetailItem?.id]
+            }
           />
         )}
+                {runningAgent && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[80] bg-background"
+          >
+            {chatLoadHintStage !== "idle" && (
+              <div className="absolute inset-0 z-[85] flex items-center justify-center pointer-events-none">
+                <div className="pointer-events-auto mx-4 max-w-md rounded-2xl border border-border bg-card px-6 py-5 text-center shadow-xl">
+                  <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10">
+                    {chatLoadHintStage === "loading" ? (
+                      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                    ) : (
+                      <AlertTriangle className="h-5 w-5 text-amber-500" />
+                    )}
+                  </div>
+
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {chatLoadHintStage === "loading"
+                      ? tr("ppl.validation.chat.connectingTitle", {
+                          defaultValue: "Connecting to the agent",
+                        })
+                      : tr("ppl.validation.chat.unavailableTitle", {
+                          defaultValue: "Agent chat is not available right now",
+                        })}
+                  </h3>
+
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                    {chatLoadHintStage === "loading"
+                      ? tr("ppl.validation.chat.connectingDesc", {
+                          defaultValue:
+                            "We are opening the agent chat. If the screen stays blank, the agent may still be starting.",
+                        })
+                      : tr("ppl.validation.chat.unavailableDesc", {
+                          defaultValue:
+                            "The agent is taking longer than expected to respond. Please close this window and try connecting to the agent again later.",
+                        })}
+                  </p>
+
+                  {chatLoadHintStage === "slow" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-4 h-8 text-xs"
+                      onClick={() => setRunningAgent(null)}
+                    >
+                      <X className="mr-1 h-3.5 w-3.5" />
+                      {tr("common.close", { defaultValue: "Close" })}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <AgentChatCanvas1
+              agent={runningAgent}
+              onClose={() => setRunningAgent(null)}
+            />
+          </motion.div>
+          )}
       </AnimatePresence>
     </div>
   );
