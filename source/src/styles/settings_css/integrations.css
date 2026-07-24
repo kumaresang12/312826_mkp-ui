@@ -171,6 +171,11 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   outline: none;
 }
 
+.settings-integration-section-header:disabled {
+  opacity: 0.9;
+  cursor: not-allowed;
+}
+
 .settings-integration-section-title-group {
   text-align: left;
   flex: 1;
