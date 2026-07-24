@@ -2120,6 +2120,7 @@
     "integrations": {
       "tabs": {
         "llm": "LLM",
+        "embedding": "التضمين",
         "scm": "SCM",
         "vectorStore": "مخزن متجهات",
         "dbStore": "مخزن قواعد البيانات",
@@ -2177,6 +2178,9 @@
             "description": "تم إنشاء تكوين LLM بنجاح."
           }
         }
+      },
+      "embedding": {
+        "subtitle": "تكوين التضمين لنماذجك"
       },
       "scm": {
         "subtitle": "تكوين أنظمة إدارة التحكم بالمصدر",

@@ -222,6 +222,7 @@
       },
       "stats": {
         "departments": "Abteilungen",
+        "embedding": "Einbettung",
         "personas": "Personas",
         "governance": "Governance"
       },
@@ -2180,6 +2181,9 @@
             "description": "Ihre LLM-Konfiguration wurde erfolgreich erstellt."
           }
         }
+      },
+      "embedding": {
+        "subtitle": "Embeddings für Ihre Modelle konfigurieren"
       },
       "scm": {
         "subtitle": "Source-Control-Management-Systeme konfigurieren",

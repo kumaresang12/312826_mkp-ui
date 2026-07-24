@@ -2119,6 +2119,7 @@
     "integrations": {
       "tabs": {
         "llm": "LLM",
+        "embedding": "埋め込み",
         "scm": "SCM",
         "vectorStore": "ベクトルストア",
         "dbStore": "DB ストア",
@@ -2176,6 +2177,9 @@
             "description": "LLM 設定が正常に作成されました。"
           }
         }
+      },
+      "embedding": {
+        "subtitle": "モデル用の埋め込みを設定します"
       },
       "scm": {
         "subtitle": "ソース管理システムを設定",

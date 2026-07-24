@@ -49,7 +49,7 @@ export const UPDATE_DISPLAY_CARD_ITEMS_MUTATION = gql`
     }
   }
 `;
-export const ADD_RUNTIME = gql`
+export const  ADD_RUNTIME = gql`
   mutation AddRuntime($input: RuntimeCreateInput!) {
     addRuntime(input: $input) {
       statusCode
@@ -201,6 +201,17 @@ mutation ReviewContribution(
 }
 `;
 
+export const CLONE_AND_DOWNLOAD_REPO = gql`
+  mutation CloneAndDownloadRepo($skillName: String!, $branch: String) {
+    cloneAndDownloadRepo(skillName: $skillName, branch: $branch) {
+      success
+      fileContent
+      filename
+      error
+    }
+  }
+`;
+
 export const approveContribution = gql`
 mutation ApproveContribution($agentId: Int!, $mergeRef: String, $name: String) {
     approveContribution(agentId: $agentId, mergeRef: $mergeRef, name: $name) {
@@ -258,8 +269,6 @@ mutation ValidateDeployedMcpContribution(
             toolDetails {
                 name
                 description
-                inputSchema
-                outputSchema
             }
         }
     }
@@ -310,6 +319,7 @@ mutation SaveMcpContribution(
         data {
             mcpDetails {
                 id
+                contributionId
                 assetId
                 name
                 mcpType
@@ -319,6 +329,41 @@ mutation SaveMcpContribution(
                 createdAt
             }
         }
+    }
+}
+`;
+
+export const reviewMcpContribution = gql`
+mutation ReviewMcpContribution($id: Int!) {
+    reviewMcpContribution(id: $id) {
+        status
+        statusMessage
+        data {
+            mcpDetails {
+                id
+                contributionId
+                assetId
+                name
+                mcpType
+                version
+                publisher
+                status
+                published
+                deployed
+                updatedBy
+            }
+        }
+    }
+}
+`;
+
+export const uploadMcpWiki = gql`
+mutation UploadMcpWiki($content: String!, $contributionId: String!) {
+    uploadMcpWiki(content: $content, contributionId: $contributionId) {
+        statusCode
+        statusMessage
+        statusDetails
+        uploadStatus
     }
 }
 `;
@@ -1034,16 +1079,6 @@ mutation ValidateDeployedSkillContribution($manifest: JSONString!, $requestHeade
     }
 }
 `;
-export const InstallAgentToIH = gql`
-mutation InstallAgentToIH($assets: [AssetInstallInput!]!) {
-  installAgentToIH(assets: $assets) {
-    statusCode
-    statusMessage
-    succeeded
-    failed
-  }
-}
-`;
 
 export const ADD_SECRET_STORE_CONFIG = gql`
   mutation AddAppConfigSecretstore($AppConfigSecretstoreCreateInput: AppConfigSecretstoreCreateInput!) {
@@ -1053,4 +1088,78 @@ export const ADD_SECRET_STORE_CONFIG = gql`
       data
     }
   }
-`;  
+`;
+export const SAVE_DATA_PRODUCT_CONTRIBUTION = gql`
+mutation SaveDataProductContribution(  
+      $catalog: [Int!]!,
+      $catalogData: [Int!]!,
+      $department: Int!,
+        $description:String!,
+        $name: String!,
+        $type: String!,
+        $version:String!,
+        $domain: [Int],
+        $usage: JSONString) {
+        saveDataProductContribution(
+          catalog:$catalog,
+          catalogData:$catalogData,
+          department:$department,
+          description:$description,
+          name:$name,
+          type:$type,
+          version:$version,
+          domain:$domain,
+          usage:$usage
+        ) {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+        dataProductId
+    }
+}
+`
+export const ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE = gql`
+   mutation AddDataProductManifestToObjectStore (
+    $assetType:String!,
+     $contributionId:String!,
+     $dataProductId:Int!,
+     $manifest:JSONString!
+   )
+   {
+    addDataProductManifestToObjectStore(
+      assetType:$assetType
+      contributionId:$contributionId
+      dataProductId:$dataProductId
+      manifest:$manifest
+    )
+    {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+        dataProductId
+        finalManifest
+    }
+   }
+`
+
+export const UPDATE_DATA_PRODUCT_CONTRIBUTION_STATUS = gql`
+  mutation UpdateDataProductContributionStatus ($dataProductId: Int!, $status: String!) {
+    updateDataProductContributionStatus(dataProductId: $dataProductId, status: $status) {
+        statusCode
+        statusMessage
+        statusDetails
+        dataProductId
+        contributionStatus
+    }
+}`
+
+export const ACTIVATE_DATA_PRODUCT_CONTRIBUTION = gql`
+  mutation ActivateDataProductContribution ($dataProductId: Int!) {
+    activateDataProductContribution(dataProductId: $dataProductId) {
+        statusCode
+        statusMessage
+    }
+}
+`

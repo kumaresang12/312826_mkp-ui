@@ -2120,6 +2120,7 @@
     "integrations": {
       "tabs": {
         "llm": "LLM",
+        "embedding": "Incrustación",
         "scm": "SCM",
         "vectorStore": "Almacén vectorial",
         "dbStore": "Almacén BD",
@@ -2177,6 +2178,9 @@
             "description": "La configuración de LLM se creó correctamente."
           }
         }
+      },
+      "embedding": {
+        "subtitle": "Configure embeddings para sus modelos"
       },
       "scm": {
         "subtitle": "Configura sistemas de gestión de control de código fuente",

@@ -2119,6 +2119,7 @@
     "integrations": {
       "tabs": {
         "llm": "LLM",
+        "embedding": "임베딩",
         "scm": "SCM",
         "vectorStore": "벡터 스토어",
         "dbStore": "DB 스토어",
@@ -2176,6 +2177,9 @@
             "description": "LLM 구성이 성공적으로 생성되었습니다."
           }
         }
+      },
+      "embedding": {
+        "subtitle": "모델용 임베딩을 구성합니다"
       },
       "scm": {
         "subtitle": "소스 제어 관리 시스템 구성",

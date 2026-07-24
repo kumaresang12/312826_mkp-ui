@@ -2119,6 +2119,7 @@
     "integrations": {
       "tabs": {
         "llm": "LLM",
+        "embedding": "Incorporação",
         "scm": "SCM",
         "vectorStore": "Armazenamento vetorial",
         "dbStore": "Armazenamento BD",
@@ -2176,6 +2177,9 @@
             "description": "Sua configuração de LLM foi criada com sucesso."
           }
         }
+      },
+      "embedding": {
+        "subtitle": "Configure embeddings para seus modelos"
       },
       "scm": {
         "subtitle": "Configure sistemas de gerenciamento de controle de código-fonte",
