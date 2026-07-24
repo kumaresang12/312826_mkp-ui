@@ -5,6 +5,7 @@ import * as type from '../action-types';
 const initialState = {
   allAssetsDetails: [],
   allMcpDetails: [],
+  allSkillDetails: [],
   selectedFavorite: [],
   validatorStatusMap: {},
   imageGenerationStatusMap: {
@@ -32,6 +33,8 @@ const reducerCommon = (state = initialState, action) => {
       return { ...state, allMcpDetails: action.allMcpDetails };
     case type.SELECTED_FAVORITE:
       return { ...state, selectedFavorite: action.selectedFavorite };
+    case type.ALL_SKILL_DETAILS:
+      return { ...state, allSkillDetails: action.allSkillDetails };
 
     case type.VALIDATOR_STATUS_MAP: {
       const { contribution_id, validation_id, status, timestamp, message } = action.validatorStatusMap;
@@ -102,15 +105,15 @@ const reducerCommon = (state = initialState, action) => {
 
     case type.SET_DISPLAY_CARD_FIELDS:
       return { ...state, displayCardFields: action.displayCardFields };
-    
+
     case type.REFETCH_ALL_AGENTS:
-          return { ...state, refetchAllAgents: action.refetchAllAgents };
+      return { ...state, refetchAllAgents: action.refetchAllAgents };
 
     case type.REFETCH_ALL_MCPS:
-        return { ...state, refetchAllMcps: action.refetchAllMcps };
+      return { ...state, refetchAllMcps: action.refetchAllMcps };
 
     case type.REFETCH_ALL_SKILLS:
-        return { ...state, refetchAllSkills: action.refetchAllSkills };
+      return { ...state, refetchAllSkills: action.refetchAllSkills };
 
     case type.ALL_DATA_PRODUCT_DETAILS:
       return { ...state, allDataProductDetails: action.allDataProductDetails };

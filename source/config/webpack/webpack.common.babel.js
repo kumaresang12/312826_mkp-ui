@@ -21,6 +21,7 @@ module.exports = {
     alias: {
       crypto: false,
       "@": path.resolve(paths.root, "src"),
+      "framer-motion": path.resolve(paths.root, "node_modules/framer-motion/dist/cjs/index.js"),
       react: path.resolve(paths.root, "node_modules/react"),
       "react-dom": path.resolve(paths.root, "node_modules/react-dom"),
     },

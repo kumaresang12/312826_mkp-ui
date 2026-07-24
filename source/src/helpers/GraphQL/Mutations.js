@@ -201,6 +201,17 @@ mutation ReviewContribution(
 }
 `;
 
+export const CLONE_AND_DOWNLOAD_REPO = gql`
+  mutation CloneAndDownloadRepo($skillName: String!, $branch: String) {
+    cloneAndDownloadRepo(skillName: $skillName, branch: $branch) {
+      success
+      fileContent
+      filename
+      error
+    }
+  }
+`;
+
 export const approveContribution = gql`
 mutation ApproveContribution($agentId: Int!, $mergeRef: String, $name: String) {
     approveContribution(agentId: $agentId, mergeRef: $mergeRef, name: $name) {
@@ -258,8 +269,6 @@ mutation ValidateDeployedMcpContribution(
             toolDetails {
                 name
                 description
-                inputSchema
-                outputSchema
             }
         }
     }
@@ -310,6 +319,7 @@ mutation SaveMcpContribution(
         data {
             mcpDetails {
                 id
+                contributionId
                 assetId
                 name
                 mcpType
@@ -319,6 +329,41 @@ mutation SaveMcpContribution(
                 createdAt
             }
         }
+    }
+}
+`;
+
+export const reviewMcpContribution = gql`
+mutation ReviewMcpContribution($id: Int!) {
+    reviewMcpContribution(id: $id) {
+        status
+        statusMessage
+        data {
+            mcpDetails {
+                id
+                contributionId
+                assetId
+                name
+                mcpType
+                version
+                publisher
+                status
+                published
+                deployed
+                updatedBy
+            }
+        }
+    }
+}
+`;
+
+export const uploadMcpWiki = gql`
+mutation UploadMcpWiki($content: String!, $contributionId: String!) {
+    uploadMcpWiki(content: $content, contributionId: $contributionId) {
+        statusCode
+        statusMessage
+        statusDetails
+        uploadStatus
     }
 }
 `;
