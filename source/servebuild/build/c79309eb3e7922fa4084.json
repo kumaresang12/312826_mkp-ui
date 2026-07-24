@@ -6,22 +6,8 @@
   "version": "", // Semantic version x.y.z
   "publisher": "", // Publisher/owner user id
   "license": "", // License string
-  "lastUpdated": "", // ISO timestamp
-  "domain": [], // Domain names
-  "department": "", // Department name
   "capabilities": [], // Capability tags
   "integration": [], // Integrated systems
-  "category": [ // Catalog category mapping
-    {
-      "name": "", // Category name
-      "values": [] // Selected category values
-    }
-  ],
-  "usage": {
-    "rating": "4.3/5.0", // Rating string
-    "total_runs": 0 // Total successful runs
-  },
-  "tools": [], // Discovered tools list from validation
   "mcp_connection": { // MCP connection config
     "endpoint": "", // MCP endpoint URL
     "transport": "", // Transport type
@@ -57,12 +43,6 @@
       }
     ],
     "configuration": {
-      "environment": [
-        {
-          "key": "", // Environment key
-          "value": "" // Environment value
-        }
-      ],
       "settings": {
         "connection_timeout": 0, // Connection timeout in seconds
         "request_timeout": 0, // Request timeout in seconds
