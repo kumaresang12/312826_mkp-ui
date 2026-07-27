@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, {useState, useEffect, useMemo} from "react";
 import { useSelector } from "react-redux";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -10,8 +10,9 @@ import {
 } from "lucide-react";
 import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
+import DataProductDetailPanel from "./DataProductDetailPanel";
 import { accent, usePPLTheme } from "./PPLThemeContext";
-import { getSignedUrl } from "../../helpers/Local/CloudfrontSigner.js"
+import {getSignedUrl, getCdnBaseUrl} from "../../helpers/Local/CloudfrontSigner.js"
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -80,7 +81,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
     (async () => {
       try {
         console.log("inside")
-        const rawUrl = `${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
+      const cdnBaseUrl = getCdnBaseUrl();
+      const rawUrl = `${cdnBaseUrl}/contribution/${assetType}/${contributionId}/manifest/${s3FolderName}/manifest.json`;
 
         const signedUrl = await getSignedUrl(rawUrl);
         if (cancelled) return;
@@ -92,7 +94,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
         });
 
         if (!res.ok) {
-          const signedUrl = await getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/manifest/manifest.json`);
+          const signedUrl = await getSignedUrl(`${cdnBaseUrl}/contribution/${assetType}/${contributionId}/manifest/manifest.json`);
           if (signedUrl) {
             res = await fetch(signedUrl, {
               method: "GET",
@@ -126,7 +128,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   }, [contributionId, assetType, s3FolderName]);
 
   const hideTabs = assetType === "mcp"
-    ? ["offers", "pricing", "roi", "compliance"]
+    ? ["preview", "techdocs", "offers", "pricing", "roi", "compliance"]
     : assetType === "skill"
       ? ["roi", "wiki", "tools"]
       : ["tools"];
@@ -142,7 +144,6 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
     { id: "versions", label: tr("ppl.agentDetails.sections.versions", { defaultValue: "Versions" }), icon: GitBranch },
     { id: "compliance", label: tr("ppl.agentDetails.sections.compliance", { defaultValue: "Compliance" }), icon: ShieldCheck },
     { id: "tools", label: "Tools", icon: Wrench },
-
   ].filter(s => !hideTabs.includes(s.id))), [tr, hideTabs]);
 
   const statusColor = (s) => {
@@ -180,8 +181,21 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const remainingCount = catalogNames.length - visibleNames.length;
   const remainingNames = catalogNames.slice(2);
 
+  const isDataProduct = assetType === "dataproduct";
+
   return (
     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
+
+      {isDataProduct ? (
+        <DataProductDetailPanel
+          agent={agent}
+          light={light}
+          t={t}
+          onBack={onBack}
+          manifestData={data}
+        />
+      ) : (
+      <>
       {/* Back + Header */}
       <div className="flex items-center gap-4 mb-6">
         <button onClick={onBack} className={`h-9 w-9 rounded-xl flex items-center justify-center ${t.cardBg} border ${t.border} ${t.textSecondary} hover:${t.textPrimary} transition-colors`}>
@@ -243,7 +257,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
       <div className={`flex gap-1 p-1 rounded-xl ${t.cardBg} border ${t.border} mb-6 overflow-x-auto`}>
         {sections.map(s => (
           <button key={s.id} onClick={() => setActiveSection(s.id)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${activeSection === s.id
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+              activeSection === s.id
               ? `${a.solidBg} text-white shadow-md`
               : `${t.textSecondary} hover:${t.textPrimary} ${a.softHover}`
               }`}>
@@ -324,9 +339,11 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                 <div className="space-y-3">
                   {executionSteps.map((step, i) => (
                     <motion.div key={step.step} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.1 }}
-                      className={`flex items-center gap-4 p-4 rounded-xl border ${step.status === "running" ? `${a.border} ${a.softBg}` : t.border + " " + (light ? "bg-[hsl(200_15%_98%)]" : "bg-[hsl(200_25%_9%)]")
+                    className={`flex items-center gap-4 p-4 rounded-xl border ${
+                      step.status === "running" ? `${a.border} ${a.softBg}` : t.border + " " + (light ? "bg-[hsl(200_15%_98%)]" : "bg-[hsl(200_25%_9%)]")
                         }`}>
-                      <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${step.status === "completed" ? "bg-[hsl(152_60%_40%/0.1)]" : step.status === "running" ? a.softBg : (light ? "bg-[hsl(200_15%_94%)]" : "bg-[hsl(200_25%_14%)]")
+                    <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
+                      step.status === "completed" ? "bg-[hsl(152_60%_40%/0.1)]" : step.status === "running" ? a.softBg : (light ? "bg-[hsl(200_15%_94%)]" : "bg-[hsl(200_25%_14%)]")
                         }`}>
                         {stepStatusIcon(step.status)}
                       </div>
@@ -490,8 +507,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                   <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.knowledgeBaseFor", { defaultValue: "Knowledge base for {{name}}", name: data.stepName || "" })}</p>
                 </div>
                 <WikiDocBody
-                  src={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/${s3FolderName}/wiki.txt`)}
-                  backupSrc={getSignedUrl(`${process.env.CDN_URL.replace(/\/+$/, "")}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
+                  src={getSignedUrl(`${getCdnBaseUrl()}/contribution/${assetType}/${contributionId}/policies/documentation/${s3FolderName}/wiki.txt`)}
+                  backupSrc={getSignedUrl(`${getCdnBaseUrl()}/contribution/${assetType}/${contributionId}/policies/documentation/wiki.txt`)}
                   t={t}
                   light={light}
                   expandedWiki={expandedWiki}
@@ -676,6 +693,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
             )}
           </motion.div>
         </AnimatePresence>) : null}
+      </>
+      )}
     </motion.div>
   );
 }

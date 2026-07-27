@@ -171,6 +171,11 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   outline: none;
 }
 
+.settings-integration-section-header:disabled {
+  opacity: 0.9;
+  cursor: not-allowed;
+}
+
 .settings-integration-section-title-group {
   text-align: left;
   flex: 1;
@@ -497,6 +502,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-saveBtn,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-saveBtn,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-saveBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-objectstore-configuration-saveBtn,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-save-button,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-updateBtn,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-updateBtn,
@@ -507,12 +513,14 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-validateBtn,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-validateBtn,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-validateBtn,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-objectstore-configuration-validateBtn,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-validate-button,
 
 [data-theme='light'] .settings-scm-configuration-saveBtn,
 [data-theme='light'] .settings-llm-configuration-saveBtn,
 [data-theme='light'] .settings-db-configuration-saveBtn,
 [data-theme='light'] .settings-vector-configuration-saveBtn,
+[data-theme='light'] .settings-objectstore-configuration-saveBtn,
 [data-theme='light'] .settings-new-llm-configuration-save-button,
 [data-theme='light'] .settings-scm-configuration-updateBtn,
 [data-theme='light'] .settings-llm-configuration-updateBtn,
@@ -523,6 +531,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 [data-theme='light'] .settings-llm-configuration-validateBtn,
 [data-theme='light'] .settings-db-configuration-validateBtn,
 [data-theme='light'] .settings-vector-configuration-validateBtn,
+[data-theme='light'] .settings-objectstore-configuration-validateBtn,
 [data-theme='light'] .settings-new-llm-configuration-validate-button {
   display: inline-flex !important;
   align-items: center !important;
@@ -532,12 +541,13 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   padding: 0 16px !important;
   border: 1px solid transparent !important;
   border-radius: 12px !important;
+  background: hsl(var(--primary)) !important;
   color: #ffffff !important;
   font-size: 14px !important;
   font-weight: 600 !important;
   line-height: 1 !important;
   cursor: pointer !important;
-  box-shadow: 0 1px 8px hsl(187 100% 27% / 0.3) !important;
+  box-shadow: 0 1px 8px hsl(var(--primary) / 0.35) !important;
   transition: all 0.2s ease !important;
 }
 
@@ -545,6 +555,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-saveBtn:hover,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-saveBtn:hover,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-saveBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-objectstore-configuration-saveBtn:hover,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-save-button:hover,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-updateBtn:hover,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-updateBtn:hover,
@@ -555,11 +566,13 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-validateBtn:hover,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-validateBtn:hover,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-validateBtn:hover,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-objectstore-configuration-validateBtn:hover,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-validate-button:hover,
 [data-theme='light'] .settings-scm-configuration-saveBtn:hover,
 [data-theme='light'] .settings-llm-configuration-saveBtn:hover,
 [data-theme='light'] .settings-db-configuration-saveBtn:hover,
 [data-theme='light'] .settings-vector-configuration-saveBtn:hover,
+[data-theme='light'] .settings-objectstore-configuration-saveBtn:hover,
 [data-theme='light'] .settings-new-llm-configuration-save-button:hover,
 [data-theme='light'] .settings-scm-configuration-updateBtn:hover,
 [data-theme='light'] .settings-llm-configuration-updateBtn:hover,
@@ -570,14 +583,16 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 [data-theme='light'] .settings-llm-configuration-validateBtn:hover,
 [data-theme='light'] .settings-db-configuration-validateBtn:hover,
 [data-theme='light'] .settings-vector-configuration-validateBtn:hover,
+[data-theme='light'] .settings-objectstore-configuration-validateBtn:hover,
 [data-theme='light'] .settings-new-llm-configuration-validate-button:hover {
-  background: hsl(187 100% 32%) !important;
+  background: hsl(var(--primary) / 0.9) !important;
 }
 
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-saveBtn:active,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-saveBtn:active,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-saveBtn:active,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-saveBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-objectstore-configuration-saveBtn:active,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-save-button:active,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-updateBtn:active,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-updateBtn:active,
@@ -588,11 +603,13 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-llm-configuration-validateBtn:active,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-db-configuration-validateBtn:active,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-vector-configuration-validateBtn:active,
+:where(html, body, [data-theme='light'])[data-theme='light'] .settings-objectstore-configuration-validateBtn:active,
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-new-llm-configuration-validate-button:active,
 [data-theme='light'] .settings-scm-configuration-saveBtn:active,
 [data-theme='light'] .settings-llm-configuration-saveBtn:active,
 [data-theme='light'] .settings-db-configuration-saveBtn:active,
 [data-theme='light'] .settings-vector-configuration-saveBtn:active,
+[data-theme='light'] .settings-objectstore-configuration-saveBtn:active,
 [data-theme='light'] .settings-new-llm-configuration-save-button:active,
 [data-theme='light'] .settings-scm-configuration-updateBtn:active,
 [data-theme='light'] .settings-llm-configuration-updateBtn:active,
@@ -603,6 +620,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 [data-theme='light'] .settings-llm-configuration-validateBtn:active,
 [data-theme='light'] .settings-db-configuration-validateBtn:active,
 [data-theme='light'] .settings-vector-configuration-validateBtn:active,
+[data-theme='light'] .settings-objectstore-configuration-validateBtn:active,
 [data-theme='light'] .settings-new-llm-configuration-validate-button:active {
   transform: scale(0.98) !important;
 }
@@ -629,9 +647,9 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
   min-width: unset !important;
   padding: 0 16px !important;
   border-radius: 12px !important;
-  border: 1px solid #53bec7 !important;
+  border: 1px solid hsl(var(--primary)) !important;
   background: #ffffff !important;
-  color: #53bec7 !important;
+  color: hsl(var(--primary)) !important;
   font-size: 14px !important;
   font-weight: 600 !important;
   line-height: 1 !important;
@@ -651,7 +669,7 @@ html[data-theme='light'] .settings-integrations-placeholder-sub {
 [data-theme='light'] .settings-vector-configuration-closeBtn:hover,
 [data-theme='light'] .settings-new-llm-configuration-secondary-button:hover,
 [data-theme='light'] .settings-new-llm-configuration-back-button:hover {
-  background: #f8fcfc !important;
+  background: hsl(var(--primary) / 0.08) !important;
 }
 
 :where(html, body, [data-theme='light'])[data-theme='light'] .settings-scm-configuration-closeBtn:active,
