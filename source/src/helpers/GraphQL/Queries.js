@@ -926,6 +926,7 @@ query AgentAuthenticationByAgentName ($agentName: String!){
             password
             clientId
             clientSecret
+            clientScope
             tokenEndpoint
             token
             createdAt
