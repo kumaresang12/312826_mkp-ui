@@ -115,18 +115,22 @@ const allImagesArray = (img) => {
     return images;
 };
 
-export const getImage = (imagename) => {
+export const getImage = (imagename, prefer = '') => {
     let src = '', image = '';
     const Images = allImagesArray(require.context('../assets/toolkit/images', true, /\.(png|jpe?g|svg)$/));
     const rmLandingImages = allImagesArray(require.context('../assets/rm/images/rm-landing', true, /\.(png|jpe?g|svg)$/));
+    const rmAnalyticsImages = allImagesArray(require.context('../assets/rm/images/analytics', true, /\.(png|jpe?g|svg)$/));
 
     try {
-        image = rmLandingImages[imagename] || Images[imagename];
-        if (image !== undefined) {
-            src = image;
+        if (prefer === 'analytics') {
+            image = rmAnalyticsImages[imagename] || rmLandingImages[imagename] || Images[imagename];
+        } else if (prefer === 'landing') {
+            image = rmLandingImages[imagename] || rmAnalyticsImages[imagename] || Images[imagename];
         } else {
-            src = null;
+            image = rmLandingImages[imagename] || rmAnalyticsImages[imagename] || Images[imagename];
         }
+
+        src = image !== undefined ? image : null;
     }
     catch {
         src = null;

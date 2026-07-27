@@ -1,20 +1,32 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
+import { getImage } from '../../helpers/util-common';
+import { DETAILS_HEADER_DATA, DETAILS_TABS } from '@/data/marketplace.data';
 
 const DetailsHeader = ({
-  title = "Accounts Payable Analytics",
-  description = "Holiday Information Agent is an enterprise-grade AI agent designed to help HR teams and",
-  category = "Protection Relays",
-  rating = "4.0",
-  provider = "Microsoft",
-  version = "v1.2",
+  title = DETAILS_HEADER_DATA.title,
+  description = DETAILS_HEADER_DATA.description,
+  category = DETAILS_HEADER_DATA.category,
+  rating = DETAILS_HEADER_DATA.rating,
+  provider = DETAILS_HEADER_DATA.provider,
+  activeTab ,
+  onTabChange,
+  version = DETAILS_HEADER_DATA.version,
 }) => {
+  const navigate = useNavigate();
+
+  const handleBackClick = (event) => {
+    event.preventDefault();
+    navigate("/riai-marketplace");
+  };
+
   return (
     <>
       <div className="c-rm-analytics__back">
-        <a href="javascript:;" className="">
-          <img src="../assets/rm/images/analytics/back.svg" alt="Back" />
+        <a href="#" className="" onClick={handleBackClick}>
+          <img src={getImage('back.svg')} alt="Back" />
         </a>
-        <span>Agent Details</span>
+        <span onClick={handleBackClick}>Agent Details</span>
       </div>
 
       <div className="c-rm-analytics__title">{title}</div>
@@ -26,49 +38,42 @@ const DetailsHeader = ({
       <div className="c-rm-analytics__values">
         <div className="c-rm-analytics__chip">{category}</div>
         <div className="c-rm-analytics__value">
-          <img src="../assets/rm/images/analytics/star.svg" alt="Star" />
+          <img src={getImage('star.svg')} alt="Star" />
           {rating}
         </div>
         <div className="c-rm-analytics__value">
           {provider} • {version}
         </div>
         <div className="c-rm-analytics__value -green">
-          <img src="../assets/rm/images/analytics/check.svg" alt="Verified" />
+          <img src={getImage('check.svg')} alt="Verified" />
           Verified
         </div>
         <div className="c-rm-analytics__value -green">
-          <img src="../assets/rm/images/analytics/lock.svg" alt="Secured" />
+          <img src={getImage('lock.svg')} alt="Secured" />
           Secured
         </div>
         <div className="c-rm-analytics__value -green">
-          <img src="../assets/rm/images/analytics/shield.svg" alt="NHSE Compliant" />
+          <img src={getImage('shield.svg', 'analytics')} alt="NHSE Compliant" />
           NHSE Compliant
         </div>
       </div>
 
       <div className="c-rm-analytics__links">
-        <a href="javascript:;" className="c-rm-analytics__link -active" data-ilink="analytics-overview">
-          Overview
-        </a>
-        <a href="javascript:;" className="c-rm-analytics__link" data-ilink="analytics-roi">
-          ROI & Value
-        </a>
-        <a href="javascript:;" className="c-rm-analytics__link" data-ilink="analytics-price">
-          Pricing
-        </a>
-        <a href="javascript:;" className="c-rm-analytics__link" data-ilink="analytics-tech">
-          Technical
-        </a>
-        <a href="javascript:;" className="c-rm-analytics__link" data-ilink="analytics-compliance">
-          Compliance
-        </a>
-        <a href="javascript:;" className="c-rm-analytics__link" data-ilink="analytics-wiki">
-          Wiki
-        </a>
-        <a href="javascript:;" className="c-rm-analytics__link" data-ilink="analytics-docs">
-          Tech Docs
-        </a>
-      </div>
+        
+        {DETAILS_TABS.map((tab) => (
+          <a
+            key={tab.id}
+            href="javascript:;"
+            className={`c-rm-analytics__link${activeTab === tab.id ? " -active" : ""}`}
+            onClick={(event) => {
+              event.preventDefault();
+              onTabChange(tab.id);
+            }}
+          >
+            {tab.label}
+          </a>
+        ))}
+</div>
     </>
   );
 };

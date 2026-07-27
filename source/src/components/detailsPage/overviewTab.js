@@ -1,101 +1,52 @@
 import React from "react";
+import { getImage } from "../../helpers/util-common";
+import { OVERVIEW_TAB_DATA } from "@/data/marketplace.data";
 
-const OverviewTab = () => {
+const OverviewTab = ({ activeTab }) => {
   return (
-    <div className="c-rm-analytics__content-wrap -show" data-investment="analytics-overview">
-      <div className="c-rm-analytics__text">
-        The agent provides visibility into mandatory holidays, floating holidays, regional observances, and organization-specific leave policies, enabling employees to plan time off effectively and stay aligned with corporate schedules. By centralizing holiday data and simplifying access, it reduces dependency on manual lookup and improves workforce planning efficiency.
-      </div>
+    <div
+      className={`c-rm-analytics__content-wrap${activeTab === "analytics-overview" ? " -show" : ""}`}
+      data-investment="analytics-overview"
+    >
+      <div className="c-rm-analytics__text">{OVERVIEW_TAB_DATA.introText}</div>
 
-      <div className="c-rm-analytics__subtitle">Key Capabilities</div>
+      <div className="c-rm-analytics__subtitle">{OVERVIEW_TAB_DATA.subtitles.capabilities}</div>
 
       <div className="c-rm-analytics__capabilities">
-        <div className="c-rm-analytics__capability">
-          <div className="c-rm-analytics__capability-icon">
-            <img src="../assets/rm/images/analytics/efficiency.svg" alt="Efficiency" />
-          </div>
-          <div className="c-rm-analytics__capability-content">
-            <div className="c-rm-analytics__capability-title">Efficiency Gain</div>
-            <div className="c-rm-analytics__capability-desc">
-              Analyzes data to predict customer purchase patterns
+        {OVERVIEW_TAB_DATA.capabilities.map((item) => (
+          <div key={item.title} className="c-rm-analytics__capability">
+            <div className="c-rm-analytics__capability-icon">
+              <img src={getImage(item.icon)} alt={item.alt} />
+            </div>
+            <div className="c-rm-analytics__capability-content">
+              <div className="c-rm-analytics__capability-title">{item.title}</div>
+              <div className="c-rm-analytics__capability-desc">{item.description}</div>
             </div>
           </div>
-        </div>
-
-        <div className="c-rm-analytics__capability">
-          <div className="c-rm-analytics__capability-icon">
-            <img src="../assets/rm/images/analytics/pattern.svg" alt="Pattern" />
-          </div>
-          <div className="c-rm-analytics__capability-content">
-            <div className="c-rm-analytics__capability-title">Pattern Recognition</div>
-            <div className="c-rm-analytics__capability-desc">
-              Analyzes data to identify recurring trends
-            </div>
-          </div>
-        </div>
-
-        <div className="c-rm-analytics__capability">
-          <div className="c-rm-analytics__capability-icon">
-            <img src="../assets/rm/images/analytics/report.svg" alt="Report" />
-          </div>
-          <div className="c-rm-analytics__capability-content">
-            <div className="c-rm-analytics__capability-title">Report Generation</div>
-            <div className="c-rm-analytics__capability-desc">
-              Generates reports with key metrics and insights
-            </div>
-          </div>
-        </div>
-
-        <div className="c-rm-analytics__capability">
-          <div className="c-rm-analytics__capability-icon">
-            <img src="../assets/rm/images/analytics/analysis.svg" alt="Analysis" />
-          </div>
-          <div className="c-rm-analytics__capability-content">
-            <div className="c-rm-analytics__capability-title">Real-Time Analysis</div>
-            <div className="c-rm-analytics__capability-desc">
-              Provides real-time insights into customer actions
-            </div>
-          </div>
-        </div>
+        ))}
       </div>
 
-      <div className="c-rm-analytics__subtitle">Preview</div>
+      <div className="c-rm-analytics__subtitle">{OVERVIEW_TAB_DATA.subtitles.preview}</div>
 
       <div className="c-rm-analytics__videos">
-        <div className="c-rm-analytics__video">
-          <video width="100%" height="100%" poster="../assets/rm/images/analytics/video1.png">
-            <source src="#" type="video/mp4" />
-          </video>
-          <button className="-playpause"></button>
-        </div>
-
-        <div className="c-rm-analytics__video">
-          <video width="100%" height="100%" poster="../assets/rm/images/analytics/video2.png">
-            <source src="#" type="video/mp4" />
-          </video>
-          <button className="-playpause"></button>
-        </div>
-
-        <div className="c-rm-analytics__video">
-          <video width="100%" height="100%" poster="../assets/rm/images/analytics/video3.png">
-            <source src="#" type="video/mp4" />
-          </video>
-          <button className="-playpause"></button>
-        </div>
+        {OVERVIEW_TAB_DATA.previews.map((video, idx) => (
+          <div key={`preview-${idx}`} className="c-rm-analytics__video">
+            <video width="100%" height="100%" poster={getImage(video.poster)}>
+              <source src={video.src} type={video.type} />
+            </video>
+            <button className="-playpause"></button>
+          </div>
+        ))}
       </div>
 
-      <div className="c-rm-analytics__subtitle">Example Use Cases</div>
+      <div className="c-rm-analytics__subtitle">{OVERVIEW_TAB_DATA.subtitles.useCases}</div>
 
       <div className="c-rm-analytics__usecases">
-        <div className="c-rm-analytics__usecase">
-          Customer segmentation for targeted marketing
-        </div>
-        <div className="c-rm-analytics__usecase">
-          Churn prediction and prevention strategies
-        </div>
-        <div className="c-rm-analytics__usecase">
-          Personalized engine for product reccomendations
-        </div>
+        {OVERVIEW_TAB_DATA.useCases.map((useCase) => (
+          <div key={useCase} className="c-rm-analytics__usecase">
+            {useCase}
+          </div>
+        ))}
       </div>
     </div>
   );
