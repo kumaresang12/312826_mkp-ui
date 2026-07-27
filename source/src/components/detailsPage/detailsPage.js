@@ -14,6 +14,7 @@ import AnalyticsAgent from "./analyticsAgent";
 
 const DetailsPage = () => {
   const [activeTab, setActiveTab] = useState("analytics-overview");
+  const [subBarOpen, setSubBarOpen] = useState(true);
 
   return (
     <div className="app-wrapper app-index">
@@ -24,7 +25,7 @@ const DetailsPage = () => {
           <Sidebar />
 
           <div className="c-rm-index-container c-rm-marketplace">
-            <SubBar isOpen={true} />
+            <SubBar isOpen={subBarOpen} onToggle={() => setSubBarOpen(!subBarOpen)} />
 
             <div className="c-rm-marketplace__content -analytics">
               <div className="c-rm-marketplace__content-left">
