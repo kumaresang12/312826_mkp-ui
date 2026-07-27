@@ -7050,18 +7050,37 @@ const payloadPreview = {
                               const warningRows = Array.isArray(pluginValidationResult.warnings) ? pluginValidationResult.warnings : [];
                               const failureRows = Array.isArray(pluginValidationResult.failures) ? pluginValidationResult.failures : [];
                               const componentRows = Array.isArray(pluginValidationResult.components) ? pluginValidationResult.components : [];
-                              const validationReportRows = (() => {
+                              const validationReportJsonText = (() => {
                                 const raw = pluginValidationResult.validationReport;
-                                if (Array.isArray(raw)) return raw;
-                                if (typeof raw === "string") {
+                                if (raw === null || raw === undefined) return "";
+                                if (typeof raw === "object") {
                                   try {
-                                    const parsed = JSON.parse(raw);
-                                    return Array.isArray(parsed) ? parsed : [];
+                                    return JSON.stringify(raw, null, 2);
                                   } catch {
-                                    return [];
+                                    return "";
                                   }
                                 }
-                                return [];
+                                if (typeof raw !== "string") return String(raw);
+                                let parsedValue = raw.trim();
+                                if (!parsedValue) return "";
+                                // Backend may return JSON as an escaped JSON string, so parse repeatedly.
+                                for (let pass = 0; pass < 3; pass += 1) {
+                                  try {
+                                    const next = JSON.parse(parsedValue);
+                                    if (typeof next === "string") {
+                                      parsedValue = next.trim();
+                                      continue;
+                                    }
+                                    return JSON.stringify(next, null, 2);
+                                  } catch {
+                                    break;
+                                  }
+                                }
+                                try {
+                                  return JSON.stringify(JSON.parse(parsedValue), null, 2);
+                                } catch {
+                                  return parsedValue;
+                                }
                               })();
                               return (
                                 <div className="rounded-xl border border-cyan-200/60 bg-gradient-to-br from-cyan-50/70 via-background to-emerald-50/50 p-4 space-y-4">
@@ -7094,21 +7113,9 @@ const payloadPreview = {
                                   </div>
                                   <div className="rounded-md border border-cyan-200/60 bg-background p-3">
                                     <p className="text-[11px] uppercase tracking-wide text-cyan-700">VALIDATION REPORT</p>
-                                    {validationReportRows.length > 0 ? (
-                                      <div className="mt-2 space-y-2">
-                                        {validationReportRows.map((entry, index) => (
-                                          <div key={`validation-report-${index}`} className="rounded border border-cyan-100 bg-cyan-50/40 p-2">
-                                            <p className="text-xs font-medium text-foreground">{String(entry?.section || "-")}</p>
-                                            <p className="mt-1 text-xs text-muted-foreground">{String(entry?.status || "-")}</p>
-                                            <p className="mt-1 text-xs text-foreground break-words">{String(entry?.message || "-")}</p>
-                                          </div>
-                                        ))}
-                                      </div>
-                                    ) : (
-                                      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">
-                                        {pluginValidationResult.validationReport || "-"}
-                                      </p>
-                                    )}
+                                    <pre className="mt-2 max-h-64 overflow-auto rounded border border-cyan-100 bg-cyan-50/40 p-2 text-xs text-foreground whitespace-pre-wrap break-words">
+                                      {validationReportJsonText || "-"}
+                                    </pre>
                                   </div>
                                   <div className="rounded-md border border-cyan-200/60 bg-background p-3">
                                     <p className="text-[11px] uppercase tracking-wide text-cyan-700">COMPONENTS</p>
@@ -7116,11 +7123,23 @@ const payloadPreview = {
                                       <div className="mt-2 space-y-2">
                                         {componentRows.map((entry, index) => {
                                           const componentValue = String(entry?.component || "").trim();
-                                          const itemsValue = Array.isArray(entry?.items) ? entry.items.join(", ") : String(entry?.items || "").trim();
-                                          const merged = [componentValue, itemsValue].filter(Boolean).join(": ");
+                                          const itemsList = Array.isArray(entry?.items)
+                                            ? entry.items.map((item) => String(item || "").trim()).filter(Boolean)
+                                            : String(entry?.items || "").trim()
+                                              ? [String(entry?.items || "").trim()]
+                                              : [];
                                           return (
                                             <div key={`component-${index}`} className="rounded border border-cyan-100 bg-cyan-50/40 p-2 text-xs text-foreground break-words">
-                                              {merged || "-"}
+                                              <p className="font-medium">{componentValue || "-"}</p>
+                                              {itemsList.length > 0 ? (
+                                                <ul className="mt-1 list-disc pl-4 space-y-1">
+                                                  {itemsList.map((item, itemIndex) => (
+                                                    <li key={`component-${index}-item-${itemIndex}`}>{item}</li>
+                                                  ))}
+                                                </ul>
+                                              ) : (
+                                                <p className="mt-1 text-muted-foreground">-</p>
+                                              )}
                                             </div>
                                           );
                                         })}
