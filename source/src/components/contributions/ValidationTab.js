@@ -442,7 +442,7 @@ const ReviewDetailPanel = ({
           )}
         </div>
         <div className="px-6 py-3 border-t border-border flex gap-2 justify-end flex-shrink-0">
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="default" size="sm" onClick={onClose}>
             {tr("common.close", { defaultValue: "Close" })}
           </Button>
           {hasAdminRole &&
