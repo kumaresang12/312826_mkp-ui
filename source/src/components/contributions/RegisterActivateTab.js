@@ -6445,8 +6445,8 @@ const payloadPreview = {
                               </SelectTrigger>
                               <SelectContent className="bg-card">
                                 <SelectItem value="Claude">Claude</SelectItem>
-                                <SelectItem value="CoPilot">CoPilot</SelectItem>
-                                <SelectItem value="VsCode">VsCode</SelectItem>
+                                <SelectItem value="CoPilot" disabled className="opacity-50 cursor-not-allowed">CoPilot</SelectItem>
+                                <SelectItem value="VsCode" disabled className="opacity-50 cursor-not-allowed">VsCode</SelectItem>
                               </SelectContent>
                             </Select>
                             {basicErrors.platform && <p className="text-xs text-destructive">{basicErrors.platform}</p>}
