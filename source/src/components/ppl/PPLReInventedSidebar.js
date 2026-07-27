@@ -140,7 +140,7 @@ export default function ReInventedSidebar({
         to: "marketplace",
         label: tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" }),
         icon: LayoutDashboard,
-        active: (pathname) => pathname.includes("/marketplace") || pathname.endsWith("/ppl-reinv") || pathname.endsWith("/ppl-reinv-orgadmin") || pathname.endsWith("/ppl-reinv-engineering") || isDetailsRoute,
+        active: (pathname) => pathname.includes("/marketplace") || pathname.endsWith("/reinv") || pathname.endsWith("/reinv-orgadmin") || pathname.endsWith("/reinv-engineering") || isDetailsRoute,
       },
     ];
 
@@ -191,10 +191,10 @@ export default function ReInventedSidebar({
 
   const personaOptions = useMemo(
     () => ([
-      { id: "consumer", labelKey: "ppl.persona.consumer", defaultLabel: "Consumer", icon: Globe, route: "/ppl-reinv-consumer" },
-      { id: "employee", labelKey: "ppl.persona.employee", defaultLabel: "Employee", icon: Users, route: "/ppl-reinv" },
-      { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/ppl-reinv-engineering" },
-      { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/ppl-reinv-orgadmin" },
+      { id: "consumer", labelKey: "ppl.persona.consumer", defaultLabel: "Consumer", icon: Globe, route: "/reinv-consumer" },
+      { id: "employee", labelKey: "ppl.persona.employee", defaultLabel: "Employee", icon: Users, route: "/reinv" },
+      { id: "engineering", labelKey: "ppl.persona.engineering", defaultLabel: "Engineering", icon: HardHat, route: "/reinv-engineering" },
+      { id: "orgadmin", labelKey: "ppl.persona.orgadmin", defaultLabel: "Org Admin", icon: Shield, route: "/reinv-orgadmin" },
     ]).filter((option) => {
       if (hasAdminRole) return option.id !== "engineering" || hasContributorRole || hasReviewerRole;
       if (hasContributorRole || hasReviewerRole) return option.id === "employee" || option.id === "engineering";
@@ -263,13 +263,13 @@ export default function ReInventedSidebar({
 
     // Trigger SSO logout via Keycloak
     keycloak?.logout?.({
-      redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
+      redirectUri: `${window.location.origin}${window.location.pathname}#/reinv/login?expired=true`,
       idpHint: process.env.KEYCLOAK_IP_ALIAS,
     });
   };
 
   return (
-    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`} style={{paddingBottom:"0.5rem"}}>
+    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`} style={{ paddingBottom: "0.5rem" }}>
       <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
         {/* <div className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
           <div className="flex items-center gap-3 min-w-0">

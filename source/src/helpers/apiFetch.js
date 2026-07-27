@@ -12,7 +12,7 @@
 import keycloak from "@/helpers/auth/keycloak";
 import ToastController from "@/shared-components/GlobalToastAlert/ToastController";
 
-  //shared refresh promise (prevents multiple calls)
+//shared refresh promise (prevents multiple calls)
 let _refreshPromise = null;
 
 /**
@@ -81,7 +81,7 @@ export async function apiFetch(url, options = {}) {
     {
       onFinish: () => {
         keycloak.logout({
-          redirectUri: `${window.location.origin}${window.location.pathname}#/ppl-reinv/login?expired=true`,
+          redirectUri: `${window.location.origin}${window.location.pathname}#/reinv/login?expired=true`,
         });
       },
     }
