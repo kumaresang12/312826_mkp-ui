@@ -6,22 +6,8 @@
   "version": "",
   "publisher": "",
   "license": "",
-  "lastUpdated": "",
-  "domain": [],
-  "department": "",
   "capabilities": [],
   "integration": [],
-  "category": [
-    {
-      "name": "",
-      "values": []
-    }
-  ],
-  "usage": {
-    "rating": "4.3/5.0",
-    "total_runs": 0
-  },
-  "tools": [],
   "mcp_connection": {
     "endpoint": "",
     "transport": "",
@@ -57,12 +43,6 @@
       }
     ],
     "configuration": {
-      "environment": [
-        {
-          "key": "",
-          "value": ""
-        }
-      ],
       "settings": {
         "connection_timeout": 0,
         "request_timeout": 0,
