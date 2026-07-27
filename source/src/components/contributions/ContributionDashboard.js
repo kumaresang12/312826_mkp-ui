@@ -452,7 +452,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
           mergeRef: row.mergeRef,
           enabledUser: row.enabledUser,
           enabledForUser: row.enabledForUser,
-          provider: row.provider || "",
+          platform: row.platform || "",
         };
       });
     }

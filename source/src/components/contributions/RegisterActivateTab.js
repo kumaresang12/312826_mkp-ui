@@ -674,8 +674,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [pluginValidationResult, setPluginValidationResult] = useState({
     statusCode: null,
     result: "",
-    provider: "",
-    providerCompatible: null,
+    platform: "",
+    platformCompatible: null,
     validationReport: "",
     manifest: "",
     components: [],
@@ -1421,8 +1421,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
     setPluginValidationResult({
       statusCode: null,
       result: "",
-      provider: "",
-      providerCompatible: null,
+      platform: "",
+      platformCompatible: null,
       validationReport: "",
       manifest: "",
       components: [],
@@ -3616,8 +3616,8 @@ const payloadPreview = {
         status: "in_progress",
         statusMessage: tr("ppl.registerActivate.validationResults.inProgress", { defaultValue: "Validation in progress" }),
         result: "",
-        provider: "",
-        providerCompatible: null,
+        platform: "",
+        platformCompatible: null,
         validationReport: "",
         manifest: "",
         components: [],
@@ -4304,8 +4304,8 @@ const payloadPreview = {
         status: success ? "passed" : "failed",
         statusMessage,
         result: resultText,
-        provider: String(payload?.platform || payload?.provider || "").trim(),
-        providerCompatible: platformCompatible,
+        platform: String(payload?.platform || "").trim(),
+        platformCompatible: platformCompatible,
         validationReport: String(payload?.validationReport || "").trim(),
         manifest: manifestFromResponse,
         components: Array.isArray(payload?.components) ? payload.components : [],
@@ -4333,8 +4333,8 @@ const payloadPreview = {
         status: "failed",
         statusMessage: message,
         result: "",
-        provider: platform,
-        providerCompatible: false,
+        platform: platform,
+        platformCompatible: false,
         validationReport: "",
         manifest: "",
         components: [],
@@ -7078,15 +7078,15 @@ const payloadPreview = {
                                       <p className="mt-1 text-sm text-foreground">{pluginValidationResult.result || "-"}</p>
                                     </div>
                                     <div className="rounded-md border border-cyan-200/60 bg-background p-3">
-                                      <p className="text-[11px] uppercase tracking-wide text-cyan-700">PROVIDER</p>
-                                      <p className="mt-1 text-sm text-foreground">{pluginValidationResult.provider || "-"}</p>
+                                      <p className="text-[11px] uppercase tracking-wide text-cyan-700">PLATFORM</p>
+                                      <p className="mt-1 text-sm text-foreground">{pluginValidationResult.platform || "-"}</p>
                                     </div>
                                     <div className="rounded-md border border-cyan-200/60 bg-background p-3">
-                                      <p className="text-[11px] uppercase tracking-wide text-cyan-700">PROVIDER COMPATIBLE</p>
+                                      <p className="text-[11px] uppercase tracking-wide text-cyan-700">PLATFORM COMPATIBLE</p>
                                       <p className="mt-1 text-sm text-foreground">
-                                        {pluginValidationResult.providerCompatible === null
+                                        {pluginValidationResult.platformCompatible === null
                                           ? "-"
-                                          : pluginValidationResult.providerCompatible
+                                          : pluginValidationResult.platformCompatible
                                             ? "true"
                                             : "false"}
                                       </p>

@@ -927,7 +927,7 @@ query FetchPluginContributions($pluginName: String, $departments: [String], $sta
             mergeRef
             duration
             publisher
-            provider
+            platform
             departmentName
             published
             usage
