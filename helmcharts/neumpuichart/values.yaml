@@ -16,8 +16,6 @@ global:
   storageClass: ""
   config:
     enable: true
-    MYWD_IV: ""
-    MYWD_KEY: ""
     CDN_URL: ""
     KEYCLOAK_URL: ""
     KEYCLOAK_REALM: ""
@@ -25,10 +23,12 @@ global:
     KEYCLOAK_AUDIENCE_CLIENT_ID: ""
     KEYCLOAK_IP_ALIAS: ""
     CORS_ORIGINS: ""
-    AUTH_BASE_PATH: ""      # "auth" or "keycloak"
-    HOST: ""
+    AUTH_BASE_PATH: ""
     BASE_PATH: ""
     RUN_AGENT_ENDPOINT: ""
+  secrets:
+    MYWD_IV: ""
+    MYWD_KEY: ""
     
 deployment:
   # Annotations to add to deployment
@@ -122,18 +122,7 @@ configmap:
     RUN_AGENT_ENDPOINT: "{{- .Values.env.RUN_AGENT_ENDPOINT }}"
 
 # Environment variables (populated by CI/CD workflow from deploy/values.yaml)
-env:
-  HOST: ""
-  MYWD_IV: ""
-  MYWD_KEY: ""
-  CDN_URL: ""
-  KEYCLOAK_URL: ""
-  KEYCLOAK_REALM: ""
-  KEYCLOAK_CLIENT_ID: ""
-  KEYCLOAK_AUDIENCE_CLIENT_ID: ""
-  KEYCLOAK_IP_ALIAS: ""
-  CORS_ORIGINS: ""
-  AUTH_BASE_PATH: ""
+env: {}
 
 ############HPA (HorizontalPodAutoscaler) Section##############
 hpa:
@@ -156,6 +145,9 @@ servicePorts:
     targetPort: 5001
     protocol: TCP
     name: neumpui
+
+secrets:
+  create: true
 
 livenessProbe:
   enabled: false

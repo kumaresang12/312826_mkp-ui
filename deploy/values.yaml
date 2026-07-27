@@ -26,6 +26,7 @@ values:
   KEYCLOAK_URL:       "ssm:///${ENVIRONMENT}/riai/keycloak/external_url"
   KEYCLOAK_REALM:     "ssm:///${ENVIRONMENT}/riai/keycloak/realm_name"
   KEYCLOAK_CLIENT_ID: "ssm:///${ENVIRONMENT}/riai/marketplace/keycloak/client_id"
+  CDN_URL:            "ssm:///${ENVIRONMENT}/riai/marketplace/cdn/distribution_domain"
   
   # ═══════════════════════════════════════════════════════════════════════════
   # GitHub Secrets (sensitive configuration)
@@ -33,12 +34,10 @@ values:
   # ═══════════════════════════════════════════════════════════════════════════
   MYWD_IV:                      "secret://MKP_MYWD_IV"
   MYWD_KEY:                     "secret://MKP_MYWD_KEY"
-  CDN_URL:                      "secret://MKP_CDN_URL"
   KEYCLOAK_IP_ALIAS:            "secret://MKP_KEYCLOAK_IP_ALIAS"
   AUTH_BASE_PATH:               "secret://MKP_AUTH_BASE_PATH"
   KEYCLOAK_AUDIENCE_CLIENT_ID:  "secret://MKP_KEYCLOAK_AUDIENCE_CLIENT_ID"
   CORS_ORIGINS:                 "secret://MKP_CORS_ORIGINS"
-  BASE_PATH:                    "secret://MKP_BASE_PATH"
   RUN_AGENT_ENDPOINT:           "secret://MKP_RUN_AGENT_ENDPOINT"
 
 # =============================================================================

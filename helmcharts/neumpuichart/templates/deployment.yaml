@@ -53,10 +53,12 @@ spec:
           envFrom:
             {{- if .Values.configmapEnvFrom.enabled }}
               {{- range $value := .Values.configmapEnvFromField }}
-          - configMapRef:
-              name: {{ $value.configMapName }}
+            - configMapRef:
+                name: {{ $value.configMapName }}
               {{- end }}
             {{- end }}
+            - secretRef:
+                name: {{ include "common.name" . }}-secrets
           volumeMounts:
           {{- /* 
              Mention the required default volume mounts here,please refer to the below snippet 
