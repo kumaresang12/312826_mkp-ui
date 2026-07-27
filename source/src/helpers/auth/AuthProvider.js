@@ -93,10 +93,10 @@ const AuthProvider = ({ children }) => {
 
         const initKeycloak = async () => {
             try {
-                // Agent OAuth popup guard: when THIS window is the external Agent OAuth popup
-                // returning from login (identified by window.name + a code/error in the query),
+                // Agent OAuth popup/callback guard: when THIS window is the external Agent OAuth
+                // callback at /agent-auth/popup-callback (or the named popup returning with ?code),
                 // skip Marketplace Keycloak initialization entirely so it never consumes the Agent
-                // OAuth code/session. Only this popup is affected; all other routes/windows keep
+                // OAuth code/session. Only this popup/callback is affected; all other routes keep
                 // the normal Marketplace Keycloak behavior.
                 if (isAgentAuthPopupWindow()) {
                     if (!cancelled) setInitialized(true);

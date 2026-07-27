@@ -1,10 +1,11 @@
 /**
  * AgentAuthPopupCallback.jsx
  *
- * Lightweight handler rendered ONLY inside the Agent OAuth popup when it returns from login.
- * The redirect_uri is the SAME Marketplace app URL (origin + pathname), so the popup comes back to
- * `.../?code=...`; bootstrap detects it via window.name and renders THIS component instead of the
- * full app.
+ * Lightweight handler rendered ONLY on the Agent OAuth popup callback path:
+ *   /riai/marketplace-ui/agent-auth/popup-callback?code=...
+ *
+ * bootstrap detects this path via isAgentAuthPopupWindow() and renders THIS component instead of
+ * the full Marketplace app (so Marketplace Keycloak never processes the Agent OAuth code).
  *
  * Responsibilities (nothing else):
  *   1. Read `code` / `error` from window.location.search.

@@ -235,10 +235,15 @@ export function validateUserTokenOAuthFields(basicInfo) {
   const clientId = String(basicInfo?.mcpOAuthClientId ?? "").trim();
   const clientScope = String(basicInfo?.mcpOAuthClientScope ?? "").trim();
   const authorizeUrl = String(basicInfo?.mcpOAuthAuthorizeUrl ?? "").trim();
+  const clientSecret = String(basicInfo?.mcpOAuthClientSecret ?? "").trim();
+  const tokenUrl = String(basicInfo?.mcpOAuthTokenUrl ?? "").trim();
   if (!clientId) return { ok: false, reason: "clientId_missing" };
   if (!clientScope) return { ok: false, reason: "clientScope_missing" };
   if (!authorizeUrl) return { ok: false, reason: "authorizeUrl_missing" };
   if (!isValidHttpUrl(authorizeUrl)) return { ok: false, reason: "authorizeUrl_invalid" };
+  if (!clientSecret) return { ok: false, reason: "clientSecret_missing" };
+  if (!tokenUrl) return { ok: false, reason: "tokenUrl_missing" };
+  if (!isValidHttpUrl(tokenUrl)) return { ok: false, reason: "tokenUrl_invalid" };
   return { ok: true };
 }
 

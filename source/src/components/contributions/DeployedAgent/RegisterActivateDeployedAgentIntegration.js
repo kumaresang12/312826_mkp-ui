@@ -31,7 +31,33 @@ import {
   isDeployedAgentMode,
   parseDeployedManifestFileContent,
 } from "./registerActivateDeployedAgentHelpers";
-import { FETCH_RUNTIMES, VALIDATE_A2A_AGENT, VALIDATE_MCP_AGENT } from "../../../helpers/GraphQL/Queries";
+import { FETCH_RUNTIMES, LOGIN_URL_GENERATION, USER_TOKEN_GENERATION, VALIDATE_A2A_AGENT, VALIDATE_MCP_AGENT } from "../../../helpers/GraphQL/Queries";
+// Popup-based OAuth (User Token) flow for the external Agent Keycloak. This is fully separate
+// from the Marketplace Keycloak session; the Agent token is never stored or assigned to keycloak.
+import {
+  AGENT_AUTH_CHANNEL_NAME,
+  AGENT_AUTH_MESSAGE_TYPE,
+  AGENT_AUTH_POPUP_NAME,
+  AGENT_AUTH_POPUP_TIMEOUT_MS,
+  AGENT_AUTH_STORAGE_KEY,
+  buildAgentAuthRedirectUri,
+  isDeployedAgentOAuthUserTokenSelected,
+  isTrustedAgentAuthOrigin,
+  isValidHttpUrl,
+  openCenteredPopup,
+  validateUserTokenCallbackFields,
+  validateUserTokenOAuthFields,
+} from "./oauthPopupUtils";
+// sessionStorage snapshot helpers: save Deployed Agent state before popup login so the no-opener
+// fallback can restore it, and read the popup callback code on the Next step.
+import {
+  clearDeployedAgentOAuthCallbackResult,
+  clearDeployedAgentOAuthSession,
+  extractUserTokenCallbackApiVariables,
+  getOAuthRedirectParts,
+  isDeployedAgentUserTokenCallbackStep,
+  prepareUserTokenOAuthSession,
+} from "./DeployedAgentSessionStorageHelper";
 import { buildHostedManifestJsonForObjectStore } from "../hostedAgentManifestForObjectStore";
 import { useSelector } from "react-redux";
 import { audienceUiSelectionToApi } from "../agentAudienceTypes";
@@ -983,7 +1009,12 @@ export function useDeployedAgentRegistration({
     let loginUrl = "";
     try {
       const result = await userTokenGeneration({
-        variables: { authorizeUrl: String(basicInfo?.mcpOAuthAuthorizeUrl ?? "").trim(), clientId, redirectUri, scope: "openid profile email" },
+        variables: {
+          authorizeUrl: String(basicInfo?.mcpOAuthAuthorizeUrl ?? "").trim(),
+          clientId,
+          redirectUri,
+          scope: String(basicInfo?.mcpOAuthClientScope ?? "").trim() || undefined,
+        },
       });
       if (result?.error) {
         releaseInProgress();
@@ -1421,8 +1452,21 @@ export function useDeployedAgentRegistration({
   const runDeployedBasicNextStep = useCallback(async () => {
     const ctx = getContext();
     if (ctx.selectedMode !== "deployed") return;
-    if (!validateBasicTab()) return;
     const { basicInfo, setActiveFormTab, agentId, manifestData, a2aConfigData } = ctx;
+    // OAuth -> User Token: two-step popup flow. Does NOT run full Basic Info validation and does
+    // NOT call the Service Account Token save API. Never touches the Marketplace Keycloak token.
+    if (isDeployedAgentOAuthUserTokenSelected(basicInfo)) {
+      // Callback step: code already received via the popup message (or restored from the no-opener
+      // fallback). Exchange it for a token, then create auth with tokenType=user-token.
+      if (basicInfo?.userTokenAwaitingCallback === true) {
+        await runUserTokenCallbackExchange();
+        return;
+      }
+      // Login step: open the popup and authenticate.
+      await startAgentAuthentication();
+      return;
+    }
+    if (!validateBasicTab()) return;
     const needsAuthSave =
       isDeployedAgentMcpProtocol(basicInfo) || isDeployedAgentA2aProtocol(basicInfo);
     if (!needsAuthSave) {
@@ -1938,6 +1982,28 @@ export function useDeployedAgentRegistration({
         finalPayloadInvocationRoute: String(mergedForValidate?.deployment?.invocation_endpoint?.route ?? "").trim(),
       });
     }
+
+    // OAuth User Token runtime validation requires the exchanged access token. Block the A2A
+    // validation call when the User Token has not been authenticated yet.
+    const isUserTokenA2aFlow = isDeployedAgentOAuthUserTokenSelected(basicInfo);
+    const userTokenAccessToken = String(basicInfo?.userTokenAccessToken ?? "").trim();
+    if (isUserTokenA2aFlow && !userTokenAccessToken) {
+      setDeployedAgentValidatePassed(false);
+      const title = tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" });
+      const description = tr("ppl.registerActivate.basic.errors.userTokenAuthenticateBeforeValidate", {
+        defaultValue: "Please authenticate the user token before validating the A2A agent.",
+      });
+      setDeployedValidateDialog({
+        variant: "destructive",
+        title,
+        description,
+        bullets: [],
+      });
+      setDeployedValidateDialogOpen(true);
+      toast({ title, description, variant: "destructive" });
+      return;
+    }
+
     try {
       // Pass the exchanged access token ONLY for the OAuth User Token A2A flow. Other flows
       // (Service Account Token, non-OAuth) omit token entirely; the query variable is nullable.

@@ -134,16 +134,6 @@ function schemaKind(value) {
 }
 
 /**
- * Paths where only object-shape should be validated (keys inside are flexible).
- * Missing-key validation still applies at parent level because these paths are
- * present in the schema and recursed only when uploaded path exists.
- */
-const FLEXIBLE_OBJECT_PATHS = new Set([
-  "deployment.agentAsA2A.server.authentication.headers",
-  "deployment.agentAsMCP.server.authentication.headers",
-]);
-
-/**
  * Recursively walks `uploaded` against `schema`, accumulating:
  *   extraKeys  — keys in upload that are not in the schema
  *   missingKeys — keys in schema that are absent from the upload

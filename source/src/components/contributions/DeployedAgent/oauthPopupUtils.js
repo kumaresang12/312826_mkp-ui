@@ -66,31 +66,29 @@ export const AGENT_AUTH_CHANNEL_NAME = "agent-auth-channel";
 export const AGENT_AUTH_STORAGE_KEY = "agentAuthCallbackSignal";
 
 /**
- * Build the OAuth redirect URI.
+ * Build the OAuth redirect URI for the Agent Keycloak popup callback.
  *
- * We use the CURRENT Marketplace page URL (origin + pathname, without the "#" hash route) as the
- * redirect_uri - NOT a dedicated callback route. After login the popup is redirected back to this
- * same app URL with `?code=...`; the popup identifies itself via window.name (see
- * isAgentAuthPopupWindow) and closes after handing the code back to the opener.
- * The SAME value is sent to LOGIN_URL_GENERATION and USER_TOKEN_GENERATION.
+ * Always uses the dedicated callback path (no "#" hash route). The SAME value is sent to
+ * LOGIN_URL_GENERATION and USER_TOKEN_GENERATION.
  */
 export function buildAgentAuthRedirectUri() {
   try {
-    return `${window.location.origin}${window.location.pathname}`;
+    return `${window.location.origin}${AGENT_AUTH_CALLBACK_PATH}`;
   } catch {
     return "";
   }
 }
 
 /**
- * True when THIS window is the Agent OAuth popup that has returned from login (identified by its
- * window.name, which the browser preserves/restores across the OAuth round-trip) and carries a
- * `code`/`error` in the query. Used by bootstrap and the Marketplace AuthProvider to short-circuit
- * so the full Marketplace app never boots (and never processes the Agent OAuth code) in the popup.
+ * True when THIS window is the Agent OAuth popup/callback page.
+ * Primary: dedicated `/agent-auth/popup-callback` path (skip Marketplace Keycloak.init).
+ * Fallback: popup window.name + `code`/`error` query (legacy resilience).
  */
 export function isAgentAuthPopupWindow() {
   try {
     if (typeof window === "undefined") return false;
+    const path = String(window.location.pathname || "");
+    if (path.includes("/agent-auth/popup-callback")) return true;
     if (window.name !== AGENT_AUTH_POPUP_NAME) return false;
     const params = new URLSearchParams(window.location.search || "");
     return params.has("code") || params.has("error");
@@ -144,7 +142,10 @@ export function buildDeployedAgentFallbackUrl(hashRoute) {
   try {
     const route = String(hashRoute || "").trim() || DEFAULT_DEPLOYED_AGENT_HASH_ROUTE;
     const normalizedRoute = route.startsWith("#") ? route : `#${route.replace(/^#*/, "")}`;
-    return `${window.location.origin}${window.location.pathname}${normalizedRoute}`;
+    // Always return to the Marketplace SPA base + Deployed Agent hash route (never stay on
+    // /agent-auth/popup-callback as the page path).
+    const basePath = String(AGENT_AUTH_APP_BASE_PATH || "/").replace(/\/?$/, "/");
+    return `${window.location.origin}${basePath}${normalizedRoute}`;
   } catch {
     return "";
   }
