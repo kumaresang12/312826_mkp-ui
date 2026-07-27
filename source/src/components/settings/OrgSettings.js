@@ -41,7 +41,7 @@ import { DEFAULT_CATALOG_POLICY } from '@/data/catalogPolicy';
 import IntegrationsPanel from './IntegrationPanel';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
-import { FETCH_CATALOG_DATA_QUERY } from '../../helpers/GraphQL/Queries';
+import { FETCH_CATALOG_DATA_QUERY, FetchTenantTree } from '../../helpers/GraphQL/Queries';
 
 const catalogBackendIconMap = {
   Wrench,
@@ -92,6 +92,7 @@ export function OrgSettings() {
   const [deptCatalogAccess, setDeptCatalogAccess] = useState({});
   const [catalogSections, setCatalogSections] = useState({});
   const [sectionPolicies, setSectionPolicies] = useState({});
+  const [treeJson, setTreeJson] = useState([]);
 
   const [displayCardFields, setDisplayCardFields] = useState({
     one_liner: true,
@@ -139,6 +140,8 @@ export function OrgSettings() {
     notifyOnNetworkStatusChange: true,
   });
 
+  const { data: tenantTreeData, loading: tenantTreeLoading, error: fetchTenantTreeError, refetch: refetchTenantTree } = useQuery(FetchTenantTree , {variables: { tenantCode: "marketplace", includeEntities: true }, fetchPolicy: 'network-only', notifyOnNetworkStatusChange: true,});
+
   useEffect(() => {
     const statusCode = catalogData?.fetchCatalogData?.statusCode;
 
@@ -147,7 +150,12 @@ export function OrgSettings() {
       const mappedCatalog = mapCatalogData(data);
       setCatalogConfig(mappedCatalog);
     }
-  }, [catalogData]);
+
+    if (tenantTreeData?.getTenantTree?.statusCode === 200) {
+      const tenantTree = tenantTreeData?.getTenantTree?.treeJson || [];
+      setTreeJson(tenantTree);
+    }
+  }, [catalogData, tenantTreeData]);
 
   useEffect(() => {
     if (!catalogConfig.length) {
@@ -318,6 +326,8 @@ export function OrgSettings() {
               displayCardFields={displayCardFields}
               setDisplayCardFields={setDisplayCardFields}
               refreshCatalogData={refetch}
+              treeJson={treeJson}
+              refetchTenantTree={refetchTenantTree}
             />
           )}
         </TabsContent>

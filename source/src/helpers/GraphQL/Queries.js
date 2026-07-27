@@ -906,5 +906,24 @@ export const FETCH_DATA_PRODUCT_CONTRIBUTIONS = gql`
         }
     }
 }
-
 `
+
+export const FetchTenantTree = gql`
+query GetTenantTree ($tenantCode: String!, $includeEntities: Boolean!) {
+    getTenantTree(tenantCode: $tenantCode, includeEntities: $includeEntities) {
+        statusCode
+        statusMessage
+        treeJson
+        tenant {
+            id
+            code
+            name
+            description
+            maxDepth
+            status
+            createdBy
+            createdAt
+            updatedAt
+        }
+    }
+}`;

@@ -1128,4 +1128,16 @@ export const ACTIVATE_DATA_PRODUCT_CONTRIBUTION = gql`
         statusMessage
     }
 }
-`
+`;
+
+export const CreateNodeMutation = gql`
+mutation CreateNode($input: CreateNodeInput!, $tenantCode: String!) {
+    createNode(
+        input: $input
+        tenantCode: $tenantCode
+    ) {
+        statusCode
+        statusMessage
+    }
+}
+`;

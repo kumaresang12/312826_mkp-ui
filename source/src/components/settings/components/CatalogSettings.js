@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Eye,
   Layers,
   Plus,
+  Search,
   ChevronDown,
+  Workflow,
   Image,
   Video,
   FileText,
   Tag,
   BookOpen,
+  Package,
+  Sparkles,
   BarChart3,
   Shield,
   DollarSign,
@@ -24,7 +28,11 @@ import {
   Star,
   Briefcase,
   Bot,
+  Folder,
+  FolderOpen,
+  Pencil,
   Save,
+  Trash2,
   X,
 } from 'lucide-react';
 import { useMutation } from '@apollo/client/react';
@@ -48,6 +56,7 @@ import {
   ADD_CATALOG_DATA_MUTATION,
   ADD_CATALOG_MUTATION,
   SAVE_CATALOG_DATA_MUTATION,
+  CreateNodeMutation
 } from '../../../helpers/GraphQL/Mutations';
 
 import {
@@ -171,7 +180,7 @@ const DISPLAY_CARD_FIELDS = [
   },
 ];
 
-const policyIconMap = {
+const _policyIconMap = {
   cover_image: Image,
   gallery_images: Image,
   demo_video: Video,
@@ -191,6 +200,193 @@ const policyIconMap = {
   related_assets: Bot,
 };
 
+const HIERARCHY_LEVEL_STYLES = {
+  1: {
+    row: 'border-sky-200 bg-sky-50',
+    badge: 'border-sky-200 bg-sky-100 text-sky-700',
+    icon: 'text-sky-600',
+  },
+  2: {
+    row: 'border-cyan-200 bg-cyan-50',
+    badge: 'border-cyan-200 bg-cyan-100 text-cyan-700',
+    icon: 'text-cyan-600',
+  },
+  3: {
+    row: 'border-amber-200 bg-amber-50',
+    badge: 'border-amber-200 bg-amber-100 text-amber-700',
+    icon: 'text-amber-600',
+  },
+  4: {
+    row: 'border-violet-200 bg-violet-50',
+    badge: 'border-violet-200 bg-violet-100 text-violet-700',
+    icon: 'text-violet-600',
+  },
+  5: {
+    row: 'border-emerald-200 bg-emerald-50',
+    badge: 'border-emerald-200 bg-emerald-100 text-emerald-700',
+    icon: 'text-emerald-600',
+  },
+  6: {
+    row: 'border-rose-200 bg-rose-50',
+    badge: 'border-rose-200 bg-rose-100 text-rose-700',
+    icon: 'text-rose-600',
+  },
+  7: {
+    row: 'border-indigo-200 bg-indigo-50',
+    badge: 'border-indigo-200 bg-indigo-100 text-indigo-700',
+    icon: 'text-indigo-600',
+  },
+  8: {
+    row: 'border-pink-200 bg-pink-50',
+    badge: 'border-pink-200 bg-pink-100 text-pink-700',
+    icon: 'text-pink-600',
+  },
+  9: {
+    row: 'border-lime-200 bg-lime-50',
+    badge: 'border-lime-200 bg-lime-100 text-lime-700',
+    icon: 'text-lime-600',
+  },
+};
+
+function buildHierarchyExpansionState(nodes, expanded, state = {}) {
+  (nodes || []).forEach((node) => {
+    if (node?.children?.length) {
+      state[node.id] = expanded;
+      buildHierarchyExpansionState(node.children, expanded, state);
+    }
+  });
+
+  return state;
+}
+
+function countHierarchyNodes(nodes) {
+  return (nodes || []).reduce(
+    (count, node) => count + 1 + countHierarchyNodes(node.children || []),
+    0
+  );
+}
+
+function getHierarchyMaxDepth(nodes) {
+  return (nodes || []).reduce((maxDepth, node) => {
+    const nodeDepth = Number(node?.depth) || 0;
+    return Math.max(maxDepth, nodeDepth, getHierarchyMaxDepth(node.children || []));
+  }, 0);
+}
+
+function collectHierarchyDepths(nodes, depths = new Set()) {
+  (nodes || []).forEach((node) => {
+    if (node?.depth) depths.add(node.depth);
+    collectHierarchyDepths(node.children || [], depths);
+  });
+
+  return Array.from(depths).sort((left, right) => left - right);
+}
+
+function filterHierarchyNodes(nodes, query) {
+  const trimmedQuery = String(query || '').trim().toLowerCase();
+  if (!trimmedQuery) return nodes || [];
+
+  return (nodes || []).reduce((results, node) => {
+    const attachedEntityLabel = (node?.attached_entities || [])
+      .map((entity) => entity?.relation_metadata || '')
+      .join(' ')
+      .toLowerCase();
+    const label = `${node.name} ${node?.description || ''} ${node?.slug || ''} ${attachedEntityLabel}`.toLowerCase();
+    const filteredChildren = filterHierarchyNodes(node.children || [], trimmedQuery);
+
+    if (label.includes(trimmedQuery) || filteredChildren.length) {
+      results.push({
+        ...node,
+        children: filteredChildren,
+      });
+    }
+
+    return results;
+  }, []);
+}
+
+function normalizeHierarchyNodes(nodes) {
+  return (nodes || []).map((node) => {
+    const normalizedChildren = normalizeHierarchyNodes(node.children || []);
+
+    return {
+      ...node,
+      attached_entities: node.attached_entities || [],
+      children: normalizedChildren,
+    };
+  });
+}
+
+function countHierarchyAttachedEntities(nodes) {
+  return (nodes || []).reduce(
+    (count, node) =>
+      count +
+      (node.attached_entities || []).length +
+      countHierarchyAttachedEntities(node.children || []),
+    0
+  );
+}
+
+function getHierarchyMaxId(nodes) {
+  return (nodes || []).reduce((maxId, node) => {
+    const childMax = getHierarchyMaxId(node.children || []);
+    return Math.max(maxId, Number(node.id) || 0, childMax);
+  }, 0);
+}
+
+function addHierarchyChild(nodes, parentId, childNode) {
+  return (nodes || []).map((node) => {
+    if (String(node.id) === String(parentId)) {
+      return {
+        ...node,
+        children: [...(node.children || []), childNode],
+      };
+    }
+
+    if (!node.children?.length) return node;
+
+    return {
+      ...node,
+      children: addHierarchyChild(node.children, parentId, childNode),
+    };
+  });
+}
+
+function removeHierarchyNode(nodes, nodeId) {
+  return (nodes || [])
+    .filter((node) => String(node.id) !== String(nodeId))
+    .map((node) => ({
+      ...node,
+      children: removeHierarchyNode(node.children || [], nodeId),
+    }));
+}
+
+function renameHierarchyNode(nodes, nodeId, nextName) {
+  return (nodes || []).map((node) => {
+    if (String(node.id) === String(nodeId)) {
+      const trimmedName = nextName.trim();
+      const normalizedSlug = trimmedName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+
+      return {
+        ...node,
+        name: trimmedName,
+        slug: normalizedSlug || node.slug,
+        metadata: JSON.stringify({ displayName: trimmedName }),
+      };
+    }
+
+    if (!node.children?.length) return node;
+
+    return {
+      ...node,
+      children: renameHierarchyNode(node.children, nodeId, nextName),
+    };
+  });
+}
+
 const CatalogSection = ({
   title,
   description,
@@ -205,10 +401,7 @@ const CatalogSection = ({
   onAddItem,
   onRemoveItem,
   policyItems,
-  onTogglePolicyEnabled,
-  onTogglePolicyMandatory,
   onAddPolicyItem,
-  onRemovePolicyItem,
   itemApiMessage,
   itemApiMessageType,
   itemApiLoading,
@@ -217,10 +410,10 @@ const CatalogSection = ({
   const [open, setOpen] = useState(true);
   const [adding, setAdding] = useState(false);
   const [newItemName, setNewItemName] = useState('');
-  const [addingPolicy, setAddingPolicy] = useState(false);
+  const [_addingPolicy, setAddingPolicy] = useState(false);
   const [newPolicyLabel, setNewPolicyLabel] = useState('');
   const [newPolicyDesc, setNewPolicyDesc] = useState('');
-  const [newPolicyCat, setNewPolicyCat] = useState('documentation');
+  const [newPolicyCat, _setNewPolicyCat] = useState('documentation');
 
   const SafeSectionIcon = SectionIcon || Briefcase;
 
@@ -235,7 +428,7 @@ const CatalogSection = ({
     }
   };
 
-  const handleAddPolicy = () => {
+  const _handleAddPolicy = () => {
     const trimmed = newPolicyLabel.trim();
     const key = trimmed.toLowerCase().replace(/\s+/g, '_');
 
@@ -364,7 +557,7 @@ const CatalogSection = ({
               <Button
                 size="sm"
                 variant="default"
-                className="inline-flex h-[32px] min-w-[88px] items-center justify-center rounded-[6px] bg-[#4cbcc5] px-4 text-[11px] font-medium text-white transition-colors hover:bg-[#43aeb7]"
+                className="inline-flex h-[32px] min-w-[88px] items-center justify-center rounded-md bg-[#4cbcc5] px-4 text-[11px] font-medium text-white transition-colors hover:bg-[#43aeb7]"
                 onClick={handleAdd}
                 disabled={!newItemName.trim() || itemApiLoading}
               >
@@ -388,7 +581,7 @@ const CatalogSection = ({
           ) : (
             <button
               onClick={() => setAdding(true)}
-              className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 mt-2 transition-colors"
+              className="mt-2 flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-primary transition-colors hover:text-primary/80"
               type="button"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -432,29 +625,31 @@ const CatalogSection = ({
 };
 
 export function CatalogSettings({
-  catalogConfig,
-  catalogSections,
-  setCatalogSections,
-  setCatalogConfig,
-  sectionPolicies,
-  setSectionPolicies,
-  displayCardFields,
   refreshCatalogData,
+  treeJson,
+  refetchTenantTree,
 }) {
   const { t: tr } = useTranslation();
-  const dispatch = useDispatch();
   const [addingSection, setAddingSection] = useState(false);
   const [newSectionName, setNewSectionName] = useState('');
   const [newSectionDesc, setNewSectionDesc] = useState('');
   const [apiMessage, setApiMessage] = useState('');
   const [apiMessageType, setApiMessageType] = useState('');
-  const [itemMessages, setItemMessages] = useState({});
-  const [itemLoadingSection, setItemLoadingSection] = useState('');
   const [pendingRefresh, setPendingRefresh] = useState(false);
+  const [hierarchyData, setHierarchyData] = useState(() => normalizeHierarchyNodes(treeJson));
+  const [hierarchySearch, setHierarchySearch] = useState('');
+  const [hierarchyExpanded, setHierarchyExpanded] = useState(() =>
+    buildHierarchyExpansionState(normalizeHierarchyNodes(treeJson), true)
+  );
+  const [pendingHierarchyParentId, setPendingHierarchyParentId] = useState(null);
+  const [pendingHierarchyMode, setPendingHierarchyMode] = useState('catalog');
+  const [pendingHierarchyName, setPendingHierarchyName] = useState('');
+  const [editingHierarchyId, setEditingHierarchyId] = useState(null);
+  const [editingHierarchyName, setEditingHierarchyName] = useState('');
+  const email = useSelector((state) => state.UserReducer?.email ?? "");
+  const user = email?.split('@')[0];
 
-  const [addCatalogFunc, { loading: addCatalogLoading }] = useMutation(ADD_CATALOG_MUTATION);
-  const [addCatalogData] = useMutation(ADD_CATALOG_DATA_MUTATION);
-  const [saveCatalogData, { loading: saveCatalogDataLoading }] = useMutation(SAVE_CATALOG_DATA_MUTATION);
+  const [createNodeMutation] = useMutation(CreateNodeMutation);
 
   const clearMainMessage = () => {
     setApiMessage('');
@@ -474,61 +669,38 @@ export function CatalogSettings({
   const addNewSection = async () => {
     const trimmed = newSectionName.trim();
 
-    if (!trimmed || addCatalogLoading) return;
+    if (!trimmed) return;
 
     setApiMessage('');
     setApiMessageType('');
     setPendingRefresh(false);
 
     try {
-      const { data } = await addCatalogFunc({
-        variables: {
-          input: {
-            catalogName: trimmed,
-            catalogDescription:
-              newSectionDesc.trim() ||
-              tr('settings.catalog.defaultSectionDescription', {
-                defaultValue: 'Custom navigation section',
-              }),
-          },
+      createNodeMutation({variables: {
+        input: {
+          parentId:null, 
+          name:trimmed, 
+          slug: trimmed.toLowerCase().replace(/\s+/g, '-'),
+          description: `${trimmed} sub-level`,
+          sortOrder: 100,
+          metadata: JSON.stringify({ displayName: trimmed }),
+          createdBy: user || ""
         },
+        tenantCode: "marketplace"
+      }}).then((response) => {
+        if (response?.data?.createNode?.statusCode === 200) {
+          const message =  tr('settings.catalog.messages.catalogAdded', {
+              defaultValue: 'Catalog added successfully',
+            });
+
+          setApiMessage(message);
+          setApiMessageType('success');
+          refetchTenantTree();
+          setNewSectionName('');
+          setNewSectionDesc('');
+          setAddingSection(false);
+        }
       });
-
-      const result = data?.addCatalog;
-
-      if (!result) {
-        throw new Error(
-          tr('settings.catalog.errors.noResponseAddCatalog', {
-            defaultValue: 'No response received from add catalog API',
-          })
-        );
-      }
-
-      if (Number(result.statusCode) !== 200) {
-        throw new Error(
-          result.statusMessage ||
-            tr('settings.catalog.errors.failedToAddCatalog', {
-              defaultValue: 'Failed to add catalog',
-            })
-        );
-      }
-
-      if (refreshCatalogData) {
-        await refreshCatalogData();
-      }
-
-      const message =
-        result.statusMessage ||
-        tr('settings.catalog.messages.catalogAdded', {
-          defaultValue: 'Catalog added successfully',
-        });
-
-      setApiMessage(message);
-      setApiMessageType('success');
-
-      setNewSectionName('');
-      setNewSectionDesc('');
-      setAddingSection(false);
     } catch (error) {
       let errorMessage = tr('settings.catalog.errors.addCatalogGeneric', {
         defaultValue: 'Something went wrong while adding catalog',
@@ -551,358 +723,297 @@ export function CatalogSettings({
     }
   };
 
-  const addCatalogItem = async (sectionKey, itemName) => {
-    const trimmed = itemName.trim();
-    if (!trimmed || itemLoadingSection) return false;
+  const hierarchyCatalogCount = countHierarchyNodes(hierarchyData);
+  const hierarchyLeafCount = countHierarchyAttachedEntities(hierarchyData);
+  const hierarchyMaxDepth = getHierarchyMaxDepth(hierarchyData);
+  const hierarchyDepths = collectHierarchyDepths(hierarchyData);
+  const visibleHierarchyNodes = filterHierarchyNodes(hierarchyData, hierarchySearch);
+  const canCollapseHierarchy = Object.values(hierarchyExpanded).some(Boolean);
 
-    const currentSection = (catalogConfig || []).find(
-      (section) => String(section.key) === String(sectionKey)
-    );
-
-    if (!currentSection) {
-      setItemMessages((prev) => ({
-        ...prev,
-        [sectionKey]: {
-          message: tr('settings.catalog.errors.catalogNotFound', {
-            defaultValue: 'Catalog not found',
-          }),
-          type: 'error',
-        },
-      }));
-      return false;
-    }
-
-    if (!currentSection?.key) {
-      setItemMessages((prev) => ({
-        ...prev,
-        [sectionKey]: {
-          message: tr('settings.catalog.errors.catalogIdMissing', {
-            defaultValue: 'Catalog ID is missing for this section',
-          }),
-          type: 'error',
-        },
-      }));
-      return false;
-    }
-
-    setItemLoadingSection(sectionKey);
-    setItemMessages((prev) => ({
+  const toggleHierarchyNode = (nodeId) => {
+    setHierarchyExpanded((prev) => ({
       ...prev,
-      [sectionKey]: {
-        message: '',
-        type: '',
-      },
+      [nodeId]: !prev[nodeId],
     }));
-
-    try {
-      const { data } = await addCatalogData({
-        variables: {
-          input: {
-            catalogId: Number(currentSection.key),
-            catalogDataName: trimmed,
-            isActive: true,
-          },
-        },
-      });
-
-      const result = data?.addCatalogData;
-
-      if (!result) {
-        throw new Error(
-          tr('settings.catalog.errors.noResponseAddCatalogItem', {
-            defaultValue: 'No response received from add catalog item API',
-          })
-        );
-      }
-
-      if (Number(result.statusCode) !== 200) {
-        throw new Error(
-          result.statusMessage ||
-            tr('settings.catalog.errors.failedToAddCatalogItem', {
-              defaultValue: 'Failed to add catalog item',
-            })
-        );
-      }
-
-      if (refreshCatalogData) {
-        await refreshCatalogData();
-      }
-
-      setItemMessages((prev) => ({
-        ...prev,
-        [sectionKey]: {
-          message:
-            result.statusMessage ||
-            tr('settings.catalog.messages.catalogItemAdded', {
-              defaultValue: 'Catalog data added successfully',
-            }),
-          type: 'success',
-        },
-      }));
-
-      return true;
-    } catch (error) {
-      let errorMessage = tr('settings.catalog.errors.addCatalogItemGeneric', {
-        defaultValue: 'Something went wrong while adding catalog item',
-      });
-
-      if (error?.graphQLErrors?.length) {
-        errorMessage = error.graphQLErrors.map((err) => err.message).join(', ');
-      } else if (error?.networkError) {
-        errorMessage =
-          error.networkError.message ||
-          tr('common.networkErrorOccurred', {
-            defaultValue: 'Network error occurred',
-          });
-      } else if (error?.message) {
-        errorMessage = error.message;
-      }
-
-      setItemMessages((prev) => ({
-        ...prev,
-        [sectionKey]: {
-          message: errorMessage,
-          type: 'error',
-        },
-      }));
-
-      return false;
-    } finally {
-      setItemLoadingSection('');
-    }
   };
 
-  const buildSavePayload = () => {
-    const catalogs = (catalogConfig || [])
-      .map((section) => ({
-        catalogId: Number(section.key),
-        isActive: Boolean(section.catalogIsActive),
-      }))
-      .filter((catalog) => !Number.isNaN(catalog.catalogId));
-
-    const catalogItems = (catalogConfig || [])
-      .flatMap((section) =>
-        (section.items || []).map((item) => ({
-          catalogDataId: Number(item.key),
-          isActive: Boolean(item.itemIsActive),
-        }))
-      )
-      .filter((item) => !Number.isNaN(item.catalogDataId));
-
-    return {
-      catalogs,
-      catalogItems,
-    };
+  const toggleAllHierarchyNodes = () => {
+    setHierarchyExpanded(buildHierarchyExpansionState(hierarchyData, !canCollapseHierarchy));
   };
 
-  const handleSaveCatalogSettings = async () => {
-    setApiMessage('');
-    setApiMessageType('');
-    setPendingRefresh(false);
-
-    try {
-      const catalogPayload = buildSavePayload();
-
-      const { data } = await saveCatalogData({
-        variables: {
-          input: catalogPayload,
-        },
-      });
-
-      const saveCatalogResult = data?.saveCatalogData;
-
-      if (!saveCatalogResult) {
-        throw new Error(
-          tr('settings.catalog.errors.noResponseSaveCatalog', {
-            defaultValue: 'No response received from save catalog data API',
-          })
-        );
-      }
-
-      if (Number(saveCatalogResult.statusCode) !== 200) {
-        throw new Error(
-          saveCatalogResult.statusMessage ||
-            tr('settings.catalog.errors.failedToSaveCatalog', {
-              defaultValue: 'Failed to save catalog settings',
-            })
-        );
-      }
-
-      const message =
-        saveCatalogResult.statusMessage ||
-        tr('settings.catalog.messages.catalogSaved', {
-          defaultValue: 'Catalog settings saved successfully',
-        });
-
-      setApiMessage(message);
-      setApiMessageType('success');
-      setPendingRefresh(true);
-    } catch (error) {
-      let errorMessage = tr('settings.catalog.errors.saveCatalogGeneric', {
-        defaultValue: 'Something went wrong while saving catalog settings',
-      });
-
-      if (error?.graphQLErrors?.length) {
-        errorMessage = error.graphQLErrors.map((err) => err.message).join(', ');
-      } else if (error?.networkError) {
-        errorMessage =
-          error.networkError.message ||
-          tr('common.networkErrorOccurred', {
-            defaultValue: 'Network error occurred',
-          });
-      } else if (error?.message) {
-        errorMessage = error.message;
-      }
-
-      setApiMessage(errorMessage);
-      setApiMessageType('error');
-      setPendingRefresh(false);
-    }
+  const openHierarchyComposer = (parentNode, mode) => {
+    setPendingHierarchyParentId(parentNode.id);
+    setPendingHierarchyMode(mode);
+    setPendingHierarchyName('');
+    setEditingHierarchyId(null);
+    setEditingHierarchyName('');
+    setHierarchyExpanded((prev) => ({
+      ...prev,
+      [parentNode.id]: true,
+    }));
   };
 
-  const toggleSection = (sectionKey, enabled) => {
-    const updatedCatalogConfig = (catalogConfig || []).map((section) => {
-      if (String(section.key) !== String(sectionKey)) return section;
-
-      return {
-        ...section,
-        catalogIsActive: enabled,
-        items: (section.items || []).map((item) => ({
-          ...item,
-          itemIsActive: enabled,
-        })),
-      };
-    });
-
-    setCatalogConfig(updatedCatalogConfig);
-    dispatch(setCatalogConfigRedux(updatedCatalogConfig));
-
-    const targetSection = updatedCatalogConfig.find(
-      (section) => String(section.key) === String(sectionKey)
-    );
-
-    if (!targetSection) return;
-
-    const updatedSection = Object.fromEntries(
-      (targetSection.items || []).map((item) => [item.key, enabled])
-    );
-
-    const updatedCatalogSections = {
-      ...(catalogSections || {}),
-      [sectionKey]: updatedSection,
-    };
-
-    setCatalogSections(updatedCatalogSections);
-    dispatch(setCatalogSectionsRedux(updatedCatalogSections));
+  const cancelHierarchyComposer = () => {
+    setPendingHierarchyParentId(null);
+    setPendingHierarchyName('');
   };
 
-  const toggleCatalogItem = (sectionKey, itemKey) => {
-    const updatedCatalogConfig = (catalogConfig || []).map((section) => {
-      if (String(section.key) !== String(sectionKey)) return section;
+  const saveHierarchyChild = (parentNode) => {
+    const trimmedName = pendingHierarchyName.trim();
+    if (!trimmedName) return;
 
-      const updatedItems = (section.items || []).map((item) =>
-        String(item.key) === String(itemKey)
-          ? { ...item, itemIsActive: !item.itemIsActive }
-          : item
-      );
-
-      return {
-        ...section,
-        items: updatedItems,
-        catalogIsActive: section.catalogIsActive,
-      };
-    });
-
-    setCatalogConfig(updatedCatalogConfig);
-    dispatch(setCatalogConfigRedux(updatedCatalogConfig));
-
-    const updatedCatalogSections = {
-      ...(catalogSections || {}),
-      [sectionKey]: {
-        ...((catalogSections || {})[sectionKey] || {}),
-        [itemKey]: !(((catalogSections || {})[sectionKey] || {})[itemKey]),
+    const nextId = getHierarchyMaxId(hierarchyData) + 1;
+    const nextDepth = Math.min((Number(parentNode.depth) || 0) + 1, 9);
+    const normalizedSlug = trimmedName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    
+    createNodeMutation({variables: {
+      input: {
+        parentId:parentNode.id, 
+        name:trimmedName, 
+        slug: normalizedSlug,
+        description: `${trimmedName} sub-level`,
+        sortOrder: 100,
+        metadata: JSON.stringify({ displayName: trimmedName }),
+        createdBy: user || ""
       },
-    };
-
-    setCatalogSections(updatedCatalogSections);
-    dispatch(setCatalogSectionsRedux(updatedCatalogSections));
-  };
-
-  const removeCatalogItem = (sectionKey, itemKey) => {
-    const updatedCatalogConfig = (catalogConfig || []).map((section) => {
-      if (String(section.key) !== String(sectionKey)) return section;
-
-      const updatedItems = (section.items || []).filter(
-        (item) => String(item.key) !== String(itemKey)
-      );
-
-      return {
-        ...section,
-        items: updatedItems,
-        catalogIsActive: section.catalogIsActive,
-      };
+      tenantCode: "marketplace"
+    }}).then((response) => {
+      if (response?.data?.createNode?.statusCode === 200) {
+        const message =  tr('settings.catalog.messages.catalogAdded', {
+          defaultValue: 'Catalog added successfully',
+        });
+        setApiMessage(message);
+        setApiMessageType('success');
+        refetchTenantTree();
+      }
     });
 
-    setCatalogConfig(updatedCatalogConfig);
-    dispatch(setCatalogConfigRedux(updatedCatalogConfig));
+    // const childNode = {
+    //   id: nextId,
+    //   parent_id: parentNode.id,
+    //   name: trimmedName,
+    //   slug: normalizedSlug || `node-${nextId}`,
+    //   description: `${trimmedName} sub-level`,
+    //   depth: nextDepth,
+    //   sort_order: ((parentNode.children || []).length + 1) * 100,
+    //   status: 'active',
+    //   metadata: JSON.stringify({ displayName: trimmedName }),
+    //   created_by: null,
+    //   created_at: new Date().toISOString(),
+    //   updated_at: new Date().toISOString(),
+    //   archived_at: null,
+    //   attached_entities: [],
+    //   children: [],
+    // };
 
-    const currentSection = (catalogSections || {})[sectionKey] || {};
-    const { [itemKey]: removed, ...rest } = currentSection;
-
-    const updatedCatalogSections = {
-      ...(catalogSections || {}),
-      [sectionKey]: rest,
-    };
-
-    setCatalogSections(updatedCatalogSections);
-    dispatch(setCatalogSectionsRedux(updatedCatalogSections));
+    // setHierarchyData((prev) => addHierarchyChild(prev, parentNode.id, childNode));
+    // setHierarchyExpanded((prev) => ({
+    //   ...prev,
+    //   [parentNode.id]: true,
+    //   [nextId]: true,
+    // }));
+    // cancelHierarchyComposer();
   };
 
-  const toggleSectionPolicyEnabled = (sectionKey, policyKey) => {
-    const updatedPolicies = {
-      ...(sectionPolicies || {}),
-      [sectionKey]: ((sectionPolicies || {})[sectionKey] || []).map((p) =>
-        p.key === policyKey ? { ...p, enabled: !p.enabled } : p
-      ),
-    };
-
-    setSectionPolicies(updatedPolicies);
-    dispatch(setSectionPoliciesRedux(updatedPolicies));
+  const startHierarchyRename = (node) => {
+    setEditingHierarchyId(node.id);
+    setEditingHierarchyName(node.name);
+    setPendingHierarchyParentId(null);
+    setPendingHierarchyName('');
   };
 
-  const toggleSectionPolicyMandatory = (sectionKey, policyKey) => {
-    const updatedPolicies = {
-      ...(sectionPolicies || {}),
-      [sectionKey]: ((sectionPolicies || {})[sectionKey] || []).map((p) =>
-        p.key === policyKey ? { ...p, mandatory: !p.mandatory } : p
-      ),
-    };
+  const saveHierarchyRename = (nodeId) => {
+    const trimmedName = editingHierarchyName.trim();
+    if (!trimmedName) return;
 
-    setSectionPolicies(updatedPolicies);
-    dispatch(setSectionPoliciesRedux(updatedPolicies));
+    setHierarchyData((prev) => renameHierarchyNode(prev, nodeId, trimmedName));
+    setEditingHierarchyId(null);
+    setEditingHierarchyName('');
   };
 
-  const addSectionPolicyItem = (sectionKey, item) => {
-    const updatedPolicies = {
-      ...(sectionPolicies || {}),
-      [sectionKey]: [...(((sectionPolicies || {})[sectionKey]) || []), item],
-    };
+  const removeHierarchyItem = (nodeId) => {
+    setHierarchyData((prev) => removeHierarchyNode(prev, nodeId));
+    setHierarchyExpanded((prev) => {
+      const next = { ...prev };
+      delete next[nodeId];
+      return next;
+    });
 
-    setSectionPolicies(updatedPolicies);
-    dispatch(setSectionPoliciesRedux(updatedPolicies));
+    if (pendingHierarchyParentId === nodeId) {
+      cancelHierarchyComposer();
+    }
+
+    if (editingHierarchyId === nodeId) {
+      setEditingHierarchyId(null);
+      setEditingHierarchyName('');
+    }
   };
 
-  const removeSectionPolicyItem = (sectionKey, policyKey) => {
-    const updatedPolicies = {
-      ...(sectionPolicies || {}),
-      [sectionKey]: (((sectionPolicies || {})[sectionKey]) || []).filter((p) => p.key !== policyKey),
-    };
+  const renderHierarchyNode = (node) => {
+    const hasChildren = !!node?.children?.length;
+    const hasExpandableContent = hasChildren;
+    const isExpanded = hierarchyExpanded[node.id] ?? true;
+    const displayName = node.name;
+    const levelStyle = HIERARCHY_LEVEL_STYLES[node.depth] || HIERARCHY_LEVEL_STYLES[1];
+    const directSubLevelCount = (node.children || []).length;
+    const directAssetCount = (node.attached_entities || []).length;
+    const isEditing = editingHierarchyId === node.id;
+    const showComposer = pendingHierarchyParentId === node.id;
 
-    setSectionPolicies(updatedPolicies);
-    dispatch(setSectionPoliciesRedux(updatedPolicies));
+    return (
+      <div key={node.id} className="space-y-1.5">
+        <div style={{ paddingLeft: `${Math.max(node.depth - 1, 0) * 24}px` }}>
+          <div className={`flex items-center gap-3 rounded-xl border px-3 py-1.5 shadow-sm transition-colors ${levelStyle.row}`}>
+            <button
+              type="button"
+              onClick={() => hasExpandableContent && toggleHierarchyNode(node.id)}
+              className={`flex h-5 w-5 items-center justify-center rounded-full border border-white/80 bg-white/80 ${hasExpandableContent ? 'cursor-pointer' : 'cursor-default'}`}
+              disabled={!hasExpandableContent}
+              aria-label={hasExpandableContent ? `${isExpanded ? 'Collapse' : 'Expand'} ${displayName}` : undefined}
+            >
+              {hasExpandableContent ? (
+                <ChevronDown className={`h-3.5 w-3.5 text-slate-600 transition-transform ${isExpanded ? '' : '-rotate-90'}`} />
+              ) : (
+                <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+              )}
+            </button>
+
+            <Badge variant="outline" className={`text-[10px] font-mono font-semibold tabular-nums px-1.5 py-0.5 rounded ${levelStyle.badge}`}>
+              L{node.depth}
+            </Badge>
+
+            {hasExpandableContent ? (
+              <FolderOpen className={`h-4 w-4 ${levelStyle.icon}`} />
+            ) : (
+              <Folder className={`h-4 w-4 ${levelStyle.icon}`} />
+            )}
+
+            <div className="min-w-0 flex-1">
+              {isEditing ? (
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={editingHierarchyName}
+                    onChange={(event) => setEditingHierarchyName(event.target.value)}
+                    className="h-8 rounded-lg border-white/80 bg-white text-xs"
+                    autoFocus
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') saveHierarchyRename(node.id);
+                      if (event.key === 'Escape') {
+                        setEditingHierarchyId(null);
+                        setEditingHierarchyName('');
+                      }
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-8 rounded-md bg-slate-900 px-3 text-[11px] text-white hover:bg-slate-800"
+                    onClick={() => saveHierarchyRename(node.id)}
+                    disabled={!editingHierarchyName.trim()}
+                  >
+                    {tr('common.save', { defaultValue: 'Save' })}
+                  </Button>
+                </div>
+              ) : (
+                <div className="truncate text-sm font-medium text-slate-800">{displayName}</div>
+              )}
+            </div>
+
+            <div className="ml-auto flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+              {(directSubLevelCount > 0 || directAssetCount > 0) ? (
+                <Badge variant="secondary" className="rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700">
+                  <span className="inline-flex items-center gap-1">{directSubLevelCount} <Folder className="h-3 w-3" /></span>
+                  <span className="mx-1">-</span>
+                  <span className="inline-flex items-center gap-1">{directAssetCount} <Bot className="h-3 w-3" /></span>
+                </Badge>
+              ) : null}
+
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-white/70 disabled:cursor-not-allowed disabled:opacity-40"
+                onClick={() => openHierarchyComposer(node, 'catalog')}
+                disabled={Number(node.depth) >= 9}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {tr('settings.catalog.hierarchy.subLabel', { defaultValue: 'Sub' })}
+              </button>
+
+              <button
+                type="button"
+                className="rounded-md p-1.5 text-slate-700 transition-colors hover:bg-white/70"
+                onClick={() => startHierarchyRename(node)}
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                className="rounded-md p-1.5 text-red-500 transition-colors hover:bg-white/70"
+                onClick={() => removeHierarchyItem(node.id)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {showComposer ? (
+          <div style={{ paddingLeft: `${Math.max(node.depth, 0) * 24}px` }}>
+            <div className="mt-1 flex items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 shadow-sm">
+              <Input
+                value={pendingHierarchyName}
+                onChange={(event) => setPendingHierarchyName(event.target.value)}
+                placeholder={
+                  pendingHierarchyMode === 'agent'
+                    ? tr('settings.catalog.hierarchy.agentInputPlaceholder', {
+                        defaultValue: 'Enter agent name',
+                      })
+                    : tr('settings.catalog.hierarchy.subLevelInputPlaceholder', {
+                        defaultValue: 'Enter sub level name',
+                      })
+                }
+                className="h-8 rounded-lg border-slate-200 bg-white text-xs"
+                autoFocus
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') saveHierarchyChild(node);
+                  if (event.key === 'Escape') cancelHierarchyComposer();
+                }}
+              />
+              <Button
+                type="button"
+                size="sm"
+                className="h-8 rounded-md bg-[#4ebdc7] px-3 text-[11px] text-white hover:bg-[#0f766e]"
+                onClick={() => saveHierarchyChild(node)}
+                disabled={!pendingHierarchyName.trim()}
+              >
+                {pendingHierarchyMode === 'agent'
+                  ? tr('settings.catalog.hierarchy.addAgent', { defaultValue: 'Add agent' })
+                  : tr('settings.catalog.hierarchy.addSubLevel', { defaultValue: 'Add sub level' })}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-8 rounded-lg px-3 text-[11px]"
+                onClick={cancelHierarchyComposer}
+              >
+                {tr('common.cancel', { defaultValue: 'Cancel' })}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {hasExpandableContent && isExpanded && (
+          <div className="space-y-1.5">
+            {node.children.map((childNode) => renderHierarchyNode(childNode))}
+          </div>
+        )}
+      </div>
+    );
   };
-
-  const isSaving = saveCatalogDataLoading;
 
   return (
     <div className="space-y-6">
@@ -911,149 +1022,186 @@ export function CatalogSettings({
           <CardTitle className="mt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
             <Eye className="h-5 w-5 text-[#4ebdc7]" />
             {tr('settings.catalog.visibilityTitle', {
-              defaultValue: 'Catalog Visibility Policies',
+              defaultValue: 'Catalog Hierarchy',
             })}
           </CardTitle>
           <CardDescription>
             {tr('settings.catalog.visibilitySubtitle', {
               defaultValue:
-                'Control which navigation sections and items are visible in the Marketplace sidebar',
+                'Build a nested navigation tree up to 9 levels deep. Each level can contain sub-catalogs or assets.',
             })}
           </CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-6">
-          {(catalogConfig || []).map((section) => {
-            const sectionItems = section.items || [];
+          <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                  {hierarchyDepths.map((depth) => {
+                    const levelStyle = HIERARCHY_LEVEL_STYLES[depth] || HIERARCHY_LEVEL_STYLES[1];
 
-            const sectionData = Object.fromEntries(
-              sectionItems.map((item) => [item.key, !!item.itemIsActive])
-            );
+                    return (
+                      <span
+                        key={depth}
+                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${levelStyle.badge}`}
+                      >
+                        L{depth}
+                      </span>
+                    );
+                  })}
+                </div>
 
-            const enabledCount = sectionItems.filter((item) => !!item.itemIsActive).length;
-            const totalCount = sectionItems.length;
-            const allEnabled = !!section.catalogIsActive;
-            const sectionItemMessage = itemMessages[section.key] || {};
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary" className="rounded-full bg-violet-50 px-3 py-1 text-[10px] font-medium text-violet-700">
+                    {tr('settings.catalog.hierarchy.catalogCount', {
+                      defaultValue: '{{count}} catalogs',
+                      count: hierarchyCatalogCount,
+                    })}
+                  </Badge>
+                  <Badge variant="secondary" className="rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-medium text-indigo-700">
+                    {tr('settings.catalog.hierarchy.leafCount', {
+                      defaultValue: '{{count}} assets',
+                      count: hierarchyLeafCount,
+                    })}
+                  </Badge>
+                  <Badge variant="outline" className="rounded-full border-slate-200 px-3 py-1 text-[10px] font-medium text-slate-700">
+                    {tr('settings.catalog.hierarchy.depthBadge', {
+                      defaultValue: 'Depth {{depth}}/9',
+                      depth: hierarchyMaxDepth,
+                    })}
+                  </Badge>
+                </div>
+              </div>
 
-            return (
-              <CatalogSection
-                key={section.key}
-                title={section.title}
-                description={section.description}
-                icon={section.icon}
-                items={sectionItems}
-                values={sectionData}
-                enabledCount={enabledCount}
-                totalCount={totalCount}
-                allEnabled={allEnabled}
-                onToggleAll={(enabled) => toggleSection(section.key, enabled)}
-                onToggleItem={(itemKey) => toggleCatalogItem(section.key, itemKey)}
-                onAddItem={(name) => addCatalogItem(section.key, name)}
-                onRemoveItem={(key) => removeCatalogItem(section.key, key)}
-                policyItems={sectionPolicies[section.key] || DEFAULT_CATALOG_POLICY}
-                onTogglePolicyEnabled={(key) => toggleSectionPolicyEnabled(section.key, key)}
-                onTogglePolicyMandatory={(key) => toggleSectionPolicyMandatory(section.key, key)}
-                onAddPolicyItem={(item) => addSectionPolicyItem(section.key, item)}
-                onRemovePolicyItem={(key) => removeSectionPolicyItem(section.key, key)}
-                itemApiMessage={sectionItemMessage.message}
-                itemApiMessageType={sectionItemMessage.type}
-                itemApiLoading={itemLoadingSection === section.key}
-              />
-            );
-          })}
+              <div className="flex flex-col gap-3 lg:flex-row">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    value={hierarchySearch}
+                    onChange={(event) => setHierarchySearch(event.target.value)}
+                    placeholder={tr('settings.catalog.hierarchy.searchPlaceholder', {
+                      defaultValue: 'Search catalogs and agents...',
+                    })}
+                    className="h-10 rounded-xl border-slate-200 bg-white pl-10 text-sm shadow-sm"
+                  />
+                </div>
 
-          {addingSection ? (
-            <div className="rounded-xl border-2 border-dashed border-primary/30 p-4 space-y-3">
-              <p className="text-sm font-semibold text-foreground">
-                {tr('settings.catalog.newSectionTitle', {
-                  defaultValue: 'New Catalog Section',
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 rounded-md border-slate-200 bg-white px-4 text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-700"
+                    onClick={toggleAllHierarchyNodes}
+                  >
+                    {canCollapseHierarchy
+                      ? tr('common.collapseAll', { defaultValue: 'Collapse all' })
+                      : tr('common.expandAll', { defaultValue: 'Expand all' })}
+                  </Button>
+
+                  <Button
+                    type="button"
+                    className="h-10 rounded-md bg-[#4ebdc7] px-4 text-xs font-medium text-white hover:bg-[#0f766e]"
+                    onClick={() => {
+                      setAddingSection(true);
+                      clearMainMessage();
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    {tr('settings.catalog.addL1Catalog', {
+                      defaultValue: 'Add L1 Catalog',
+                    })}
+                  </Button>
+                </div>
+              </div>
+
+              {addingSection ? (
+                <div className="rounded-[18px] border border-dashed border-slate-300 bg-slate-50/60 p-4 shadow-sm">
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+                    <div className="flex-1 space-y-2">
+                      <Label className="text-xs font-medium text-slate-700">
+                        {tr('settings.catalog.newL1CatalogLabel', {
+                          defaultValue: 'L1 catalog name',
+                        })}
+                      </Label>
+                      <Input
+                        value={newSectionName}
+                        onChange={(event) => setNewSectionName(event.target.value)}
+                        placeholder={tr('settings.catalog.newL1CatalogPlaceholder', {
+                          defaultValue: 'Enter top-level catalog name',
+                        })}
+                        className="h-10 rounded-xl border-slate-200 bg-white text-sm shadow-sm"
+                        autoFocus
+                        maxLength={80}
+                      />
+                    </div>
+
+                    <div className="flex-1 space-y-2">
+                      <Label className="text-xs font-medium text-slate-700">
+                        {tr('settings.catalog.newL1CatalogDescriptionLabel', {
+                          defaultValue: 'Description',
+                        })}
+                      </Label>
+                      <Input
+                        value={newSectionDesc}
+                        onChange={(event) => setNewSectionDesc(event.target.value)}
+                        placeholder={tr('settings.catalog.newL1CatalogDescriptionPlaceholder', {
+                          defaultValue: 'Optional short description',
+                        })}
+                        className="h-10 rounded-xl border-slate-200 bg-white text-sm shadow-sm"
+                        maxLength={160}
+                      />
+                    </div>
+
+                    <div className="flex gap-2 lg:pb-[1px]">
+                      <Button
+                        type="button"
+                        className="h-10 rounded-md bg-[#4ebdc7] px-4 text-xs font-medium text-white hover:bg-[#0f766e]"
+                        onClick={addNewSection}
+                        disabled={!newSectionName.trim() || addCatalogLoading}
+                      >
+                        {addCatalogLoading
+                          ? tr('common.adding', { defaultValue: 'Adding...' })
+                          : tr('common.add', { defaultValue: 'Add' })}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="h-10 rounded-md px-4 text-xs text-slate-700 hover:bg-slate-100 hover:text-slate-700"
+                        onClick={() => {
+                          setAddingSection(false);
+                          setNewSectionName('');
+                          setNewSectionDesc('');
+                        }}
+                        disabled={addCatalogLoading}
+                      >
+                        {tr('common.cancel', { defaultValue: 'Cancel' })}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="rounded-[18px] border border-slate-200 bg-white p-3 shadow-inner">
+                <div className="space-y-1.5">
+                  {visibleHierarchyNodes.length ? (
+                    visibleHierarchyNodes.map((node) => renderHierarchyNode(node))
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
+                      {tr('settings.catalog.hierarchy.emptySearch', {
+                        defaultValue: 'No catalogs matched your search.',
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <p className="text-[11px] text-slate-500">
+                {tr('settings.catalog.hierarchy.tip', {
+                  defaultValue:
+                    'Tip: use search to narrow the tree, collapse all for a top-level overview, and add new L1 catalogs from the primary action.',
                 })}
               </p>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1 block">
-                    {tr('settings.catalog.sectionName', {
-                      defaultValue: 'Section Name',
-                    })}
-                  </Label>
-                  <Input
-                    value={newSectionName}
-                    onChange={(e) => setNewSectionName(e.target.value)}
-                    placeholder={tr('settings.catalog.sectionNamePlaceholder', {
-                      defaultValue: 'e.g. Cloud Providers',
-                    })}
-                    className="h-8 text-xs"
-                    maxLength={40}
-                    autoFocus
-                  />
-                </div>
-
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1 block">
-                    {tr('common.description', { defaultValue: 'Description' })}
-                  </Label>
-                  <Input
-                    value={newSectionDesc}
-                    onChange={(e) => setNewSectionDesc(e.target.value)}
-                    placeholder={tr('settings.catalog.sectionDescPlaceholder', {
-                      defaultValue: 'e.g. Cloud provider categories',
-                    })}
-                    className="h-8 text-xs"
-                    maxLength={80}
-                  />
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  className="h-8 text-xs"
-                  onClick={addNewSection}
-                  disabled={!newSectionName.trim() || addCatalogLoading}
-                >
-                  <Plus className="h-3.5 w-3.5 mr-1" />
-                  {addCatalogLoading
-                    ? tr('common.creating', { defaultValue: 'Creating...' })
-                    : tr('settings.catalog.createSection', {
-                        defaultValue: 'Create Section',
-                      })}
-                </Button>
-
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-8 text-xs"
-                  onClick={() => {
-                    setAddingSection(false);
-                    setNewSectionName('');
-                    setNewSectionDesc('');
-                    setApiMessage('');
-                    setApiMessageType('');
-                    setPendingRefresh(false);
-                  }}
-                >
-                  {tr('common.cancel', { defaultValue: 'Cancel' })}
-                </Button>
-              </div>
             </div>
-          ) : (
-            <button
-              onClick={() => {
-                setAddingSection(true);
-                setApiMessage('');
-                setApiMessageType('');
-                setPendingRefresh(false);
-              }}
-              className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/40 p-4 text-sm text-muted-foreground hover:text-primary transition-colors"
-              type="button"
-            >
-              <Plus className="h-4 w-4" />
-              {tr('settings.catalog.addNewSection', {
-                defaultValue: 'Add New Section',
-              })}
-            </button>
-          )}
         </CardContent>
       </Card>
 
@@ -1150,7 +1298,7 @@ export function CatalogSettings({
         </div>
       )}
 
-      <div className="space-y-3">
+      {/* <div className="space-y-3">
         <div className="flex justify-end">
           <Button className="gap-2 bg-[#4ebdc7] hover:bg-[#4ebdc7]/80" onClick={handleSaveCatalogSettings} disabled={isSaving}>
             <Save className="h-4 w-4" />
@@ -1161,7 +1309,7 @@ export function CatalogSettings({
                 })}
           </Button>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }
