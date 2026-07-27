@@ -37,7 +37,7 @@ const failureTypeOptions = [
   { value: 'build_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.build_failure', defaultLabel: 'Build Failure' },
   { value: 'deployment_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.deployment_failure', defaultLabel: 'Deployment Failure' },
 ];
-export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engineering" }) {
+export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineering" }) {
   const { t: tr, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -52,7 +52,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   });
   const [search, setSearch] = useState('');
   const { groups = [] } = useSelector((state) => state.UserReducer);
-  const usergroups = groups ;
+  const usergroups = groups;
   const { toast } = useToast();
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
   const [runReviewSkillContribution, { loading: reviewSkillFromDashboardLoading }] = useMutation(reviewSkillContribution);
@@ -76,7 +76,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
             : normalized === "mcps" ? "mcp"
               : normalized === "skills" ? "skill"
                 : normalized === "dataproducts" || normalized === "data product" || normalized === "data products" ? "dataproduct"
-                : normalized;
+                  : normalized;
         const label = raw;
         return { value, label };
       })
@@ -143,9 +143,9 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         ? (Array.isArray(dataProductContributionsResponse?.fetchDataProductContribution?.data)
           ? dataProductContributionsResponse?.fetchDataProductContribution?.data
           : [])
-      : selectedAssetType === "agent"
-        ? (agentContributionsResponse?.fetchContributions?.data || [])
-        : [];
+        : selectedAssetType === "agent"
+          ? (agentContributionsResponse?.fetchContributions?.data || [])
+          : [];
   const shownContributionApiFailureToastsRef = useRef(new Set());
   const toastContributionApiFailure = (operation, fallbackTitle, fallbackMessage, statusMessage = "", errorMessage = "") => {
     const resolvedMessage = String(statusMessage || "").trim() || String(errorMessage || "").trim() || fallbackMessage;
@@ -164,7 +164,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       ? skillContributionsLoading
       : selectedAssetType === "dataproduct"
         ? dataProductContributionsLoading
-      : agentContributionsLoading;
+        : agentContributionsLoading;
   useEffect(() => {
     const normalized = String(new URLSearchParams(location.search).get("assetType") || "agent").trim().toLowerCase();
     const nextAssetType = normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : normalized === "dataproduct" ? "dataproduct" : "agent";
@@ -611,11 +611,11 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     <div className="riai-background space-y-6">
       <div className="grid gap-4 md:grid-cols-6">
         {[{ label: tr('ppl.registerActivate.dashboard.stats.total', { defaultValue: 'Total' }), val: stats.total, icon: Building2, color: 'text-primary', bg: 'bg-primary/10' },
-          { label: tr('ppl.registerActivate.dashboard.status.approved', { defaultValue: 'Approved' }), val: stats.approved, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-          { label: tr('ppl.registerActivate.dashboard.status.in_review', { defaultValue: 'In Review' }), val: stats.inReview, icon: Clock, color: 'text-blue-500', bg: 'bg-blue-500/10' },
-          { label: tr('ppl.registerActivate.dashboard.status.validating', { defaultValue: 'Validating' }), val: stats.validating, icon: Loader2, color: 'text-blue-500', bg: 'bg-blue-500/10', spin: true },
-          { label: tr('ppl.registerActivate.dashboard.status.failed', { defaultValue: 'Failed' }), val: stats.failed, icon: XCircle, color: 'text-destructive', bg: 'bg-destructive/10' },
-          { label: tr('ppl.registerActivate.dashboard.status.validated', { defaultValue: 'Validated' }), val: stats.validated, icon: CircleCheck, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+        { label: tr('ppl.registerActivate.dashboard.status.approved', { defaultValue: 'Approved' }), val: stats.approved, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+        { label: tr('ppl.registerActivate.dashboard.status.in_review', { defaultValue: 'In Review' }), val: stats.inReview, icon: Clock, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+        { label: tr('ppl.registerActivate.dashboard.status.validating', { defaultValue: 'Validating' }), val: stats.validating, icon: Loader2, color: 'text-blue-500', bg: 'bg-blue-500/10', spin: true },
+        { label: tr('ppl.registerActivate.dashboard.status.failed', { defaultValue: 'Failed' }), val: stats.failed, icon: XCircle, color: 'text-destructive', bg: 'bg-destructive/10' },
+        { label: tr('ppl.registerActivate.dashboard.status.validated', { defaultValue: 'Validated' }), val: stats.validated, icon: CircleCheck, color: 'text-blue-500', bg: 'bg-blue-500/10' },
         ].map(m => (
           <Card key={m.label}><CardContent className="pt-6"><div className="flex items-center gap-3"><div className={`flex h-10 w-10 items-center justify-center rounded-lg ${m.bg}`}><m.icon className={`h-5 w-5 ${m.color} ${m.spin ? 'animate-spin' : ''}`} /></div><div><p className={`text-2xl font-bold ${m.color}`}>{m.val}</p><p className="text-sm text-muted-foreground">{m.label}</p></div></div></CardContent></Card>
         ))}

@@ -4,7 +4,7 @@ import keycloak from "./keycloak";
 import { setUser } from "../../store/actions/common.action";
 import { isUserActive, markUserActivity } from "./userActivityService";
 
-const LOGIN_HASH_ROUTE = "#/ppl-reinv/login";
+const LOGIN_HASH_ROUTE = "#/reinv/login";
 
 const navigateToLoginPage = (expired = false) => {
     const suffix = expired ? "?expired=true" : "";
@@ -92,7 +92,7 @@ const AuthProvider = ({ children }) => {
 
         const initKeycloak = async () => {
             try {
-                const isLoginRoute = window.location.hash.startsWith("#/ppl-reinv/login");
+                const isLoginRoute = window.location.hash.startsWith("#/reinv/login");
 
                 // init Keycloak (needed for keycloak.login() to work)
                 const authenticated = await keycloak.init({
@@ -105,7 +105,7 @@ const AuthProvider = ({ children }) => {
                 if (isLoginRoute) {
                     if (authenticated) {
                         window.location.replace(
-                            `${window.location.pathname}${window.location.search}#/ppl-reinv`
+                            `${window.location.pathname}${window.location.search}#/reinv`
                         );
                         return;
                     }
