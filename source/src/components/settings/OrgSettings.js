@@ -74,6 +74,18 @@ const getCatalogIcon = (iconName, fallback = Users) => {
   return catalogBackendIconMap[String(iconName).trim()] || fallback;
 };
 
+const parseTenantTree = (treeJson) => {
+  if (Array.isArray(treeJson)) return treeJson;
+  if (typeof treeJson !== 'string') return [];
+
+  try {
+    const parsedTree = JSON.parse(treeJson);
+    return Array.isArray(parsedTree) ? parsedTree : [];
+  } catch {
+    return [];
+  }
+};
+
 export function OrgSettings() {
   const tenantName = 'PPL Electric';
   const { t: tr } = useTranslation();
@@ -131,8 +143,6 @@ export function OrgSettings() {
 
   const {
     data: catalogData,
-    error: fetchCatalogError,
-    loading: fetchCatalogLoading,
     refetch,
   } = useQuery(FETCH_CATALOG_DATA_QUERY, {
     variables: { lang: selectedLanguage },
@@ -150,12 +160,14 @@ export function OrgSettings() {
       const mappedCatalog = mapCatalogData(data);
       setCatalogConfig(mappedCatalog);
     }
+  }, [catalogData]);
 
+  useEffect(() => {
     if (tenantTreeData?.getTenantTree?.statusCode === 200) {
-      const tenantTree = tenantTreeData?.getTenantTree?.treeJson || [];
+      const tenantTree = parseTenantTree(tenantTreeData?.getTenantTree?.treeJson);
       setTreeJson(tenantTree);
     }
-  }, [catalogData, tenantTreeData]);
+  },[tenantTreeData]);
 
   useEffect(() => {
     if (!catalogConfig.length) {
@@ -304,12 +316,12 @@ export function OrgSettings() {
         </TabsContent>
 
         <TabsContent value="catalog" className="space-y-6">
-          {fetchCatalogLoading ? (
+          {tenantTreeLoading ? (
             <div className="min-h-[100px] flex items-center justify-center text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin mr-2" />
               {tr('settings.catalog.loadingCatalogs', { defaultValue: 'Loading catalogs...' })}
             </div>
-          ) : fetchCatalogError ? (
+          ) : fetchTenantTreeError ? (
             <div className="min-h-[100px] flex items-center justify-center text-destructive">
               {tr('settings.catalog.failedToLoadCatalogs', {
                 defaultValue: 'Failed to load catalogs.',

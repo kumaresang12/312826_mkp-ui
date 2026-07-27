@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import React, { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import {
   Eye,
   Layers,
@@ -58,12 +58,6 @@ import {
   SAVE_CATALOG_DATA_MUTATION,
   CreateNodeMutation
 } from '../../../helpers/GraphQL/Mutations';
-
-import {
-  setCatalogConfig as setCatalogConfigRedux,
-  setCatalogSections as setCatalogSectionsRedux,
-  setSectionPolicies as setSectionPoliciesRedux,
-} from '../../../store/actions/common.action';
 
 const DISPLAY_CARD_FIELDS = [
   {
@@ -317,6 +311,18 @@ function normalizeHierarchyNodes(nodes) {
   });
 }
 
+function parseHierarchyTree(treeJson) {
+  if (Array.isArray(treeJson)) return treeJson;
+  if (typeof treeJson !== 'string') return [];
+
+  try {
+    const parsedTree = JSON.parse(treeJson);
+    return Array.isArray(parsedTree) ? parsedTree : [];
+  } catch {
+    return [];
+  }
+}
+
 function countHierarchyAttachedEntities(nodes) {
   return (nodes || []).reduce(
     (count, node) =>
@@ -325,31 +331,6 @@ function countHierarchyAttachedEntities(nodes) {
       countHierarchyAttachedEntities(node.children || []),
     0
   );
-}
-
-function getHierarchyMaxId(nodes) {
-  return (nodes || []).reduce((maxId, node) => {
-    const childMax = getHierarchyMaxId(node.children || []);
-    return Math.max(maxId, Number(node.id) || 0, childMax);
-  }, 0);
-}
-
-function addHierarchyChild(nodes, parentId, childNode) {
-  return (nodes || []).map((node) => {
-    if (String(node.id) === String(parentId)) {
-      return {
-        ...node,
-        children: [...(node.children || []), childNode],
-      };
-    }
-
-    if (!node.children?.length) return node;
-
-    return {
-      ...node,
-      children: addHierarchyChild(node.children, parentId, childNode),
-    };
-  });
 }
 
 function removeHierarchyNode(nodes, nodeId) {
@@ -636,10 +617,12 @@ export function CatalogSettings({
   const [apiMessage, setApiMessage] = useState('');
   const [apiMessageType, setApiMessageType] = useState('');
   const [pendingRefresh, setPendingRefresh] = useState(false);
-  const [hierarchyData, setHierarchyData] = useState(() => normalizeHierarchyNodes(treeJson));
+  const [hierarchyData, setHierarchyData] = useState(() =>
+    normalizeHierarchyNodes(parseHierarchyTree(treeJson))
+  );
   const [hierarchySearch, setHierarchySearch] = useState('');
   const [hierarchyExpanded, setHierarchyExpanded] = useState(() =>
-    buildHierarchyExpansionState(normalizeHierarchyNodes(treeJson), true)
+    buildHierarchyExpansionState(normalizeHierarchyNodes(parseHierarchyTree(treeJson)), true)
   );
   const [pendingHierarchyParentId, setPendingHierarchyParentId] = useState(null);
   const [pendingHierarchyMode, setPendingHierarchyMode] = useState('catalog');
@@ -649,7 +632,13 @@ export function CatalogSettings({
   const email = useSelector((state) => state.UserReducer?.email ?? "");
   const user = email?.split('@')[0];
 
-  const [createNodeMutation] = useMutation(CreateNodeMutation);
+  useEffect(() => {
+    const nextHierarchyTree = normalizeHierarchyNodes(parseHierarchyTree(treeJson));
+    setHierarchyData(nextHierarchyTree);
+    setHierarchyExpanded(buildHierarchyExpansionState(nextHierarchyTree, true));
+  }, [treeJson]);
+
+  const [createNodeMutation, { loading: addCatalogLoading }] = useMutation(CreateNodeMutation);
 
   const clearMainMessage = () => {
     setApiMessage('');
@@ -762,8 +751,6 @@ export function CatalogSettings({
     const trimmedName = pendingHierarchyName.trim();
     if (!trimmedName) return;
 
-    const nextId = getHierarchyMaxId(hierarchyData) + 1;
-    const nextDepth = Math.min((Number(parentNode.depth) || 0) + 1, 9);
     const normalizedSlug = trimmedName
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
