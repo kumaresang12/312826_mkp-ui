@@ -1324,8 +1324,8 @@ export function McpDeployedFlow({
         const violations = Array.isArray(payload?.violations) ? payload.violations : [];
         const violationMessages = violations
           .map((violation) => {
-            const section = String(violation?.section || "").trim();
-            const message = String(violation?.message || "").trim();
+            const section = String(violation?.translatedSection || violation?.section || "").trim();
+            const message = String(violation?.translatedMessage || violation?.message || "").trim();
             return [section, message].filter(Boolean).join(" - ");
           })
           .filter(Boolean)

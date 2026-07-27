@@ -3033,6 +3033,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
               .map((violation) => ({
                 section: String(violation?.section || "").trim(),
                 message: String(violation?.message || "").trim(),
+                translatedSection: String(violation?.translatedSection || "").trim(),
+                translatedMessage: String(violation?.translatedMessage || "").trim(),
               }))
               .filter((violation) => violation.section || violation.message);
           }
@@ -3044,6 +3046,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                   .map((violation) => ({
                     section: String(violation?.section || "").trim(),
                     message: String(violation?.message || "").trim(),
+                    translatedSection: String(violation?.translatedSection || "").trim(),
+                    translatedMessage: String(violation?.translatedMessage || "").trim(),
                   }))
                   .filter((violation) => violation.section || violation.message)
                 : [];
