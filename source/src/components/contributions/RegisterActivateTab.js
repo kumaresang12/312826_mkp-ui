@@ -3619,9 +3619,24 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       const encryptedContributionId = encodeContributionIdForUrl(String(contributionId));
       navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode/validation:${encodeURIComponent(encryptedContributionId)}`);
       try {
+        // Get current language for translation
+        const currentLanguage = i18n.language || 'en';
+        const languageMap = {
+          'en': 'en-English',
+          'es': 'es-Spanish',
+          'fr': 'fr-French',
+          'de': 'de-German',
+          'pt': 'pt-Portuguese',
+          'it': 'it-Italian',
+          'ar': 'ar-Arabic',
+          'ja': 'ja-Japanese',
+          'ko': 'ko-Korean'
+        };
+        const langForApi = languageMap[currentLanguage] || 'en-English';
         const response = await runValidateSkillContribution({
           variables: {
             skillId: Number(validateAgentId),
+            lang: langForApi,
           },
         });
         const payload = response?.data?.validateSkillContribution;
@@ -3632,6 +3647,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
               .map((violation) => ({
                 section: String(violation?.section || "").trim(),
                 message: String(violation?.message || "").trim(),
+                translatedSection: String(violation?.translatedSection || "").trim(),
+                translatedMessage: String(violation?.translatedMessage || "").trim(),
               }))
               .filter((violation) => violation.section || violation.message);
           }
@@ -3643,6 +3660,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                   .map((violation) => ({
                     section: String(violation?.section || "").trim(),
                     message: String(violation?.message || "").trim(),
+                    translatedSection: String(violation?.translatedSection || "").trim(),
+                    translatedMessage: String(violation?.translatedMessage || "").trim(),
                   }))
                   .filter((violation) => violation.section || violation.message)
                 : [];
@@ -3655,13 +3674,21 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         const isPassed =
           payload?.statusCode === 200 &&
           ["pass", "passed", "success", "true", "ok"].some((token) => resultText.includes(token));
-        setSkillValidationResult({
-          status: isPassed ? "passed" : "failed",
-          message: String(payload?.statusMessage || "").trim() ||
+        // Use translatedStatusMessage and translatedResult if available, fallback to original
+        const translatedStatusMessage = String(payload?.translatedStatusMessage || "").trim();
+        const translatedResult = String(payload?.translatedResult || "").trim();
+
+        const displayMessage = translatedStatusMessage || String(payload?.statusMessage || "").trim() ||
             (parsedViolations[0]?.message
               ? String(parsedViolations[0].message).trim()
-              : tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." })),
-          result: String(payload?.result || "").trim(),
+              : tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }));
+
+        const displayResult = translatedResult || String(payload?.result || "").trim();
+
+        setSkillValidationResult({
+          status: isPassed ? "passed" : "failed",
+          message: displayMessage,
+          result: displayResult,
           violations: parsedViolations,
         });
       } catch (error) {
@@ -7082,9 +7109,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                               {skillValidationResult.violations.map((violation, index) => (
                                 <div key={`${violation?.section || "section"}-${index}`} className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs">
                                   <p className="font-medium text-foreground">
-                                    {String(violation?.section || tr("common.section", { defaultValue: "Section" }))}
+                                    {String(violation?.translatedSection || violation?.section || tr("common.section", { defaultValue: "Section" }))}
                                   </p>
-                                  <p className="text-muted-foreground">{String(violation?.message || "")}</p>
+                                  <p className="text-muted-foreground">{String(violation?.translatedMessage || violation?.message || "")}</p>
                                 </div>
                               ))}
                             </div>

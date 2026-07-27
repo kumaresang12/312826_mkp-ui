@@ -992,17 +992,23 @@ mutation SaveSkillContribution(
 export const validateSkillContribution = gql`
 mutation ValidateSkillContribution(
         $skillId: Int!
+        $lang: String
     ) {
     validateSkillContribution(
         skillId: $skillId
+        lang: $lang
     ) {
         statusCode
         statusMessage
         result
         skillId
+        translatedStatusMessage
+        translatedResult
         violations {
             section
             message
+            translatedSection
+            translatedMessage
         }
     }
 }
@@ -1065,16 +1071,20 @@ mutation ActivateSkillContribution($skillId: Int!) {
 `;
 
 export const validateDeployedSkillContribution = gql`
-mutation ValidateDeployedSkillContribution($manifest: JSONString!, $requestHeaders: String, $authDetails: String) {
-    validateDeployedSkillContribution(manifest: $manifest, requestHeaders: $requestHeaders, authDetails: $authDetails) {
+mutation ValidateDeployedSkillContribution($manifest: JSONString!, $requestHeaders: String, $authDetails: String, $lang: String) {
+    validateDeployedSkillContribution(manifest: $manifest, requestHeaders: $requestHeaders, authDetails: $authDetails, lang: $lang) {
         statusCode
         statusMessage
         result
         skillId
         manifest
+        translatedStatusMessage
+        translatedResult
         violations {
             section
             message
+            translatedSection
+            translatedMessage
         }
     }
 }

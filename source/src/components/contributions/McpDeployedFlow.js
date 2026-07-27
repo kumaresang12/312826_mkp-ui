@@ -606,7 +606,7 @@ export function McpDeployedFlow({
   onSavedSuccess,
   user = "",
 }) {
-  const { t: tr } = useTranslation();
+  const { t: tr, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -1309,11 +1309,26 @@ export function McpDeployedFlow({
         const sanitizedSkillManifest = sanitizeSkillManifestForSecretPayloads(finalManifestPayload || {});
         const encodedSkillAuthDetails = encodeObjectToBase64(buildAuthDetailsPayload());
         const encodedSkillRequestHeaders = encodeObjectToBase64(buildRequestHeadersPairsPayload());
+        // Get current language for translation
+        const currentLanguage = i18n.language || 'en';
+        const languageMap = {
+          'en': 'en-English',
+          'es': 'es-Spanish',
+          'fr': 'fr-French',
+          'de': 'de-German',
+          'pt': 'pt-Portuguese',
+          'it': 'it-Italian',
+          'ar': 'ar-Arabic',
+          'ja': 'ja-Japanese',
+          'ko': 'ko-Korean'
+        };
+        const langForApi = languageMap[currentLanguage] || 'en-English';
         const response = await runValidateDeployedSkillContribution({
           variables: {
             manifest: JSON.stringify(sanitizedSkillManifest),
             authDetails: encodedSkillAuthDetails,
             requestHeaders: encodedSkillRequestHeaders,
+            lang: langForApi,
           },
         });
         const payload = response?.data?.validateDeployedSkillContribution;
@@ -1321,16 +1336,22 @@ export function McpDeployedFlow({
         const violations = Array.isArray(payload?.violations) ? payload.violations : [];
         const violationMessages = violations
           .map((violation) => {
-            const section = String(violation?.section || "").trim();
-            const message = String(violation?.message || "").trim();
+            const section = String(violation?.translatedSection || violation?.section || "").trim();
+            const message = String(violation?.translatedMessage || violation?.message || "").trim();
             return [section, message].filter(Boolean).join(" - ");
           })
           .filter(Boolean)
           ;
-        const successMessage = String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.skill.validate.successDesc", {
+        // Use translatedStatusMessage and translatedResult if available, fallback to original
+        const translatedStatusMessage = String(payload?.translatedStatusMessage || "").trim();
+        const translatedResult = String(payload?.translatedResult || "").trim();
+
+        const successMessage = translatedStatusMessage || String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.skill.validate.successDesc", {
           defaultValue: "Skill validation completed successfully.",
         });
-        const failedMessage = violationMessages[0] || String(payload?.statusMessage || "").trim() || tr(
+        const displayResult = translatedResult || String(payload?.result || "").trim();
+
+        const failedMessage = violationMessages[0] || translatedStatusMessage || String(payload?.statusMessage || "").trim() || tr(
           "ppl.registerActivate.skill.validate.failedDesc",
           { defaultValue: "Skill validation failed." }
         );
@@ -1350,6 +1371,7 @@ export function McpDeployedFlow({
           setConnectionValidationResult({
             status: "success",
             statusMessage: successMessage,
+            result: displayResult,
             tools: [],
             errorLines: [],
           });
@@ -1363,6 +1385,7 @@ export function McpDeployedFlow({
         setConnectionValidationResult({
           status: "failed",
           statusMessage: failedMessage,
+          result: displayResult,
           tools: [],
           errorLines: violationMessages,
         });
@@ -2736,6 +2759,11 @@ export function McpDeployedFlow({
                   <p className="mt-1 text-sm text-foreground">
                     {String(connectionValidationResult.statusMessage || "").trim()}
                   </p>
+                  {connectionValidationResult.result && (
+                  <p className="mt-1 text-sm font-semibold text-foreground">
+                    {String(connectionValidationResult.result || "").trim()}
+                  </p>
+                )}
                 </div>
               )}
             {connectionValidationResult.statusMessage &&
@@ -2754,6 +2782,11 @@ export function McpDeployedFlow({
                   ).map((line, idx) => (
                     <p key={`${line}-${idx}`} className="mt-1 text-sm text-foreground">{line}</p>
                   ))}
+                  {connectionValidationResult.result && (
+                  <p className="mt-2 text-sm font-semibold text-foreground">
+                    {String(connectionValidationResult.result || "").trim()}
+                  </p>
+                  )}
                 </div>
               )}
           </div>
