@@ -119,7 +119,7 @@ configmap:
     CORS_ORIGINS: "{{- .Values.env.CORS_ORIGINS }}"
     AUTH_BASE_PATH: "{{- .Values.env.AUTH_BASE_PATH }}"
     BASE_PATH: "{{- .Values.env.BASE_PATH }}"
-    RUN_AGENT_ENDPOINT: "{{- .Values.env.RUN_AGENT_ENDPOINT }}"
+    RUN_AGENT_ENDPOINT: "/{{- .Values.env.BASE_PATH }}/marketplace-runagent"
 
 # Environment variables (populated by CI/CD workflow from deploy/values.yaml)
 env: {}
