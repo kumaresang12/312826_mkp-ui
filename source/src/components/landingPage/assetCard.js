@@ -1,8 +1,16 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { getImage } from '../../helpers/util-common';
 
 const AssetCard = ({ agent }) => {
+  const navigate = useNavigate();
+
+  const handleDetailsClick = (event) => {
+    event.preventDefault();
+    navigate('/details');
+  };
+  
   return (
     <div className="c-rm-agent-card">
       <div className="c-rm-agent-card__header">
@@ -59,7 +67,7 @@ const AssetCard = ({ agent }) => {
         <a href="javascript:;" className="c-rm-marketplace__btn -primary -sm">
           Run Agent<i className="icon-chevron-right"></i>
         </a>
-        <a href="javascript:;" className="c-rm-marketplace__btn -secondary -sm">
+        <a href="javascript:;" className="c-rm-marketplace__btn -secondary -sm" onClick={handleDetailsClick}>
           Details<i className="icon-chevron-right"></i>
         </a>
       </div>

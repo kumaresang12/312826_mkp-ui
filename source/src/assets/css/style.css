@@ -8,3 +8,7 @@
   max-height: calc(100vh - 6rem);
   overflow-y: auto;
 }
+
+.cm-rm-analytics_investment-progress-fill {
+  width: 60%;
+}
