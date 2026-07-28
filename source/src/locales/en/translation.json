@@ -1808,6 +1808,8 @@
       "allReleasesFor": "All releases for {{name}}",
       "noVersionHistoryAvailable": "No version history available",
       "noVersionInfoProvided": "Version information has not been provided for this agent.",
+      "comingSoon": "Coming Soon",
+      "versionsComingSoon": "Version history will be available soon.",
       "noComplianceDataAvailable": "No compliance data available",
       "noComplianceProvided": "Compliance information has not been provided for this agent.",
       "sections": {

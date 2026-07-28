@@ -1784,6 +1784,8 @@
       "allReleasesFor": "{{name}} のすべてのリリース",
       "noVersionHistoryAvailable": "バージョン履歴はありません",
       "noVersionInfoProvided": "このエージェントのバージョン情報は提供されていません。",
+      "comingSoon": "近日公開",
+      "versionsComingSoon": "バージョン履歴はまもなく利用可能になります。",
       "noComplianceDataAvailable": "コンプライアンスデータはありません",
       "noComplianceProvided": "このエージェントのコンプライアンス情報は提供されていません。",
       "sections": {

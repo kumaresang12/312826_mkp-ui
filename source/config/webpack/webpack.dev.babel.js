@@ -37,7 +37,6 @@ module.exports = {
   },
   plugins: [
     new webpack.EnvironmentPlugin({
-   DEBUG: true,
       DEBUG: true,
       APP_URL: "###APP_URL###",
       API_URL: "###API_URL###",
