@@ -5348,7 +5348,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           </TabsList>
 
           <TabsContent value="dashboard" className="mt-6">
-            <ContributionDashboard user={user} baseRoute={baseRoute} />
+            <ContributionDashboard
+              user={String(userEmail || userUsername || user || "").trim()}
+              baseRoute={baseRoute}
+            />
           </TabsContent>
 
           <TabsContent value="contribute" className="mt-6">
