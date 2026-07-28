@@ -71,15 +71,30 @@ const AuthProvider = ({ children }) => {
         let inactivityCheckInterval;
         let isLoggingOut = false;
 
-        const activityEvents = ["mousemove", "keydown", "scroll", "touchstart", "focus"];
+        const activityEvents = [
+            "pointerdown",
+            "click",
+            "mousemove",
+            "keydown",
+            "scroll",
+            "touchstart",
+            "focus",
+        ];
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "visible") {
+                markUserActivity();
+            }
+        };
 
         activityEvents.forEach((eventName) => {
             window.addEventListener(eventName, markUserActivity, { passive: true });
         });
+        document.addEventListener("visibilitychange", handleVisibilityChange);
 
         const logoutUser = (expired = false, reason = "Logging out user") => {
             if (isLoggingOut) return;
             isLoggingOut = true;
+            if (inactivityCheckInterval) clearInterval(inactivityCheckInterval);
             console.warn(reason);
             keycloak.clearToken();
             dispatch(setUser(null));
@@ -137,7 +152,7 @@ const AuthProvider = ({ children }) => {
                     console.warn("Token expired while user active → trying refresh");
 
                     try {
-                        const refreshed = await keycloak.updateToken(0);
+                        const refreshed = await keycloak.updateToken(30);
 
                         if (refreshed) {
                             console.log("Token refreshed successfully");
@@ -150,11 +165,14 @@ const AuthProvider = ({ children }) => {
                         handleSessionExpiry();
                     }
                 };
+                keycloak.onAuthRefreshError = () => {
+                    handleSessionExpiry();
+                };
 
                 inactivityCheckInterval = setInterval(() => {
                     if (!keycloak.authenticated || isLoggingOut) return;
                     if (!isUserActive()) {
-                        logoutUser(false, "User inactive for 5 minutes → logging out");
+                        logoutUser(false, "User inactive for 30 minutes → logging out");
                     }
                 }, 15000);
 
@@ -176,9 +194,12 @@ const AuthProvider = ({ children }) => {
         return () => {
             cancelled = true;
             if (inactivityCheckInterval) clearInterval(inactivityCheckInterval);
+            keycloak.onTokenExpired = null;      
+            keycloak.onAuthRefreshError = null; 
             activityEvents.forEach((eventName) => {
                 window.removeEventListener(eventName, markUserActivity);
             });
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
         };
     }, [dispatch]);
 
