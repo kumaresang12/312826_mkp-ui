@@ -10,7 +10,7 @@ const AssetTypes = ({ agents = FEATURED_AGENTS }) => {
 
   const handleExploreAll = (explore) => {
     explore.preventDefault();
-    navigate('/details');
+    navigate('/explore-all');
   }
 
   const filteredAgents = useMemo(() => {

@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import FilterPart from './filterPart.js';
-import AssetTypes from '../landingPage/AssetTypes.js';
+import AssetTypes from '../../shared-components/layout/assetTypes.js';
 import { FEATURED_AGENTS } from '@/data/marketplace.data';
-import SearchTab from '../landingPage/searchTab.js';
-import AssetCard from '../landingPage/assetCard.js';
+import SearchTab from '../../shared-components/layout/searchTab.js';
+import AssetCard from '../../shared-components/layout/assetCard.js';
 import Header from '@/shared-components/layout/Header';
 import Sidebar from '@/shared-components/layout/Sidebar';
 import SubBar from '@/shared-components/layout/SubBar';

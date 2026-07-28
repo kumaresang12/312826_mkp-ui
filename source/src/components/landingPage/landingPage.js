@@ -3,12 +3,12 @@ import Header from '@/shared-components/layout/Header';
 import Sidebar from '@/shared-components/layout/Sidebar';
 import SubBar from '@/shared-components/layout/SubBar';
 import Banner from './Banner';
-import AssetTypes from './AssetTypes';
+import AssetTypes from '../../shared-components/layout/assetTypes';
 import PopularCategory from './popularCategory';
 import MarketplaceCard from './MarketplaceCard';
 import ContributeSection from './ContributeSection';
 import { POPULAR_CATEGORIES, WHY_MARKETPLACE, FEATURED_AGENTS } from '@/data/marketplace.data';
-import AssetCard from './assetCard';
+import AssetCard from '../../shared-components/layout/assetCard';
 import { useNavigate } from "react-router-dom";
 
 const LandingPage = () => {

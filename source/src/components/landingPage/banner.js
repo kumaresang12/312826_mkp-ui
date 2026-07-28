@@ -1,7 +1,8 @@
 import React from 'react';
 import { BANNER_PROMPTS } from '@/data/marketplace.data';
 import { getImage } from '../../helpers/util-common';
-import SearchTab from './searchTab';
+import SearchTab from '../../shared-components/layout/searchTab';
+
 
 const Banner = ({ onSearch, onPromptClick }) => {
 
