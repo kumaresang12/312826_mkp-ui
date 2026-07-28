@@ -6,7 +6,7 @@ import {
   ArrowLeft, Star, ShieldCheck, FileCheck, Eye, Play, Users, Bot, Clock,
   DollarSign, TrendingUp, BookOpen, FileText, GitBranch, CheckCircle2,
   XCircle, AlertTriangle, Zap, Activity, Server, Cpu, BarChart3,
-  ChevronDown, ChevronRight, ExternalLink, Download, Copy, Tag, Wrench
+  ChevronDown, ChevronRight, ExternalLink, Download, Copy, Tag, Wrench, Lightbulb
 } from "lucide-react";
 import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
@@ -127,7 +127,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
     };
   }, [contributionId, assetType, s3FolderName]);
 
-  const hideTabs = assetType === "mcp"
+  const hideTabs = assetType === "mcp" || assetType === "plugin"
     ? ["preview", "techdocs", "offers", "pricing", "roi", "compliance"]
     : assetType === "skill"
       ? ["roi", "wiki", "tools"]
@@ -143,8 +143,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
     { id: "techdocs", label: tr("ppl.agentDetails.sections.techdocs", { defaultValue: "Tech Docs" }), icon: FileText },
     { id: "versions", label: tr("ppl.agentDetails.sections.versions", { defaultValue: "Versions" }), icon: GitBranch },
     { id: "compliance", label: tr("ppl.agentDetails.sections.compliance", { defaultValue: "Compliance" }), icon: ShieldCheck },
-    { id: "tools", label: "Tools", icon: Wrench },
-  ].filter(s => !hideTabs.includes(s.id))), [tr, hideTabs]);
+    { id: "tools", label: assetType === "plugin" ? "Components" : "Tools", icon: Wrench },
+  ].filter(s => !hideTabs.includes(s.id))), [tr, hideTabs, assetType]);
 
   const statusColor = (s) => {
     if (s === "passed") return light ? "text-[hsl(152_60%_30%)] bg-[hsl(152_60%_40%/0.08)]" : "text-[hsl(152_60%_55%)] bg-[hsl(152_60%_40%/0.12)]";
@@ -653,7 +653,59 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
             {/* Tools */}
             {activeSection === "tools" && (
-              (data.tools || []).length > 0 ? (
+              assetType === "plugin" && (data.plugin_structure || []).length > 0 ? (
+                <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
+                  <div className="p-6">
+                    <h2 className={`text-lg font-semibold ${t.textPrimary} mb-6`}>Plugin Structure</h2>
+                    <div className="space-y-3">
+                      {data.plugin_structure.map((component, idx) => {
+                        const componentIcons = {
+                          agents: Bot,
+                          commands: Wrench,
+                          hooks: Zap,
+                          skills: Lightbulb,
+                        };
+                        const ComponentIcon = componentIcons[component.component] || Wrench;
+
+                        return (
+                          <motion.div
+                            key={component.component}
+                            initial={{ opacity: 0, x: -12 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: idx * 0.08 }}
+                          >
+                            <div className={`border-l-4 ${a.border} pl-4 py-3`} style={{ borderLeftColor: a.solidBg }}>
+                              <div className="flex items-center gap-3 mb-3">
+                                <div className={`h-8 w-8 rounded-lg ${a.softBg} flex items-center justify-center`}>
+                                  <ComponentIcon className={`h-4 w-4 ${a.solidText}`} />
+                                </div>
+                                <div className="flex-1">
+                                  <p className={`text-sm font-semibold ${t.textPrimary} capitalize`}>{component.component}</p>
+                                  <p className={`text-xs ${t.textMuted}`}>{component.items.length} item{component.items.length !== 1 ? 's' : ''}</p>
+                                </div>
+                              </div>
+                              <div className={`ml-11 space-y-1.5 py-2 pl-3 rounded-lg ${light ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_25%_10%)]"}`}>
+                                {component.items.map((item, itemIdx) => (
+                                  <motion.div
+                                    key={item}
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    transition={{ delay: (idx * 0.08) + (itemIdx * 0.03) }}
+                                    className="flex items-center gap-2 text-xs"
+                                  >
+                                    <span className={`text-[8px] font-bold ${a.softText}`}>▸</span>
+                                    <span className={`${t.textSecondary} font-mono`}>{item}</span>
+                                  </motion.div>
+                                ))}
+                              </div>
+                            </div>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : (data.tools || []).length > 0 ? (
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
                   <div className="p-6 pb-3">
 
@@ -687,7 +739,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} p-12 flex flex-col items-center justify-center`}>
                   <Wrench className={`h-10 w-10 ${t.textMuted} mb-3`} />
                   <p className={`text-sm font-medium ${t.textPrimary} mb-1`}>No tools available</p>
-                  <p className={`text-xs ${t.textMuted}`}>Tools have not been provided for this MCP.</p>
+                  <p className={`text-xs ${t.textMuted}`}>Tools have not been provided for this asset.</p>
                 </div>
               )
             )}

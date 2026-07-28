@@ -67,7 +67,7 @@ import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, Pagi
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO } from "@/helpers/GraphQL/Mutations";
-import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails } from "@/store/actions/common.action";
+import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails, setAllPluginsDetails } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
 import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
@@ -96,6 +96,7 @@ const ASSET_TYPE_TAB_MAP = {
   2: { id: "mcps", defaultLabel: "MCPs" },
   3: { id: "data_products", defaultLabel: "Data Products" },
   4: { id: "skills", defaultLabel: "Skills" },
+  6: { id: "plugins", defaultLabel: "Plugin" },
 };
 
 const whyMarketplaceCards = [
@@ -451,7 +452,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
 
   const skillRepoUrl = asset?.repo_url || asset?.repoUrl;
 
-  const canDownloadSkill = type === "skills" && normalizedSkillType === "source_code" && Boolean(skillRepoUrl);
+  const canDownloadSkill = (type === "skills" && normalizedSkillType === "source_code" || type === "plugins") && Boolean(skillRepoUrl);
   const highlighted = emphasized || hovered;
   const shellClass = light
     ? highlighted
@@ -620,7 +621,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
               {tr("common.runAgent", { defaultValue: "Run Agent" })}
             </button>
           ) : null}
-          {type === "skills" ? (
+          {type === "skills" || type === "plugins" ? (
             <span
               className="inline-flex"
               title={
@@ -689,11 +690,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const LANDING_MCP_PAGE_SIZE = 9;
   const LANDING_SKILL_PAGE_SIZE = 9;
   const LANDING_DATA_PRODUCT_PAGE_SIZE = 9;
+  const LANDING_PLUGIN_PAGE_SIZE = 9;
   const [agentPage, setAgentPage] = useState(1);
   const [landingPage, setLandingPage] = useState(1);
   const [landingMcpPage, setLandingMcpPage] = useState(1);
   const [landingSkillPage, setLandingSkillPage] = useState(1);
   const [landingDataProductPage, setLandingDataProductPage] = useState(1);
+  const [landingPluginPage, setLandingPluginPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchData, setSearchData] = useState([]);
   const [searchTriggered, setSearchTriggered] = useState(false);
@@ -881,6 +884,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         { id: "mcps", assetTypeName: "MCPs", status: "Active" },
         { id: "skills", assetTypeName: "Skills", status: "Upcoming" },
         { id: "data_products", assetTypeName: "Data Products", status: "Active" },
+        { id: "plugins", assetTypeName: "Plugin", status: "Active" },
       ];
     }
 
@@ -1248,6 +1252,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     return nextDataProducts;
   }, [activeSearchQuery, allDataProductsData, effectiveLandingFilters, searchIds]);
 
+  const landingPluginResults = useMemo(() => [], []);
+
   const landingCombinedResults = useMemo(() => interleaveAssets(landingAgentResults, landingMcpResults), [landingAgentResults, landingMcpResults]);
 
   const landingPageSize = featuredTab === "mcps"
@@ -1256,7 +1262,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       ? LANDING_SKILL_PAGE_SIZE
       : featuredTab === "data_products"
         ? LANDING_DATA_PRODUCT_PAGE_SIZE
-        : LANDING_AGENT_PAGE_SIZE;
+        : featuredTab === "plugins"
+          ? LANDING_PLUGIN_PAGE_SIZE
+          : LANDING_AGENT_PAGE_SIZE;
 
   // Get total count from API for pagination (use first page API totalCount when full data not loaded yet)
   const firstPageAgentTotalCount = fetchFirstPageAgentData?.fetchAgents?.totalCount ?? 0;
@@ -1287,12 +1295,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     if (featuredTab === "data_products") {
       return landingDataProductResults.length;
     }
+    if (featuredTab === "plugins") {
+      return landingPluginResults.length;
+    }
     return landingCombinedResults.length;
-  }, [featuredTab, effectiveLandingFilters, activeSearchQuery, fetchAllAgentLoading, fetchAllMcpLoading, firstPageAgentTotalCount, firstPageMcpTotalCount, landingAgentResults.length, landingMcpResults.length, landingDataProductResults.length, landingCombinedResults.length]);
+  }, [featuredTab, effectiveLandingFilters, activeSearchQuery, fetchAllAgentLoading, fetchAllMcpLoading, firstPageAgentTotalCount, firstPageMcpTotalCount, landingAgentResults.length, landingMcpResults.length, landingDataProductResults.length, landingPluginResults.length, landingCombinedResults.length]);
 
   const landingTotalPages = Math.max(1, Math.ceil(Number(landingTotalItems || 0) / Number(landingPageSize || 1)));
   const landingCurrentPage = Math.min(
-    Math.max(Number((featuredTab === "mcps" ? landingMcpPage : featuredTab === "skills" ? landingSkillPage : featuredTab === "data_products" ? landingDataProductPage : landingPage) || 1), 1),
+    Math.max(Number((featuredTab === "mcps" ? landingMcpPage : featuredTab === "skills" ? landingSkillPage : featuredTab === "data_products" ? landingDataProductPage : featuredTab === "plugins" ? landingPluginPage : landingPage) || 1), 1),
     landingTotalPages,
   );
 
@@ -1310,8 +1321,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     if (featuredTab === "data_products") {
       return landingDataProductResults.slice(start, start + landingPageSize).map((asset) => ({ type: "data_products", asset }));
     }
+    if (featuredTab === "plugins") {
+      return landingPluginResults.slice(start, start + landingPageSize).map((asset) => ({ type: "plugins", asset }));
+    }
     return landingCombinedResults.slice(start, start + landingPageSize);
-  }, [featuredTab, landingAgentResults, landingCombinedResults, landingCurrentPage, landingDataProductResults, landingMcpResults, landingPageSize, landingSkillResults]);
+  }, [featuredTab, landingAgentResults, landingCombinedResults, landingCurrentPage, landingDataProductResults, landingPluginResults, landingMcpResults, landingPageSize, landingSkillResults]);
 
   const landingPaginationItems = useMemo(() => {
     if (landingTotalPages <= 7) return Array.from({ length: landingTotalPages }, (_, index) => index + 1);
@@ -1330,12 +1344,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const hasMcpResults = landingMcpResults.length > 0;
     const hasSkillResults = landingSkillResults.length > 0;
     const hasDataProductResults = landingDataProductResults.length > 0;
+    const hasPluginResults = landingPluginResults.length > 0;
 
     if (
       (featuredTab === "agents" && hasAgentResults)
       || (featuredTab === "mcps" && hasMcpResults)
       || (featuredTab === "skills" && hasSkillResults)
       || (featuredTab === "data_products" && hasDataProductResults)
+      || (featuredTab === "plugins" && hasPluginResults)
     ) {
       return;
     }
@@ -1354,6 +1370,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
     if (hasDataProductResults) {
       setFeaturedTab("data_products");
+      return;
+    }
+    if (hasPluginResults) {
+      setFeaturedTab("plugins");
     }
   }, [
     activeSearchQuery,
@@ -1365,6 +1385,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     landingMcpResults.length,
     landingSkillResults.length,
     landingDataProductResults.length,
+    landingPluginResults.length,
     SearcgAgentLoading,
     searchTriggered,
   ]);
@@ -1452,6 +1473,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
   }, [allSkillsData, dispatch, fetchSkillsData]);
 
+  // Dispatch plugin results to Redux
+  useEffect(() => {
+    if (landingPluginResults && landingPluginResults.length > 0) {
+      dispatch(setAllPluginsDetails(landingPluginResults));
+    }
+  }, [landingPluginResults, dispatch]);
+
   // Store search results from API for use in filtering
   useEffect(() => {
     if (searchCatalogData?.catalogSearch?.statusCode === 200) {
@@ -1491,6 +1519,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     setLandingMcpPage(1);
     setLandingSkillPage(1);
     setLandingDataProductPage(1);
+    setLandingPluginPage(1);
   }, [activeFilters, activeSearchQuery, featuredTab, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
   useEffect(() => {
@@ -1504,6 +1533,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
     if (featuredTab === "data_products") {
       if (landingDataProductPage > landingTotalPages) setLandingDataProductPage(landingTotalPages);
+      return;
+    }
+    if (featuredTab === "plugins") {
+      if (landingPluginPage > landingTotalPages) setLandingPluginPage(landingTotalPages);
       return;
     }
     if (landingPage > landingTotalPages) setLandingPage(landingTotalPages);
