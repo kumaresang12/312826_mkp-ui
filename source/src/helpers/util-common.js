@@ -122,10 +122,8 @@ export const getImage = (imagename, prefer = '') => {
     const rmAnalyticsImages = allImagesArray(require.context('../assets/rm/images/analytics', true, /\.(png|jpe?g|svg)$/));
 
     try {
-        if (prefer === 'analytics') {
+        if (prefer === 'detail_page') {
             image = rmAnalyticsImages[imagename] || rmLandingImages[imagename] || Images[imagename];
-        } else if (prefer === 'landing') {
-            image = rmLandingImages[imagename] || rmAnalyticsImages[imagename] || Images[imagename];
         } else {
             image = rmLandingImages[imagename] || rmAnalyticsImages[imagename] || Images[imagename];
         }

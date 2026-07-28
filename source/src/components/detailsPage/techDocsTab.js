@@ -15,7 +15,7 @@ const DocsTab = ({ activeTab }) => {
           <div key={card.title} className="c-rm-analytics__docs-card">
             <div className="c-rm-analytics__docs-card-header">
               <div className="c-rm-analytics__docs-card-icon">
-                <img src={getImage(card.icon, 'analytics')} alt={card.iconAlt} />
+                <img src={getImage(card.icon, 'detail_page')} alt={card.iconAlt} />
               </div>
               <div className="c-rm-analytics__docs-card-title">{card.title}</div>
             </div>

@@ -30,7 +30,7 @@ const AnalyticsAgent = () => {
           {ANALYTICS_AGENT_DATA.roiSummary.metrics.map((metric) => (
             <div key={metric.label} className="c-rm-analytics__agent-value">
               <div className="-label">
-                <img src={getImage(metric.icon, 'analytics')} alt={metric.alt} />
+                <img src={getImage(metric.icon, 'detail_page')} alt={metric.alt} />
                 {metric.label}
               </div>
               <span className={metric.valueClass ? `-value ${metric.valueClass}` : "-value"}>

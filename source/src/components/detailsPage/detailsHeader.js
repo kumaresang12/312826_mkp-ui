@@ -53,7 +53,7 @@ const DetailsHeader = ({
           Secured
         </div>
         <div className="c-rm-analytics__value -green">
-          <img src={getImage('shield.svg', 'analytics')} alt="NHSE Compliant" />
+          <img src={getImage('shield.svg', 'detail_page')} alt="NHSE Compliant" />
           NHSE Compliant
         </div>
       </div>
