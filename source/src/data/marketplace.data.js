@@ -309,6 +309,281 @@ export const BANNER_PROMPTS = [
   'Review code quality',
 ];
 
+export const DETAILS_HEADER_DATA = {
+  title: 'Accounts Payable Analytics',
+  description:
+    'Holiday Information Agent is an enterprise-grade AI agent designed to help HR teams and',
+  category: 'Protection Relays',
+  rating: '4.0',
+  provider: 'Microsoft',
+  version: 'v1.2',
+};
+
+export const DETAILS_TABS = [
+  { id: 'analytics-overview', label: 'Overview' },
+  { id: 'analytics-roi', label: 'ROI & Value' },
+  { id: 'analytics-price', label: 'Pricing' },
+  { id: 'analytics-tech', label: 'Technical' },
+  { id: 'analytics-compliance', label: 'Compliance' },
+  { id: 'analytics-wiki', label: 'Wiki' },
+  { id: 'analytics-docs', label: 'Tech Docs' },
+];
+
+export const ROI_TAB_DATA = {
+  introText: 'Value metrics and ROI breakdown for this agent',
+  summaryCards: [
+    { value: '638%', label: 'ROI Score', variant: 'roi' },
+    { value: '$21,380', label: 'Net Value/mo', variant: 'roi' },
+    { value: '412h', label: 'Time Saved/mo' },
+    { value: '$24,720', label: 'Cost avoided/mo' },
+  ],
+  performance: {
+    title: 'ROI Performance',
+    baselineText: '638% of baseline',
+    progressPercent: 60,
+    scaleLabels: ['0%', '500%', '1000%'],
+  },
+  businessContextTitle: 'Business Context',
+  businessContextBlocks: [
+    {
+      header: 'Problem Solved',
+      lines: ['Marketing Teams spends 2+ days', 'manually analyzing customer data'],
+    },
+    {
+      header: 'Expected Outcome',
+      lines: ['Marketing Teams spends 2+ days', 'manually analyzing customer data'],
+    },
+    {
+      header: 'Manual Process Replaced',
+      lines: ['Manual Customer Data analysis and report creation'],
+    },
+  ],
+  comparison: {
+    title: 'Expected vs Actual Performance',
+    headers: ['Metric', 'Expected', 'Actual', 'Variance'],
+    rows: [
+      {
+        metric: 'Time saved (hrs/mo)',
+        expected: '480',
+        actual: '412',
+        variance: '-14%',
+        varianceClass: '-green',
+      },
+      {
+        metric: 'Cost avoided ($/mo)',
+        expected: '$28,000',
+        actual: '$24,720',
+        variance: '-14%',
+        varianceClass: '-green',
+      },
+      {
+        metric: 'Agent Cost ($/mo)',
+        expected: '-',
+        actual: '$3,340',
+        variance: '-',
+        varianceClass: '',
+      },
+    ],
+  },
+  tags: [
+    {
+      icon: 'target.svg',
+      alt: 'Target',
+      label: 'Target Users:',
+      value: 'Business',
+    },
+    {
+      icon: 'graph.svg',
+      alt: 'Graph',
+      label: 'Usage:',
+      value: 'High',
+    },
+    {
+      icon: 'dept.svg',
+      alt: 'Dept',
+      label: 'Departments:',
+      value: 'Marketing, Sales, Products',
+    },
+  ],
+};
+
+export const TECH_DOCS_TAB_DATA = {
+  introText: 'All releases for Holiday Information Agent',
+  statusText: 'Coming Soon',
+  statusIcon: 'clock1.svg',
+  statusAlt: 'clock',
+  cards: [
+    {
+      icon: 'api.svg',
+      iconAlt: 'api',
+      title: 'API & Reference',
+      description: 'Knowledge base for Holiday Information Agent',
+    },
+    {
+      icon: 'notes.svg',
+      iconAlt: 'notes',
+      title: 'Integration Guide',
+      description: 'Connect to systems',
+    },
+    {
+      icon: 'data.svg',
+      iconAlt: 'data',
+      title: 'Configuration Schema',
+      description: 'YAML/JSON config parameters',
+    },
+    {
+      icon: 'runbook.svg',
+      iconAlt: 'runbook',
+      title: 'Runbook',
+      description: 'Operational procedures & troubleshooting',
+    },
+    {
+      icon: 'schema.svg',
+      iconAlt: 'schema',
+      title: 'Data Dictionary',
+      description: 'Input/output field definitions',
+    },
+    {
+      icon: 'guide.svg',
+      iconAlt: 'guide',
+      title: 'Release Notes',
+      description: 'Changelog & migration guides',
+    },
+  ],
+};
+
+export const COMPLIANCE_TAB_DATA = {
+  introText: 'All releases for Holiday Information Agent',
+  summaryCards: [
+    { value: '1', label: 'Passed', variant: 'roi' },
+    { value: '0', label: 'Warnings' },
+    { value: '0', label: 'N/A' },
+  ],
+  table: {
+    headers: ['Check', 'Status', 'Standard/Version', 'Last Audit'],
+    rows: [
+      {
+        check: 'A2A Compliance Agent',
+        status: 'Current',
+        statusClass: '-status',
+        standardVersion: 'v2.1',
+        lastAudit: '2026-02-25',
+      },
+    ],
+  },
+};
+
+export const ANALYTICS_AGENT_DATA = {
+  pricing: {
+    perRunLabel: 'Per Run',
+    perRunValue: '$0.023',
+    monthlyCostLabel: 'Estimated monthly cost',
+    monthlyCostValue: '$3,340',
+    runButtonText: 'Run Agent',
+  },
+  roiSummary: {
+    title: 'ROI Summary',
+    metrics: [
+      { icon: 'savings.svg', alt: 'Monthly Savings', label: 'Monthly Savings', value: '$5,000', valueClass: '-green' },
+      { icon: 'hours-saved.svg', alt: 'Hours Saved', label: 'Hours Saved', value: '200', unit: 'hr' },
+      { icon: 'error-reduction.svg', alt: 'Error Reduction', label: 'Error Reduction', value: '60%' },
+      { icon: 'payback-period.svg', alt: 'Payback Period', label: 'Payback Period', value: '1 month' },
+      { icon: 'adoption-rate.svg', alt: 'Adoption Rate', label: 'Adoption Rate', value: '50%' },
+    ],
+  },
+  integrations: {
+    title: 'Integrations',
+    chips: ['Workday', 'HRMS', 'SPDC', 'Calendar Systems'],
+  },
+};
+
+export const OVERVIEW_TAB_DATA = {
+  introText:
+    "The agent provides visibility into mandatory holidays, floating holidays, regional observances, and organization-specific leave policies, enabling employees to plan time off effectively and stay aligned with corporate schedules. By centralizing holiday data and simplifying access, it reduces dependency on manual lookup and improves workforce planning efficiency.",
+  subtitles: {
+    capabilities: "Key Capabilities",
+    preview: "Preview",
+    useCases: "Example Use Cases",
+  },
+  capabilities: [
+    {
+      icon: "efficiency.svg",
+      alt: "Efficiency",
+      title: "Efficiency Gain",
+      description: "Analyzes data to predict customer purchase patterns",
+    },
+    {
+      icon: "pattern.svg",
+      alt: "Pattern",
+      title: "Pattern Recognition",
+      description: "Analyzes data to identify recurring trends",
+    },
+    {
+      icon: "report.svg",
+      alt: "Report",
+      title: "Report Generation",
+      description: "Generates reports with key metrics and insights",
+    },
+    {
+      icon: "analysis.svg",
+      alt: "Analysis",
+      title: "Real-Time Analysis",
+      description: "Provides real-time insights into customer actions",
+    },
+  ],
+  previews: [
+    { poster: "video1.png", src: "#", type: "video/mp4" },
+    { poster: "video2.png", src: "#", type: "video/mp4" },
+    { poster: "video3.png", src: "#", type: "video/mp4" },
+  ],
+  useCases: [
+    "Customer segmentation for targeted marketing",
+    "Churn prediction and prevention strategies",
+    "Personalized engine for product reccomendations",
+  ],
+};
+
+export const PRICING_TAB_DATA = {
+  cards: [
+    { label: "Pricing Model", value: "Subscription Based" },
+    { label: "Base Price", value: "$10" },
+    { label: "Per Run", value: "$0.00" },
+    { label: "Est Monthly Cost", value: "$10" },
+  ],
+  tier: {
+    title: "Enterprise Tier",
+    featureIcon: "check.svg",
+    featureAlt: "check",
+    features: ["Unlimited Users", "HR Policy Support", "Audit Logging"],
+  },
+  breakdown: {
+    title: "Cost Breakdown",
+    items: [
+      { label: "Compute", valueText: "30%", progress: 78 },
+      { label: "API Calls", valueText: "30%", progress: 35 },
+      { label: "Storage", valueText: "30%", progress: 55 },
+      { label: "Support", valueText: "30%", progress: 48 },
+    ],
+  },
+};
+
+export const TECHNICAL_TAB_DATA = {
+  introText: "Simulated run pipeline for Holiday Information Agent",
+  progress: {
+    title: "Estimated Total Duration",
+    percent: 60,
+  },
+  stepIcon: "check-filled.svg",
+  stepIconAlt: "check",
+  steps: [
+    { title: "Step 1: Initialize", info: "Load Customer Insights Analyzer Information", duration: "0.3s" },
+    { title: "Step 2: Authenticate", info: "Validate Credentials & Permissions", duration: "0.5s" },
+    { title: "Step 3: Connect", info: "Connect to API", duration: "1.2s" },
+    { title: "Step 4: Process", info: "Execute Primary analysis pipeline", duration: "0.3s" },
+    { title: "Step 5: Validate", info: "Run Compliance & quality checks", duration: "0.3s" },
+    { title: "Step 6: Output", info: "Generate Results & notifications", duration: "0.3s" },
+  ],
+};
 export const FILTER_DROPDOWNS = [
   {
     key: 'partner',
