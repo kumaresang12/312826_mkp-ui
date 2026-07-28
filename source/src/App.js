@@ -6,6 +6,7 @@ import { ApolloProvider } from "@apollo/client/react";
 import { onError } from "@apollo/client/link/error";
 import "./assets/toolkit/styles/toolkit.css";
 import "./assets/rm/styles/rm.css";
+import "./assets/css/style.css";
 import ScrollToTop from "./shared-components/ScrollToTop";
 import LandingPage from "./components/landingPage/landingPage";
 import ExploreAll from "./components/exploreAll/exploreAll";
@@ -59,7 +60,7 @@ export default function App() {
           <Route path="/" element={<Navigate to="/riai-marketplace" replace />} />
           <Route path="/ppl-reinv" element={<Navigate to="/riai-marketplace" replace />} />
           <Route path="/riai-marketplace" element={<LandingPage />} />
-          <Route path="/explore" element={<ExploreAll />} />
+          <Route path="/explore-all" element={<ExploreAll />} />
         </Routes>
       </Router>
     </ApolloProvider>

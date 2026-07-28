@@ -1,0 +1,10 @@
+.c-rm-marketplace {
+  align-items: flex-start;
+}
+
+.c-rm-subbar {
+  position: sticky;
+  top: 5rem;
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+}
