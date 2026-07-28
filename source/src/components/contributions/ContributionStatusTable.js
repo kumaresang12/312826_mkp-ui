@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useLazyQuery } from "@apollo/client/react";
 import { useSelector } from 'react-redux';
 import { FileJson, Server, Code, Clock, CheckCircle2, XCircle, Loader2, FileText, ChevronDown, ChevronUp, Eye, RefreshCw, MessageSquare, CircleCheck, Circle, Sparkles, AlertTriangle } from 'lucide-react';
@@ -10,7 +10,28 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { getContributionTypeLabel, getStatusLabel } from '@/data/contributions';
-import { fetchDataHubFileContent } from "@/helpers/GraphQL/Queries";
+import {
+  fetchDataHubFileContent,
+  AGENT_AUTHENTICATION_BY_AGENT_NAME,
+  FETCH_MANIFEST_FROM_OBJECT_STORE,
+  VALIDATE_A2A_AGENT,
+  VALIDATE_MCP_AGENT,
+} from "@/helpers/GraphQL/Queries";
+import { useMutation } from "@apollo/client/react";
+import {
+  PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION,
+} from "@/helpers/GraphQL/Mutations";
+import { Edit2 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 
 const getStatusIcon = (s) => {
   const normalizedStatus = String(s || '').toLowerCase().replace(/[\s-]+/g, '_');
@@ -141,6 +162,274 @@ const normalizeReportPayload = (rawData, tr) => {
   };
 };
 
+const AUTH_RESULT_DIALOG_INITIAL = {
+  variant: "default",
+  title: "",
+  description: "",
+  sections: [],
+};
+
+const AGENT_VALIDATION_FAILED_MESSAGE =
+  "Agent validation failed due to invalid authentication details.";
+
+const isHttpOkStatus = (statusCode) => Number(statusCode) === 200 || String(statusCode).trim() === "200";
+
+const coerceComplianceFlag = (value) => {
+  if (value === true || value === 1) return true;
+  if (value === false || value === 0) return false;
+  if (value == null) return null;
+  const normalized = String(value).trim().toLowerCase();
+  if (!normalized) return null;
+  if (["true", "1", "yes", "compliant"].includes(normalized)) return true;
+  if (["false", "0", "no", "non_compliant", "non-compliant", "noncompliant"].includes(normalized)) return false;
+  return null;
+};
+
+const normalizeEnabledFlag = (enabled) => {
+  if (typeof enabled === "boolean") return enabled;
+  const s = String(enabled ?? "").trim().toLowerCase();
+  if (s === "") return true;
+  return s === "true" || s === "1" || s === "yes";
+};
+
+const resolveAuthValidationType = (contribution, parsedManifest) => {
+  let a2a = coerceComplianceFlag(contribution?.a2a_compliant ?? contribution?.a2aCompliant);
+  let mcp = coerceComplianceFlag(contribution?.mcp_compliant ?? contribution?.mcpCompliant);
+
+  // When row compliance flags are absent, derive from the fetched manifest.
+  if (a2a == null && mcp == null && parsedManifest && typeof parsedManifest === "object") {
+    const compliance = parsedManifest.compliance && typeof parsedManifest.compliance === "object"
+      ? parsedManifest.compliance
+      : null;
+    const a2aFromCompliance = coerceComplianceFlag(
+      compliance?.a2a_protocol_compliance ?? compliance?.a2aCompliant ?? compliance?.a2a_compliant
+    );
+    const mcpFromCompliance = coerceComplianceFlag(
+      compliance?.mcp_compliance ?? compliance?.mcpCompliant ?? compliance?.mcp_compliant
+    );
+    const a2aBlock = parsedManifest?.deployment?.agentAsA2A;
+    const mcpBlock = parsedManifest?.deployment?.agentAsMCP;
+    const hasA2aBlock = Boolean(a2aBlock && typeof a2aBlock === "object");
+    const hasMcpBlock = Boolean(mcpBlock && typeof mcpBlock === "object");
+    const a2aEnabled = hasA2aBlock ? normalizeEnabledFlag(a2aBlock.enabled) : false;
+    const mcpEnabled = hasMcpBlock ? normalizeEnabledFlag(mcpBlock.enabled) : false;
+
+    if (a2aFromCompliance != null || mcpFromCompliance != null) {
+      a2a = a2aFromCompliance;
+      mcp = mcpFromCompliance;
+    } else if (a2aEnabled && !mcpEnabled) {
+      a2a = true;
+      mcp = false;
+    } else if (mcpEnabled && !a2aEnabled) {
+      a2a = false;
+      mcp = true;
+    } else if (hasA2aBlock && !hasMcpBlock) {
+      a2a = true;
+      mcp = false;
+    } else if (hasMcpBlock && !hasA2aBlock) {
+      a2a = false;
+      mcp = true;
+    } else if (a2aEnabled && mcpEnabled) {
+      a2a = true;
+      mcp = true;
+    }
+  }
+
+  const a2aTrue = a2a === true;
+  const mcpTrue = mcp === true;
+
+  if (a2aTrue && mcpTrue) {
+    const protocol = String(
+      contribution?.protocol ?? contribution?.communicationProtocol ?? contribution?.type ?? ""
+    )
+      .trim()
+      .toLowerCase();
+    if (protocol === "a2a") return { type: "a2a" };
+    if (protocol === "mcp") return { type: "mcp" };
+    // Prefer a clearer signal from the manifest when both flags are true.
+    if (parsedManifest?.deployment?.agentAsA2A && !parsedManifest?.deployment?.agentAsMCP) {
+      return { type: "a2a" };
+    }
+    if (parsedManifest?.deployment?.agentAsMCP && !parsedManifest?.deployment?.agentAsA2A) {
+      return { type: "mcp" };
+    }
+    return {
+      error: "both",
+      message: "Both A2A and MCP compliance flags are enabled. Unable to determine validation type.",
+    };
+  }
+  if (a2aTrue) return { type: "a2a" };
+  if (mcpTrue) return { type: "mcp" };
+  return {
+    error: "missing",
+    message: "Unable to determine whether this agent is A2A or MCP compliant.",
+  };
+};
+
+const parseManifestPayloadData = (data) => {
+  if (data == null || data === "") {
+    return { error: "missing" };
+  }
+  if (typeof data === "object") {
+    return { parsed: data };
+  }
+  if (typeof data === "string") {
+    const trimmed = data.trim();
+    if (!trimmed) return { error: "missing" };
+    try {
+      return { parsed: JSON.parse(trimmed) };
+    } catch {
+      return { error: "invalid" };
+    }
+  }
+  return { error: "invalid" };
+};
+
+const buildManifestFileFromParsed = (parsedManifest) => {
+  return new File(
+    [JSON.stringify(parsedManifest, null, 2)],
+    "manifest_file.json",
+    { type: "application/json" }
+  );
+};
+
+const removeEmptyAuthUpdateFields = (payload) =>
+  Object.fromEntries(
+    Object.entries(payload || {}).filter(([, value]) => value !== undefined && value !== null)
+  );
+
+const getAuthEditRowId = (contribution) => {
+  const id = contribution?.contributionId ?? contribution?.agentId ?? contribution?.id;
+  if (id == null || id === "") return "";
+  return String(id);
+};
+
+const buildAuthUpdateInput = (editData, contribution) => {
+  const authType = String(editData?.mcpAuthenticationType || "").trim().toLowerCase();
+  if (!authType) {
+    return { ok: false, message: "Authentication type is missing." };
+  }
+
+  const agentIdRaw = contribution?.agentId;
+  const agentIdNum = Number(agentIdRaw);
+  const agentId =
+    agentIdRaw != null && agentIdRaw !== "" && Number.isFinite(agentIdNum)
+      ? agentIdNum
+      : undefined;
+
+  if (authType === "bearer" || authType === "api_key") {
+    const token = String(editData?.mcpBearerToken || "").trim();
+    if (!token) {
+      return {
+        ok: false,
+        message:
+          authType === "api_key"
+            ? "API Key is required."
+            : "Bearer token is required.",
+      };
+    }
+    return {
+      ok: true,
+      input: removeEmptyAuthUpdateFields({
+        authType,
+        token,
+        agentId,
+      }),
+    };
+  }
+
+  if (authType === "jwt") {
+    const token = String(editData?.mcpJwtToken || "").trim();
+    if (!token) {
+      return { ok: false, message: "JWT is required." };
+    }
+    return {
+      ok: true,
+      input: removeEmptyAuthUpdateFields({
+        authType,
+        token,
+        agentId,
+      }),
+    };
+  }
+
+  if (authType === "oauth") {
+    const clientId = String(editData?.mcpOAuthClientId || "").trim();
+    const clientSecret = String(editData?.mcpOAuthClientSecret || "").trim();
+    const tokenEndpoint = String(editData?.mcpOAuthTokenUrl || "").trim();
+    const clientScope = String(editData?.mcpOAuthClientScope || "").trim();
+    if (!clientId) {
+      return { ok: false, message: "Client ID is required." };
+    }
+    if (!clientSecret) {
+      return { ok: false, message: "Client Secret is required." };
+    }
+    if (!tokenEndpoint) {
+      return { ok: false, message: "Token URL is required." };
+    }
+    if (!clientScope) {
+      return { ok: false, message: "Client Scope is required." };
+    }
+    return {
+      ok: true,
+      input: removeEmptyAuthUpdateFields({
+        authType,
+        clientId,
+        clientSecret,
+        tokenEndpoint,
+        clientScope,
+        agentId,
+      }),
+    };
+  }
+
+  return {
+    ok: false,
+    message: `Unsupported authentication type: ${authType}.`,
+  };
+};
+
+const deepCloneAuthDetails = (value) => {
+  if (value == null) return value;
+  if (typeof structuredClone === "function") {
+    try {
+      return structuredClone(value);
+    } catch {
+      // fall through to JSON clone
+    }
+  }
+  try {
+    return JSON.parse(JSON.stringify(value));
+  } catch {
+    return { ...value };
+  }
+};
+
+const getAuthUpdateFailureMessage = (payload) =>
+  String(
+    payload?.statusDetails ||
+      payload?.status_details ||
+      payload?.statusMessage ||
+      payload?.status_message ||
+      ""
+  ).trim() || "Failed to update authentication details.";
+
+const getAuthUpdateSuccessMessage = (payload) => {
+  const statusMessage = String(
+    payload?.statusMessage || payload?.status_message || ""
+  ).trim();
+  if (statusMessage) return statusMessage;
+  const successData = payload?.data;
+  if (typeof successData === "string" && successData.trim()) return successData.trim();
+  if (successData && typeof successData === "object") {
+    const nested = String(
+      successData.message || successData.statusMessage || ""
+    ).trim();
+    if (nested) return nested;
+  }
+  return "";
+};
+
 export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, onValidate, requestReviewLoading = false, selectedAssetType = "agent" }) {
   const { t: tr } = useTranslation();
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
@@ -183,11 +472,234 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     }
     return false;
   }, [effectiveRoles]);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const isEditModalOpenRef = useRef(false);
+  const editFetchRequestIdRef = useRef(0);
+  const oldAuthDetailsRef = useRef(null);
+  const selectedAuthContributionRef = useRef(null);
+  const authResultOnCloseRef = useRef(null);
+  const authFlowBusyRef = useRef(false);
+  const authResultDialogOpenRef = useRef(false);
+  const authResultCloseInFlightRef = useRef(false);
+  const authEditCancelledRef = useRef(false);
+  const [editLoadingRowId, setEditLoadingRowId] = useState(null);
+  const [selectedAuthContribution, setSelectedAuthContribution] = useState(null);
+  const [oldAuthDetails, setOldAuthDetails] = useState(null);
+  const [isAuthValidationLoading, setIsAuthValidationLoading] = useState(false);
+  const [isAuthRollbackLoading, setIsAuthRollbackLoading] = useState(false);
+  const [isAuthValidateBlocked, setIsAuthValidateBlocked] = useState(false);
+  const [authResultDialogOpen, setAuthResultDialogOpen] = useState(false);
+  const [authResultDialog, setAuthResultDialog] = useState(AUTH_RESULT_DIALOG_INITIAL);
+  const [editData, setEditData] = useState({
+    agentAuthenticationId: null,
+    mcpAuthenticationType: "",
+    mcpBearerToken: "",
+    mcpJwtToken: "",
+    mcpOAuthClientId: "",
+    mcpOAuthClientSecret: "",
+    mcpOAuthClientScope: "",
+    mcpOAuthTokenUrl: "",
+  });
+
+  const setAuthValidationLoading = (value) => {
+    setIsAuthValidationLoading(value);
+    if (value) {
+      authFlowBusyRef.current = true;
+    }
+  };
+
+  const resetAuthValidationState = () => {
+    authFlowBusyRef.current = false;
+    authEditCancelledRef.current = false;
+    setIsAuthValidationLoading(false);
+    setIsAuthRollbackLoading(false);
+    setIsAuthValidateBlocked(false);
+    authResultOnCloseRef.current = null;
+  };
+
+  const clearAuthEditSession = () => {
+    setSelectedAuthContribution(null);
+    selectedAuthContributionRef.current = null;
+    setOldAuthDetails(null);
+    oldAuthDetailsRef.current = null;
+    resetAuthValidationState();
+  };
+
+  const showAuthResultDialog = ({
+    variant = "default",
+    title,
+    description,
+    sections = [],
+    onClose = null,
+  }) => {
+    authResultOnCloseRef.current = typeof onClose === "function" ? onClose : null;
+    setAuthResultDialog({
+      variant,
+      title: title || "",
+      description: description || "",
+      sections: Array.isArray(sections) ? sections : [],
+    });
+    authResultDialogOpenRef.current = true;
+    setAuthResultDialogOpen(true);
+  };
+
+  const updateAuthEditField = (patch) => {
+    setEditData((prev) => ({ ...prev, ...patch }));
+  };
+
+  const handleAuthEditModalOpenChange = (open) => {
+    isEditModalOpenRef.current = open;
+    setIsEditModalOpen(open);
+    if (!open) {
+      // Keep session data while update/validation/rollback is in flight so rollback can complete.
+      if (authFlowBusyRef.current || authResultDialogOpenRef.current) {
+        authEditCancelledRef.current = true;
+        return;
+      }
+      clearAuthEditSession();
+    }
+  };
+
+  const handleAuthCancelClick = () => {
+    isEditModalOpenRef.current = false;
+    setIsEditModalOpen(false);
+    if (authFlowBusyRef.current || authResultDialogOpenRef.current) {
+      // Close UI only; in-flight update/validate/rollback can still finish safely.
+      authEditCancelledRef.current = true;
+      return;
+    }
+    clearAuthEditSession();
+  };
+
+  const handleEditClick = async (contribution) => {
+    const rowId = getAuthEditRowId(contribution);
+    if (!rowId) return;
+    if (editLoadingRowId != null && String(editLoadingRowId) === rowId) return;
+
+    const requestId = editFetchRequestIdRef.current + 1;
+    editFetchRequestIdRef.current = requestId;
+    setEditLoadingRowId(rowId);
+    resetAuthValidationState();
+    setSelectedAuthContribution(contribution || null);
+    selectedAuthContributionRef.current = contribution || null;
+    setOldAuthDetails(null);
+    oldAuthDetailsRef.current = null;
+
+    const isCurrentRequest = () => editFetchRequestIdRef.current === requestId;
+
+    try {
+      const response = await getAgentAuthentication({
+        variables: {
+          agentName: contribution.agentName,
+        },
+      });
+      if (!isCurrentRequest()) return;
+
+      const apiResponse = response?.data?.agentAuthenticationByAgentName;
+      if (!apiResponse || typeof apiResponse !== "object") {
+        showAuthResultDialog({
+          variant: "destructive",
+          title: "Authentication Fetch Failed",
+          description: "Unable to fetch authentication details. Please try again later.",
+        });
+        return;
+      }
+      if (!isHttpOkStatus(apiResponse.statusCode)) {
+        showAuthResultDialog({
+          variant: "destructive",
+          title: "Authentication Fetch Failed",
+          description:
+            String(apiResponse.statusMessage || "").trim() ||
+            "Failed to fetch authentication details.",
+        });
+        return;
+      }
+      const authData = apiResponse?.data;
+      if (!authData) {
+        showAuthResultDialog({
+          variant: "destructive",
+          title: "Authentication Fetch Failed",
+          description: "No authentication details found for this agent.",
+        });
+        return;
+      }
+      const authType = String(authData?.authType || "").trim().toLowerCase();
+      const formData = {
+        agentAuthenticationId: authData?.agentAuthenticationId,
+        mcpAuthenticationType: authType,
+        mcpBearerToken:
+          authType === "bearer" || authType === "api_key"
+            ? authData?.token || ""
+            : "",
+        mcpJwtToken:
+          authType === "jwt"
+            ? authData?.token || ""
+            : "",
+        mcpOAuthClientId:
+          authType === "oauth"
+            ? authData?.clientId || ""
+            : "",
+        mcpOAuthClientSecret:
+          authType === "oauth"
+            ? authData?.clientSecret || ""
+            : "",
+        mcpOAuthClientScope:
+          authType === "oauth"
+            ? String(authData?.clientScope || authData?.scope || "").trim()
+            : "",
+        mcpOAuthTokenUrl:
+          authType === "oauth"
+            ? authData?.tokenEndpoint || ""
+            : "",
+      };
+      const clonedOldAuthDetails = deepCloneAuthDetails(formData);
+      setEditData(formData);
+      setOldAuthDetails(clonedOldAuthDetails);
+      oldAuthDetailsRef.current = clonedOldAuthDetails;
+      isEditModalOpenRef.current = true;
+      setIsEditModalOpen(true);
+    } catch (error) {
+      console.error("Failed to fetch authentication data", error);
+      if (!isCurrentRequest()) return;
+      showAuthResultDialog({
+        variant: "destructive",
+        title: "Authentication Fetch Failed",
+        description:
+          String(error?.message || "").trim() ||
+          "Unable to fetch authentication details. Please try again later.",
+      });
+    } finally {
+      if (isCurrentRequest()) {
+        setEditLoadingRowId(null);
+      }
+    }
+  };
 
   const [expanded, setExpanded] = useState(new Set());
   const [selectedValidationMap, setSelectedValidationMap] = useState({});
   const [reportStateMap, setReportStateMap] = useState({});
   const [getReport] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
+  const [getAgentAuthentication] = useLazyQuery(
+    AGENT_AUTHENTICATION_BY_AGENT_NAME,
+    {
+      fetchPolicy: "no-cache",
+    }
+  );
+  const [fetchManifestFromObjectStore] = useLazyQuery(
+    FETCH_MANIFEST_FROM_OBJECT_STORE,
+    {
+      fetchPolicy: "no-cache",
+    }
+  );
+  const [validateA2aAgent] = useLazyQuery(VALIDATE_A2A_AGENT, {
+    fetchPolicy: "no-cache",
+  });
+  const [validateMcpAgent] = useLazyQuery(VALIDATE_MCP_AGENT, {
+    fetchPolicy: "no-cache",
+  });
+  const [updateAgentAuthentication] = useMutation(
+    PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION
+  );
   const failedToFetchReportMessage = tr("ppl.registerActivate.dashboard.table.failedToFetchReport", { defaultValue: "Failed to fetch report" });
   const toggle = (id) => setExpanded(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const canExpandForReport = (c) => {
@@ -204,6 +716,11 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     if (!normalizedOwner || !currentUser) return false;
     // Admins can operate on any contribution.
     if (hasAdminRole) return true;
+    return normalizedOwner === currentUser;
+  };
+  const isOwnerMatched = (owner) => {
+    const normalizedOwner = normalizeIdentity(owner);
+    if (!normalizedOwner || !currentUser) return false;
     return normalizedOwner === currentUser;
   };
   const handleReportDisplay = async (contributionId, validationId) => {
@@ -271,6 +788,438 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     setSelectedValidationMap((prev) => ({ ...prev, [contribution.id]: validationId }));
     await handleReportDisplay(contribution.contributionId, validationId);
   };
+  const applyAuthDetailsToForm = (authDetails) => {
+    if (!authDetails || typeof authDetails !== "object") return;
+    setEditData(deepCloneAuthDetails(authDetails));
+  };
+
+  const rollbackToOldAuthDetails = async () => {
+    const contribution =
+      selectedAuthContributionRef.current || selectedAuthContribution;
+    const previousAuth = oldAuthDetailsRef.current || oldAuthDetails;
+    const agentAuthenticationId = previousAuth?.agentAuthenticationId;
+
+    const finishBusy = () => {
+      setIsAuthRollbackLoading(false);
+      setIsAuthValidationLoading(false);
+      authFlowBusyRef.current = false;
+    };
+
+    if (!previousAuth) {
+      finishBusy();
+      return { ok: false, message: "Previous authentication details are unavailable." };
+    }
+    if (agentAuthenticationId == null || agentAuthenticationId === "") {
+      finishBusy();
+      return { ok: false, message: "Authentication Id not found." };
+    }
+
+    const built = buildAuthUpdateInput(previousAuth, contribution);
+    if (!built.ok) {
+      finishBusy();
+      return { ok: false, message: built.message || "Failed to restore previous authentication details." };
+    }
+
+    setIsAuthRollbackLoading(true);
+    authFlowBusyRef.current = true;
+    try {
+      const response = await updateAgentAuthentication({
+        variables: {
+          agentAuthenticationId,
+          input: built.input,
+        },
+      });
+      const payload = response?.data?.updateAgentAuthentication;
+      if (!payload || typeof payload !== "object") {
+        return { ok: false, message: "Failed to restore previous authentication details." };
+      }
+      if (payload.statusCode == null || payload.statusCode === "") {
+        return {
+          ok: false,
+          message: getAuthUpdateFailureMessage(payload),
+        };
+      }
+      if (!isHttpOkStatus(payload.statusCode)) {
+        return {
+          ok: false,
+          message: getAuthUpdateFailureMessage(payload),
+        };
+      }
+      applyAuthDetailsToForm(previousAuth);
+      return { ok: true };
+    } catch (error) {
+      console.error("Deployed agent auth rollback failed", error);
+      return {
+        ok: false,
+        message:
+          String(error?.message || "").trim() ||
+          "Failed to restore previous authentication details.",
+      };
+    } finally {
+      finishBusy();
+    }
+  };
+
+  const handleAuthResultDialogOpenChange = (open) => {
+    if (open) {
+      authResultDialogOpenRef.current = true;
+      setAuthResultDialogOpen(true);
+      return;
+    }
+    if (authResultCloseInFlightRef.current) return;
+    authResultCloseInFlightRef.current = true;
+
+    const onClose = authResultOnCloseRef.current;
+    authResultOnCloseRef.current = null;
+    authResultDialogOpenRef.current = false;
+    setAuthResultDialogOpen(false);
+
+    try {
+      if (typeof onClose === "function") {
+        onClose();
+      }
+      if (authEditCancelledRef.current && !authFlowBusyRef.current) {
+        clearAuthEditSession();
+      }
+    } finally {
+      authResultCloseInFlightRef.current = false;
+    }
+  };
+
+  const showAuthUpdateFailure = (description) => {
+    setIsAuthValidationLoading(false);
+    authFlowBusyRef.current = false;
+    setIsAuthValidateBlocked(true);
+    showAuthResultDialog({
+      variant: "destructive",
+      title: "Authentication Update Failed",
+      description:
+        String(description || "").trim() ||
+        "Failed to update authentication details.",
+    });
+  };
+
+  const handlePostUpdateFailure = async ({ title, description, sections = [] }) => {
+    const rollbackResult = await rollbackToOldAuthDetails();
+
+    if (authEditCancelledRef.current) {
+      clearAuthEditSession();
+      return;
+    }
+
+    if (!rollbackResult.ok) {
+      setIsAuthValidateBlocked(true);
+      showAuthResultDialog({
+        variant: "destructive",
+        title: "Rollback Failed",
+        description:
+          "Agent validation failed, and restoring previous authentication details also failed. Please reopen the popup and verify the authentication details.",
+      });
+      return;
+    }
+
+    setIsAuthValidateBlocked(false);
+    if (!isEditModalOpenRef.current) {
+      isEditModalOpenRef.current = true;
+      setIsEditModalOpen(true);
+    }
+    showAuthResultDialog({
+      variant: "destructive",
+      title,
+      description,
+      sections,
+    });
+  };
+
+  const handleValidateAuthentication = async () => {
+    if (
+      isAuthValidationLoading ||
+      isAuthRollbackLoading ||
+      isAuthValidateBlocked ||
+      authResultDialogOpen
+    ) {
+      return;
+    }
+
+    const contribution =
+      selectedAuthContributionRef.current || selectedAuthContribution;
+    if (!contribution) {
+      showAuthUpdateFailure("Selected contribution is missing.");
+      return;
+    }
+
+    const contributionId = String(contribution?.contributionId || "").trim();
+    const agentAuthenticationId = editData?.agentAuthenticationId;
+    const previousAuth = oldAuthDetailsRef.current || oldAuthDetails;
+
+    if (agentAuthenticationId == null || agentAuthenticationId === "") {
+      showAuthUpdateFailure("Authentication Id not found.");
+      return;
+    }
+    if (!previousAuth) {
+      showAuthUpdateFailure("Previous authentication details are unavailable.");
+      return;
+    }
+    if (!contributionId) {
+      showAuthResultDialog({
+        variant: "destructive",
+        title: "Manifest Fetch Failed",
+        description: "Unable to fetch manifest for validation.",
+      });
+      return;
+    }
+
+    const built = buildAuthUpdateInput(editData, contribution);
+    if (!built.ok) {
+      showAuthResultDialog({
+        variant: "destructive",
+        title: "Authentication Update Failed",
+        description: built.message || "Failed to update authentication details.",
+      });
+      return;
+    }
+
+    authEditCancelledRef.current = false;
+    setIsAuthValidateBlocked(false);
+    setAuthValidationLoading(true);
+    let authUpdated = false;
+    let updateSuccessMessage = "";
+
+    try {
+      // Save updated auth details first
+      let updatePayload;
+      try {
+        const updateResponse = await updateAgentAuthentication({
+          variables: {
+            agentAuthenticationId,
+            input: built.input,
+          },
+        });
+        updatePayload = updateResponse?.data?.updateAgentAuthentication;
+      } catch (error) {
+        console.error("Deployed agent auth update failed", error);
+        showAuthUpdateFailure(
+          String(error?.message || "").trim() ||
+            "Failed to update authentication details."
+        );
+        return;
+      }
+
+      if (!updatePayload || typeof updatePayload !== "object") {
+        showAuthUpdateFailure("Failed to update authentication details.");
+        return;
+      }
+      if (updatePayload.statusCode == null || updatePayload.statusCode === "") {
+        showAuthUpdateFailure(getAuthUpdateFailureMessage(updatePayload));
+        return;
+      }
+      if (!isHttpOkStatus(updatePayload.statusCode)) {
+        showAuthUpdateFailure(getAuthUpdateFailureMessage(updatePayload));
+        return;
+      }
+
+      authUpdated = true;
+      updateSuccessMessage = getAuthUpdateSuccessMessage(updatePayload);
+
+      // Fetch manifest from object store
+      let manifestResponse;
+      try {
+        manifestResponse = await fetchManifestFromObjectStore({
+          variables: { contributionId },
+        });
+      } catch (error) {
+        console.error("Deployed agent manifest fetch failed", error);
+        await handlePostUpdateFailure({
+          title: "Manifest Fetch Failed",
+          description:
+            String(error?.message || "").trim() ||
+            "Unable to fetch manifest for validation.",
+        });
+        return;
+      }
+
+      const manifestPayload = manifestResponse?.data?.fetchManifestFromObjectStore;
+      if (!manifestPayload || typeof manifestPayload !== "object") {
+        await handlePostUpdateFailure({
+          title: "Manifest Fetch Failed",
+          description: "Unable to fetch manifest for validation.",
+        });
+        return;
+      }
+      if (!isHttpOkStatus(manifestPayload.statusCode)) {
+        await handlePostUpdateFailure({
+          title: "Manifest Fetch Failed",
+          description:
+            String(manifestPayload.statusMessage || "").trim() ||
+            "Unable to fetch manifest for validation.",
+        });
+        return;
+      }
+
+      const parsedResult = parseManifestPayloadData(manifestPayload.data);
+      if (parsedResult.error === "missing") {
+        await handlePostUpdateFailure({
+          title: "Manifest Fetch Failed",
+          description: "Unable to fetch manifest for validation.",
+        });
+        return;
+      }
+      if (parsedResult.error === "invalid" || !parsedResult.parsed) {
+        await handlePostUpdateFailure({
+          title: "Manifest Fetch Failed",
+          description: "Unable to parse manifest fetched from object store.",
+        });
+        return;
+      }
+
+      const validationTypeResult = resolveAuthValidationType(
+        contribution,
+        parsedResult.parsed
+      );
+      if (validationTypeResult.error === "both") {
+        await handlePostUpdateFailure({
+          title: "Validation Type Missing",
+          description: validationTypeResult.message,
+        });
+        return;
+      }
+      if (validationTypeResult.error === "missing" || !validationTypeResult.type) {
+        await handlePostUpdateFailure({
+          title: "Validation Type Missing",
+          description:
+            validationTypeResult.message ||
+            "Unable to determine whether this agent is A2A or MCP compliant.",
+        });
+        return;
+      }
+
+      let manifestFile;
+      try {
+        manifestFile = buildManifestFileFromParsed(parsedResult.parsed);
+      } catch {
+        await handlePostUpdateFailure({
+          title: "Manifest Fetch Failed",
+          description: "Unable to parse manifest fetched from object store.",
+        });
+        return;
+      }
+      if (!manifestFile) {
+        await handlePostUpdateFailure({
+          title: "Manifest Fetch Failed",
+          description: "Unable to parse manifest fetched from object store.",
+        });
+        return;
+      }
+
+      // Validate A2A or MCP using manifestFile only
+      let validationResponse;
+      try {
+        if (validationTypeResult.type === "a2a") {
+          const { data, error: gqlErr } = await validateA2aAgent({
+            variables: {
+              manifestFile,
+            },
+          });
+          if (gqlErr) {
+            await handlePostUpdateFailure({
+              title: "Agent Validation Failed",
+              description: AGENT_VALIDATION_FAILED_MESSAGE,
+            });
+            return;
+          }
+          validationResponse = data?.validateA2AAgent;
+        } else {
+          const { data, error: gqlErr } = await validateMcpAgent({
+            variables: {
+              manifestFile,
+            },
+          });
+          if (gqlErr) {
+            await handlePostUpdateFailure({
+              title: "Agent Validation Failed",
+              description: AGENT_VALIDATION_FAILED_MESSAGE,
+            });
+            return;
+          }
+          validationResponse = data?.validateMcpAgent;
+        }
+      } catch (error) {
+        console.error("Deployed agent auth validation failed", error);
+        await handlePostUpdateFailure({
+          title: "Agent Validation Failed",
+          description: AGENT_VALIDATION_FAILED_MESSAGE,
+        });
+        return;
+      }
+
+      if (!validationResponse || typeof validationResponse !== "object") {
+        await handlePostUpdateFailure({
+          title: "Agent Validation Failed",
+          description: AGENT_VALIDATION_FAILED_MESSAGE,
+        });
+        return;
+      }
+
+      if (validationResponse.statusCode == null || validationResponse.statusCode === "") {
+        await handlePostUpdateFailure({
+          title: "Agent Validation Failed",
+          description: AGENT_VALIDATION_FAILED_MESSAGE,
+        });
+        return;
+      }
+
+      if (!isHttpOkStatus(validationResponse.statusCode)) {
+        await handlePostUpdateFailure({
+          title: "Agent Validation Failed",
+          description: AGENT_VALIDATION_FAILED_MESSAGE,
+        });
+        return;
+      }
+
+      // Validation success — keep updated auth
+      setIsAuthValidationLoading(false);
+      authFlowBusyRef.current = false;
+      setIsAuthValidateBlocked(false);
+      const validationMessage = String(validationResponse.statusMessage || "").trim();
+      const successDescription =
+        updateSuccessMessage ||
+        "Authentication details updated and agent validation completed successfully.";
+      showAuthResultDialog({
+        variant: "success",
+        title: "Agent Validation Succeeded",
+        description: successDescription,
+        sections: validationMessage
+          ? [{ label: "Validation", items: [validationMessage] }]
+          : [],
+        onClose: () => {
+          isEditModalOpenRef.current = false;
+          setIsEditModalOpen(false);
+          clearAuthEditSession();
+        },
+      });
+    } catch (error) {
+      console.error("Deployed agent auth validate flow failed", error);
+      if (authUpdated) {
+        await handlePostUpdateFailure({
+          title: "Agent Validation Failed",
+          description: AGENT_VALIDATION_FAILED_MESSAGE,
+        });
+        return;
+      }
+      showAuthUpdateFailure(
+        String(error?.message || "").trim() ||
+          "Failed to update authentication details."
+      );
+    }
+  };
+
+  const authFlowBusy = isAuthValidationLoading || isAuthRollbackLoading;
+  const authValidateDisabled =
+    authFlowBusy || isAuthValidateBlocked || authResultDialogOpen;
+  const authPrimaryLabel = authFlowBusy ? "Validating..." : "Validate";
+  const handleAuthPrimaryClick = () => {
+    void handleValidateAuthentication();
+  };
   return (
     <div className="rounded-lg border bg-card">
       <ScrollArea className="w-full">
@@ -309,6 +1258,11 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                   const reviewTargetId = Number(isSkillAsset ? c.id : c.agentId);
                   const durationHours = getDurationHours(c.durationInStatus);
                   const ownerMatched = isOwnerMatch(c.owner);
+                  const owner_Matched = isOwnerMatched(c.owner);
+                  const canEdit = normalizedType === "deployed" && owner_Matched;
+                  const editRowId = getAuthEditRowId(c);
+                  const isEditLoading =
+                    editLoadingRowId != null && String(editLoadingRowId) === editRowId;
                   const canPackage = !isSkillAsset && normalizedStatus === 'validated' && hasContributorRole && ownerMatched;
                   const canRequestReview = (
                     isSkillAsset
@@ -366,6 +1320,27 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                       <TableCell><div className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-muted-foreground" /><span className={cn("text-sm", durationHours > 72 && "text-amber-600 font-medium", durationHours > 120 && "text-destructive font-medium")}>{formatDuration(c.durationInStatus, tr)}</span></div></TableCell>
                       <TableCell><span className="text-sm text-muted-foreground">{c.owner}</span></TableCell>
                       <TableCell className="text-right"><div className="flex items-center justify-end gap-1">
+                          {/* Edit button */}
+                        {canEdit && (<div className="group relative inline-flex">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            disabled={isEditLoading}
+                            onClick={() => handleEditClick(c)}
+                          >
+                            {isEditLoading ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Edit2 className="h-3.5 w-3.5" />
+                            )}
+                          </Button>
+
+                          <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity whitespace-nowrap group-hover:opacity-100 z-10">
+                            {tr("common.edit", { defaultValue: "Edit" })}
+                          </div>
+                        </div>)}
                         {canFixActions && (
                           <>
                             <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" disabled={!isRowEnabled} onClick={() => onViewFix?.(c)}>
@@ -554,6 +1529,175 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       </Table>
       <ScrollBar orientation="horizontal" />
       </ScrollArea>
+      <Dialog open={isEditModalOpen} onOpenChange={handleAuthEditModalOpenChange}>
+        <DialogContent
+          className="max-w-2xl"
+          onInteractOutside={(e) => e.preventDefault()}
+        >
+          <DialogHeader>
+            <DialogTitle>Update Authentication Details</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* Authentication Type */}
+            <div className="space-y-2">
+              <Label>Authentication Type</Label>
+              <Input
+                value={editData.mcpAuthenticationType || ""}
+                disabled
+                className="bg-gray-100 text-black border-gray-300 opacity-100 disabled:opacity-100 disabled:text-black disabled:bg-gray-100"
+              />
+            </div>
+            {/* API Key */}
+            {(editData.mcpAuthenticationType === "api_key") && (
+              <div className="space-y-2">
+                <Label>API Key</Label>
+                <Input
+                  value={editData.mcpBearerToken}
+                  disabled={authFlowBusy}
+                  onChange={(e) =>
+                    updateAuthEditField({
+                      mcpBearerToken: e.target.value,
+                    })
+                  }
+                  placeholder="Enter API Key"
+                />
+              </div>
+            )}
+            {/* Bearer Token */}
+            {(editData.mcpAuthenticationType === "bearer") && (
+              <div className="space-y-2">
+                <Label>Bearer Token</Label>
+                <Input
+                  value={editData.mcpBearerToken}
+                  disabled={authFlowBusy}
+                  onChange={(e) =>
+                    updateAuthEditField({
+                      mcpBearerToken: e.target.value,
+                    })
+                  }
+                  placeholder="Enter Bearer Token"
+                />
+              </div>
+            )}
+            {/* JWT */}
+            {editData.mcpAuthenticationType === "jwt" && (
+              <div className="space-y-2">
+                <Label>JWT</Label>
+                <Input
+                  value={editData.mcpJwtToken}
+                  disabled={authFlowBusy}
+                  onChange={(e) =>
+                    updateAuthEditField({
+                      mcpJwtToken: e.target.value,
+                    })
+                  }
+                  placeholder="Enter JWT"
+                />
+              </div>
+            )}
+            {/* OAuth */}
+            {editData.mcpAuthenticationType === "oauth" && (
+              <div className="space-y-2">
+                <Label>Client ID</Label>
+                <Input
+                  value={editData.mcpOAuthClientId}
+                  placeholder="Client ID"
+                  disabled={authFlowBusy}
+                  onChange={(e) =>
+                    updateAuthEditField({
+                      mcpOAuthClientId: e.target.value,
+                    })
+                  }
+                />
+                <Label>Client Secret</Label>
+                <Input
+                  value={editData.mcpOAuthClientSecret}
+                  placeholder="Client Secret"
+                  disabled={authFlowBusy}
+                  onChange={(e) =>
+                    updateAuthEditField({
+                      mcpOAuthClientSecret: e.target.value,
+                    })
+                  }
+                />
+                <Label>Client Scope</Label>
+                <Input
+                  value={editData.mcpOAuthClientScope}
+                  placeholder="Client Scope"
+                  disabled={authFlowBusy}
+                  onChange={(e) =>
+                    updateAuthEditField({
+                      mcpOAuthClientScope: e.target.value,
+                    })
+                  }
+                />
+                <Label>Token URL</Label>
+                <Input
+                  value={editData.mcpOAuthTokenUrl}
+                  placeholder="https://..."
+                  disabled={authFlowBusy}
+                  onChange={(e) =>
+                    updateAuthEditField({
+                      mcpOAuthTokenUrl: e.target.value,
+                    })
+                  }
+                />
+              </div>
+            )}
+          </div>
+          <div className="flex justify-end gap-2 pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleAuthCancelClick}
+              disabled={authFlowBusy}
+            >
+              {tr("common.cancel", { defaultValue: "Cancel" })}
+            </Button>
+            <Button
+              type="button"
+              className="riai-button-color"
+              onClick={handleAuthPrimaryClick}
+              disabled={authValidateDisabled}
+            >
+              {authPrimaryLabel}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={authResultDialogOpen} onOpenChange={handleAuthResultDialogOpenChange}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className={authResultDialog.variant === "destructive" ? "text-destructive" : ""}>
+              {authResultDialog.title}
+            </DialogTitle>
+            <DialogDescription className="text-foreground/90">
+              {authResultDialog.description}
+            </DialogDescription>
+          </DialogHeader>
+          {authResultDialog.sections?.length > 0 && (
+            <div className="space-y-3">
+              {authResultDialog.sections.map((section, sIdx) =>
+                section.items?.length > 0 ? (
+                  <div key={sIdx}>
+                    <p className="text-sm font-semibold text-foreground">{section.label}</p>
+                    <ul className="mt-1 max-h-32 list-disc space-y-1 overflow-y-auto pl-4 text-sm text-muted-foreground">
+                      {section.items.map((item, iIdx) => (
+                        <li key={iIdx}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null
+              )}
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => handleAuthResultDialogOpenChange(false)}>
+              {tr("common.ok", { defaultValue: "Ok" })}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
