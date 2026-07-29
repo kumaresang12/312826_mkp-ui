@@ -9,7 +9,8 @@ import "./assets/rm/styles/rm.css";
 import "./assets/css/style.css";
 import ScrollToTop from "./shared-components/ScrollToTop";
 import LandingPage from "./components/landingPage/landingPage";
-import DetailsPage from "./components/detailsPage/detailsPage"; 
+import DetailsPage from "./components/detailsPage/detailsPage";
+import ExploreAll from "./components/exploreAll/exploreAll";
 
 export default function App() {
 
@@ -61,6 +62,7 @@ export default function App() {
           <Route path="/ppl-reinv" element={<Navigate to="/riai-marketplace" replace />} />
           <Route path="/riai-marketplace" element={<LandingPage />} />
           <Route path="/details" element={<DetailsPage />} />
+          <Route path="/explore-all" element={<ExploreAll />} />
         </Routes>
       </Router>
     </ApolloProvider>

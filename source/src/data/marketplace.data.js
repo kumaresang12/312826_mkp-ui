@@ -67,7 +67,7 @@ export const MARKETPLACE_CATEGORY_ICONS = {
 };
 
 export const SUBBAR_NAVIGATION = [
-  { id: 'marketplace', label: 'Marketplace', icon: 'marketplace', isActive: true },
+  { id: 'marketplace', label: 'Marketplace', icon: 'marketplace', isActive: true, route: '/riai-marketplace' },
   { id: 'myagents', label: 'My Agents', icon: 'my-agent' },
   { id: 'register', label: 'Register and Activate', icon: 'register' },
 ];
@@ -584,3 +584,59 @@ export const TECHNICAL_TAB_DATA = {
     { title: "Step 6: Output", info: "Generate Results & notifications", duration: "0.3s" },
   ],
 };
+export const FILTER_DROPDOWNS = [
+  {
+    key: 'partner',
+    icon: 'partner.svg',
+    label: 'Partner',
+    title: 'Partners',
+    badge: '01',
+    options: [
+      { value: 'microsoft', label: 'Microsoft' },
+      { value: 'aws', label: 'Amazon web service' },
+      { value: 'servicenow', label: 'Service Now' },
+      { value: 'zendesk', label: 'Zendesk' },
+      { value: 'chatgpt', label: 'ChatGPT' },
+      { value: 'jira', label: 'Atlassian JIRA' },
+      { value: 'asana', label: 'Asana' },
+      { value: 'freshdesk', label: 'Fresh desk' },
+      { value: 'tcs', label: 'TCS' },
+      { value: 'google', label: 'Google' },
+      { value: 'ibm', label: 'IBM' },
+      { value: 'hubspot', label: 'Hubspot' },
+      { value: 'salesforce', label: 'Salesforce' },
+    ],
+  },
+  {
+    key: 'compliance',
+    icon: 'shield.svg',
+    label: 'Compliance',
+    title: 'Compliance',
+    badge: '01',
+    options: [
+      { value: 'enterprise-verified', label: 'Enterprise Verified', defaultChecked: true },
+      { value: 'gdpr', label: 'GDPR' },
+      { value: 'soc-2', label: 'SOC 2' },
+      { value: 'responsible-ai', label: 'Responsible AI' },
+      { value: 'human-review', label: 'Human Review' },
+      { value: 'internal-only', label: 'Internal Only' },
+      { value: 'audit-ready', label: 'Audit Ready' },
+    ],
+  },
+  {
+    key: 'agent-capabilities',
+    icon: 'agent.svg',
+    label: 'Agent capabilities',
+    title: 'Agent capabilities',
+    badge: '01',
+    options: [
+      { value: 'enterprise-verified', label: 'Enterprise Verified', defaultChecked: true },
+      { value: 'gdpr', label: 'GDPR' },
+      { value: 'soc-2', label: 'SOC 2' },
+      { value: 'responsible-ai', label: 'Responsible AI' },
+      { value: 'human-review', label: 'Human Review' },
+      { value: 'internal-only', label: 'Internal Only' },
+      { value: 'audit-ready', label: 'Audit Ready' },
+    ],
+  },
+];

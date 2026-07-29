@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { SUBBAR_NAVIGATION, CATEGORIES_TREE, OTHER_CATEGORIES, CATEGORY_ICONS, NAV_ICONS } from '@/data/marketplace.data';
 import { getImage } from '../../helpers/util-common';
+import { useNavigate } from 'react-router-dom';
 
-const CategoryAccordion = ({ id, name, icon, children, isOpen = false, isTree = false }) => {
+const CategoryAccordion = ({ id, name, icon, children, isOpen = false, isTree = false, path = [], onSelect }) => {
   const [expanded, setExpanded] = useState(isOpen);
 
   const iconName = icon ? CATEGORY_ICONS[icon] : null;
 
   const handleToggle = () => {
     setExpanded(!expanded);
+    onSelect?.(path);
   };
 
   const accordionClass = isTree ? 'c-accordion c-accordion--subbar-tree' : 'c-accordion c-accordion--subbar';
@@ -41,12 +43,14 @@ const CategoryAccordion = ({ id, name, icon, children, isOpen = false, isTree = 
                 name={child.name}
                 icon={child.icon}
                 children={child.children}
-                isOpen={!child.isCollapsed}
+                isOpen={false}
                 isTree={true}
+                path={[...path, child.name]}
+                onSelect={onSelect}
               />
             ) : (
-              <a key={idx} href="javascript:;" className="c-rm-subbar-acc-leaf">
-                <span className="c-rm-subbar-acc-icon">
+              <a key={idx} href="javascript:;" className="c-rm-subbar-acc-leaf"
+                onClick={() => onSelect?.([...path, child.name])}>                <span className="c-rm-subbar-acc-icon">
                   {child.icon && CATEGORY_ICONS[child.icon] ? <img src={getImage(CATEGORY_ICONS[child.icon])} alt={child.name} /> : null}
                 </span>
                 {child.name}
@@ -59,9 +63,9 @@ const CategoryAccordion = ({ id, name, icon, children, isOpen = false, isTree = 
   );
 };
 
-const SubBar = ({ isOpen = true, onToggle }) => {
+const SubBar = ({ isOpen = true, onToggle, onCategoryClick }) => {
   const [activeTab, setActiveTab] = useState('marketplace');
-
+  const navigate = useNavigate();
   const handleToggle = () => {
     if (onToggle) {
       onToggle();
@@ -77,7 +81,10 @@ const SubBar = ({ isOpen = true, onToggle }) => {
             <a
               key={nav.id}
               href="javascript:;"
-              onClick={() => setActiveTab(nav.id)}
+              onClick={() => {
+                setActiveTab(nav.id);
+                if (nav.route) navigate(nav.route);
+              }}
               className={`c-rm-subbar__link${activeTab === nav.id ? ' -active' : ''}`}
             >
               <span className="c-rm-subbar__link-icon">
@@ -96,9 +103,11 @@ const SubBar = ({ isOpen = true, onToggle }) => {
             id="subbar-acc-ppl"
             name="PPL Functions"
             children={CATEGORIES_TREE.items}
-            isOpen={true}
+            isOpen={false}
+            path={['PPL Functions']}
+            onSelect={onCategoryClick}
           />
-          
+
           {/* Other Categories */}
           {OTHER_CATEGORIES.map((category, idx) => (
             <CategoryAccordion
@@ -108,6 +117,8 @@ const SubBar = ({ isOpen = true, onToggle }) => {
               icon={category.icon}
               children={category.children}
               isOpen={false}
+              path={[category.name]}
+              onSelect={onCategoryClick}
             />
           ))}
         </div>

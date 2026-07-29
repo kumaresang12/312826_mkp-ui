@@ -2,9 +2,16 @@ import React, { useMemo, useState } from 'react';
 import { AGENT_TYPES, FEATURED_AGENTS } from '@/data/marketplace.data';
 import AssetCard from './assetCard';
 import { getImage } from '../../helpers/util-common';
+import { useNavigate } from 'react-router-dom';
 
 const AssetTypes = ({ agents = FEATURED_AGENTS }) => {
   const [selectedType, setSelectedType] = useState('All');
+  const navigate = useNavigate();
+
+  const handleExploreAll = (explore) => {
+    explore.preventDefault();
+    navigate('/explore-all');
+  }
 
   const filteredAgents = useMemo(() => {
     if (selectedType === 'All') return agents;
@@ -13,7 +20,6 @@ const AssetTypes = ({ agents = FEATURED_AGENTS }) => {
 
   return (
     <>
-      <div className="c-rm-index__title -features">Featured AI Agents & Tools</div>
       <div className="c-rm-index__actions">
         <div className="c-rm-type">
           <div className="c-rm-type__label">
@@ -36,13 +42,10 @@ const AssetTypes = ({ agents = FEATURED_AGENTS }) => {
             ))}
           </nav>
         </div>
-        <a href="javascript:;" className="c-rm-agent__more">Explore All</a>
+        <a href="javascript:;" className="c-rm-agent__more" onClick={handleExploreAll}>Explore All</a>
+
       </div>
-      <div className="c-rm-index__cards">
-        {filteredAgents.map((agent) => (
-          <AssetCard key={agent.id} agent={agent} />
-        ))}
-      </div>
+
     </>
   );
 };
