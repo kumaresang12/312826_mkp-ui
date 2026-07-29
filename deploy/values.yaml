@@ -1,28 +1,43 @@
 apiVersion: riai.accenture.com/v1
 kind: PlaceholderValues
+
 metadata:
-  name: lang-translation-agent
+  name: runagent
 
 values:
- #### From AWS SSM Parameter Store ##########################################
-  HOST:                     "ssm:///${ENVIRONMENT}/riai/marketplace/external_url"
-  PGSQL_USER:               "ssm:///${ENVIRONMENT}/riai/aurora/master_username"
-  PGSQL_PASS:               "ssm:///${ENVIRONMENT}/riai/aurora/master_password"
-  PGSQL_HOST:               "ssm:///${ENVIRONMENT}/riai/aurora/cluster_endpoint"
-  PGSQL_PORT:               "ssm:///${ENVIRONMENT}/riai/aurora/port"
-  PGSQL_DBNAME:             "ssm:///${ENVIRONMENT}/riai/aurora/database_name"
+  #### From SSM Parameter Store ################################
+  KEYCLOAK_CLIENT_ID:     "ssm:///${ENVIRONMENT}/riai/marketplace/keycloak/backend_client_id"
+  KEYCLOAK_CLIENT_SECRET: "ssm:///${ENVIRONMENT}/riai/marketplace/keycloak/backend_client_secret"
+  KEYCLOAK_REALM:         "ssm:///${ENVIRONMENT}/riai/keycloak/realm_name"
+  KEYCLOAK_BASE_URL:      "ssm:///${ENVIRONMENT}/riai/keycloak/external_url"
+  PGSQL_USER:             "ssm:///${ENVIRONMENT}/riai/aurora/master_username"
+  PGSQL_PASS:             "ssm:///${ENVIRONMENT}/riai/aurora/master_password"
+  PGSQL_HOST:             "ssm:///${ENVIRONMENT}/riai/aurora/cluster_endpoint"
+  PGSQL_PORT:             "ssm:///${ENVIRONMENT}/riai/aurora/port"
+  PGSQL_DBNAME:           "ssm:///${ENVIRONMENT}/riai/aurora/database_name"
+  ENVIRONMENT:            "ssm:///${ENVIRONMENT}/riai/environment/name"
+  ACCOUNT_ID:             "ssm:///${ENVIRONMENT}/riai/environment/aws_account_id"
+  AWS_REGION:             "ssm:///${ENVIRONMENT}/riai/environment/aws_region"
+  S3_BUCKET_NAME:         "ssm:///${ENVIRONMENT}/riai/marketplace/s3/bucket_name"
+  HOST:                   "ssm:///${ENVIRONMENT}/riai/marketplace/external_url"
 
-  #### From GitHub Secrets ##############################################
-  ENCRYPTION_KEY:           "secret://MKP_ENCRYPTION_KEY"
+  #### From GitHub Secrets #####################################
+  BASE_PATH:              "secret://MKP_BASE_PATH"
+  ENCRYPTION_KEY:         "secret://MKP_ENCRYPTION_KEY"
 
-  ##### From workflow environment (set by 312826_ci-cd environment config) ######
+  #### From workflow environment ###############################
   ENVIRONMENT: "env://ENVIRONMENT"
 
 localDefaults:
-  HOST: "http://localhost"
-  PGSQL_USER: ""
-  PGSQL_PASS: ""
-  PGSQL_HOST: ""
-  PGSQL_PORT=: ""
-  PGSQL_DBNAME: ""
-  ENVIRONMENT: "local"
+  KEYCLOAK_CLIENT_ID:     "local-mkp-client"
+  KEYCLOAK_CLIENT_SECRET: "local-client-secret"
+  KEYCLOAK_REALM:         "local-realm"
+  KEYCLOAK_BASE_URL:      "http://localhost:8080"
+  PGSQL_USER:             "postgres"
+  PGSQL_PASS:             "devpassword"
+  PGSQL_HOST:             "localhost"
+  PGSQL_PORT:             "5432"
+  PGSQL_DBNAME:           "marketplace"
+  BASE_PATH:              "/riai"
+  ENCRYPTION_KEY:         "local-encryption-key"
+  ENVIRONMENT:            "local"
