@@ -105,6 +105,48 @@ function normalizeRoles(roles) {
     .filter(Boolean);
 }
 
+const MarketplaceIcon = ({ className, gradient }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    {gradient && (
+      <defs>
+        <linearGradient id="mp-icon-grad" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#46AFB8" />
+          <stop offset="100%" stopColor="#D9A439" />
+        </linearGradient>
+      </defs>
+    )}
+    <rect x="3" y="3" width="7" height="7" rx="1" stroke={gradient ? "url(#mp-icon-grad)" : "currentColor"} />
+    <rect x="14" y="3" width="7" height="7" rx="1" stroke={gradient ? "url(#mp-icon-grad)" : "currentColor"} />
+    <rect x="3" y="14" width="7" height="7" rx="1" stroke={gradient ? "url(#mp-icon-grad)" : "currentColor"} />
+    <rect x="14" y="14" width="7" height="7" rx="1" stroke={gradient ? "url(#mp-icon-grad)" : "currentColor"} />
+  </svg>
+);
+
+const MyAgentsIcon = ({ className, style, gradient }) => (
+  <svg viewBox="0 0 20 20" fill="none" className={className} style={style} strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="5.282" y="2.203" width="9.439" height="4.824" rx="2.412" stroke={gradient ? "url(#nav-icon-gradient)" : "currentColor"} />
+    <rect x="3.743" y="9.895" width="12.516" height="7.901" rx="3.95" stroke={gradient ? "url(#nav-icon-gradient)" : "currentColor"} />
+    <rect x="7.695" y="4.615" width="1.538" height="1.538" rx=".769" fill={gradient ? "url(#nav-icon-gradient)" : "currentColor"} />
+    <rect x="10.766" y="4.615" width="1.538" height="1.538" rx=".769" fill={gradient ? "url(#nav-icon-gradient)" : "currentColor"} />
+  </svg>
+);
+
+const RegisterIcon = ({ className, style, gradient }) => (
+  <svg viewBox="0 0 20 20" fill="none" className={className} style={style} strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M8.42 16.603l-.457-1.027a1.896 1.896 0 00-1.934-1.117l-1.118.12a1.73 1.73 0 01-1.58-2.738l.662-.909a1.898 1.898 0 000-2.233l-.662-.91a1.728 1.728 0 011.58-2.737l1.121.12a1.896 1.896 0 001.93-1.117l.458-1.028a1.729 1.729 0 013.16 0l.46 1.028a1.896 1.896 0 001.931 1.116l1.118-.119a1.729 1.729 0 011.58 2.737l-.662.91a1.898 1.898 0 00-.363 1.116c-.002.403.124.795.36 1.121l.662.91a1.728 1.728 0 01-1.58 2.737l-1.118-.12a1.895 1.895 0 00-1.93 1.112l-.458 1.028a1.729 1.729 0 01-3.16 0z" stroke={gradient ? "url(#nav-icon-gradient)" : "currentColor"} />
+    <path d="M7.656 10.206l1.563 1.563 3.517-3.517" stroke={gradient ? "url(#nav-icon-gradient)" : "currentColor"} />
+  </svg>
+);
+
+const SettingsIcon = ({ className, style, gradient }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} style={style} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M20 7h-9" stroke={gradient ? "url(#nav-icon-gradient)" : "currentColor"} />
+    <path d="M14 17H5" stroke={gradient ? "url(#nav-icon-gradient)" : "currentColor"} />
+    <circle cx="17" cy="17" r="3" stroke={gradient ? "url(#nav-icon-gradient)" : "currentColor"} />
+    <circle cx="7" cy="7" r="3" stroke={gradient ? "url(#nav-icon-gradient)" : "currentColor"} />
+  </svg>
+);
+
 export default function ReInventedSidebar({
   persona = "employee",
   collapsed = true,
@@ -139,7 +181,7 @@ export default function ReInventedSidebar({
       {
         to: "marketplace",
         label: tr("ppl.sidebar.marketplace", { defaultValue: "Marketplace" }),
-        icon: LayoutDashboard,
+        icon: MarketplaceIcon,
         active: (pathname) => pathname.includes("/marketplace") || pathname.endsWith("/reinv") || pathname.endsWith("/reinv-orgadmin") || pathname.endsWith("/reinv-engineering") || isDetailsRoute,
       },
     ];
@@ -147,8 +189,8 @@ export default function ReInventedSidebar({
     if (!isConsumer) {
       items.push({
         to: "myagents",
-        label: tr("common.favorites", { defaultValue: "Favorites" }),
-        icon: Heart,
+        label: tr("common.myAgents", { defaultValue: "My Agents" }),
+        icon: MyAgentsIcon,
         active: (pathname) => pathname.includes("/myagents"),
       });
     }
@@ -159,7 +201,7 @@ export default function ReInventedSidebar({
           {
             to: "register",
             label: tr("ppl.sidebar.registerActivate", { defaultValue: "Register" }),
-            icon: Sparkles,
+            icon: RegisterIcon,
             active: (pathname) => pathname.includes("/register"),
           }
         );
@@ -181,7 +223,7 @@ export default function ReInventedSidebar({
       items.push({
         to: "settings",
         label: tr("ppl.sidebar.settings", { defaultValue: "Settings" }),
-        icon: Settings2,
+        icon: SettingsIcon,
         active: (pathname) => pathname.includes("/settings"),
       });
     }
@@ -269,8 +311,16 @@ export default function ReInventedSidebar({
   };
 
   return (
-    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`} style={{ paddingBottom: "0.5rem" }}>
+    <aside className={`fixed rounded-[1rem] left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between  px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : " bg-white shadow-[0_4px_16px_rgba(75,79,92,0.04)]"} ${collapsed ? "w-[60px]" : "w-[270px]"}`} style={{ paddingBottom: "0.5rem" }}>
       <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
+        <svg width="0" height="0" style={{ position: 'absolute' }}>
+          <defs>
+            <linearGradient id="nav-icon-gradient" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#46AFB8" />
+              <stop offset="100%" stopColor="#D9A439" />
+            </linearGradient>
+          </defs>
+        </svg>
         {/* <div className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
           <div className="flex items-center gap-3 min-w-0">
             <div className={`flex h-11 w-11 items-center justify-center rounded-[18px] ${dark ? "bg-[hsl(183_30%_14%)] shadow-[0_12px_28px_rgba(3,15,18,0.32)]" : "bg-white shadow-[0_10px_24px_rgba(200,216,222,0.22)]"}`}>
@@ -282,7 +332,7 @@ export default function ReInventedSidebar({
           </div>
         </div> */}
 
-        <nav className={`mt-2 flex w-full flex-col gap-2 ${collapsed ? "items-center" : "items-stretch"}`}>
+        <nav className={`mt-2 flex w-full flex-col gap-2 border-b pb-4 ${dark ? "border-[hsl(183_24%_18%)]" : "border-[#DFE7E8]"} ${collapsed ? "items-center" : "items-stretch"}`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const selected = item.active(location.pathname);
@@ -291,19 +341,25 @@ export default function ReInventedSidebar({
                 key={item.to}
                 to={item.to}
                 title={item.label}
-                className={`flex items-center transition-all ${collapsed ? "h-8 w-8 justify-center rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3"} ${selected ? (dark ? "text-[hsl(0_0%_96%)]" : hasBrandColors ? "" : "text-[hsl(183_43%_18%)]") : dark ? "text-[hsl(174_12%_64%)] hover:bg-[hsl(183_30%_16%)] hover:text-[hsl(0_0%_96%)]" : "text-[hsl(205_11%_58%)] hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)]"}`}
+                className={`flex items-center min-h-[2.25rem] transition-all 
+  ${collapsed ? "w-8 justify-center rounded-lg" : "w-full gap-[1.375rem] rounded-lg py-0.5 px-2"} 
+  ${selected
+                    ? dark ? "font-medium text-[hsl(0_0%_96%)]" : "font-medium text-[#1D163D]"
+                    : dark ? "text-[hsl(174_12%_64%)] hover:bg-[hsl(183_30%_16%)] hover:text-[hsl(0_0%_96%)]"
+                      : "text-[#75787A] hover:text-[#1D163D] hover:font-medium"
+                  }`}
                 style={(selected && !dark && hasBrandColors) ? { color: brandPrimary } : undefined}
               >
-                {selected ? (
-                  <span
-                    className="flex items-center justify-center h-8 w-8 rounded-full"
-                    style={{ background: grad(135) || "linear-gradient(135deg,#53c0c8 0%,#d7aa4b 100%)" }}
-                  >
-                    <Icon className="h-4 w-4 text-white" />
-                  </span>
-                ) : (
-                  <Icon className="h-4 w-4" style={!dark && hasBrandColors ? { color: `${brandPrimary}D9` } : undefined} />
-                )}
+                <Icon
+                  className="h-5 w-5 flex-shrink-0"
+                  {...([MarketplaceIcon, MyAgentsIcon, RegisterIcon, SettingsIcon].includes(Icon) ? { gradient: selected && !dark && !hasBrandColors }
+                    : {})}
+                  style={
+                    !dark && hasBrandColors
+                      ? { color: `${brandPrimary}D9` }
+                      : undefined
+                  }
+                />
                 {!collapsed && <span className="truncate text-sm font-medium">{item.label}</span>}
               </NavLink>
             );
@@ -312,10 +368,10 @@ export default function ReInventedSidebar({
 
         {collapsed && isMarketplaceSelected && collapsedCatalogItems.length > 0 && (
           <div className="flex min-h-0 flex-1 flex-col items-center overflow-hidden pt-1">
-            <span
+            {/* <span
               aria-hidden="true"
-              className={`mb-2 h-px w-7 shrink-0 ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[hsl(205_18%_88%)]"}`}
-            />
+              className={`mb-2 h-px w-7 shrink-0 ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[#DFE7E8]"}`}
+            /> */}
             <div className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto pb-2 pt-1 mb-2">
               {collapsedCatalogItems.map((item) => {
                 const isActive = effectiveFilters.some(
@@ -333,14 +389,14 @@ export default function ReInventedSidebar({
                     title={item.catalogDataName}
                     aria-label={item.catalogDataName}
                     className={[
-                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors",
+                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
                       isActive
                         ? dark
                           ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
-                          : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
+                          : "bg-[#F1F5F5] text-[#1D163D]"
                         : dark
                           ? "text-[hsl(174_12%_68%)] hover:bg-[hsl(183_30%_16%)]"
-                          : "text-[hsl(183_24%_44%)] hover:bg-[hsl(180_27%_96%)]",
+                          : "text-[#97A3AA] hover:bg-[#F1F5F5] hover:text-[#1D163D]",
                     ].join(" ")}
                     style={!dark && hasBrandColors ? { color: `${brandPrimary}D9` } : undefined}
                   >
@@ -348,7 +404,7 @@ export default function ReInventedSidebar({
                       <Icon className="h-4 w-4" />
                     ) : (
                       <span
-                        className={`h-3 w-3 rounded-full ${isActive ? "" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`}
+                        className={`h-3 w-3 rounded-full ${isActive ? "" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[#DFE7E8]"}`}
                         style={isActive ? { background: grad(135) || "linear-gradient(135deg,#53c0c8 0%,#d7aa4b 100%)" } : undefined}
                       />
                     )}
@@ -361,13 +417,12 @@ export default function ReInventedSidebar({
 
         {!collapsed && isMarketplaceSelected && sidebarCatalogSections.length > 0 && (
           <div className="flex min-h-0 flex-1 flex-col">
-            <span
+            {/* <span
               aria-hidden="true"
-              className={`mb-2 h-px shrink-0 ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[hsl(205_18%_88%)]"}`}
-            />
+              className={`mb-2 h-px shrink-0 ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[#DFE7E8]"}`}
+            /> */}
             <div
-              className={`px-2 pb-3 pt-3 text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}
-            >
+              className={`px-[1.625rem] py-4 text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[#1D163D]"}`}            >
               {tr("ppl.sidebar.browseByCategories", { defaultValue: "Browse by Categories" })}
             </div>
             <div className="min-h-0 flex-1 overflow-hidden px-2 pt-2">
@@ -379,19 +434,30 @@ export default function ReInventedSidebar({
                       (filter) => Number(filter?.category) === Number(section.catalogId) && filter?.catalogDataId == null,
                     );
                     return (
-                      <div key={section.catalogId || section.catalogName} className="space-y-2">
+                      <div
+                        key={section.catalogId || section.catalogName}
+                        className="relative space-y-2"
+                        style={!dark && isExpanded ? {
+                          background: 'linear-gradient(white, white) padding-box, linear-gradient(90deg, #DFE7E8 0%, #FFFFFF 100%) border-box',
+                          border: '1px solid transparent',
+                          borderRadius: '0.25rem',
+                        } : undefined}
+                      >
+                        {!dark && isExpanded && (
+                          <div className="absolute top-0 bottom-0 left-0 w-[1px]" style={{ background: 'linear-gradient(180deg, #46AFB8 0%, #D9A439 47.53%)' }} />
+                        )}
                         <button
                           type="button"
                           onClick={() => handleToggleSection(section)}
                           className={[
-                            "flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] transition-colors",
+                            "flex w-full items-center justify-between rounded-lg pl-[0.625rem] pr-[1.625rem] py-1 min-h-[2.5rem] text-sm font-medium uppercase transition-colors",
                             isSectionActive
                               ? dark
                                 ? "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)]"
-                                : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
+                                : "text-[#1D163D] font-medium"
                               : dark
                                 ? "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]"
-                                : "text-[hsl(205_10%_63%)] hover:bg-[hsl(180_27%_96%)]",
+                                : "text-[#97A3AA] hover:bg-[#F1F5F5] hover:text-[#1D163D]",
                           ].join(" ")}
                         >
                           <span className="truncate text-left">{section.catalogName}</span>
@@ -414,14 +480,14 @@ export default function ReInventedSidebar({
                                   type="button"
                                   onClick={() => handleSidebarCatalogClick(section, item)}
                                   className={[
-                                    "flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[12px] transition-colors",
+                                    "flex w-full items-center gap-2 rounded-lg pl-[0.625rem] pr-[1.625rem] py-1 min-h-[2.5rem] text-left text-sm transition-colors",
                                     isActive
                                       ? dark
                                         ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
-                                        : hasBrandColors ? "bg-[hsl(180_27%_94%)]" : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
+                                        : hasBrandColors ? "bg-[hsl(180_27%_94%)]" : "bg-[#F1F5F5] text-[#1D163D] font-medium"
                                       : dark
                                         ? "text-[hsl(174_12%_74%)] hover:bg-[hsl(183_30%_16%)]"
-                                        : hasBrandColors ? "hover:bg-[hsl(180_27%_96%)]" : "text-[hsl(183_34%_36%)] hover:bg-[hsl(180_27%_96%)]",
+                                        : hasBrandColors ? "hover:bg-[hsl(180_27%_96%)]" : "text-[#97A3AA] hover:bg-[#F1F5F5] hover:text-[#1D163D]",
                                   ].join(" ")}
                                   style={!dark && hasBrandColors ? { color: `${brandPrimary}D9` } : undefined}
                                   title={item.catalogDataName}
@@ -433,15 +499,15 @@ export default function ReInventedSidebar({
                                         isActive
                                           ? dark
                                             ? "text-[hsl(174_34%_82%)]"
-                                            : hasBrandColors ? "" : "text-[hsl(183_43%_18%)]"
+                                            : hasBrandColors ? "" : "text-[#1D163D]"
                                           : dark
                                             ? "text-[hsl(174_12%_64%)]"
-                                            : hasBrandColors ? "" : "text-[hsl(183_24%_58%)]",
+                                            : hasBrandColors ? "" : "text-[#97A3AA] opacity-65",
                                       ].join(" ")}
                                     />
                                   ) : (
                                     <span
-                                      className={`mt-[1px] h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`}
+                                      className={`mt-[1px] h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[#DFE7E8]"}`}
                                       style={isActive ? { background: grad(135) || "linear-gradient(135deg,#53c0c8 0%,#d7aa4b 100%)" } : undefined}
                                     />
                                   )}
