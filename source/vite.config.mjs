@@ -75,16 +75,11 @@ export default defineConfig(({ mode }) => {
   // `###NAME###` placeholder tokens that `replaceenv.sh` substitutes at container startup.
   const env = loadEnv(mode, __dirname, '');
 
-  // Canvas's official plugin config factory (createPluginConfig) hardcodes its MF v2
-  // `shared` list to just react/react-dom/react-jsx-runtime — there's no way to extend
-  // it from outside since @module-federation/vite's federation() bakes `shared` into
-  // many internal plugins at construction time (not just one we could patch after the
-  // fact). Because neump needs `@riai/canvas-contracts` to be a *singleton* shared
-  // module (so useAuth()'s AuthContext is the exact same React context instance as the
-  // Canvas shell's <AuthProvider>, not a second bundled copy with an empty context —
-  // that mismatch caused "useAuth must be called inside <AuthProvider>"), we call
-  // federation() directly here with an expanded `shared` list, and keep the CSS-scoping
-  // plugin (scopePluginCss above) which createPluginConfig also provides.
+  // Official guide: createPluginConfig('<id>', './src/plugin.mf.ts').
+  // Installed @riai/canvas-federation@0.0.2-alpha.1 hardcodes `shared` to react only
+  // and does not yet ship scopePluginCss / CSS auto-delivery. We mirror that factory
+  // (expose ./plugin via plugin.mf.js, react singletons, prefixwrap scoping) and add
+  // @riai/canvas-contracts as a singleton so useAuth() shares the shell AuthProvider.
   const pluginConfigWithoutReact = {
     plugins: [
       federation({
@@ -92,7 +87,7 @@ export default defineConfig(({ mode }) => {
         filename: 'remoteEntry.js',
         dts: false,
         exposes: {
-          './plugin': './src/plugin.js',
+          './plugin': './src/plugin.mf.js',
         },
         shared: {
           react: { singleton: true, requiredVersion: '^18.3.1' },
@@ -102,6 +97,7 @@ export default defineConfig(({ mode }) => {
           '@riai/canvas-contracts': { singleton: true, requiredVersion: '0.0.2-alpha.1' },
         },
       }),
+      // Guide's createPluginConfig scopes CSS to [data-canvas-remote="<id>"].
       scopePluginCss('neump'),
     ],
     build: {

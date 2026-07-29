@@ -41,6 +41,7 @@ import { setContext } from "@apollo/client/link/context";
 import ToastController from "./shared-components/GlobalToastAlert/ToastController";
 import ScrollToTop from "./components/ScrollToTop";
 import ScrollRestoration from "./components/ScrollRestoration";
+import MarketplacePersonaBridge from "./components/ppl/MarketplacePersonaBridge";
 import AuthRoute from "./helpers/AuthRoute";
 import brandConfig from "../config.json";
 import { primary as brandPrimary, secondary as brandSecondary, hasBrandColors, grad, gradAlpha } from "@/components/ppl/brandColors";
@@ -76,6 +77,41 @@ export default function App() {
 
   const email = useSelector((state) => state.UserReducer?.email ?? "");
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
+
+  // Prefer marketplace roles from mkp-api session token (resource_access client roles).
+  // Shell groups alone may not include contributor/reviewer/admin.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await mkpApiFetch("/auth/me", { method: "GET" });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        const apiRoles = Array.isArray(data?.roles) ? data.roles : [];
+        const apiGroups = Array.isArray(data?.groups) ? data.groups : [];
+        if (apiRoles.length === 0 && apiGroups.length === 0) return;
+        dispatch(setUser({
+          username: data?.username || email?.split("@")[0] || "",
+          email: data?.email || email || "",
+          roles: apiRoles.length ? apiRoles : apiGroups,
+          groups: apiGroups,
+          isAuthenticated: true,
+        }));
+      } catch {
+        /* shell roles remain */
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [dispatch, email]);
+
+  // Tell Canvas topbar which marketplace roles we resolved.
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("marketplace-roles", {
+        detail: { roles: Array.isArray(roles) ? roles : [] },
+      }),
+    );
+  }, [roles]);
   const user = email?.split('@')[0]
   const enterpriseId = encryptWithKeyIvAES(user);
   const bufferRef = useRef([]);
@@ -354,10 +390,11 @@ export default function App() {
         <TooltipProvider>
           <Toaster />
           <Sonner />
-          <div className="h-full min-h-0 w-full overflow-hidden">
+          <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">
           <Router basename="/">
             <ScrollToTop />
             <ScrollRestoration />
+            <MarketplacePersonaBridge />
             <AuthRoute rules={authRouteRules} userRoles={roles}>
               <Routes>
               <Route path="/" element={<Navigate to="/ppl-reinv" replace />} />

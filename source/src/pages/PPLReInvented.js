@@ -1655,7 +1655,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         <div
           ref={mainScrollRef}
           className={`ppl-scrollbar relative min-h-0 flex-1 overflow-y-auto overscroll-contain transition-all duration-300 ${
-            isEmbedded ? "pb-10" : `pt-[54px] ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`
+            isEmbedded
+              ? "pb-24"
+              : `pt-[54px] ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`
           }`}
         >
           {showMarketplaceLanding ? (
