@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import Header from '@/shared-components/layout/Header';
 import Sidebar from '@/shared-components/layout/Sidebar';
 import SubBar from '@/shared-components/layout/SubBar';
-import Banner from './Banner';
-import AssetTypes from './AssetTypes';
+import Banner from './banner';
+import AssetTypes from './assetTypes';
 import PopularCategory from './popularCategory';
-import MarketplaceCard from './MarketplaceCard';
-import ContributeSection from './ContributeSection';
-import { POPULAR_CATEGORIES, WHY_MARKETPLACE, FEATURED_AGENTS } from '@/data/marketplace.data';
+import MarketplaceCard from './marketplaceCard';
+import ContributeSection from './contributeSection';
+import { POPULAR_CATEGORIES, WHY_MARKETPLACE } from '@/data/marketplace.data';
 
 const LandingPage = () => {
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -75,8 +75,8 @@ const LandingPage = () => {
               {/* Banner Section */}
               <Banner onSearch={handleSearch} onPromptClick={handlePromptClick} />
 
-              {/* Featured Agents Section */}
-              <AssetTypes agents={FEATURED_AGENTS} />
+              {/* Featured Assets Section */}
+              <AssetTypes />
 
               {/* Popular Categories Section */}
               <div className="c-rm-index__title">Popular Categories</div>

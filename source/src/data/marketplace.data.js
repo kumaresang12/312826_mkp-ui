@@ -173,7 +173,7 @@ export const OTHER_CATEGORIES = [
   },
 ];
 
-export const FEATURED_AGENTS = [
+export const FEATURED_ASSETS = [
   {
     id: 1,
     category: 'HR',
@@ -252,9 +252,34 @@ export const FEATURED_AGENTS = [
     isVerified: true,
     trend: 'Trending',
   },
+  {
+    id: 7,
+    category: 'Platform',
+    title: 'Knowledge Gateway',
+    description: 'Connects approved enterprise tools through a managed MCP endpoint.',
+    type: 'MCP',
+    source: 'Internal',
+    version: 'v1.0',
+    rating: 4.1,
+    isSecured: true,
+    isVerified: true,
+    trend: null,
+  },
+  {
+    id: 8,
+    category: 'Developer',
+    title: 'Code Review Pack',
+    description: 'Bundles reusable review skills for quality, security, and standards checks.',
+    type: 'Skills',
+    source: 'SAP',
+    version: 'v1.3',
+    rating: 4.3,
+    isSecured: true,
+    isVerified: true,
+    trend: 'Used in your team',
+  },
 ];
-
-export const AGENT_TYPES = ['All', 'Agent', 'MCP', 'Skills', 'Workflows'];
+export const ASSET_TYPES = ['All', 'Agent', 'MCP', 'Skills', 'Workflows'];
 
 export const POPULAR_CATEGORIES = [
   { id: 1, name: 'Analytics', icon: 'analytics' },
