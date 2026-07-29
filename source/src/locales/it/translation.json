@@ -1893,6 +1893,8 @@
       "allReleasesFor": "Tutte le release di {{name}}",
       "noVersionHistoryAvailable": "Nessuna cronologia versioni disponibile",
       "noVersionInfoProvided": "Non sono state fornite informazioni sulle versioni per questo agente.",
+      "comingSoon": "In arrivo",
+      "versionsComingSoon": "La cronologia delle versioni sarà disponibile a breve.",
       "noComplianceDataAvailable": "Nessun dato di conformità disponibile",
       "noComplianceProvided": "Non sono state fornite informazioni di conformità per questo agente.",
       "sections": {
