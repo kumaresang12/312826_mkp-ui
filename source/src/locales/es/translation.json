@@ -1043,6 +1043,8 @@
       "finalManifest": {
         "title": "Manifiesto final",
         "subtitle": "Revisa el manifiesto final antes de ejecutar la validación.",
+        "subtitleReview": "Revisa el manifiesto final antes de enviarlo para revisión.",
+        "subtitleSave": "Revisa el manifiesto final antes de guardar la contribución.",
         "processing": "Procesando...",
         "proceed": "Proceder"
       },
@@ -1785,6 +1787,8 @@
       "allReleasesFor": "Todas las versiones de {{name}}",
       "noVersionHistoryAvailable": "No hay historial de versiones disponible",
       "noVersionInfoProvided": "No se proporcionó información de versiones para este agente.",
+      "comingSoon": "Próximamente",
+      "versionsComingSoon": "El historial de versiones estará disponible pronto.",
       "noComplianceDataAvailable": "No hay datos de cumplimiento disponibles",
       "noComplianceProvided": "No se proporcionó información de cumplimiento para este agente.",
       "sections": {

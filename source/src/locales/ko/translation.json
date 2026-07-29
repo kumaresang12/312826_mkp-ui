@@ -1784,6 +1784,8 @@
       "allReleasesFor": "{{name}}의 모든 릴리스",
       "noVersionHistoryAvailable": "버전 기록이 없습니다",
       "noVersionInfoProvided": "이 에이전트에 대한 버전 정보가 제공되지 않았습니다.",
+      "comingSoon": "준비 중",
+      "versionsComingSoon": "버전 기록은 곧 제공될 예정입니다.",
       "noComplianceDataAvailable": "컴플라이언스 데이터가 없습니다",
       "noComplianceProvided": "이 에이전트에 대한 컴플라이언스 정보가 제공되지 않았습니다.",
       "sections": {
