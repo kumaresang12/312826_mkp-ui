@@ -14,21 +14,10 @@ const ASSET_ICON_MAP = {
   dataproducts: Package,
   skill: Sparkles,
   skills: Sparkles,
+  plugin: Package,
+  plugins: Package,
   method: BookOpen,
   methods: BookOpen,
-};
-
-const ASSET_LABEL_DEFAULTS = {
-  agent: "Agent",
-  agents: "Agent",
-  mcp: "MCP",
-  mcps: "MCP",
-  dataproduct: "Data Product",
-  dataproducts: "Data Products",
-  skill: "Skill",
-  skills: "Skills",
-  method: "Method",
-  methods: "Methods",
 };
 
 const styleForType = (normalized) => {
@@ -63,36 +52,17 @@ const toCanonicalId = (value = "") => {
   return normalized;
 };
 
-const getTranslatedTypeTitle = (rawValue, tr) => {
-  const normalized = compactAssetTypeToken(rawValue);
-
-  if (
-    normalized === "product" ||
-    normalized === "products" ||
-    normalized === "dataproduct" ||
-    normalized === "dataproducts"
-  ) {
-    return tr(
-      "ppl.registerActivate.assetTypeSelector.assetTypes.dataproduct",
-      { defaultValue: "Data Product" }
-    );
+/** Coerce API boolean flags that may arrive as bool, string, or number. */
+const toFlag = (value) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "true" || normalized === "1") return true;
+    if (normalized === "false" || normalized === "0" || normalized === "null" || normalized === "") return false;
   }
-
-  const defaultLabel = ASSET_LABEL_DEFAULTS[normalized];
-
-  if (!normalized) {
-    return tr("ppl.registerActivate.assetTypeSelector.assetTypes.asset", {
-      defaultValue: "Asset",
-    });
-  }
-
-  if (!defaultLabel) return rawValue;
-
-  return tr(`ppl.registerActivate.assetTypeSelector.assetTypes.${normalized}`, {
-    defaultValue: defaultLabel,
-  });
+  return false;
 };
-
 const isAssetTypeEnabled = (value) => {
   if (value === undefined || value === null || value === "") return true;
   if (typeof value === "boolean") return value;
@@ -101,33 +71,58 @@ const isAssetTypeEnabled = (value) => {
   return normalized === "true" || normalized === "1";
 };
 
-const normalizeFetchedTypes = (types = [], tr) =>
-  types.map((type) => {
-    const rawDisplayName = type?.assetTypeName || type?.label || "";
-    // Prefer the API's stable referenceTableName (e.g. "dataproduct") for identification —
-    // assetTypeName/label are display text and can vary ("Data Product", "Data Products", etc.).
-    const typeKeySource = type?.referenceTableName || rawDisplayName || type?.assetTypeId || "";
+const resolveImageSrc = (image) => {
+  if (image == null) return null;
+  const src = String(image).trim();
+  if (!src || src.toUpperCase() === "NULL") return null;
+  return src;
+};
 
-    let normalizedName = compactAssetTypeToken(typeKeySource);
-    if (normalizedName === "product" || normalizedName === "products") {
-      normalizedName = "dataproduct";
-    }
+const normalizeFetchedTypes = (types = []) => {
+  if (!Array.isArray(types)) return [];
 
-    const displayName = getTranslatedTypeTitle(rawDisplayName, tr);
-    const Icon = ASSET_ICON_MAP[normalizedName] || Bot;
-    const { color, bgColor } = styleForType(normalizedName);
-    const canonicalId = toCanonicalId(typeKeySource);
+  const seenIds = new Set();
 
-    return {
-      id: canonicalId,
-      title: displayName,
-      description: type?.description || "",
-      icon: Icon,
-      color,
-      bgColor,
-      isEnabled: isAssetTypeEnabled(type?.isEnabled),
-    };
-  }).filter((type) => type.id);
+  return types
+    .filter((type) => type && toFlag(type.isActive))
+    .map((type) => {
+      const rawDisplayName = String(type?.assetTypeName || type?.label || "").trim();
+      // Prefer the API's stable referenceTableName for routing identification.
+      const typeKeySource = type?.referenceTableName || rawDisplayName || type?.assetTypeId || "";
+
+      let normalizedName = compactAssetTypeToken(typeKeySource);
+      if (normalizedName === "product" || normalizedName === "products") {
+        normalizedName = "dataproduct";
+      }
+
+      const Icon = ASSET_ICON_MAP[normalizedName] || Bot;
+      const { color, bgColor } = styleForType(normalizedName);
+      const canonicalId = toCanonicalId(typeKeySource);
+      const assetTypeId = type?.assetTypeId;
+      const key = assetTypeId != null && String(assetTypeId).trim() !== ""
+        ? String(assetTypeId)
+        : canonicalId;
+
+      return {
+        key,
+        id: canonicalId,
+        title: rawDisplayName,
+        description: String(type?.description || "").trim(),
+        icon: Icon,
+        imageSrc: resolveImageSrc(type?.image),
+        color,
+        bgColor,
+        isEnabled: isAssetTypeEnabled(type?.isEnabled),
+      };
+    })
+    .filter((type) => {
+      if (!type.id || !type.title) return false;
+      // Deduplicate by routing id so duplicate assetTypeName values do not break selection.
+      if (seenIds.has(type.id)) return false;
+      seenIds.add(type.id);
+      return true;
+    });
+};
 
 export function AssetTypeSelector({
   selectedType,
@@ -135,18 +130,9 @@ export function AssetTypeSelector({
   assetTypes: fetchedAssetTypes = [],
   isLoading = false,
   isError = false,
-  enabledTypeIds = [],
 }) {
   const { t: tr } = useTranslation();
-  const normalizedFetchedTypes = normalizeFetchedTypes(fetchedAssetTypes, tr);
-  const displayAssetTypes = normalizedFetchedTypes;
-
-  const normalizedEnabledTypeIds = enabledTypeIds.map((id) => {
-    const normalized = (id || "").toLowerCase().trim();
-    return normalized;
-  });
-
-  const hasEnabledConstraint = normalizedEnabledTypeIds.length > 0;
+  const displayAssetTypes = normalizeFetchedTypes(fetchedAssetTypes);
 
   return (
     <div className="space-y-4">
@@ -184,20 +170,19 @@ export function AssetTypeSelector({
       )}
 
       <div className="grid gap-4 md:grid-cols-2 md:auto-rows-fr lg:grid-cols-3">
-        {displayAssetTypes.map((type) => {
-          const isTypeDisabled =
-            type.isEnabled === false ||
-            (hasEnabledConstraint && !normalizedEnabledTypeIds.includes(type.id));
+        {!isLoading && !isError && displayAssetTypes.map((type) => {
+          const isTypeDisabled = !type.isEnabled;
+          const Icon = type.icon;
 
           return (
           <Card
-            key={type.id}
+            key={type.key}
             className={cn(
               "flex h-full flex-col transition-all",
               isTypeDisabled
                 ? "cursor-not-allowed opacity-50"
                 : "cursor-pointer hover:border-primary hover:shadow-md",
-              selectedType === type.id && "border-primary ring-2 ring-primary/20"
+              selectedType === type.id && !isTypeDisabled && "border-primary ring-2 ring-primary/20"
             )}
             onClick={() => {
               if (isTypeDisabled) {
@@ -206,14 +191,33 @@ export function AssetTypeSelector({
 
               onSelect(type.id);
             }}
+            aria-disabled={isTypeDisabled}
           >
             <CardHeader className="flex-1 pb-3">
               <div className={cn("flex h-10 w-10 items-center justify-center rounded-lg", type.bgColor)}>
-                <type.icon className={cn("h-5 w-5", type.color)} />
+                {type.imageSrc ? (
+                  <img
+                    src={type.imageSrc}
+                    alt=""
+                    className="h-5 w-5 object-contain"
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                      const fallback = event.currentTarget.nextElementSibling;
+                      if (fallback) fallback.style.display = "block";
+                    }}
+                  />
+                ) : null}
+                <Icon
+                  className={cn("h-5 w-5", type.color)}
+                  style={type.imageSrc ? { display: "none" } : undefined}
+                />
               </div>
               <CardTitle className="text-base">{type.title}</CardTitle>
               <CardDescription className="text-sm leading-relaxed">
-                {type.description}
+                {type.description ||
+                  tr("ppl.registerActivate.assetTypeSelector.defaultDescription", {
+                    defaultValue: "Contribute this asset type",
+                  })}
               </CardDescription>
             </CardHeader>
 
@@ -223,6 +227,7 @@ export function AssetTypeSelector({
                 size="sm"
                 disabled={isTypeDisabled}
                 className="w-full gap-2"
+                tabIndex={isTypeDisabled ? -1 : 0}
               >
                 {tr("common.select", { defaultValue: "Select" })}
                 <ChevronRight className="h-4 w-4" />

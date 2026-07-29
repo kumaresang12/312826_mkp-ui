@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { motion } from "framer-motion";
 import {
@@ -12,6 +12,7 @@ import {
   ChevronDown,
   Cpu,
   DollarSign,
+  Download,
   Eye,
   Factory,
   FileCheck,
@@ -65,7 +66,7 @@ import {
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
-import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "@/helpers/GraphQL/Mutations";
+import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
 import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
@@ -75,6 +76,7 @@ import { languageOptions, langNames } from "@/data/accenturePplAgents";
 import { setRefetchAllAgents, setRefetchAllMcps, setRefetchAllSkills, setRefetchAllDataProducts } from "../store/actions/common.action";
 import { grad, gradAlpha, hasBrandColors, primary as brandPrimary } from "@/components/ppl/brandColors";
 import AccentureMark from "../../src/components/ppl/AccentureMark";
+import { toast } from "@/components/ui/sonner";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -413,7 +415,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
   );
 }
 
-function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails }) {
+function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onDownload }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
   const usage = readUsage(asset?.usage);
@@ -442,6 +444,14 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     : "";
   const runCount = usage?.total_runs == null ? "-" : String(usage.total_runs);
   const hasPrimaryAction = type === "agents";
+  const normalizedSkillType = String(asset?.type || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+
+  const skillRepoUrl = asset?.repo_url || asset?.repoUrl;
+
+  const canDownloadSkill = type === "skills" && normalizedSkillType === "source_code" && Boolean(skillRepoUrl);
   const highlighted = emphasized || hovered;
   const shellClass = light
     ? highlighted
@@ -610,6 +620,28 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
               {tr("common.runAgent", { defaultValue: "Run Agent" })}
             </button>
           ) : null}
+          {type === "skills" ? (
+            <span
+              className="inline-flex"
+              title={
+                canDownloadSkill
+                  ? tr("common.download", { defaultValue: "Download" })
+                  : tr("common.notAvailable", {
+                    defaultValue: "Download is available only for source code type.",
+                  })
+              }
+            >
+              <button
+                type="button"
+                onClick={canDownloadSkill ? () => onDownload?.(asset) : undefined}
+                disabled={!canDownloadSkill}
+                className={`${secondaryButtonClass} gap-1.5 disabled:cursor-not-allowed disabled:opacity-50`}
+              >
+                <Download className="h-3.5 w-3.5" />
+                {tr("common.download", { defaultValue: "Download" })}
+              </button>
+            </span>
+          ) : null}
 
           <button
             type="button"
@@ -682,6 +714,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
   const allDataProductsFromStore = useSelector((state) => state?.commonReducer?.allDataProductDetails) || EMPTY_ASSETS;
   const allSkills = useSelector((state) => state?.commonReducer?.allSkillDetails) || EMPTY_ASSETS;
+  
+  const [cloneAndDownload] = useMutation(CLONE_AND_DOWNLOAD_REPO);
 
   // Search API call to get matching asset IDs
   const [fetchSearch, { data: searchCatalogData, loading: SearcgAgentLoading }] = useLazyQuery(searchCatalogQuery);
@@ -852,6 +886,27 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
     return tabs;
   }, [fetchAssetTypesData]);
+
+  useEffect(() => {
+    if (!featuredTabs.length) return;
+
+    const firstAvailableTabId = featuredTabs.find((tab) => tab.status !== "Upcoming")?.id || featuredTabs[0]?.id;
+    const firstAvailableAssetTypeId = featuredTabs
+      .map((tab) => tab.id)
+      .find((tabId) => assetTypeOptions.some((option) => option.id === tabId));
+
+    if (!firstAvailableTabId) return;
+
+    const hasSelectedFeaturedTab = featuredTabs.some((tab) => tab.id === featuredTab);
+    if (!hasSelectedFeaturedTab) {
+      setFeaturedTab(firstAvailableTabId);
+    }
+
+    const hasSelectedAssetType = Boolean(firstAvailableAssetTypeId) && featuredTabs.some((tab) => tab.id === assetType);
+    if (!hasSelectedAssetType && firstAvailableAssetTypeId) {
+      setAssetType(firstAvailableAssetTypeId);
+    }
+  }, [assetType, featuredTab, featuredTabs]);
 
   const { data: fetchFavoriteAgentsData, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, {
     variables: { enterpriseId, lang: selectedLanguage },
@@ -1565,6 +1620,50 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     navigate(detailsPath, { state: { from: location.pathname, view: type } });
   };
 
+  const handleSkillDownload = async (asset) => {
+    const repoUrl = asset?.repo_url || asset?.repoUrl;
+    const branch = asset?.branch || "main";
+    const skillName = asset?.name || asset?.asset_name;
+
+    if (!repoUrl) return;
+
+    try {
+      const { data } = await cloneAndDownload({
+        variables: { skillName, branch },
+      });
+
+      const result = data?.cloneAndDownloadRepo;
+      if (!result?.success) throw new Error(result?.error || "Download failed");
+
+      const bytes = Uint8Array.from(atob(result.fileContent), (c) => c.charCodeAt(0));
+      const blob = new Blob([bytes], { type: "application/zip" });
+      const url = window.URL.createObjectURL(blob);
+
+      const downloadName = (asset?.name || asset?.asset_name || "repository")
+        .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+        .trim();
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = downloadName.endsWith(".zip") ? downloadName : `${downloadName}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error("Download failed", {
+        // description: err?.message || "Could not download repository",
+        duration: 10000,
+        closeButton: false,
+        position: "bottom-right",
+        classNames: {
+          toast:
+            "group-[.toaster]:!bg-red-100/90 group-[.toaster]:!border-red-300/70 group-[.toaster]:!text-red-900 group-[.toaster]:backdrop-blur-md",
+          description: "group-[.toast]:!text-red-800/85",
+        },
+      });
+    }
+  };
+
   const handleRunAgent = async (asset) => {
     try {
       await runAgentFlow({
@@ -1879,7 +1978,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                             type="button"
                             disabled={isUpcoming}
                             onClick={() => {
-                              if (!isUpcoming) setFeaturedTab(tab.id);
+                              if (isUpcoming) return;
+                              setFeaturedTab(tab.id);
+                              if (assetTypeOptions.some((option) => option.id === tab.id)) {
+                                setAssetType(tab.id);
+                              }
                             }}
                             className={[
                               "relative pb-3 transition-colors",
@@ -1957,6 +2060,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           onToggleFavorite={handleToggleFavorite}
                           onPrimary={() => handleAssetPrimary(asset, type)}
                           onDetails={() => handleAssetDetails(asset, type)}
+                          onDownload={() => handleSkillDownload(asset)}
                         />
                       ))}
                     </div>
@@ -2282,3 +2386,4 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     </>
   );
 }
+
