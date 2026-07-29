@@ -1,8 +1,8 @@
 import webpack from "webpack";
 import paths from "./paths";
- 
+
 const ESLintPlugin = require("eslint-webpack-plugin");
- 
+
 module.exports = {
   mode: "development",
   output: {
@@ -65,4 +65,3 @@ module.exports = {
     }),
   ],
 };
- 
