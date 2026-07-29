@@ -999,7 +999,7 @@ export function useDeployedAgentRegistration({
         mcpConfig: uploadedMcpConfig,
       });
     }
-    const hostedResultMcp = buildHostedManifestJsonForObjectStore(manifestForApi, { assetType: "deployed", contributionType: "Deployed" });
+    const hostedResultMcp = buildHostedManifestJsonForObjectStore(manifestForApi, { assetType: "Agent", contributionType: "Deployed" });
     if (!hostedResultMcp.ok) {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedNoUiValidate.badPayload", {
@@ -1244,7 +1244,7 @@ export function useDeployedAgentRegistration({
       return;
     }
     const uploadedA2aConfig = uploadedA2a.a2aConfig;
-    const hostedResultA2a = buildHostedManifestJsonForObjectStore(mergedForValidate, { assetType: "deployed", contributionType: "Deployed" });
+    const hostedResultA2a = buildHostedManifestJsonForObjectStore(mergedForValidate, { assetType: "Agent", contributionType: "Deployed" });
     if (!hostedResultA2a.ok) {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedNoUiValidate.badPayload", {
@@ -1711,7 +1711,7 @@ export function useDeployedAgentRegistration({
             });
             return;
           }
-          const hostedResult = buildHostedManifestJsonForObjectStore(finalManifestForStore, { assetType: "deployed", contributionType: "Deployed" });
+          const hostedResult = buildHostedManifestJsonForObjectStore(finalManifestForStore, { assetType: "Agent", contributionType: "Deployed" });
           if (!hostedResult.ok) {
             toast({
               title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
