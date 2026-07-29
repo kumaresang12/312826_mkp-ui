@@ -1,25 +1,28 @@
 apiVersion: riai.accenture.com/v1
 kind: PlaceholderValues
 metadata:
-  name: imagegenerator-agent
+  name: lang-translation-agent
 
 values:
-  # -- From SSM (environment-scoped) ---------------------------------------------
-  HOST:                     "ssm:///${ENVIRONMENT}/riai/environment/base_url"
-  AZURE_OPENAI_API_KEY:     "ssm:///${ENVIRONMENT}/riai/litellm/keys/key-mkp-tenant1"
-  AZURE_OPENAI_ENDPOINT:    "ssm:///${ENVIRONMENT}/riai/litellm/url"
+ #### From AWS SSM Parameter Store ##########################################
+  HOST:                     "ssm:///${ENVIRONMENT}/riai/marketplace/external_url"
+  PGSQL_USER:               "ssm:///${ENVIRONMENT}/riai/aurora/master_username"
+  PGSQL_PASS:               "ssm:///${ENVIRONMENT}/riai/aurora/master_password"
+  PGSQL_HOST:               "ssm:///${ENVIRONMENT}/riai/aurora/cluster_endpoint"
+  PGSQL_PORT:               "ssm:///${ENVIRONMENT}/riai/aurora/port"
+  PGSQL_DBNAME:             "ssm:///${ENVIRONMENT}/riai/aurora/database_name"
 
-  # -- From GitHub Secrets -------------------------------------------------------
+  #### From GitHub Secrets ##############################################
+  ENCRYPTION_KEY:           "secret://MKP_ENCRYPTION_KEY"
 
-  # -- From workflow environment -------------------------------------------------
+  ##### From workflow environment (set by 312826_ci-cd environment config) ######
   ENVIRONMENT: "env://ENVIRONMENT"
 
 localDefaults:
-  HOST:                          "http://localhost:8000"
-  API_VERSION:                   "preview"
-  AZURE_OPENAI_ENDPOINT:         "https://localhost"
-  AZURE_OPENAI_DEPLOYMENT_NAME:  "gpt"
-  MCP_SCM_URL:                   "http://localhost:8002/scm"
-  AZURE_OPENAI_API_KEY:          "local-api-key"
-  ENVIRONMENT:                   "local"
-  BASE_PATH:                     ""
+  HOST: "http://localhost"
+  PGSQL_USER: ""
+  PGSQL_PASS: ""
+  PGSQL_HOST: ""
+  PGSQL_PORT=: ""
+  PGSQL_DBNAME: ""
+  ENVIRONMENT: "local"

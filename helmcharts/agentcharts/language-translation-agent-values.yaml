@@ -1,0 +1,15 @@
+global:
+  languagetranslationagent:
+    image: "###languagetranslationagent###"
+  dns:
+    enabled: false
+  config:
+    LITELLM_TIMEOUT_SECONDS: "###LITELLM_TIMEOUT_SECONDS###"
+    SECRET_STORE_MCP_URL: "###SECRET_STORE_MCP_URL###"
+    PGSQL_USER: "###PGSQL_USER###"
+    PGSQL_PASS: "###PGSQL_PASS###"
+    PGSQL_DBNAME: "###PGSQL_DBNAME###"
+    PGSQL_HOST: "###PGSQL_HOST###"
+    PGSQL_PORT: "###PGSQL_PORT###"
+    ENCRYPTION_KEY: "###ENCRYPTION_KEY###"
+    AGENTCORE_RUNTIME_URL: "###AGENTCORE_RUNTIME_URL###"
