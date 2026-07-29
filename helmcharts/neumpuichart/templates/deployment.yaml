@@ -1,7 +1,7 @@
 apiVersion: {{ include "deployment.apiVersion" . }}
 kind: Deployment
 metadata:
-  name: {{ include "common.fullname" . }}
+  name: {{ include "common.name" . }}
   labels:
     {{- include "common.labels" . | nindent 4 }}
   {{- with .Values.deployment.annotations }}
@@ -30,7 +30,13 @@ spec:
       {{- end }}
       containers:
         - name: {{ .Chart.Name }}
-          image: "{{ default .Values.global.marketplaceui.image }}"
+          {{- if and .Values.image.repository .Values.image.tag }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          {{- else if .Values.global.marketplaceui.image }}
+          image: "{{ .Values.global.marketplaceui.image }}"
+          {{- else }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          {{- end }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}  
           ports:
           {{- with .Values.Ports }}
@@ -45,10 +51,14 @@ spec:
                 fieldRef:
                   fieldPath: metadata.namespace
           envFrom:
+            {{- if .Values.configmapEnvFrom.enabled }}
+              {{- range $value := .Values.configmapEnvFromField }}
             - configMapRef:
-                name: neumpui-env
+                name: {{ $value.configMapName }}
+              {{- end }}
+            {{- end }}
             - secretRef:
-                name: neumpui-secrets
+                name: {{ include "common.name" . }}-secrets
           volumeMounts:
           {{- /* 
              Mention the required default volume mounts here,please refer to the below snippet 
@@ -56,6 +66,23 @@ spec:
           {{- /* 
              Custom volume mounts can be mentioned here from values.yaml 
           */}}
+          {{- if .Values.livenessProbe.enabled }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.livenessProbe.path }}
+              port: {{ .Values.livenessProbe.port }}
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+          {{- end }}
+
+          {{- if .Values.readinessProbe.enabled }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.readinessProbe.path }}
+              port: {{ .Values.readinessProbe.port }}
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+          {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       {{- with .Values.nodeSelector }}
