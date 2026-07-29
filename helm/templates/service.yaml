@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "security-agent.fullname" . }}
+  name: {{ include "codecompliance.name" . }}
 spec:
-  type: {{ .Values.service.type }}
   selector:
-    app: {{ include "security-agent.name" . }}
+    app: {{ include "codecompliance.name" . }}
   ports:
-    - port: {{ .Values.service.port }}
-      targetPort: {{ .Values.service.port }}
-      protocol: TCP
+    - protocol: TCP
+      port: {{ .Values.service.PORT }}
+      targetPort: {{ .Values.service.PORT }}
+  type: {{ .Values.service.type }}
 

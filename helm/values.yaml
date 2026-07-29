@@ -1,123 +1,86 @@
+# Flat env vars injected by the deploy workflow (placeholder-resolved)
+env:
+  AGENT_BASE_PATH: /codecompliance
+  AGENT_PUBLIC_URL: http://codecompliance.{{ default .Release.Namespace }}.svc.cluster.local:8000
+  API_VERSION: 2024-02-15-preview
+  LLM_CONFIG_API: http://neumpapi.{{ default .Release.Namespace }}.svc.cluster.local:8030/llmconfig
+  MCP_SCM_URL: http://mcpscm.{{ default .Release.Namespace }}.svc.cluster.local:8002/scm
+  PORT: "{{- .Values.service.PORT }}"
+  HOST_PORT: "{{- .Values.service.HOST_PORT }}"
+
 global:
-  securityagent:
+  codecompliance:
     image: ""
   config: {}
   secrets:
+    HOST: ""
+    KEYCLOAK_BASE_URL: ""
+    KEYCLOAK_REALM: ""
     KEYCLOAK_CLIENT_ID: ""
     KEYCLOAK_CLIENT_SECRET: ""
-    KEYCLOAK_REALM: ""
-    KEYCLOAK_BASE_URL: ""
 
 replicaCount: 1
 
 image:
-  repository: reinvention-ai/security-agent
-  tag: latest
+  repository: ""
+  tag: ""
   pullPolicy: Always
 
-# -------------------------------------------------
-# Image Pull Secrets
-# -------------------------------------------------
-# Leave empty for public images
-# Add secret names for private registries
-imagePullSecrets:
-  - name: genai-cred
-# Example:
-# imagePullSecrets:
-#   - name: regcred
-
-# -------------------------------------------------
-# Service configuration
-# -------------------------------------------------
 service:
+  name: codecompliance
   type: ClusterIP
-  port: 8000
+  PORT: 8000
+  HOST_PORT: 0.0.0.0
 
-# -------------------------------------------------
-# Environment variables
-# -------------------------------------------------
-# Static environment variables (hardcoded, same across all environments)
-env:
-  HOST: "0.0.0.0"
-  PORT: "8000"
-  OPENGREP_RULES_DIR: "rules"
-
-# Dynamic configuration (populated by CI/CD from SSM, GitHub vars, etc.)
-# These values are resolved at deploy time from deploy/values.yaml
-configmap:
-  create: true
-  # The name of the configmap to use.
-  # If not set and create is true, a name is generated using the fullname template
-  name: security-agent-env
-  setImmutable: false
-  # Annotations to add to the configmap
-  annotations: {}
-  configmapFromValues:
-    enabled: true
-  configmapContents:
-    MCP_SCM_URL: "http://mcpscm.{{ default .Release.Namespace }}.svc.cluster.local:8002/scm"
-    SERVER_MODE:  "production"
-    LLM_CONFIG_API: "http://neumpapi.{{ default .Release.Namespace }}.svc.cluster.local:8030/llmconfig"
-
-# -------------------------------------------------
-# Secrets (optional)
-# -------------------------------------------------
-secrets:
-  create: true
-
-# -------------------------------------------------
-# Resources
-# -------------------------------------------------
-resources:
-  requests:
-    cpu: "250m"
-    memory: "512Mi"
-  limits:
-    cpu: "1"
-    memory: "1Gi"
-
-# -------------------------------------------------
-# Probes
-# -------------------------------------------------
 livenessProbe:
   enabled: false
-  path: /.well-known/agent-card.json
-  initialDelaySeconds: 30
+  httpGet:
+    path: /health
+    port: 8000
+  initialDelaySeconds: 15
   periodSeconds: 20
+  failureThreshold: 3
 
 readinessProbe:
   enabled: false
-  path: /.well-known/agent-card.json
-  initialDelaySeconds: 15
+  httpGet:
+    path: /health
+    port: 8000
+  initialDelaySeconds: 10
   periodSeconds: 10
+  failureThreshold: 3
 
-# -------------------------------------------------
-# Scheduling
-# -------------------------------------------------
-nodeSelector: {}
-tolerations: []
-affinity: {}
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1000Mi
+  requests:
+    cpu: 100m
+    memory: 300Mi
 
-# -------------------------------------------------
-# Autoscaling (HPA)
-# -------------------------------------------------
-autoscaling:
+ingress:
   enabled: false
-  minReplicas: 1
-  maxReplicas: 5
-  targetCPUUtilizationPercentage: 80
-  targetMemoryUtilizationPercentage: 80
+  className: "nginx"
+  host: ""
+  path: /codecompliance
+  pathType: ImplementationSpecific
 
-# -------------------------------------------------
-# Pod Disruption Budget
-# -------------------------------------------------
-podDisruptionBudget:
-  enabled: false
-  minAvailable: 1
-  # maxUnavailable: 1  # Use either minAvailable or maxUnavailable
-
-# -------------------------------------------------
-# Network Policy
-# -------------------------------------------------
 networkPolicy:
   enabled: false
+
+pdb:
+  enabled: false
+  minAvailable: 1
+
+hpa:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  # average total CPU usage per pod (1-100)
+  targetCPUUtilizationPercentage: 80
+  # average memory usage per pod (100Mi-1Gi)
+  # targetMemoryUtilizationPercentage: 80
+
+secrets:
+  create: true
+

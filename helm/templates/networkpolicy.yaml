@@ -2,11 +2,13 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "security-agent.fullname" . }}
+  name: {{ include "common.fullname" . }}
+  labels:
+    {{- include "common.labels" . | nindent 4 }}
 spec:
   podSelector:
     matchLabels:
-      app: {{ include "security-agent.name" . }}
+      app.kubernetes.io/name: {{ include "common.name" . }}
   policyTypes:
     - Ingress
     - Egress
@@ -17,7 +19,7 @@ spec:
               kubernetes.io/metadata.name: ingress-nginx
       ports:
         - protocol: TCP
-          port: {{ .Values.service.port }}
+          port: {{ .Values.service.port | default 8000 }}
   egress:
-    - {}  # Allow all egress (restrict per app needs)
+    - {}
 {{- end }}
