@@ -17,6 +17,7 @@ find ./build -type f -exec sed -i 's|###KEYCLOAK_AUDIENCE_CLIENT_ID###|'${KEYCLO
 find ./build -type f -exec sed -i 's|###KEYCLOAK_IP_ALIAS###|'${KEYCLOAK_IP_ALIAS}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###RUN_AGENT_ENDPOINT###|'${RUN_AGENT_ENDPOINT}'|gI' {} \;
 find ./build -type f -exec sed -i 's|###CORS_ORIGINS###|'${CORS_ORIGINS}'|gI' {} \;
+find ./build -type f -exec sed -i 's|###CHILD_APPS_B64###|'${CHILD_APPS_B64}'|gI' {} \;
 
 #Starting the server
 

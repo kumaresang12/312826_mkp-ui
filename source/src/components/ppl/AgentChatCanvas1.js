@@ -562,7 +562,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
       };
 
       try {
-        // apiFetch injects the Keycloak Bearer token and handles 401 refresh automatically
+        // apiFetch sends the Canvas session cookie (credentials: include) and handles 401 via shell re-auth
         const invokeRunAgentUrl = `${process.env.APP_URL}${process.env.RUN_AGENT_ENDPOINT}/invokerunagent`;
         const response = await apiFetch(
           invokeRunAgentUrl,

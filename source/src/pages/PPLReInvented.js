@@ -1501,104 +1501,145 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     handleAssetDetails(asset, type);
   };
 
+  // When loaded as a Canvas Module Federation remote, the host sets
+  // `window.__NEUMP_EMBEDDED__` before mounting this app. Hide our header/footer and
+  // rely on the Canvas shell chrome; keep the language switcher on the marketplace landing.
+  const isEmbedded = typeof window !== "undefined" && window.__NEUMP_EMBEDDED__ === true;
+
+  const topRightControls = (
+    <div className="ml-auto flex items-center gap-1.5">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
+            title={tr("ppl.theme.label", { defaultValue: "Theme" })}
+            aria-label={tr("ppl.theme.label", { defaultValue: "Theme" })}
+            type="button"
+          >
+            {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className={`w-40 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+        >
+          {[
+            { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
+            { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
+          ].map((option) => (
+            <DropdownMenuItem
+              key={option.id}
+              onClick={() => setTheme(option.id)}
+              className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946]" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
+            >
+              <option.icon className="mr-2 h-4 w-4" />
+              {option.label}
+              {theme === option.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: themeAccent.color }} />}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
+            title={tr("changeLanguage", { defaultValue: "Change language" })}
+            aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
+            type="button"
+          >
+            <Globe className="h-4 w-4" />
+            <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+        >
+          <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
+            {tr("changeLanguage", { defaultValue: "Language" })}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
+          {languageOptions.map((option) => (
+            <DropdownMenuItem
+              key={option.id}
+              onClick={() => i18n.changeLanguage(option.id)}
+              className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
+            >
+              <span>{option.label}</span>
+              {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <button
+        className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
+        style={{ pointerEvents: "none" }}
+        title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
+        type="button"
+      >
+        <Bell className="h-[18px] w-[18px]" />
+      </button>
+    </div>
+  );
+
+  // Embedded (Canvas remote) mode only shows the language switcher in the landing page —
+  // theme toggle and the (currently inert) notifications bell are dropped, since the host
+  // shell already owns theme/notifications for the whole app.
+  const embeddedTopControls = (
+    <div className="flex items-center gap-1.5">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
+            title={tr("changeLanguage", { defaultValue: "Change language" })}
+            aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
+            type="button"
+          >
+            <Globe className="h-4 w-4" />
+            <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+        >
+          <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
+            {tr("changeLanguage", { defaultValue: "Language" })}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
+          {languageOptions.map((option) => (
+            <DropdownMenuItem
+              key={option.id}
+              onClick={() => i18n.changeLanguage(option.id)}
+              className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
+            >
+              <span>{option.label}</span>
+              {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+
   return (
     <>
-      <div data-ppl-theme={theme} className={`relative isolate flex h-screen overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300 riai-background`}>
-        <header className={`fixed inset-x-0 top-0 z-50 backdrop-blur-md ${landingTheme.header}`}>
+      <div
+        data-ppl-theme={theme}
+        className={`isolate flex min-h-0 overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300 riai-background ${
+          isEmbedded ? "relative h-full w-full" : "relative h-screen"
+        }`}
+      >
+        {!isEmbedded && (
+          <header className={`fixed inset-x-0 top-0 z-50 backdrop-blur-md ${landingTheme.header}`}>
             <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft:0 }}>
               <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
-
-              <div className="ml-auto flex items-center gap-1.5">
-                {/* <button
-                  type="button"
-                  title={tr("common.search", { defaultValue: "Search" })}
-                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                >
-                  <Search className="h-[16px] w-[16px]" />
-                </button> */}
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      className={`flex h-8 w-8 items-center justify-center rounded-lg ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                      title={tr("ppl.theme.label", { defaultValue: "Theme" })}
-                      aria-label={tr("ppl.theme.label", { defaultValue: "Theme" })}
-                      type="button"
-                    >
-                      {theme === "dark" ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
-                    </button>
-                  </DropdownMenuTrigger>
-                  {/* Old className: "w-40 rounded-2xl" */}
-                  <DropdownMenuContent
-                    align="end"
-                    className={`w-40 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
-                  >
-                    {[
-                      { id: "light", label: tr("ppl.theme.light", { defaultValue: "Light" }), icon: Sun },
-                      { id: "dark", label: tr("ppl.theme.dark", { defaultValue: "Dark" }), icon: Moon },
-                    ].map((option) => (
-                      <DropdownMenuItem
-                        key={option.id}
-                        onClick={() => setTheme(option.id)}
-                        /* Old className: "cursor-pointer px-4 py-2 hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus: text-[#232946] ${theme === option.id ? 'font-medium' : 'font-normal'}" */
-                        className={`cursor-pointer px-4 py-2 ${theme === option.id ? "font-medium" : "font-normal"} ${light ? "hover:bg-[#53c0c8] focus:bg-[#53c0c8] text-[#232946] hover:text-[#232946] focus:text-[#232946]" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
-                      >
-                        <option.icon className="mr-2 h-4 w-4" />
-                        {option.label}
-                        {theme === option.id && <CheckCircle2 className="ml-auto h-3.5 w-3.5" style={{ color: themeAccent.color }} />}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                      title={tr("changeLanguage", { defaultValue: "Change language" })}
-                      aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
-                      type="button"
-                    >
-                      <Globe className="h-4 w-4" />
-                      <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
-                    </button>
-                  </DropdownMenuTrigger>
-                  {/* Old className: "w-52 rounded-2xl p-0 overflow-hidden" */}
-                  <DropdownMenuContent
-                    align="end"
-                    className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
-                  >
-                    {/* Old className: "px-4 py-3 text-sm font-medium" */}
-                    <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
-                      {tr("changeLanguage", { defaultValue: "Language" })}
-                    </DropdownMenuLabel>
-                    {/* Old className: default separator */}
-                    <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
-                    {languageOptions.map((option) => (
-                      <DropdownMenuItem
-                        key={option.id}
-                        onClick={() => i18n.changeLanguage(option.id)}
-                        /* Old className: "cursor-pointer px-4 py-2.5 text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white ${currentLanguage === option.id ? 'font-medium' : 'font-normal'}" */
-                        className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
-                      >
-                        <span>{option.label}</span>
-                        {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <button
-                  className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
-                  style={{ pointerEvents: "none" }}
-                  title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
-                  type="button"
-                >
-                  <Bell className="h-[18px] w-[18px]" />
-                </button>
-              </div>
+              {topRightControls}
             </div>
           </header>
+        )}
 
         <ReInventedSidebar
           persona={persona}
@@ -1608,11 +1649,20 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           activeFilter={sidebarFilter}
           activeFilters={activeFilters}
           onCatalogSelect={handleSidebarCatalogSelect}
+          embedded={isEmbedded}
         />
 
-        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
+        <div
+          ref={mainScrollRef}
+          className={`ppl-scrollbar relative min-h-0 flex-1 overflow-y-auto overscroll-contain transition-all duration-300 ${
+            isEmbedded ? "pb-10" : `pt-[54px] ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`
+          }`}
+        >
           {showMarketplaceLanding ? (
             <main className="relative z-10">
+              {isEmbedded && (
+                <div className="flex justify-end px-6 pt-3 md:px-10 lg:px-12">{embeddedTopControls}</div>
+              )}
               <section className="relative overflow-hidden px-6 pb-12 pt-16 md:px-10 lg:px-12 lg:pt-20">
                 <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
                   {light ? (
@@ -2156,33 +2206,35 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </div>
             </div>
           )}
-          <footer className={`px-6 pt-10 pb-4 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
-            <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
-              <div>
-                <h3
-                  className={`whitespace-nowrap bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
-                  style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
-                >{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
-                <p className={`mt-4 max-w-[275px] text-[12px] leading-6 ${landingTheme.footerBody}`}>
-                  {tr("ppl.reinventedLanding.about.body", { defaultValue: "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes." })}
-                </p>
-              </div>
-
-              {footerColumns.map((column) => (
-                <div key={column.titleKey}>
-                  <h4 className={`text-[14px] font-medium ${landingTheme.footerHeading}`}>{tr(column.titleKey, { defaultValue: column.defaultTitle })}</h4>
-                  <div className={`mt-4 space-y-3 text-[13px] ${landingTheme.footerLink}`}>
-                    {column.links.map((link) => (
-                      <div key={link.key}>{tr(link.key, { defaultValue: link.defaultText })}</div>
-                    ))}
-                  </div>
+          {!isEmbedded && (
+            <footer className={`px-6 pt-10 pb-4 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
+              <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
+                <div>
+                  <h3
+                    className={`whitespace-nowrap bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
+                    style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
+                  >{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
+                  <p className={`mt-4 max-w-[275px] text-[12px] leading-6 ${landingTheme.footerBody}`}>
+                    {tr("ppl.reinventedLanding.about.body", { defaultValue: "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes." })}
+                  </p>
                 </div>
-              ))}
-            </div>
-            <div className={`mt-6 border-t pt-4 text-center text-[12px] ${landingTheme.footerCopyright} ${landingTheme.footerBody}`}>
-              {tr("ppl.reinventedLanding.footer.copyright", { defaultValue: "© 2026 Accenture. All rights reserved." })}
-            </div>
-          </footer>
+
+                {footerColumns.map((column) => (
+                  <div key={column.titleKey}>
+                    <h4 className={`text-[14px] font-medium ${landingTheme.footerHeading}`}>{tr(column.titleKey, { defaultValue: column.defaultTitle })}</h4>
+                    <div className={`mt-4 space-y-3 text-[13px] ${landingTheme.footerLink}`}>
+                      {column.links.map((link) => (
+                        <div key={link.key}>{tr(link.key, { defaultValue: link.defaultText })}</div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className={`mt-6 border-t pt-4 text-center text-[12px] ${landingTheme.footerCopyright} ${landingTheme.footerBody}`}>
+                {tr("ppl.reinventedLanding.footer.copyright", { defaultValue: "© 2026 Accenture. All rights reserved." })}
+              </div>
+            </footer>
+          )}
         </div>
       </div>
 
