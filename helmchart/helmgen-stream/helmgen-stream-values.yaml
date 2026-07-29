@@ -1,0 +1,15 @@
+global:
+  config:
+    LLM_ENDPOINT: "###LLM_ENDPOINT###"
+    PGSQL_HOST: "###PGSQL_HOST###"
+    PGSQL_PORT: "###PGSQL_PORT###"
+    PGSQL_DBNAME: "###PGSQL_DBNAME###"
+    SCM_MCP_URL: "#SCM_MCP_URL"
+    SECRET_STORE_MCP_URL: "###SECRET_STORE_MCP_URL###"
+  secret:
+    API_KEY: "###API_KEY###"
+    PGSQL_PASS: "###PGSQL_PASS###"
+    PGSQL_USER: "###PGSQL_USER###"
+    ENCRYPTION_KEY: "###ENCRYPTION_KEY###"
+  helmgenstream:
+    image: "###helgenstream###"
