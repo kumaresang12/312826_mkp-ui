@@ -65,11 +65,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
+import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery, FetchTenantTree } from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
-import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
+import { buildPrioritizedSearchIds, filterHasNodeIds, matchesNodeFilter, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
 import { languageOptions, langNames } from "@/data/accenturePplAgents";
@@ -84,6 +84,7 @@ import { toast } from "@/components/ui/sonner";
 const _motion = motion;
 
 const EMPTY_ASSETS = [];
+const EMPTY_FILTER = { category: null, value: null, catalogDataId: null, nodeId: null, nodeIds: [] };
 
 const assetTypeOptions = [
   { id: "agents", labelKey: "ppl.reinventedLanding.assetTypes.agents", defaultLabel: "AI Agents" },
@@ -365,6 +366,14 @@ function interleaveAssets(agentAssets, mcpAssets) {
   return combined;
 }
 
+function matchesAssetFilter(asset, filter) {
+  if (!filter) return true;
+  if (filterHasNodeIds(filter)) {
+    return matchesNodeFilter(asset, filter);
+  }
+  return matchesCatalogFilter(asset, filter);
+}
+
 function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
   const dividerLeft = Math.max(47, Number(sidebarOffset) || 60);
   const { t: tr } = useTranslation();
@@ -385,7 +394,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
       <span aria-hidden="true" className="absolute top-1/2 h-6 w-px -translate-y-1/2 bg-[#cfd5dd]" style={{ left: `48px` }} />
 
       {/* <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[14px]" style={{ left: `${dividerLeft + 14}px` }}> */}
-      < span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[12px]" style={{ left: `64px` }}>
+      <span className="absolute top-1/2 flex -translate-y-1/2 items-center gap-[12px]" style={{ left: `64px` }}>
         {brandConfig.brand_logo?.src && (
           <>
             <BrandLogo />
@@ -657,6 +666,18 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   );
 }
 
+const parseTenantTree = (treeJson) => {
+  if (Array.isArray(treeJson)) return treeJson;
+  if (typeof treeJson !== 'string') return [];
+
+  try {
+    const parsedTree = JSON.parse(treeJson);
+    return Array.isArray(parsedTree) ? parsedTree : [];
+  } catch {
+    return [];
+  }
+};
+
 /**
  * @param {{ persona?: Persona, client?: any }} [props]
  */
@@ -678,7 +699,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const { theme, setTheme } = usePPLTheme();
   const light = theme === "light";
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
-  const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null, catalogDataId: null });
+  const [sidebarFilter, setSidebarFilter] = useState(EMPTY_FILTER);
   const [activeFilters, setActiveFilters] = useState([]);
   const [marketplaceView, setMarketplaceView] = useState("agents");
   const [runningAgent, setRunningAgent] = useState(null);
@@ -699,7 +720,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [searchTriggered, setSearchTriggered] = useState(false);
   const [featuredTab, setFeaturedTab] = useState("agents");
   const [assetType, setAssetType] = useState("agents");
-  const [assetTypeMenuOpen, setAssetTypeMenuOpen] = useState(false);
+  const [treeJson, setTreeJson] = useState([]);
   const [catalogSectionId, setCatalogSectionId] = useState(null);
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
   const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
@@ -738,7 +759,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     return [];
   }, [persona]);
 
-  const hasCatalogFilter = sidebarFilter?.category != null;
+  const hasNodeFilter = filterHasNodeIds(sidebarFilter);
+  const hasCatalogFilter = !hasNodeFilter && sidebarFilter?.category != null;
   const hasActiveSearch = Boolean(activeSearchQuery);
   const fetchAgentsVariables = useMemo(() => ({
     lang: selectedLanguage,
@@ -845,6 +867,407 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     skip: isConsumerPersona || !selectedLanguage,
   });
 
+  const { data: tenantTreeData, loading: tenantTreeLoading, error: fetchTenantTreeError, refetch: refetchTenantTree } = useQuery(FetchTenantTree , {variables: { tenantCode: "marketplace", includeEntities: true }, fetchPolicy: 'network-only', notifyOnNetworkStatusChange: true,});
+    // const tenantTreeData = {
+    //       "getTenantTree": {
+    //           "statusCode": 200,
+    //           "statusMessage": "Success",
+    //           "treeJson": [
+    //               {
+    //                   "id": 1,
+    //                   "parent_id": null,
+    //                   "name": "Engineering",
+    //                   "slug": "engineering",
+    //                   "description": "Engineering functions",
+    //                   "depth": 1,
+    //                   "sort_order": 100,
+    //                   "status": "active",
+    //                   "metadata": "{\"displayName\": \"Engineering\"}",
+    //                   "created_by": null,
+    //                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                   "archived_at": null,
+    //                   "children": [
+    //                       {
+    //                           "id": 2,
+    //                           "parent_id": 1,
+    //                           "name": "Electrical",
+    //                           "slug": "electrical",
+    //                           "description": "Electrical engineering functions",
+    //                           "depth": 2,
+    //                           "sort_order": 100,
+    //                           "status": "active",
+    //                           "metadata": "{\"displayName\": \"Electrical\"}",
+    //                           "created_by": null,
+    //                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                           "archived_at": null,
+    //                           "children": [
+    //                               {
+    //                                   "id": 3,
+    //                                   "parent_id": 2,
+    //                                   "name": "Transmission",
+    //                                   "slug": "transmission",
+    //                                   "description": "Electrical transmission functions",
+    //                                   "depth": 3,
+    //                                   "sort_order": 100,
+    //                                   "status": "active",
+    //                                   "metadata": "{\"displayName\": \"Transmission\"}",
+    //                                   "created_by": null,
+    //                                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                   "archived_at": null,
+    //                                   "children": [
+    //                                       {
+    //                                           "id": 4,
+    //                                           "parent_id": 3,
+    //                                           "name": "High Voltage",
+    //                                           "slug": "high-voltage",
+    //                                           "description": "High-voltage transmission functions",
+    //                                           "depth": 4,
+    //                                           "sort_order": 100,
+    //                                           "status": "active",
+    //                                           "metadata": "{\"displayName\": \"High Voltage\"}",
+    //                                           "created_by": null,
+    //                                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                           "archived_at": null,
+    //                                           "children": [
+    //                                               {
+    //                                                   "id": 5,
+    //                                                   "parent_id": 4,
+    //                                                   "name": "Substations",
+    //                                                   "slug": "substations",
+    //                                                   "description": "High-voltage substations",
+    //                                                   "depth": 5,
+    //                                                   "sort_order": 100,
+    //                                                   "status": "active",
+    //                                                   "metadata": "{\"displayName\": \"Substations\"}",
+    //                                                   "created_by": null,
+    //                                                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                   "archived_at": null,
+    //                                                   "children": [
+    //                                                       {
+    //                                                           "id": 6,
+    //                                                           "parent_id": 5,
+    //                                                           "name": "Protection Relays",
+    //                                                           "slug": "protection-relays",
+    //                                                           "description": "Protection relay assets and automation capabilities",
+    //                                                           "depth": 6,
+    //                                                           "sort_order": 100,
+    //                                                           "status": "active",
+    //                                                           "metadata": "{\"category\": \"Substations\", \"displayName\": \"Protection Relays\"}",
+    //                                                           "created_by": null,
+    //                                                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                           "archived_at": null,
+    //                                                           "children": [
+    //                                                               {
+    //                                                                   "id": 7,
+    //                                                                   "parent_id": 6,
+    //                                                                   "name": "Relay Monitoring",
+    //                                                                   "slug": "relay-monitoring",
+    //                                                                   "description": "Continuous protection relay monitoring",
+    //                                                                   "depth": 7,
+    //                                                                   "sort_order": 100,
+    //                                                                   "status": "active",
+    //                                                                   "metadata": "{\"displayName\": \"Relay Monitoring\"}",
+    //                                                                   "created_by": null,
+    //                                                                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                                   "archived_at": null,
+    //                                                                   "children": [
+    //                                                                       {
+    //                                                                           "id": 8,
+    //                                                                           "parent_id": 7,
+    //                                                                           "name": "Relay Event Analysis",
+    //                                                                           "slug": "relay-event-analysis",
+    //                                                                           "description": "Analysis of relay alarms and events",
+    //                                                                           "depth": 8,
+    //                                                                           "sort_order": 100,
+    //                                                                           "status": "active",
+    //                                                                           "metadata": "{\"displayName\": \"Relay Event Analysis\"}",
+    //                                                                           "created_by": null,
+    //                                                                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                                           "archived_at": null,
+    //                                                                           "children": [
+    //                                                                               {
+    //                                                                                   "id": 9,
+    //                                                                                   "parent_id": 8,
+    //                                                                                   "name": "Fault Classification",
+    //                                                                                   "slug": "fault-classification",
+    //                                                                                   "description": "Level-nine node used for maximum-depth validation",
+    //                                                                                   "depth": 9,
+    //                                                                                   "sort_order": 100,
+    //                                                                                   "status": "active",
+    //                                                                                   "metadata": "{\"displayName\": \"Fault Classification\"}",
+    //                                                                                   "created_by": null,
+    //                                                                                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                                                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                                                   "archived_at": null,
+    //                                                                                   "children": [],
+    //                                                                                   "attached_entities": [
+    //                                                                                       {
+    //                                                                                           "id": 8,
+    //                                                                                           "owner_service": "Skill",
+    //                                                                                           "entity_type": "Skill",
+    //                                                                                           "entity_id": "Skill_2",
+    //                                                                                           "relation_metadata": "{\"entityType\": \"Skill\", \"description\": \"Classifies relay fault categories at the deepest level\", \"displayName\": \"Fault Classification Skill\", \"ownerService\": \"Skill\"}",
+    //                                                                                           "attached_by": null,
+    //                                                                                           "attached_at": "2026-07-22 11:08:19.242164+00:00"
+    //                                                                                       }
+    //                                                                                   ]
+    //                                                                               }
+    //                                                                           ],
+    //                                                                           "attached_entities": []
+    //                                                                       }
+    //                                                                   ],
+    //                                                                   "attached_entities": [
+    //                                                                       {
+    //                                                                           "id": 7,
+    //                                                                           "owner_service": "MCP",
+    //                                                                           "entity_type": "MCP",
+    //                                                                           "entity_id": "Mcp_2",
+    //                                                                           "relation_metadata": "{\"entityType\": \"MCP\", \"description\": \"Exposes live relay monitoring and alarm information\", \"displayName\": \"Relay Monitoring MCP\", \"ownerService\": \"MCP\"}",
+    //                                                                           "attached_by": null,
+    //                                                                           "attached_at": "2026-07-22 11:08:19.242164+00:00"
+    //                                                                       }
+    //                                                                   ]
+    //                                                               }
+    //                                                           ],
+    //                                                           "attached_entities": [
+    //                                                               {
+    //                                                                   "id": 1,
+    //                                                                   "owner_service": "Agent",
+    //                                                                   "entity_type": "Agent",
+    //                                                                   "entity_id": "Agent_1",
+    //                                                                   "relation_metadata": "{\"entityType\": \"Agent\", \"description\": \"Analyzes protection relay events and fault records\", \"displayName\": \"Protection Relay Analysis Agent\", \"ownerService\": \"Agent\"}",
+    //                                                                   "attached_by": null,
+    //                                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+    //                                                               },
+    //                                                               {
+    //                                                                   "id": 2,
+    //                                                                   "owner_service": "Agent",
+    //                                                                   "entity_type": "Agent",
+    //                                                                   "entity_id": "Agent_2",
+    //                                                                   "relation_metadata": "{\"entityType\": \"Agent\", \"description\": \"Assists with relay configuration and validation\", \"displayName\": \"Relay Configuration Agent\", \"ownerService\": \"Agent\"}",
+    //                                                                   "attached_by": null,
+    //                                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+    //                                                               },
+    //                                                               {
+    //                                                                   "id": 3,
+    //                                                                   "owner_service": "MCP",
+    //                                                                   "entity_type": "MCP",
+    //                                                                   "entity_id": "Mcp_1",
+    //                                                                   "relation_metadata": "{\"entityType\": \"MCP\", \"description\": \"Provides protection relay data and operations\", \"displayName\": \"Protection Relay MCP\", \"ownerService\": \"MCP\"}",
+    //                                                                   "attached_by": null,
+    //                                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+    //                                                               },
+    //                                                               {
+    //                                                                   "id": 4,
+    //                                                                   "owner_service": "Skill",
+    //                                                                   "entity_type": "Skill",
+    //                                                                   "entity_id": "Skill_1",
+    //                                                                   "relation_metadata": "{\"entityType\": \"Skill\", \"description\": \"Detects relay faults from event and telemetry data\", \"displayName\": \"Relay Fault Detection\", \"ownerService\": \"Skill\"}",
+    //                                                                   "attached_by": null,
+    //                                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+    //                                                               },
+    //                                                               {
+    //                                                                   "id": 5,
+    //                                                                   "owner_service": "Workflow",
+    //                                                                   "entity_type": "Workflow",
+    //                                                                   "entity_id": "Workflow_1",
+    //                                                                   "relation_metadata": "{\"entityType\": \"Workflow\", \"description\": \"Runs the protection relay inspection process\", \"displayName\": \"Protection Relay Inspection Workflow\", \"ownerService\": \"Workflow\"}",
+    //                                                                   "attached_by": null,
+    //                                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+    //                                                               }
+    //                                                           ]
+    //                                                       },
+    //                                                       {
+    //                                                           "id": 10,
+    //                                                           "parent_id": 5,
+    //                                                           "name": "Breakers & Switchgear",
+    //                                                           "slug": "breakers-and-switchgear",
+    //                                                           "description": "Circuit breakers and switchgear",
+    //                                                           "depth": 6,
+    //                                                           "sort_order": 200,
+    //                                                           "status": "active",
+    //                                                           "metadata": "{\"displayName\": \"Breakers & Switchgear\"}",
+    //                                                           "created_by": null,
+    //                                                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                           "archived_at": null,
+    //                                                           "children": [],
+    //                                                           "attached_entities": [
+    //                                                               {
+    //                                                                   "id": 9,
+    //                                                                   "owner_service": "Agent",
+    //                                                                   "entity_type": "Agent",
+    //                                                                   "entity_id": "Agent_3",
+    //                                                                   "relation_metadata": "{\"entityType\": \"Agent\", \"description\": \"Evaluates breaker health and maintenance requirements\", \"displayName\": \"Breaker Health Analysis Agent\", \"ownerService\": \"Agent\"}",
+    //                                                                   "attached_by": null,
+    //                                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+    //                                                               }
+    //                                                           ]
+    //                                                       }
+    //                                                   ],
+    //                                                   "attached_entities": [
+    //                                                       {
+    //                                                           "id": 6,
+    //                                                           "owner_service": "Workflow",
+    //                                                           "entity_type": "Workflow",
+    //                                                           "entity_id": "Workflow_2",
+    //                                                           "relation_metadata": "{\"entityType\": \"Workflow\", \"description\": \"Coordinates substation inspection and maintenance\", \"displayName\": \"Substation Maintenance Workflow\", \"ownerService\": \"Workflow\"}",
+    //                                                           "attached_by": null,
+    //                                                           "attached_at": "2026-07-22 11:08:19.242164+00:00"
+    //                                                       }
+    //                                                   ]
+    //                                               },
+    //                                               {
+    //                                                   "id": 11,
+    //                                                   "parent_id": 4,
+    //                                                   "name": "Overhead Lines",
+    //                                                   "slug": "overhead-lines",
+    //                                                   "description": "High-voltage overhead transmission lines",
+    //                                                   "depth": 5,
+    //                                                   "sort_order": 200,
+    //                                                   "status": "active",
+    //                                                   "metadata": "{\"displayName\": \"Overhead Lines\"}",
+    //                                                   "created_by": null,
+    //                                                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                                   "archived_at": null,
+    //                                                   "children": [],
+    //                                                   "attached_entities": [
+    //                                                       {
+    //                                                           "id": 10,
+    //                                                           "owner_service": "MCP",
+    //                                                           "entity_type": "MCP",
+    //                                                           "entity_id": "Mcp_3",
+    //                                                           "relation_metadata": "{\"entityType\": \"MCP\", \"description\": \"Provides overhead line inspection information\", \"displayName\": \"Overhead Line Inspection MCP\", \"ownerService\": \"MCP\"}",
+    //                                                           "attached_by": null,
+    //                                                           "attached_at": "2026-07-22 11:08:19.242164+00:00"
+    //                                                       }
+    //                                                   ]
+    //                                               }
+    //                                           ],
+    //                                           "attached_entities": []
+    //                                       },
+    //                                       {
+    //                                           "id": 12,
+    //                                           "parent_id": 3,
+    //                                           "name": "Medium Voltage",
+    //                                           "slug": "medium-voltage",
+    //                                           "description": "Medium-voltage electrical functions",
+    //                                           "depth": 4,
+    //                                           "sort_order": 200,
+    //                                           "status": "active",
+    //                                           "metadata": "{\"displayName\": \"Medium Voltage\"}",
+    //                                           "created_by": null,
+    //                                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                           "archived_at": null,
+    //                                           "children": [],
+    //                                           "attached_entities": [
+    //                                               {
+    //                                                   "id": 11,
+    //                                                   "owner_service": "Workflow",
+    //                                                   "entity_type": "Workflow",
+    //                                                   "entity_id": "Workflow_3",
+    //                                                   "relation_metadata": "{\"entityType\": \"Workflow\", \"description\": \"Runs a medium-voltage network assessment\", \"displayName\": \"Medium Voltage Assessment Workflow\", \"ownerService\": \"Workflow\"}",
+    //                                                   "attached_by": null,
+    //                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+    //                                               }
+    //                                           ]
+    //                                       }
+    //                                   ],
+    //                                   "attached_entities": []
+    //                               },
+    //                               {
+    //                                   "id": 14,
+    //                                   "parent_id": 2,
+    //                                   "name": "Distribution",
+    //                                   "slug": "distribution",
+    //                                   "description": "Electrical distribution functions",
+    //                                   "depth": 3,
+    //                                   "sort_order": 200,
+    //                                   "status": "active",
+    //                                   "metadata": "{\"displayName\": \"Distribution\"}",
+    //                                   "created_by": null,
+    //                                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                   "archived_at": null,
+    //                                   "children": [
+    //                                       {
+    //                                           "id": 15,
+    //                                           "parent_id": 14,
+    //                                           "name": "Distribution Planning",
+    //                                           "slug": "distribution-planning",
+    //                                           "description": "Empty node used to validate successful archive",
+    //                                           "depth": 4,
+    //                                           "sort_order": 100,
+    //                                           "status": "active",
+    //                                           "metadata": "{\"displayName\": \"Distribution Planning\"}",
+    //                                           "created_by": null,
+    //                                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                                           "archived_at": null,
+    //                                           "children": [],
+    //                                           "attached_entities": []
+    //                                       }
+    //                                   ],
+    //                                   "attached_entities": []
+    //                               }
+    //                           ],
+    //                           "attached_entities": []
+    //                       }
+    //                   ],
+    //                   "attached_entities": []
+    //               },
+    //               {
+    //                   "id": 13,
+    //                   "parent_id": null,
+    //                   "name": "Mechanical",
+    //                   "slug": "mechanical",
+    //                   "description": "Mechanical engineering functions",
+    //                   "depth": 1,
+    //                   "sort_order": 200,
+    //                   "status": "active",
+    //                   "metadata": "{\"displayName\": \"Mechanical\"}",
+    //                   "created_by": null,
+    //                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+    //                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+    //                   "archived_at": null,
+    //                   "children": [],
+    //                   "attached_entities": [
+    //                       {
+    //                           "id": 12,
+    //                           "owner_service": "Agent",
+    //                           "entity_type": "Agent",
+    //                           "entity_id": "Agent_4",
+    //                           "relation_metadata": "{\"entityType\": \"Agent\", \"description\": \"Provides general mechanical engineering assistance\", \"displayName\": \"Mechanical Engineering Assistant\", \"ownerService\": \"Agent\"}",
+    //                           "attached_by": null,
+    //                           "attached_at": "2026-07-22 11:08:19.242164+00:00"
+    //                       }
+    //                   ]
+    //               }
+    //           ],
+    //           "tenant": {
+    //               "id": 1,
+    //               "code": "marketplace",
+    //               "name": "Marketplace",
+    //               "description": "Marketplace hierarchy for engineering functions",
+    //               "maxDepth": 9,
+    //               "status": "active",
+    //               "createdBy": null,
+    //               "createdAt": "2026-07-22 11:08:19.242164+00:00",
+    //               "updatedAt": "2026-07-22 11:08:19.242164+00:00"
+    //           }
+    //       }
+    //   }
+
   // Fetch asset types for dynamic tabs
   const { data: fetchAssetTypesData } = useQuery(fetchAssetTypesQuery, {
     skip: isConsumerPersona,
@@ -934,6 +1357,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     variables: fetchAllMcpsVariables,
     skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter,
   });
+
+  useEffect(() => {
+    if (tenantTreeData?.getTenantTree?.statusCode === 200) {
+      const tenantTree = parseTenantTree(tenantTreeData?.getTenantTree?.treeJson);
+      setTreeJson(tenantTree);
+    }
+  },[tenantTreeData]);
 
   const totalAgentCount = useMemo(() => {
     const count = fetchAgentData?.fetchAgents?.totalCount;
@@ -1105,12 +1535,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               : tr("ppl.filters.category.area", { defaultValue: "Area" });
 
   // Get catalog section name when only category is selected (no specific item)
-  const selectedCatalogSectionName = sidebarFilter.category != null && !sidebarFilter.value
+  const selectedCatalogSectionName = !hasNodeFilter && sidebarFilter.category != null && !sidebarFilter.value
     ? catalogSections.find((section) => Number(section?.catalogId) === Number(sidebarFilter.category))?.catalogName
     : null;
 
-  const filterLabel = sidebarFilter.value
-    ? `${filterCategoryLabel}: ${sidebarFilter.value}`
+  const filterLabel = hasNodeFilter
+    ? (sidebarFilter.value || null)
+    : sidebarFilter.value
+      ? `${filterCategoryLabel}: ${sidebarFilter.value}`
     : selectedCatalogSectionName
       ? selectedCatalogSectionName
       : null;
@@ -1120,7 +1552,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     && !SearcgAgentLoading
     && searchCatalogData?.catalogSearch?.statusCode === 200
     && searchIds.length === 0;
-  const onClearFilter = () => setSidebarFilter({ category: null, value: null, catalogDataId: null });
+  const onClearFilter = () => setSidebarFilter(EMPTY_FILTER);
   const onClearActiveFilters = () => setActiveFilters([]);
 
   useEffect(() => {
@@ -1172,7 +1604,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     let nextAgents = Array.isArray(allAgentsData) ? allAgentsData : [];
 
     if (effectiveLandingFilters.length > 0) {
-      nextAgents = nextAgents.filter((asset) => effectiveLandingFilters.some((filter) => matchesCatalogFilter(asset, filter)));
+      nextAgents = nextAgents.filter((asset) => effectiveLandingFilters.some((filter) => matchesAssetFilter(asset, filter)));
     }
 
     if (activeSearchQuery) {
@@ -1204,7 +1636,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     let nextMcps = Array.isArray(allMcpsData) ? allMcpsData : [];
 
     if (effectiveLandingFilters.length > 0) {
-      nextMcps = nextMcps.filter((asset) => effectiveLandingFilters.some((filter) => matchesCatalogFilter(asset, filter)));
+      nextMcps = nextMcps.filter((asset) => effectiveLandingFilters.some((filter) => matchesAssetFilter(asset, filter)));
     }
 
     if (activeSearchQuery) {
@@ -1220,7 +1652,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     let nextSkills = Array.isArray(allSkillsData) ? allSkillsData : [];
 
     if (effectiveLandingFilters.length > 0) {
-      nextSkills = nextSkills.filter((asset) => effectiveLandingFilters.some((filter) => matchesCatalogFilter(asset, filter)));
+      nextSkills = nextSkills.filter((asset) => effectiveLandingFilters.some((filter) => matchesAssetFilter(asset, filter)));
     }
 
     if (activeSearchQuery) {
@@ -1236,7 +1668,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     let nextDataProducts = Array.isArray(allDataProductsData) ? allDataProductsData : [];
 
     if (effectiveLandingFilters.length > 0) {
-      nextDataProducts = nextDataProducts.filter((asset) => effectiveLandingFilters.some((filter) => matchesCatalogFilter(asset, filter)));
+      nextDataProducts = nextDataProducts.filter((asset) => effectiveLandingFilters.some((filter) => matchesAssetFilter(asset, filter)));
     }
 
     if (activeSearchQuery) {
@@ -1426,7 +1858,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
 
     setFiltered(sourceData);
-  }, [fetchAgentData, isConsumerPersona, persona, allAgentsData, hasCatalogFilter, sidebarFilter]);
+  }, [fetchAgentData, isConsumerPersona, persona, allAgentsData, hasCatalogFilter, hasNodeFilter, sidebarFilter]);
 
   useEffect(() => {
     if (fetchAllAgentData?.fetchAgents?.statusCode === 200) {
@@ -1466,7 +1898,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, [searchText]);
 
   useEffect(() => {
-    setSidebarFilter({ category: null, value: null, catalogDataId: null });
+    setSidebarFilter(EMPTY_FILTER);
     setActiveFilters([]);
     setRunningAgent(null);
     setAgentPage(1);
@@ -1484,14 +1916,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   useEffect(() => {
     setAgentPage(1);
-  }, [selectedLanguage, sidebarFilter.category, sidebarFilter.catalogDataId]);
+  }, [selectedLanguage, sidebarFilter.category, sidebarFilter.catalogDataId, sidebarFilter.nodeId]);
 
   useEffect(() => {
     setLandingPage(1);
     setLandingMcpPage(1);
     setLandingSkillPage(1);
     setLandingDataProductPage(1);
-  }, [activeFilters, activeSearchQuery, featuredTab, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
+  }, [activeFilters, activeSearchQuery, featuredTab, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category, sidebarFilter.nodeId]);
 
   useEffect(() => {
     if (featuredTab === "mcps") {
@@ -1593,8 +2025,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const handleCategoryChip = (item) => {
     const nextFilter = sidebarFilter.category === activeCatalogSection?.catalogId && sidebarFilter.catalogDataId === item.catalogDataId
-      ? { category: null, value: null, catalogDataId: null }
-      : { category: activeCatalogSection?.catalogId, value: item.catalogDataName, catalogDataId: item.catalogDataId };
+      ? EMPTY_FILTER
+      : { category: activeCatalogSection?.catalogId, value: item.catalogDataName, catalogDataId: item.catalogDataId, nodeId: null, nodeIds: [] };
     setActiveFilters([]);
     setSidebarFilter(nextFilter);
     setFeaturedTab("agents");
@@ -1607,6 +2039,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       category: nextFilter?.category ?? null,
       value: nextFilter?.value ?? null,
       catalogDataId: nextFilter?.catalogDataId ?? null,
+      nodeId: nextFilter?.nodeId ?? null,
+      nodeIds: Array.isArray(nextFilter?.nodeIds) ? nextFilter.nodeIds : [],
     });
 
     if (!isDetailsRoute) {
@@ -1690,7 +2124,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       <div data-ppl-theme={theme} className={`relative isolate flex h-screen overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300 riai-background`}>
         <header className={`fixed inset-x-0 top-0 z-50 backdrop-blur-md ${landingTheme.header}`}>
           <div className="flex h-[54px] items-center justify-between  lg:px-8" style={{ paddingLeft: 0 }}>
-            <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 210} light={light} sidebarCollapsed={sidebarCollapsed} />
+            <BrandMark sidebarOffset={sidebarCollapsed ? 60 : 270} light={light} sidebarCollapsed={sidebarCollapsed} />
 
             <div className="ml-auto flex items-center gap-1.5">
               {/* <button
@@ -1792,9 +2226,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           activeFilter={sidebarFilter}
           activeFilters={activeFilters}
           onCatalogSelect={handleSidebarCatalogSelect}
+          treeJson={treeJson}
         />
 
-        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
+        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[300px]"}`}>
           {showMarketplaceLanding ? (
             <main className="relative z-10">
               <section className="relative overflow-hidden px-6 pb-12 pt-16 md:px-10 lg:px-12 lg:pt-20">

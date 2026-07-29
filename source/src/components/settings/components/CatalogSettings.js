@@ -196,49 +196,49 @@ const _policyIconMap = {
 
 const HIERARCHY_LEVEL_STYLES = {
   1: {
-    row: 'border-sky-200 bg-sky-50',
-    badge: 'border-sky-200 bg-sky-100 text-sky-700',
-    icon: 'text-sky-600',
+    row: 'border-sky-200 bg-sky-50 dark:border-sky-500/30 dark:bg-sky-500/10',
+    badge: 'border-sky-200 bg-sky-100 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300',
+    icon: 'text-sky-600 dark:text-sky-300',
   },
   2: {
-    row: 'border-cyan-200 bg-cyan-50',
-    badge: 'border-cyan-200 bg-cyan-100 text-cyan-700',
-    icon: 'text-cyan-600',
+    row: 'border-cyan-200 bg-cyan-50 dark:border-cyan-500/30 dark:bg-cyan-500/10',
+    badge: 'border-cyan-200 bg-cyan-100 text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300',
+    icon: 'text-cyan-600 dark:text-cyan-300',
   },
   3: {
-    row: 'border-amber-200 bg-amber-50',
-    badge: 'border-amber-200 bg-amber-100 text-amber-700',
-    icon: 'text-amber-600',
+    row: 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10',
+    badge: 'border-amber-200 bg-amber-100 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
+    icon: 'text-amber-600 dark:text-amber-300',
   },
   4: {
-    row: 'border-violet-200 bg-violet-50',
-    badge: 'border-violet-200 bg-violet-100 text-violet-700',
-    icon: 'text-violet-600',
+    row: 'border-violet-200 bg-violet-50 dark:border-violet-500/30 dark:bg-violet-500/10',
+    badge: 'border-violet-200 bg-violet-100 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300',
+    icon: 'text-violet-600 dark:text-violet-300',
   },
   5: {
-    row: 'border-emerald-200 bg-emerald-50',
-    badge: 'border-emerald-200 bg-emerald-100 text-emerald-700',
-    icon: 'text-emerald-600',
+    row: 'border-emerald-200 bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-500/10',
+    badge: 'border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+    icon: 'text-emerald-600 dark:text-emerald-300',
   },
   6: {
-    row: 'border-rose-200 bg-rose-50',
-    badge: 'border-rose-200 bg-rose-100 text-rose-700',
-    icon: 'text-rose-600',
+    row: 'border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/10',
+    badge: 'border-rose-200 bg-rose-100 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300',
+    icon: 'text-rose-600 dark:text-rose-300',
   },
   7: {
-    row: 'border-indigo-200 bg-indigo-50',
-    badge: 'border-indigo-200 bg-indigo-100 text-indigo-700',
-    icon: 'text-indigo-600',
+    row: 'border-indigo-200 bg-indigo-50 dark:border-indigo-500/30 dark:bg-indigo-500/10',
+    badge: 'border-indigo-200 bg-indigo-100 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300',
+    icon: 'text-indigo-600 dark:text-indigo-300',
   },
   8: {
-    row: 'border-pink-200 bg-pink-50',
-    badge: 'border-pink-200 bg-pink-100 text-pink-700',
-    icon: 'text-pink-600',
+    row: 'border-pink-200 bg-pink-50 dark:border-pink-500/30 dark:bg-pink-500/10',
+    badge: 'border-pink-200 bg-pink-100 text-pink-700 dark:border-pink-500/30 dark:bg-pink-500/15 dark:text-pink-300',
+    icon: 'text-pink-600 dark:text-pink-300',
   },
   9: {
-    row: 'border-lime-200 bg-lime-50',
-    badge: 'border-lime-200 bg-lime-100 text-lime-700',
-    icon: 'text-lime-600',
+    row: 'border-lime-200 bg-lime-50 dark:border-lime-500/30 dark:bg-lime-500/10',
+    badge: 'border-lime-200 bg-lime-100 text-lime-700 dark:border-lime-500/30 dark:bg-lime-500/15 dark:text-lime-300',
+    icon: 'text-lime-600 dark:text-lime-300',
   },
 };
 
@@ -477,8 +477,8 @@ const CatalogSection = ({
             <div
               className={`rounded-lg border px-3 py-2 text-xs font-medium ${
                 itemApiMessageType === 'success'
-                  ? 'border-green-200 bg-green-50 text-green-700'
-                  : 'border-red-200 bg-red-50 text-red-700'
+                  ? 'border-green-200 bg-green-50 text-green-700 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300'
+                  : 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300'
               }`}
             >
               {itemApiMessage}
@@ -493,7 +493,9 @@ const CatalogSection = ({
                 <div
                   key={item.key}
                   className={`flex items-center justify-between p-2.5 rounded-lg border transition-colors group ${
-                    values[item.key] ? 'border-primary/30 bg-primary/5': 'border-border bg-card opacity-70'
+                    values[item.key]
+                      ? 'border-primary/30 bg-primary/5 dark:border-primary/40 dark:bg-primary/10'
+                      : 'border-border bg-card opacity-70 dark:border-slate-700 dark:bg-slate-900/70'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
@@ -595,7 +597,7 @@ const CatalogSection = ({
               </div>
             </div>
 
-            <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity whitespace-nowrap group-hover:opacity-100 z-10">
+            <div className="pointer-events-none absolute -top-9 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
               {tr('common.comingSoon', { defaultValue: 'Coming Soon' })}
             </div>
           </div>
@@ -853,18 +855,18 @@ export function CatalogSettings({
     return (
       <div key={node.id} className="space-y-1.5">
         <div style={{ paddingLeft: `${Math.max(node.depth - 1, 0) * 24}px` }}>
-          <div className={`flex items-center gap-3 rounded-xl border px-3 py-1.5 shadow-sm transition-colors ${levelStyle.row}`}>
+          <div className={`flex items-center gap-3 rounded-xl border px-3 py-1.5 shadow-sm transition-colors dark:shadow-black/20 ${levelStyle.row}`}>
             <button
               type="button"
               onClick={() => hasExpandableContent && toggleHierarchyNode(node.id)}
-              className={`flex h-5 w-5 items-center justify-center rounded-full border border-white/80 bg-white/80 ${hasExpandableContent ? 'cursor-pointer' : 'cursor-default'}`}
+              className={`flex h-5 w-5 items-center justify-center rounded-full border border-white/80 bg-white/80 dark:border-slate-600/80 dark:bg-slate-900/80 ${hasExpandableContent ? 'cursor-pointer' : 'cursor-default'}`}
               disabled={!hasExpandableContent}
               aria-label={hasExpandableContent ? `${isExpanded ? 'Collapse' : 'Expand'} ${displayName}` : undefined}
             >
               {hasExpandableContent ? (
-                <ChevronDown className={`h-3.5 w-3.5 text-slate-600 transition-transform ${isExpanded ? '' : '-rotate-90'}`} />
+                <ChevronDown className={`h-3.5 w-3.5 text-slate-600 transition-transform dark:text-slate-300 ${isExpanded ? '' : '-rotate-90'}`} />
               ) : (
-                <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+                <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-500" />
               )}
             </button>
 
@@ -884,7 +886,7 @@ export function CatalogSettings({
                   <Input
                     value={editingHierarchyName}
                     onChange={(event) => setEditingHierarchyName(event.target.value)}
-                    className="h-8 rounded-lg border-white/80 bg-white text-xs"
+                    className="h-8 rounded-lg border-white/80 bg-white text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                     autoFocus
                     onKeyDown={(event) => {
                       if (event.key === 'Enter') saveHierarchyRename(node.id);
@@ -897,7 +899,7 @@ export function CatalogSettings({
                   <Button
                     type="button"
                     size="sm"
-                    className="h-8 rounded-md bg-slate-900 px-3 text-[11px] text-white hover:bg-slate-800"
+                    className="h-8 rounded-md bg-slate-900 px-3 text-[11px] text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200"
                     onClick={() => saveHierarchyRename(node.id)}
                     disabled={!editingHierarchyName.trim()}
                   >
@@ -905,13 +907,13 @@ export function CatalogSettings({
                   </Button>
                 </div>
               ) : (
-                <div className="truncate text-sm font-medium text-slate-800">{displayName}</div>
+                <div className="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{displayName}</div>
               )}
             </div>
 
-            <div className="ml-auto flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+            <div className="ml-auto flex flex-wrap items-center gap-2 text-[10px] text-slate-500 dark:text-slate-300">
               {(directSubLevelCount > 0 || directAssetCount > 0) ? (
-                <Badge variant="secondary" className="rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700">
+                <Badge variant="secondary" className="rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
                   <span className="inline-flex items-center gap-1">{directSubLevelCount} <Folder className="h-3 w-3" /></span>
                   <span className="mx-1">-</span>
                   <span className="inline-flex items-center gap-1">{directAssetCount} <Bot className="h-3 w-3" /></span>
@@ -920,7 +922,7 @@ export function CatalogSettings({
 
               <button
                 type="button"
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-white/70 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-white/70 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800/70"
                 onClick={() => openHierarchyComposer(node, 'catalog')}
                 disabled={Number(node.depth) >= 9}
               >
@@ -930,7 +932,7 @@ export function CatalogSettings({
 
               <button
                 type="button"
-                className="rounded-md p-1.5 text-slate-700 transition-colors hover:bg-white/70"
+                className="rounded-md p-1.5 text-slate-700 transition-colors hover:bg-white/70 dark:text-slate-200 dark:hover:bg-slate-800/70"
                 onClick={() => startHierarchyRename(node)}
               >
                 <Pencil className="h-4 w-4" />
@@ -938,7 +940,7 @@ export function CatalogSettings({
 
               <button
                 type="button"
-                className="rounded-md p-1.5 text-red-500 transition-colors hover:bg-white/70"
+                className="rounded-md p-1.5 text-red-500 transition-colors hover:bg-white/70 dark:text-red-300 dark:hover:bg-slate-800/70"
                 onClick={() => removeHierarchyItem(node.id)}
               >
                 <Trash2 className="h-4 w-4" />
@@ -949,7 +951,7 @@ export function CatalogSettings({
 
         {showComposer ? (
           <div style={{ paddingLeft: `${Math.max(node.depth, 0) * 24}px` }}>
-            <div className="mt-1 flex items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 shadow-sm">
+            <div className="mt-1 flex items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/20">
               <Input
                 value={pendingHierarchyName}
                 onChange={(event) => setPendingHierarchyName(event.target.value)}
@@ -962,7 +964,7 @@ export function CatalogSettings({
                         defaultValue: 'Enter sub level name',
                       })
                 }
-                className="h-8 rounded-lg border-slate-200 bg-white text-xs"
+                className="h-8 rounded-lg border-slate-200 bg-white text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
                 autoFocus
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') saveHierarchyChild(node);
@@ -1039,19 +1041,19 @@ export function CatalogSettings({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary" className="rounded-full bg-violet-50 px-3 py-1 text-[10px] font-medium text-violet-700">
+                  <Badge variant="secondary" className="rounded-full bg-violet-50 px-3 py-1 text-[10px] font-medium text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
                     {tr('settings.catalog.hierarchy.catalogCount', {
                       defaultValue: '{{count}} catalogs',
                       count: hierarchyCatalogCount,
                     })}
                   </Badge>
-                  <Badge variant="secondary" className="rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-medium text-indigo-700">
+                  <Badge variant="secondary" className="rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-medium text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                     {tr('settings.catalog.hierarchy.leafCount', {
                       defaultValue: '{{count}} assets',
                       count: hierarchyLeafCount,
                     })}
                   </Badge>
-                  <Badge variant="outline" className="rounded-full border-slate-200 px-3 py-1 text-[10px] font-medium text-slate-700">
+                  <Badge variant="outline" className="rounded-full border-slate-200 px-3 py-1 text-[10px] font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300">
                     {tr('settings.catalog.hierarchy.depthBadge', {
                       defaultValue: 'Depth {{depth}}/9',
                       depth: hierarchyMaxDepth,
@@ -1062,14 +1064,14 @@ export function CatalogSettings({
 
               <div className="flex flex-col gap-3 lg:flex-row">
                 <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                   <Input
                     value={hierarchySearch}
                     onChange={(event) => setHierarchySearch(event.target.value)}
                     placeholder={tr('settings.catalog.hierarchy.searchPlaceholder', {
                       defaultValue: 'Search catalogs and agents...',
                     })}
-                    className="h-10 rounded-xl border-slate-200 bg-white pl-10 text-sm shadow-sm"
+                    className="h-10 rounded-xl border-slate-200 bg-white pl-10 text-sm shadow-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
                   />
                 </div>
 
@@ -1077,7 +1079,7 @@ export function CatalogSettings({
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-10 rounded-md border-slate-200 bg-white px-4 text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-700"
+                    className="h-10 rounded-md border-slate-200 bg-white px-4 text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     onClick={toggleAllHierarchyNodes}
                   >
                     {canCollapseHierarchy
@@ -1102,10 +1104,10 @@ export function CatalogSettings({
               </div>
 
               {addingSection ? (
-                <div className="rounded-[18px] border border-dashed border-slate-300 bg-slate-50/60 p-4 shadow-sm">
+                <div className="rounded-[18px] border border-dashed border-slate-300 bg-slate-50/60 p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900/60 dark:shadow-black/20">
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
                     <div className="flex-1 space-y-2">
-                      <Label className="text-xs font-medium text-slate-700">
+                      <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                         {tr('settings.catalog.newL1CatalogLabel', {
                           defaultValue: 'L1 catalog name',
                         })}
@@ -1116,14 +1118,14 @@ export function CatalogSettings({
                         placeholder={tr('settings.catalog.newL1CatalogPlaceholder', {
                           defaultValue: 'Enter top-level catalog name',
                         })}
-                        className="h-10 rounded-xl border-slate-200 bg-white text-sm shadow-sm"
+                        className="h-10 rounded-xl border-slate-200 bg-white text-sm shadow-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
                         autoFocus
                         maxLength={80}
                       />
                     </div>
 
                     <div className="flex-1 space-y-2">
-                      <Label className="text-xs font-medium text-slate-700">
+                      <Label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                         {tr('settings.catalog.newL1CatalogDescriptionLabel', {
                           defaultValue: 'Description',
                         })}
@@ -1134,7 +1136,7 @@ export function CatalogSettings({
                         placeholder={tr('settings.catalog.newL1CatalogDescriptionPlaceholder', {
                           defaultValue: 'Optional short description',
                         })}
-                        className="h-10 rounded-xl border-slate-200 bg-white text-sm shadow-sm"
+                        className="h-10 rounded-xl border-slate-200 bg-white text-sm shadow-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
                         maxLength={160}
                       />
                     </div>
@@ -1153,7 +1155,7 @@ export function CatalogSettings({
                       <Button
                         type="button"
                         variant="ghost"
-                        className="h-10 rounded-md px-4 text-xs text-slate-700 hover:bg-slate-100 hover:text-slate-700"
+                        className="h-10 rounded-md px-4 text-xs text-slate-700 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                         onClick={() => {
                           setAddingSection(false);
                           setNewSectionName('');
@@ -1168,12 +1170,12 @@ export function CatalogSettings({
                 </div>
               ) : null}
 
-              <div className="rounded-[18px] border border-slate-200 bg-white p-3 shadow-inner">
+              <div className="rounded-[18px] border border-slate-200 bg-white p-3 shadow-inner dark:border-slate-700 dark:bg-slate-950 dark:shadow-black/20">
                 <div className="space-y-1.5">
                   {visibleHierarchyNodes.length ? (
                     visibleHierarchyNodes.map((node) => renderHierarchyNode(node))
                   ) : (
-                    <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
+                    <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
                       {tr('settings.catalog.hierarchy.emptySearch', {
                         defaultValue: 'No catalogs matched your search.',
                       })}
@@ -1182,7 +1184,7 @@ export function CatalogSettings({
                 </div>
               </div>
 
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 {tr('settings.catalog.hierarchy.tip', {
                   defaultValue:
                     'Tip: use search to narrow the tree, collapse all for a top-level overview, and add new L1 catalogs from the primary action.',
@@ -1216,7 +1218,7 @@ export function CatalogSettings({
               return (
                 <div
   key={field.key}
-  className="flex items-center justify-between p-3 rounded-lg border border-border bg-card opacity-70"
+  className="flex items-center justify-between rounded-lg border border-border bg-card p-3 opacity-70 dark:border-slate-700 dark:bg-slate-900/70"
 >
   <div className="flex items-start gap-2 min-w-0">
     <FieldIcon className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
@@ -1240,7 +1242,7 @@ export function CatalogSettings({
             })}
           </div>
 
-          <div className="rounded-lg bg-muted/30 border border-border p-3 mt-4">
+          <div className="mt-4 rounded-lg border border-border bg-muted/30 p-3 dark:border-slate-700 dark:bg-slate-900/70">
             <p className="text-[11px] text-muted-foreground">
               <span className="font-medium text-foreground">
                 {tr('settings.catalog.displayCard.comingSoonLabel', { defaultValue: 'Coming soon:' })}

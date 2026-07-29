@@ -17,14 +17,14 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../helpers/GraphQL/Mutations";
 import { setSelectedFavorite } from "../store/actions/common.action";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
-import { buildPrioritizedSearchIds } from "@/components/ppl/PPLReInventedUtils";
+import { buildPrioritizedSearchIds, filterHasNodeIds, matchesNodeFilter } from "@/components/ppl/PPLReInventedUtils";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
 const EMPTY_ASSETS = [];
-const EMPTY_FILTER = { category: null, value: null, catalogDataId: null };
+const EMPTY_FILTER = { category: null, value: null, catalogDataId: null, nodeId: null, nodeIds: [] };
 
 function getAssetCatalogMetadata(asset) {
   const catalogIds = Array.isArray(asset?.catalog_id)
@@ -107,6 +107,14 @@ export function matchesCatalogFilter(asset, filter) {
   }
 
   return nameMatches;
+}
+
+function matchesAssetFilter(asset, filter) {
+  if (!filter) return true;
+  if (filterHasNodeIds(filter)) {
+    return matchesNodeFilter(asset, filter);
+  }
+  return matchesCatalogFilter(asset, filter);
 }
 
 
@@ -266,12 +274,14 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
 
   const normalizedActiveFilters = React.useMemo(() => (
     Array.isArray(activeFilters)
-      ? activeFilters.filter((filter) => filter && (filter.catalogDataId != null || filter.value != null))
+      ? activeFilters.filter((filter) => filter && (filterHasNodeIds(filter) || filter.catalogDataId != null || filter.value != null))
       : []
   ), [activeFilters]);
   const hasSidebarFilter =
-    normalizedActiveFilter?.category != null &&
-    normalizedActiveFilter?.catalogDataId != null;
+    filterHasNodeIds(normalizedActiveFilter) || (
+      normalizedActiveFilter?.category != null &&
+      normalizedActiveFilter?.catalogDataId != null
+    );
   const effectiveFilters = React.useMemo(() => (
     normalizedActiveFilters.length > 0
       ? normalizedActiveFilters
@@ -282,14 +292,14 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
   const hasEffectiveFilters = effectiveFilters.length > 0;
 
   const matchesEffectiveFilters = React.useCallback(
-    (asset) => !hasEffectiveFilters || effectiveFilters.some((filter) => matchesCatalogFilter(asset, filter)),
+    (asset) => !hasEffectiveFilters || effectiveFilters.some((filter) => matchesAssetFilter(asset, filter)),
     [effectiveFilters, hasEffectiveFilters]
   );
 
-  const singleFilterKey = `${normalizedActiveFilter?.category ?? ""}-${normalizedActiveFilter?.catalogDataId ?? ""}-${normalizedActiveFilter?.value ?? ""}`;
+  const singleFilterKey = `${normalizedActiveFilter?.category ?? ""}-${normalizedActiveFilter?.catalogDataId ?? ""}-${normalizedActiveFilter?.nodeId ?? ""}-${normalizedActiveFilter?.value ?? ""}`;
   const activeFiltersKey = React.useMemo(
     () => normalizedActiveFilters
-      .map((filter) => `${filter.category ?? ""}-${filter.catalogDataId ?? ""}-${filter.value ?? ""}`)
+      .map((filter) => `${filter.category ?? ""}-${filter.catalogDataId ?? ""}-${filter.nodeId ?? ""}-${filter.value ?? ""}`)
       .sort()
       .join("|"),
     [normalizedActiveFilters]

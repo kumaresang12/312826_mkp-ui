@@ -39,6 +39,7 @@ import {
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 import { getTwoInitials } from "@/helpers/util-common";
 import { grad, hasBrandColors, primary as brandPrimary } from "@/components/ppl/brandColors";
+import { filterHasNodeIds, getTenantTreeAssociatedNodeIds } from "@/components/ppl/PPLReInventedUtils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -56,36 +57,83 @@ import keycloak from "@/helpers/auth/keycloak";
  * @typedef {{ catalogId?: number|string, catalogName?: string, catalogData?: Array<{ catalogDataId?: number|string, catalogDataName?: string, icon?: string }> }} SidebarCatalogSection
  */
 
-const catalogBackendIconMap = {
-  Wrench,
-  DollarSign,
-  Zap,
-  Monitor,
-  Shield,
-  HardHat,
-  Users,
-  Phone,
-  Rocket,
-  Lightbulb,
-  RefreshCw,
-  Palette: PaletteIcon,
-  Settings2,
-  Sparkles,
-  Wand2,
-  Globe,
-  FlaskConical,
-  Server,
-  Cpu,
-  Building2,
-  BarChart3,
-  Factory,
-  HeartPulse,
-  CircuitBoard
-};
+function parseTreeNodeMetadata(metadata) {
+  if (!metadata) return {};
+  if (typeof metadata === "object") return metadata;
 
-function getCatalogIcon(iconName) {
-  if (!iconName) return null;
-  return catalogBackendIconMap[String(iconName).trim()] || null;
+  try {
+    return JSON.parse(metadata);
+  } catch {
+    return {};
+  }
+}
+
+function getTreeNodeLabel(node) {
+  const metadata = parseTreeNodeMetadata(node?.metadata);
+  return metadata?.displayName || node?.name || node?.slug || "";
+}
+
+function normalizeTreeNodes(nodes) {
+  if (!Array.isArray(nodes)) return [];
+
+  return nodes.map((node) => ({
+    ...node,
+    children: normalizeTreeNodes(node?.children || []),
+    attached_entities: Array.isArray(node?.attached_entities) ? node.attached_entities : [],
+  }));
+}
+
+function flattenTreeNodes(nodes) {
+  return (nodes || []).reduce((allNodes, node) => {
+    allNodes.push(node);
+    allNodes.push(...flattenTreeNodes(node.children || []));
+    return allNodes;
+  }, []);
+}
+
+function collectFirstExpandedBranch(nodes) {
+  const expandedIds = [];
+  let currentNode = Array.isArray(nodes) ? nodes[0] : null;
+
+  while (currentNode?.children?.length) {
+    expandedIds.push(String(currentNode.id));
+    currentNode = currentNode.children[0];
+  }
+
+  return expandedIds;
+}
+
+function findTreePath(nodes, predicate, parents = []) {
+  for (const node of nodes || []) {
+    const nextPath = [...parents, node];
+    if (predicate(node)) return nextPath;
+
+    const childMatch = findTreePath(node.children || [], predicate, nextPath);
+    if (childMatch.length > 0) return childMatch;
+  }
+
+  return [];
+}
+
+function getTreeNodeIcon(node) {
+  const label = `${node?.slug || ""} ${getTreeNodeLabel(node)}`.toLowerCase();
+
+  if (label.includes("relay") || label.includes("protection")) return Shield;
+  if (label.includes("breaker") || label.includes("switch")) return Wrench;
+  if (label.includes("overhead") || label.includes("transmission")) return Activity;
+  if (label.includes("substation")) return Factory;
+  if (label.includes("high-voltage") || label.includes("voltage") || label.includes("electrical")) return Zap;
+  if (label.includes("distribution")) return CircuitBoard;
+  if (label.includes("engineering")) return HardHat;
+
+  return null;
+}
+
+function isSameStringSet(currentValues, nextValues) {
+  if (currentValues.length !== nextValues.length) return false;
+
+  const currentSet = new Set(currentValues);
+  return nextValues.every((value) => currentSet.has(value));
 }
 
 /**
@@ -109,10 +157,10 @@ export default function ReInventedSidebar({
   persona = "employee",
   collapsed = true,
   setCollapsed = () => { },
-  catalogSections = [],
   activeFilter = null,
   activeFilters = [],
   onCatalogSelect = null,
+  treeJson = [],
 }) {
   const { theme } = usePPLTheme();
   const tokens = accent(theme);
@@ -132,7 +180,7 @@ export default function ReInventedSidebar({
   const isOrgAdmin = persona === "orgadmin";
   const isEngineering = persona === "engineering";
   const isDetailsRoute = location.pathname.includes("/details/");
-  const [expandedSectionId, setExpandedSectionId] = useState(null);
+  const [expandedTreeIds, setExpandedTreeIds] = useState([]);
 
   const navItems = useMemo(() => {
     const items = [
@@ -204,19 +252,15 @@ export default function ReInventedSidebar({
     [hasAdminRole, hasContributorRole, hasReviewerRole, normalizedRoles],
   );
 
-  const sidebarCatalogSections = useMemo(() => {
-    if (!Array.isArray(catalogSections)) return [];
-    return catalogSections.filter((section) => Array.isArray(section?.catalogData) && section.catalogData.length > 0);
-  }, [catalogSections]);
+  const hierarchyTree = useMemo(() => normalizeTreeNodes(treeJson), [treeJson]);
+  const hasHierarchyTree = hierarchyTree.length > 0;
 
-  const collapsedCatalogItems = useMemo(() => (
-    sidebarCatalogSections.flatMap((section) =>
-      (section.catalogData || []).map((item) => ({
-        ...item,
-        category: section.catalogId,
-      }))
-    )
-  ), [sidebarCatalogSections]);
+  const treeCategoryId = 1;
+
+  const collapsedHierarchyItems = useMemo(
+    () => flattenTreeNodes(hierarchyTree).filter((node) => node.attached_entities?.length > 0 || (node.children || []).length === 0),
+    [hierarchyTree],
+  );
 
   const effectiveFilters = useMemo(() => {
     if (Array.isArray(activeFilters) && activeFilters.length > 0) return activeFilters;
@@ -229,34 +273,167 @@ export default function ReInventedSidebar({
     [location.pathname, navItems],
   );
 
+  const activeTreePath = useMemo(
+    () => findTreePath(hierarchyTree, (node) => {
+      const label = String(getTreeNodeLabel(node) || "").trim().toLowerCase();
+      const nodeId = String(node?.id ?? node?.node_id ?? node?.nodeId ?? "").trim();
+
+      return effectiveFilters.some((filter) => {
+        if (filterHasNodeIds(filter)) {
+          return String(filter?.nodeId || "").trim() === nodeId;
+        }
+        return String(filter?.value || "").trim().toLowerCase() === label;
+      });
+    }),
+    [effectiveFilters, hierarchyTree],
+  );
+
   useEffect(() => {
-    if (collapsed || !isMarketplaceSelected || sidebarCatalogSections.length === 0) return;
+    if (collapsed || !isMarketplaceSelected || !hasHierarchyTree) return;
 
-    setExpandedSectionId((prev) => {
-      if (prev != null) {
-        const sectionStillExists = sidebarCatalogSections.some((section) => section.catalogId === prev);
-        return sectionStillExists ? prev : sidebarCatalogSections[0].catalogId;
-      }
-      return sidebarCatalogSections[0].catalogId;
-    });
-  }, [collapsed, isMarketplaceSelected, sidebarCatalogSections]);
+    if (hasHierarchyTree) {
+      setExpandedTreeIds((prev) => {
+        const nextSet = new Set(prev.map((value) => String(value)));
 
-  const handleSidebarCatalogClick = (section, item) => {
-    onCatalogSelect?.({
-      category: section.catalogId,
-      value: item.catalogDataName,
-      catalogDataId: item.catalogDataId,
-    });
+        if (activeTreePath.length > 1) {
+          activeTreePath.slice(0, -1).forEach((node) => nextSet.add(String(node.id)));
+        } else if (nextSet.size === 0) {
+          collectFirstExpandedBranch(hierarchyTree).forEach((nodeId) => nextSet.add(nodeId));
+        }
+
+        const nextValues = Array.from(nextSet);
+        return isSameStringSet(prev.map((value) => String(value)), nextValues) ? prev : nextValues;
+      });
+      return;
+    }
+  }, [activeTreePath, collapsed, hasHierarchyTree, hierarchyTree, isMarketplaceSelected]);
+
+  const handleToggleTreeNode = (nodeId) => {
+    const normalizedId = String(nodeId);
+    setExpandedTreeIds((prev) => (
+      prev.includes(normalizedId)
+        ? prev.filter((value) => value !== normalizedId)
+        : [...prev, normalizedId]
+    ));
   };
 
-  const handleToggleSection = (section) => {
-    setExpandedSectionId((prev) => (prev === section.catalogId ? null : section.catalogId));
+  const handleTreeNodeSelect = (node) => {
+    const label = getTreeNodeLabel(node);
+    const nodeId = node?.id ?? node?.node_id ?? node?.nodeId ?? null;
+    const nodeIds = getTenantTreeAssociatedNodeIds(node);
+
+    if ((node?.children || []).length > 0) {
+      setExpandedTreeIds((prev) => {
+        const normalizedId = String(node.id);
+        return prev.includes(normalizedId) ? prev : [...prev, normalizedId];
+      });
+    }
+
     onCatalogSelect?.({
-      category: section.catalogId,
-      value: null,
+      category: treeCategoryId,
+      value: label || null,
       catalogDataId: null,
+      nodeId,
+      nodeIds,
     });
   };
+
+  const isTreeNodeActive = (node) => {
+    const label = String(getTreeNodeLabel(node) || "").trim().toLowerCase();
+    const nodeId = String(node?.id ?? node?.node_id ?? node?.nodeId ?? "").trim();
+
+    return effectiveFilters.some((filter) => {
+      if (filterHasNodeIds(filter)) {
+        return String(filter?.nodeId || "").trim() === nodeId;
+      }
+      return String(filter?.value || "").trim().toLowerCase() === label;
+    });
+  };
+
+  const renderTreeNodes = (nodes, level = 0) => (
+    (nodes || []).map((node) => {
+      const hasChildren = (node.children || []).length > 0;
+      const isExpanded = expandedTreeIds.includes(String(node.id));
+      const isActive = isTreeNodeActive(node);
+      const isInActivePath = activeTreePath.some((pathNode) => String(pathNode?.id) === String(node.id));
+      const Icon = getTreeNodeIcon(node);
+      const label = getTreeNodeLabel(node);
+      const isTopLevel = level === 0;
+      const isTopLevelHighlighted = isTopLevel && isInActivePath;
+
+      return (
+        <div key={node.id || `${node.slug}-${label}`} className={isTopLevel ? "space-y-2" : "space-y-1"}>
+          <div
+            className={[
+              "flex items-center gap-2 rounded-xl transition-colors",
+              isTopLevel ? "px-1 py-1" : "px-2 py-1.5",
+              (isActive)
+                ? dark
+                  ? "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)]"
+                  : "bg-[hsl(180_27%_94%)] text-[hsl(224_49%_19%)]"
+                : dark
+                  ? "text-[hsl(174_12%_72%)] hover:bg-[hsl(183_30%_16%)]"
+                  : "text-[hsl(210_18%_55%)] hover:bg-[hsl(180_27%_96%)]",
+            ].join(" ")}
+            style={!dark && hasBrandColors && isActive ? { color: brandPrimary } : undefined}
+          >
+            <button
+              type="button"
+              onClick={() => handleTreeNodeSelect(node)}
+              title={label}
+              className={[
+                "flex min-w-0 flex-1 items-center gap-3 text-left",
+                isTopLevel ? "py-1" : "py-0.5",
+              ].join(" ")}
+              style={{ paddingLeft: isTopLevel ? 0 : `${level * 14}px` }}
+            >
+              {isTopLevel ? null : Icon ? (
+                <Icon
+                  className={[
+                    "h-4 w-4 shrink-0",
+                    isActive
+                      ? dark
+                        ? "text-[hsl(174_34%_82%)]"
+                        : hasBrandColors ? "" : "text-[hsl(224_49%_19%)]"
+                      : dark
+                        ? "text-[hsl(174_12%_64%)]"
+                        : hasBrandColors ? "" : "text-[hsl(183_24%_58%)]",
+                  ].join(" ")}
+                />
+              ) : (
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`}
+                  style={isActive ? { background: grad(135) || "linear-gradient(135deg,#53c0c8 0%,#d7aa4b 100%)" } : undefined}
+                />
+              )}
+              <span className={[
+                "min-w-0 truncate",
+                isTopLevel
+                  ? `text-[13px] uppercase tracking-[0.05em] ${isTopLevelHighlighted ? "font-semibold" : "font-medium"} ${dark ? "text-[hsl(0_0%_96%)]" : isTopLevelHighlighted ? "text-[hsl(232_61%_21%)]" : "text-[hsl(205_10%_63%)]"}`
+                  : "text-[12px] font-medium",
+              ].join(" ")}>{label}</span>
+            </button>
+
+            {hasChildren && (
+              <button
+                type="button"
+                onClick={() => handleToggleTreeNode(node.id)}
+                aria-label={isExpanded ? tr("common.collapse", { defaultValue: "Collapse" }) : tr("common.expand", { defaultValue: "Expand" })}
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${dark ? "hover:bg-[hsl(183_28%_18%)]" : "hover:bg-[hsl(180_27%_92%)]"}`}
+              >
+                <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : "-rotate-90"}`} />
+              </button>
+            )}
+          </div>
+
+          {hasChildren && isExpanded && (
+            <div className="space-y-1">
+              {renderTreeNodes(node.children, level + 1)}
+            </div>
+          )}
+        </div>
+      );
+    })
+  );
 
   const handleLogout = () => {
     dispatch(setUser(null));
@@ -269,7 +446,7 @@ export default function ReInventedSidebar({
   };
 
   return (
-    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`} style={{ paddingBottom: "0.5rem" }}>
+    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[300px]"}`} style={{ paddingBottom: "0.5rem" }}>
       <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
         {/* <div className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
           <div className="flex items-center gap-3 min-w-0">
@@ -310,28 +487,25 @@ export default function ReInventedSidebar({
           })}
         </nav>
 
-        {collapsed && isMarketplaceSelected && collapsedCatalogItems.length > 0 && (
+        {collapsed && isMarketplaceSelected && hasHierarchyTree && collapsedHierarchyItems.length > 0 && (
           <div className="flex min-h-0 flex-1 flex-col items-center overflow-hidden pt-1">
             <span
               aria-hidden="true"
               className={`mb-2 h-px w-7 shrink-0 ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[hsl(205_18%_88%)]"}`}
             />
             <div className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto pb-2 pt-1 mb-2">
-              {collapsedCatalogItems.map((item) => {
-                const isActive = effectiveFilters.some(
-                  (filter) =>
-                    Number(filter?.category) === Number(item.category) &&
-                    Number(filter?.catalogDataId) === Number(item.catalogDataId),
-                );
-                const Icon = getCatalogIcon(item.icon);
+              {collapsedHierarchyItems.map((item) => {
+                const label = getTreeNodeLabel(item);
+                const isActive = isTreeNodeActive(item);
+                const Icon = getTreeNodeIcon(item);
 
                 return (
                   <button
-                    key={`collapsed-${item.category}-${item.catalogDataId}`}
+                    key={`collapsed-tree-${item.id}`}
                     type="button"
-                    onClick={() => handleSidebarCatalogClick({ catalogId: item.category }, item)}
-                    title={item.catalogDataName}
-                    aria-label={item.catalogDataName}
+                    onClick={() => handleTreeNodeSelect(item)}
+                    title={label}
+                    aria-label={label}
                     className={[
                       "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors",
                       isActive
@@ -359,7 +533,7 @@ export default function ReInventedSidebar({
           </div>
         )}
 
-        {!collapsed && isMarketplaceSelected && sidebarCatalogSections.length > 0 && (
+        {!collapsed && isMarketplaceSelected && hasHierarchyTree && (
           <div className="flex min-h-0 flex-1 flex-col">
             <span
               aria-hidden="true"
@@ -373,87 +547,7 @@ export default function ReInventedSidebar({
             <div className="min-h-0 flex-1 overflow-hidden px-2 pt-2">
               <div className="h-full overflow-y-auto pr-1">
                 <div className="space-y-3 pb-3">
-                  {sidebarCatalogSections.map((section) => {
-                    const isExpanded = expandedSectionId === section.catalogId;
-                    const isSectionActive = effectiveFilters.some(
-                      (filter) => Number(filter?.category) === Number(section.catalogId) && filter?.catalogDataId == null,
-                    );
-                    return (
-                      <div key={section.catalogId || section.catalogName} className="space-y-2">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleSection(section)}
-                          className={[
-                            "flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] transition-colors",
-                            isSectionActive
-                              ? dark
-                                ? "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)]"
-                                : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
-                              : dark
-                                ? "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]"
-                                : "text-[hsl(205_10%_63%)] hover:bg-[hsl(180_27%_96%)]",
-                          ].join(" ")}
-                        >
-                          <span className="truncate text-left">{section.catalogName}</span>
-                          <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
-                        </button>
-
-                        {isExpanded && (
-                          <div className="space-y-1">
-                            {section.catalogData.map((item) => {
-                              const isActive = effectiveFilters.some(
-                                (filter) =>
-                                  Number(filter?.category) === Number(section.catalogId) &&
-                                  Number(filter?.catalogDataId) === Number(item.catalogDataId),
-                              );
-                              const Icon = getCatalogIcon(item.icon);
-
-                              return (
-                                <button
-                                  key={`${section.catalogId}-${item.catalogDataId}`}
-                                  type="button"
-                                  onClick={() => handleSidebarCatalogClick(section, item)}
-                                  className={[
-                                    "flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[12px] transition-colors",
-                                    isActive
-                                      ? dark
-                                        ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
-                                        : hasBrandColors ? "bg-[hsl(180_27%_94%)]" : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
-                                      : dark
-                                        ? "text-[hsl(174_12%_74%)] hover:bg-[hsl(183_30%_16%)]"
-                                        : hasBrandColors ? "hover:bg-[hsl(180_27%_96%)]" : "text-[hsl(183_34%_36%)] hover:bg-[hsl(180_27%_96%)]",
-                                  ].join(" ")}
-                                  style={!dark && hasBrandColors ? { color: `${brandPrimary}D9` } : undefined}
-                                  title={item.catalogDataName}
-                                >
-                                  {Icon ? (
-                                    <Icon
-                                      className={[
-                                        "h-4 w-4 shrink-0",
-                                        isActive
-                                          ? dark
-                                            ? "text-[hsl(174_34%_82%)]"
-                                            : hasBrandColors ? "" : "text-[hsl(183_43%_18%)]"
-                                          : dark
-                                            ? "text-[hsl(174_12%_64%)]"
-                                            : hasBrandColors ? "" : "text-[hsl(183_24%_58%)]",
-                                      ].join(" ")}
-                                    />
-                                  ) : (
-                                    <span
-                                      className={`mt-[1px] h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`}
-                                      style={isActive ? { background: grad(135) || "linear-gradient(135deg,#53c0c8 0%,#d7aa4b 100%)" } : undefined}
-                                    />
-                                  )}
-                                  <span className="truncate">{item.catalogDataName}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {renderTreeNodes(hierarchyTree)}
                 </div>
               </div>
             </div>

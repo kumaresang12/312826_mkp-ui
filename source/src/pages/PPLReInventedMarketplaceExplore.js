@@ -117,10 +117,10 @@ export default function PPLReInventedMarketplaceExplore() {
   const selectedFilters = Array.isArray(activeFilters) ? activeFilters : [];
   const normalizedFilter = activeFilter && typeof activeFilter === "object"
     ? activeFilter
-    : { category: null, value: null, catalogDataId: null };
+    : { category: null, value: null, catalogDataId: null, nodeId: null, nodeIds: [] };
   const effectiveFilters = useMemo(() => {
     if (selectedFilters.length > 0) return selectedFilters;
-    if (normalizedFilter?.category != null && normalizedFilter?.catalogDataId != null) {
+    if ((normalizedFilter?.nodeId != null && normalizedFilter?.nodeId !== "") || (normalizedFilter?.category != null && normalizedFilter?.catalogDataId != null)) {
       return [normalizedFilter];
     }
     return [];
@@ -153,6 +153,7 @@ export default function PPLReInventedMarketplaceExplore() {
 
     const hasPrefill =
       Boolean(prefillView) ||
+      (prefillFilter?.nodeId != null) ||
       (prefillFilter?.category != null && prefillFilter?.catalogDataId != null) ||
       prefillFilters.length > 0;
 
@@ -166,30 +167,32 @@ export default function PPLReInventedMarketplaceExplore() {
     }
 
     if (
-      prefillFilter?.category != null &&
-      prefillFilter?.catalogDataId != null &&
+      ((prefillFilter?.nodeId != null) || (prefillFilter?.category != null && prefillFilter?.catalogDataId != null)) &&
       typeof setActiveFilter === "function"
     ) {
       const sameFilter =
         Number(normalizedFilter?.category) === Number(prefillFilter.category) &&
-        Number(normalizedFilter?.catalogDataId) === Number(prefillFilter.catalogDataId);
+        Number(normalizedFilter?.catalogDataId) === Number(prefillFilter.catalogDataId) &&
+        String(normalizedFilter?.nodeId ?? "") === String(prefillFilter?.nodeId ?? "");
 
       if (!sameFilter) {
         setActiveFilter({
           category: prefillFilter.category,
           value: prefillFilter.value,
           catalogDataId: prefillFilter.catalogDataId,
+          nodeId: prefillFilter.nodeId ?? null,
+          nodeIds: Array.isArray(prefillFilter?.nodeIds) ? prefillFilter.nodeIds : [],
         });
       }
     }
 
     if (typeof setActiveFilters === "function" && prefillFilters.length > 0) {
       const normalizedCurrent = selectedFilters
-        .map((filter) => `${filter?.category}-${filter?.catalogDataId}`)
+        .map((filter) => `${filter?.category}-${filter?.catalogDataId}-${filter?.nodeId ?? ""}`)
         .sort()
         .join("|");
       const normalizedPrefill = prefillFilters
-        .map((filter) => `${filter?.category}-${filter?.catalogDataId}`)
+        .map((filter) => `${filter?.category}-${filter?.catalogDataId}-${filter?.nodeId ?? ""}`)
         .sort()
         .join("|");
 
@@ -198,7 +201,7 @@ export default function PPLReInventedMarketplaceExplore() {
       }
     }
     appliedPrefillNavKeysRef.current.add(location.key);
-  }, [location.key, marketplaceView, normalizedFilter?.catalogDataId, normalizedFilter?.category, prefillFilter, prefillFilters, prefillView, selectedFilters, setActiveFilter, setActiveFilters, setMarketplaceView]);
+  }, [location.key, marketplaceView, normalizedFilter?.catalogDataId, normalizedFilter?.category, normalizedFilter?.nodeId, prefillFilter, prefillFilters, prefillView, selectedFilters, setActiveFilter, setActiveFilters, setMarketplaceView]);
 
   const handleToggleSection = (sectionId) => {
     setExpandedSectionId((prev) => (prev === sectionId ? null : sectionId));
@@ -230,7 +233,7 @@ export default function PPLReInventedMarketplaceExplore() {
     }
 
     if (typeof setActiveFilter === "function") {
-      setActiveFilter({ category: null, value: null, catalogDataId: null });
+      setActiveFilter({ category: null, value: null, catalogDataId: null, nodeId: null, nodeIds: [] });
     }
   };
 
@@ -242,7 +245,7 @@ export default function PPLReInventedMarketplaceExplore() {
     }
 
     if (typeof setActiveFilter === "function") {
-      setActiveFilter({ category: null, value: null, catalogDataId: null });
+      setActiveFilter({ category: null, value: null, catalogDataId: null, nodeId: null, nodeIds: [] });
     }
   };
 

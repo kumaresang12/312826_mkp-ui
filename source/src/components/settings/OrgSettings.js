@@ -151,6 +151,407 @@ export function OrgSettings() {
   });
 
   const { data: tenantTreeData, loading: tenantTreeLoading, error: fetchTenantTreeError, refetch: refetchTenantTree } = useQuery(FetchTenantTree , {variables: { tenantCode: "marketplace", includeEntities: true }, fetchPolicy: 'network-only', notifyOnNetworkStatusChange: true,});
+  // const tenantTreeData = {
+  //       "getTenantTree": {
+  //           "statusCode": 200,
+  //           "statusMessage": "Success",
+  //           "treeJson": [
+  //               {
+  //                   "id": 1,
+  //                   "parent_id": null,
+  //                   "name": "Engineering",
+  //                   "slug": "engineering",
+  //                   "description": "Engineering functions",
+  //                   "depth": 1,
+  //                   "sort_order": 100,
+  //                   "status": "active",
+  //                   "metadata": "{\"displayName\": \"Engineering\"}",
+  //                   "created_by": null,
+  //                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                   "archived_at": null,
+  //                   "children": [
+  //                       {
+  //                           "id": 2,
+  //                           "parent_id": 1,
+  //                           "name": "Electrical",
+  //                           "slug": "electrical",
+  //                           "description": "Electrical engineering functions",
+  //                           "depth": 2,
+  //                           "sort_order": 100,
+  //                           "status": "active",
+  //                           "metadata": "{\"displayName\": \"Electrical\"}",
+  //                           "created_by": null,
+  //                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                           "archived_at": null,
+  //                           "children": [
+  //                               {
+  //                                   "id": 3,
+  //                                   "parent_id": 2,
+  //                                   "name": "Transmission",
+  //                                   "slug": "transmission",
+  //                                   "description": "Electrical transmission functions",
+  //                                   "depth": 3,
+  //                                   "sort_order": 100,
+  //                                   "status": "active",
+  //                                   "metadata": "{\"displayName\": \"Transmission\"}",
+  //                                   "created_by": null,
+  //                                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                   "archived_at": null,
+  //                                   "children": [
+  //                                       {
+  //                                           "id": 4,
+  //                                           "parent_id": 3,
+  //                                           "name": "High Voltage",
+  //                                           "slug": "high-voltage",
+  //                                           "description": "High-voltage transmission functions",
+  //                                           "depth": 4,
+  //                                           "sort_order": 100,
+  //                                           "status": "active",
+  //                                           "metadata": "{\"displayName\": \"High Voltage\"}",
+  //                                           "created_by": null,
+  //                                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                           "archived_at": null,
+  //                                           "children": [
+  //                                               {
+  //                                                   "id": 5,
+  //                                                   "parent_id": 4,
+  //                                                   "name": "Substations",
+  //                                                   "slug": "substations",
+  //                                                   "description": "High-voltage substations",
+  //                                                   "depth": 5,
+  //                                                   "sort_order": 100,
+  //                                                   "status": "active",
+  //                                                   "metadata": "{\"displayName\": \"Substations\"}",
+  //                                                   "created_by": null,
+  //                                                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                   "archived_at": null,
+  //                                                   "children": [
+  //                                                       {
+  //                                                           "id": 6,
+  //                                                           "parent_id": 5,
+  //                                                           "name": "Protection Relays",
+  //                                                           "slug": "protection-relays",
+  //                                                           "description": "Protection relay assets and automation capabilities",
+  //                                                           "depth": 6,
+  //                                                           "sort_order": 100,
+  //                                                           "status": "active",
+  //                                                           "metadata": "{\"category\": \"Substations\", \"displayName\": \"Protection Relays\"}",
+  //                                                           "created_by": null,
+  //                                                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                           "archived_at": null,
+  //                                                           "children": [
+  //                                                               {
+  //                                                                   "id": 7,
+  //                                                                   "parent_id": 6,
+  //                                                                   "name": "Relay Monitoring",
+  //                                                                   "slug": "relay-monitoring",
+  //                                                                   "description": "Continuous protection relay monitoring",
+  //                                                                   "depth": 7,
+  //                                                                   "sort_order": 100,
+  //                                                                   "status": "active",
+  //                                                                   "metadata": "{\"displayName\": \"Relay Monitoring\"}",
+  //                                                                   "created_by": null,
+  //                                                                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                                   "archived_at": null,
+  //                                                                   "children": [
+  //                                                                       {
+  //                                                                           "id": 8,
+  //                                                                           "parent_id": 7,
+  //                                                                           "name": "Relay Event Analysis",
+  //                                                                           "slug": "relay-event-analysis",
+  //                                                                           "description": "Analysis of relay alarms and events",
+  //                                                                           "depth": 8,
+  //                                                                           "sort_order": 100,
+  //                                                                           "status": "active",
+  //                                                                           "metadata": "{\"displayName\": \"Relay Event Analysis\"}",
+  //                                                                           "created_by": null,
+  //                                                                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                                           "archived_at": null,
+  //                                                                           "children": [
+  //                                                                               {
+  //                                                                                   "id": 9,
+  //                                                                                   "parent_id": 8,
+  //                                                                                   "name": "Fault Classification",
+  //                                                                                   "slug": "fault-classification",
+  //                                                                                   "description": "Level-nine node used for maximum-depth validation",
+  //                                                                                   "depth": 9,
+  //                                                                                   "sort_order": 100,
+  //                                                                                   "status": "active",
+  //                                                                                   "metadata": "{\"displayName\": \"Fault Classification\"}",
+  //                                                                                   "created_by": null,
+  //                                                                                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                                                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                                                   "archived_at": null,
+  //                                                                                   "children": [],
+  //                                                                                   "attached_entities": [
+  //                                                                                       {
+  //                                                                                           "id": 8,
+  //                                                                                           "owner_service": "Skill",
+  //                                                                                           "entity_type": "Skill",
+  //                                                                                           "entity_id": "Skill_2",
+  //                                                                                           "relation_metadata": "{\"entityType\": \"Skill\", \"description\": \"Classifies relay fault categories at the deepest level\", \"displayName\": \"Fault Classification Skill\", \"ownerService\": \"Skill\"}",
+  //                                                                                           "attached_by": null,
+  //                                                                                           "attached_at": "2026-07-22 11:08:19.242164+00:00"
+  //                                                                                       }
+  //                                                                                   ]
+  //                                                                               }
+  //                                                                           ],
+  //                                                                           "attached_entities": []
+  //                                                                       }
+  //                                                                   ],
+  //                                                                   "attached_entities": [
+  //                                                                       {
+  //                                                                           "id": 7,
+  //                                                                           "owner_service": "MCP",
+  //                                                                           "entity_type": "MCP",
+  //                                                                           "entity_id": "Mcp_2",
+  //                                                                           "relation_metadata": "{\"entityType\": \"MCP\", \"description\": \"Exposes live relay monitoring and alarm information\", \"displayName\": \"Relay Monitoring MCP\", \"ownerService\": \"MCP\"}",
+  //                                                                           "attached_by": null,
+  //                                                                           "attached_at": "2026-07-22 11:08:19.242164+00:00"
+  //                                                                       }
+  //                                                                   ]
+  //                                                               }
+  //                                                           ],
+  //                                                           "attached_entities": [
+  //                                                               {
+  //                                                                   "id": 1,
+  //                                                                   "owner_service": "Agent",
+  //                                                                   "entity_type": "Agent",
+  //                                                                   "entity_id": "Agent_1",
+  //                                                                   "relation_metadata": "{\"entityType\": \"Agent\", \"description\": \"Analyzes protection relay events and fault records\", \"displayName\": \"Protection Relay Analysis Agent\", \"ownerService\": \"Agent\"}",
+  //                                                                   "attached_by": null,
+  //                                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+  //                                                               },
+  //                                                               {
+  //                                                                   "id": 2,
+  //                                                                   "owner_service": "Agent",
+  //                                                                   "entity_type": "Agent",
+  //                                                                   "entity_id": "Agent_2",
+  //                                                                   "relation_metadata": "{\"entityType\": \"Agent\", \"description\": \"Assists with relay configuration and validation\", \"displayName\": \"Relay Configuration Agent\", \"ownerService\": \"Agent\"}",
+  //                                                                   "attached_by": null,
+  //                                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+  //                                                               },
+  //                                                               {
+  //                                                                   "id": 3,
+  //                                                                   "owner_service": "MCP",
+  //                                                                   "entity_type": "MCP",
+  //                                                                   "entity_id": "Mcp_1",
+  //                                                                   "relation_metadata": "{\"entityType\": \"MCP\", \"description\": \"Provides protection relay data and operations\", \"displayName\": \"Protection Relay MCP\", \"ownerService\": \"MCP\"}",
+  //                                                                   "attached_by": null,
+  //                                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+  //                                                               },
+  //                                                               {
+  //                                                                   "id": 4,
+  //                                                                   "owner_service": "Skill",
+  //                                                                   "entity_type": "Skill",
+  //                                                                   "entity_id": "Skill_1",
+  //                                                                   "relation_metadata": "{\"entityType\": \"Skill\", \"description\": \"Detects relay faults from event and telemetry data\", \"displayName\": \"Relay Fault Detection\", \"ownerService\": \"Skill\"}",
+  //                                                                   "attached_by": null,
+  //                                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+  //                                                               },
+  //                                                               {
+  //                                                                   "id": 5,
+  //                                                                   "owner_service": "Workflow",
+  //                                                                   "entity_type": "Workflow",
+  //                                                                   "entity_id": "Workflow_1",
+  //                                                                   "relation_metadata": "{\"entityType\": \"Workflow\", \"description\": \"Runs the protection relay inspection process\", \"displayName\": \"Protection Relay Inspection Workflow\", \"ownerService\": \"Workflow\"}",
+  //                                                                   "attached_by": null,
+  //                                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+  //                                                               }
+  //                                                           ]
+  //                                                       },
+  //                                                       {
+  //                                                           "id": 10,
+  //                                                           "parent_id": 5,
+  //                                                           "name": "Breakers & Switchgear",
+  //                                                           "slug": "breakers-and-switchgear",
+  //                                                           "description": "Circuit breakers and switchgear",
+  //                                                           "depth": 6,
+  //                                                           "sort_order": 200,
+  //                                                           "status": "active",
+  //                                                           "metadata": "{\"displayName\": \"Breakers & Switchgear\"}",
+  //                                                           "created_by": null,
+  //                                                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                           "archived_at": null,
+  //                                                           "children": [],
+  //                                                           "attached_entities": [
+  //                                                               {
+  //                                                                   "id": 9,
+  //                                                                   "owner_service": "Agent",
+  //                                                                   "entity_type": "Agent",
+  //                                                                   "entity_id": "Agent_3",
+  //                                                                   "relation_metadata": "{\"entityType\": \"Agent\", \"description\": \"Evaluates breaker health and maintenance requirements\", \"displayName\": \"Breaker Health Analysis Agent\", \"ownerService\": \"Agent\"}",
+  //                                                                   "attached_by": null,
+  //                                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+  //                                                               }
+  //                                                           ]
+  //                                                       }
+  //                                                   ],
+  //                                                   "attached_entities": [
+  //                                                       {
+  //                                                           "id": 6,
+  //                                                           "owner_service": "Workflow",
+  //                                                           "entity_type": "Workflow",
+  //                                                           "entity_id": "Workflow_2",
+  //                                                           "relation_metadata": "{\"entityType\": \"Workflow\", \"description\": \"Coordinates substation inspection and maintenance\", \"displayName\": \"Substation Maintenance Workflow\", \"ownerService\": \"Workflow\"}",
+  //                                                           "attached_by": null,
+  //                                                           "attached_at": "2026-07-22 11:08:19.242164+00:00"
+  //                                                       }
+  //                                                   ]
+  //                                               },
+  //                                               {
+  //                                                   "id": 11,
+  //                                                   "parent_id": 4,
+  //                                                   "name": "Overhead Lines",
+  //                                                   "slug": "overhead-lines",
+  //                                                   "description": "High-voltage overhead transmission lines",
+  //                                                   "depth": 5,
+  //                                                   "sort_order": 200,
+  //                                                   "status": "active",
+  //                                                   "metadata": "{\"displayName\": \"Overhead Lines\"}",
+  //                                                   "created_by": null,
+  //                                                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                                   "archived_at": null,
+  //                                                   "children": [],
+  //                                                   "attached_entities": [
+  //                                                       {
+  //                                                           "id": 10,
+  //                                                           "owner_service": "MCP",
+  //                                                           "entity_type": "MCP",
+  //                                                           "entity_id": "Mcp_3",
+  //                                                           "relation_metadata": "{\"entityType\": \"MCP\", \"description\": \"Provides overhead line inspection information\", \"displayName\": \"Overhead Line Inspection MCP\", \"ownerService\": \"MCP\"}",
+  //                                                           "attached_by": null,
+  //                                                           "attached_at": "2026-07-22 11:08:19.242164+00:00"
+  //                                                       }
+  //                                                   ]
+  //                                               }
+  //                                           ],
+  //                                           "attached_entities": []
+  //                                       },
+  //                                       {
+  //                                           "id": 12,
+  //                                           "parent_id": 3,
+  //                                           "name": "Medium Voltage",
+  //                                           "slug": "medium-voltage",
+  //                                           "description": "Medium-voltage electrical functions",
+  //                                           "depth": 4,
+  //                                           "sort_order": 200,
+  //                                           "status": "active",
+  //                                           "metadata": "{\"displayName\": \"Medium Voltage\"}",
+  //                                           "created_by": null,
+  //                                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                           "archived_at": null,
+  //                                           "children": [],
+  //                                           "attached_entities": [
+  //                                               {
+  //                                                   "id": 11,
+  //                                                   "owner_service": "Workflow",
+  //                                                   "entity_type": "Workflow",
+  //                                                   "entity_id": "Workflow_3",
+  //                                                   "relation_metadata": "{\"entityType\": \"Workflow\", \"description\": \"Runs a medium-voltage network assessment\", \"displayName\": \"Medium Voltage Assessment Workflow\", \"ownerService\": \"Workflow\"}",
+  //                                                   "attached_by": null,
+  //                                                   "attached_at": "2026-07-22 11:08:19.242164+00:00"
+  //                                               }
+  //                                           ]
+  //                                       }
+  //                                   ],
+  //                                   "attached_entities": []
+  //                               },
+  //                               {
+  //                                   "id": 14,
+  //                                   "parent_id": 2,
+  //                                   "name": "Distribution",
+  //                                   "slug": "distribution",
+  //                                   "description": "Electrical distribution functions",
+  //                                   "depth": 3,
+  //                                   "sort_order": 200,
+  //                                   "status": "active",
+  //                                   "metadata": "{\"displayName\": \"Distribution\"}",
+  //                                   "created_by": null,
+  //                                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                   "archived_at": null,
+  //                                   "children": [
+  //                                       {
+  //                                           "id": 15,
+  //                                           "parent_id": 14,
+  //                                           "name": "Distribution Planning",
+  //                                           "slug": "distribution-planning",
+  //                                           "description": "Empty node used to validate successful archive",
+  //                                           "depth": 4,
+  //                                           "sort_order": 100,
+  //                                           "status": "active",
+  //                                           "metadata": "{\"displayName\": \"Distribution Planning\"}",
+  //                                           "created_by": null,
+  //                                           "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                           "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                                           "archived_at": null,
+  //                                           "children": [],
+  //                                           "attached_entities": []
+  //                                       }
+  //                                   ],
+  //                                   "attached_entities": []
+  //                               }
+  //                           ],
+  //                           "attached_entities": []
+  //                       }
+  //                   ],
+  //                   "attached_entities": []
+  //               },
+  //               {
+  //                   "id": 13,
+  //                   "parent_id": null,
+  //                   "name": "Mechanical",
+  //                   "slug": "mechanical",
+  //                   "description": "Mechanical engineering functions",
+  //                   "depth": 1,
+  //                   "sort_order": 200,
+  //                   "status": "active",
+  //                   "metadata": "{\"displayName\": \"Mechanical\"}",
+  //                   "created_by": null,
+  //                   "created_at": "2026-07-22 11:08:19.242164+00:00",
+  //                   "updated_at": "2026-07-22 11:08:19.242164+00:00",
+  //                   "archived_at": null,
+  //                   "children": [],
+  //                   "attached_entities": [
+  //                       {
+  //                           "id": 12,
+  //                           "owner_service": "Agent",
+  //                           "entity_type": "Agent",
+  //                           "entity_id": "Agent_4",
+  //                           "relation_metadata": "{\"entityType\": \"Agent\", \"description\": \"Provides general mechanical engineering assistance\", \"displayName\": \"Mechanical Engineering Assistant\", \"ownerService\": \"Agent\"}",
+  //                           "attached_by": null,
+  //                           "attached_at": "2026-07-22 11:08:19.242164+00:00"
+  //                       }
+  //                   ]
+  //               }
+  //           ],
+  //           "tenant": {
+  //               "id": 1,
+  //               "code": "marketplace",
+  //               "name": "Marketplace",
+  //               "description": "Marketplace hierarchy for engineering functions",
+  //               "maxDepth": 9,
+  //               "status": "active",
+  //               "createdBy": null,
+  //               "createdAt": "2026-07-22 11:08:19.242164+00:00",
+  //               "updatedAt": "2026-07-22 11:08:19.242164+00:00"
+  //           }
+  //       }
+  //   }
+
+
 
   useEffect(() => {
     const statusCode = catalogData?.fetchCatalogData?.statusCode;
@@ -321,22 +722,14 @@ export function OrgSettings() {
               <Loader2 className="h-4 w-4 animate-spin mr-2" />
               {tr('settings.catalog.loadingCatalogs', { defaultValue: 'Loading catalogs...' })}
             </div>
-          ) : fetchTenantTreeError ? (
-            <div className="min-h-[100px] flex items-center justify-center text-destructive">
-              {tr('settings.catalog.failedToLoadCatalogs', {
-                defaultValue: 'Failed to load catalogs.',
-              })}
-            </div>
+          // ) : fetchTenantTreeError ? (
+          //   <div className="min-h-[100px] flex items-center justify-center text-destructive">
+          //     {tr('settings.catalog.failedToLoadCatalogs', {
+          //       defaultValue: 'Failed to load catalogs.',
+          //     })}
+          //   </div>
           ) : (
             <CatalogSettings
-              catalogConfig={catalogConfig}
-              catalogSections={catalogSections}
-              setCatalogSections={setCatalogSections}
-              setCatalogConfig={setCatalogConfig}
-              sectionPolicies={sectionPolicies}
-              setSectionPolicies={setSectionPolicies}
-              displayCardFields={displayCardFields}
-              setDisplayCardFields={setDisplayCardFields}
               refreshCatalogData={refetch}
               treeJson={treeJson}
               refetchTenantTree={refetchTenantTree}

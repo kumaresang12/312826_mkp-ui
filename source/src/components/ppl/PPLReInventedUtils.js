@@ -55,6 +55,99 @@ export function normalizeDataProductsData(raw) {
   return normalizeAssetArray(raw);
 }
 
+function normalizeNodeIdValue(value) {
+  if (value == null) return null;
+  const normalized = String(value).trim();
+  return normalized ? normalized : null;
+}
+
+function parseNodeIdSource(raw) {
+  if (raw == null) return [];
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+
+    if ((trimmed.startsWith("[") && trimmed.endsWith("]")) || (trimmed.startsWith("{") && trimmed.endsWith("}"))) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        return Array.isArray(parsed) ? parsed : [parsed];
+      } catch {
+        return trimmed.split(",");
+      }
+    }
+
+    return trimmed.split(",");
+  }
+
+  return [raw];
+}
+
+function collectNodeIds(values, bucket) {
+  for (const value of parseNodeIdSource(values)) {
+    if (Array.isArray(value)) {
+      collectNodeIds(value, bucket);
+      continue;
+    }
+
+    if (value && typeof value === "object") {
+      collectNodeIds(value.id ?? value.node_id ?? value.nodeId ?? value.child_id ?? value.childId ?? value.value, bucket);
+      continue;
+    }
+
+    const normalized = normalizeNodeIdValue(value);
+    if (normalized) bucket.add(normalized);
+  }
+}
+
+export function normalizeNodeIds(...sources) {
+  const bucket = new Set();
+  sources.forEach((source) => collectNodeIds(source, bucket));
+  return Array.from(bucket);
+}
+
+export function getAssetNodeIds(asset) {
+  return normalizeNodeIds(
+    asset?.node_id,
+    asset?.nodeId,
+    asset?.node_ids,
+    asset?.nodeIds,
+  );
+}
+
+function collectDescendantNodeIds(nodes, bucket) {
+  (nodes || []).forEach((node) => {
+    const normalized = normalizeNodeIdValue(node?.id ?? node?.node_id ?? node?.nodeId);
+    if (normalized) bucket.add(normalized);
+    collectDescendantNodeIds(node?.children || [], bucket);
+  });
+}
+
+export function getTenantTreeAssociatedNodeIds(node) {
+  const bucket = new Set();
+  const normalizedNodeId = normalizeNodeIdValue(node?.id ?? node?.node_id ?? node?.nodeId);
+
+  if (normalizedNodeId) bucket.add(normalizedNodeId);
+  normalizeNodeIds(node?.associated_children).forEach((value) => bucket.add(value));
+  collectDescendantNodeIds(node?.children || [], bucket);
+
+  return Array.from(bucket);
+}
+
+export function filterHasNodeIds(filter) {
+  return normalizeNodeIds(filter?.nodeIds, filter?.nodeId).length > 0;
+}
+
+export function matchesNodeFilter(asset, filter) {
+  const filterNodeIds = normalizeNodeIds(filter?.nodeIds, filter?.nodeId);
+  if (filterNodeIds.length === 0) return false;
+
+  const assetNodeIds = getAssetNodeIds(asset);
+  if (assetNodeIds.length === 0) return false;
+
+  return assetNodeIds.some((nodeId) => filterNodeIds.includes(nodeId));
+}
+
 /**
  * Build search asset IDs from catalog search results, while prioritizing the
  * first case-insensitive local asset name match at index 0 when present.
