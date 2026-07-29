@@ -1,38 +1,37 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "codestructure.name" . }}
+  name: {{ include "raiagent.fullname" . }}
+  namespace: {{ include "raiagent.namespace" . }}
 spec:
-  replicas: {{ .Values.replicaCount }}
+  replicas: {{ .Values.replicaCount | default 1 }}
   selector:
     matchLabels:
-      app: {{ include "codestructure.name" . }}
+      app: {{ include "raiagent.name" . }}
   template:
     metadata:
       labels:
-        app: {{ include "codestructure.name" . }}
-        app.kubernetes.io/name: code-structure
+        app: {{ include "raiagent.name" . }}
     spec:
       containers:
-        - name: codestructure
+        - name: {{ include "raiagent.name" . }}
           {{- if and .Values.image.repository .Values.image.tag }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          {{- else if .Values.global.codestructure.image }}
-          image: "{{ .Values.global.codestructure.image }}"
+          {{- else if .Values.global.raiagent.image }}
+          image: "{{ .Values.global.raiagent.image }}"
           {{- else }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           {{- end }}
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          imagePullPolicy: {{ .Values.image.pullPolicy | default "Always" }}
           ports:
-            - containerPort: {{ .Values.service.PORT }}
+            - containerPort: {{ .Values.service.port }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-          env: []
           envFrom:
             - configMapRef:
-                name: {{ include "codestructure.name" . }}-configmap
+                name: {{ include "raiagent.fullname" . }}-configmap
             - secretRef:
-                name: {{ include "codestructure.name" . }}-secrets
+                name: {{ include "raiagent.fullname" . }}-secrets
           {{- if .Values.livenessProbe.enabled }}
           livenessProbe:
             httpGet:
@@ -49,4 +48,3 @@ spec:
             initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
           {{- end }}
-
