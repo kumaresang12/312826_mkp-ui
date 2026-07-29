@@ -74,6 +74,7 @@ import { useDeployedAgentRuntimeCompliance } from "./DeployedAgent/useDeployedAg
 import { RegisterActivatePackagedAgentFlow } from "./PackagedAgent/RegisterActivatePackagedAgentFlow";
 import manifestTemplate from "@/helpers/asset/files/manifest-template.clean.json";
 import skillManifestTemplate from "@/helpers/asset/files/sourcecodeskill-manifest-template.clean.json";
+import pluginManifestTemplate from "@/helpers/asset/files/platformspecific-plugin-manifest-template.clean.json";
 import skillSourceValidationGuide from "@/helpers/asset/files/skill-source-validation-guide.json";
 import {
   fetchActiveValidationsQuery,
@@ -86,7 +87,7 @@ import {
   fetchValidatorStatusQuery,
   VALIDATE_DATA_SKILL_MANIFEST,
 } from "@/helpers/GraphQL/Queries";
-import { reviewContribution, reviewSkillContribution, saveContribution, saveSkillContribution, validateContribution, validateSkillContribution, uploadCatalogPolicies, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution, SAVE_DATA_PRODUCT_CONTRIBUTION, ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE } from "@/helpers/GraphQL/Mutations";
+import { reviewContribution, reviewSkillContribution, reviewPluginContribution, saveContribution, saveSkillContribution, savePluginContribution, uploadPluginWiki, validateContribution, validateSkillContribution, validatePluginContribution, uploadCatalogPolicies, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution,SAVE_DATA_PRODUCT_CONTRIBUTION, ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE } from "@/helpers/GraphQL/Mutations";
 import { decryptWithKeyIvAES, encryptWithKeyIvAES } from "@/helpers/util-common";
 import { Package } from "lucide-react";
 import { downloadDataProductManifest } from "./DataProduct/dataProductDownload";
@@ -161,15 +162,37 @@ const mcpContributionModeMeta = [
     enabled: false,
   },
 ];
+const pluginContributionModeMeta = [
+  {
+    id: "generic",
+    titleKey: "ppl.registerActivate.pluginModes.generic.title",
+    defaultTitle: "Generic",
+    descKey: "ppl.registerActivate.pluginModes.generic.description",
+    defaultDesc: "Generic plugin contribution flow",
+    icon: Package,
+    enabled: false,
+  },
+  {
+    id: "sourcecode",
+    titleKey: "ppl.registerActivate.pluginModes.platformSpecific.title",
+    defaultTitle: "Platform-Specific",
+    descKey: "ppl.registerActivate.pluginModes.platformSpecific.description",
+    defaultDesc: "Contribute a platform-specific plugin implementation",
+    icon: Code,
+    enabled: true,
+  },
+];
 
 const FORM_TABS = ['technical', 'basic', 'roi', 'validation', 'catalog-policy', 'source', 'runtime'];
 const SKILL_FORM_TABS = ["technical", "basic", "source"];
+const PLUGIN_FORM_TABS = ["technical", "basic", "source", "catalog-policy", "validation"];
 const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
 const CAPABILITY_MAX_LENGTH = 50;
 const INITIAL_BASIC_INFO = {
   name: "",
   version: "",
   description: "",
+  platform: "",
   domains: [],
   departmentId: "",
   executable: "no",
@@ -640,6 +663,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const [runtimeManifestPrefill, setRuntimeManifestPrefill] = useState({ runtimeName: "", runtimeType: "" });
   const [isRuntimeManifestReadOnly, setIsRuntimeManifestReadOnly] = useState(false);
   const [contributionId, setContributionId] = useState(null);
+  const [pluginContributionId, setPluginContributionId] = useState(null);
+  const [pluginId, setPluginId] = useState(null);
   const [agentId, setAgentId] = useState(null);
   const [savedSource, setSavedSource] = useState({ repoUrl: "", branch: "" });
   const [finalManifest, setFinalManifest] = useState("");
@@ -649,6 +674,23 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     result: "",
     violations: [],
   });
+  const [pluginValidationResult, setPluginValidationResult] = useState({
+    statusCode: null,
+    result: "",
+    platform: "",
+    platformCompatible: null,
+    validationReport: "",
+    manifest: "",
+    components: [],
+    warnings: [],
+    failures: [],
+    status: "",
+    statusMessage: "",
+    errorLines: [],
+  });
+  const [isPluginValidationLocked, setIsPluginValidationLocked] = useState(false);
+  const [isPluginFinalManifestLoading, setIsPluginFinalManifestLoading] = useState(false);
+  const [pluginFinalManifestFetchError, setPluginFinalManifestFetchError] = useState("");
   const [basicInfo, setBasicInfo] = useState(INITIAL_BASIC_INFO);
   const [roiValue, setRoiValue] = useState(INITIAL_ROI_VALUE);
   /** Deployed Agent only — Additional Info tab state */
@@ -668,8 +710,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const contributeBasePath = `${baseRoute}/register`;
   const normalizedPath = location.pathname.replace(/\/+$/, "");
   const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
-  const validationRouteMatch = normalizedPath.match(/\/asset\/(agent|skill)\/catalog\/sourcecode\/validation:(.+)$/);
-  const packageRouteMatch = normalizedPath.match(/\/asset\/(agent|skill)\/catalog\/sourcecode\/package:(.+)$/);
+  const validationRouteMatch = normalizedPath.match(/\/asset\/(agent|skill|plugin)\/catalog\/sourcecode\/validation:(.+)$/);
+  const packageRouteMatch = normalizedPath.match(/\/asset\/(agent|skill|plugin)\/catalog\/sourcecode\/package:(.+)$/);
   const encodedResumeValidateStateFromPath = String(searchParams.get("resumeValidate") || "").trim();
   const encodedResumeDeployedUpdateStateFromPath = String(searchParams.get("resumeDeployedUpdate") || "").trim();
   const encryptedContributionIdFromPath = validationRouteMatch?.[2] ? decodeURIComponent(validationRouteMatch[2]) : "";
@@ -678,36 +720,42 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const currentStep = normalizedPath.endsWith("/asset/dataproduct")
     ? (isDataProductUploadReady ? 4 : 2)
     : validationRouteMatch
-      ? 5
-      : packageRouteMatch
+    ? 5
+    : packageRouteMatch
+      ? 4
+      : normalizedPath.endsWith("/asset/agent/catalog/sourcecode") ||
+        normalizedPath.endsWith("/asset/skill/catalog/sourcecode") ||
+        normalizedPath.endsWith("/asset/plugin/catalog/sourcecode") ||
+        normalizedPath.endsWith("/asset/agent/catalog/packagedagent") ||
+        normalizedPath.endsWith("/asset/agent/catalog/deployed") ||
+        normalizedPath.endsWith("/asset/skill/catalog/deployed") ||
+        normalizedPath.endsWith("/asset/mcp/catalog/deployedmcp")
         ? 4
-        : normalizedPath.endsWith("/asset/agent/catalog/sourcecode") ||
-          normalizedPath.endsWith("/asset/skill/catalog/sourcecode") ||
-          normalizedPath.endsWith("/asset/agent/catalog/packagedagent") ||
-          normalizedPath.endsWith("/asset/agent/catalog/deployed") ||
-          normalizedPath.endsWith("/asset/skill/catalog/deployed") ||
-          normalizedPath.endsWith("/asset/mcp/catalog/deployedmcp")
-          ? 4
-          : normalizedPath.endsWith("/asset/agent/catalog") || normalizedPath.endsWith("/asset/mcp/catalog") || normalizedPath.endsWith("/asset/skill/catalog")
-            ? 3
-            : normalizedPath.endsWith("/asset/agent") || normalizedPath.endsWith("/asset/mcp") || normalizedPath.endsWith("/asset/skill")
-              ? 2
-              : 1;
+        : normalizedPath.endsWith("/asset/agent/catalog") || normalizedPath.endsWith("/asset/mcp/catalog") ||normalizedPath.endsWith("/asset/skill/catalog") || normalizedPath.endsWith("/asset/plugin/catalog")
+          ? 3
+          : normalizedPath.endsWith("/asset/agent") || normalizedPath.endsWith("/asset/mcp") || normalizedPath.endsWith("/asset/skill") || normalizedPath.endsWith("/asset/plugin")
+            ? 2
+            : 1;
   const selectedAssetType = useMemo(() => {
     if (routeAssetTypeFromSourceFlow === "skill") return "skill";
     if (routeAssetTypeFromSourceFlow === "agent") return "agent";
+    if (routeAssetTypeFromSourceFlow === "plugin") return "plugin";
     if (normalizedPath.includes("/asset/mcp")) return "mcp";
     if (normalizedPath.includes("/asset/dataproduct") || normalizedPath.includes("/asset/product")) return "dataproduct";
+    if (normalizedPath.includes("/asset/plugin")) return "plugin";
     if (normalizedPath.includes("/asset/skill")) return "skill";
     if (normalizedPath.includes("/asset/agent")) return "agent";
     return null;
   }, [normalizedPath, routeAssetTypeFromSourceFlow]);
-  const sourceLikeAssetType = selectedAssetType === "skill" ? "skill" : "agent";
+  const sourceLikeAssetType = selectedAssetType === "skill" ? "skill" : selectedAssetType === "plugin" ? "plugin" : "agent";
   const isSkillSourceFlow = selectedAssetType === "skill" && selectedMode === "sourcecode";
+  const isPluginSourceFlow = selectedAssetType === "plugin" && selectedMode === "sourcecode";
   const selectedSourceManifestTemplate = selectedAssetType === "dataproduct"
     ? dataproductManifestTemplate
     : selectedAssetType === "skill"
       ? skillManifestTemplate
+      : selectedAssetType === "plugin"
+        ? pluginManifestTemplate
       : manifestTemplate;
 
   // const selectedSourceManifestTemplate = selectedAssetType === "skill" ? skillManifestTemplate : manifestTemplate;
@@ -791,9 +839,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       if (isDeployedAgentMode(selectedMode)) return DEPLOYED_AGENT_FORM_TAB_ORDER;
       if (isRuntimePackageMode) return ["source", "runtime"];
       if (isSkillSourceFlow) return SKILL_FORM_TABS;
+      if (isPluginSourceFlow) return PLUGIN_FORM_TABS;
       return FORM_TABS;
     },
-    [isRuntimePackageMode, isSkillSourceFlow, selectedMode, isDataProductFlow]
+    [isRuntimePackageMode, isSkillSourceFlow, isPluginSourceFlow, selectedMode, isDataProductFlow]
   );
   //Data Product flow:
   useEffect(() => {
@@ -949,7 +998,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const parsedCatalogDepartmentId = Number.parseInt(String(catalogDepartmentId || "").trim(), 10);
   const shouldFetchCatalogData =
     currentStep === 2 &&
-    (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "dataproduct" || selectedAssetType === "skill") &&
+    (selectedAssetType === "agent" || selectedAssetType === "mcp" ||selectedAssetType === "dataproduct"|| selectedAssetType === "skill" || selectedAssetType === "plugin") &&
     Number.isFinite(parsedCatalogDepartmentId) &&
     parsedCatalogDepartmentId > 0;
   const { data: assetTypeData, loading: assetTypesLoading, error: assetTypesError } = useQuery(fetchAssetTypesQuery, {
@@ -1233,10 +1282,13 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   });
   const [runSaveContribution, { loading: saveLoading }] = useMutation(saveContribution);
   const [runSaveSkillContribution, { loading: saveSkillLoading }] = useMutation(saveSkillContribution);
+  const [runSavePluginContribution, { loading: savePluginLoading }] = useMutation(savePluginContribution);
   const [runValidateContribution, { loading: validateLoading }] = useMutation(validateContribution);
   const [runValidateSkillContribution, { loading: validateSkillLoading }] = useMutation(validateSkillContribution);
+  const [runValidatePluginContribution, { loading: validatePluginLoading }] = useMutation(validatePluginContribution);
   const [runReviewContribution, { loading: reviewLoading }] = useMutation(reviewContribution);
   const [runReviewSkillContribution, { loading: reviewSkillLoading }] = useMutation(reviewSkillContribution);
+  const [runReviewPluginContribution, { loading: reviewPluginLoading }] = useMutation(reviewPluginContribution);
   const [runValidateDataProductManifest, { loading: validateDataProductManifestLoading }] = useLazyQuery(
     VALIDATE_DATA_SKILL_MANIFEST,
     {
@@ -1244,6 +1296,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     }
   );
   const [runUploadCatalogPolicies] = useMutation(uploadCatalogPolicies);
+  const [runUploadPluginWiki] = useMutation(uploadPluginWiki);
   const [runImageGenContribution] = useMutation(imageGenContribution);
   const [runDeploySourceCodeContribution] = useMutation(deploySourceCodeContribution);
   const [runSaveCustomRuntimeContribution, { loading: saveCustomRuntimeLoading }] = useMutation(saveCustomRuntimeContribution);
@@ -1437,6 +1490,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     setRuntimeSaveSuccess(false);
     setIsRuntimeManifestReadOnly(false);
     setContributionId(null);
+    setPluginContributionId(null);
+    setPluginId(null);
     setAgentId(null);
     hydratedRuntimeManifestContributionIdsRef.current.clear();
     hydratingRuntimeManifestContributionIdsRef.current.clear();
@@ -1445,6 +1500,23 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     setSavedSource({ repoUrl: "", branch: "" });
     setFinalManifest("");
     setSkillValidationResult({ status: "not_started", message: "", result: "", violations: [] });
+    setPluginValidationResult({
+      statusCode: null,
+      result: "",
+      platform: "",
+      platformCompatible: null,
+      validationReport: "",
+      manifest: "",
+      components: [],
+      warnings: [],
+      failures: [],
+      status: "",
+      statusMessage: "",
+      errorLines: [],
+    });
+    setIsPluginValidationLocked(false);
+    setIsPluginFinalManifestLoading(false);
+    setPluginFinalManifestFetchError("");
     setBasicInfo(INITIAL_BASIC_INFO);
     setRoiValue(INITIAL_ROI_VALUE);
     setAdditionalInfo(DEPLOYED_AGENT_ADDITIONAL_INFO_INITIAL_STATE);
@@ -1569,6 +1641,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
 
   const mcpContributionModes = useMemo(
     () => mcpContributionModeMeta.map((mode) => ({
+      ...mode,
+      title: tr(mode.titleKey, { defaultValue: mode.defaultTitle }),
+      description: tr(mode.descKey, { defaultValue: mode.defaultDesc }),
+    })),
+    [tr]
+  );
+  const pluginContributionModes = useMemo(
+    () => pluginContributionModeMeta.map((mode) => ({
       ...mode,
       title: tr(mode.titleKey, { defaultValue: mode.defaultTitle }),
       description: tr(mode.descKey, { defaultValue: mode.defaultDesc }),
@@ -2024,7 +2104,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     if (hydratingCatalogPolicyManifestContributionIdsRef.current.has(contributionIdRaw)) return;
     let isMounted = true;
     hydratingCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
-    const assetFolder = selectedAssetType === "skill" ? "skill" : "agent";
+    const assetFolder = selectedAssetType === "skill" ? "skill" : selectedAssetType === "plugin" ? "plugin" : "agent";
     const candidateManifestPaths = [
       `contribution/${assetFolder}/${contributionIdRaw}/manifest/manifest.json`,
       ...(assetFolder === "skill" ? [`contribution/agent/${contributionIdRaw}/manifest/manifest.json`] : []),
@@ -2359,8 +2439,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
               rawType === "dataproduct" ||
               rawType === "dataproducts"
               ? "dataproduct"
+              : rawType === "plugin" || rawType === "plugins"
+                ? "plugin"
               : "";
-    if (normalizedType !== "agent" && normalizedType !== "mcp" && normalizedType !== "skill" && normalizedType !== "dataproduct") return;
+    if (normalizedType !== "agent" && normalizedType !== "mcp" && normalizedType !== "skill" && normalizedType !== "dataproduct" && normalizedType !== "plugin") return;
 
     // Block navigation for inactive/disabled API asset types (selector also guards clicks).
     const isApiTypeEnabled = fetchedAssetTypes.some((assetType) => {
@@ -2395,7 +2477,6 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       return canonical === normalizedType && active && enabled;
     });
     if (!isApiTypeEnabled) return;
-
     // Reset the Data Product view flag so selecting the tile always starts at
     // department selection, never a stale upload view.
     setIsDataProductUploadReady(false);
@@ -2692,9 +2773,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     const usageBlock = parsedManifest.usage && typeof parsedManifest.usage === "object" ? parsedManifest.usage : {};
     const runsFromUsage = usageBlock.total_runs != null ? usageBlock.total_runs : usageBlock.totalRuns;
     const hasWikiPathInCatalogPolicies = hasManifestCatalogPolicyWikiPath(parsedManifest);
-    if (hasWikiPathInCatalogPolicies) {
-      setDocumentationUploadMap((prev) => ({ ...prev, wiki: true }));
-    }
+    setDocumentationUploadMap((prev) => ({ ...prev, wiki: hasWikiPathInCatalogPolicies }));
 
     const rawDomain = Array.isArray(parsedManifest.domain) ? parsedManifest.domain : basic.domain;
     const manifestDomains = Array.isArray(rawDomain)
@@ -2736,9 +2815,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
 
     setBasicInfo((prev) => ({
       ...prev,
-      name: String(parsedManifest.stepName || basic.name || prev.name || "").trim() || prev.name,
+      name: String(parsedManifest.pluginName || parsedManifest.stepName || basic.name || prev.name || "").trim() || prev.name,
       version: String(parsedManifest.version || basic.version || prev.version || "").trim() || prev.version,
       description: String(parsedManifest.description || basic.description || prev.description || "").trim() || prev.description,
+      platform: String(parsedManifest.platform || basic.platform || prev.platform || "").trim() || prev.platform,
       domains: matchedDomains.length > 0 ? matchedDomains : prev.domains,
       // Department must stay bound to Catalog Destination selection, not manifest payload.
       departmentId: prev.departmentId,
@@ -3046,6 +3126,45 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   };
   const validateBasicTab = () => {
     const errors = {};
+    if (isPluginSourceFlow) {
+      if (!basicInfo.name.trim()) {
+        errors.name = tr("ppl.registerActivate.plugin.basic.errors.nameRequired", { defaultValue: "Plugin Name is required." });
+      }
+      if (!basicInfo.version.trim()) {
+        errors.version = tr("ppl.registerActivate.basic.errors.versionRequired", { defaultValue: "Version is required." });
+      } else if (!/^\d+\.\d+\.\d+$/.test(basicInfo.version.trim())) {
+        errors.version = tr("ppl.registerActivate.basic.errors.versionFormat", { defaultValue: "Version must be in format 1.0.0." });
+      }
+      if (!basicInfo.description.trim()) {
+        errors.description = tr("ppl.registerActivate.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
+      }
+      if (!String(basicInfo.platform || "").trim()) {
+        errors.platform = tr("ppl.registerActivate.plugin.basic.errors.platformRequired", { defaultValue: "Platform is required." });
+      }
+      if (!basicInfo.domains.length) {
+        errors.domains = tr("ppl.registerActivate.basic.errors.domainRequired", { defaultValue: "Select at least one domain." });
+      }
+      if (!basicInfo.departmentId) {
+        errors.departmentId = tr("ppl.registerActivate.basic.errors.departmentRequired", { defaultValue: "Department is required." });
+      }
+      if (!basicInfo.capabilities.length) {
+        errors.capabilities = tr("ppl.registerActivate.basic.errors.capabilitiesRequired", { defaultValue: "Add at least one capability." });
+      }
+      setBasicErrors(errors);
+      if (Object.keys(errors).length > 0) {
+        setTabErrorMessage(
+          tr("ppl.registerActivate.basic.errors.tabError", { defaultValue: "Please fix the highlighted errors in Basic Info." })
+        );
+        toast({
+          title: tr("ppl.registerActivate.basic.errors.toastTitle", { defaultValue: "Basic Info has validation errors" }),
+          description: tr("ppl.registerActivate.common.validationToastDesc", { defaultValue: "Please review field-level messages and try again." }),
+          variant: "destructive",
+        });
+        return false;
+      }
+      setTabErrorMessage("");
+      return true;
+    }
     if (!basicInfo.name.trim()) {
       errors.name = isSkillSourceFlow
         ? tr("ppl.registerActivate.skill.basic.errors.nameRequired", { defaultValue: "Skill Name is required." })
@@ -3153,7 +3272,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       });
       return;
     }
-    const contributionIdString = String(contributionId || "").trim();
+    const contributionIdString = String(
+      (isPluginSourceFlow ? pluginContributionId : contributionId) || contributionId || ""
+    ).trim();
     if (!contributionIdString) {
       markDocumentationUploaded(itemKey, false);
       toast({
@@ -3182,15 +3303,22 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     setDocumentationUploading(itemKey, true);
     markDocumentationUploaded(itemKey, false);
     try {
-      const response = await runUploadCatalogPolicies({
-        variables: {
-          fileName: "wiki.txt",
-          policyType: "documentation",
-          content: fileText,
-          contributionId: contributionIdString,
-        },
-      });
-      const payload = response?.data?.uploadCatalogPolicies;
+      const response = isPluginSourceFlow
+        ? await runUploadPluginWiki({
+          variables: {
+            content: fileText,
+            contributionId: contributionIdString,
+          },
+        })
+        : await runUploadCatalogPolicies({
+          variables: {
+            fileName: "wiki.txt",
+            policyType: "documentation",
+            content: fileText,
+            contributionId: contributionIdString,
+          },
+        });
+      const payload = isPluginSourceFlow ? response?.data?.uploadPluginWiki : response?.data?.uploadCatalogPolicies;
       const isSuccess = Number(payload?.statusCode) === 200;
       if (!isSuccess) {
         toast({
@@ -3302,6 +3430,11 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     return true;
   };
   const validateValidationTab = () => {
+    if (isPluginSourceFlow) {
+      setValidationErrors((prev) => ({ ...prev, audience: "", a2aCompliant: "", mcpCompliant: "" }));
+      setTabErrorMessage("");
+      return true;
+    }
     const errors = {};
     if (!validationForm.audience.length) {
       errors.audience = tr("ppl.registerActivate.validation.errors.audienceRequired", { defaultValue: "Select at least one audience." });
@@ -3352,7 +3485,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       return true;
     }
     hydratingCatalogPolicyManifestContributionIdsRef.current.add(contributionIdRaw);
-    const manifestAssetFolder = selectedAssetType === "skill" ? "skill" : "agent";
+    const manifestAssetFolder = selectedAssetType === "skill" ? "skill" : selectedAssetType === "plugin" ? "plugin" : "agent";
     const filePath = `contribution/${manifestAssetFolder}/${contributionIdRaw}/manifest/manifest.json`;
     try {
       const response = await fetchContributionManifestContent({
@@ -3714,6 +3847,22 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       }
       return;
     }
+    if (isPluginSourceFlow) {
+      setPluginValidationResult({
+        statusCode: null,
+        status: "in_progress",
+        statusMessage: tr("ppl.registerActivate.validationResults.inProgress", { defaultValue: "Validation in progress" }),
+        result: "",
+        platform: "",
+        platformCompatible: null,
+        validationReport: "",
+        manifest: "",
+        components: [],
+        warnings: [],
+        failures: [],
+        errorLines: [],
+      });
+    }
     const isManifestReady = await hydrateValidationManifestIfNeeded();
     if (!isManifestReady) return;
     const useManifestDrivenResume =
@@ -3855,6 +4004,13 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       });
       const payload = response?.data?.validateContribution;
       if (payload?.statusCode === 200) {
+        if (isPluginSourceFlow) {
+          setPluginValidationResult({
+            status: "passed",
+            statusMessage: String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.mcp.validateConnection.successTitle", { defaultValue: "Validation passed" }),
+            errorLines: [],
+          });
+        }
         const encryptedContributionId = encodeContributionIdForUrl(String(contributionId));
         setValidationComplete(true);
         setIsFinalManifestOpen(false);
@@ -3879,6 +4035,17 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         description: statusMessage || tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
         variant: "destructive",
       });
+      if (isPluginSourceFlow) {
+        const errorLines = String(statusMessage || "")
+          .split(/\r?\n|;\s+/)
+          .map((line) => String(line || "").trim())
+          .filter(Boolean);
+        setPluginValidationResult({
+          status: "failed",
+          statusMessage: statusMessage || tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
+          errorLines,
+        });
+      }
     } catch (error) {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
@@ -3887,6 +4054,16 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." }),
         variant: "destructive",
       });
+      if (isPluginSourceFlow) {
+        const fallbackMessage =
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." });
+        setPluginValidationResult({
+          status: "failed",
+          statusMessage: fallbackMessage,
+          errorLines: [fallbackMessage],
+        });
+      }
     } finally {
       setIsValidating(false);
     }
@@ -4286,6 +4463,247 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       });
     }
   };
+  const handleValidatePluginConnection = async () => {
+    if (isPluginValidationLocked) return;
+    const reviewPluginId = Number(pluginId ?? agentId);
+    const repositoryUrl = String(savedSource.repoUrl || "").trim();
+    const branch = String(savedSource.branch || "").trim();
+    const platform = String(basicInfo.platform || "").trim();
+    const platformForValidation = platform.toLowerCase();
+    if (!Number.isFinite(reviewPluginId) || reviewPluginId <= 0) {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.missingAgentDesc", {
+          defaultValue: "Unable to identify plugin for validation.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!repositoryUrl || !branch) {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.validation.failedDesc", {
+          defaultValue: "Repository URL or branch is missing.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!platform) {
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: tr("ppl.registerActivate.plugin.basic.errors.platformRequired", { defaultValue: "Platform is required." }),
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      const response = await runValidatePluginContribution({
+        variables: {
+          branch,
+          pluginId: reviewPluginId,
+          platform: platformForValidation,
+          repositoryUrl,
+        },
+      });
+      const payload = response?.data?.validatePluginContribution;
+      const statusCode = Number(payload?.statusCode);
+      const statusMessage =
+        String(payload?.statusMessage || "").trim() ||
+        tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." });
+      const resultText = String(payload?.result || "").trim();
+      const resultNormalized = resultText.toLowerCase();
+      const platformCompatible =
+        payload?.platformCompatible === true ||
+        String(payload?.platformCompatible || "").trim().toLowerCase() === "true";
+      const failureLines = (Array.isArray(payload?.failures) ? payload.failures : [])
+        .map((entry) => String(entry?.message || "").trim())
+        .filter(Boolean);
+      const failures = Array.isArray(payload?.failures) ? payload.failures : [];
+      const success =
+        statusCode === 200 &&
+        resultNormalized === "ready" &&
+        failures.length === 0;
+      const manifestFromResponse = (() => {
+        if (typeof payload?.manifest === "string") return payload.manifest;
+        if (payload?.manifest && typeof payload.manifest === "object") {
+          try {
+            return JSON.stringify(payload.manifest, null, 2);
+          } catch {
+            return "";
+          }
+        }
+        return "";
+      })();
+      setPluginValidationResult({
+        statusCode: Number.isFinite(statusCode) ? statusCode : null,
+        status: success ? "passed" : "failed",
+        statusMessage,
+        result: resultText,
+        platform: String(payload?.platform || "").trim(),
+        platformCompatible: platformCompatible,
+        validationReport: String(payload?.validationReport || "").trim(),
+        manifest: manifestFromResponse,
+        components: Array.isArray(payload?.components) ? payload.components : [],
+        warnings: Array.isArray(payload?.warnings) ? payload.warnings : [],
+        failures,
+        errorLines: failureLines,
+      });
+      if (manifestFromResponse) {
+        setFinalManifest(manifestFromResponse);
+      }
+      setIsPluginValidationLocked(true);
+      toast({
+        title: success
+          ? tr("ppl.registerActivate.mcp.validateConnection.successTitle", { defaultValue: "Validation passed" })
+          : tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: statusMessage,
+        variant: success ? "default" : "destructive",
+      });
+    } catch (error) {
+      const message =
+        String(error?.message || "").trim() ||
+        tr("ppl.registerActivate.validation.failedDesc", { defaultValue: "Unable to run validation." });
+      setPluginValidationResult({
+        statusCode: null,
+        status: "failed",
+        statusMessage: message,
+        result: "",
+        platform: platform,
+        platformCompatible: false,
+        validationReport: "",
+        manifest: "",
+        components: [],
+        warnings: [],
+        failures: [],
+        errorLines: [message],
+      });
+      setIsPluginValidationLocked(true);
+      toast({
+        title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
+        description: message,
+        variant: "destructive",
+      });
+    }
+  };
+  const handleSubmitPluginReview = async () => {
+    const reviewPluginId = Number(pluginId ?? agentId);
+    if (!Number.isFinite(reviewPluginId) || reviewPluginId <= 0) {
+      toast({
+        title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
+        description: tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      const response = await runReviewPluginContribution({
+        variables: {
+          pluginId: reviewPluginId,
+        },
+      });
+      const payload = response?.data?.reviewPluginContribution;
+      if (Number(payload?.statusCode) !== 200) {
+        toast({
+          title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
+          description: payload?.statusMessage || tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
+          variant: "destructive",
+        });
+        return;
+      }
+      setIsFinalManifestOpen(false);
+      const toastRef = toast({
+        title: tr("ppl.registerActivate.review.submittedTitle", { defaultValue: "Review submitted" }),
+        description: payload?.statusMessage || tr("ppl.registerActivate.review.submittedDesc", { defaultValue: "Submitted for review." }),
+        duration: 2000,
+      });
+      setTimeout(() => {
+        toastRef.dismiss();
+        navigate(`${contributeBasePath}/dashboard?assetType=plugin`);
+      }, 2100);
+    } catch (error) {
+      toast({
+        title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
+        description:
+          String(error?.message || "").trim() ||
+          tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
+        variant: "destructive",
+      });
+    }
+  };
+  const fetchPluginFinalManifestForPopup = async () => {
+    if (!isPluginSourceFlow) return;
+    if (isPluginFinalManifestLoading) return;
+    const pluginContributionIdRaw = String(pluginContributionId || contributionId || "").trim();
+    if (!pluginContributionIdRaw) {
+      setPluginFinalManifestFetchError(
+        tr("ppl.registerActivate.finalManifest.pluginFetchFailed", {
+          defaultValue: "Unable to load final manifest for this plugin contribution.",
+        })
+      );
+      return;
+    }
+    setIsPluginFinalManifestLoading(true);
+    setPluginFinalManifestFetchError("");
+    try {
+      const response = await fetchContributionManifestContent({
+        variables: {
+          filePath: `contribution/plugin/${pluginContributionIdRaw}/manifest/manifest.json`,
+          fileName: "manifest.json",
+        },
+      });
+      const payload = response?.data?.fetchDataHubFileContent;
+      if (Number(payload?.statusCode) !== 200) {
+        const errMessage =
+          String(payload?.statusMessage || "").trim() ||
+          tr("ppl.registerActivate.finalManifest.pluginFetchFailed", {
+            defaultValue: "Unable to load final manifest for this plugin contribution.",
+          });
+        setPluginFinalManifestFetchError(errMessage);
+        toast({
+          title: tr("ppl.registerActivate.finalManifest.fetchFailedTitle", { defaultValue: "Manifest load failed" }),
+          description: errMessage,
+          variant: "destructive",
+        });
+        return;
+      }
+      const parsed = normalizeDeepJson(payload?.data);
+      const manifestObject = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+      if (!manifestObject) {
+        const errMessage = tr("ppl.registerActivate.finalManifest.pluginFetchFailed", {
+          defaultValue: "Unable to load final manifest for this plugin contribution.",
+        });
+        setPluginFinalManifestFetchError(errMessage);
+        toast({
+          title: tr("ppl.registerActivate.finalManifest.fetchFailedTitle", { defaultValue: "Manifest load failed" }),
+          description: errMessage,
+          variant: "destructive",
+        });
+        return;
+      }
+      setFinalManifest(JSON.stringify(removeManifestCommentKeys(manifestObject), null, 2));
+      setPluginFinalManifestFetchError("");
+    } catch (error) {
+      const errMessage =
+        String(error?.message || "").trim() ||
+        tr("ppl.registerActivate.finalManifest.pluginFetchFailed", {
+          defaultValue: "Unable to load final manifest for this plugin contribution.",
+        });
+      setPluginFinalManifestFetchError(errMessage);
+      toast({
+        title: tr("ppl.registerActivate.finalManifest.fetchFailedTitle", { defaultValue: "Manifest load failed" }),
+        description: errMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsPluginFinalManifestLoading(false);
+    }
+  };
+  const handleOpenPluginFinalManifestPopup = async () => {
+    setIsFinalManifestOpen(true);
+    await fetchPluginFinalManifestForPopup();
+  };
   const handlePackageFromValidation = () => {
     const contributionIdRaw = String(contributionId || "").trim();
     const validationData = validatorStatusResponse?.fetchValidatorStatus?.data;
@@ -4315,6 +4733,12 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
   };
   const handleBack = () => {
+    if (isPluginSourceFlow && (reviewPluginLoading || savePluginLoading)) {
+      return;
+    }
+    if (isPluginSourceFlow && activeFormTab === "validation" && isPluginValidationLocked) {
+      return;
+    }
     setTabErrorMessage("");
     if (isRuntimePackageMode) return;
     if (currentStep === 2) navigate(`${contributeBasePath}/asset`);
@@ -4327,6 +4751,19 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       if (isSkillSourceFlow && activeFormTab === "source") {
         setActiveFormTab("basic");
         return;
+      }
+      if (isPluginSourceFlow && isSourceContributionSaved) {
+        if (activeFormTab === "validation") {
+          setActiveFormTab("catalog-policy");
+          return;
+        }
+        if (activeFormTab === "catalog-policy") {
+          setActiveFormTab("source");
+          return;
+        }
+        if (activeFormTab === "source") {
+          return;
+        }
       }
       if (!isSkillSourceFlow && selectedMode !== "deployed" && isSourceContributionSaved) {
         if (activeFormTab === "runtime") {
@@ -4598,6 +5035,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     }
   };
   const handleFormTabChange = (nextTab) => {
+    if (isPluginSourceFlow && reviewPluginLoading) {
+      return;
+    }
     //DataProduct tab change 
     if (isDataProductFlow) {
       const allowedDataProductTabs = new Set([
@@ -4613,6 +5053,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         setTabErrorMessage("");
         setActiveFormTab(nextTab);
       }
+      return;
+    }
+    if (isPluginSourceFlow) {
+      // Plugin tabs are intentionally non-click-switchable; navigation is controlled by Back/Next.
       return;
     }
     if (isSkillSourceFlow) {
@@ -4701,7 +5145,19 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   }, [validatorRows, validatorStatusMap, contributionId]);
   const allChecksPassed = validations.length > 0 && validations.every((row) => (row.validatorStatus || "").toLowerCase() === "passed");
   const isSkillValidationPassed = skillValidationResult.status === "passed";
+  const pluginValidationPassed =
+    Number(pluginValidationResult?.statusCode) === 200 &&
+    String(pluginValidationResult?.result || "").trim().toLowerCase() === "ready" &&
+    Array.isArray(pluginValidationResult?.failures) &&
+    pluginValidationResult.failures.length === 0;
   const manifestDownloadPayload = useMemo(() => {
+    if (isPluginSourceFlow && typeof pluginValidationResult?.manifest === "string" && pluginValidationResult.manifest.trim()) {
+      try {
+        return JSON.stringify(removeManifestCommentKeys(JSON.parse(pluginValidationResult.manifest)), null, 2);
+      } catch {
+        return pluginValidationResult.manifest;
+      }
+    }
     if (isDashboardValidateResume && hasManifestContent(manifestData)) {
       return JSON.stringify(removeManifestCommentKeys(manifestData || {}), null, 2);
     }
@@ -4713,7 +5169,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       }
     }
     return JSON.stringify(removeManifestCommentKeys(manifestData || {}), null, 2);
-  }, [finalManifest, isDashboardValidateResume, manifestData]);
+  }, [finalManifest, isDashboardValidateResume, isPluginSourceFlow, manifestData, pluginValidationResult?.manifest]);
   const manifestMarkdown = useMemo(() => `\`\`\`json\n${manifestDownloadPayload || "{}"}\n\`\`\``, [manifestDownloadPayload]);
   const normalizedChecks = useMemo(() => {
     const deployed = isDeployedAgentMode(selectedMode);
@@ -4912,9 +5368,16 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       manifestPayload.lastUpdated = new Date().toISOString();
     }
     if (!isDeployedAgentMode(selectedMode)) {
-      manifestPayload.assetType = selectedAssetType === "skill" ? "Skill" : "Agent";
-      manifestPayload.contributionType = "SourceCode";
+      manifestPayload.assetType = selectedAssetType === "skill" ? "Skill" : selectedAssetType === "plugin" ? "Plugin" : "Agent";
+      manifestPayload.contributionType = isPluginSourceFlow ? "PlatformSpecific" : "SourceCode";
       manifestPayload.stepName = String(basicInfo.name || baseManifest.stepName || "").trim();
+      if (isPluginSourceFlow) {
+        manifestPayload.pluginName = String(basicInfo.name || baseManifest.pluginName || "").trim();
+        manifestPayload.platform = String(basicInfo.platform || baseManifest.platform || "").trim();
+        delete manifestPayload.integration;
+        delete manifestPayload.roiAndValue;
+        delete manifestPayload.validations;
+      }
       manifestPayload.description = String(basicInfo.description || baseManifest.description || "").trim();
       manifestPayload.version = String(basicInfo.version || baseManifest.version || "1.0.0").trim();
       manifestPayload.publisher = String(
@@ -4946,7 +5409,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         manifestPayload.isExecutable =
           executableFromBasicInfo != null ? executableFromBasicInfo : executableFromManifest;
       }
-      if (!isSkillSourceFlow) {
+      if (!isSkillSourceFlow && !isPluginSourceFlow) {
         manifestPayload.roiAndValue = {
           ...existingRoiAndValue,
           businessOutcomes: {
@@ -5078,6 +5541,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       }
       return contributionTypeRaw.replace(/[\s-]+/g, "_");
     })();
+    const normalizedPluginTypeForApi = (() => {
+      const contributionTypeRaw = String(cleanedManifestPayload?.contributionType || "").trim().toLowerCase();
+      if (!contributionTypeRaw) return "platform_specific";
+      if (contributionTypeRaw === "platformspecific" || contributionTypeRaw === "platform_specific") {
+        return "platform_specific";
+      }
+      return contributionTypeRaw.replace(/[\s-]+/g, "_");
+    })();
     const normalizedSkillRuntimeForApi = String(
       cleanedManifestPayload?.runtime ??
       cleanedManifestPayload?.skill_connection?.runtime ??
@@ -5118,7 +5589,24 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
             usage: usagePayload,
           },
         })
-        : await runSaveContribution({
+        : isPluginSourceFlow
+          ? await runSavePluginContribution({
+            variables: {
+              manifest: JSON.stringify(cleanedManifestPayload),
+              name: basicInfo.name || "Untitled",
+              pluginType: normalizedPluginTypeForApi,
+              version: basicInfo.version || "1.0.0",
+              capabilities: basicInfo.capabilities,
+              catalog: resolvedCatalogIds,
+              catalogData: resolvedCatalogDataIds,
+              department: Number.isFinite(Number(selectedDepartmentApiId)) ? Number(selectedDepartmentApiId) : null,
+              description: basicInfo.description || "",
+              domain: domainIds,
+              license: String(cleanedManifestPayload?.license || "").trim() || null,
+              platform: String(basicInfo.platform || "").trim() || null,
+            },
+          })
+          : await runSaveContribution({
           variables: {
             agentType: "source_code",
             createdBy: user || "unknown",
@@ -5143,12 +5631,20 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
             catalogDataId: resolvedCatalogDataIds,
           },
         });
-      const payload = isSkillSourceFlow ? response?.data?.saveSkillContribution : response?.data?.saveContribution;
-      const ok = payload?.statusCode === 200;
+      const payload = isSkillSourceFlow
+        ? response?.data?.saveSkillContribution
+        : isPluginSourceFlow
+          ? response?.data?.savePluginContribution
+          : response?.data?.saveContribution;
+      const ok = Number(payload?.statusCode) === 200;
       const repoReady = Boolean(payload?.repoUrl && payload?.branch);
       if (ok && (isDeployedAgentMode(selectedMode) || repoReady)) {
         setContributionId(payload?.contributionId || null);
-        setAgentId(payload?.agentId ?? payload?.skillId ?? null);
+        if (isPluginSourceFlow) {
+          setPluginContributionId(payload?.contributionId || null);
+          setPluginId(payload?.pluginId ?? null);
+        }
+        setAgentId(payload?.agentId ?? payload?.skillId ?? payload?.pluginId ?? null);
         if (repoReady) {
           setSavedSource({ repoUrl: payload.repoUrl, branch: payload.branch });
           setFinalManifest(payload?.finalManifest || "");
@@ -5163,16 +5659,20 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           });
         } else {
           setIsSourceContributionSaved(true);
-          setActiveFormTab(isSkillSourceFlow ? "basic" : "catalog-policy");
+          setActiveFormTab(isSkillSourceFlow ? "basic" : isPluginSourceFlow ? "source" : "catalog-policy");
           toast({
             title: tr("ppl.registerActivate.save.successTitle", { defaultValue: "Contribution saved" }),
             description: payload?.statusMessage || tr(
               isSkillSourceFlow
                 ? "ppl.registerActivate.save.skillSuccessDesc"
+                : isPluginSourceFlow
+                  ? "ppl.registerActivate.save.pluginSuccessDesc"
                 : "ppl.registerActivate.save.successDesc",
               {
                 defaultValue: isSkillSourceFlow
                   ? "Contribution saved successfully. Click Next to continue to Source."
+                  : isPluginSourceFlow
+                    ? "Plugin contribution saved successfully. You can now continue to Source."
                   : "Contribution saved successfully. You can now upload Wiki documentation.",
               }
             ),
@@ -5197,7 +5697,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       toast({
         title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
         description:
-          (isSkillSourceFlow ? resolvedStatusDetails : "") ||
+          ((isSkillSourceFlow || isPluginSourceFlow) ? resolvedStatusDetails : "") ||
           String(payload?.statusMessage || "").trim() ||
           tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
         variant: "destructive",
@@ -5221,7 +5721,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       toast({
         title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
         description:
-          (isSkillSourceFlow ? gqlStatusDetails : "") ||
+          ((isSkillSourceFlow || isPluginSourceFlow) ? gqlStatusDetails : "") ||
           String(error?.message || "").trim() ||
           tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
         variant: "destructive",
@@ -5229,6 +5729,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     }
   };
   const handleNextFormTab = async () => {
+    if (isPluginSourceFlow && reviewPluginLoading) {
+      return;
+    }
     // ──── Data Product Flow Navigation ────────────────────────────────
     if (isDataProductFlow) {
       if (activeFormTab === "technical") {
@@ -5347,6 +5850,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     if (activeFormTab === "basic") {
       if (!validateBasicTab()) return;
       setTabErrorMessage("");
+      if (isPluginSourceFlow) {
+        if (!isSourceContributionSaved) {
+          await executeSaveContribution(resolveCatalogFromSelectedMap());
+          return;
+        }
+        setActiveFormTab("source");
+        return;
+      }
       if (isSkillSourceFlow) {
         if (!isSourceContributionSaved) {
           await executeSaveContribution(resolveCatalogFromSelectedMap());
@@ -5396,6 +5907,15 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         setActiveFormTab("validation");
         return;
       }
+      if (isPluginSourceFlow) {
+        if (isSourceContributionSaved) {
+          setTabErrorMessage("");
+          setActiveFormTab("validation");
+          return;
+        }
+        await executeSaveContribution(resolveCatalogFromSelectedMap());
+        return;
+      }
       // Non-deployed: existing save-contribution behavior
       if (isSourceContributionSaved) {
         setActiveFormTab("source");
@@ -5405,6 +5925,11 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       return;
     }
     if (activeFormTab === "source") {
+      if (isPluginSourceFlow) {
+        setTabErrorMessage("");
+        setActiveFormTab("catalog-policy");
+        return;
+      }
       if (isSkillSourceFlow) return;
       setActiveFormTab("runtime");
     }
@@ -5429,31 +5954,38 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const isDeployedBasicNoUiMcpComingSoon = false;
 
   const stepCount = 5;
-  const stepLabel =
-    currentStep === 1
-      ? tr("ppl.registerActivate.steps.selectAssetType", { defaultValue: "Select asset type" })
-      : currentStep === 2
-        ? tr("ppl.registerActivate.steps.selectCatalogDestination", { defaultValue: "Select catalog destination" })
-        : currentStep === 3 && (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "dataproduct" || selectedAssetType === "skill")
-          ? tr("ppl.registerActivate.steps.selectContributionMode", { defaultValue: "Select contribution mode" })
-          : currentStep === 4
-            ? (selectedAssetType === "mcp"
-              ? tr("ppl.registerActivate.steps.provideMcpDetails", { defaultValue: "Provide MCP details" })
-              : selectedAssetType === "skill"
-                ? tr("ppl.registerActivate.steps.provideSkillDetails", { defaultValue: "Provide skill details" })
-                : tr("ppl.registerActivate.steps.provideAgentDetails", { defaultValue: "Provide agent details & ROI metrics" }))
-
-              ? tr("ppl.registerActivate.steps.provideDataProductDetails", {
-                defaultValue: "Provide Data Product details"
-              })
-              : tr("ppl.registerActivate.steps.provideAgentDetails", {
-                defaultValue: "Provide agent details & ROI metrics"
-              })
-
-
-            : selectedAssetType !== 'agent' && selectedAssetType !== "mcp" && selectedAssetType !== "dataproduct" && selectedAssetType !== "skill"
-              ? tr("ppl.registerActivate.steps.provideAssetDetails", { defaultValue: "Provide asset details" })
-              : tr("ppl.registerActivate.steps.reviewValidationResults", { defaultValue: "Review validation results" });
+  const stepLabel = (() => {
+    if (currentStep === 1) {
+      return tr("ppl.registerActivate.steps.selectAssetType", { defaultValue: "Select asset type" });
+    }
+    if (currentStep === 2) {
+      return tr("ppl.registerActivate.steps.selectCatalogDestination", { defaultValue: "Select catalog destination" });
+    }
+    if (currentStep === 3) {
+      return tr("ppl.registerActivate.steps.selectContributionMode", { defaultValue: "Select contribution mode" });
+    }
+    if (currentStep === 4) {
+      if (selectedAssetType === "dataproduct") {
+        return tr("ppl.registerActivate.steps.provideDataProductDetails", {
+          defaultValue: "Provide Data Product details",
+        });
+      }
+      if (selectedAssetType === "mcp") {
+        return tr("ppl.registerActivate.steps.provideMcpDetails", { defaultValue: "Provide MCP details" });
+      }
+      if (selectedAssetType === "skill") {
+        return tr("ppl.registerActivate.steps.provideSkillDetails", { defaultValue: "Provide skill details" });
+      }
+      if (selectedAssetType === "plugin") {
+        return tr("ppl.registerActivate.steps.providePluginDetails", { defaultValue: "Provide plugin details" });
+      }
+      if (selectedAssetType === "agent") {
+        return tr("ppl.registerActivate.steps.provideAgentDetails", { defaultValue: "Provide agent details & ROI metrics" });
+      }
+      return tr("ppl.registerActivate.steps.provideAssetDetails", { defaultValue: "Provide asset details" });
+    }
+    return tr("ppl.registerActivate.steps.reviewValidationResults", { defaultValue: "Review validation results" });
+  })();
 
   return (
     <RegisterActivateDeployedAgentProvider
@@ -5732,6 +6264,53 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                 </div>
               )}
 
+              {currentStep === 3 && selectedAssetType === "plugin" && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+                    <Package className="h-6 w-6 text-primary" />
+                    <div>
+                      <h3 className="font-semibold text-foreground">
+                        {tr("ppl.registerActivate.pluginModes.bannerTitle", { defaultValue: "Contribute Plugin" })}
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        {tr("ppl.registerActivate.pluginModes.bannerSubtitle", {
+                          defaultValue: "Choose how you want to contribute your Plugin",
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {pluginContributionModes.map((mode) => (
+                      <Card
+                        key={mode.id}
+                        className={cn(
+                          "transition-all",
+                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-help opacity-50",
+                          selectedMode === mode.id && mode.enabled && "border-primary ring-2 ring-primary/20"
+                        )}
+                        title={!mode.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
+                        onClick={() => handleModeSelect(mode)}
+                      >
+                        <CardHeader>
+                          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <mode.icon className="h-6 w-6" />
+                          </div>
+                          <CardTitle className="text-lg">{mode.title}</CardTitle>
+                          <CardDescription>{mode.description}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <Button variant="ghost" className="w-full gap-2" disabled={!mode.enabled}>
+                            {tr("common.select", { defaultValue: "Select" })}
+                            <ChevronRight className="h-4 w-4" />
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                  <Button variant="outline" className="text-foreground hover:text-foreground" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
+                </div>
+              )}
+
               {/* Step 4: Agent Details — Packaged Agent is fully isolated in its own module */}
               {currentStep === 4 && selectedAssetType === "agent" && selectedMode === "packagedagent" && (
                 <RegisterActivatePackagedAgentFlow
@@ -5772,18 +6351,19 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                 </Card>
               )}
 
-              {currentStep === 4 && (selectedAssetType === "agent" || selectedAssetType === "dataproduct" || selectedAssetType === "skill") && selectedMode && selectedMode !== "packagedagent" && !(selectedAssetType === "skill" && selectedMode === "deployed") && (
+              {currentStep === 4 && (selectedAssetType === "agent" ||selectedAssetType === "dataproduct" || selectedAssetType === "skill" || selectedAssetType === "plugin") && selectedMode && selectedMode !== "packagedagent" && !(selectedAssetType === "skill" && selectedMode === "deployed") && (
                 <Card>
                   <CardHeader>
                     <CardTitle>
                       {isDeployedAgentMode(selectedMode)
                         ? tr("ppl.registerActivate.step4.title.deployed", { defaultValue: "Register Deployed Agent" })
-                        : selectedAssetType === "dataproduct"
-                          ? tr("ppl.registerActivate.step4.title.dataproduct", { defaultValue: "Upload Data Product" })
-                          : selectedAssetType === "skill"
-                            ? tr("ppl.registerActivate.step4.title.sourcecodeSkill", { defaultValue: "Upload Skill Source Code" })
-                            : tr("ppl.registerActivate.step4.title.sourcecode", { defaultValue: "Upload Source Code" })}
-
+                          : selectedAssetType === "dataproduct"
+                            ? tr("ppl.registerActivate.step4.title.dataproduct", { defaultValue: "Upload Data Product" })
+                        : selectedAssetType === "plugin"
+                          ? tr("ppl.registerActivate.step4.title.platformSpecificPlugin", { defaultValue: "Configure Platform-Specific Plugin" })
+                        : selectedAssetType === "skill"
+                          ? tr("ppl.registerActivate.step4.title.sourcecodeSkill", { defaultValue: "Upload Skill Source Code" })
+                          : tr("ppl.registerActivate.step4.title.sourcecode", { defaultValue: "Upload Source Code" })}
                     </CardTitle>
                     <CardDescription>
                       {isSkillSourceFlow
@@ -5792,11 +6372,15 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                         })
                         : selectedAssetType === "dataproduct"
                           ? tr("ppl.registerActivate.dataproduct.step4.subtitle", {
-                            defaultValue: "Upload manifest and register your Data Product",
+                              defaultValue: "Upload manifest and register your Data Product",
+                            })
+                        : selectedAssetType === "plugin"
+                          ? tr("ppl.registerActivate.plugin.step4.subtitle", {
+                            defaultValue: "Provide the required information to register your plugin",
                           })
-                          : tr("ppl.registerActivate.step4.subtitle", {
-                            defaultValue: "Provide the required information to register your agent",
-                          })}
+                        : tr("ppl.registerActivate.step4.subtitle", {
+                          defaultValue: "Provide the required information to register your agent",
+                        })}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
@@ -5834,45 +6418,55 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                         )}
                         {!isDataProductFlow && (
                           <>
-                            <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
-                            <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
-                            {!isSkillSourceFlow &&
+                            {isPluginSourceFlow ? (
                               <>
-                                {isDeployedAgentMode(selectedMode) && (
-                                  <TabsTrigger disabled={isDeployedAgentMode(selectedMode)} value="additional-info">
-                                    {tr("ppl.registerActivate.formTabs.additionalInfo", { defaultValue: "Additional Info" })}
-                                  </TabsTrigger>
-                                )}
-                                <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
-                                {isDeployedAgentMode(selectedMode) && (
-                                  <TabsTrigger disabled={isDeployedAgentMode(selectedMode)} value="catalog-policy">
-                                    {tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog-Policy" })}
-                                  </TabsTrigger>
-                                )}
-                                <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="validation">
-                                  {isDeployedAgentMode(selectedMode)
-                                    ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
-                                    : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
-                                </TabsTrigger>
-                                {isDeployedAgentMode(selectedMode) ? (
-                                  <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="runtime">
-                                    {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
-                                  </TabsTrigger>
-                                ) : null}
-                              </>}
-
-
-                            {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && (
+                                <TabsTrigger value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
+                                <TabsTrigger value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
+                                <TabsTrigger value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
+                                <TabsTrigger value="catalog-policy">{tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog Policy" })}</TabsTrigger>
+                                <TabsTrigger value="validation">{tr("ppl.registerActivate.plugin.formTabs.validation", { defaultValue: "Validation" })}</TabsTrigger>
+                              </>
+                            ) : (
                               <>
-                                <TabsTrigger disabled={isRuntimePackageMode} value="catalog-policy">{tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog Policy" })}</TabsTrigger>
-                                <TabsTrigger disabled={isRuntimePackageMode} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
-                                <TabsTrigger value="runtime">{tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}</TabsTrigger>
+                                <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
+                                <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
+                                {!isSkillSourceFlow && (
+                                  <>
+                                    {isDeployedAgentMode(selectedMode) && (
+                                      <TabsTrigger disabled={isDeployedAgentMode(selectedMode)} value="additional-info">
+                                        {tr("ppl.registerActivate.formTabs.additionalInfo", { defaultValue: "Additional Info" })}
+                                      </TabsTrigger>
+                                    )}
+                                    <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
+                                    {isDeployedAgentMode(selectedMode) && (
+                                      <TabsTrigger disabled={isDeployedAgentMode(selectedMode)} value="catalog-policy">
+                                        {tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog-Policy" })}
+                                      </TabsTrigger>
+                                    )}
+                                    <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="validation">
+                                      {isDeployedAgentMode(selectedMode)
+                                        ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
+                                        : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
+                                    </TabsTrigger>
+                                    {isDeployedAgentMode(selectedMode) ? (
+                                      <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="runtime">
+                                        {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
+                                      </TabsTrigger>
+                                    ) : null}
+                                  </>
+                                )}
+                                {isSkillSourceFlow && (
+                                  <TabsTrigger disabled={!isSourceContributionSaved} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
+                                )}
+                                {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && (
+                                  <>
+                                    <TabsTrigger disabled={isRuntimePackageMode} value="catalog-policy">{tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog Policy" })}</TabsTrigger>
+                                    <TabsTrigger disabled={isRuntimePackageMode} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
+                                    <TabsTrigger value="runtime">{tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}</TabsTrigger>
+                                  </>
+                                )}
                               </>
                             )}
-                            {isSkillSourceFlow && (
-                              <TabsTrigger disabled={!isSourceContributionSaved} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
-                            )}
-
                           </>
                         )}
                       </TabsList>
@@ -5904,7 +6498,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                   }
                                   const downloadName = isSkillSourceFlow
                                     ? "sourcecodeskill-manifest-template.json"
-                                    : "manifest-template.json";
+                                    : isPluginSourceFlow
+                                      ? "platformspecific-plugin-manifest-template.json"
+                                      : "manifest-template.json";
                                   const blob = new Blob([JSON.stringify(selectedSourceManifestTemplate, null, 2)], { type: "application/json" });
                                   const url = URL.createObjectURL(blob);
                                   const anchor = document.createElement("a");
@@ -6017,17 +6613,22 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                             }}
                           />
                         ) : (
+                          <fieldset disabled={isPluginSourceFlow && savePluginLoading} className="space-y-4">
                           <>
                             <div className="grid gap-4 sm:grid-cols-2">
                               <div className="space-y-2">
                                 <Label>
                                   {withRequiredAsterisk(isSkillSourceFlow
                                     ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name" })
+                                    : isPluginSourceFlow
+                                      ? tr("ppl.registerActivate.plugin.basic.name", { defaultValue: "Plugin Name" })
                                     : tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name" }))}
                                 </Label>
                                 <Input
                                   placeholder={isSkillSourceFlow
                                     ? tr("ppl.registerActivate.skill.basic.namePlaceholder", { defaultValue: "e.g., Incident Summarization Skill" })
+                                    : isPluginSourceFlow
+                                      ? tr("ppl.registerActivate.plugin.basic.namePlaceholder", { defaultValue: "e.g., SAP Workflow Plugin" })
                                     : tr("ppl.registerActivate.basic.agentNamePlaceholder", { defaultValue: "e.g., Customer Insights Analyzer" })}
                                   value={basicInfo.name}
                                   disabled={isDeployedAgentMode(selectedMode) && isDeployedUpdateFlow}
@@ -6050,6 +6651,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                               <Textarea
                                 placeholder={isSkillSourceFlow
                                   ? tr("ppl.registerActivate.skill.basic.descriptionPlaceholder", { defaultValue: "Describe what your skill does..." })
+                                  : isPluginSourceFlow
+                                    ? tr("ppl.registerActivate.plugin.basic.descriptionPlaceholder", { defaultValue: "Describe what your plugin does..." })
                                   : tr("ppl.registerActivate.basic.descriptionPlaceholder", { defaultValue: "Describe what your agent does..." })}
                                 rows={3}
                                 value={basicInfo.description}
@@ -6057,6 +6660,28 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                               />
                               {basicErrors.description && <p className="text-xs text-destructive">{basicErrors.description}</p>}
                             </div>
+                            {isPluginSourceFlow && (
+                              <div className="space-y-2">
+                                <Label>{withRequiredAsterisk(tr("ppl.registerActivate.plugin.basic.platform", { defaultValue: "Platform" }))}</Label>
+                                <Select
+                                  value={String(basicInfo.platform || "")}
+                                  onValueChange={(value) => {
+                                    setBasicInfo((prev) => ({ ...prev, platform: value }));
+                                    setBasicErrors((prev) => ({ ...prev, platform: "" }));
+                                  }}
+                                >
+                                  <SelectTrigger className="bg-background w-full">
+                                    <SelectValue placeholder={tr("ppl.registerActivate.plugin.basic.platformPlaceholder", { defaultValue: "Select platform" })} />
+                                  </SelectTrigger>
+                                  <SelectContent className="bg-card">
+                                    <SelectItem value="Claude">Claude</SelectItem>
+                                    <SelectItem value="CoPilot" disabled className="opacity-50 cursor-not-allowed">CoPilot</SelectItem>
+                                    <SelectItem value="VsCode" disabled className="opacity-50 cursor-not-allowed">VsCode</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                                {basicErrors.platform && <p className="text-xs text-destructive">{basicErrors.platform}</p>}
+                              </div>
+                            )}
                             <div className="grid gap-4 sm:grid-cols-2">
                               {!isDeployedAgentMode(selectedMode) && (
                                 <div className="space-y-2">
@@ -6225,6 +6850,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                             )}
                           </>
                         )}
+                          </fieldset>
+                      )}
                       </TabsContent>
 
                       {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && (
@@ -6251,7 +6878,11 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                             </div>
                           </div>
                           {POLICY_CATEGORIES.map(cat => {
-                            const items = DEFAULT_CATALOG_POLICY.filter(p => p.category === cat.key && p.enabled);
+                            const items = DEFAULT_CATALOG_POLICY.filter((p) => {
+                              if (!(p.category === cat.key && p.enabled)) return false;
+                              if (!isPluginSourceFlow) return true;
+                              return cat.key === "documentation" && p.key === "wiki";
+                            });
                             if (items.length === 0) return null;
                             const catIcon = cat.key === 'media' ? Image : cat.key === 'documentation' ? BookOpen : cat.key === 'metrics' ? BarChart3 : Tag;
                             const CatIcon = catIcon;
@@ -6267,6 +6898,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                     const ItemIcon = cat.key === 'media' ? (item.key.includes('video') ? Video : Image) : cat.key === 'documentation' ? BookOpen : cat.key === 'metrics' ? (item.key.includes('cost') ? DollarSign : BarChart3) : (item.key.includes('tag') ? Tag : item.key.includes('support') ? MessageSquare : FileText);
                                     const itemLabel = tr(`ppl.registerActivate.catalogPolicy.items.${item.key}.label`, { defaultValue: item.label });
                                     const itemDesc = tr(`ppl.registerActivate.catalogPolicy.items.${item.key}.description`, { defaultValue: item.description });
+                                    const isItemMandatory = isPluginSourceFlow ? false : Boolean(item.mandatory);
                                     return (
                                       <div key={item.key} className="flex items-center justify-between p-3 rounded-lg border border-border">
                                         <div className="flex items-center gap-3">
@@ -6274,12 +6906,12 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                           <div>
                                             <div className="flex items-center gap-2">
                                               <span className="text-sm font-medium text-foreground">{itemLabel}</span>
-                                              {item.mandatory && (
+                                              {isItemMandatory && (
                                                 <Badge variant="destructive" className="text-[10px] px-1.5 py-0">
                                                   {tr("common.required", { defaultValue: "Required" })}
                                                 </Badge>
                                               )}
-                                              {!item.mandatory && (
+                                              {!isItemMandatory && (
                                                 <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                                                   {tr("common.optional", { defaultValue: "Optional" })}
                                                 </Badge>
@@ -6530,7 +7162,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                         </TabsContent>
                       )}
 
-                      {!isSkillSourceFlow && (
+                      {!isSkillSourceFlow && !isPluginSourceFlow && (
                         <TabsContent value="validation" className="mt-6 space-y-4">
                           <AudienceSelector
                             audience={validationForm.audience}
@@ -6594,6 +7226,192 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                             </div>
                           </div>
                         )} */}
+                        </TabsContent>
+                      )}
+                      {isPluginSourceFlow && (
+                        <TabsContent value="validation" className="mt-6 space-y-4">
+                          <div className="flex items-center justify-between rounded-lg border border-border p-3">
+                            <p className="text-sm text-muted-foreground">
+                              {tr("ppl.registerActivate.plugin.validateConnection.oneLiner", {
+                                defaultValue: "Validate plugin connectivity and verify platform-specific integration.",
+                              })}
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                onClick={handleValidatePluginConnection}
+                                disabled={
+                                  validatePluginLoading ||
+                                  reviewPluginLoading ||
+                                  isValidating ||
+                                  isPluginValidationLocked ||
+                                  !savedSource.repoUrl ||
+                                  !savedSource.branch
+                                }
+                              >
+                                {validatePluginLoading || isValidating
+                                ? tr("ppl.registerActivate.mcp.validateConnection.validating", { defaultValue: "Validating..." })
+                                : tr("ppl.registerActivate.mcp.validateConnection.cta", { defaultValue: "Validate" })}
+                              </Button>
+                            </div>
+                          </div>
+                          {pluginValidationResult.statusMessage && pluginValidationPassed && (
+                            <div className="rounded-lg border border-emerald-300/40 bg-emerald-500/10 p-3">
+                              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                                {tr("ppl.registerActivate.mcp.validateConnection.successTitle", { defaultValue: "Validation passed" })}
+                              </p>
+                              <p className="mt-1 text-sm text-foreground">
+                                {String(pluginValidationResult.statusMessage || "").trim()}
+                              </p>
+                            </div>
+                          )}
+                          {pluginValidationResult.statusMessage && !pluginValidationPassed && (
+                            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                              <p className="text-xs font-semibold uppercase tracking-wide text-destructive">
+                                {tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" })}
+                              </p>
+                              {(Array.isArray(pluginValidationResult.errorLines) && pluginValidationResult.errorLines.length > 0
+                                ? pluginValidationResult.errorLines
+                                : [String(pluginValidationResult.statusMessage || "").trim()]
+                              ).map((line, idx) => (
+                                <p key={`${line}-${idx}`} className="mt-1 text-sm text-foreground">{line}</p>
+                              ))}
+                            </div>
+                          )}
+                          {(pluginValidationResult.statusMessage || pluginValidationResult.result) && (
+                            (() => {
+                              const warningRows = Array.isArray(pluginValidationResult.warnings) ? pluginValidationResult.warnings : [];
+                              const failureRows = Array.isArray(pluginValidationResult.failures) ? pluginValidationResult.failures : [];
+                              const componentRows = Array.isArray(pluginValidationResult.components) ? pluginValidationResult.components : [];
+                              const validationReportJsonText = (() => {
+                                const raw = pluginValidationResult.validationReport;
+                                if (raw === null || raw === undefined) return "";
+                                if (typeof raw === "object") {
+                                  try {
+                                    return JSON.stringify(raw, null, 2);
+                                  } catch {
+                                    return "";
+                                  }
+                                }
+                                if (typeof raw !== "string") return String(raw);
+                                let parsedValue = raw.trim();
+                                if (!parsedValue) return "";
+                                // Backend may return JSON as an escaped JSON string, so parse repeatedly.
+                                for (let pass = 0; pass < 3; pass += 1) {
+                                  try {
+                                    const next = JSON.parse(parsedValue);
+                                    if (typeof next === "string") {
+                                      parsedValue = next.trim();
+                                      continue;
+                                    }
+                                    return JSON.stringify(next, null, 2);
+                                  } catch {
+                                    break;
+                                  }
+                                }
+                                try {
+                                  return JSON.stringify(JSON.parse(parsedValue), null, 2);
+                                } catch {
+                                  return parsedValue;
+                                }
+                              })();
+                              return (
+                                <div className="rounded-xl border border-cyan-200/60 bg-gradient-to-br from-cyan-50/70 via-background to-emerald-50/50 p-4 space-y-4">
+                                  <h4 className="text-sm font-semibold text-cyan-800">
+                                    {tr("ppl.registerActivate.validationResults.title", { defaultValue: "Validation Results" })}
+                                  </h4>
+                                  <div className="grid gap-3 md:grid-cols-2">
+                                    <div className="rounded-md border border-cyan-200/60 bg-background p-3">
+                                      <p className="text-[11px] uppercase tracking-wide text-cyan-700">STATUS MESSAGE</p>
+                                      <p className="mt-1 text-sm text-foreground break-words">{pluginValidationResult.statusMessage || "-"}</p>
+                                    </div>
+                                    <div className="rounded-md border border-cyan-200/60 bg-background p-3">
+                                      <p className="text-[11px] uppercase tracking-wide text-cyan-700">RESULT</p>
+                                      <p className="mt-1 text-sm text-foreground">{pluginValidationResult.result || "-"}</p>
+                                    </div>
+                                    <div className="rounded-md border border-cyan-200/60 bg-background p-3">
+                                      <p className="text-[11px] uppercase tracking-wide text-cyan-700">PLATFORM</p>
+                                      <p className="mt-1 text-sm text-foreground">{pluginValidationResult.platform || "-"}</p>
+                                    </div>
+                                    <div className="rounded-md border border-cyan-200/60 bg-background p-3">
+                                      <p className="text-[11px] uppercase tracking-wide text-cyan-700">PLATFORM COMPATIBLE</p>
+                                      <p className="mt-1 text-sm text-foreground">
+                                        {pluginValidationResult.platformCompatible === null
+                                          ? "-"
+                                          : pluginValidationResult.platformCompatible
+                                            ? "true"
+                                            : "false"}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="rounded-md border border-cyan-200/60 bg-background p-3">
+                                    <p className="text-[11px] uppercase tracking-wide text-cyan-700">VALIDATION REPORT</p>
+                                    <pre className="mt-2 max-h-64 overflow-auto rounded border border-cyan-100 bg-cyan-50/40 p-2 text-xs text-foreground whitespace-pre-wrap break-words">
+                                      {validationReportJsonText || "-"}
+                                    </pre>
+                                  </div>
+                                  <div className="rounded-md border border-cyan-200/60 bg-background p-3">
+                                    <p className="text-[11px] uppercase tracking-wide text-cyan-700">COMPONENTS</p>
+                                    {componentRows.length > 0 ? (
+                                      <div className="mt-2 space-y-2">
+                                        {componentRows.map((entry, index) => {
+                                          const componentValue = String(entry?.component || "").trim();
+                                          const itemsList = Array.isArray(entry?.items)
+                                            ? entry.items.map((item) => String(item || "").trim()).filter(Boolean)
+                                            : String(entry?.items || "").trim()
+                                              ? [String(entry?.items || "").trim()]
+                                              : [];
+                                          return (
+                                            <div key={`component-${index}`} className="rounded border border-cyan-100 bg-cyan-50/40 p-2 text-xs text-foreground break-words">
+                                              <p className="font-medium">{componentValue || "-"}</p>
+                                              {itemsList.length > 0 ? (
+                                                <ul className="mt-1 list-disc pl-4 space-y-1">
+                                                  {itemsList.map((item, itemIndex) => (
+                                                    <li key={`component-${index}-item-${itemIndex}`}>{item}</li>
+                                                  ))}
+                                                </ul>
+                                              ) : (
+                                                <p className="mt-1 text-muted-foreground">-</p>
+                                              )}
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    ) : (
+                                      <p className="mt-1 text-sm text-muted-foreground">-</p>
+                                    )}
+                                  </div>
+                                  {warningRows.length > 0 && (
+                                    <div className="rounded-md border border-amber-200/70 bg-amber-50/60 p-3">
+                                      <p className="text-[11px] uppercase tracking-wide text-amber-700">WARNINGS</p>
+                                      <div className="mt-2 space-y-2">
+                                        {warningRows.map((entry, index) => (
+                                          <div key={`warning-${index}`} className="rounded border border-amber-200/70 bg-background p-2">
+                                            <p className="text-xs font-medium text-foreground">{String(entry?.section || "-")}</p>
+                                            <p className="mt-1 text-xs text-muted-foreground">{String(entry?.status || "-")}</p>
+                                            <p className="mt-1 text-xs text-foreground break-words">{String(entry?.message || "-")}</p>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                  {failureRows.length > 0 && (
+                                    <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3">
+                                      <p className="text-[11px] uppercase tracking-wide text-destructive">FAILURES</p>
+                                      <div className="mt-2 space-y-2">
+                                        {failureRows.map((entry, index) => (
+                                          <div key={`failure-${index}`} className="rounded border border-destructive/20 bg-background p-2">
+                                            <p className="text-xs font-medium text-foreground">{String(entry?.section || "-")}</p>
+                                            <p className="mt-1 text-xs text-muted-foreground">{String(entry?.status || "-")}</p>
+                                            <p className="mt-1 text-xs text-foreground break-words">{String(entry?.message || "-")}</p>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()
+                          )}
                         </TabsContent>
                       )}
                       {isDeployedAgentMode(selectedMode) && (
@@ -6971,9 +7789,20 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
 
                     <div className="flex justify-between pt-4">
                       {(!isRuntimePackageMode &&
-                        !(selectedMode !== "deployed" && isSourceContributionSaved && activeFormTab === "catalog-policy") &&
+                        !(selectedMode !== "deployed" && isSourceContributionSaved && activeFormTab === "catalog-policy" && !isPluginSourceFlow) &&
                         (!isSkillSourceFlow || activeFormTab === "basic" || activeFormTab === "technical"))
-                        ? <Button variant="outline" className="text-foreground hover:text-foreground" onClick={handleBack}>{tr("common.back", { defaultValue: "Back" })}</Button>
+                        ? <Button
+                            variant="outline"
+                            className="text-foreground hover:text-foreground"
+                            onClick={handleBack}
+                            disabled={
+                              (isPluginSourceFlow && activeFormTab === "basic" && savePluginLoading) ||
+                              (isPluginSourceFlow && activeFormTab === "validation" && isPluginValidationLocked) ||
+                              (isPluginSourceFlow && reviewPluginLoading)
+                            }
+                          >
+                            {tr("common.back", { defaultValue: "Back" })}
+                          </Button>
                         : <div />}
                       <div className="flex gap-2">
                         {activeFormTab === "technical" && (
@@ -6988,7 +7817,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                             </Button>
                           </>
                         )}
-                        {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && activeFormTab === "source" && (
+                        {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && !isPluginSourceFlow && activeFormTab === "source" && (
                           isRuntimePackageMode ? (
                             <Button onClick={() => setActiveFormTab("runtime")}>
                               {tr("common.next", { defaultValue: "Next" })}
@@ -7024,11 +7853,32 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                               : tr("common.next", { defaultValue: "Next" })}
                           </Button>
                         )}
+                        {isPluginSourceFlow && activeFormTab === "basic" && (
+                          <Button
+                            onClick={handleNextFormTab}
+                            disabled={savePluginLoading}
+                          >
+                            {savePluginLoading
+                              ? tr("common.saving", { defaultValue: "Saving..." })
+                              : !isSourceContributionSaved
+                                ? tr("ppl.registerActivate.buttons.saveContribution", { defaultValue: "Save Contribution" })
+                                : tr("common.next", { defaultValue: "Next" })}
+                          </Button>
+                        )}
                         {isSkillSourceFlow && activeFormTab === "source" && (
                           <Button onClick={openValidationDialog} disabled={!savedSource.repoUrl || !savedSource.branch || validateLoading}>
                             {validateLoading
                               ? tr("ppl.registerActivate.buttons.validating", { defaultValue: "Validating..." })
                               : tr("ppl.registerActivate.buttons.validate", { defaultValue: "Validate" })}
+                          </Button>
+                        )}
+                        {isPluginSourceFlow && activeFormTab === "validation" && (
+                          <Button
+                            className="riai-button-color"
+                            onClick={handleOpenPluginFinalManifestPopup}
+                            disabled={!pluginValidationPassed || reviewPluginLoading}
+                          >
+                            {tr("ppl.registerActivate.validation.submitReview", { defaultValue: "Submit Review" })}
                           </Button>
                         )}
                         {/* ── Data Product: Submit button on the final Audience tab ── */}
@@ -7043,9 +7893,12 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                           </Button>
                         )}
                         {activeFormTab !== "technical" &&
-                          activeFormTab !== "source" &&
+                          (activeFormTab !== "source" || isPluginSourceFlow) &&
                           (activeFormTab !== "runtime" || isDeployedAgentMode(selectedMode)) && (
-                            !isSkillSourceFlow && !(isDataProductFlow && activeFormTab === "audience") && (
+                            !isSkillSourceFlow &&
+                            !(isDataProductFlow && activeFormTab === "audience") &&
+                            !(isPluginSourceFlow && activeFormTab === "basic") &&
+                            !(isPluginSourceFlow && activeFormTab === "validation") && (
                               <RegisterActivateDeployedAgentValidationFooterButton
                                 tr={tr}
                                 activeFormTab={activeFormTab}
@@ -7095,14 +7948,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                     //   </Button>
                                     // )
                                     (
-                                      <Button onClick={handleNextFormTab} disabled={saveLoading ||
+                                      <Button onClick={handleNextFormTab} disabled={saveLoading || savePluginLoading ||
                                         (isDeployedAgentMode(selectedMode) &&
                                           activeFormTab === "basic" &&
                                           isDeployedAgentBasicInfoNextBlocked(basicInfo))}>
                                         {activeFormTab === "catalog-policy"
                                           ? (isDeployedAgentMode(selectedMode)
                                             ? tr("common.next", { defaultValue: "Next" })
-                                            : saveLoading
+                                            : (saveLoading || savePluginLoading)
                                               ? tr("common.saving", { defaultValue: "Saving..." })
                                               : isSourceContributionSaved
                                                 ? tr("common.next", { defaultValue: "Next" })
@@ -7387,43 +8240,96 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                   </CardContent>
                 </Card>
               )}
-              <Dialog open={isFinalManifestOpen} onOpenChange={setIsFinalManifestOpen}>
+              <Dialog
+                open={isFinalManifestOpen}
+                onOpenChange={(open) => {
+                  if (isPluginSourceFlow && reviewPluginLoading) return;
+                  if (open && isPluginSourceFlow) {
+                    setIsFinalManifestOpen(true);
+                    void fetchPluginFinalManifestForPopup();
+                    return;
+                  }
+                  setIsFinalManifestOpen(open);
+                }}
+              >
                 <DialogContent className="max-w-2xl">
                   <DialogHeader>
                     <div className="flex items-center justify-between pr-8">
                       <DialogTitle>{tr("ppl.registerActivate.finalManifest.title", { defaultValue: "Final Manifest" })}</DialogTitle>
-                      <button
-                        type="button"
-                        className="rounded p-1 text-muted-foreground hover:text-foreground"
-                        onClick={() => {
-                          const blob = new Blob([manifestDownloadPayload], { type: "application/json" });
-                          const url = URL.createObjectURL(blob);
-                          const anchor = document.createElement("a");
-                          anchor.href = url;
-                          anchor.download = "final-manifest.json";
-                          anchor.click();
-                          URL.revokeObjectURL(url);
-                        }}
-                      >
-                        <Download className="h-4 w-4" />
-                      </button>
+                      {(!isPluginSourceFlow || (!isPluginFinalManifestLoading && !pluginFinalManifestFetchError && Boolean(String(manifestDownloadPayload || "").trim()))) && (
+                        <button
+                          type="button"
+                          className="rounded p-1 text-muted-foreground hover:text-foreground"
+                          onClick={() => {
+                            const blob = new Blob([manifestDownloadPayload], { type: "application/json" });
+                            const url = URL.createObjectURL(blob);
+                            const anchor = document.createElement("a");
+                            anchor.href = url;
+                            anchor.download = "final-manifest.json";
+                            anchor.click();
+                            URL.revokeObjectURL(url);
+                          }}
+                        >
+                          <Download className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                     <DialogDescription>
-                      {tr("ppl.registerActivate.finalManifest.subtitle", { defaultValue: "Review final manifest before running validation." })}
+                      {isPluginSourceFlow
+                        ? tr("ppl.registerActivate.finalManifest.pluginSubtitle", {
+                          defaultValue: "Review final manifest before submitting plugin for review.",
+                        })
+                        : tr("ppl.registerActivate.finalManifest.subtitle", { defaultValue: "Review final manifest before running validation." })}
                     </DialogDescription>
                   </DialogHeader>
                   <div className="max-h-96 overflow-auto rounded-md border bg-muted/20 p-3">
-                    <div className="text-xs">
-                      <ReactMarkdown>{manifestMarkdown}</ReactMarkdown>
-                    </div>
+                    {isPluginSourceFlow && isPluginFinalManifestLoading ? (
+                      <div className="flex min-h-48 items-center justify-center">
+                        <div className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          {tr("ppl.registerActivate.finalManifest.loading", { defaultValue: "Loading final manifest..." })}
+                        </div>
+                      </div>
+                    ) : isPluginSourceFlow && pluginFinalManifestFetchError ? (
+                      <div className="flex min-h-48 items-center justify-center">
+                        <p className="text-sm text-destructive">{pluginFinalManifestFetchError}</p>
+                      </div>
+                    ) : (
+                      <div className="text-xs">
+                        <ReactMarkdown>{manifestMarkdown}</ReactMarkdown>
+                      </div>
+                    )}
                   </div>
                   <DialogFooter>
-                    <Button variant="outline" onClick={() => setIsFinalManifestOpen(false)}>{tr("common.cancel", { defaultValue: "Cancel" })}</Button>
-                    <Button onClick={handleValidateProceed} disabled={validateLoading || validateSkillLoading}>
-                      {validateLoading || validateSkillLoading
-                        ? tr("ppl.registerActivate.finalManifest.processing", { defaultValue: "Processing..." })
-                        : tr("ppl.registerActivate.finalManifest.proceed", { defaultValue: "Proceed" })}
+                    <Button
+                      variant="outline"
+                      onClick={() => setIsFinalManifestOpen(false)}
+                      disabled={isPluginSourceFlow && reviewPluginLoading}
+                    >
+                      {tr("common.cancel", { defaultValue: "Cancel" })}
                     </Button>
+                    {isPluginSourceFlow ? (
+                      <Button
+                        onClick={handleSubmitPluginReview}
+                        disabled={
+                          !pluginValidationPassed ||
+                          reviewPluginLoading ||
+                          isPluginFinalManifestLoading ||
+                          Boolean(pluginFinalManifestFetchError) ||
+                          !String(manifestDownloadPayload || "").trim()
+                        }
+                      >
+                        {reviewPluginLoading
+                          ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
+                          : tr("ppl.registerActivate.finalManifest.proceed", { defaultValue: "Proceed" })}
+                      </Button>
+                    ) : (
+                      <Button onClick={handleValidateProceed} disabled={validateLoading || validateSkillLoading}>
+                        {validateLoading || validateSkillLoading
+                          ? tr("ppl.registerActivate.finalManifest.processing", { defaultValue: "Processing..." })
+                          : tr("ppl.registerActivate.finalManifest.proceed", { defaultValue: "Proceed" })}
+                      </Button>
+                    )}
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
