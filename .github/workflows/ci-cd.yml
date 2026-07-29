@@ -1,64 +1,117 @@
-﻿# =============================================================================
-# Build Workflow: Runagent
 # =============================================================================
-name: Build Runagent
+# Build Workflow: Marketplace UI
+# =============================================================================
+# Builds the React/Node.js marketplace UI application using the new 
+# build-once-deploy-many strategy.
+#
+# This workflow:
+# 1. Runs tests and linting (optional - currently skipped)
+# 2. Builds the React application with webpack
+# 3. Builds the Docker image (Express server + built static files)
+# 4. Pushes the image to DEV account ECR
+# 5. Packages the Helm chart and deploy values
+# 6. Publishes artifacts to S3
+#
+# After the build, use the deploy workflows in 312826_ci-cd to promote
+# and deploy to target environments.
+#
+# NOTE: This workflow uses npm-build-publish.yml which may not have been
+# extensively tested for this application structure. If issues occur,
+# verify the path configurations and Docker build process.
+# =============================================================================
+
+name: Build Marketplace UI
+
 on:
   # push:
-  #   branches: [main, dev]
+  #   branches:
+  #     - main
+  #     - dev
+  #     - 'feat/**'
+  #     - 'fix/**'
+  #     - 'hotfix/**'
+  #     - 'release/**'
   #   tags: ['v*']
   #   paths-ignore: ['**.md', 'docs/**']
   
   # pull_request:
   #   branches: [main, dev]
   #   paths-ignore: ['**.md', 'docs/**']
+
   workflow_dispatch:
     inputs:
       version-override:
         description: 'Override version (leave empty for auto)'
         required: false
         type: string
+
   repository_dispatch:
     types: [build]
+
 permissions:
   id-token: write
   contents: read
   security-events: write
+
 jobs:
   build:
     name: Build & Publish
-    uses: Accenture-NEU/312826_ci-cd/.github/workflows/py-build-publish.yml@dev
+    uses: Accenture-NEU/312826_ci-cd/.github/workflows/npm-build-publish.yml@dev
     with:
       # ════════════════════════════════════════════════════════════════════════
       # APPLICATION IDENTITY
       # ════════════════════════════════════════════════════════════════════════
-      app-name: runagent
-      ecr-repository: reinvention-ai/neump-runagent
+      app-name: marketplace-ui
+      ecr-repository: reinvention-ai/marketplace-ui
+      
       # ════════════════════════════════════════════════════════════════════════
       # SOURCE CONFIGURATION
+      # Working directory contains package.json and source code
       # ════════════════════════════════════════════════════════════════════════
-      working-directory: '.'
-      python-version: '3.11'
+      working-directory: source
+      node-version: '20'
+      lockfile-path: source/package-lock.json
+      
       # ════════════════════════════════════════════════════════════════════════
-      # TEST & LINT
+      # BUILD CONFIGURATION
+      # Webpack outputs to servebuild/build/ within the source directory
+      # ════════════════════════════════════════════════════════════════════════
+      build-output-path: servebuild/build
+      
+      # ════════════════════════════════════════════════════════════════════════
+      # TEST & LINT (disabled for now - matching legacy behavior)
+      # Enable these once test infrastructure is validated
       # ════════════════════════════════════════════════════════════════════════
       skip-tests: true
+      skip-lint: true
+      skip-typecheck: true
+
       # ════════════════════════════════════════════════════════════════════════
       # DOCKER BUILD
+      # The Dockerfile expects the build folder at ./build within servebuild
       # ════════════════════════════════════════════════════════════════════════
-      dockerfile: ./source/Dockerfile
-      docker-context: ./source/
+      dockerfile: servebuild/Dockerfile
+      docker-context: servebuild
+
       # ════════════════════════════════════════════════════════════════════════
       # DEPLOYMENT PACKAGING
-      # Paths relative to working-directory
+      # Paths are relative to repository root (not working-directory)
       # ════════════════════════════════════════════════════════════════════════
       deployment-type: helm
-      manifests-path: 'helmcharts/neumprunagentchart/'
-      deploy-values-path: 'deploy/'
+      manifests-path: helmcharts/neumpuichart
+      deploy-values-path: deploy
+
       # ════════════════════════════════════════════════════════════════════════
-      # PASS-THROUGH VALUES
+      # AUTO-DEPLOY (optional - enable when ready for automatic deployments)
+      # ════════════════════════════════════════════════════════════════════════
+      # auto-deploy: true
+
+      # ════════════════════════════════════════════════════════════════════════
+      # PASS-THROUGH VALUES (required for correct version detection)
       # ════════════════════════════════════════════════════════════════════════
       version-override: ${{ inputs.version-override || github.event.client_payload.version || '' }}
       caller-ref: ${{ github.event.client_payload.ref || github.ref }}
       caller-ref-name: ${{ github.event.client_payload.ref_name || github.ref_name }}
       caller-sha: ${{ github.event.client_payload.sha || github.sha }}
+    
     secrets: inherit

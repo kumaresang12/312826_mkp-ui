@@ -1,43 +1,59 @@
+# =============================================================================
+# Placeholder Values Registry: Marketplace UI
+# =============================================================================
+# This file declares where each dynamic configuration value is resolved from
+# at deploy time. The deploy workflow processes these sources and generates
+# Helm values overrides.
+#
+# Source types:
+#   ssm://    - AWS SSM Parameter Store (${ENVIRONMENT} is replaced with actual env name)
+#   secret:// - GitHub Secrets (repo or environment level)
+#   var://    - GitHub Variables (with ?default= for fallback)
+#   env://    - Workflow environment variables (from environment config files)
+# =============================================================================
+
 apiVersion: riai.accenture.com/v1
 kind: PlaceholderValues
-
 metadata:
-  name: runagent
+  name: marketplace-ui
 
 values:
-  #### From SSM Parameter Store ################################
-  KEYCLOAK_CLIENT_ID:     "ssm:///${ENVIRONMENT}/riai/marketplace/keycloak/backend_client_id"
-  KEYCLOAK_CLIENT_SECRET: "ssm:///${ENVIRONMENT}/riai/marketplace/keycloak/backend_client_secret"
-  KEYCLOAK_REALM:         "ssm:///${ENVIRONMENT}/riai/keycloak/realm_name"
-  KEYCLOAK_BASE_URL:      "ssm:///${ENVIRONMENT}/riai/keycloak/external_url"
-  PGSQL_USER:             "ssm:///${ENVIRONMENT}/riai/aurora/master_username"
-  PGSQL_PASS:             "ssm:///${ENVIRONMENT}/riai/aurora/master_password"
-  PGSQL_HOST:             "ssm:///${ENVIRONMENT}/riai/aurora/cluster_endpoint"
-  PGSQL_PORT:             "ssm:///${ENVIRONMENT}/riai/aurora/port"
-  PGSQL_DBNAME:           "ssm:///${ENVIRONMENT}/riai/aurora/database_name"
-  ENVIRONMENT:            "ssm:///${ENVIRONMENT}/riai/environment/name"
-  ACCOUNT_ID:             "ssm:///${ENVIRONMENT}/riai/environment/aws_account_id"
-  AWS_REGION:             "ssm:///${ENVIRONMENT}/riai/environment/aws_region"
-  S3_BUCKET_NAME:         "ssm:///${ENVIRONMENT}/riai/marketplace/s3/bucket_name"
-  HOST:                   "ssm:///${ENVIRONMENT}/riai/marketplace/external_url"
+  # ═══════════════════════════════════════════════════════════════════════════
+  # SSM Parameter Store values
+  # Note: ${ENVIRONMENT} is replaced with the actual environment name (e.g., devops11, dev01)
+  # ═══════════════════════════════════════════════════════════════════════════
+  HOST:               "ssm:///${ENVIRONMENT}/riai/environment/base_url"
+  KEYCLOAK_URL:       "ssm:///${ENVIRONMENT}/riai/keycloak/external_url"
+  KEYCLOAK_REALM:     "ssm:///${ENVIRONMENT}/riai/keycloak/realm_name"
+  KEYCLOAK_CLIENT_ID: "ssm:///${ENVIRONMENT}/riai/marketplace/keycloak/client_id"
+  CDN_URL:            "ssm:///${ENVIRONMENT}/riai/marketplace/cdn/distribution_domain"
+  
+  # ═══════════════════════════════════════════════════════════════════════════
+  # GitHub Secrets (sensitive configuration)
+  # These are repo-level secrets that are injected at deploy time
+  # ═══════════════════════════════════════════════════════════════════════════
+  MYWD_IV:                      "secret://MKP_MYWD_IV"
+  MYWD_KEY:                     "secret://MKP_MYWD_KEY"
+  KEYCLOAK_IP_ALIAS:            "secret://MKP_KEYCLOAK_IP_ALIAS"
+  AUTH_BASE_PATH:               "secret://MKP_AUTH_BASE_PATH"
+  KEYCLOAK_AUDIENCE_CLIENT_ID:  "secret://MKP_KEYCLOAK_AUDIENCE_CLIENT_ID"
+  CORS_ORIGINS:                 "secret://MKP_CORS_ORIGINS"
+  BASE_PATH:                    "secret://MKP_BASE_PATH"
 
-  #### From GitHub Secrets #####################################
-  BASE_PATH:              "secret://MKP_BASE_PATH"
-  ENCRYPTION_KEY:         "secret://MKP_ENCRYPTION_KEY"
-
-  #### From workflow environment ###############################
-  ENVIRONMENT: "env://ENVIRONMENT"
-
+# =============================================================================
+# Local Development Defaults
+# =============================================================================
+# Suggested values for local development (used with local-deploy scripts)
 localDefaults:
-  KEYCLOAK_CLIENT_ID:     "local-mkp-client"
-  KEYCLOAK_CLIENT_SECRET: "local-client-secret"
-  KEYCLOAK_REALM:         "local-realm"
-  KEYCLOAK_BASE_URL:      "http://localhost:8080"
-  PGSQL_USER:             "postgres"
-  PGSQL_PASS:             "devpassword"
-  PGSQL_HOST:             "localhost"
-  PGSQL_PORT:             "5432"
-  PGSQL_DBNAME:           "marketplace"
-  BASE_PATH:              "/riai"
-  ENCRYPTION_KEY:         "local-encryption-key"
-  ENVIRONMENT:            "local"
+  HOST: "http://localhost:5001"
+  KEYCLOAK_URL: "http://localhost:8080"
+  KEYCLOAK_REALM: "dev"
+  KEYCLOAK_CLIENT_ID: "marketplace-ui"
+  KEYCLOAK_AUDIENCE_CLIENT_ID: "marketplace-api"
+  KEYCLOAK_IP_ALIAS: "localhost"
+  CORS_ORIGINS: "http://localhost:5001"
+  AUTH_BASE_PATH: "auth"
+  CDN_URL: ""
+  MYWD_IV: "dev-iv-placeholder"
+  MYWD_KEY: "dev-key-placeholder"
+  BASE_PATH: ""
