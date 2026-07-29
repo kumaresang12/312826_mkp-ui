@@ -3,8 +3,105 @@ import { Loader2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-/** Fixed "External Agent" option — always present and the only selectable option in Deployed Agent mode. */
-const EXTERNAL_AGENT_OPTION = { value: "external_agent", label: "External Agent" };
+/** Fixed external-agent option — always present and the only selectable option in Deployed Agent mode. */
+const EXTERNAL_AGENT_OPTION = {
+  value: "external_agent",
+  label: "External Agent",
+  labelKey: "ppl.registerActivate.runtime.options.externalAgent",
+};
+
+const RUNTIME_OPTION_LABEL_KEYS = {
+  "bedrock environment": "bedrockEnvironment",
+  "runtime bedrock": "bedrockEnvironment",
+  "bedrock runtime": "bedrockEnvironment",
+  "tiempo de ejecucion de bedrock": "bedrockEnvironment",
+  "ambiente di esecuzione di bedrock": "bedrockEnvironment",
+  "ambiente amazon bedrock": "bedrockEnvironment",
+  "베드록 런타임": "bedrockEnvironment",
+  "وقت تشغيل bedrock": "bedrockEnvironment",
+  "bedrock ランタイム": "bedrockEnvironment",
+  "demonstration runtime": "demonstrationRuntime",
+  "demo runtime": "demonstrationRuntime",
+  "runtime demo": "demonstrationRuntime",
+  "runtime de demonstracao": "demonstrationRuntime",
+  "runtime de demonstration": "demonstrationRuntime",
+  "tiempo de ejecucion de demostracion": "demonstrationRuntime",
+  "ambiente di esecuzione dimostrativo": "demonstrationRuntime",
+  "데모 런타임": "demonstrationRuntime",
+  "وقت التشغيل التجريبي": "demonstrationRuntime",
+  "デモランタイム": "demonstrationRuntime",
+  "google vertex ai": "googleVertexAi",
+  "구글 버텍스 ai": "googleVertexAi",
+  "جوجل فيرتكس للذكاء الاصطناعي": "googleVertexAi",
+  "グーグルバーテックス人工知能": "googleVertexAi",
+  "azure openai runtime": "azureOpenAiRuntime",
+  "runtime do azure openai": "azureOpenAiRuntime",
+  "runtime azure openai": "azureOpenAiRuntime",
+  "tiempo de ejecucion de azure openai": "azureOpenAiRuntime",
+  "ambiente di esecuzione di azure openai": "azureOpenAiRuntime",
+  "azure openai 런타임": "azureOpenAiRuntime",
+  "وقت تشغيل azure openai": "azureOpenAiRuntime",
+  "azure openai ランタイム": "azureOpenAiRuntime",
+  "custom runtime": "customRuntime",
+  "runtime personalizado": "customRuntime",
+  "runtime personalizzato": "customRuntime",
+  "runtime personnalise": "customRuntime",
+  "tiempo de ejecucion personalizado": "customRuntime",
+  "ambiente di esecuzione personalizzato": "customRuntime",
+  "사용자 지정 런타임": "customRuntime",
+  "وقت تشغيل مخصص": "customRuntime",
+  "カスタムランタイム": "customRuntime",
+  internal: "internalAgent",
+  "internal agent": "internalAgent",
+  "agente interno": "internalAgent",
+  "agent interne": "internalAgent",
+  "내부 에이전트": "internalAgent",
+  "وكيل داخلي": "internalAgent",
+  "内部エージェント": "internalAgent",
+  external: "externalAgent",
+  "external agent": "externalAgent",
+  "agente externo": "externalAgent",
+  "agent externe": "externalAgent",
+  "agente esterno": "externalAgent",
+  "외부 에이전트": "externalAgent",
+  "وكيل خارجي": "externalAgent",
+  "外部エージェント": "externalAgent",
+  "demo2 execution environment": "demo2ExecutionEnvironment",
+  "demo 2 execution environment": "demo2ExecutionEnvironment",
+  "execution environment demo2": "demo2ExecutionEnvironment",
+  "execution environment demo 2": "demo2ExecutionEnvironment",
+  "runtime demo2": "demo2ExecutionEnvironment",
+  "demo2 runtime": "demo2ExecutionEnvironment",
+  "environnement d execution demo2": "demo2ExecutionEnvironment",
+  "데모2 런타임": "demo2ExecutionEnvironment",
+  "وقت تشغيل demo2": "demo2ExecutionEnvironment",
+  "demo2 ランタイム": "demo2ExecutionEnvironment",
+  "demo3 execution environment": "demo3ExecutionEnvironment",
+  "demo 3 execution environment": "demo3ExecutionEnvironment",
+  "execution environment demo3": "demo3ExecutionEnvironment",
+  "execution environment demo 3": "demo3ExecutionEnvironment",
+  "runtime demo3": "demo3ExecutionEnvironment",
+  "demo3 runtime": "demo3ExecutionEnvironment",
+  "environnement d execution demo3": "demo3ExecutionEnvironment",
+  "데모3 런타임": "demo3ExecutionEnvironment",
+  "وقت تشغيل demo3": "demo3ExecutionEnvironment",
+  "demo3 ランタイム": "demo3ExecutionEnvironment",
+};
+
+const getRuntimeOptionLabel = (option, tr) => {
+  if (option.labelKey) return tr(option.labelKey, { defaultValue: option.label });
+  const label = String(option.runtimeName ?? option.label ?? "").trim();
+  const normalizedLabel = label.toLowerCase().replace(/[_\s]+/g, " ");
+  const accentInsensitiveLabel = normalizedLabel
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  const labelKey =
+    RUNTIME_OPTION_LABEL_KEYS[normalizedLabel] ??
+    RUNTIME_OPTION_LABEL_KEYS[accentInsensitiveLabel];
+  return labelKey
+    ? tr(`ppl.registerActivate.runtime.options.${labelKey}`, { defaultValue: label })
+    : label;
+};
 
 /** Dummy runtime targets when API list is not used (Deployed Agent registration). */
 const RUNTIME_OPTIONS = [
@@ -111,7 +208,7 @@ export function RegisterActivateDeployedAgentRuntimeStep({
               const nameLc = String(opt.runtimeName ?? opt.label ?? "").trim().toLowerCase();
               const isExternal = nameLc === "external";
               const isInternal = nameLc === "internal";
-              const optionLabel = opt.labelKey ? tr(opt.labelKey) : opt.label;
+              const optionLabel = getRuntimeOptionLabel(opt, tr);
               // In Deployed Agent mode (dropdownOnly), only "External Agent" is selectable.
               // All other items are shown but disabled so the user can see available runtimes
               // without being able to choose them.

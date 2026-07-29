@@ -3,6 +3,48 @@ import { Loader2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+const RUNTIME_OPTION_LABEL_KEYS = {
+  default: "default",
+  kubernetes: "kubernetes",
+  "amazon bedrock": "amazonBedrock",
+  "bedrock environment": "bedrockEnvironment",
+  "runtime bedrock": "bedrockEnvironment",
+  "demonstration runtime": "demonstrationRuntime",
+  "demo runtime": "demonstrationRuntime",
+  "runtime de demonstracao": "demonstrationRuntime",
+  "google vertex ai": "googleVertexAi",
+  "azure ai agent service": "azureAiAgentService",
+  "azure openai runtime": "azureOpenAiRuntime",
+  "runtime do azure openai": "azureOpenAiRuntime",
+  "custom runtime": "customRuntime",
+  "runtime personalizado": "customRuntime",
+  internal: "internalAgent",
+  "internal agent": "internalAgent",
+  "agente interno": "internalAgent",
+  external: "externalAgent",
+  "external agent": "externalAgent",
+  "agente externo": "externalAgent",
+  "demo2 execution environment": "demo2ExecutionEnvironment",
+  "demo 2 execution environment": "demo2ExecutionEnvironment",
+  "runtime demo2": "demo2ExecutionEnvironment",
+  "demo3 execution environment": "demo3ExecutionEnvironment",
+  "demo 3 execution environment": "demo3ExecutionEnvironment",
+  "runtime demo3": "demo3ExecutionEnvironment",
+};
+
+const getRuntimeOptionLabel = (option, tr) => {
+  const label = String(option.runtimeName ?? option.label ?? "").trim();
+  const normalizedLabel = label
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[_\s]+/g, " ");
+  const labelKey = RUNTIME_OPTION_LABEL_KEYS[normalizedLabel];
+  return labelKey
+    ? tr(`ppl.registerActivate.runtime.options.${labelKey}`, { defaultValue: label })
+    : label;
+};
+
 const RUNTIME_OPTIONS = [
   { value: "default", label: "Default" },
   { value: "kubernetes", label: "Kubernetes" },
@@ -76,7 +118,7 @@ export function RegisterActivatePackagedAgentRuntimeStep({
                 key={`${String(opt.value)}-${String(opt.label ?? "")}-${idx}`}
                 value={opt.value}
               >
-                {opt.label}
+                {getRuntimeOptionLabel(opt, tr)}
               </SelectItem>
             ))}
           </SelectContent>

@@ -2285,7 +2285,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
             </main>
           ) : (
-            <div className="px-6 pb-12 pt-8 md:px-10 lg:px-12">
+            <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-12 pt-16 md:px-10 lg:px-12">
               <div className="mx-auto max-w-[1440px]">
                 <Outlet
                   key={outletKey}

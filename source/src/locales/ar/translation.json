@@ -1202,11 +1202,20 @@
         "placeholder": "اختر بيئة تشغيل",
         "emptyRuntimeList": "لم يتم إرجاع أي بيئات تشغيل. حاول لاحقًا أو تواصل مع الدعم.",
         "options": {
+          "externalAgent": "وكيل خارجي",
           "default": "افتراضي",
-          "kubernetes": "Kubernetes",
-          "amazonBedrock": "Amazon Bedrock",
-          "azureAiAgentService": "Azure AI Agent Service",
-          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+          "kubernetes": "كوبرنيتيس",
+          "amazonBedrock": "أمازون بيدروك",
+          "azureAiAgentService": "خدمة وكلاء الذكاء الاصطناعي في أزور",
+          "vertexAiAgentBuilder": "منشئ وكلاء فيرتكس للذكاء الاصطناعي",
+          "bedrockEnvironment": "بيئة بيدروك",
+          "demonstrationRuntime": "بيئة تشغيل تجريبية",
+          "googleVertexAi": "جوجل فيرتكس للذكاء الاصطناعي",
+          "azureOpenAiRuntime": "بيئة تشغيل أزور أوبن أي آي",
+          "customRuntime": "بيئة تشغيل مخصصة",
+          "internalAgent": "وكيل داخلي",
+          "demo2ExecutionEnvironment": "بيئة تنفيذ العرض التوضيحي 2",
+          "demo3ExecutionEnvironment": "بيئة تنفيذ العرض التوضيحي 3"
         },
         "loadSuccessTitle": "تم تحميل فحوصات الامتثال",
         "loadSuccessDesc": "بيانات الامتثال جاهزة لهذا القسم.",
@@ -1478,6 +1487,9 @@
             "invokeEndpointRequired": "نقطة نهاية الاستدعاء مطلوبة.",
             "invokeMethodRequired": "طريقة الاستدعاء مطلوبة."
           }
+        },
+        "validateConnection": {
+          "oneLiner": "تحقق من اتصال المهارة واكتشف نقاط النهاية المتاحة."
         },
         "validate": {
           "successTitle": "نجح التحقق",

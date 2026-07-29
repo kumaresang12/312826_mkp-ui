@@ -1185,38 +1185,47 @@
       },
       "runtime": {
         "errors": {
-          "runtimesNetwork": "런타임을 로드할 수 없습니다.",
-          "runtimesMalformed": "런타임 응답이 잘못되었거나 불완전합니다.",
-          "runtimesFailed": "런타임을 로드할 수 없습니다.",
+          "runtimesNetwork": "실행 환경을 로드할 수 없습니다.",
+          "runtimesMalformed": "실행 환경 응답이 잘못되었거나 불완전합니다.",
+          "runtimesFailed": "실행 환경을 로드할 수 없습니다.",
           "loadFailed": "컴플라이언스 검사를 로드할 수 없습니다.",
           "loadFailedTitle": "로드 실패"
         },
-        "deployedInfo": "검증 전에 부서의 컴플라이언스 검사를 로드하려면 런타임을 선택하세요.",
-        "selectLabel": "런타임 선택",
-        "loadingRuntimes": "런타임 로드 중...",
-        "loadingRuntimesShort": "런타임 로드 중...",
+        "deployedInfo": "검증 전에 부서의 컴플라이언스 검사를 로드하려면 실행 환경을 선택하세요.",
+        "selectLabel": "실행 환경 선택",
+        "loadingRuntimes": "실행 환경 로드 중...",
+        "loadingRuntimesShort": "실행 환경 로드 중...",
         "loadingCompliance": "로딩 중...",
         "complianceReady": "컴플라이언스 검사가 로드되었습니다.",
-        "noRuntimesError": "런타임을 사용할 수 없습니다",
-        "noRuntimesListed": "사용 가능한 런타임이 없습니다",
-        "placeholder": "런타임을 선택하세요",
-        "emptyRuntimeList": "반환된 런타임이 없습니다. 나중에 다시 시도하거나 지원팀에 문의하세요.",
+        "noRuntimesError": "실행 환경을 사용할 수 없습니다",
+        "noRuntimesListed": "사용 가능한 실행 환경이 없습니다",
+        "placeholder": "실행 환경을 선택하세요",
+        "emptyRuntimeList": "반환된 실행 환경이 없습니다. 나중에 다시 시도하거나 지원팀에 문의하세요.",
         "options": {
+          "externalAgent": "외부 에이전트",
           "default": "기본값",
-          "kubernetes": "Kubernetes",
-          "amazonBedrock": "Amazon Bedrock",
-          "azureAiAgentService": "Azure AI Agent Service",
-          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+          "kubernetes": "쿠버네티스",
+          "amazonBedrock": "아마존 베드록",
+          "azureAiAgentService": "애저 인공지능 에이전트 서비스",
+          "vertexAiAgentBuilder": "버텍스 인공지능 에이전트 빌더",
+          "bedrockEnvironment": "베드록 환경",
+          "demonstrationRuntime": "데모 실행 환경",
+          "googleVertexAi": "구글 버텍스 인공지능",
+          "azureOpenAiRuntime": "애저 오픈에이아이 실행 환경",
+          "customRuntime": "사용자 지정 실행 환경",
+          "internalAgent": "내부 에이전트",
+          "demo2ExecutionEnvironment": "데모 2 실행 환경",
+          "demo3ExecutionEnvironment": "데모 3 실행 환경"
         },
         "loadSuccessTitle": "컴플라이언스 검사가 로드되었습니다",
         "loadSuccessDesc": "이 부서의 컴플라이언스 데이터가 준비되었습니다.",
         "section": {
-          "runtime": "런타임",
+          "runtime": "실행 환경",
           "build": "빌드",
           "deploy": "배포"
         },
-        "environment": "런타임 환경",
-        "environmentPlaceholder": "런타임 환경 선택",
+        "environment": "실행 환경",
+        "environmentPlaceholder": "실행 환경 선택",
         "table": {
           "description": "설명",
           "runtimeService": "런타임 서비스",
@@ -1478,6 +1487,9 @@
             "invokeEndpointRequired": "호출 엔드포인트는 필수입니다.",
             "invokeMethodRequired": "호출 메서드는 필수입니다."
           }
+        },
+        "validateConnection": {
+          "oneLiner": "스킬 연결을 검증하고 사용 가능한 엔드포인트를 확인하세요."
         },
         "validate": {
           "successTitle": "검증 성공",

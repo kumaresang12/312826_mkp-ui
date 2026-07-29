@@ -1222,11 +1222,20 @@
         "placeholder": "Choose a runtime",
         "emptyRuntimeList": "No runtimes were returned. Try again later or contact support.",
         "options": {
+          "externalAgent": "External Agent",
           "default": "Default",
           "kubernetes": "Kubernetes",
           "amazonBedrock": "Amazon Bedrock",
           "azureAiAgentService": "Azure AI Agent Service",
-          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+          "vertexAiAgentBuilder": "Vertex AI Agent Builder",
+          "bedrockEnvironment": "Bedrock Environment",
+          "demonstrationRuntime": "Demonstration Runtime",
+          "googleVertexAi": "Google Vertex AI",
+          "azureOpenAiRuntime": "Azure OpenAI Runtime",
+          "customRuntime": "Custom Runtime",
+          "internalAgent": "Internal Agent",
+          "demo2ExecutionEnvironment": "Demo2 Execution Environment",
+          "demo3ExecutionEnvironment": "Demo3 Execution Environment"
         },
         "loadSuccessTitle": "Compliance checks loaded",
         "loadSuccessDesc": "Compliance data is ready for this department.",

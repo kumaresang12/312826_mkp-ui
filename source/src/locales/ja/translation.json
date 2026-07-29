@@ -1197,26 +1197,35 @@
         "loadingRuntimesShort": "ランタイムを読み込み中...",
         "loadingCompliance": "読み込み中...",
         "complianceReady": "コンプライアンスチェックが読み込まれました。",
-        "noRuntimesError": "ランタイムを利用できません",
-        "noRuntimesListed": "利用可能なランタイムがありません",
-        "placeholder": "ランタイムを選択してください",
-        "emptyRuntimeList": "ランタイムが返されませんでした。後でもう一度試すか、サポートに連絡してください。",
+        "noRuntimesError": "実行環境を利用できません",
+        "noRuntimesListed": "利用可能な実行環境がありません",
+        "placeholder": "実行環境を選択してください",
+        "emptyRuntimeList": "実行環境が返されませんでした。後でもう一度試すか、サポートに連絡してください。",
         "options": {
+          "externalAgent": "外部エージェント",
           "default": "デフォルト",
-          "kubernetes": "Kubernetes",
-          "amazonBedrock": "Amazon Bedrock",
-          "azureAiAgentService": "Azure AI Agent Service",
-          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+          "kubernetes": "カバネティス",
+          "amazonBedrock": "アマゾン ベッドロック",
+          "azureAiAgentService": "アジュール人工知能エージェントサービス",
+          "vertexAiAgentBuilder": "バーテックス人工知能エージェントビルダー",
+          "bedrockEnvironment": "ベッドロック環境",
+          "demonstrationRuntime": "デモ実行環境",
+          "googleVertexAi": "グーグル バーテックス人工知能",
+          "azureOpenAiRuntime": "アジュール オープン人工知能実行環境",
+          "customRuntime": "カスタム実行環境",
+          "internalAgent": "内部エージェント",
+          "demo2ExecutionEnvironment": "デモ 2 実行環境",
+          "demo3ExecutionEnvironment": "デモ 3 実行環境"
         },
         "loadSuccessTitle": "コンプライアンスチェックを読み込みました",
         "loadSuccessDesc": "この部門のコンプライアンスデータの準備ができました。",
         "section": {
-          "runtime": "ランタイム",
+          "runtime": "実行環境",
           "build": "ビルド",
           "deploy": "デプロイ"
         },
-        "environment": "ランタイム環境",
-        "environmentPlaceholder": "ランタイム環境を選択",
+        "environment": "実行環境",
+        "environmentPlaceholder": "実行環境を選択",
         "table": {
           "description": "説明",
           "runtimeService": "ランタイムサービス",
@@ -1478,6 +1487,9 @@
             "invokeEndpointRequired": "呼び出しエンドポイントは必須です。",
             "invokeMethodRequired": "呼び出しメソッドは必須です。"
           }
+        },
+        "validateConnection": {
+          "oneLiner": "スキルの接続を検証し、利用可能なエンドポイントを確認します。"
         },
         "validate": {
           "successTitle": "検証に成功しました",
