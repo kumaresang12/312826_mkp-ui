@@ -89,6 +89,74 @@ function getUploadedA2aConfigForValidate(manifestData) {
   };
 }
 
+function normalizeRouteLike(value) {
+  const trimmed = strTrimLoose(value);
+  if (!trimmed) return "";
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+}
+
+function buildAgentCardPathFromRpcPath(rpcPathRaw) {
+  const rpcPath = normalizeRouteLike(rpcPathRaw);
+  if (!rpcPath) return "";
+  return rpcPath.endsWith("/agent-card")
+    ? rpcPath
+    : `${rpcPath.replace(/\/+$/, "")}/agent-card`;
+}
+
+function syncA2aConfigServerWithManifestRoute(a2aConfigData, manifestData) {
+  if (!a2aConfigData || typeof a2aConfigData !== "object" || Array.isArray(a2aConfigData)) {
+    return a2aConfigData;
+  }
+  let cloned;
+  try {
+    cloned = JSON.parse(JSON.stringify(a2aConfigData));
+  } catch {
+    return a2aConfigData;
+  }
+  const deployment =
+    cloned.deployment && typeof cloned.deployment === "object" && !Array.isArray(cloned.deployment)
+      ? cloned.deployment
+      : {};
+  const agentAsA2A =
+    deployment.agentAsA2A && typeof deployment.agentAsA2A === "object" && !Array.isArray(deployment.agentAsA2A)
+      ? deployment.agentAsA2A
+      : {};
+  const server =
+    agentAsA2A.server && typeof agentAsA2A.server === "object" && !Array.isArray(agentAsA2A.server)
+      ? { ...agentAsA2A.server }
+      : {};
+
+  const manifestRoute = normalizeRouteLike(getDeployedUploadedMainManifestInvocationRoute(manifestData));
+  if (!manifestRoute) {
+    return cloned;
+  }
+  const manifestServiceBase = strTrimLoose(
+    manifestData?.deployment?.service_endpoint?.base_url ??
+      manifestData?.deployment?.service_endpoint?.baseUrl ??
+      manifestData?.deployment?.serviceEndpoint?.base_url ??
+      manifestData?.deployment?.serviceEndpoint?.baseUrl
+  );
+
+  server.rpc_path = manifestRoute;
+  server.agent_card_path = buildAgentCardPathFromRpcPath(manifestRoute);
+  if (manifestServiceBase) {
+    const normalizedBase = manifestServiceBase.replace(/\/+$/, "");
+    if (!strTrimLoose(server.base_url)) {
+      server.base_url = normalizedBase;
+    }
+    // Current A2A upload template uses `agent_card_path_url`; keep it aligned with manifest route.
+    server.agent_card_path_url = combineDeployedAgentEndpoint(
+      normalizedBase,
+      buildAgentCardPathFromRpcPath(manifestRoute)
+    );
+  }
+
+  agentAsA2A.server = server;
+  deployment.agentAsA2A = agentAsA2A;
+  cloned.deployment = deployment;
+  return cloned;
+}
+
 /**
  * MCP validate guard:
  * Some uploaded manifests can carry `deployment` / `input_output` under `usage`.
@@ -1267,7 +1335,8 @@ export function useDeployedAgentRegistration({
     let manifestFile;
     let a2aManifestFile;
     try {
-      const a2aConfigForApi = JSON.parse(JSON.stringify(uploadedA2aConfig));
+      const a2aConfigForApiRaw = JSON.parse(JSON.stringify(uploadedA2aConfig));
+      const a2aConfigForApi = syncA2aConfigServerWithManifestRoute(a2aConfigForApiRaw, mergedForValidate);
       if (a2aConfigForApi?.deployment?.agentAsA2A != null) {
         const rawEnabled = a2aConfigForApi.deployment.agentAsA2A.enabled;
         if (typeof rawEnabled !== "boolean") {

@@ -355,6 +355,36 @@ const normalizeDeepJson = (value, depth = 0) => {
   }
   return value;
 };
+const isCapabilitiesPunctuationOnly = (value) => /^[\[\]\{\}\(\),;]+$/.test(String(value || "").trim());
+const normalizeCapabilitiesFromManifest = (rawCapabilities) => {
+  if (rawCapabilities == null) return null;
+  let sourceList = [];
+  if (Array.isArray(rawCapabilities)) {
+    sourceList = rawCapabilities;
+  } else if (typeof rawCapabilities === "string") {
+    const trimmed = rawCapabilities.trim();
+    if (!trimmed) return [];
+    try {
+      const parsed = JSON.parse(trimmed);
+      sourceList = Array.isArray(parsed) ? parsed : [trimmed];
+    } catch {
+      sourceList = trimmed.split(/[,\n]/g);
+    }
+  } else {
+    return null;
+  }
+  const seen = new Set();
+  const out = [];
+  sourceList.forEach((item) => {
+    const normalized = String(item ?? "").trim();
+    if (!normalized || isCapabilitiesPunctuationOnly(normalized)) return;
+    const key = normalized.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(normalized);
+  });
+  return out;
+};
 const hasManifestContent = (value) =>
   Boolean(value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length > 0);
 const deriveServiceEndpointFields = (baseUrlValue) => {
@@ -2794,14 +2824,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         : hasUiRaw === false || String(hasUiRaw ?? "").trim().toLowerCase() === "false"
           ? "no"
           : "";
-    const capList = Array.isArray(parsedManifest.capabilities)
-      ? parsedManifest.capabilities
-      : Array.isArray(basic.capabilities)
-        ? basic.capabilities
-        : null;
-    const manifestCapabilities = Array.isArray(capList)
-      ? capList.map((c) => String(c).trim()).filter(Boolean)
-      : null;
+    const capList = parsedManifest.capabilities ?? basic.capabilities ?? null;
+    const manifestCapabilities = normalizeCapabilitiesFromManifest(capList);
     const manifestCapabilitiesLengthError = isSkillSourceFlow
       ? getCapabilityLengthError(manifestCapabilities || [], tr)
       : "";
