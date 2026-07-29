@@ -1,4 +1,5 @@
 import {DATA_PRODUCT_SCHEMA_INFO} from "./RegisterDataProductHelpers";
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -28,6 +29,7 @@ function CollapsibleSection({ title, children }) {
 }
 export default function RegisterDataProductSchema({ initialData = null, onDataChange }) {
   const { toast } = useToast();
+  const { t: tr } = useTranslation();
   const [schemaInfo, setSchemaInfo] = useState(DATA_PRODUCT_SCHEMA_INFO);
   const [schemaErrors, setSchemaErrors] = useState({});
 
@@ -72,8 +74,8 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
     >
       <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
       <SelectContent>
-        <SelectItem value="true">True</SelectItem>
-        <SelectItem value="false">False</SelectItem>
+        <SelectItem value="true">{tr('common.true', { defaultValue: 'True' })}</SelectItem>
+        <SelectItem value="false">{tr('common.false', { defaultValue: 'False' })}</SelectItem>
       </SelectContent>
     </Select>
   );
@@ -160,13 +162,13 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
   return (
     <div className="space-y-6">   
      
-            <CollapsibleSection title="Data Elements">
+            <CollapsibleSection title={tr('ppl.registerActivate.dataproduct.schema.dataElements', { defaultValue: 'Data Elements' })}>
               <div className="grid gap-4 sm:grid-cols-2">      
              
                 <div className="space-y-2">
-                  <Label>Business Term </Label>
+                  <Label>{tr('ppl.registerActivate.dataproduct.schema.businessTerm', { defaultValue: 'Business Term' })} </Label>
                   <Input
-                    placeholder="e.g., Customer ID"
+                    placeholder={tr('ppl.registerActivate.dataproduct.schema.businessTermPh', { defaultValue: 'e.g., Customer ID' })}
                     value={schemaInfo.dataElements[0]?.businessTerm ?? ''}
                     onChange={(e) => {
                  const raw = e.target.value;
@@ -203,7 +205,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
                 {/* Critical Data Element */}
                 <div className="space-y-2">
-                  <Label>Critical Data Element </Label>
+                  <Label>{tr('ppl.registerActivate.dataproduct.schema.criticalDataElement', { defaultValue: 'Critical Data Element' })} </Label>
 
                   <BooleanSelect
                     value={schemaInfo.dataElements[0]?.criticalDataElement}
@@ -237,9 +239,9 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
                 {/* System of Record */}
                 <div className="space-y-2">
-                  <Label>System Of Record </Label>
+                  <Label>{tr('ppl.registerActivate.dataproduct.schema.systemOfRecord', { defaultValue: 'System Of Record' })} </Label>
                   <Input
-                    placeholder="e.g., SAP, Salesforce"
+                    placeholder={tr('ppl.registerActivate.dataproduct.schema.systemOfRecordPh', { defaultValue: 'e.g., SAP, Salesforce' })}
                     value={schemaInfo.dataElements[0]?.systemOfRecord ?? ''}
                     onChange={(e) => {
                       setSchemaInfo((prev) => {
@@ -266,7 +268,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
                 {/* Derived */}
                 <div className="space-y-2">
-                  <Label>Derived </Label>
+                  <Label>{tr('ppl.registerActivate.dataproduct.schema.derived', { defaultValue: 'Derived' })} </Label>
 
                   <BooleanSelect
                     value={schemaInfo.dataElements[0]?.derived}
@@ -301,9 +303,9 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
                 {/* Default Value */}
                 <div className="space-y-2">
-                  <Label>Default Value</Label>
+                  <Label>{tr('ppl.registerActivate.dataproduct.schema.defaultValue', { defaultValue: 'Default Value' })}</Label>
                   <Input
-                    placeholder="e.g., N/A"
+                    placeholder={tr('ppl.registerActivate.dataproduct.schema.defaultValuePh', { defaultValue: 'e.g., N/A' })}
                     value={schemaInfo.dataElements[0]?.defaultValue ?? ''}
                     onChange={(e) => {
                        const raw = e.target.value;
@@ -329,9 +331,9 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
                 {/* Valid Values */}
                 <div className="space-y-2">
-                  <Label>Valid Values</Label>
+                  <Label>{tr('ppl.registerActivate.dataproduct.schema.validValues', { defaultValue: 'Valid Values' })}</Label>
                   <Input
-                    placeholder="e.g., Active, Inactive"
+                    placeholder={tr('ppl.registerActivate.dataproduct.schema.validValuesPh', { defaultValue: 'e.g., Active, Inactive' })}
                     value={schemaInfo.dataElements[0]?.validValues ?? ''}
                     onChange={(e) => {
                     const raw = e.target.value;
@@ -359,10 +361,10 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
               {/* Row 4 → FULL WIDTH */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2">
-                  <Label>Description </Label>
+                  <Label>{tr('ppl.registerActivate.dataproduct.schema.description', { defaultValue: 'Description' })} </Label>
 
                   <Textarea
-                    placeholder="Describe this data element..."
+                    placeholder={tr('ppl.registerActivate.dataproduct.schema.descriptionPh', { defaultValue: 'Describe this data element...' })}
                     rows={3}
                     value={schemaInfo.dataElements[0]?.description ?? ''}
                     onChange={(e) => {
@@ -405,7 +407,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
     <CollapsibleSection>
   <div className="mb-4 flex items-center justify-between">
     <h4 className="text-sm font-semibold text-foreground">
-      Data Quality Rules
+      {tr('ppl.registerActivate.dataproduct.schema.dataQualityRules', { defaultValue: 'Data Quality Rules' })}
     </h4>
 
     <Button
@@ -415,7 +417,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
       onClick={addDataQualityRule}
     >
       <Plus className="mr-2 h-4 w-4" />
-      Add Rule
+      {tr('ppl.registerActivate.dataproduct.schema.addRule', { defaultValue: 'Add Rule' })}
     </Button>
   </div>
 
@@ -444,10 +446,10 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Element Name */}
         <div className="space-y-2">
-          <Label>Element Name </Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.schema.elementName', { defaultValue: 'Element Name' })} </Label>
 
           <Input
-            placeholder="e.g., Customer Age"
+            placeholder={tr('ppl.registerActivate.dataproduct.schema.elementNamePh', { defaultValue: 'e.g., Customer Age' })}
             value={ruleItem?.elementName ?? ""}
             onChange={(e) => {
               updateDataQualityRule(index, "elementName", e.target.value);
@@ -468,10 +470,10 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
         {/* Description */}
         <div className="space-y-2">
-          <Label>Description </Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.schema.ruleDescription', { defaultValue: 'Description' })} </Label>
 
           <Input
-            placeholder="Describe the quality rule..."
+            placeholder={tr('ppl.registerActivate.dataproduct.schema.ruleDescriptionPh', { defaultValue: 'Describe the quality rule...' })}
             value={ruleItem?.description ?? ""}
             onChange={(e) => {
               updateDataQualityRule(index, "description", e.target.value);
@@ -495,10 +497,10 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Attribute Type */}
         <div className="space-y-2">
-          <Label>Attribute Type </Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.schema.attributeType', { defaultValue: 'Attribute Type' })} </Label>
 
           <Input
-            placeholder="e.g., String, Integer"
+            placeholder={tr('ppl.registerActivate.dataproduct.schema.attributeTypePh', { defaultValue: 'e.g., String, Integer' })}
             value={ruleItem?.attributeType ?? ""}
             onChange={(e) => {
               updateDataQualityRule(index, "attributeType", e.target.value);
@@ -519,7 +521,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
         {/* PII */}
         <div className="space-y-2">
-          <Label>PII </Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.schema.pii', { defaultValue: 'PII' })} </Label>
 
           <BooleanSelect
             value={ruleItem?.pii}
@@ -545,10 +547,10 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Source System */}
         <div className="space-y-2">
-          <Label>Source System </Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.schema.sourceSystem', { defaultValue: 'Source System' })} </Label>
 
           <Input
-            placeholder="e.g., SAP, Oracle"
+            placeholder={tr('ppl.registerActivate.dataproduct.schema.sourceSystemPh', { defaultValue: 'e.g., SAP, Oracle' })}
             value={ruleItem?.sourceSystem ?? ""}
             onChange={(e) => {
               updateDataQualityRule(index, "sourceSystem", e.target.value);
@@ -569,10 +571,10 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
         {/* Dimension */}
         <div className="space-y-2">
-          <Label>Dimension </Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.schema.dimension', { defaultValue: 'Dimension' })} </Label>
 
           <Input
-            placeholder="e.g., Completeness, Accuracy, Timeliness, Uniqueness, Validity, Consistency"
+            placeholder={tr('ppl.registerActivate.dataproduct.schema.dimensionPh', { defaultValue: 'e.g., Completeness, Accuracy, Timeliness, Uniqueness, Validity, Consistency' })}
             value={ruleItem?.dimension ?? ""}
             onChange={(e) => {
               updateDataQualityRule(index, "dimension", e.target.value);
@@ -595,10 +597,10 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
       {/* Row 4 */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2 sm:col-span-2">
-          <Label>Rule </Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.schema.rule', { defaultValue: 'Rule' })} </Label>
 
           <Textarea
-            placeholder="Define the quality rule..."
+            placeholder={tr('ppl.registerActivate.dataproduct.schema.rulePh', { defaultValue: 'Define the quality rule...' })}
             rows={3}
             value={ruleItem?.rule ?? ""}
             onChange={(e) => {
@@ -623,12 +625,12 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 </CollapsibleSection>
 
       {/*  METRICS */}
-      <CollapsibleSection title="Metrics">
+      <CollapsibleSection title={tr('ppl.registerActivate.dataproduct.schema.metrics', { defaultValue: 'Metrics' })}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Name </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.schema.metricsName', { defaultValue: 'Name' })} </Label>
             <Input
-              placeholder="e.g., Customer Retention Rate"
+              placeholder={tr('ppl.registerActivate.dataproduct.schema.metricsNamePh', { defaultValue: 'e.g., Customer Retention Rate' })}
               value={schemaInfo.metrics[0]?.name ?? ''}
               onChange={(e) => {
                   const raw = e.target.value;
@@ -662,9 +664,9 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
           </div>
 
           <div className="space-y-2">
-            <Label>Category </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.schema.metricsCategory', { defaultValue: 'Category' })} </Label>
             <Input
-              placeholder="e.g., Business KPI"
+              placeholder={tr('ppl.registerActivate.dataproduct.schema.metricsCategoryPh', { defaultValue: 'e.g., Business KPI' })}
               value={schemaInfo.metrics[0]?.category ?? ''}
               onChange={(e) => {
                const raw = e.target.value;
@@ -700,9 +702,9 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
-            <Label>Description </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.schema.metricsDescription', { defaultValue: 'Description' })} </Label>
             <Textarea
-              placeholder="Describe this metric..."
+              placeholder={tr('ppl.registerActivate.dataproduct.schema.metricsDescriptionPh', { defaultValue: 'Describe this metric...' })}
               rows={3}
               value={schemaInfo.metrics[0]?.description ?? ''}
               onChange={(e) => {
@@ -739,9 +741,9 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Granularity </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.schema.metricsGranularity', { defaultValue: 'Granularity' })} </Label>
             <Input
-              placeholder="e.g., Daily, Monthly"
+              placeholder={tr('ppl.registerActivate.dataproduct.schema.metricsGranularityPh', { defaultValue: 'e.g., Daily, Monthly' })}
               value={schemaInfo.metrics[0]?.granularity ?? ''}
               onChange={(e) => {
               const raw = e.target.value;
@@ -776,9 +778,9 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
           </div>
 
           <div className="space-y-2">
-            <Label>Derived From </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.schema.metricsDerivedFrom', { defaultValue: 'Derived From' })} </Label>
             <Input
-              placeholder="e.g., Orders and Revenue Tables"
+              placeholder={tr('ppl.registerActivate.dataproduct.schema.metricsDerivedFromPh', { defaultValue: 'e.g., Orders and Revenue Tables' })}
               value={schemaInfo.metrics[0]?.derivedFrom ?? ''}
               onChange={(e) => {
               const raw = e.target.value;
@@ -814,9 +816,9 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
 
         <div className="grid gap-4 sm:grid-cols-1">
           <div className="space-y-2">
-            <Label>Computation Logic </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.schema.metricsComputationLogic', { defaultValue: 'Computation Logic' })} </Label>
             <Input
-              placeholder="e.g., retained_customers / total_customers"
+              placeholder={tr('ppl.registerActivate.dataproduct.schema.metricsComputationLogicPh', { defaultValue: 'e.g., retained_customers / total_customers' })}
               value={schemaInfo.metrics[0]?.computationLogic ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;

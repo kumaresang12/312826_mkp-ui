@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { DATA_PRODUCT_BASIC_INFO_FIELDS } from './RegisterDataProductHelpers';
+import { useTranslation } from 'react-i18next';
 
 const isValidYYYYMMDD = (value) => {
   const raw = String(value ?? '').trim();
@@ -62,6 +63,8 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
     onValidationChange,
     onDataChange,
   } = props;
+
+  const { t: tr } = useTranslation();
 
   const [basicInfo, setBasicInfo] = useState(DATA_PRODUCT_BASIC_INFO_FIELDS);
   const [basicErrors, setBasicErrors] = useState({});
@@ -306,9 +309,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Name *</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.name', { defaultValue: 'Name' })} *</Label>
           <Input
-            placeholder="e.g., Role Pathway Skills Analysis"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.namePh', { defaultValue: 'e.g., Role Pathway Skills Analysis' })}
             value={basicInfo.name ?? ''}
             onChange={(e) => {
              const raw = e.target.value;
@@ -333,9 +336,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
         </div>
 
         <div className="space-y-2">
-          <Label>Version</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.version', { defaultValue: 'Version' })}</Label>
           <Input
-            placeholder="eg., 1.0.0"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.versionPh', { defaultValue: 'eg., 1.0.0' })}
             value={basicInfo.version ?? ''}
             onChange={(e) => {
             const raw = e.target.value;
@@ -362,9 +365,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-4 sm:col-span-2">
-          <Label>Description *</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.description', { defaultValue: 'Description' })} *</Label>
           <Textarea
-            placeholder="Describe what your data product does..."
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.descriptionPh', { defaultValue: 'Describe what your data product does...' })}
             rows={3}
             value={basicInfo.description ?? ''}
             onChange={(e) => {
@@ -384,7 +387,7 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Data Product Type *</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.dataProductType', { defaultValue: 'Data Product Type' })} *</Label>
 
           <Select
             value={normalizeDataProductType(basicInfo.dataProductType ?? '')}
@@ -396,13 +399,13 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
             }}
           >
             <SelectTrigger className="bg-background">
-              <SelectValue placeholder="Select data product type" />
+              <SelectValue placeholder={tr('ppl.registerActivate.dataproduct.basic.dataProductTypePh', { defaultValue: 'Select data product type' })} />
             </SelectTrigger>
 
             <SelectContent className="bg-card">
-              <SelectItem value="Source">Source</SelectItem>
-              <SelectItem value="Consumption">Consumption</SelectItem>
-              <SelectItem value="Aggregate">Aggregate</SelectItem>
+              <SelectItem value="Source">{tr('ppl.registerActivate.dataproduct.basic.typeSource', { defaultValue: 'Source' })}</SelectItem>
+              <SelectItem value="Consumption">{tr('ppl.registerActivate.dataproduct.basic.typeConsumption', { defaultValue: 'Consumption' })}</SelectItem>
+              <SelectItem value="Aggregate">{tr('ppl.registerActivate.dataproduct.basic.typeAggregate', { defaultValue: 'Aggregate' })}</SelectItem>
             </SelectContent>
           </Select>
 
@@ -414,9 +417,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
         </div>
 
         <div className="space-y-2">
-          <Label>Value Proposition </Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.valueProposition', { defaultValue: 'Value Proposition' })}</Label>
           <Input
-            placeholder="Enter your value proposition"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.valuePropositionPh', { defaultValue: 'Enter your value proposition' })}
             value={basicInfo.valueProposition ?? ''}
             onChange={(e) => {
               setBasicInfo((prev) => ({
@@ -430,9 +433,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Frequency</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.frequency', { defaultValue: 'Frequency' })}</Label>
           <Input
-            placeholder="e.g., Daily, Weekly, Monthly, Custom"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.frequencyPh', { defaultValue: 'e.g., Daily, Weekly, Monthly, Custom' })}
             value={frequencyValue}
             onChange={(e) => {
               const raw = e.target.value;
@@ -463,11 +466,11 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
 
         <div className="space-y-2">
           <Label>
-            Custom Frequency
+            {tr('ppl.registerActivate.dataproduct.basic.customFrequency', { defaultValue: 'Custom Frequency' })}
             {frequencyValue.trim() === 'Custom' ? '' : ''}
           </Label>
           <Input
-            placeholder="Enter your Custom Frequency"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.customFrequencyPh', { defaultValue: 'Enter your Custom Frequency' })}
             value={customFrequencyValue}
             disabled={frequencyValue.trim() !== 'Custom'}
             onChange={(e) => {
@@ -508,9 +511,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Publisher</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.publisher', { defaultValue: 'Publisher' })}</Label>
           <Input
-            placeholder="Enter publisher"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.publisherPh', { defaultValue: 'Enter publisher' })}
             value={basicInfo.publisher ?? ''}
             onChange={(e) => {
             const raw = e.target.value;
@@ -531,9 +534,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
         </div>
 
         <div className="space-y-2">
-          <Label>License</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.license', { defaultValue: 'License' })}</Label>
           <Input
-            placeholder="Enter your license"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.licensePh', { defaultValue: 'Enter your license' })}
             value={basicInfo.license ?? ''}
             onChange={(e) => {
               setBasicInfo((prev) => ({
@@ -547,9 +550,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Department</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.department', { defaultValue: 'Department' })}</Label>
           <Input
-            placeholder="Enter your department"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.departmentPh', { defaultValue: 'Enter your department' })}
             value={basicInfo.department ?? ''}
             readOnly
             disabled
@@ -558,9 +561,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
         </div>
 
         <div className="space-y-2">
-          <Label>Last Updated</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.lastUpdated', { defaultValue: 'Last Updated' })}</Label>
           <Input
-            placeholder="e.g., 2023-08-15"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.lastUpdatedPh', { defaultValue: 'e.g., 2023-08-15' })}
             value={basicInfo.lastUpdated ?? ''}
             onChange={(e) => {
               setBasicInfo((prev) => ({
@@ -577,9 +580,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Function</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.function', { defaultValue: 'Function' })}</Label>
           <Input
-            placeholder="Enter the function of the product"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.functionPh', { defaultValue: 'Enter the function of the product' })}
             value={functionValue}
             onChange={(e) => {
             const raw = e.target.value;
@@ -603,9 +606,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
         </div>
 
         <div className="space-y-2">
-          <Label>ReInvention Partner</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.reinventionPartner', { defaultValue: 'ReInvention Partner' })}</Label>
           <Input
-            placeholder="Enter ReInvention partner"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.reinventionPartnerPh', { defaultValue: 'Enter ReInvention partner' })}
             value={reinventionPartnerValue}
             onChange={(e) => {
             const raw = e.target.value;
@@ -628,9 +631,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Industry</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.industry', { defaultValue: 'Industry' })}</Label>
           <Input
-            placeholder="e.g. Banking, Healthcare, Retail"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.industryPh', { defaultValue: 'e.g. Banking, Healthcare, Retail' })}
             value={industryInputText}
             onChange={(e) => {
               const value = e.target.value;
@@ -657,9 +660,9 @@ const RegisterDataProductAgentFields = forwardRef((props, ref) => {
         </div>
 
         <div className="space-y-2">
-          <Label>Data Type</Label>
+          <Label>{tr('ppl.registerActivate.dataproduct.basic.dataType', { defaultValue: 'Data Type' })}</Label>
           <Input
-            placeholder="e.g., Third Party, Client, Accenture"
+            placeholder={tr('ppl.registerActivate.dataproduct.basic.dataTypePh', { defaultValue: 'e.g., Third Party, Client, Accenture' })}
             value={dataTypeInputText}
             onChange={(e) => {
               const value = e.target.value;

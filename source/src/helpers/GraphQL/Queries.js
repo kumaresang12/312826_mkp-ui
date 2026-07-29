@@ -90,14 +90,13 @@ query FetchSections {
 }`;
 
 export const fetchAssetTypesQuery = gql`
-query FetchAssetTypes($lang: String) {
-    fetchAssetTypes(lang: $lang) {
+query FetchAssetTypes {
+    fetchAssetTypes {
         statusCode
         statusMessage
         data {
             assetTypeId
             assetTypeName
-            displayName
             description
             image
             referenceTableName
@@ -109,8 +108,8 @@ query FetchAssetTypes($lang: String) {
 }`;
 
 export const fetchCatalogDataQuery = gql`
-query FetchCatalogData($lang: String) {
-    fetchCatalogData(lang: $lang) {
+query FetchCatalogData {
+    fetchCatalogData {
         statusCode
         statusMessage
         data {
@@ -130,14 +129,13 @@ query FetchCatalogData($lang: String) {
 `;
 
 export const fetchDepartmentsQuery = gql`
-query FetchDepartments($lang: String) {
-    fetchDepartments(lang: $lang) {
+query FetchDepartments {
+    fetchDepartments {
         statusCode
         statusMessage
         data {
             departmentId
             departmentName
-            displayName
             description
             isActive
         }
@@ -208,14 +206,12 @@ query FetchContributions(
     $departments: [String]
     $statuses: [String]
     $failureTypes: [String]
-    $lang:String
 ) {
     fetchContributions(
         agentName: $agentName
         departments: $departments
         statuses: $statuses
         failureTypes: $failureTypes
-        lang:$lang
     ) {
         statusCode
         statusMessage
@@ -247,8 +243,8 @@ query FetchContributions(
 `;
 
 export const fetchContributionByDepartment = gql`
-query FetchContributionByDepartment ($lang: String){
-    fetchContributionByDepartment (lang: $lang){
+query FetchContributionByDepartment {
+    fetchContributionByDepartment {
         statusCode
         statusMessage
         data {
@@ -289,8 +285,8 @@ query FetchDataHubFileContent($filePath: String!, $fileName: String!, $lang: Str
 `;
 
 export const fetchMcpContributions = gql`
-query FetchMcpContributions($mcpName: String, $departments: [String], $statuses: [String],$lang:String) {
-    fetchMcpContributions(mcpName: $mcpName, departments: $departments, statuses: $statuses,lang:$lang) {
+query FetchMcpContributions($mcpName: String, $departments: [String], $statuses: [String]) {
+    fetchMcpContributions(mcpName: $mcpName, departments: $departments, statuses: $statuses) {
         statusCode
         statusMessage
         data {
@@ -712,8 +708,8 @@ export const FETCH_RUNTIMES = gql`
 `;
 
 export const fetchDepartmentCatalogQuery = gql`
-  query FetchDepartmentCatalog($departmentId: Int!,$lang: String) {
-    fetchDepartmentCatalog(departmentId: $departmentId,lang: $lang) {
+  query FetchDepartmentCatalog($departmentId: Int!) {
+    fetchDepartmentCatalog(departmentId: $departmentId) {
       statusCode
       statusMessage
       data {

@@ -1,5 +1,6 @@
 import { Label } from "@/components/ui/label";
 import { Users, Globe2 } from "lucide-react";
+import { useTranslation } from 'react-i18next';
 import {
   useState,
   forwardRef,
@@ -13,6 +14,7 @@ import { DATA_PRODUCT_AUDIENCE_INFO } from "./RegisterDataProductHelpers";
 const RegisterDataProductAudience = forwardRef(
   ({ initialData = null, onDataChange }, ref) => {
     const { toast } = useToast();
+    const { t: tr } = useTranslation();
 
     const normalizeAudienceValue = (value) => {
       const normalized = String(value ?? "").trim().toLowerCase();
@@ -148,7 +150,7 @@ const RegisterDataProductAudience = forwardRef(
         {/* Target Audience */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <Label>Target Audience *</Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.audience.targetAudience', { defaultValue: 'Target Audience' })} *</Label>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -176,12 +178,12 @@ const RegisterDataProductAudience = forwardRef(
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <h4 className="text-sm font-semibold text-foreground">
-                      Internal
+                      {tr('ppl.registerActivate.dataproduct.audience.internal', { defaultValue: 'Internal' })}
                     </h4>
                   </div>
 
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    For employees, internal teams, and enterprise workflows
+                    {tr('ppl.registerActivate.dataproduct.audience.internalDesc', { defaultValue: 'For employees, internal teams, and enterprise workflows' })}
                   </p>
                 </div>
               </div>
@@ -211,12 +213,12 @@ const RegisterDataProductAudience = forwardRef(
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <h4 className="text-sm font-semibold text-foreground">
-                      Consumer-Facing
+                      {tr('ppl.registerActivate.dataproduct.audience.consumerFacing', { defaultValue: 'Consumer-Facing' })}
                     </h4>
                   </div>
 
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    For external users, partners, and public-facing experiences
+                    {tr('ppl.registerActivate.dataproduct.audience.consumerFacingDesc', { defaultValue: 'For external users, partners, and public-facing experiences' })}
                   </p>
                 </div>
               </div>
