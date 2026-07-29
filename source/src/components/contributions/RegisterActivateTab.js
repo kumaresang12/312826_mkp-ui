@@ -613,6 +613,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const [documentationUploadLoadingMap, setDocumentationUploadLoadingMap] = useState({});
   const [isSourceContributionSaved, setIsSourceContributionSaved] = useState(false);
   const [isDashboardValidateResume, setIsDashboardValidateResume] = useState(false);
+  const [isDeployedUpdateFlow, setIsDeployedUpdateFlow] = useState(false);
+  const [deployedUpdatePreviousVersion, setDeployedUpdatePreviousVersion] = useState("");
+  const [deployedUpdatePreviousLastUpdated, setDeployedUpdatePreviousLastUpdated] = useState("");
   const [isRuntimePackageMode, setIsRuntimePackageMode] = useState(false);
   const [runtimeEnvironment, setRuntimeEnvironment] = useState("");
   const [buildImageLoading, setBuildImageLoading] = useState(false);
@@ -668,6 +671,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const validationRouteMatch = normalizedPath.match(/\/asset\/(agent|skill)\/catalog\/sourcecode\/validation:(.+)$/);
   const packageRouteMatch = normalizedPath.match(/\/asset\/(agent|skill)\/catalog\/sourcecode\/package:(.+)$/);
   const encodedResumeValidateStateFromPath = String(searchParams.get("resumeValidate") || "").trim();
+  const encodedResumeDeployedUpdateStateFromPath = String(searchParams.get("resumeDeployedUpdate") || "").trim();
   const encryptedContributionIdFromPath = validationRouteMatch?.[2] ? decodeURIComponent(validationRouteMatch[2]) : "";
   const encryptedContributionIdFromPackagePath = packageRouteMatch?.[2] ? decodeURIComponent(packageRouteMatch[2]) : "";
   const routeAssetTypeFromSourceFlow = String(validationRouteMatch?.[1] || packageRouteMatch?.[1] || "").trim().toLowerCase();
@@ -856,6 +860,26 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       return null;
     }
   };
+  const parseSemverTriplet = (value) => {
+    const text = String(value || "").trim();
+    const match = text.match(/^(\d+)\.(\d+)\.(\d+)$/);
+    if (!match) return null;
+    const major = Number.parseInt(match[1], 10);
+    const minor = Number.parseInt(match[2], 10);
+    const patch = Number.parseInt(match[3], 10);
+    if (!Number.isFinite(major) || !Number.isFinite(minor) || !Number.isFinite(patch)) return null;
+    return [major, minor, patch];
+  };
+  const isSemverGreater = (nextVersion, previousVersion) => {
+    const next = parseSemverTriplet(nextVersion);
+    const prev = parseSemverTriplet(previousVersion);
+    if (!next || !prev) return false;
+    for (let i = 0; i < 3; i += 1) {
+      if (next[i] > prev[i]) return true;
+      if (next[i] < prev[i]) return false;
+    }
+    return false;
+  };
   const extractSourceLocationFromManifest = (manifest) => {
     const source = manifest?.source && typeof manifest.source === "object" ? manifest.source : {};
     const repoUrl = String(
@@ -916,6 +940,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const resumeValidateState = useMemo(
     () => parseResumeValidatePayload(encodedResumeValidateStateFromPath),
     [encodedResumeValidateStateFromPath]
+  );
+  const resumeDeployedUpdateState = useMemo(
+    () => parseResumeValidatePayload(encodedResumeDeployedUpdateStateFromPath),
+    [encodedResumeDeployedUpdateStateFromPath]
   );
   const shouldFetchAssetTypes = normalizedPath === `${contributeBasePath}/asset`;
   const parsedCatalogDepartmentId = Number.parseInt(String(catalogDepartmentId || "").trim(), 10);
@@ -1242,6 +1270,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const hydratingRuntimeManifestContributionIdsRef = useRef(new Set());
   const hydratedRuntimeDeployStateContributionIdsRef = useRef(new Set());
   const appliedResumeValidateStateRef = useRef(new Set());
+  const appliedDeployedUpdateStateRef = useRef(new Set());
   const hydratedCatalogPolicyManifestContributionIdsRef = useRef(new Set());
   const hydratingCatalogPolicyManifestContributionIdsRef = useRef(new Set());
   const [isDataProductValidated, setIsDataProductValidated] = useState(false);
@@ -1312,6 +1341,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         setActiveFormTab,
         catalogId,
         catalogDataId,
+        isDeployedUpdateFlow,
+        deployedUpdatePreviousVersion,
+        deployedUpdatePreviousLastUpdated,
       };
     },
     [
@@ -1335,6 +1367,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       tr,
       selectedCatalogMap,
       fetchedCatalogData,
+      isDeployedUpdateFlow,
+      deployedUpdatePreviousVersion,
+      deployedUpdatePreviousLastUpdated,
     ]
   );
 
@@ -1363,6 +1398,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       a2aConfigInputRef.current.value = "";
     }
     appliedResumeValidateStateRef.current.clear();
+    appliedDeployedUpdateStateRef.current.clear();
     hydratedCatalogPolicyManifestContributionIdsRef.current.clear();
     hydratingCatalogPolicyManifestContributionIdsRef.current.clear();
     setManifestErrors([]);
@@ -1375,6 +1411,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     setDocumentationUploadLoadingMap({});
     setIsSourceContributionSaved(false);
     setIsDashboardValidateResume(false);
+    setIsDeployedUpdateFlow(false);
+    setDeployedUpdatePreviousVersion("");
+    setDeployedUpdatePreviousLastUpdated("");
     setIsRuntimePackageMode(false);
     setRuntimeEnvironment("");
     setBuildImageLoading(false);
@@ -1629,6 +1668,115 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     );
     appliedResumeValidateStateRef.current.add(resumeContributionId);
   }, [resumeValidateState]);
+  useEffect(() => {
+    const isOnDeployedRoute = normalizedPath.endsWith("/deployed");
+    if (!isOnDeployedRoute) {
+      setIsDeployedUpdateFlow(false);
+      setDeployedUpdatePreviousVersion("");
+      setDeployedUpdatePreviousLastUpdated("");
+      return;
+    }
+    if (!resumeDeployedUpdateState || typeof resumeDeployedUpdateState !== "object") {
+      setIsDeployedUpdateFlow(false);
+      return;
+    }
+    const resumeContributionId = String(resumeDeployedUpdateState?.contributionId || "").trim();
+    if (!resumeContributionId) return;
+    if (selectedMode !== "deployed") {
+      setSelectedMode("deployed");
+      return;
+    }
+    if (appliedDeployedUpdateStateRef.current.has(resumeContributionId)) return;
+
+    const resumeFlow = String(resumeDeployedUpdateState?.flow || "").trim().toLowerCase();
+    if (resumeFlow && resumeFlow !== "deployed_update") return;
+
+    const resumeAgentIdRaw = Number.parseInt(String(resumeDeployedUpdateState?.agentId || ""), 10);
+    const lockNameRequested = resumeDeployedUpdateState?.lockName !== false;
+    const resumePreviousVersion = String(resumeDeployedUpdateState?.version || "").trim();
+
+    appliedDeployedUpdateStateRef.current.add(resumeContributionId);
+    setSelectedMode("deployed");
+    setIsRuntimePackageMode(false);
+    setValidationComplete(false);
+    setIsSourceContributionSaved(false);
+    setIsDashboardValidateResume(false);
+    setIsDeployedUpdateFlow(lockNameRequested);
+    setDeployedUpdatePreviousVersion(resumePreviousVersion);
+    setDeployedUpdatePreviousLastUpdated("");
+    setContributionId(resumeContributionId);
+    if (Number.isFinite(resumeAgentIdRaw) && resumeAgentIdRaw > 0) {
+      setAgentId(resumeAgentIdRaw);
+    }
+    setActiveFormTab("basic");
+    setBasicInfo((prev) => ({
+      ...prev,
+      name: String(resumeDeployedUpdateState?.agentName || "").trim() || prev.name,
+      departmentId: String(resumeDeployedUpdateState?.department || "").trim() || prev.departmentId,
+      version: String(resumeDeployedUpdateState?.version || "").trim() || prev.version,
+    }));
+
+    let isMounted = true;
+    (async () => {
+      const filePath = `contribution/agent/${resumeContributionId}/manifest/manifest.json`;
+      try {
+        const response = await fetchContributionManifestContent({
+          variables: {
+            filePath,
+            fileName: "manifest.json",
+          },
+        });
+        if (!isMounted) return;
+        const payload = response?.data?.fetchDataHubFileContent;
+        if (Number(payload?.statusCode) !== 200) {
+          toast({
+            title: tr("ppl.registerActivate.deployed.update.fetchFailedTitle", { defaultValue: "Unable to load deployed contribution" }),
+            description:
+              String(payload?.statusMessage || "").trim() ||
+              tr("ppl.registerActivate.deployed.update.fetchFailedDesc", {
+                defaultValue: "Unable to prefill deployed contribution details.",
+              }),
+            variant: "destructive",
+          });
+          return;
+        }
+        const parsed = normalizeDeepJson(payload?.data);
+        const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+        if (!manifest) {
+          toast({
+            title: tr("ppl.registerActivate.deployed.update.fetchFailedTitle", { defaultValue: "Unable to load deployed contribution" }),
+            description: tr("ppl.registerActivate.deployed.update.invalidManifestDesc", {
+              defaultValue: "Deployed contribution manifest is empty or invalid.",
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        setDeployedUpdatePreviousVersion(String(manifest?.version || "").trim());
+        setDeployedUpdatePreviousLastUpdated(String(manifest?.lastUpdated || "").trim());
+        setManifestData(manifest);
+        setFinalManifest("");
+        try {
+          setManifestFileContent(JSON.stringify(manifest, null, 2));
+        } catch {
+          setManifestFileContent("");
+        }
+        applyManifestToFormState(manifest);
+      } catch {
+        if (!isMounted) return;
+        toast({
+          title: tr("ppl.registerActivate.deployed.update.fetchFailedTitle", { defaultValue: "Unable to load deployed contribution" }),
+          description: tr("ppl.registerActivate.deployed.update.fetchFailedDesc", {
+            defaultValue: "Unable to prefill deployed contribution details.",
+          }),
+          variant: "destructive",
+        });
+      }
+    })();
+    return () => {
+      isMounted = false;
+    };
+  }, [fetchContributionManifestContent, normalizedPath, resumeDeployedUpdateState, selectedMode, toast, tr]);
   useEffect(() => {
     const payload = validatorStatusResponse?.fetchValidatorStatus;
     if (Number(payload?.statusCode) === 200) return;
@@ -2906,6 +3054,17 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       errors.version = tr("ppl.registerActivate.basic.errors.versionRequired", { defaultValue: "Version is required." });
     } else if (!/^\d+\.\d+\.\d+$/.test(basicInfo.version.trim())) {
       errors.version = tr("ppl.registerActivate.basic.errors.versionFormat", { defaultValue: "Version must be in format 1.0.0." });
+    } else if (isDeployedAgentMode(selectedMode) && isDeployedUpdateFlow) {
+      const previousVersion = String(deployedUpdatePreviousVersion || "").trim();
+      if (previousVersion && basicInfo.version.trim() === previousVersion) {
+        errors.version = tr("ppl.registerActivate.deployed.update.versionMustChange", {
+          defaultValue: "Version must be different from the previous version.",
+        });
+      } else if (previousVersion && !isSemverGreater(basicInfo.version.trim(), previousVersion)) {
+        errors.version = tr("ppl.registerActivate.deployed.update.versionMustIncrease", {
+          defaultValue: "Version must be greater than the previous version.",
+        });
+      }
     }
     if (!basicInfo.description.trim()) {
       errors.description = tr("ppl.registerActivate.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
@@ -5870,6 +6029,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                     ? tr("ppl.registerActivate.skill.basic.namePlaceholder", { defaultValue: "e.g., Incident Summarization Skill" })
                                     : tr("ppl.registerActivate.basic.agentNamePlaceholder", { defaultValue: "e.g., Customer Insights Analyzer" })}
                                   value={basicInfo.name}
+                                  disabled={isDeployedAgentMode(selectedMode) && isDeployedUpdateFlow}
                                   onChange={(e) => { setBasicInfo((prev) => ({ ...prev, name: e.target.value })); setBasicErrors((prev) => ({ ...prev, name: "" })); }}
                                 />
                                 {basicErrors.name && <p className="text-xs text-destructive">{basicErrors.name}</p>}

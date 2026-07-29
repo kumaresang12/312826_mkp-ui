@@ -1453,6 +1453,9 @@ export function useDeployedAgentRegistration({
         setActiveFormTab,
         catalogId: catalogIdFromContext,
         catalogDataId: catalogDataIdFromContext,
+        isDeployedUpdateFlow,
+        deployedUpdatePreviousVersion,
+        deployedUpdatePreviousLastUpdated,
       } = ctx;
       const catalogId = Array.isArray(catalogIdFromContext) ? catalogIdFromContext : [];
       const catalogDataId = Array.isArray(catalogDataIdFromContext) ? catalogDataIdFromContext : [];
@@ -1730,6 +1733,14 @@ export function useDeployedAgentRegistration({
                 agentId: parsedAgentId,
                 contributionId: contributionIdForInput,
                 manifest: hostedResult.manifestJson,
+                prevVersion:
+                  isDeployedUpdateFlow && String(deployedUpdatePreviousVersion || "").trim()
+                    ? String(deployedUpdatePreviousVersion || "").trim()
+                    : undefined,
+                prevLastUpdated:
+                  isDeployedUpdateFlow && String(deployedUpdatePreviousLastUpdated || "").trim()
+                    ? String(deployedUpdatePreviousLastUpdated || "").trim()
+                    : undefined,
               },
             });
             const osGraphErrors = osResponse?.errors;

@@ -430,7 +430,7 @@ const getAuthUpdateSuccessMessage = (payload) => {
   return "";
 };
 
-export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, onValidate, requestReviewLoading = false, selectedAssetType = "agent" }) {
+export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, onValidate, onUpdate, requestReviewLoading = false, selectedAssetType = "agent" }) {
   const { t: tr } = useTranslation();
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
   const userrole = roles;
@@ -1228,6 +1228,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
           <TableHead className="w-[40px]"></TableHead>
           <TableHead className="min-w-[320px]">{tr("common.asset", { defaultValue: "Asset" })}</TableHead>
           <TableHead>{tr("common.type", { defaultValue: "Type" })}</TableHead>
+          <TableHead>{tr("common.version", { defaultValue: "Version" })}</TableHead>
           <TableHead>{tr("common.status", { defaultValue: "Status" })}</TableHead>
           <TableHead>{tr("common.duration", { defaultValue: "Duration" })}</TableHead>
           <TableHead>{tr("common.owner", { defaultValue: "Owner" })}</TableHead>
@@ -1236,7 +1237,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
         <TableBody>
           {isLoading ? (
             <TableRow>
-              <TableCell colSpan={7} className="py-10">
+              <TableCell colSpan={8} className="py-10">
                 <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   {tr("ppl.registerActivate.dashboard.table.loading", { defaultValue: "Loading contributions..." })}
@@ -1288,10 +1289,21 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                     && hasContributorRole
                     && ownerMatched
                     && String(c.contributionId || "").trim().length > 0;
+                  const deployedValue = String(c?.deployed ?? "").trim().toLowerCase();
+                  const isDeployedFlagTrue =
+                    c?.deployed === true || deployedValue === "true" || deployedValue === "1";
+                  const canUpdateDeployed =
+                    normalizedType === "deployed" &&
+                    normalizedStatus === "approved" &&
+                    isDeployedFlagTrue;
+                  const canUpdateDeployedNow =
+                    c?.enabledForUser === true ||
+                    String(c?.enabledForUser ?? "").trim().toLowerCase() === "true" ||
+                    String(c?.enabledForUser ?? "").trim() === "1";
                   return (
                     <TableRow className={cn("transition-colors", canExpandForReport(c) && "bg-destructive/5", expanded.has(c.id) && "border-b-0", !isRowEnabled && "opacity-60")}>
                       <TableCell>{canExpandForReport(c) && isRowEnabled && <CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => handleToggle(c)}>{expanded.has(c.id) ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button></CollapsibleTrigger>}</TableCell>
-                      <TableCell className="min-w-[320px]"><div className="flex flex-col"><span className="font-medium text-foreground">{c.agentName}</span><span className="text-xs text-muted-foreground">v{c.version}</span></div></TableCell>
+                      <TableCell className="min-w-[320px]"><div className="flex flex-col"><span className="font-medium text-foreground">{c.agentName}</span></div></TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           {getTypeIcon(normalizedType)}
@@ -1304,6 +1316,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                           </span>
                         </div>
                       </TableCell>
+                      <TableCell><span className="text-sm text-muted-foreground">{String(c.version || "").trim() || "-"}</span></TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           {getStatusIcon(c.status)}
@@ -1320,6 +1333,17 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                       <TableCell><div className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-muted-foreground" /><span className={cn("text-sm", durationHours > 72 && "text-amber-600 font-medium", durationHours > 120 && "text-destructive font-medium")}>{formatDuration(c.durationInStatus, tr)}</span></div></TableCell>
                       <TableCell><span className="text-sm text-muted-foreground">{c.owner}</span></TableCell>
                       <TableCell className="text-right"><div className="flex items-center justify-end gap-1">
+                        {canUpdateDeployed && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 gap-1 text-xs"
+                            disabled={!canUpdateDeployedNow}
+                            onClick={() => onUpdate?.(c)}
+                          >
+                            {tr("common.update", { defaultValue: "Update" })}
+                          </Button>
+                        )}
                           {/* Edit button */}
                         {canEdit && (<div className="group relative inline-flex">
                           <Button
@@ -1403,7 +1427,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                 })()}
                 <CollapsibleContent asChild>
                   <TableRow className="bg-muted/30 hover:bg-muted/30">
-                    <TableCell colSpan={7} className="p-4">
+                    <TableCell colSpan={8} className="p-4">
                       <div className="space-y-4">
                         <div className="flex flex-wrap gap-2">
                           {(c.data || []).map((validator) => {

@@ -182,6 +182,38 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const remainingNames = catalogNames.slice(2);
 
   const isDataProduct = assetType === "dataproduct";
+  const versionsRows = useMemo(() => {
+    const currentVersion = String(data?.version || "").trim();
+    if (!currentVersion) return [];
+    const currentLastUpdated = String(data?.lastUpdated || "").trim();
+    const previousVersion = String(data?.prevVersion || "").trim();
+    const previousLastUpdated = String(data?.prevLastUpdated || "").trim();
+    const currentRow = {
+      version: currentVersion,
+      date: currentLastUpdated,
+      status: "current",
+      changes: tr("ppl.agentDetails.versions.currentChange", { defaultValue: "Current published contribution." }),
+      author: data?.publisher || tr("common.na", { defaultValue: "N/A" }),
+    };
+    if (!previousVersion || !previousLastUpdated) {
+      return [currentRow];
+    }
+    const previousRow = {
+      version: previousVersion,
+      date: previousLastUpdated,
+      status: "stable",
+      changes: tr("ppl.agentDetails.versions.previousChange", { defaultValue: "Previous published contribution." }),
+      author: data?.publisher || tr("common.na", { defaultValue: "N/A" }),
+    };
+    return [previousRow, currentRow];
+  }, [data, tr]);
+  const formatVersionDate = (value) => {
+    const raw = String(value || "").trim();
+    if (!raw) return tr("common.na", { defaultValue: "N/A" });
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return raw;
+    return parsed.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  };
 
   return (
     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
@@ -542,7 +574,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
             {/* Versions */}
             {activeSection === "versions" && (
-              data.version ? (
+              versionsRows.length > 0 ? (
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
                   <div className="p-6 pb-3">
                     <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("ppl.agentDetails.versionHistory", { defaultValue: "Version History" })}</h2>
@@ -564,16 +596,14 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                         </tr>
                       </thead>
                       <tbody>
-                        {[
-                          { version: data.version, date: data.lastUpdated, status: "current", changes: "Improved fault detection accuracy by 12%", author: data.publisher },
-                        ].map((v, i) => (
-                          <motion.tr key={v.version} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.08 }}
+                        {versionsRows.map((v, i) => (
+                          <motion.tr key={`${v.version}-${v.status}-${i}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.08 }}
                             className={`border-b last:border-0 ${t.border}`}>
                             <td className={`px-6 py-4 font-mono font-medium ${t.textPrimary}`}>{v.version}</td>
                             <td className="px-6 py-4">
                               <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${versionStatusColor(v.status)}`}>{tr(`ppl.agentDetails.versionStatus.${v.status}`, { defaultValue: v.status })}</span>
                             </td>
-                            <td className={`px-6 py-4 ${t.textSecondary}`}>{v.date}</td>
+                            <td className={`px-6 py-4 ${t.textSecondary}`}>{formatVersionDate(v.date)}</td>
                             <td className={`px-6 py-4 ${t.textSecondary} max-w-xs truncate`}>{v.changes}</td>
                             <td className={`px-6 py-4 ${t.textMuted}`}>{v.author}</td>
                           </motion.tr>

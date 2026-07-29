@@ -1153,6 +1153,17 @@ const mapValidationItemToRunAgent = (item) => {
     if (search) { const q = search.toLowerCase(); return item.agentName.toLowerCase().includes(q) || item.contributor.toLowerCase().includes(q) || item.department.toLowerCase().includes(q); }
     return true;
   });
+  const deployedAgentNameCounts = useMemo(() => {
+    const counts = new Map();
+    reviewItems
+      .filter((entry) => isDeployedAgentType(entry))
+      .forEach((entry) => {
+        const normalizedName = String(entry?.agentName || entry?.name || "").trim().toLowerCase();
+        if (!normalizedName) return;
+        counts.set(normalizedName, (counts.get(normalizedName) || 0) + 1);
+      });
+    return counts;
+  }, [reviewItems]);
   const byStatusFromCountQuery = useMemo(() => {
     const counts = countResponse?.fetchContributionCount?.data || [];
     return Object.fromEntries(
@@ -1699,10 +1710,15 @@ const mapValidationItemToRunAgent = (item) => {
           });
           return;
         }
+        const deployedAgentName = String(item?.agentName || item?.name || "").trim().toLowerCase();
+        const hasAnotherDeployedEntryWithSameName =
+          Boolean(deployedAgentName) && (deployedAgentNameCounts.get(deployedAgentName) || 0) > 1;
         let vectorResponse;
         try {
           vectorResponse = await addAgentToVectorStore({
-            variables: { agentId: agentIdNum },
+            variables: hasAnotherDeployedEntryWithSameName
+              ? { agentId: agentIdNum, updated: true }
+              : { agentId: agentIdNum },
           });
         } catch (vectorErr) {
           await refreshReviewPageData();

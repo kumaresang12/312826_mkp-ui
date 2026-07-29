@@ -909,8 +909,20 @@ export const PACKAGED_AGENT_UPDATE_PUBLISH_STATUS = gql`
 }`;
 
 export const AGENT_ADD_MANIFEST_TO_OBJECT_STORE = gql`
-  mutation AddManifestToObjectStore($agentId: Int!, $contributionId: String!, $manifest: JSONString!) {
-    addManifestToObjectStore(agentId: $agentId, contributionId: $contributionId, manifest: $manifest) {
+  mutation AddManifestToObjectStore(
+    $agentId: Int!
+    $contributionId: String!
+    $manifest: JSONString!
+    $prevLastUpdated: String
+    $prevVersion: String
+  ) {
+    addManifestToObjectStore(
+      agentId: $agentId
+      contributionId: $contributionId
+      manifest: $manifest
+      prevLastUpdated: $prevLastUpdated
+      prevVersion: $prevVersion
+    ) {
         statusCode
         statusMessage
         statusDetails
@@ -921,8 +933,8 @@ export const AGENT_ADD_MANIFEST_TO_OBJECT_STORE = gql`
 }`;
 
 export const AGENT_ADD_MANIFEST_TO_VECTOR_STORE = gql`
-  mutation ApproveDeployedAgent($agentId: Int!) {
-    approveDeployedAgent(agentId: $agentId) {
+  mutation ApproveDeployedAgent($agentId: Int!, $updated: Boolean) {
+    approveDeployedAgent(agentId: $agentId, updated: $updated) {
         statusCode
         statusMessage
         statusDetails

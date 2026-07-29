@@ -345,6 +345,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
         mergeRef: row.mergeRef,
         enabledUser: row.enabledUser,
         enabledForUser: row.enabledForUser,
+        deployed: row.deployed,
       }));
     }
     if (selectedAssetType === "skill") {
@@ -374,6 +375,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
         mergeRef: row.mergeRef,
         enabledUser: row.enabledUser,
         enabledForUser: row.enabledForUser,
+        deployed: row.deployed,
       }));
     }
     if (selectedAssetType === "dataproduct") {
@@ -403,6 +405,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
             mergeRef: row?.mergeRef,
             enabledUser: row?.enabledUser,
             enabledForUser: row?.enabledForUser,
+            deployed: row?.deployed,
             assetId: String(row?.assetId ?? "").trim() || "-",
             description: String(row?.description ?? "").trim() || "",
             dataProductId: Number.isFinite(parsedDataProductId) ? parsedDataProductId : null,
@@ -437,6 +440,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
       mergeRef: row.mergeRef,
       enabledUser: row.enabledUser,
       enabledForUser: row.enabledForUser,
+      deployed: row.deployed,
       a2a_compliant: row.a2aCompliant ?? row.a2a_compliant,
       mcp_compliant: row.mcpCompliant ?? row.mcp_compliant,
       a2aCompliant: row.a2aCompliant ?? row.a2a_compliant,
@@ -539,6 +543,32 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
     };
     const encodedResumePayload = encodeContributionIdForUrl(JSON.stringify(resumePayload));
     navigate(`${baseRoute}/register/asset/${normalizedAssetType}/catalog/sourcecode?resumeValidate=${encodeURIComponent(encodedResumePayload)}`);
+  };
+  const handleUpdate = (contribution) => {
+    const contributionIdRaw = String(contribution?.contributionId || "").trim();
+    if (!contributionIdRaw) {
+      toast({
+        title: tr("ppl.registerActivate.deployed.update.failedTitle", { defaultValue: "Update failed" }),
+        description: tr("ppl.registerActivate.deployed.update.missingContributionDesc", {
+          defaultValue: "Unable to identify contribution for update.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
+    const resumePayload = {
+      contributionId: contributionIdRaw,
+      agentId: Number.isFinite(Number(contribution?.agentId)) ? Number(contribution.agentId) : null,
+      agentName: String(contribution?.agentName || "").trim(),
+      department: String(contribution?.department || "").trim(),
+      version: String(contribution?.version || "").trim(),
+      assetType: "agent",
+      resumeTab: "basic",
+      flow: "deployed_update",
+      lockName: true,
+    };
+    const encodedResumePayload = encodeContributionIdForUrl(JSON.stringify(resumePayload));
+    navigate(`${baseRoute}/register/asset/agent/catalog/deployed?resumeDeployedUpdate=${encodeURIComponent(encodedResumePayload)}`);
   };
   const handleRequestReview = async (contribution) => {
     const isSkillAsset = selectedAssetType === "skill";
@@ -737,6 +767,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
             onPackage={handlePackage}
             onRequestReview={handleRequestReview}
             onValidate={handleValidate}
+            onUpdate={handleUpdate}
             requestReviewLoading={reviewFromDashboardLoading || reviewSkillFromDashboardLoading}
           />
           {!contributionsLoading && filtered.length === 0 && (
