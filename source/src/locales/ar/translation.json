@@ -1797,6 +1797,8 @@
       "allReleasesFor": "كل الإصدارات لـ {{name}}",
       "noVersionHistoryAvailable": "لا يوجد سجل إصدارات متاح",
       "noVersionInfoProvided": "لم يتم تقديم معلومات إصدار لهذا الوكيل.",
+      "comingSoon": "قريبًا",
+      "versionsComingSoon": "سيتوفر سجل الإصدارات قريبًا.",
       "noComplianceDataAvailable": "لا توجد بيانات امتثال متاحة",
       "noComplianceProvided": "لم يتم تقديم معلومات امتثال لهذا الوكيل.",
       "sections": {

@@ -2875,10 +2875,10 @@ export function McpDeployedFlow({
             </div>
             <DialogDescription>
               {submitDialogAction === "review"
-                ? tr("ppl.registerActivate.finalManifest.subtitle.review", {
+                ? tr("ppl.registerActivate.finalManifest.subtitleReview", {
                   defaultValue: "Review final manifest before submitting for review.",
                 })
-                : tr("ppl.registerActivate.finalManifest.subtitle.save", {
+                : tr("ppl.registerActivate.finalManifest.subtitleSave", {
                   defaultValue: "Review final manifest before saving contribution.",
                 })}
             </DialogDescription>

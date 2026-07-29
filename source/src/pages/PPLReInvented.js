@@ -847,6 +847,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   // Fetch asset types for dynamic tabs
   const { data: fetchAssetTypesData } = useQuery(fetchAssetTypesQuery, {
+    variables: { lang: selectedLanguage },
     skip: isConsumerPersona,
   });
 
@@ -865,7 +866,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       return {
         ...tabConfig,
         assetTypeId: type.assetTypeId,
-        assetTypeName: type.assetTypeName || tabConfig.defaultLabel,
+        assetTypeName: type.displayName || type.assetTypeName || tabConfig.defaultLabel,        
         status: type.isActive === true ? "Active" : "Upcoming",
       };
     }).filter(Boolean);
