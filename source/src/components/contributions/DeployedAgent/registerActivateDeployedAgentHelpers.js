@@ -385,6 +385,8 @@ export function addAgentBooleanFromBasicInfo(value) {
 
 export const DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS = {
   deployedAgentEndpoint: "",
+  /** Demo only: `yes` | `no` — not sent to API/manifest yet; ready for future DB boolean */
+  isDeployableInClientEnvironment: "no",
   /** Deployed: `a2a` | `mcp` when Has UI = No */
   communicationProtocol: "",
   /** Deployed: `yes` | `no` when Communication Protocol = A2A */

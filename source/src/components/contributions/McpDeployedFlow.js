@@ -516,12 +516,12 @@ const sanitizeSkillManifestForSecretPayloads = (manifest) => {
   const resolvedAuthType = authType || "none";
   const selectedAuthShape =
     existingAuthOptions?.[resolvedAuthType] &&
-    typeof existingAuthOptions[resolvedAuthType] === "object" &&
-    !Array.isArray(existingAuthOptions[resolvedAuthType])
+      typeof existingAuthOptions[resolvedAuthType] === "object" &&
+      !Array.isArray(existingAuthOptions[resolvedAuthType])
       ? existingAuthOptions[resolvedAuthType]
       : templateAuthOptions?.[resolvedAuthType] &&
-          typeof templateAuthOptions[resolvedAuthType] === "object" &&
-          !Array.isArray(templateAuthOptions[resolvedAuthType])
+        typeof templateAuthOptions[resolvedAuthType] === "object" &&
+        !Array.isArray(templateAuthOptions[resolvedAuthType])
         ? templateAuthOptions[resolvedAuthType]
         : {};
   const sanitizedAuthOptions = {
@@ -578,12 +578,12 @@ const sanitizeMcpManifestForSecretPayloads = (manifest) => {
   const resolvedAuthType = authType || "none";
   const selectedAuthShape =
     existingAuthOptions?.[resolvedAuthType] &&
-    typeof existingAuthOptions[resolvedAuthType] === "object" &&
-    !Array.isArray(existingAuthOptions[resolvedAuthType])
+      typeof existingAuthOptions[resolvedAuthType] === "object" &&
+      !Array.isArray(existingAuthOptions[resolvedAuthType])
       ? existingAuthOptions[resolvedAuthType]
       : templateAuthOptions?.[resolvedAuthType] &&
-          typeof templateAuthOptions[resolvedAuthType] === "object" &&
-          !Array.isArray(templateAuthOptions[resolvedAuthType])
+        typeof templateAuthOptions[resolvedAuthType] === "object" &&
+        !Array.isArray(templateAuthOptions[resolvedAuthType])
         ? templateAuthOptions[resolvedAuthType]
         : {};
   const sanitizedAuthOptions = {
@@ -845,7 +845,7 @@ export function McpDeployedFlow({
         isSkillFlow
           ? (
             manifest?.isExecutable === true ||
-            String(manifest?.isExecutable ?? "").trim().toLowerCase() === "true"
+              String(manifest?.isExecutable ?? "").trim().toLowerCase() === "true"
               ? "yes"
               : manifest?.isExecutable === false ||
                 String(manifest?.isExecutable ?? "").trim().toLowerCase() === "false"
@@ -1577,8 +1577,8 @@ export function McpDeployedFlow({
               type: connectionDetails.authType,
               options:
                 existingSkillConnection?.authentication?.options &&
-                typeof existingSkillConnection.authentication.options === "object" &&
-                !Array.isArray(existingSkillConnection.authentication.options)
+                  typeof existingSkillConnection.authentication.options === "object" &&
+                  !Array.isArray(existingSkillConnection.authentication.options)
                   ? existingSkillConnection.authentication.options
                   : {},
             },
@@ -1610,8 +1610,8 @@ export function McpDeployedFlow({
             type: connectionDetails.authType,
             options:
               prev?.mcp_connection?.authentication?.options &&
-              typeof prev.mcp_connection.authentication.options === "object" &&
-              !Array.isArray(prev.mcp_connection.authentication.options)
+                typeof prev.mcp_connection.authentication.options === "object" &&
+                !Array.isArray(prev.mcp_connection.authentication.options)
                 ? prev.mcp_connection.authentication.options
                 : {},
           },
@@ -1828,7 +1828,7 @@ export function McpDeployedFlow({
       if (typeof onSavedSuccess === "function") {
         onSavedSuccess();
       } else {
-        navigate("/ppl-reinv-engineering/register/dashboard");
+        navigate("/reinv-engineering/register/dashboard");
       }
       setIsSubmitting(false);
       return;
@@ -2015,7 +2015,7 @@ export function McpDeployedFlow({
         if (typeof onSavedSuccess === "function") {
           onSavedSuccess();
         } else {
-          navigate("/ppl-reinv-engineering/register/dashboard");
+          navigate("/reinv-engineering/register/dashboard");
         }
       } catch (error) {
         toast({
@@ -2151,7 +2151,7 @@ export function McpDeployedFlow({
       if (typeof onSavedSuccess === "function") {
         onSavedSuccess();
       } else {
-        navigate("/ppl-reinv-engineering/register/dashboard?assetType=skill");
+        navigate("/reinv-engineering/register/dashboard?assetType=skill");
       }
     } catch (error) {
       toast({
@@ -2531,7 +2531,7 @@ export function McpDeployedFlow({
                     {withRequiredAsterisk(
                       tr("ppl.registerActivate.skill.connectionDetails.outputSchema", { defaultValue: "Output Schema" }),
                       isExecutableSkill(basicInfo.executable) &&
-                        ["GET", "POST"].includes(String(connectionDetails.invokeMethod || "POST").trim().toUpperCase())
+                      ["GET", "POST"].includes(String(connectionDetails.invokeMethod || "POST").trim().toUpperCase())
                     )}
                   </Label>
                   <Textarea
@@ -2767,33 +2767,33 @@ export function McpDeployedFlow({
             {connectionValidationResult.statusMessage &&
               connectionValidationResult.tools.length === 0 &&
               ["success", "passed", "ok", "true", "200"].includes(String(connectionValidationResult.status || "").toLowerCase()) && (
-              <div className="rounded-lg border border-emerald-300/40 bg-emerald-500/10 p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                  {tr("ppl.registerActivate.mcp.validateConnection.successTitle", { defaultValue: "Validation passed" })}
-                </p>
-                <p className="mt-1 text-sm text-foreground">
-                  {String(connectionValidationResult.statusMessage || "").trim()}
-                </p>
-              </div>
-            )}
+                <div className="rounded-lg border border-emerald-300/40 bg-emerald-500/10 p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                    {tr("ppl.registerActivate.mcp.validateConnection.successTitle", { defaultValue: "Validation passed" })}
+                  </p>
+                  <p className="mt-1 text-sm text-foreground">
+                    {String(connectionValidationResult.statusMessage || "").trim()}
+                  </p>
+                </div>
+              )}
             {connectionValidationResult.statusMessage &&
               connectionValidationResult.tools.length === 0 &&
               !["success", "passed", "ok", "true", "200"].includes(String(connectionValidationResult.status || "").toLowerCase()) && (
-              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-destructive">
-                  {tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" })}
-                </p>
-                {(Array.isArray(connectionValidationResult.errorLines) && connectionValidationResult.errorLines.length > 0
-                  ? connectionValidationResult.errorLines
-                  : String(connectionValidationResult.statusMessage || "")
-                    .split(/\r?\n|;\s+/)
-                    .map((line) => String(line || "").trim())
-                    .filter(Boolean)
-                ).map((line, idx) => (
-                  <p key={`${line}-${idx}`} className="mt-1 text-sm text-foreground">{line}</p>
-                ))}
-              </div>
-            )}
+                <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-destructive">
+                    {tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" })}
+                  </p>
+                  {(Array.isArray(connectionValidationResult.errorLines) && connectionValidationResult.errorLines.length > 0
+                    ? connectionValidationResult.errorLines
+                    : String(connectionValidationResult.statusMessage || "")
+                      .split(/\r?\n|;\s+/)
+                      .map((line) => String(line || "").trim())
+                      .filter(Boolean)
+                  ).map((line, idx) => (
+                    <p key={`${line}-${idx}`} className="mt-1 text-sm text-foreground">{line}</p>
+                  ))}
+                </div>
+              )}
           </div>
         </TabsContent>
         {!isSkillFlow ? (
@@ -2925,46 +2925,46 @@ export function McpDeployedFlow({
                   : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })}
               </Button>
             ) : activeTab !== "validate-connection" ? (
-            <Button onClick={handleNext}>{tr("common.next", { defaultValue: "Next" })}</Button>
-          ) : isSkillFlow ? (
-            isSkillSaved ? (
-              <Button onClick={handleSubmitReview} disabled={!submitEnabled || isSubmitting || reviewSkillLoading}>
-                {(isSubmitting || reviewSkillLoading)
-                  ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
-                  : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })}
-              </Button>
+              <Button onClick={handleNext}>{tr("common.next", { defaultValue: "Next" })}</Button>
+            ) : isSkillFlow ? (
+              isSkillSaved ? (
+                <Button onClick={handleSubmitReview} disabled={!submitEnabled || isSubmitting || reviewSkillLoading}>
+                  {(isSubmitting || reviewSkillLoading)
+                    ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
+                    : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })}
+                </Button>
+              ) : (
+                skillSaveEnabled ? (
+                  <Button
+                    onClick={() => {
+                      setManifestLastUpdatedAt(new Date().toISOString());
+                      setSubmitDialogAction("save");
+                      setSubmitDialogOpen(true);
+                    }}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting
+                      ? tr("ppl.registerActivate.save.saving", { defaultValue: "Saving..." })
+                      : tr("common.save", { defaultValue: "Save" })}
+                  </Button>
+                ) : null
+              )
             ) : (
-              skillSaveEnabled ? (
+              isMcpSaved ? (
+                <Button onClick={() => setActiveTab("catalog-policy")} disabled={isSubmitting}>
+                  {tr("common.next", { defaultValue: "Next" })}
+                </Button>
+              ) : (
                 <Button
-                  onClick={() => {
-                    setManifestLastUpdatedAt(new Date().toISOString());
-                    setSubmitDialogAction("save");
-                    setSubmitDialogOpen(true);
-                  }}
-                  disabled={isSubmitting}
+                  onClick={() => handleSaveContribution({ advanceToCatalogPolicy: false })}
+                  disabled={!submitEnabled || isSubmitting}
                 >
                   {isSubmitting
                     ? tr("ppl.registerActivate.save.saving", { defaultValue: "Saving..." })
                     : tr("common.save", { defaultValue: "Save" })}
                 </Button>
-              ) : null
+              )
             )
-          ) : (
-            isMcpSaved ? (
-              <Button onClick={() => setActiveTab("catalog-policy")} disabled={isSubmitting}>
-                {tr("common.next", { defaultValue: "Next" })}
-              </Button>
-            ) : (
-              <Button
-                onClick={() => handleSaveContribution({ advanceToCatalogPolicy: false })}
-                disabled={!submitEnabled || isSubmitting}
-              >
-                {isSubmitting
-                  ? tr("ppl.registerActivate.save.saving", { defaultValue: "Saving..." })
-                  : tr("common.save", { defaultValue: "Save" })}
-              </Button>
-            )
-          )
           )}
         </div>
       </div>
