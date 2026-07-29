@@ -1,0 +1,261 @@
+# Default values for <Enter the Tool Name here>.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+#below are global variables declared in the same way for most of the tools
+
+global:
+  neumpapi:
+    image: ""
+  config: {}
+  secrets:
+    PGSQL_PASS: ""
+    CLOUDFRONT_PRIV_KEY: ""
+    FERNET_KEY: ""
+    KEYCLOAK_CLIENT_ID: ""
+    KEYCLOAK_CLIENT_SECRET: ""
+    CLOUDFRONT_PRIV_KEY_PATH: ""
+    CLOUDFRONT_KEY_ID: ""
+    CLOUDFRONT_DNS: ""
+    CLOUDFRONT_DNS_ROOT_DOMAIN: ""
+    MILVUS_USER: ""
+    MILVUS_PASSWORD: ""
+    ENCRYPTION_KEY: ""
+    IMAGE_REGISTRY_USERNAME: ""
+    IMAGE_REGISTRY_PASSWORD: ""
+    REDIS_PASSWORD: ""
+  rbac:
+    create: true
+
+deployment:
+  # Annotations to add to deployment
+  annotations: {}
+  replicaCount: 1
+image:
+  repository: ""
+  tag: ""
+  pullPolicy: Always
+
+# Overrides the image tag whose default is the chart appVersion.
+
+api_base_path: "/{{- .Values.env.BASE_PATH }}/marketplace-api(/|$)(.*)"
+
+# env holds flat key/value pairs injected by the deploy workflow via --set-string
+env:
+  CLOUDFRONT_COOKIE_EXPIRE_TIME: "1"
+
+nameOverride: ""
+fullnameOverride: ""
+
+##########PVC Fields################
+
+defaultstorageClass: "ebs"
+
+persistence:
+  enabled: false
+  # Annotations to add to pvc
+  annotations: {}
+  name: test-pvc-f
+  size: 5Gi
+  accessModes: ReadWriteOnce
+
+customPersistence:
+  enabled: false
+
+customPersistencefields: {}
+
+##########Init-Containers fields##############
+
+initcontainers:
+  enabled: false 
+initcontainersfields:
+  - name: wait-for-db
+    image: busybox:1.28
+    command: ["sh", "-c", "until nc -z \t {{- .Values.env.PGSQL_HOST }} 5432 > /dev/null; do echo Waiting for database.; sleep 2; done;"]
+
+##########Container ENV Values derived from Configmaps and secrets#############
+
+configmapEnvFrom:
+  enabled: true
+configmapEnvFromField:
+  - configMapName: neumpapi-env
+
+############Pod Volumes and Volume Mounts Section##############
+
+customVolumeMounts:
+  enabled: true
+  volumeMountFields:
+    - name: cdn-pem-key-volume
+      mountPath: /etc/secrets/cloudfront
+      readOnly: true
+
+# secretMounts: 
+#   enabled: false
+#   secretNames: 
+#     - name: cdn-pem-key-volume  #Must Match volumemounts name mentioned above in customVolumeMounts section
+#       secret:
+#         secretName: cloudfront-secret
+
+# customVolumeMounts:
+#   enabled: false
+#   volumeMountFields:
+#     - name: test-pvc-volume
+#       mountPath: /home/data
+
+customVolumes:
+  enabled: true
+  customVolumeClaimNames:
+    - name: cdn-pem-key-volume
+      secret:
+        secretName: neumpapi-secrets 
+        items:
+          - key: CLOUDFRONT_PRIV_KEY
+            path: private_key.pem
+
+Ports:
+  - containerPort: 8030
+    protocol: TCP
+
+#############Generic Pod Values###################
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 1Gi
+  limits:
+    cpu: 200m
+    memory: 2Gi
+
+livenessProbe:
+  enabled: false
+  httpGet:
+    path: /health
+    port: 8030
+  initialDelaySeconds: 30
+  periodSeconds: 15
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  enabled: false
+  httpGet:
+    path: /health
+    port: 8030
+  initialDelaySeconds: 15
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+###########Configmap File Values###############
+
+configmap:
+  create: true
+  # The name of the configmap to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: neumpapi-env
+  setImmutable: false
+  # Annotations to add to the configmap
+  annotations: {}
+  configmapFromValues:
+    enabled: true
+  configmapContents:
+    APP_URL: "{{- .Values.env.HOST }}"
+    SERVER_MODE: "{{- .Values.env.SERVER_MODE }}"
+    KEYCLOAK_REALM: "{{- .Values.env.KEYCLOAK_REALM }}"
+    KEYCLOAK_BASE_URL: "{{- .Values.env.KEYCLOAK_BASE_URL }}"
+    KEYCLOAK_REDIRECT_URI: "{{- .Values.env.HOST }}/{{ .Values.env.BASE_PATH }}/marketplace-api/auth/login/callback"
+    CALLBACK_URL: "{{- .Values.env.HOST }}/{{ .Values.env.BASE_PATH }}/marketplace-ui/#/"
+    PGSQL_USER: "{{- .Values.env.PGSQL_USER }}"
+    PGSQL_HOST: "{{- .Values.env.PGSQL_HOST }}"
+    PGSQL_PORT: "{{- .Values.env.PGSQL_PORT }}"
+    PGSQL_DBNAME: "{{- .Values.env.PGSQL_DBNAME }}"
+    MILVUS_HOST: "{{- .Values.env.MILVUS_HOST }}"
+    MILVUS_PORT: "{{- .Values.env.MILVUS_PORT }}"
+    MILVUS_COLLECTION: "contribution"
+    SCM_MCP_URL: "http://mcpscm.{{ default .Release.Namespace }}.svc.cluster.local:8002/scm"
+    DB_MCP_URL: "http://databasemcp-mcp-server.{{ default .Release.Namespace }}.svc.cluster.local:8020/mcp"
+    MILVUS_MCP_URL: "http://milvus-mcp.{{ default .Release.Namespace }}.svc.cluster.local:8000/messages/"
+    STORAGE_MCP_URL: "http://objectstoremcp.{{ default .Release.Namespace }}.svc.cluster.local:8032/storage"
+    CLOUDFRONT_COOKIE_PATHS: "/contribution,/assets"
+    SECRET_STORE_MCP_URL: "http://secretstoremcp.{{ default .Release.Namespace }}.svc.cluster.local:9000/secretstoremcp"
+    BASE_PATH: "{{- .Values.env.BASE_PATH }}"
+    REDIS_URL: "redis://redis.redis.svc.cluster.local:6379"
+    IMAGE_GEN_URL: "http://imagegen.{{ default .Release.Namespace }}.svc.cluster.local:8000"
+    IMAGE_REGISTRY_HOST: "{{- .Values.env.IMAGE_REGISTRY_HOST }}"
+    HELMCHART_GEN_URL: "http://helmgen-stream.{{ default .Release.Namespace }}.svc.cluster.local:8020"
+    LANGUAGE_TRANSLATE_AGENT_URL: "http://language-translation-agent.{{ default .Release.Namespace }}.svc.cluster.local:9000/"
+    ENVIRONMENT: "{{- .Values.env.ENVIRONMENT }}"
+
+secrets:
+  create: true
+
+#############RBAC Values###################
+
+serviceAccount:
+  create: true
+  name: neumpapi-sa
+  automount: true
+
+############HPA (HorizontalPodAutoscaler) Section##############
+
+hpa:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  # average total CPU usage per pod (1-100)
+  targetCPUUtilizationPercentage: 80
+  # average memory usage per pod (100Mi-1Gi)
+  # targetMemoryUtilizationPercentage: 80
+
+#####THE BELOW BLOCKS ARE FOR SERVICE.YAML FILES#####
+#Add the extra service ports from here or uncomment##
+
+service:
+  type: ClusterIP
+
+servicePorts:
+  - port: 8030
+    targetPort: 8030
+    protocol: TCP
+    name: "neumpapi"
+
+networkpolicy:
+  create: false
+
+############PodDisruptionBudget Values##############
+
+pdb:
+  enabled: false
+  minAvailable: 1
+
+###########Ingress Values##############
+
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  servicePort: 8030
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    #kubernetes.io/tls-acme: "true"
+    nginx.ingress.kubernetes.io/auth-response-headers: X-Auth-Request-Access-Token,X-Auth-Request-Email,
+      X-Auth-Request-User, Authorization, X-Forwarded-Groups,X-Forwarded-Roles
+    # nginx.ingress.kubernetes.io/auth-url: https://$host/oauth2/auth
+    nginx.ingress.kubernetes.io/proxy-body-size: 100m
+    # nginx.ingress.kubernetes.io/limit-connections: "10"
+    # nginx.ingress.kubernetes.io/limit-rpm: "300"
+    # nginx.ingress.kubernetes.io/limit-rps: "5"
+
+    # ---- WebSocket REQUIRED ----
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+    nginx.ingress.kubernetes.io/upgrade: "websocket"
+    nginx.ingress.kubernetes.io/connection: "Upgrade"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=120
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+  path: "/{{- .Values.env.BASE_PATH }}/marketplace-api(/|$)(.*)"
+  hosts:
+    - host: '{{ .Values.env.HOST | trimPrefix "https://" | trimPrefix "http://" }}'
+      paths:
+        - "{{- default `/{{- .Values.env.BASE_PATH }}/marketplace-api(/|$)(.*)` .Values.api_base_path }}" #/marketplaceapi(/|$)(.*)
