@@ -1,42 +1,52 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "codecompliance.name" . }}
+  name: {{ include "codestructure.name" . }}
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      app: {{ include "codecompliance.name" . }}
+      app: {{ include "codestructure.name" . }}
   template:
     metadata:
       labels:
-        app: {{ include "codecompliance.name" . }}
-        app.kubernetes.io/name: compliance-generation
+        app: {{ include "codestructure.name" . }}
+        app.kubernetes.io/name: code-structure
     spec:
       containers:
-        - name: codecompliance
+        - name: codestructure
           {{- if and .Values.image.repository .Values.image.tag }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          {{- else if .Values.global.codecompliance.image }}
-          image: "{{ .Values.global.codecompliance.image }}"
+          {{- else if .Values.global.codestructure.image }}
+          image: "{{ .Values.global.codestructure.image }}"
           {{- else }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           {{- end }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - containerPort: {{ .Values.service.PORT }}
-          envFrom:
-            - configMapRef:
-                name: {{ include "codecompliance.name" . }}
-            - secretRef:
-                name: {{ include "codecompliance.name" . }}-secrets
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          env: []
+          envFrom:
+            - configMapRef:
+                name: {{ include "codestructure.name" . }}-configmap
+            - secretRef:
+                name: {{ include "codestructure.name" . }}-secrets
           {{- if .Values.livenessProbe.enabled }}
           livenessProbe:
-            {{- toYaml .Values.livenessProbe | nindent 12 }}
+            httpGet:
+              path: {{ .Values.livenessProbe.path }}
+              port: {{ .Values.service.port }}
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
           {{- end }}
           {{- if .Values.readinessProbe.enabled }}
           readinessProbe:
-            {{- toYaml .Values.readinessProbe | nindent 12 }}
+            httpGet:
+              path: {{ .Values.readinessProbe.path }}
+              port: {{ .Values.service.port }}
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
           {{- end }}
+
