@@ -1674,6 +1674,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       setIsDeployedUpdateFlow(false);
       setDeployedUpdatePreviousVersion("");
       setDeployedUpdatePreviousLastUpdated("");
+      appliedDeployedUpdateStateRef.current.clear();
       return;
     }
     if (!resumeDeployedUpdateState || typeof resumeDeployedUpdateState !== "object") {

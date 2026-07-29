@@ -205,7 +205,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
       changes: tr("ppl.agentDetails.versions.previousChange", { defaultValue: "Previous published contribution." }),
       author: data?.publisher || tr("common.na", { defaultValue: "N/A" }),
     };
-    return [previousRow, currentRow];
+    return [currentRow, previousRow];
   }, [data, tr]);
   const formatVersionDate = (value) => {
     const raw = String(value || "").trim();

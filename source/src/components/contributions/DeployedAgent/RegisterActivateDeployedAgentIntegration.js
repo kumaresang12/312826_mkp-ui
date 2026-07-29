@@ -1502,7 +1502,10 @@ export function useDeployedAgentRegistration({
         .filter((id) => Number.isFinite(id));
       const createdBy = String(userUsername || userEmail || user || "").trim() || "unknown";
       const contributionIdStr = contributionId != null ? String(contributionId).trim() : "";
-      const contributionIdForInput = isUuidString(contributionIdStr) ? contributionIdStr : newUuid();
+      const contributionIdForInput =
+        isDeployedUpdateFlow
+          ? newUuid()
+          : (isUuidString(contributionIdStr) ? contributionIdStr : newUuid());
       if (!String(contributionIdForInput ?? "").trim()) {
         toast({
           title: tr("ppl.registerActivate.deployedAddAgent.failedTitle", { defaultValue: "Add agent failed" }),
