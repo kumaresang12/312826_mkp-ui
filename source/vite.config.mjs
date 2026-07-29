@@ -39,6 +39,7 @@ function scopePluginCss(pluginId) {
  * startup). Keep this list in sync with config/webpack/webpack.*.babel.js (legacy) and
  * servebuild/replaceenv.sh.
  */
+// Keep in sync with servebuild/replaceenv.sh token list.
 const RUNTIME_ENV_KEYS = [
   'APP_URL',
   'API_URL',
@@ -54,6 +55,7 @@ const RUNTIME_ENV_KEYS = [
   'KEYCLOAK_IP_ALIAS',
   'CORS_ORIGINS',
   'RUN_AGENT_ENDPOINT',
+  'CHILD_APPS_B64',
 ];
 
 function buildRuntimeEnvDefines(env, mode) {
