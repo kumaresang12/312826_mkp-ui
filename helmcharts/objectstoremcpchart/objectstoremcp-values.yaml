@@ -1,0 +1,22 @@
+global:
+  image:
+    repository: ""
+  dns:
+    enabled: true
+  tls:
+    secret: "ingress-ssl-cert"
+  ingress:
+    host: ""
+  storageClass: "ebs"
+  serveAshttps: ""
+  secret_data:
+    enabled: false
+  ### All environment variables used must be declared here and must be defined in required templates ###
+  config:
+    enable: true
+    AWS_REGION: "###AWS_REGION###"
+    ACCOUNT_ID: "###ACCOUNT_ID###"
+    ENVIRONMENT: "###ENVIRONMENT###"
+    BUCKET_NAME: "###BUCKET_NAME##"
+  objectstoremcp:
+    image: "###IMAGE###"
