@@ -913,15 +913,11 @@ export const AGENT_ADD_MANIFEST_TO_OBJECT_STORE = gql`
     $agentId: Int!
     $contributionId: String!
     $manifest: JSONString!
-    $prevLastUpdated: String
-    $prevVersion: String
   ) {
     addManifestToObjectStore(
       agentId: $agentId
       contributionId: $contributionId
       manifest: $manifest
-      prevLastUpdated: $prevLastUpdated
-      prevVersion: $prevVersion
     ) {
         statusCode
         statusMessage

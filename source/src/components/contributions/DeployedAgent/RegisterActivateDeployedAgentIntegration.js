@@ -1727,20 +1727,38 @@ export function useDeployedAgentRegistration({
             });
             return;
           }
+          const previousVersion = String(deployedUpdatePreviousVersion || "").trim();
+          const previousLastUpdated = String(deployedUpdatePreviousLastUpdated || "").trim();
+          const shouldAttachPreviousVersionMetadata =
+            isDeployedUpdateFlow && (previousVersion || previousLastUpdated);
+          let manifestPayloadForObjectStore = hostedResult.manifestJson;
+          if (shouldAttachPreviousVersionMetadata) {
+            const manifestObject =
+              hostedResult?.manifest &&
+              typeof hostedResult.manifest === "object" &&
+              !Array.isArray(hostedResult.manifest)
+                ? { ...hostedResult.manifest }
+                : null;
+            if (manifestObject) {
+              if (previousVersion) {
+                manifestObject.prevVersion = previousVersion;
+              }
+              if (previousLastUpdated) {
+                manifestObject.prevLastUpdated = previousLastUpdated;
+              }
+              try {
+                manifestPayloadForObjectStore = JSON.stringify(manifestObject);
+              } catch {
+                manifestPayloadForObjectStore = hostedResult.manifestJson;
+              }
+            }
+          }
           try {
             const osResponse = await addManifestToObjectStore({
               variables: {
                 agentId: parsedAgentId,
                 contributionId: contributionIdForInput,
-                manifest: hostedResult.manifestJson,
-                prevVersion:
-                  isDeployedUpdateFlow && String(deployedUpdatePreviousVersion || "").trim()
-                    ? String(deployedUpdatePreviousVersion || "").trim()
-                    : undefined,
-                prevLastUpdated:
-                  isDeployedUpdateFlow && String(deployedUpdatePreviousLastUpdated || "").trim()
-                    ? String(deployedUpdatePreviousLastUpdated || "").trim()
-                    : undefined,
+                manifest: manifestPayloadForObjectStore,
               },
             });
             const osGraphErrors = osResponse?.errors;
