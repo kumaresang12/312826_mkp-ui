@@ -553,24 +553,10 @@ export const accPplActiveAgents = [
 
 export const languageOptions = [
   { id: "en", label: "English", shortLabel: "EN" },
-  { id: "es", label: "Español", shortLabel: "ES" },
-  { id: "fr", label: "Français", shortLabel: "FR" },
-  { id: "de", label: "Deutsch", shortLabel: "DE" },
-  { id: "pt", label: "Português", shortLabel: "PT" },
-  { id: "it", label: "Italiano", shortLabel: "IT" },
-  { id: "ar", label: "العربية", shortLabel: "AR" },
-  { id: "ja", label: "日本語", shortLabel: "JA" },
-  { id: "ko", label: "한국어", shortLabel: "KO" },
+  { id: "es", label: "Español", shortLabel: "ES" }
 ];
 
 export const langNames = {
   en: "English",
-  es: "Español",
-  fr: "Français",
-  de: "Deutsch",
-  pt: "Português",
-  it: "Italiano",
-  ar: "العربية",
-  ja: "日本語",
-  ko: "한국어",
+  es: "Español"
 };
