@@ -1,26 +1,25 @@
 apiVersion: riai.accenture.com/v1
 kind: PlaceholderValues
 metadata:
-  name: helmgenerator-agent
+  name: imagegenerator-agent
 
 values:
-  #### From SSM Parameter Store ################################
-  API_KEY:                 "ssm:///${ENVIRONMENT}/riai/litellm/keys/key-mkp-tenant1"
-  LLM_ENDPOINT:            "ssm:///${ENVIRONMENT}/riai/litellm/url"
-  PGSQL_USER:              "ssm:///${ENVIRONMENT}/riai/aurora/master_username"
-  PGSQL_PASS:              "ssm:///${ENVIRONMENT}/riai/aurora/master_password"
-  PGSQL_HOST:              "ssm:///${ENVIRONMENT}/riai/aurora/cluster_endpoint"
-  PGSQL_PORT:              "ssm:///${ENVIRONMENT}/riai/aurora/port"
-  PGSQL_DBNAME:            "ssm:///${ENVIRONMENT}/riai/aurora/database_name"
-  
-  # -- From GitHub Secrets (global.config) ---------------------------------------
-  ENCRYPTION_KEY:                     "secret://MKP_ENCRYPTION_KEY"
-  # -- From GitHub Secrets (global.secret) ---------------------------------------
+  # -- From SSM (environment-scoped) ---------------------------------------------
+  HOST:                     "ssm:///${ENVIRONMENT}/riai/environment/base_url"
+  AZURE_OPENAI_API_KEY:     "ssm:///${ENVIRONMENT}/riai/litellm/keys/key-mkp-tenant1"
+  AZURE_OPENAI_ENDPOINT:    "ssm:///${ENVIRONMENT}/riai/litellm/url"
+
+  # -- From GitHub Secrets -------------------------------------------------------
 
   # -- From workflow environment -------------------------------------------------
   ENVIRONMENT: "env://ENVIRONMENT"
 
 localDefaults:
-  API_KEY:                             "local-api-key"
-  LITELLM_ENDPOINT:                    "LITELLM_ENDPOINT"
-  ENVIRONMENT:                         "local"
+  HOST:                          "http://localhost:8000"
+  API_VERSION:                   "preview"
+  AZURE_OPENAI_ENDPOINT:         "https://localhost"
+  AZURE_OPENAI_DEPLOYMENT_NAME:  "gpt"
+  MCP_SCM_URL:                   "http://localhost:8002/scm"
+  AZURE_OPENAI_API_KEY:          "local-api-key"
+  ENVIRONMENT:                   "local"
+  BASE_PATH:                     ""

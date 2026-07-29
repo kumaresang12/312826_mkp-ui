@@ -1,0 +1,10 @@
+global:
+  imagegen:
+    image: "###imagegen###"
+  dns:
+    enabled: false
+  config:
+    AZURE_OPENAI_ENDPOINT: "###AZURE_OPENAI_ENDPOINT###"
+    AZURE_OPENAI_API_KEY: "###AZURE_OPENAI_API_KEY###"
+    MCP_SCM_URL: "###SCM_MCP_URL###"
+    HOST: "###HOST###"
