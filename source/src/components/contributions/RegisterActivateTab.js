@@ -102,6 +102,7 @@ import RegisterDataProductLineage from "./DataProduct/RegisterDataProductLineage
 import RegisterDataProductAudience from "./DataProduct/RegisterDataProductAudience";
 import RegisterDataProductUseCase from "./DataProduct/RegisterDataProductUseCase";
 import RegisterDataProductGovernance from "./DataProduct/RegisterDataProductGoverence";
+import DeployedAgentBeta from "./DeployedAgentBeta/DeployedAgentBeta";
 
 const agentContributionModeMeta = [
   {
@@ -130,6 +131,15 @@ const agentContributionModeMeta = [
     defaultDesc: 'Upload source code for platform-managed build and deployment',
     icon: Code,
     enabled: false,
+  },
+  {
+    id: 'deployedagentbeta',
+    titleKey: 'ppl.registerActivate.modes.deployedagentbeta.title',
+    defaultTitle: 'Deployed Agent Beta',
+    descKey: 'ppl.registerActivate.modes.deployedagentbeta.description',
+    defaultDesc: 'Register an existing deployed agent beta with endpoint validation',
+    icon: Server,
+    enabled: true,
   },
 ];
 const mcpContributionModeMeta = [
@@ -681,6 +691,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           normalizedPath.endsWith("/asset/skill/catalog/sourcecode") ||
           normalizedPath.endsWith("/asset/agent/catalog/packagedagent") ||
           normalizedPath.endsWith("/asset/agent/catalog/deployed") ||
+          normalizedPath.endsWith("/asset/agent/catalog/deployedagentbeta") ||
           normalizedPath.endsWith("/asset/skill/catalog/deployed") ||
           normalizedPath.endsWith("/asset/mcp/catalog/deployedmcp")
           ? 4
@@ -1557,6 +1568,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     else if (normalizedPath.endsWith("/packagedagent")) setSelectedMode("packagedagent");
     else if (normalizedPath.endsWith("/deployed")) setSelectedMode("deployed");
     else if (normalizedPath.endsWith("/deployedmcp")) setSelectedMode("deployedmcp");
+    else if (normalizedPath.endsWith("/deployedagentbeta")) setSelectedMode("deployedagentbeta");
   }, [normalizedPath]);
 
   // Data Product contributes directly under /asset/dataproduct with no inner catalog
@@ -2345,6 +2357,11 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     setValidationComplete(false);
     setIsSourceContributionSaved(false);
     setIsRuntimePackageMode(false);
+    if (mode.id === "deployedagentbeta") {
+      //console.log("Navigating to Beta");
+      navigate(`${contributeBasePath}/asset/agent/catalog/deployedagentbeta`);
+      return;
+    }
     navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}/catalog/${mode.id}`);
   };
   const isSubsetOfTemplate = (templateObj, dataObj) => {
@@ -5269,32 +5286,63 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const isDeployedBasicNoUiMcpComingSoon = false;
 
   const stepCount = 5;
-  const stepLabel =
-    currentStep === 1
-      ? tr("ppl.registerActivate.steps.selectAssetType", { defaultValue: "Select asset type" })
-      : currentStep === 2
-        ? tr("ppl.registerActivate.steps.selectCatalogDestination", { defaultValue: "Select catalog destination" })
-        : currentStep === 3 && (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "dataproduct" || selectedAssetType === "skill")
-          ? tr("ppl.registerActivate.steps.selectContributionMode", { defaultValue: "Select contribution mode" })
-          : currentStep === 4
-            ? (selectedAssetType === "mcp"
-              ? tr("ppl.registerActivate.steps.provideMcpDetails", { defaultValue: "Provide MCP details" })
+const stepLabel =
+  currentStep === 1
+    ? tr("ppl.registerActivate.steps.selectAssetType", {
+        defaultValue: "Select asset type",
+      })
+    : currentStep === 2
+      ? tr("ppl.registerActivate.steps.selectCatalogDestination", {
+          defaultValue: "Select catalog destination",
+        })
+      : currentStep === 3 &&
+        (selectedAssetType === "agent" ||
+          selectedAssetType === "mcp" ||
+          selectedAssetType === "dataproduct" ||
+          selectedAssetType === "skill")
+        ? tr("ppl.registerActivate.steps.selectContributionMode", {
+            defaultValue: "Select contribution mode",
+          })
+        : currentStep === 4
+          ? selectedMode === "deployedagentbeta"
+            ? tr(
+                "ppl.registerActivate.steps.provideDeployedAgentBetaDetails",
+                {
+                  defaultValue: "Provide Deployed Agent Beta details",
+                }
+              )
+            : selectedAssetType === "mcp"
+              ? tr("ppl.registerActivate.steps.provideMcpDetails", {
+                  defaultValue: "Provide MCP details",
+                })
               : selectedAssetType === "skill"
-                ? tr("ppl.registerActivate.steps.provideSkillDetails", { defaultValue: "Provide skill details" })
-                : tr("ppl.registerActivate.steps.provideAgentDetails", { defaultValue: "Provide agent details & ROI metrics" }))
-
-              ? tr("ppl.registerActivate.steps.provideDataProductDetails", {
-                defaultValue: "Provide Data Product details"
+                ? tr("ppl.registerActivate.steps.provideSkillDetails", {
+                    defaultValue: "Provide skill details",
+                  })
+                : selectedAssetType === "dataproduct"
+                  ? tr(
+                      "ppl.registerActivate.steps.provideDataProductDetails",
+                      {
+                        defaultValue: "Provide Data Product details",
+                      }
+                    )
+                  : tr(
+                      "ppl.registerActivate.steps.provideAgentDetails",
+                      {
+                        defaultValue:
+                          "Provide agent details & ROI metrics",
+                      }
+                    )
+          : selectedAssetType !== "agent" &&
+              selectedAssetType !== "mcp" &&
+              selectedAssetType !== "dataproduct" &&
+              selectedAssetType !== "skill"
+            ? tr("ppl.registerActivate.steps.provideAssetDetails", {
+                defaultValue: "Provide asset details",
               })
-              : tr("ppl.registerActivate.steps.provideAgentDetails", {
-                defaultValue: "Provide agent details & ROI metrics"
-              })
-
-
-            : selectedAssetType !== 'agent' && selectedAssetType !== "mcp" && selectedAssetType !== "dataproduct" && selectedAssetType !== "skill"
-              ? tr("ppl.registerActivate.steps.provideAssetDetails", { defaultValue: "Provide asset details" })
-              : tr("ppl.registerActivate.steps.reviewValidationResults", { defaultValue: "Review validation results" });
-
+            : tr("ppl.registerActivate.steps.reviewValidationResults", {
+                defaultValue: "Review validation results",
+              });
   return (
     <RegisterActivateDeployedAgentProvider
       tr={tr}
@@ -5352,7 +5400,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           </TabsContent>
 
           <TabsContent value="contribute" className="mt-6">
-            <div className="mx-auto max-w-4xl space-y-6">
+  <div
+    className={
+      selectedMode === "deployedagentbeta" &&
+currentStep === 4
+  ? "w-full space-y-6"
+  : "mx-auto max-w-4xl space-y-6"
+    }
+  >
               {/* Progress Steps */}
               <div className="flex items-center gap-2">
                 {Array.from({ length: stepCount }, (_, i) => i + 1).map(step => (
@@ -5584,6 +5639,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                   selectedDepartmentApiId={selectedDepartmentApiId}
                 />
               )}
+              {currentStep === 4 && selectedAssetType === "agent" && selectedMode === "deployedagentbeta" && (
+                <DeployedAgentBeta />
+              )}
 
               {currentStep === 4 && selectedAssetType === "skill" && selectedMode === "deployed" && (
                 <Card>
@@ -5612,7 +5670,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                 </Card>
               )}
 
-              {currentStep === 4 && (selectedAssetType === "agent" || selectedAssetType === "dataproduct" || selectedAssetType === "skill") && selectedMode && selectedMode !== "packagedagent" && !(selectedAssetType === "skill" && selectedMode === "deployed") && (
+              {currentStep === 4 && (selectedAssetType === "agent" || selectedAssetType === "dataproduct" || selectedAssetType === "skill") && selectedMode && selectedMode !== "packagedagent" && selectedMode !== "deployedagentbeta" && !(selectedAssetType === "skill" && selectedMode === "deployed") && (
                 <Card>
                   <CardHeader>
                     <CardTitle>
