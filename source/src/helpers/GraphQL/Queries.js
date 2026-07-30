@@ -40,6 +40,17 @@ query FetchDataProducts($assetId:String, $lang:String, $assetIds:[String], $page
   }
 }`;
 
+export const fetchPluginsQuery = gql`
+query FetchPlugins($lang: String, $page:Int, $limit:Int, $assetId:String, $assetIds:[String], $catalogId:Int, $catalogDataId:Int) {
+  fetchPlugins(lang: $lang, page:$page, limit:$limit, assetId:$assetId, assetIds:$assetIds, catalogId:$catalogId, catalogDataId:$catalogDataId) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
+}`;
+
+
 export const recommendAgentsQuery = gql`
 query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lang: String) {
     recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
