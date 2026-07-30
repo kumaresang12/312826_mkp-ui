@@ -82,6 +82,15 @@ query FetchFavoriteAgents($enterpriseId: String!, $lang: String) {
     }
 }`;
 
+export const fetchAgentRunCountsQuery = gql`
+query FetchAgentRunCounts($assetIds: [String]) {
+    fetchAgentRunCounts(assetIds: $assetIds) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
+
 export const fetchSectionsQuery = gql`
 query FetchSections {
     fetchSections {

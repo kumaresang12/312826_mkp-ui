@@ -75,6 +75,15 @@ mutation RemoveFavoriteAsset($assetId: String!, $enterpriseId: String!) {
         data
     }
 }`;
+
+export const incrementAgentRunCountMutation = gql`
+mutation IncrementAgentRunCount($assetId: String!) {
+    incrementAgentRunCount(assetId: $assetId) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
 export const saveContribution = gql`
 mutation SaveContribution(
         $agentType: String!
