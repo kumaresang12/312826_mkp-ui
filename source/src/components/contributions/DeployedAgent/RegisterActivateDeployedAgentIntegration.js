@@ -1198,30 +1198,10 @@ export function useDeployedAgentRegistration({
       return;
     }
 
-    const mergedForValidate = buildDeployedFinalManifest(
-      uploadedManifest,
-      { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm }
-    );
-    if (!mergedForValidate) {
-      setDeployedAgentValidatePassed(false);
-      const desc = tr("ppl.registerActivate.deployedUiValidate.noManifest", {
-        defaultValue: "Manifest data is missing or invalid. Load a manifest from the Technical tab.",
-      });
-      setDeployedValidateDialog({
-        variant: "destructive",
-        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        bullets: [],
-      });
-      setDeployedValidateDialogOpen(true);
-      toast({
-        title: tr("ppl.registerActivate.deployedNoUiValidate.errorTitle", { defaultValue: "Validation failed" }),
-        description: desc,
-        variant: "destructive",
-      });
-      return;
-    }
-    const missing = getDeployedUploadedManifestMissingFields(mergedForValidate);
+    // IMPORTANT: validate A2A against uploaded manifest/config as-is.
+    // Rebuilding with UI state can desync invocation route and agent-card execution URL.
+    const manifestForValidate = uploadedManifest;
+    const missing = getDeployedUploadedManifestMissingFields(manifestForValidate);
     if (missing?.length) {
       setDeployedAgentValidatePassed(false);
       const detail = missing.join("; ");
@@ -1244,7 +1224,7 @@ export function useDeployedAgentRegistration({
       return;
     }
     const uploadedA2aConfig = uploadedA2a.a2aConfig;
-    const hostedResultA2a = buildHostedManifestJsonForObjectStore(mergedForValidate, { assetType: "deployed", contributionType: "Deployed" });
+    const hostedResultA2a = buildHostedManifestJsonForObjectStore(manifestForValidate, { assetType: "deployed", contributionType: "Deployed" });
     if (!hostedResultA2a.ok) {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedNoUiValidate.badPayload", {
@@ -1307,8 +1287,8 @@ export function useDeployedAgentRegistration({
     }
     if (typeof process !== "undefined" && process.env && process.env.NODE_ENV === "development") {
       console.debug("[validateDeployedAgent][A2A] invocation route", {
-        uploadedMainManifestRoute: getDeployedUploadedMainManifestInvocationRoute(mergedForValidate),
-        finalPayloadInvocationRoute: String(mergedForValidate?.deployment?.invocation_endpoint?.route ?? "").trim(),
+        uploadedMainManifestRoute: getDeployedUploadedMainManifestInvocationRoute(manifestForValidate),
+        finalPayloadInvocationRoute: String(manifestForValidate?.deployment?.invocation_endpoint?.route ?? "").trim(),
       });
     }
     try {

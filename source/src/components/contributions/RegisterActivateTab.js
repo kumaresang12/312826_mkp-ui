@@ -6454,7 +6454,6 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                           />
                         ) : (
                           <fieldset disabled={isPluginSourceFlow && savePluginLoading} className="space-y-4">
-                          <>
                             <div className="grid gap-4 sm:grid-cols-2">
                               <div className="space-y-2">
                                 <Label>
@@ -6687,7 +6686,6 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                 {basicErrors.capabilities && <p className="text-xs text-destructive">{basicErrors.capabilities}</p>}
                               </div>
                             )}
-                          </>
                         )}
                           </fieldset>
                       )}
