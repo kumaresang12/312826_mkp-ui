@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { fetchAssetTypesQuery, fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchDepartmentsQuery, fetchMcpContributions, FETCH_DATA_PRODUCT_CONTRIBUTIONS } from "@/helpers/GraphQL/Queries";
-import { reviewContribution, reviewSkillContribution } from "@/helpers/GraphQL/Mutations";
+import { fetchAssetTypesQuery, fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchDepartmentsQuery, fetchMcpContributions, FETCH_DATA_PRODUCT_CONTRIBUTIONS, fetchPluginContributions } from "@/helpers/GraphQL/Queries";
+import { reviewContribution, reviewSkillContribution, reviewPluginContribution } from "@/helpers/GraphQL/Mutations";
 import { DepartmentSummaryCard } from './DepartmentSummaryCard';
 import { ContributionStatusTable } from './ContributionStatusTable';
 
@@ -47,7 +47,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
   const [selectedFailure, setSelectedFailure] = useState('_all');
   const [selectedAssetType, setSelectedAssetType] = useState(() => {
     const normalized = String(queryAssetType || "agent").trim().toLowerCase();
-    if (normalized === "mcp" || normalized === "skill" || normalized === "dataproduct") return normalized;
+    if (normalized === "mcp" || normalized === "skill" || normalized === "dataproduct" || normalized === "plugin") return normalized;
     return "agent";
   });
   const [search, setSearch] = useState('');
@@ -56,6 +56,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
   const { toast } = useToast();
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
   const [runReviewSkillContribution, { loading: reviewSkillFromDashboardLoading }] = useMutation(reviewSkillContribution);
+  const [runReviewPluginContribution, { loading: reviewPluginFromDashboardLoading }] = useMutation(reviewPluginContribution);
   const { data: countResponse, error: countError, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
   const { data: departmentResponse, error: departmentError, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
   const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
@@ -126,6 +127,20 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
     skip: selectedAssetType !== "skill",
   });
   const {
+    data: pluginContributionsResponse,
+    error: pluginContributionsError,
+    loading: pluginContributionsLoading,
+    refetch: refetchPluginContributions,
+  } = useQuery(fetchPluginContributions, {
+    variables: {
+      pluginName: search || null,
+      departments: selectedDept !== "_all" ? [selectedDept] : null,
+      statuses: selectedStatus !== "_all" ? [selectedStatus] : null,
+    },
+    fetchPolicy: "no-cache",
+    skip: selectedAssetType !== "plugin",
+  });
+  const {
     data: dataProductContributionsResponse,
     error: dataProductContributionsError,
     loading: dataProductContributionsLoading,
@@ -139,6 +154,8 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
     ? (mcpContributionsResponse?.fetchMcpContributions?.data || [])
     : selectedAssetType === "skill"
       ? (skillContributionsResponse?.fetchContributionSkill?.data || [])
+      : selectedAssetType === "plugin"
+        ? (pluginContributionsResponse?.fetchPluginContributions?.data || [])
       : selectedAssetType === "dataproduct"
         ? (Array.isArray(dataProductContributionsResponse?.fetchDataProductContribution?.data)
           ? dataProductContributionsResponse?.fetchDataProductContribution?.data
@@ -162,14 +179,24 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
     ? mcpContributionsLoading
     : selectedAssetType === "skill"
       ? skillContributionsLoading
+      : selectedAssetType === "plugin"
+        ? pluginContributionsLoading
       : selectedAssetType === "dataproduct"
         ? dataProductContributionsLoading
         : agentContributionsLoading;
   useEffect(() => {
     const normalized = String(new URLSearchParams(location.search).get("assetType") || "agent").trim().toLowerCase();
-    const nextAssetType = normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : normalized === "dataproduct" ? "dataproduct" : "agent";
+    const nextAssetType = normalized === "mcp"
+      ? "mcp"
+      : normalized === "skill"
+        ? "skill"
+        : normalized === "dataproduct"
+          ? "dataproduct"
+          : normalized === "plugin"
+            ? "plugin"
+            : "agent";
     setSelectedAssetType(nextAssetType);
-    if (nextAssetType === "mcp" || nextAssetType === "skill" || nextAssetType === "dataproduct") {
+    if (nextAssetType === "mcp" || nextAssetType === "skill" || nextAssetType === "dataproduct" || nextAssetType === "plugin") {
       setSelectedFailure("_all");
     }
   }, [location.search]);
@@ -282,6 +309,26 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
     }
   }, [skillContributionsResponse, skillContributionsError, selectedAssetType]);
   useEffect(() => {
+    const payload = pluginContributionsResponse?.fetchPluginContributions;
+    if (Number(payload?.statusCode) === 200) return;
+    if (payload) {
+      toastContributionApiFailure(
+        "fetchPluginContributions",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.pluginContributionsFetchFailed", { defaultValue: "Unable to load Plugin contributions." }),
+        payload?.statusMessage
+      );
+    } else if (pluginContributionsError && selectedAssetType === "plugin") {
+      toastContributionApiFailure(
+        "fetchPluginContributions",
+        tr("Unable to load data"),
+        tr("ppl.registerActivate.dashboard.errors.pluginContributionsFetchFailed", { defaultValue: "Unable to load Plugin contributions." }),
+        "",
+        pluginContributionsError?.message
+      );
+    }
+  }, [pluginContributionsResponse, pluginContributionsError, selectedAssetType]);
+  useEffect(() => {
     const payload = dataProductContributionsResponse?.fetchDataProductContribution;
     if (Number(payload?.statusCode) === 200) return;
     if (payload) {
@@ -335,6 +382,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
         agentId: row.assetId || null,
         agentName: row.name,
         version: row.version,
+        assetType: "mcp",
         contributionType: String(row.mcpType || "mcp").trim().toLowerCase(),
         status: row.contributionStatus,
         durationInStatus: row.duration || 0,
@@ -354,6 +402,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
         agentId: row.id || null,
         agentName: row.name,
         version: row.version,
+        assetType: "skill",
         contributionType: String(row.skillType || "source_code").trim().toLowerCase().includes("source") ? "source" : String(row.skillType || "").trim().toLowerCase(),
         status: (() => {
           const normalizedStatus = String(row?.contributionStatus || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
@@ -376,6 +425,39 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
         enabledForUser: row.enabledForUser,
       }));
     }
+    if (selectedAssetType === "plugin") {
+      return contributionRows.map((row) => {
+        const rawPluginType = String(row.pluginType || "platform_specific").trim().toLowerCase();
+        const normalizedPluginType = (() => {
+          if (!rawPluginType) return "platform_specific";
+          if (rawPluginType === "platformspecific" || rawPluginType === "platform_specific" || rawPluginType === "platform-specific") {
+            return "platform_specific";
+          }
+          if (rawPluginType === "generic") return "generic";
+          return rawPluginType.replace(/[\s-]+/g, "_");
+        })();
+        return {
+          id: String(row.id || row.assetId || row.contributionId || row.name || ""),
+          contributionId: row.contributionId || row.id || "",
+          pluginId: row.id || row.assetId || null,
+          agentId: row.id || row.assetId || null,
+          agentName: row.name,
+          version: row.version,
+          contributionType: normalizedPluginType,
+          status: row.contributionStatus,
+          durationInStatus: row.duration || 0,
+          owner: row.publisher || tr("common.unknown", { defaultValue: "Unknown" }),
+          department: row.departmentName || tr("common.unknown", { defaultValue: "Unknown" }),
+          data: [],
+          branch: row.branch || "",
+          repoUrl: row.repoUrl || row.repo_url || "",
+          mergeRef: row.mergeRef,
+          enabledUser: row.enabledUser,
+          enabledForUser: row.enabledForUser,
+          platform: row.platform || "",
+        };
+      });
+    }
     if (selectedAssetType === "dataproduct") {
       return contributionRows
         .map((row, index) => {
@@ -392,6 +474,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
             agentId: row?.id ?? null,
             agentName,
             version: String(row?.version ?? "").trim() || "-",
+            assetType: "dataproduct",
             contributionType: normalizedType,
             status,
             durationInStatus: String(row?.duration ?? "").trim() || "-",
@@ -426,6 +509,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
       agentId: row.agentId,
       agentName: row.name,
       version: row.version,
+      assetType: "agent",
       contributionType: (row.agentType || "").toLowerCase().includes("source") ? "source" : (row.agentType || "").toLowerCase(),
       status: row.contributionStatus,
       durationInStatus: row.duration || 0,
@@ -437,6 +521,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
       mergeRef: row.mergeRef,
       enabledUser: row.enabledUser,
       enabledForUser: row.enabledForUser,
+      deployed: row.deployed,
       a2a_compliant: row.a2aCompliant ?? row.a2a_compliant,
       mcp_compliant: row.mcpCompliant ?? row.mcp_compliant,
       a2aCompliant: row.a2aCompliant ?? row.a2a_compliant,
@@ -488,7 +573,8 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
   const handlePackage = (contribution) => {
     const contributionIdRaw = String(contribution?.contributionId || "").trim();
     const agentIdRaw = String(contribution?.agentId || "").trim();
-    const packageAssetType = String(selectedAssetType || "agent").trim().toLowerCase() === "skill" ? "skill" : "agent";
+    const normalizedAssetType = String(selectedAssetType || "agent").trim().toLowerCase();
+    const packageAssetType = normalizedAssetType === "skill" ? "skill" : normalizedAssetType === "plugin" ? "plugin" : "agent";
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.package.failedTitle", { defaultValue: "Package failed" }),
@@ -506,7 +592,13 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
   const handleValidate = (contribution) => {
     const contributionIdRaw = String(contribution?.contributionId || "").trim();
     const contributionType = String(contribution?.contributionType || "").trim().toLowerCase();
-    const normalizedAssetType = String(selectedAssetType || "agent").trim().toLowerCase() === "skill" ? "skill" : "agent";
+    const normalizedSelectedAssetType = String(selectedAssetType || "agent").trim().toLowerCase();
+    const normalizedAssetType =
+      normalizedSelectedAssetType === "skill"
+        ? "skill"
+        : normalizedSelectedAssetType === "plugin"
+          ? "plugin"
+          : "agent";
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
@@ -517,7 +609,10 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
       });
       return;
     }
-    if (contributionType !== "source") {
+    const isPluginValidateType = normalizedAssetType === "plugin"
+      ? (contributionType === "platform_specific" || contributionType === "platformspecific")
+      : contributionType === "source";
+    if (!isPluginValidateType) {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
         description: tr("ppl.registerActivate.validation.sourceOnlyDesc", {
@@ -542,16 +637,20 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
   };
   const handleRequestReview = async (contribution) => {
     const isSkillAsset = selectedAssetType === "skill";
+    const isPluginAsset = selectedAssetType === "plugin";
     const reviewAgentId = Number(
       isSkillAsset
         ? contribution?.id
+        : isPluginAsset
+          ? contribution?.pluginId
         : (contribution?.agentId)
     );
     const reviewBranch = String(contribution?.branch || "").trim();
     const reviewName = String(contribution?.agentName || "").trim();
     const hasRequiredSkillFields = Number.isFinite(reviewAgentId) && reviewAgentId > 0;
+    const hasRequiredPluginFields = Number.isFinite(reviewAgentId) && reviewAgentId > 0;
     const hasRequiredAgentFields = Number.isFinite(reviewAgentId) && reviewAgentId > 0 && !!reviewBranch && !!reviewName;
-    if (!(isSkillAsset ? hasRequiredSkillFields : hasRequiredAgentFields)) {
+    if (!(isSkillAsset ? hasRequiredSkillFields : isPluginAsset ? hasRequiredPluginFields : hasRequiredAgentFields)) {
       toast({
         title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
         description: tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
@@ -566,6 +665,12 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
             skillId: reviewAgentId,
           },
         })
+        : selectedAssetType === "plugin"
+          ? await runReviewPluginContribution({
+            variables: {
+              pluginId: reviewAgentId,
+            },
+          })
         : await runReviewContribution({
           variables: {
             agentId: reviewAgentId,
@@ -573,7 +678,12 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
             name: reviewName,
           },
         });
-      const payload = selectedAssetType === "skill" ? response?.data?.reviewSkillContribution : response?.data?.reviewContribution;
+      const payload =
+        selectedAssetType === "skill"
+          ? response?.data?.reviewSkillContribution
+          : selectedAssetType === "plugin"
+            ? response?.data?.reviewPluginContribution
+            : response?.data?.reviewContribution;
       if (Number(payload?.statusCode) !== 200) {
         toast({
           title: tr("ppl.registerActivate.review.failedTitle", { defaultValue: "Review failed" }),
@@ -590,6 +700,8 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
         refetchMcpContributions();
       } else if (selectedAssetType === "skill") {
         refetchSkillContributions();
+      } else if (selectedAssetType === "plugin") {
+        refetchPluginContributions();
       } else if (selectedAssetType === "dataproduct") {
         refetchDataProductContributions();
       } else {
@@ -704,7 +816,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
                 const normalizedValue = String(value || "").trim().toLowerCase();
                 const normalized = normalizedValue || "agent";
                 setSelectedAssetType(normalized);
-                if (normalized === "mcp" || normalized === "skill" || normalized === "dataproduct") {
+                if (normalized === "mcp" || normalized === "skill" || normalized === "dataproduct" || normalized === "plugin") {
                   setSelectedFailure("_all");
                 }
               }}
@@ -737,7 +849,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
             onPackage={handlePackage}
             onRequestReview={handleRequestReview}
             onValidate={handleValidate}
-            requestReviewLoading={reviewFromDashboardLoading || reviewSkillFromDashboardLoading}
+            requestReviewLoading={reviewFromDashboardLoading || reviewSkillFromDashboardLoading || reviewPluginFromDashboardLoading}
           />
           {!contributionsLoading && filtered.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-center">
