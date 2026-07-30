@@ -1346,11 +1346,20 @@
         "placeholder": "Laufzeit auswählen",
         "emptyRuntimeList": "Es wurden keine Laufzeiten zurückgegeben. Versuchen Sie es später erneut oder kontaktieren Sie den Support.",
         "options": {
+          "externalAgent": "Externer Agent",
           "default": "Standard",
           "kubernetes": "Kubernetes",
           "amazonBedrock": "Amazon Bedrock",
           "azureAiAgentService": "Azure AI Agent Service",
-          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+          "vertexAiAgentBuilder": "Vertex AI Agent Builder",
+          "bedrockEnvironment": "Bedrock-Umgebung",
+          "demonstrationRuntime": "Demonstrationslaufzeit",
+          "googleVertexAi": "Google Vertex AI",
+          "azureOpenAiRuntime": "Azure OpenAI-Laufzeit",
+          "customRuntime": "Benutzerdefinierte Laufzeit",
+          "internalAgent": "Interner Agent",
+          "demo2ExecutionEnvironment": "Demo2-Ausführungsumgebung",
+          "demo3ExecutionEnvironment": "Demo3-Ausführungsumgebung"
         },
         "loadSuccessTitle": "Compliance-Prüfungen geladen",
         "loadSuccessDesc": "Compliance-Daten sind für diese Abteilung bereit.",

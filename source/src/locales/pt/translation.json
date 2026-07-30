@@ -1337,21 +1337,30 @@
           "loadFailedTitle": "Falha no carregamento"
         },
         "deployedInfo": "Selecione um runtime para carregar as verificações de conformidade do seu departamento antes de validar.",
-        "selectLabel": "Selecionar runtime",
+        "selectLabel": "Selecionar ambiente de execução",
         "loadingRuntimes": "Carregando runtimes...",
         "loadingRuntimesShort": "Carregando runtimes...",
         "loadingCompliance": "Carregando...",
         "complianceReady": "Verificações de conformidade carregadas.",
-        "noRuntimesError": "Runtimes indisponíveis",
-        "noRuntimesListed": "Nenhum runtime disponível",
-        "placeholder": "Escolha um runtime",
-        "emptyRuntimeList": "Nenhum runtime foi retornado. Tente novamente mais tarde ou contate o suporte.",
+        "noRuntimesError": "Ambientes de execução indisponíveis",
+        "noRuntimesListed": "Nenhum ambiente de execução disponível",
+        "placeholder": "Escolha um ambiente de execução",
+        "emptyRuntimeList": "Nenhum ambiente de execução foi retornado. Tente novamente mais tarde ou contate o suporte.",
         "options": {
+          "externalAgent": "Agente externo",
           "default": "Padrão",
           "kubernetes": "Kubernetes",
           "amazonBedrock": "Amazon Bedrock",
-          "azureAiAgentService": "Azure AI Agent Service",
-          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+          "azureAiAgentService": "Serviço de agentes de IA do Azure",
+          "vertexAiAgentBuilder": "Criador de agentes do Vertex AI",
+          "bedrockEnvironment": "Ambiente do Amazon Bedrock",
+          "demonstrationRuntime": "Ambiente de execução de demonstração",
+          "googleVertexAi": "Google Vertex AI",
+          "azureOpenAiRuntime": "Ambiente de execução do Azure OpenAI",
+          "customRuntime": "Ambiente de execução personalizado",
+          "internalAgent": "Agente interno",
+          "demo2ExecutionEnvironment": "Ambiente de execução de demonstração 2",
+          "demo3ExecutionEnvironment": "Ambiente de execução de demonstração 3"
         },
         "loadSuccessTitle": "Verificações de conformidade carregadas",
         "loadSuccessDesc": "Os dados de conformidade estão prontos para este departamento.",
@@ -1623,6 +1632,9 @@
             "invokeEndpointRequired": "O endpoint de invocacao e obrigatorio.",
             "invokeMethodRequired": "O metodo de invocacao e obrigatorio."
           }
+        },
+        "validateConnection": {
+          "oneLiner": "Valide a conectividade da habilidade e descubra os endpoints disponiveis."
         },
         "validate": {
           "successTitle": "Validacao bem-sucedida",
