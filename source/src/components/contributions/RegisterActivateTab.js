@@ -86,7 +86,7 @@ import {
   fetchValidatorStatusQuery,
   VALIDATE_DATA_SKILL_MANIFEST,
 } from "@/helpers/GraphQL/Queries";
-import { reviewContribution, reviewSkillContribution, saveContribution, saveSkillContribution, validateContribution, validateSkillContribution, uploadCatalogPolicies, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution,SAVE_DATA_PRODUCT_CONTRIBUTION, ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE } from "@/helpers/GraphQL/Mutations";
+import { reviewContribution, reviewSkillContribution, saveContribution, saveSkillContribution, validateContribution, validateSkillContribution, uploadCatalogPolicies, imageGenContribution, deploySourceCodeContribution, saveCustomRuntimeContribution, SAVE_DATA_PRODUCT_CONTRIBUTION, ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE } from "@/helpers/GraphQL/Mutations";
 import { decryptWithKeyIvAES, encryptWithKeyIvAES } from "@/helpers/util-common";
 import { Package } from "lucide-react";
 import { downloadDataProductManifest } from "./DataProduct/dataProductDownload";
@@ -95,7 +95,7 @@ import {
   validateDataProductTemplate,
   formatDataProductTemplateErrors,
 } from "./DataProduct/validateDataProductManifestSchema";
-import {FORM_DATA_TAB_ORDERS} from "./DataProduct/RegisterDataProductHelpers";
+import { FORM_DATA_TAB_ORDERS } from "./DataProduct/RegisterDataProductHelpers";
 import RegisterDataProductAgentFields from "./DataProduct/RegisterDataProductAgentFields";
 import RegisterDataProductSchema from "./DataProduct/RegisterDataProductSchema";
 import RegisterDataProductLineage from "./DataProduct/RegisterDataProductLineage";
@@ -542,7 +542,7 @@ function DeployedAgentRuntimeTabContent({
   );
 }
 
-export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user = "" }) {
+export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "" }) {
   const { t: tr, i18n } = useTranslation();
   const { groups = [], email: userEmail, username: userUsername } = useSelector((state) => state.UserReducer || {});
   const validatorStatusMap = useSelector((state) => state.commonReducer?.validatorStatusMap || {});
@@ -552,21 +552,21 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const location = useLocation();
   const [fileInputKey, setFileInputKey] = useState(0);
   const clearDataProductManifest = useCallback(() => {
-  setManifestFileName("");
-  setManifestFileContent("");
-  setManifestData(null);
-  setManifestSchemaResult(null);
-  setManifestErrors([]);
-  setShowManifestErrors(false);
+    setManifestFileName("");
+    setManifestFileContent("");
+    setManifestData(null);
+    setManifestSchemaResult(null);
+    setManifestErrors([]);
+    setShowManifestErrors(false);
 
-  if (manifestInputRef.current) {
-    manifestInputRef.current.value = "";
-  }
+    if (manifestInputRef.current) {
+      manifestInputRef.current.value = "";
+    }
 
-  setFileInputKey((prev) => prev + 1);
-    }, []);
-    const [showManifestErrors, setShowManifestErrors] = useState(false);
-    const [selectedCatalogMap, setSelectedCatalogMap] = useState(() => {
+    setFileInputKey((prev) => prev + 1);
+  }, []);
+  const [showManifestErrors, setShowManifestErrors] = useState(false);
+  const [selectedCatalogMap, setSelectedCatalogMap] = useState(() => {
     try {
       const raw = window?.sessionStorage?.getItem(REGISTER_ACTIVATE_CATALOG_SELECTION_KEY);
       if (!raw) return {};
@@ -676,21 +676,21 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const currentStep = normalizedPath.endsWith("/asset/dataproduct")
     ? (isDataProductUploadReady ? 4 : 2)
     : validationRouteMatch
-    ? 5
-    : packageRouteMatch
-      ? 4
-      : normalizedPath.endsWith("/asset/agent/catalog/sourcecode") ||
-        normalizedPath.endsWith("/asset/skill/catalog/sourcecode") ||
-        normalizedPath.endsWith("/asset/agent/catalog/packagedagent") ||
-        normalizedPath.endsWith("/asset/agent/catalog/deployed") ||
-        normalizedPath.endsWith("/asset/skill/catalog/deployed") ||
-        normalizedPath.endsWith("/asset/mcp/catalog/deployedmcp")
+      ? 5
+      : packageRouteMatch
         ? 4
-        : normalizedPath.endsWith("/asset/agent/catalog") || normalizedPath.endsWith("/asset/mcp/catalog") ||normalizedPath.endsWith("/asset/skill/catalog")
-          ? 3
-          : normalizedPath.endsWith("/asset/agent") || normalizedPath.endsWith("/asset/mcp") || normalizedPath.endsWith("/asset/skill") 
-            ? 2
-            : 1;
+        : normalizedPath.endsWith("/asset/agent/catalog/sourcecode") ||
+          normalizedPath.endsWith("/asset/skill/catalog/sourcecode") ||
+          normalizedPath.endsWith("/asset/agent/catalog/packagedagent") ||
+          normalizedPath.endsWith("/asset/agent/catalog/deployed") ||
+          normalizedPath.endsWith("/asset/skill/catalog/deployed") ||
+          normalizedPath.endsWith("/asset/mcp/catalog/deployedmcp")
+          ? 4
+          : normalizedPath.endsWith("/asset/agent/catalog") || normalizedPath.endsWith("/asset/mcp/catalog") || normalizedPath.endsWith("/asset/skill/catalog")
+            ? 3
+            : normalizedPath.endsWith("/asset/agent") || normalizedPath.endsWith("/asset/mcp") || normalizedPath.endsWith("/asset/skill")
+              ? 2
+              : 1;
   const selectedAssetType = useMemo(() => {
     if (routeAssetTypeFromSourceFlow === "skill") return "skill";
     if (routeAssetTypeFromSourceFlow === "agent") return "agent";
@@ -702,18 +702,18 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   }, [normalizedPath, routeAssetTypeFromSourceFlow]);
   const sourceLikeAssetType = selectedAssetType === "skill" ? "skill" : "agent";
   const isSkillSourceFlow = selectedAssetType === "skill" && selectedMode === "sourcecode";
-    const selectedSourceManifestTemplate = selectedAssetType === "dataproduct"
+  const selectedSourceManifestTemplate = selectedAssetType === "dataproduct"
     ? dataproductManifestTemplate
     : selectedAssetType === "skill"
       ? skillManifestTemplate
       : manifestTemplate;
 
- // const selectedSourceManifestTemplate = selectedAssetType === "skill" ? skillManifestTemplate : manifestTemplate;
+  // const selectedSourceManifestTemplate = selectedAssetType === "skill" ? skillManifestTemplate : manifestTemplate;
   const safeSavedSourceRepoUrl = useMemo(
     () => getSafeExternalHttpUrl(savedSource.repoUrl),
     [savedSource.repoUrl]
   );
-   //Data Product flows tab order
+  //Data Product flows tab order
   const isDataProductFlow = selectedAssetType === "dataproduct";
   const areJsonEqual = useCallback((left, right) => {
     try {
@@ -784,21 +784,21 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   );
   const formTabOrder = useMemo(
     () => {
-      if(isDataProductFlow)
+      if (isDataProductFlow)
         return ["technical", "basic", "schema", "lineage", "usecase", "governance", "audience"];
       if (isDeployedAgentMode(selectedMode)) return DEPLOYED_AGENT_FORM_TAB_ORDER;
       if (isRuntimePackageMode) return ["source", "runtime"];
       if (isSkillSourceFlow) return SKILL_FORM_TABS;
       return FORM_TABS;
     },
-    [isRuntimePackageMode, isSkillSourceFlow, selectedMode,isDataProductFlow]
+    [isRuntimePackageMode, isSkillSourceFlow, selectedMode, isDataProductFlow]
   );
-   //Data Product flow:
-    useEffect(() => {
+  //Data Product flow:
+  useEffect(() => {
     if (!formTabOrder.includes(activeFormTab)) {
       setActiveFormTab(formTabOrder[0] || "technical");
     }
-    }, [formTabOrder, activeFormTab]);
+  }, [formTabOrder, activeFormTab]);
 
   const [isValidating, setIsValidating] = useState(false);
   const [validationComplete, setValidationComplete] = useState(false);
@@ -923,7 +923,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const parsedCatalogDepartmentId = Number.parseInt(String(catalogDepartmentId || "").trim(), 10);
   const shouldFetchCatalogData =
     currentStep === 2 &&
-    (selectedAssetType === "agent" || selectedAssetType === "mcp" ||selectedAssetType === "dataproduct"|| selectedAssetType === "skill") &&
+    (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "dataproduct" || selectedAssetType === "skill") &&
     Number.isFinite(parsedCatalogDepartmentId) &&
     parsedCatalogDepartmentId > 0;
   const { data: assetTypeData, loading: assetTypesLoading, error: assetTypesError } = useQuery(fetchAssetTypesQuery, {
@@ -1225,9 +1225,9 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [runDeploySourceCodeContribution] = useMutation(deploySourceCodeContribution);
   const [runSaveCustomRuntimeContribution, { loading: saveCustomRuntimeLoading }] = useMutation(saveCustomRuntimeContribution);
   const [saveDataProductContribution, { loading: saveDataProductContributionLoading }] =
-  useMutation(SAVE_DATA_PRODUCT_CONTRIBUTION);
+    useMutation(SAVE_DATA_PRODUCT_CONTRIBUTION);
   const [addDataProductManifestToObjectStore, { loading: addDataProductManifestToObjectStoreLoading }] =
-  useMutation(ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE);
+    useMutation(ADD_DATA_PRODUCT_MANIFEST_TO_OBJECT_STORE);
   // Full-page loader shows while any Data Product contribution API is running.
   const isDataProductApiLoading =
     validateDataProductManifestLoading ||
@@ -1252,14 +1252,14 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
   const [isDataProductValidated, setIsDataProductValidated] = useState(false);
   const [isDataProductSaveDialogOpen, setIsDataProductSaveDialogOpen] = useState(false);
   const [dataProductSaveDialog, setDataProductSaveDialog] = useState({
-      title: "",
-      message: "",
-      isError: false,
+    title: "",
+    message: "",
+    isError: false,
   });
   const handleCloseDataProductValidationResponse = () => {
-  setIsValidationResponseOpen(false);
-  setIsDataProductValidated(true); // button becomes Submit only after closing popup
-};
+    setIsValidationResponseOpen(false);
+    setIsDataProductValidated(true); // button becomes Submit only after closing popup
+  };
   const getDeployedAgentContext = useCallback(
     () => {
       const currentHasEndpoints = hasDeployedManifestValidationEndpoints(manifestData);
@@ -1463,7 +1463,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       const safeByAssetDepartment = byAssetDepartment && typeof byAssetDepartment === "object" && !Array.isArray(byAssetDepartment)
         ? byAssetDepartment
         : {};
-      if (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "dataproduct"|| selectedAssetType === "skill") {
+      if (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "dataproduct" || selectedAssetType === "skill") {
         safeByAsset[selectedAssetType] = selectedCatalogMap || {};
         safeByAssetDepartment[selectedAssetType] = String(catalogDepartmentId || "").trim();
         window?.sessionStorage?.setItem(
@@ -2212,13 +2212,13 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
           ? "mcp"
           : rawType === "skill" || rawType === "skills"
             ? "skill"
-             : rawType === "product" ||
+            : rawType === "product" ||
               rawType === "products" ||
               rawType === "dataproduct" ||
               rawType === "dataproducts"
               ? "dataproduct"
               : "";
-    if (normalizedType !== "agent" && normalizedType !== "mcp" && normalizedType !== "skill" &&   normalizedType !== "dataproduct") return;
+    if (normalizedType !== "agent" && normalizedType !== "mcp" && normalizedType !== "skill" && normalizedType !== "dataproduct") return;
 
     // Block navigation for inactive/disabled API asset types (selector also guards clicks).
     const isApiTypeEnabled = fetchedAssetTypes.some((assetType) => {
@@ -2881,20 +2881,20 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         setManifestSchemaResult(schemaResult);
         setManifestErrors(formatDataProductTemplateErrors(schemaResult, tr));
         setShowManifestErrors(false);
-        return false;  
+        return false;
       }
     }
-    if(selectedAssetType !== "dataproduct"){
-    const validSubset = isSubsetOfTemplate(selectedSourceManifestTemplate, parsedManifest);
-    if (!validSubset) {
-      setManifestErrors([
-        tr("ppl.registerActivate.manifest.errors.invalidSubset", {
-          defaultValue: "Uploaded manifest is not a valid subset of template manifest.",
-        }),
-      ]);
-      return false;
+    if (selectedAssetType !== "dataproduct") {
+      const validSubset = isSubsetOfTemplate(selectedSourceManifestTemplate, parsedManifest);
+      if (!validSubset) {
+        setManifestErrors([
+          tr("ppl.registerActivate.manifest.errors.invalidSubset", {
+            defaultValue: "Uploaded manifest is not a valid subset of template manifest.",
+          }),
+        ]);
+        return false;
+      }
     }
-  }
     setManifestErrors([]);
     setManifestSchemaResult(null);
     setShowManifestErrors(false);
@@ -3249,10 +3249,10 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
       hydratingCatalogPolicyManifestContributionIdsRef.current.delete(contributionIdRaw);
     }
   };
- // setIsDataProductValidated(false);
+  // setIsDataProductValidated(false);
   const handleValidateProceed = async () => {
 
-        if (selectedAssetType === "dataproduct") {
+    if (selectedAssetType === "dataproduct") {
       setIsDataProductValidated(false);
       const audienceValid = audienceValidationRef.current?.validateAudienceTab?.() ?? true;
       if (!audienceValid) {
@@ -3272,7 +3272,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         manifestData && typeof manifestData === "object" && !Array.isArray(manifestData)
           ? removeManifestCommentKeys(manifestData)
           : null;
-     
+
       const normalizeGovernanceCredentialed = (value) => {
         const normalized = String(value ?? "").trim().toLowerCase();
         if (normalized === "yes" || normalized === "true") return "Yes";
@@ -3298,8 +3298,8 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
 
       const governance =
         dataProductManifest?.governance &&
-        typeof dataProductManifest.governance === "object" &&
-        !Array.isArray(dataProductManifest.governance)
+          typeof dataProductManifest.governance === "object" &&
+          !Array.isArray(dataProductManifest.governance)
           ? dataProductManifest.governance
           : {};
       const normalizedCredentialed = normalizeGovernanceCredentialed(governance?.credentialed);
@@ -3404,29 +3404,29 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
         return;
       }
 
-const { catalogIds, catalogDataIds } = resolveCatalogFromSelectedMap();
-const payloadPreview = {
-  catalog: catalogIds,
-  catalogData: catalogDataIds,
-  department: String(selectedDepartmentApiId),
-  description: String(
-    dataProductManifest?.description ??
-    dataProductManifest?.basic?.description ??
-    dataProductManifest?.basic_info?.description ??
-    ""
-  ).trim(),
-  name: String(
-    dataProductManifest?.name ??
-    dataProductManifest?.stepName ??
-    dataProductManifest?.basic?.name ??
-    dataProductManifest?.basic_info?.name ??
-    ""
-  ).trim(),
-  type: "dataproduct",
-  version: "1.0.0",
-  domain: [6],
-  usage: "",
-};
+      const { catalogIds, catalogDataIds } = resolveCatalogFromSelectedMap();
+      const payloadPreview = {
+        catalog: catalogIds,
+        catalogData: catalogDataIds,
+        department: String(selectedDepartmentApiId),
+        description: String(
+          dataProductManifest?.description ??
+          dataProductManifest?.basic?.description ??
+          dataProductManifest?.basic_info?.description ??
+          ""
+        ).trim(),
+        name: String(
+          dataProductManifest?.name ??
+          dataProductManifest?.stepName ??
+          dataProductManifest?.basic?.name ??
+          dataProductManifest?.basic_info?.name ??
+          ""
+        ).trim(),
+        type: "dataproduct",
+        version: "1.0.0",
+        domain: [6],
+        usage: "",
+      };
 
 
       try {
@@ -3435,7 +3435,7 @@ const payloadPreview = {
             manifestFile,
           },
         });
-          
+
         if (gqlError) {
           toast({
             title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
@@ -3467,13 +3467,13 @@ const payloadPreview = {
           });
           return;
         }
-        
+
         if (statusCode === 200) {
           const toSafeText = (value) =>
             String(value == null ? "" : value)
               .replace(/[{}]/g, "")
               .trim();
-         
+
           let responseData = payload?.data;
           if (typeof responseData === "string") {
             try {
@@ -3740,295 +3740,295 @@ const payloadPreview = {
   };
   //Api call to savedataproduct contribution: After getting statuscode===200 from the validation api
   const handleSubmitDataProductContribution = async () => {
-  try {
-    if (saveDataProductContributionLoading || addDataProductManifestToObjectStoreLoading) {
-      return;
-    }
-
-    const dataProductManifest =
-      manifestData && typeof manifestData === "object" && !Array.isArray(manifestData)
-        ? removeManifestCommentKeys(manifestData)
-        : null;
-
-    if (!dataProductManifest || Object.keys(dataProductManifest).length === 0) {
-      setDataProductSaveDialog({
-        title: "Data Product Submission Failed",
-        message: "DataProduct failed to get added. Final manifest is missing.",
-        isError: true,
-      });
-      setIsDataProductSaveDialogOpen(true);
-      return;
-    }
-
-    let serializedManifest = "";
     try {
-      serializedManifest = JSON.stringify(dataProductManifest);
-    } catch {
-      setDataProductSaveDialog({
-        title: "Data Product Submission Failed",
-        message: "DataProduct failed to get added. Unable to serialize final manifest.",
-        isError: true,
-      });
-      setIsDataProductSaveDialogOpen(true);
-      return;
-    }
-
-    if (!serializedManifest) {
-      setDataProductSaveDialog({
-        title: "Data Product Submission Failed",
-        message: "DataProduct failed to get added. Final manifest serialization returned empty payload.",
-        isError: true,
-      });
-      setIsDataProductSaveDialogOpen(true);
-      return;
-    }
-
-    const { catalogIds, catalogDataIds } = resolveCatalogFromSelectedMap();
-    const { catalogId: manifestCatalogId, catalogDataId: manifestCatalogDataId } = resolveCatalogFromManifestBasicInfo();
-    const fallbackCatalogIdsFromSelection = Object.keys(selectedCatalogMap || {})
-      .map((sectionId) => Number.parseInt(String(sectionId || ""), 10))
-      .filter(Number.isFinite);
-    const fallbackCatalogDataIdsFromSelection = Object.values(selectedCatalogMap || {})
-      .flatMap((items) => (Array.isArray(items) ? items : []))
-      .map((itemId) => Number.parseInt(String(itemId || ""), 10))
-      .filter(Number.isFinite);
-    const resolvedCatalogIds =
-      Array.isArray(catalogIds) && catalogIds.length > 0
-        ? catalogIds
-        : [
-          ...new Set([
-            ...fallbackCatalogIdsFromSelection,
-            ...(Number.isFinite(manifestCatalogId) ? [manifestCatalogId] : []),
-          ]),
-        ];
-    const resolvedCatalogDataIds =
-      Array.isArray(catalogDataIds) && catalogDataIds.length > 0
-        ? catalogDataIds
-        : [
-          ...new Set([
-            ...fallbackCatalogDataIdsFromSelection,
-            ...(Number.isFinite(manifestCatalogDataId) ? [manifestCatalogDataId] : []),
-          ]),
-        ];
-
-    const manifestDepartmentRaw =
-      dataProductManifest?.department ??
-      dataProductManifest?.departmentId ??
-      dataProductManifest?.basic?.department ??
-      dataProductManifest?.basic?.departmentId ??
-      dataProductManifest?.basic_info?.department ??
-      dataProductManifest?.basic_info?.departmentId ??
-      "";
-    const resolvedDepartmentRaw = String(
-      selectedDepartmentApiId ??
-      parsedCatalogDepartmentId ??
-      basicInfo?.departmentId ??
-      catalogDepartmentId ??
-      manifestDepartmentRaw ??
-      ""
-    ).trim();
-    const resolvedDepartment = Number.parseInt(resolvedDepartmentRaw, 10);
-
-    const manifestDomainValues = Array.isArray(dataProductManifest?.domain)
-      ? dataProductManifest.domain
-      : [];
-    const basicDomainValues = Array.isArray(basicInfo?.domains) ? basicInfo.domains : [];
-    const domainSource = basicDomainValues.length > 0 ? basicDomainValues : manifestDomainValues;
-    const resolvedDomain = domainSource
-      .map((value) => {
-        const asNumber = Number.parseInt(String(value || "").trim(), 10);
-        if (Number.isFinite(asNumber)) return asNumber;
-        const byName = domainApiOptions.find(
-          (domainOption) => String(domainOption?.domainName || "").trim().toLowerCase() === String(value || "").trim().toLowerCase()
-        );
-        const byNameId = Number.parseInt(String(byName?.domainId || ""), 10);
-        return Number.isFinite(byNameId) ? byNameId : null;
-      })
-      .filter(Number.isFinite);
-
-    const resolvedDescription = String(
-      dataProductManifest?.description ??
-      dataProductManifest?.basic?.description ??
-      dataProductManifest?.basic_info?.description ??
-      ""
-    ).trim();
-    const resolvedName = String(
-      dataProductManifest?.name ??
-      dataProductManifest?.stepName ??
-      dataProductManifest?.basic?.name ??
-      dataProductManifest?.basic_info?.name ??
-      ""
-    ).trim();
-    const resolvedVersion = String(dataProductManifest?.version ?? "1.0.0").trim() || "1.0.0";
-    const usageSource =
-      dataProductManifest?.usage ??
-      dataProductManifest?.basic?.usage ??
-      dataProductManifest?.basic_info?.usage ??
-      { rating: "4.2" };
-    const resolvedUsage = (() => {
-      if (usageSource == null) return null;
-      if (typeof usageSource === "string") {
-        const trimmed = usageSource.trim();
-        if (!trimmed) return null;
-        try {
-          JSON.parse(trimmed);
-          return trimmed;
-        } catch {
-          return JSON.stringify({ value: trimmed });
-        }
+      if (saveDataProductContributionLoading || addDataProductManifestToObjectStoreLoading) {
+        return;
       }
-      if (typeof usageSource === "object") {
-        try {
-          return JSON.stringify(usageSource);
-        } catch {
-          return null;
-        }
+
+      const dataProductManifest =
+        manifestData && typeof manifestData === "object" && !Array.isArray(manifestData)
+          ? removeManifestCommentKeys(manifestData)
+          : null;
+
+      if (!dataProductManifest || Object.keys(dataProductManifest).length === 0) {
+        setDataProductSaveDialog({
+          title: "Data Product Submission Failed",
+          message: "DataProduct failed to get added. Final manifest is missing.",
+          isError: true,
+        });
+        setIsDataProductSaveDialogOpen(true);
+        return;
       }
-      return null;
-    })();
 
-    if (
-      resolvedCatalogIds.length === 0 ||
-      resolvedCatalogDataIds.length === 0 ||
-      !Number.isFinite(resolvedDepartment) ||
-      !resolvedName ||
-      !resolvedDescription
-    ) {
-      const missingParams = [];
-      if (resolvedCatalogIds.length === 0) missingParams.push("catalog");
-      if (resolvedCatalogDataIds.length === 0) missingParams.push("catalogData");
-      if (!Number.isFinite(resolvedDepartment)) missingParams.push("department");
-      if (!resolvedName) missingParams.push("name");
-      if (!resolvedDescription) missingParams.push("description");
+      let serializedManifest = "";
+      try {
+        serializedManifest = JSON.stringify(dataProductManifest);
+      } catch {
+        setDataProductSaveDialog({
+          title: "Data Product Submission Failed",
+          message: "DataProduct failed to get added. Unable to serialize final manifest.",
+          isError: true,
+        });
+        setIsDataProductSaveDialogOpen(true);
+        return;
+      }
+
+      if (!serializedManifest) {
+        setDataProductSaveDialog({
+          title: "Data Product Submission Failed",
+          message: "DataProduct failed to get added. Final manifest serialization returned empty payload.",
+          isError: true,
+        });
+        setIsDataProductSaveDialogOpen(true);
+        return;
+      }
+
+      const { catalogIds, catalogDataIds } = resolveCatalogFromSelectedMap();
+      const { catalogId: manifestCatalogId, catalogDataId: manifestCatalogDataId } = resolveCatalogFromManifestBasicInfo();
+      const fallbackCatalogIdsFromSelection = Object.keys(selectedCatalogMap || {})
+        .map((sectionId) => Number.parseInt(String(sectionId || ""), 10))
+        .filter(Number.isFinite);
+      const fallbackCatalogDataIdsFromSelection = Object.values(selectedCatalogMap || {})
+        .flatMap((items) => (Array.isArray(items) ? items : []))
+        .map((itemId) => Number.parseInt(String(itemId || ""), 10))
+        .filter(Number.isFinite);
+      const resolvedCatalogIds =
+        Array.isArray(catalogIds) && catalogIds.length > 0
+          ? catalogIds
+          : [
+            ...new Set([
+              ...fallbackCatalogIdsFromSelection,
+              ...(Number.isFinite(manifestCatalogId) ? [manifestCatalogId] : []),
+            ]),
+          ];
+      const resolvedCatalogDataIds =
+        Array.isArray(catalogDataIds) && catalogDataIds.length > 0
+          ? catalogDataIds
+          : [
+            ...new Set([
+              ...fallbackCatalogDataIdsFromSelection,
+              ...(Number.isFinite(manifestCatalogDataId) ? [manifestCatalogDataId] : []),
+            ]),
+          ];
+
+      const manifestDepartmentRaw =
+        dataProductManifest?.department ??
+        dataProductManifest?.departmentId ??
+        dataProductManifest?.basic?.department ??
+        dataProductManifest?.basic?.departmentId ??
+        dataProductManifest?.basic_info?.department ??
+        dataProductManifest?.basic_info?.departmentId ??
+        "";
+      const resolvedDepartmentRaw = String(
+        selectedDepartmentApiId ??
+        parsedCatalogDepartmentId ??
+        basicInfo?.departmentId ??
+        catalogDepartmentId ??
+        manifestDepartmentRaw ??
+        ""
+      ).trim();
+      const resolvedDepartment = Number.parseInt(resolvedDepartmentRaw, 10);
+
+      const manifestDomainValues = Array.isArray(dataProductManifest?.domain)
+        ? dataProductManifest.domain
+        : [];
+      const basicDomainValues = Array.isArray(basicInfo?.domains) ? basicInfo.domains : [];
+      const domainSource = basicDomainValues.length > 0 ? basicDomainValues : manifestDomainValues;
+      const resolvedDomain = domainSource
+        .map((value) => {
+          const asNumber = Number.parseInt(String(value || "").trim(), 10);
+          if (Number.isFinite(asNumber)) return asNumber;
+          const byName = domainApiOptions.find(
+            (domainOption) => String(domainOption?.domainName || "").trim().toLowerCase() === String(value || "").trim().toLowerCase()
+          );
+          const byNameId = Number.parseInt(String(byName?.domainId || ""), 10);
+          return Number.isFinite(byNameId) ? byNameId : null;
+        })
+        .filter(Number.isFinite);
+
+      const resolvedDescription = String(
+        dataProductManifest?.description ??
+        dataProductManifest?.basic?.description ??
+        dataProductManifest?.basic_info?.description ??
+        ""
+      ).trim();
+      const resolvedName = String(
+        dataProductManifest?.name ??
+        dataProductManifest?.stepName ??
+        dataProductManifest?.basic?.name ??
+        dataProductManifest?.basic_info?.name ??
+        ""
+      ).trim();
+      const resolvedVersion = String(dataProductManifest?.version ?? "1.0.0").trim() || "1.0.0";
+      const usageSource =
+        dataProductManifest?.usage ??
+        dataProductManifest?.basic?.usage ??
+        dataProductManifest?.basic_info?.usage ??
+        { rating: "4.2" };
+      const resolvedUsage = (() => {
+        if (usageSource == null) return null;
+        if (typeof usageSource === "string") {
+          const trimmed = usageSource.trim();
+          if (!trimmed) return null;
+          try {
+            JSON.parse(trimmed);
+            return trimmed;
+          } catch {
+            return JSON.stringify({ value: trimmed });
+          }
+        }
+        if (typeof usageSource === "object") {
+          try {
+            return JSON.stringify(usageSource);
+          } catch {
+            return null;
+          }
+        }
+        return null;
+      })();
+
+      if (
+        resolvedCatalogIds.length === 0 ||
+        resolvedCatalogDataIds.length === 0 ||
+        !Number.isFinite(resolvedDepartment) ||
+        !resolvedName ||
+        !resolvedDescription
+      ) {
+        const missingParams = [];
+        if (resolvedCatalogIds.length === 0) missingParams.push("catalog");
+        if (resolvedCatalogDataIds.length === 0) missingParams.push("catalogData");
+        if (!Number.isFinite(resolvedDepartment)) missingParams.push("department");
+        if (!resolvedName) missingParams.push("name");
+        if (!resolvedDescription) missingParams.push("description");
+
+        setDataProductSaveDialog({
+          title: "Data Product Submission Failed",
+          message: `DataProduct failed to get added. Missing required input: ${missingParams.join(", ")}.`,
+          isError: true,
+        });
+        setIsDataProductSaveDialogOpen(true);
+        return;
+      }
+
+      const payload = {
+        catalog: resolvedCatalogIds,
+        catalogData: resolvedCatalogDataIds,
+        department: resolvedDepartment,
+        description: resolvedDescription,
+        name: resolvedName,
+        type: "dataproduct",
+        version: resolvedVersion,
+        domain: resolvedDomain,
+        usage: resolvedUsage,
+      };
+
+      const saveResponse = await saveDataProductContribution({
+        variables: payload,
+      });
+
+      const savePayload = saveResponse?.data?.saveDataProductContribution;
+      if (!savePayload) {
+        setDataProductSaveDialog({
+          title: "Data Product Submission Failed",
+          message: "DataProduct failed to get added. Save response is missing.",
+          isError: true,
+        });
+        setIsDataProductSaveDialogOpen(true);
+        return;
+      }
+
+      const saveStatusCode = Number(savePayload?.statusCode);
+      if (saveStatusCode !== 200) {
+        const errorMessage =
+          String(savePayload?.statusDetails || "").trim() ||
+          String(savePayload?.statusMessage || "").trim() ||
+          "Data Product Submission Failed. Please try again.";
+        setDataProductSaveDialog({
+          title: "Data Product Submission Failed",
+          message: errorMessage,
+          isError: true,
+        });
+        setIsDataProductSaveDialogOpen(true);
+        return;
+      }
+
+      const contributionId = String(savePayload?.contributionId ?? "").trim();
+      const parsedDataProductId = Number.parseInt(String(savePayload?.dataProductId ?? "").trim(), 10);
+      if (!contributionId || !Number.isFinite(parsedDataProductId)) {
+        setDataProductSaveDialog({
+          title: "Data Product Submission Failed",
+          message: "DataProduct failed to get added. Save response does not include contributionId or dataProductId.",
+          isError: true,
+        });
+        setIsDataProductSaveDialogOpen(true);
+        return;
+      }
+
+      let objectStoreResponse;
+      try {
+        objectStoreResponse = await addDataProductManifestToObjectStore({
+          variables: {
+            assetType: "dataproduct",
+            contributionId,
+            dataProductId: parsedDataProductId,
+            manifest: serializedManifest,
+          },
+        });
+      } catch (objectStoreError) {
+        setDataProductSaveDialog({
+          title: "Data Product Submission Failed",
+          message:
+            String(objectStoreError?.message || "").trim() ||
+            "DataProduct failed to get added.",
+          isError: true,
+        });
+        setIsDataProductSaveDialogOpen(true);
+        return;
+      }
+
+      const objectStorePayload = objectStoreResponse?.data?.addDataProductManifestToObjectStore;
+      if (!objectStorePayload) {
+        setDataProductSaveDialog({
+          title: "Data Product Submission Failed",
+          message: "DataProduct failed to get added. Object store response is missing.",
+          isError: true,
+        });
+        setIsDataProductSaveDialogOpen(true);
+        return;
+      }
+
+      const objectStoreStatusCode = Number(objectStorePayload?.statusCode);
+      if (objectStoreStatusCode !== 200) {
+        setDataProductSaveDialog({
+          title: "Data Product Submission Failed",
+          message:
+            String(objectStorePayload?.statusMessage || objectStorePayload?.statusDetails || "").trim() ||
+            "DataProduct failed to get added.",
+          isError: true,
+        });
+        setIsDataProductSaveDialogOpen(true);
+        return;
+      }
 
       setDataProductSaveDialog({
-        title: "Data Product Submission Failed",
-        message: `DataProduct failed to get added. Missing required input: ${missingParams.join(", ")}.`,
-        isError: true,
+        title: "Data Product Added",
+        message: "DataProduct must be added successfully.",
+        isError: false,
       });
       setIsDataProductSaveDialogOpen(true);
-      return;
-    }
-
-    const payload = {
-      catalog: resolvedCatalogIds,
-      catalogData: resolvedCatalogDataIds,
-      department: resolvedDepartment,
-      description: resolvedDescription,
-      name: resolvedName,
-      type: "dataproduct",
-      version: resolvedVersion,
-      domain: resolvedDomain,
-      usage: resolvedUsage,
-    };
-
-    const saveResponse = await saveDataProductContribution({
-      variables: payload,
-    });
-
-    const savePayload = saveResponse?.data?.saveDataProductContribution;
-    if (!savePayload) {
-      setDataProductSaveDialog({
-        title: "Data Product Submission Failed",
-        message: "DataProduct failed to get added. Save response is missing.",
-        isError: true,
-      });
-      setIsDataProductSaveDialogOpen(true);
-      return;
-    }
-
-    const saveStatusCode = Number(savePayload?.statusCode);
-    if (saveStatusCode !== 200) {
-      const errorMessage =
-        String(savePayload?.statusDetails || "").trim() ||
-        String(savePayload?.statusMessage || "").trim() ||
-        "Data Product Submission Failed. Please try again.";
-      setDataProductSaveDialog({
-        title: "Data Product Submission Failed",
-        message: errorMessage,
-        isError: true,
-      });
-      setIsDataProductSaveDialogOpen(true);
-      return;
-    }
-
-    const contributionId = String(savePayload?.contributionId ?? "").trim();
-    const parsedDataProductId = Number.parseInt(String(savePayload?.dataProductId ?? "").trim(), 10);
-    if (!contributionId || !Number.isFinite(parsedDataProductId)) {
-      setDataProductSaveDialog({
-        title: "Data Product Submission Failed",
-        message: "DataProduct failed to get added. Save response does not include contributionId or dataProductId.",
-        isError: true,
-      });
-      setIsDataProductSaveDialogOpen(true);
-      return;
-    }
-
-    let objectStoreResponse;
-    try {
-      objectStoreResponse = await addDataProductManifestToObjectStore({
-        variables: {
-          assetType: "dataproduct",
-          contributionId,
-          dataProductId: parsedDataProductId,
-          manifest: serializedManifest,
-        },
-      });
-    } catch (objectStoreError) {
+      setIsDataProductValidated(false);
+      navigate(`${contributeBasePath}/dashboard`);
+    } catch (error) {
       setDataProductSaveDialog({
         title: "Data Product Submission Failed",
         message:
-          String(objectStoreError?.message || "").trim() ||
+          String(error?.message || "").trim() ||
           "DataProduct failed to get added.",
         isError: true,
       });
       setIsDataProductSaveDialogOpen(true);
-      return;
     }
-
-    const objectStorePayload = objectStoreResponse?.data?.addDataProductManifestToObjectStore;
-    if (!objectStorePayload) {
-      setDataProductSaveDialog({
-        title: "Data Product Submission Failed",
-        message: "DataProduct failed to get added. Object store response is missing.",
-        isError: true,
-      });
-      setIsDataProductSaveDialogOpen(true);
-      return;
-    }
-
-    const objectStoreStatusCode = Number(objectStorePayload?.statusCode);
-    if (objectStoreStatusCode !== 200) {
-      setDataProductSaveDialog({
-        title: "Data Product Submission Failed",
-        message:
-          String(objectStorePayload?.statusMessage || objectStorePayload?.statusDetails || "").trim() ||
-          "DataProduct failed to get added.",
-        isError: true,
-      });
-      setIsDataProductSaveDialogOpen(true);
-      return;
-    }
-
-    setDataProductSaveDialog({
-      title: "Data Product Added",
-      message: "DataProduct must be added successfully.",
-      isError: false,
-    });
-    setIsDataProductSaveDialogOpen(true);
-    setIsDataProductValidated(false);
-    navigate(`${contributeBasePath}/dashboard`);
-  } catch (error) {
-    setDataProductSaveDialog({
-      title: "Data Product Submission Failed",
-      message:
-        String(error?.message || "").trim() ||
-        "DataProduct failed to get added.",
-      isError: true,
-    });
-    setIsDataProductSaveDialogOpen(true);
-  }
-};
+  };
   const handleSubmitReview = async () => {
     const validationData = validatorStatusResponse?.fetchValidatorStatus?.data;
     const sourceFromManifest = extractSourceLocationFromManifest(manifestData || {});
@@ -4198,7 +4198,7 @@ const payloadPreview = {
         setActiveFormTab(formTabOrder[currentTabIndex - 1]);
         return;
       }
-       if (selectedAssetType === "dataproduct" && activeFormTab === "technical") {
+      if (selectedAssetType === "dataproduct" && activeFormTab === "technical") {
         clearDataProductManifest();
         // Data Product has no mode-selection step; return to the department selection
         // view in place. The URL is already /asset/dataproduct.
@@ -4445,7 +4445,7 @@ const payloadPreview = {
     }
   };
   const handleFormTabChange = (nextTab) => {
-      //DataProduct tab change 
+    //DataProduct tab change 
     if (isDataProductFlow) {
       const allowedDataProductTabs = new Set([
         "technical",
@@ -5088,7 +5088,7 @@ const payloadPreview = {
     }
   };
   const handleNextFormTab = async () => {
-       // ──── Data Product Flow Navigation ────────────────────────────────
+    // ──── Data Product Flow Navigation ────────────────────────────────
     if (isDataProductFlow) {
       if (activeFormTab === "technical") {
         setTabErrorMessage("");
@@ -5168,16 +5168,16 @@ const payloadPreview = {
         return;
       }
       if (activeFormTab === "usecase") {
-        
-        const isUseCaseValid =
-            useCaseRef.current?.validateAudienceTab?.() ?? true;
 
-          if (!isUseCaseValid) {
-            setTabErrorMessage(
-              "Please fix the highlighted errors in Use Case Info."
-            );
-            return;
-          }
+        const isUseCaseValid =
+          useCaseRef.current?.validateAudienceTab?.() ?? true;
+
+        if (!isUseCaseValid) {
+          setTabErrorMessage(
+            "Please fix the highlighted errors in Use Case Info."
+          );
+          return;
+        }
         setTabErrorMessage("");
         setActiveFormTab("governance");
         return;
@@ -5293,7 +5293,7 @@ const payloadPreview = {
       ? tr("ppl.registerActivate.steps.selectAssetType", { defaultValue: "Select asset type" })
       : currentStep === 2
         ? tr("ppl.registerActivate.steps.selectCatalogDestination", { defaultValue: "Select catalog destination" })
-        : currentStep === 3 && (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "dataproduct"||selectedAssetType === "skill")
+        : currentStep === 3 && (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "dataproduct" || selectedAssetType === "skill")
           ? tr("ppl.registerActivate.steps.selectContributionMode", { defaultValue: "Select contribution mode" })
           : currentStep === 4
             ? (selectedAssetType === "mcp"
@@ -5301,15 +5301,15 @@ const payloadPreview = {
               : selectedAssetType === "skill"
                 ? tr("ppl.registerActivate.steps.provideSkillDetails", { defaultValue: "Provide skill details" })
                 : tr("ppl.registerActivate.steps.provideAgentDetails", { defaultValue: "Provide agent details & ROI metrics" }))
-                
-          ? tr("ppl.registerActivate.steps.provideDataProductDetails", {
-                    defaultValue: "Provide Data Product details"
-                  })
-                : tr("ppl.registerActivate.steps.provideAgentDetails", {
-                    defaultValue: "Provide agent details & ROI metrics"
-                  })
 
-                  
+              ? tr("ppl.registerActivate.steps.provideDataProductDetails", {
+                defaultValue: "Provide Data Product details"
+              })
+              : tr("ppl.registerActivate.steps.provideAgentDetails", {
+                defaultValue: "Provide agent details & ROI metrics"
+              })
+
+
             : selectedAssetType !== 'agent' && selectedAssetType !== "mcp" && selectedAssetType !== "dataproduct" && selectedAssetType !== "skill"
               ? tr("ppl.registerActivate.steps.provideAssetDetails", { defaultValue: "Provide asset details" })
               : tr("ppl.registerActivate.steps.reviewValidationResults", { defaultValue: "Review validation results" });
@@ -5631,18 +5631,18 @@ const payloadPreview = {
                 </Card>
               )}
 
-              {currentStep === 4 && (selectedAssetType === "agent" ||selectedAssetType === "dataproduct" || selectedAssetType === "skill") && selectedMode && selectedMode !== "packagedagent" && !(selectedAssetType === "skill" && selectedMode === "deployed") && (
+              {currentStep === 4 && (selectedAssetType === "agent" || selectedAssetType === "dataproduct" || selectedAssetType === "skill") && selectedMode && selectedMode !== "packagedagent" && !(selectedAssetType === "skill" && selectedMode === "deployed") && (
                 <Card>
                   <CardHeader>
                     <CardTitle>
                       {isDeployedAgentMode(selectedMode)
-                        ? tr("ppl.registerActivate.step4.title.deployed", { defaultValue: "Register Deployed Agent" })   
-                          : selectedAssetType === "dataproduct"
-                            ? tr("ppl.registerActivate.step4.title.dataproduct", { defaultValue: "Upload Data Product" })
-                        : selectedAssetType === "skill"
-                          ? tr("ppl.registerActivate.step4.title.sourcecodeSkill", { defaultValue: "Upload Skill Source Code" })
-                          : tr("ppl.registerActivate.step4.title.sourcecode", { defaultValue: "Upload Source Code" })}
-                          
+                        ? tr("ppl.registerActivate.step4.title.deployed", { defaultValue: "Register Deployed Agent" })
+                        : selectedAssetType === "dataproduct"
+                          ? tr("ppl.registerActivate.step4.title.dataproduct", { defaultValue: "Upload Data Product" })
+                          : selectedAssetType === "skill"
+                            ? tr("ppl.registerActivate.step4.title.sourcecodeSkill", { defaultValue: "Upload Skill Source Code" })
+                            : tr("ppl.registerActivate.step4.title.sourcecode", { defaultValue: "Upload Source Code" })}
+
                     </CardTitle>
                     <CardDescription>
                       {isSkillSourceFlow
@@ -5651,11 +5651,11 @@ const payloadPreview = {
                         })
                         : selectedAssetType === "dataproduct"
                           ? tr("ppl.registerActivate.dataproduct.step4.subtitle", {
-                              defaultValue: "Upload manifest and register your Data Product",
-                            })
-                        : tr("ppl.registerActivate.step4.subtitle", {
-                          defaultValue: "Provide the required information to register your agent",
-                        })}
+                            defaultValue: "Upload manifest and register your Data Product",
+                          })
+                          : tr("ppl.registerActivate.step4.subtitle", {
+                            defaultValue: "Provide the required information to register your agent",
+                          })}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
@@ -5665,12 +5665,21 @@ const payloadPreview = {
                       </div>
                     )}
                     <Tabs value={activeFormTab} onValueChange={handleFormTabChange} className="w-full">
-                      <div className="w-full overflow-x-auto pb-1">
-                        <TabsList
-                          ref={formTabsListRef}
-                          className="w-max min-w-full justify-between gap-2 p-0.5 [&>button]:px-1"
-                        >
-                         {/* ──── Data Product Flow Tabs ──── */}
+                      <TabsList
+                        className={cn(
+                          "grid w-full",
+                          isDataProductFlow && formTabOrder.length === 3
+                            ? "grid-cols-3"
+                            : isDeployedAgentMode(selectedMode) && formTabOrder.length === 7
+                              ? "grid-cols-7"
+                              : isDeployedAgentMode(selectedMode) && formTabOrder.length === 5
+                                ? "grid-cols-5"
+                                : formTabOrder.length === 4
+                                  ? "grid-cols-4"
+                                  : "grid-cols-7"
+                        )}
+                      >
+                        {/* ──── Data Product Flow Tabs ──── */}
                         {isDataProductFlow && (
                           <>
                             <TabsTrigger value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
@@ -5682,51 +5691,50 @@ const payloadPreview = {
                             <TabsTrigger value="audience">{tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })}</TabsTrigger>
                           </>
                         )}
-                          {!isDataProductFlow && (
+                        {!isDataProductFlow && (
                           <>
-                        <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
-                        <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
-                        {!isSkillSourceFlow &&
-                          <>
-                            {isDeployedAgentMode(selectedMode) && (
-                              <TabsTrigger disabled={isDeployedAgentMode(selectedMode)} value="additional-info">
-                                {tr("ppl.registerActivate.formTabs.additionalInfo", { defaultValue: "Additional Info" })}
-                              </TabsTrigger>
+                            <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="technical">{tr("ppl.registerActivate.formTabs.technical", { defaultValue: "Technical" })}</TabsTrigger>
+                            <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="basic">{tr("ppl.registerActivate.formTabs.basic", { defaultValue: "Basic Info" })}</TabsTrigger>
+                            {!isSkillSourceFlow &&
+                              <>
+                                {isDeployedAgentMode(selectedMode) && (
+                                  <TabsTrigger disabled={isDeployedAgentMode(selectedMode)} value="additional-info">
+                                    {tr("ppl.registerActivate.formTabs.additionalInfo", { defaultValue: "Additional Info" })}
+                                  </TabsTrigger>
+                                )}
+                                <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
+                                {isDeployedAgentMode(selectedMode) && (
+                                  <TabsTrigger disabled={isDeployedAgentMode(selectedMode)} value="catalog-policy">
+                                    {tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog-Policy" })}
+                                  </TabsTrigger>
+                                )}
+                                <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="validation">
+                                  {isDeployedAgentMode(selectedMode)
+                                    ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
+                                    : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
+                                </TabsTrigger>
+                                {isDeployedAgentMode(selectedMode) ? (
+                                  <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="runtime">
+                                    {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
+                                  </TabsTrigger>
+                                ) : null}
+                              </>}
+
+
+                            {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && (
+                              <>
+                                <TabsTrigger disabled={isRuntimePackageMode} value="catalog-policy">{tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog Policy" })}</TabsTrigger>
+                                <TabsTrigger disabled={isRuntimePackageMode} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
+                                <TabsTrigger value="runtime">{tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}</TabsTrigger>
+                              </>
                             )}
-                            <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="roi">{tr("ppl.registerActivate.formTabs.roi", { defaultValue: "ROI & Value" })}</TabsTrigger>
-                            {isDeployedAgentMode(selectedMode) && (
-                              <TabsTrigger disabled={isDeployedAgentMode(selectedMode)} value="catalog-policy">
-                                {tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog-Policy" })}
-                              </TabsTrigger>
+                            {isSkillSourceFlow && (
+                              <TabsTrigger disabled={!isSourceContributionSaved} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
                             )}
-                            <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="validation">
-                              {isDeployedAgentMode(selectedMode)
-                                ? tr("ppl.registerActivate.formTabs.audience", { defaultValue: "Audience" })
-                                : tr("ppl.registerActivate.formTabs.validation", { defaultValue: "Validation" })}
-                            </TabsTrigger>
-                            {isDeployedAgentMode(selectedMode) ? (
-                              <TabsTrigger disabled={isRuntimePackageMode || isDeployedAgentMode(selectedMode)} value="runtime">
-                                {tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}
-                              </TabsTrigger>
-                            ) : null}
-                          </>}
-                                           
-             
-                        {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && (
-                          <>
-                            <TabsTrigger disabled={isRuntimePackageMode} value="catalog-policy">{tr("ppl.registerActivate.formTabs.catalogPolicy", { defaultValue: "Catalog Policy" })}</TabsTrigger>
-                            <TabsTrigger disabled={isRuntimePackageMode} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
-                            <TabsTrigger value="runtime">{tr("ppl.registerActivate.formTabs.runtime", { defaultValue: "Runtime" })}</TabsTrigger>
+
                           </>
                         )}
-                        {isSkillSourceFlow && (
-                          <TabsTrigger disabled={!isSourceContributionSaved} value="source">{tr("ppl.registerActivate.formTabs.source", { defaultValue: "Source" })}</TabsTrigger>
-                        )}
-                  
-                        </>
-                     )}
-                        </TabsList>
-                      </div>
+                      </TabsList>
 
                       <TabsContent value="technical" className="mt-6 space-y-4">
                         {isDeployedAgentMode(selectedMode) ? (
@@ -5749,9 +5757,9 @@ const payloadPreview = {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => {
-                                if (selectedAssetType === "dataproduct") {
-                                  setShowManifestDownloadDialog(true);
-                                  return;
+                                  if (selectedAssetType === "dataproduct") {
+                                    setShowManifestDownloadDialog(true);
+                                    return;
                                   }
                                   const downloadName = isSkillSourceFlow
                                     ? "sourcecodeskill-manifest-template.json"
@@ -5798,64 +5806,64 @@ const payloadPreview = {
                               </p>
                             )}
                             {selectedAssetType === "dataproduct" ? (
-                          (manifestSchemaResult || manifestErrors.length > 0) && (
-                            <div className="rounded-md border border-destructive/40 bg-destructive/5 mb-2">
-                              <div className="flex items-center gap-2 px-3 py-2">
-                                <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
-                                <p className="flex-1 text-xs text-destructive">
-                                  {tr("ppl.registerActivate.technical.dataProduct.manifestValidationFailed", { defaultValue: "Manifest validation failed." })}
-                                </p>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-auto px-2 py-0.5 text-xs text-destructive underline"
-                                  aria-expanded={showManifestErrors}
-                                  onClick={() => setShowManifestErrors((prev) => !prev)}
-                                >
-                                  {showManifestErrors
-                                    ? tr("ppl.registerActivate.technical.dataProduct.hideError", { defaultValue: "Hide Error" })
-                                    : tr("ppl.registerActivate.technical.dataProduct.viewError", { defaultValue: "View Error" })}
-                                </Button>
-                              </div>
-                              {showManifestErrors && (
-                                <div className="border-t border-destructive/30 px-3 py-2">
-                                  <p className="mb-1 text-xs font-medium text-destructive">
-                                    {tr("ppl.registerActivate.technical.dataProduct.manifestValidationErrorsHeading", { defaultValue: "Manifest validation errors" })}
-                                  </p>
-                                  <div className="max-h-40 overflow-y-auto pr-1">
-                                    {manifestErrors.length > 0 ? (
-                                      <ul className="list-disc space-y-1 pl-4">
-                                        {manifestErrors.map((error, index) => (
-                                          <li key={`${index}-${error}`} className="break-words text-xs text-destructive">
-                                            {error}
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    ) : (
-                                      <p className="break-words text-xs text-destructive">
-                                        {tr("ppl.registerActivate.technical.dataProduct.manifestValidationGeneric", { defaultValue: "Uploaded manifest is invalid." })}
-                                      </p>
-                                    )}
+                              (manifestSchemaResult || manifestErrors.length > 0) && (
+                                <div className="rounded-md border border-destructive/40 bg-destructive/5 mb-2">
+                                  <div className="flex items-center gap-2 px-3 py-2">
+                                    <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
+                                    <p className="flex-1 text-xs text-destructive">
+                                      {tr("ppl.registerActivate.technical.dataProduct.manifestValidationFailed", { defaultValue: "Manifest validation failed." })}
+                                    </p>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-auto px-2 py-0.5 text-xs text-destructive underline"
+                                      aria-expanded={showManifestErrors}
+                                      onClick={() => setShowManifestErrors((prev) => !prev)}
+                                    >
+                                      {showManifestErrors
+                                        ? tr("ppl.registerActivate.technical.dataProduct.hideError", { defaultValue: "Hide Error" })
+                                        : tr("ppl.registerActivate.technical.dataProduct.viewError", { defaultValue: "View Error" })}
+                                    </Button>
                                   </div>
+                                  {showManifestErrors && (
+                                    <div className="border-t border-destructive/30 px-3 py-2">
+                                      <p className="mb-1 text-xs font-medium text-destructive">
+                                        {tr("ppl.registerActivate.technical.dataProduct.manifestValidationErrorsHeading", { defaultValue: "Manifest validation errors" })}
+                                      </p>
+                                      <div className="max-h-40 overflow-y-auto pr-1">
+                                        {manifestErrors.length > 0 ? (
+                                          <ul className="list-disc space-y-1 pl-4">
+                                            {manifestErrors.map((error, index) => (
+                                              <li key={`${index}-${error}`} className="break-words text-xs text-destructive">
+                                                {error}
+                                              </li>
+                                            ))}
+                                          </ul>
+                                        ) : (
+                                          <p className="break-words text-xs text-destructive">
+                                            {tr("ppl.registerActivate.technical.dataProduct.manifestValidationGeneric", { defaultValue: "Uploaded manifest is invalid." })}
+                                          </p>
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
                                 </div>
-                              )}
-                            </div>
-                          )
-                        ) : (
-                          manifestErrors.map((error) => (
-                            <p key={error} className="text-xs text-destructive">
-                              {error}
-                            </p>
-                          ))
-                        )}
+                              )
+                            ) : (
+                              manifestErrors.map((error) => (
+                                <p key={error} className="text-xs text-destructive">
+                                  {error}
+                                </p>
+                              ))
+                            )}
                           </div>
                         )}
                       </TabsContent>
 
                       <TabsContent value="basic" className="mt-6 space-y-4">
-                        { isDataProductFlow ? (
-                          <RegisterDataProductAgentFields 
+                        {isDataProductFlow ? (
+                          <RegisterDataProductAgentFields
                             ref={dataProductBasicFormRef}
                             catalogDepartmentId={catalogDepartmentId}
                             departmentApiOptions={departmentApiOptions}
@@ -5869,212 +5877,212 @@ const payloadPreview = {
                           />
                         ) : (
                           <>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          <div className="space-y-2">
-                            <Label>
-                              {withRequiredAsterisk(isSkillSourceFlow
-                                ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name" })
-                                : tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name" }))}
-                            </Label>
-                            <Input
-                              placeholder={isSkillSourceFlow
-                                ? tr("ppl.registerActivate.skill.basic.namePlaceholder", { defaultValue: "e.g., Incident Summarization Skill" })
-                                : tr("ppl.registerActivate.basic.agentNamePlaceholder", { defaultValue: "e.g., Customer Insights Analyzer" })}
-                              value={basicInfo.name}
-                              onChange={(e) => { setBasicInfo((prev) => ({ ...prev, name: e.target.value })); setBasicErrors((prev) => ({ ...prev, name: "" })); }}
-                            />
-                            {basicErrors.name && <p className="text-xs text-destructive">{basicErrors.name}</p>}
-                          </div>
-                          <div className="space-y-2">
-                            <Label>{withRequiredAsterisk(tr("ppl.registerActivate.basic.version", { defaultValue: "Version" }))}</Label>
-                            <Input
-                              placeholder={tr("ppl.registerActivate.basic.versionPlaceholder", { defaultValue: "e.g., 1.0.0" })}
-                              value={basicInfo.version}
-                              onChange={(e) => { setBasicInfo((prev) => ({ ...prev, version: e.target.value })); setBasicErrors((prev) => ({ ...prev, version: "" })); }}
-                            />
-                            {basicErrors.version && <p className="text-xs text-destructive">{basicErrors.version}</p>}
-                          </div>
-                        </div>
-                        <div className="space-y-2">
-                          <Label>{withRequiredAsterisk(tr("common.description", { defaultValue: "Description" }))}</Label>
-                          <Textarea
-                            placeholder={isSkillSourceFlow
-                              ? tr("ppl.registerActivate.skill.basic.descriptionPlaceholder", { defaultValue: "Describe what your skill does..." })
-                              : tr("ppl.registerActivate.basic.descriptionPlaceholder", { defaultValue: "Describe what your agent does..." })}
-                            rows={3}
-                            value={basicInfo.description}
-                            onChange={(e) => { setBasicInfo((prev) => ({ ...prev, description: e.target.value })); setBasicErrors((prev) => ({ ...prev, description: "" })); }}
-                          />
-                          {basicErrors.description && <p className="text-xs text-destructive">{basicErrors.description}</p>}
-                        </div>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          {!isDeployedAgentMode(selectedMode) && (
-                            <div className="space-y-2">
-                              <Label>{withRequiredAsterisk(tr("ppl.registerActivate.basic.domain", { defaultValue: "Domain" }))}</Label>
-                              <Select
-                                value={basicInfo.domains[0] || ""}
-                                onValueChange={(value) => {
-                                  setBasicInfo((prev) => ({ ...prev, domains: [value] }));
-                                  setBasicErrors((prev) => ({ ...prev, domains: "" }));
-                                }}
-                              >
-                                <SelectTrigger className="bg-background w-full">
-                                  <SelectValue placeholder={tr("ppl.registerActivate.basic.domainPlaceholder", { defaultValue: "Select domain" })} />
-                                </SelectTrigger>
-                                <SelectContent className="bg-card">
-                                  {domainApiOptions.map((domain) => (
-                                    <SelectItem key={String(domain.domainId)} value={String(domain.domainId)}>
-                                      {domain.domainName}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              {basicErrors.domains && <p className="text-xs text-destructive">{basicErrors.domains}</p>}
-                            </div>
-                          )}
-                          <div className={isDeployedAgentMode(selectedMode) ? "space-y-2 sm:col-span-2" : "space-y-2"}>
-                            <Label>{withRequiredAsterisk(tr("common.department", { defaultValue: "Department" }))}</Label>
-                            <Input
-                              value={basicInfoDepartmentName}
-                              readOnly
-                              disabled
-                              placeholder={tr("ppl.registerActivate.basic.departmentPlaceholder", { defaultValue: "Select department in Catalog Destination" })}
-                            />
-                            {basicErrors.departmentId && <p className="text-xs text-destructive">{basicErrors.departmentId}</p>}
-                          </div>
-                          {isSkillSourceFlow && (
-                            <div className="space-y-2">
-                              <Label>{tr("ppl.registerActivate.skill.basic.executable", { defaultValue: "Executable" })}</Label>
-                              <Select
-                                value={String(basicInfo.executable || "no")}
-                                onValueChange={(value) => {
-                                  setBasicInfo((prev) => ({ ...prev, executable: value }));
-                                  setManifestData((prev) => {
-                                    if (!prev || typeof prev !== "object") return prev;
-                                    return {
-                                      ...prev,
-                                      isExecutable: String(value || "").trim().toLowerCase() === "yes",
-                                    };
-                                  });
-                                }}
-                              
-                              >
-                                <SelectTrigger className="bg-background w-full">
-                                  <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
-                                </SelectTrigger>
-                                <SelectContent className="bg-card">
-                                  <SelectItem value="yes">{tr("common.yes", { defaultValue: "Yes" })}</SelectItem>
-                                  <SelectItem value="no">{tr("common.no", { defaultValue: "No" })}</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              {String(basicInfo.executable || "").trim().toLowerCase() === "yes" && (
-                                <p className="text-xs text-destructive">
-                                  {tr("ppl.registerActivate.skill.basic.executableComingSoon", {
-                                    defaultValue: "Save for executable-enabled skills is not available yet. This option will be supported soon.",
-                                  })}
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        {isDeployedAgentMode(selectedMode) && (
-                          <RegisterActivateDeployedAgentFields
-                            variant="basic"
-                            tr={tr}
-                            toast={toast}
-                            basicInfo={basicInfo}
-                            setBasicInfo={setBasicInfo}
-                            basicErrors={basicErrors}
-                            setBasicErrors={setBasicErrors}
-                            isCapabilityInputOpen={isCapabilityInputOpen}
-                            setIsCapabilityInputOpen={setIsCapabilityInputOpen}
-                            capabilityInput={capabilityInput}
-                            setCapabilityInput={setCapabilityInput}
-                            manifestFileName={a2aConfigFileName}
-                            manifestErrors={a2aConfigErrors}
-                            manifestSchemaResult={a2aConfigSchemaResult}
-                            manifestInputRef={a2aConfigInputRef}
-                            onManifestBrowse={handleDeployedA2aConfigBrowse}
-                            onClearManifest={clearA2aConfigFile}
-                            mcpJsonSchemaResult={mcpJsonSchemaResult}
-                            setMcpJsonSchemaResult={setMcpJsonSchemaResult}
-                          />
-                        )}
-                        {!isDeployedAgentMode(selectedMode) && (
-                          <div className="space-y-2">
-                            <Label>{withRequiredAsterisk(tr("ppl.registerActivate.basic.capabilities", { defaultValue: "Capabilities" }))}</Label>
-                            <div className="flex flex-wrap gap-2">
-                              {basicInfo.capabilities.map((capability) => (
-                                <Badge key={capability} variant="secondary" className="gap-1">
-                                  {capability}
-                                  <button type="button" className="ml-1 hover:text-destructive" onClick={() => setBasicInfo((prev) => ({ ...prev, capabilities: prev.capabilities.filter((item) => item !== capability) }))}><Trash2 className="h-3 w-3" /></button>
-                                </Badge>
-                              ))}
-                              {!isCapabilityInputOpen ? (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="h-8 gap-1 text-xs"
-                                  onClick={() => setIsCapabilityInputOpen(true)}
-                                >
-                                  {tr("common.add", { defaultValue: "Add" })} +
-                                </Button>
-                              ) : (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                              <div className="space-y-2">
+                                <Label>
+                                  {withRequiredAsterisk(isSkillSourceFlow
+                                    ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name" })
+                                    : tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name" }))}
+                                </Label>
                                 <Input
-                                  autoFocus
-                                  placeholder={tr("ppl.registerActivate.basic.capabilityPlaceholder", { defaultValue: "Type capability" })}
-                                  value={capabilityInput}
-                                  onChange={(e) => setCapabilityInput(e.target.value)}
-                                  onBlur={() => {
-                                    if (!capabilityInput.trim()) {
-                                      setIsCapabilityInputOpen(false);
-                                    }
-                                  }}
-                                  onKeyDown={(event) => {
-                                    if (event.key === "Enter") {
-                                      event.preventDefault();
-                                      const value = capabilityInput.trim();
-                                      if (!value) {
-                                        setIsCapabilityInputOpen(false);
-                                        return;
-                                      }
-                                      if (isSkillSourceFlow && value.length > CAPABILITY_MAX_LENGTH) {
-                                        setBasicErrors((prev) => ({
-                                          ...prev,
-                                          capabilities: tr("ppl.registerActivate.basic.errors.capabilityMaxLength", {
-                                            defaultValue: "Each capability must be 50 characters or less.",
-                                          }),
-                                        }));
-                                        return;
-                                      }
-                                      const normalizedValue = value.toLowerCase();
-                                      const alreadyExists = basicInfo.capabilities.some(
-                                        (item) => String(item || "").trim().toLowerCase() === normalizedValue
-                                      );
-                                      if (alreadyExists) {
-                                        setBasicErrors((prev) => ({
-                                          ...prev,
-                                          capabilities: tr("ppl.registerActivate.basic.errors.capabilityDuplicate", {
-                                            defaultValue: "Capability already added.",
-                                          }),
-                                        }));
-                                        return;
-                                      }
-                                      setBasicInfo((prev) => ({ ...prev, capabilities: [...prev.capabilities, value] }));
-                                      setBasicErrors((prev) => ({ ...prev, capabilities: "" }));
-                                      setCapabilityInput("");
-                                      setIsCapabilityInputOpen(false);
-                                    }
-                                  }}
-                                  className="h-8 w-44"
+                                  placeholder={isSkillSourceFlow
+                                    ? tr("ppl.registerActivate.skill.basic.namePlaceholder", { defaultValue: "e.g., Incident Summarization Skill" })
+                                    : tr("ppl.registerActivate.basic.agentNamePlaceholder", { defaultValue: "e.g., Customer Insights Analyzer" })}
+                                  value={basicInfo.name}
+                                  onChange={(e) => { setBasicInfo((prev) => ({ ...prev, name: e.target.value })); setBasicErrors((prev) => ({ ...prev, name: "" })); }}
                                 />
+                                {basicErrors.name && <p className="text-xs text-destructive">{basicErrors.name}</p>}
+                              </div>
+                              <div className="space-y-2">
+                                <Label>{withRequiredAsterisk(tr("ppl.registerActivate.basic.version", { defaultValue: "Version" }))}</Label>
+                                <Input
+                                  placeholder={tr("ppl.registerActivate.basic.versionPlaceholder", { defaultValue: "e.g., 1.0.0" })}
+                                  value={basicInfo.version}
+                                  onChange={(e) => { setBasicInfo((prev) => ({ ...prev, version: e.target.value })); setBasicErrors((prev) => ({ ...prev, version: "" })); }}
+                                />
+                                {basicErrors.version && <p className="text-xs text-destructive">{basicErrors.version}</p>}
+                              </div>
+                            </div>
+                            <div className="space-y-2">
+                              <Label>{withRequiredAsterisk(tr("common.description", { defaultValue: "Description" }))}</Label>
+                              <Textarea
+                                placeholder={isSkillSourceFlow
+                                  ? tr("ppl.registerActivate.skill.basic.descriptionPlaceholder", { defaultValue: "Describe what your skill does..." })
+                                  : tr("ppl.registerActivate.basic.descriptionPlaceholder", { defaultValue: "Describe what your agent does..." })}
+                                rows={3}
+                                value={basicInfo.description}
+                                onChange={(e) => { setBasicInfo((prev) => ({ ...prev, description: e.target.value })); setBasicErrors((prev) => ({ ...prev, description: "" })); }}
+                              />
+                              {basicErrors.description && <p className="text-xs text-destructive">{basicErrors.description}</p>}
+                            </div>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                              {!isDeployedAgentMode(selectedMode) && (
+                                <div className="space-y-2">
+                                  <Label>{withRequiredAsterisk(tr("ppl.registerActivate.basic.domain", { defaultValue: "Domain" }))}</Label>
+                                  <Select
+                                    value={basicInfo.domains[0] || ""}
+                                    onValueChange={(value) => {
+                                      setBasicInfo((prev) => ({ ...prev, domains: [value] }));
+                                      setBasicErrors((prev) => ({ ...prev, domains: "" }));
+                                    }}
+                                  >
+                                    <SelectTrigger className="bg-background w-full">
+                                      <SelectValue placeholder={tr("ppl.registerActivate.basic.domainPlaceholder", { defaultValue: "Select domain" })} />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-card">
+                                      {domainApiOptions.map((domain) => (
+                                        <SelectItem key={String(domain.domainId)} value={String(domain.domainId)}>
+                                          {domain.domainName}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                  {basicErrors.domains && <p className="text-xs text-destructive">{basicErrors.domains}</p>}
+                                </div>
+                              )}
+                              <div className={isDeployedAgentMode(selectedMode) ? "space-y-2 sm:col-span-2" : "space-y-2"}>
+                                <Label>{withRequiredAsterisk(tr("common.department", { defaultValue: "Department" }))}</Label>
+                                <Input
+                                  value={basicInfoDepartmentName}
+                                  readOnly
+                                  disabled
+                                  placeholder={tr("ppl.registerActivate.basic.departmentPlaceholder", { defaultValue: "Select department in Catalog Destination" })}
+                                />
+                                {basicErrors.departmentId && <p className="text-xs text-destructive">{basicErrors.departmentId}</p>}
+                              </div>
+                              {isSkillSourceFlow && (
+                                <div className="space-y-2">
+                                  <Label>{tr("ppl.registerActivate.skill.basic.executable", { defaultValue: "Executable" })}</Label>
+                                  <Select
+                                    value={String(basicInfo.executable || "no")}
+                                    onValueChange={(value) => {
+                                      setBasicInfo((prev) => ({ ...prev, executable: value }));
+                                      setManifestData((prev) => {
+                                        if (!prev || typeof prev !== "object") return prev;
+                                        return {
+                                          ...prev,
+                                          isExecutable: String(value || "").trim().toLowerCase() === "yes",
+                                        };
+                                      });
+                                    }}
+
+                                  >
+                                    <SelectTrigger className="bg-background w-full">
+                                      <SelectValue placeholder={tr("common.select", { defaultValue: "Select" })} />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-card">
+                                      <SelectItem value="yes">{tr("common.yes", { defaultValue: "Yes" })}</SelectItem>
+                                      <SelectItem value="no">{tr("common.no", { defaultValue: "No" })}</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                  {String(basicInfo.executable || "").trim().toLowerCase() === "yes" && (
+                                    <p className="text-xs text-destructive">
+                                      {tr("ppl.registerActivate.skill.basic.executableComingSoon", {
+                                        defaultValue: "Save for executable-enabled skills is not available yet. This option will be supported soon.",
+                                      })}
+                                    </p>
+                                  )}
+                                </div>
                               )}
                             </div>
-                            {basicErrors.capabilities && <p className="text-xs text-destructive">{basicErrors.capabilities}</p>}
-                          </div>
+                            {isDeployedAgentMode(selectedMode) && (
+                              <RegisterActivateDeployedAgentFields
+                                variant="basic"
+                                tr={tr}
+                                toast={toast}
+                                basicInfo={basicInfo}
+                                setBasicInfo={setBasicInfo}
+                                basicErrors={basicErrors}
+                                setBasicErrors={setBasicErrors}
+                                isCapabilityInputOpen={isCapabilityInputOpen}
+                                setIsCapabilityInputOpen={setIsCapabilityInputOpen}
+                                capabilityInput={capabilityInput}
+                                setCapabilityInput={setCapabilityInput}
+                                manifestFileName={a2aConfigFileName}
+                                manifestErrors={a2aConfigErrors}
+                                manifestSchemaResult={a2aConfigSchemaResult}
+                                manifestInputRef={a2aConfigInputRef}
+                                onManifestBrowse={handleDeployedA2aConfigBrowse}
+                                onClearManifest={clearA2aConfigFile}
+                                mcpJsonSchemaResult={mcpJsonSchemaResult}
+                                setMcpJsonSchemaResult={setMcpJsonSchemaResult}
+                              />
+                            )}
+                            {!isDeployedAgentMode(selectedMode) && (
+                              <div className="space-y-2">
+                                <Label>{withRequiredAsterisk(tr("ppl.registerActivate.basic.capabilities", { defaultValue: "Capabilities" }))}</Label>
+                                <div className="flex flex-wrap gap-2">
+                                  {basicInfo.capabilities.map((capability) => (
+                                    <Badge key={capability} variant="secondary" className="gap-1">
+                                      {capability}
+                                      <button type="button" className="ml-1 hover:text-destructive" onClick={() => setBasicInfo((prev) => ({ ...prev, capabilities: prev.capabilities.filter((item) => item !== capability) }))}><Trash2 className="h-3 w-3" /></button>
+                                    </Badge>
+                                  ))}
+                                  {!isCapabilityInputOpen ? (
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="h-8 gap-1 text-xs"
+                                      onClick={() => setIsCapabilityInputOpen(true)}
+                                    >
+                                      {tr("common.add", { defaultValue: "Add" })} +
+                                    </Button>
+                                  ) : (
+                                    <Input
+                                      autoFocus
+                                      placeholder={tr("ppl.registerActivate.basic.capabilityPlaceholder", { defaultValue: "Type capability" })}
+                                      value={capabilityInput}
+                                      onChange={(e) => setCapabilityInput(e.target.value)}
+                                      onBlur={() => {
+                                        if (!capabilityInput.trim()) {
+                                          setIsCapabilityInputOpen(false);
+                                        }
+                                      }}
+                                      onKeyDown={(event) => {
+                                        if (event.key === "Enter") {
+                                          event.preventDefault();
+                                          const value = capabilityInput.trim();
+                                          if (!value) {
+                                            setIsCapabilityInputOpen(false);
+                                            return;
+                                          }
+                                          if (isSkillSourceFlow && value.length > CAPABILITY_MAX_LENGTH) {
+                                            setBasicErrors((prev) => ({
+                                              ...prev,
+                                              capabilities: tr("ppl.registerActivate.basic.errors.capabilityMaxLength", {
+                                                defaultValue: "Each capability must be 50 characters or less.",
+                                              }),
+                                            }));
+                                            return;
+                                          }
+                                          const normalizedValue = value.toLowerCase();
+                                          const alreadyExists = basicInfo.capabilities.some(
+                                            (item) => String(item || "").trim().toLowerCase() === normalizedValue
+                                          );
+                                          if (alreadyExists) {
+                                            setBasicErrors((prev) => ({
+                                              ...prev,
+                                              capabilities: tr("ppl.registerActivate.basic.errors.capabilityDuplicate", {
+                                                defaultValue: "Capability already added.",
+                                              }),
+                                            }));
+                                            return;
+                                          }
+                                          setBasicInfo((prev) => ({ ...prev, capabilities: [...prev.capabilities, value] }));
+                                          setBasicErrors((prev) => ({ ...prev, capabilities: "" }));
+                                          setCapabilityInput("");
+                                          setIsCapabilityInputOpen(false);
+                                        }
+                                      }}
+                                      className="h-8 w-44"
+                                    />
+                                  )}
+                                </div>
+                                {basicErrors.capabilities && <p className="text-xs text-destructive">{basicErrors.capabilities}</p>}
+                              </div>
+                            )}
+                          </>
                         )}
-                        </>
-                      )}
                       </TabsContent>
 
                       {!isDeployedAgentMode(selectedMode) && !isSkillSourceFlow && (
@@ -6745,7 +6753,7 @@ const payloadPreview = {
                           )}
                         </>
                       )}
-                        {/* ──── Data Product Flow: Schema Tab ──── */}
+                      {/* ──── Data Product Flow: Schema Tab ──── */}
                       {isDataProductFlow && (
                         <TabsContent value="schema" className="mt-6 space-y-4">
                           <RegisterDataProductSchema
@@ -6756,7 +6764,7 @@ const payloadPreview = {
                           />
                         </TabsContent>
                       )}
-                       {/* ──── Data Product Flow: Lineage Tab ──── */}
+                      {/* ──── Data Product Flow: Lineage Tab ──── */}
                       {isDataProductFlow && (
                         <TabsContent value="lineage" className="mt-6 space-y-4">
                           <RegisterDataProductLineage
@@ -6774,7 +6782,7 @@ const payloadPreview = {
                           />
                         </TabsContent>
                       )}
-                       {/* ──── Data Product Flow: Use Case Tab ──── */}
+                      {/* ──── Data Product Flow: Use Case Tab ──── */}
                       {isDataProductFlow && (
                         <TabsContent value="usecase" className="mt-6 space-y-4">
                           <RegisterDataProductUseCase
@@ -6829,10 +6837,10 @@ const payloadPreview = {
                         {activeFormTab === "technical" && (
                           <>
                             {!isDeployedAgentMode(selectedMode) && selectedAssetType !== "dataproduct" &&
-                             (
+                              (
 
-                              <Button variant="outline" onClick={handleNextFormTab}>{tr("common.skip", { defaultValue: "Skip" })}</Button>
-                            )}
+                                <Button variant="outline" onClick={handleNextFormTab}>{tr("common.skip", { defaultValue: "Skip" })}</Button>
+                              )}
                             <Button onClick={() => { if (loadFromManifest()) handleNextFormTab(); }} disabled={!manifestFileName}>
                               {tr("common.load", { defaultValue: "Load" })}
                             </Button>
@@ -7292,7 +7300,7 @@ const payloadPreview = {
                   </div>
                 </DialogContent>
               </Dialog>
-                <Dialog
+              <Dialog
                 open={isValidationResponseOpen}
                 onOpenChange={(open) => {
                   if (!open) {
@@ -7308,8 +7316,8 @@ const payloadPreview = {
                       {tr("ppl.registerActivate.validation.successTitle", { defaultValue: "Validation Successful" })}
                     </DialogTitle>
                     <DialogDescription className="px-6 pb-2">
-                      {tr("ppl.registerActivate.dataproduct.validation.completedDesc", { defaultValue: "Data Product manifest validation completed successfully." })}
-                    </DialogDescription>
+                       Data Product manifest validation completed successfully.          
+                     </DialogDescription>
                   </DialogHeader>
                   <div className="flex-1 overflow-y-auto px-6 pb-4">
                     <div className="space-y-4">
@@ -7321,42 +7329,43 @@ const payloadPreview = {
                       </div>
                       <div className="rounded-lg border bg-muted/30 p-4">
                         <p className="text-sm text-foreground whitespace-pre-wrap break-words">
-                          <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.summary", { defaultValue: "Summary" })}:</span>{" "}
-                          {validationResponseData?.summary || tr("ppl.registerActivate.dataproduct.validation.notAvailable", { defaultValue: "Not available" })}
+                          <span className="font-semibold">Summary:</span>{" "}
+                          {validationResponseData?.summary || "Not available"}
                         </p>
                       </div>
                       <div className="rounded-lg border bg-muted/30 p-4">
                         <p className="text-sm text-foreground whitespace-pre-wrap break-words">
-                          <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.riskLevel", { defaultValue: "Risk Level" })}:</span>{" "}
-                          {validationResponseData?.riskLevel || tr("ppl.registerActivate.dataproduct.validation.notAvailable", { defaultValue: "Not available" })}
+                          <span className="font-semibold">Risk Level:</span>{" "}
+                          {validationResponseData?.riskLevel || "Not available"}
                         </p>
                       </div>
                       <div className="rounded-lg border bg-muted/30 p-4">
-                        <p className="text-sm font-semibold text-foreground mb-3">{tr("ppl.registerActivate.dataproduct.validation.findings", { defaultValue: "Findings" })}</p>
+                        <p className="text-sm font-semibold text-foreground mb-3">Findings</p>
+
                         <div className="max-h-56 overflow-y-auto pr-2 space-y-3">
                           {Array.isArray(validationResponseData?.findings) && validationResponseData.findings.length > 0 ? (
                             validationResponseData.findings.map((finding, idx) => (
                               <div key={idx} className="rounded-md border bg-background p-3 space-y-1">
                                 <p className="text-xs text-foreground break-words">
-                                  <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.severityLevel", { defaultValue: "Severity Level" })}:</span>{" "}
-                                  {finding.severityLevel || tr("ppl.registerActivate.dataproduct.validation.na", { defaultValue: "NA" })}
+                                  <span className="font-semibold">Severity Level:</span>{" "}
+                                  {finding.severityLevel || "NA"}
                                 </p>
                                 <p className="text-xs text-foreground break-words">
-                                  <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.manifestField", { defaultValue: "Manifest Field" })}:</span>{" "}
-                                  {finding.manifestField || tr("ppl.registerActivate.dataproduct.validation.na", { defaultValue: "NA" })}
+                                  <span className="font-semibold">Manifest Field:</span>{" "}
+                                  {finding.manifestField || "NA"}
+                                  </p>
+                                <p className="text-xs text-foreground whitespace-pre-wrap break-words">
+                                  <span className="font-semibold">Message:</span>{" "}
+                                  {finding.message || "NA"}
                                 </p>
                                 <p className="text-xs text-foreground whitespace-pre-wrap break-words">
-                                  <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.message", { defaultValue: "Message" })}:</span>{" "}
-                                  {finding.message || tr("ppl.registerActivate.dataproduct.validation.na", { defaultValue: "NA" })}
-                                </p>
-                                <p className="text-xs text-foreground whitespace-pre-wrap break-words">
-                                  <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.suggestedFix", { defaultValue: "Suggested Fix" })}:</span>{" "}
-                                  {finding.suggestedFix || tr("ppl.registerActivate.dataproduct.validation.na", { defaultValue: "NA" })}
+                                  <span className="font-semibold">Suggested Fix:</span>{" "}
+                                  {finding.suggestedFix || "NA"}
                                 </p>
                               </div>
                             ))
                           ) : (
-                            <p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.dataproduct.validation.noFindings", { defaultValue: "No findings available." })}</p>
+                            <p className="text-xs text-muted-foreground">No findings available.</p>
                           )}
                         </div>
                       </div>
@@ -7375,11 +7384,8 @@ const payloadPreview = {
               >
                 <DialogContent className="max-w-md">
                   <DialogHeader>
-                    <DialogTitle>
-                      {dataProductSaveDialog.isError
-                        ? tr('ppl.registerActivate.dataproduct.submitFailedTitle', { defaultValue: 'Data Product Submission Failed' })
-                        : tr('ppl.registerActivate.dataproduct.submitSuccessTitle', { defaultValue: 'Data Product Added' })}
-                    </DialogTitle>
+                    <DialogTitle>{dataProductSaveDialog.title}</DialogTitle>
+                      
                     <DialogDescription>{dataProductSaveDialog.message}</DialogDescription>
                   </DialogHeader>
                   <DialogFooter>
@@ -7393,8 +7399,8 @@ const payloadPreview = {
                 open={showManifestDownloadDialog}
                 onOpenChange={setShowManifestDownloadDialog}
               >
-                <DialogContent className="max-w-md" 
-                onPointerDownOutside={(e) => e.preventDefault()}    onPointerDownOutside={(e) => e.preventDefault()}
+                <DialogContent className="max-w-md"
+                  onPointerDownOutside={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}
                 >
                   <DialogHeader>
                     <DialogTitle>
