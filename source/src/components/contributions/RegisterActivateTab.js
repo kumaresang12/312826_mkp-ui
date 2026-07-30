@@ -1340,9 +1340,30 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           ? (deployedMainManifestRef.current || fallbackManifestFromFile || manifestData)
           : manifestData;
 
-      const { catalogIds, catalogDataIds } = resolveCatalogFromSelectedMap();
+      const { catalogIds, catalogDataIds, catalogCategories } = resolveCatalogFromSelectedMap();
       const catalogId = Array.isArray(catalogIds) ? catalogIds : [];
       const catalogDataId = Array.isArray(catalogDataIds) ? catalogDataIds : [];
+
+      // Resolve department display name from Catalog Destination dropdown (same rules as basicInfoDepartmentName).
+      const selectedDepartmentId = String(basicInfo?.departmentId || "").trim();
+      let resolvedDepartmentName = "";
+      if (selectedDepartmentId) {
+        const matchedById = (departmentApiOptions || []).find(
+          (department) => String(department?.departmentId ?? "").trim() === selectedDepartmentId
+        );
+        if (matchedById) {
+          resolvedDepartmentName = String(matchedById.departmentName || "").replace(/\//g, " ").trim();
+        } else {
+          const matchedByName = (departmentApiOptions || []).find((department) => {
+            const optionName = String(department?.departmentName || "").replace(/\//g, " ").trim().toLowerCase();
+            const selectedName = selectedDepartmentId.replace(/\//g, " ").trim().toLowerCase();
+            return optionName === selectedName || optionName.includes(selectedName) || selectedName.includes(optionName);
+          });
+          resolvedDepartmentName = matchedByName
+            ? String(matchedByName.departmentName || "").replace(/\//g, " ").trim()
+            : selectedDepartmentId;
+        }
+      }
 
       return {
         selectedMode,
@@ -1356,6 +1377,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         catalogPolicy,
         validationForm,
         selectedDepartmentApiId,
+        departmentName: resolvedDepartmentName,
+        catalogCategories: Array.isArray(catalogCategories) ? catalogCategories : [],
         contributionId,
         agentId,
         roiEstimates,
@@ -1378,6 +1401,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       catalogPolicy,
       validationForm,
       selectedDepartmentApiId,
+      departmentApiOptions,
       contributionId,
       agentId,
       roiEstimates,
@@ -1493,7 +1517,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     deployedAgentApiRef.current?.resetDeployedAgentGraphqlState?.();
   };
   useEffect(() => {
-    if (selectedAssetType !== "agent" && selectedAssetType !== "mcp" && selectedAssetType !== "skill") return;
+    if (selectedAssetType !== "agent" && selectedAssetType !== "mcp" && selectedAssetType !== "skill" && selectedAssetType !== "plugin") return;
     try {
       const raw = window?.sessionStorage?.getItem(REGISTER_ACTIVATE_CATALOG_SELECTION_KEY);
       if (!raw) return;
@@ -1530,7 +1554,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       const safeByAssetDepartment = byAssetDepartment && typeof byAssetDepartment === "object" && !Array.isArray(byAssetDepartment)
         ? byAssetDepartment
         : {};
-      if (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "dataproduct" || selectedAssetType === "skill") {
+      if (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "dataproduct" || selectedAssetType === "skill" || selectedAssetType === "plugin") {
         safeByAsset[selectedAssetType] = selectedCatalogMap || {};
         safeByAssetDepartment[selectedAssetType] = String(catalogDepartmentId || "").trim();
         window?.sessionStorage?.setItem(
@@ -3043,7 +3067,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         errors.capabilities = capabilityLengthError;
       }
     }
-    applyDeployedAgentBasicTabValidation(errors, { selectedMode, basicInfo, tr });
+    applyDeployedAgentBasicTabValidation(errors, { selectedMode, basicInfo, tr, a2aConfigData });
     setBasicErrors(errors);
     if (Object.keys(errors).length > 0) {
       setTabErrorMessage(
@@ -5880,7 +5904,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           </TabsList>
 
           <TabsContent value="dashboard" className="mt-6">
-            <ContributionDashboard user={user} baseRoute={baseRoute} />
+            <ContributionDashboard
+              user={String(userEmail || userUsername || user || "").trim()}
+              baseRoute={baseRoute}
+            />
           </TabsContent>
 
           <TabsContent value="contribute" className="mt-6">
@@ -6239,9 +6266,11 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                               ? "grid-cols-7"
                               : isDeployedAgentMode(selectedMode) && formTabOrder.length === 5
                                 ? "grid-cols-5"
-                                : formTabOrder.length === 4
-                                  ? "grid-cols-4"
-                                  : "grid-cols-7"
+                                : formTabOrder.length === 5
+                                  ? "grid-cols-5"
+                                  : formTabOrder.length === 4
+                                    ? "grid-cols-4"
+                                    : "grid-cols-7"
                         )}
                       >
                         {/* ──── Data Product Flow Tabs ──── */}
@@ -6316,13 +6345,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                           <DeployedAgentTechnicalManifestPanel
                             tr={tr}
                             toast={toast}
-                            protocolBasicInfo={basicInfo}
+                            templateKind="main"
                             manifestFileName={manifestFileName}
                             manifestErrors={manifestErrors}
                             manifestSchemaResult={manifestSchemaResult}
                             manifestInputRef={manifestInputRef}
                             onManifestBrowse={handleManifestBrowse}
                             onClearManifest={clearManifestFile}
+                            inputId="deployed-main-manifest-upload"
                           />
                         ) : (
                           <div className="space-y-2">
@@ -6603,12 +6633,12 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                 setIsCapabilityInputOpen={setIsCapabilityInputOpen}
                                 capabilityInput={capabilityInput}
                                 setCapabilityInput={setCapabilityInput}
-                                manifestFileName={a2aConfigFileName}
-                                manifestErrors={a2aConfigErrors}
-                                manifestSchemaResult={a2aConfigSchemaResult}
-                                manifestInputRef={a2aConfigInputRef}
-                                onManifestBrowse={handleDeployedA2aConfigBrowse}
-                                onClearManifest={clearA2aConfigFile}
+                                a2aConfigFileName={a2aConfigFileName}
+                                a2aConfigErrors={a2aConfigErrors}
+                                a2aConfigSchemaResult={a2aConfigSchemaResult}
+                                a2aConfigInputRef={a2aConfigInputRef}
+                                onA2aConfigBrowse={handleDeployedA2aConfigBrowse}
+                                onClearA2aConfig={clearA2aConfigFile}
                                 mcpJsonSchemaResult={mcpJsonSchemaResult}
                                 setMcpJsonSchemaResult={setMcpJsonSchemaResult}
                               />
@@ -6686,7 +6716,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                 {basicErrors.capabilities && <p className="text-xs text-destructive">{basicErrors.capabilities}</p>}
                               </div>
                             )}
-                        )}
+                        
                           </fieldset>
                       )}
                       </TabsContent>
@@ -7741,6 +7771,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                 activeFormTab={activeFormTab}
                                 selectedMode={selectedMode}
                                 basicInfo={basicInfo}
+                                a2aConfigData={a2aConfigData}
                                 runtimeComplianceReady={
                                   !isDeployedAgentMode(selectedMode) ||
                                   activeFormTab !== "runtime" ||
@@ -7788,7 +7819,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                       <Button onClick={handleNextFormTab} disabled={saveLoading || savePluginLoading ||
                                         (isDeployedAgentMode(selectedMode) &&
                                           activeFormTab === "basic" &&
-                                          isDeployedAgentBasicInfoNextBlocked(basicInfo))}>
+                                          isDeployedAgentBasicInfoNextBlocked(basicInfo, a2aConfigData))}>
                                         {activeFormTab === "catalog-policy"
                                           ? (isDeployedAgentMode(selectedMode)
                                             ? tr("common.next", { defaultValue: "Next" })
