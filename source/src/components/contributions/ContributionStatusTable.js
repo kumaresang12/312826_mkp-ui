@@ -53,6 +53,15 @@ const getTypeIcon = (t) => {
   if (t === 'deployed') return <Server className="h-4 w-4" />;
   return <Code className="h-4 w-4" />;
 };
+const getPluginTypeLabel = (normalizedType, tr) => {
+  if (normalizedType === "platform_specific" || normalizedType === "platformspecific") {
+    return tr("ppl.registerActivate.dashboard.contributionTypes.platform_specific", { defaultValue: "Platform Specific" });
+  }
+  if (normalizedType === "generic") {
+    return tr("ppl.registerActivate.dashboard.contributionTypes.generic", { defaultValue: "Generic" });
+  }
+  return null;
+};
 
 const getDurationHours = (value) => {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -1431,7 +1440,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                     .toLowerCase()
                     .replace(/[\s-]+/g, '_');
                   const isSkillAsset = String(selectedAssetType || "").trim().toLowerCase() === "skill";
-                  const reviewTargetId = Number(isSkillAsset ? c.id : c.agentId);
+                  const isPluginAsset = String(selectedAssetType || "").trim().toLowerCase() === "plugin";
+                  const reviewTargetId = Number(isSkillAsset ? c.id : isPluginAsset ? c.pluginId : c.agentId);
                   const durationHours = getDurationHours(c.durationInStatus);
                   const ownerMatched = isOwnerMatch(c.owner);
                   const canEdit =
@@ -1441,7 +1451,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                   const editRowId = getAuthEditRowId(c);
                   const isEditLoading =
                     editLoadingRowId != null && String(editLoadingRowId) === editRowId;
-                  const canPackage = !isSkillAsset && normalizedStatus === 'validated' && hasContributorRole && ownerMatched;
+                  const canPackage = !isSkillAsset && !isPluginAsset && normalizedStatus === 'validated' && hasContributorRole && ownerMatched;
                   const canRequestReview = (
                     isSkillAsset
                       ? (
@@ -1451,18 +1461,22 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                         ((normalizedType === "deployed" || normalizedType === "deployed_skill") &&
                           ["saved", "draft", "submitted"].includes(normalizedStatus))
                       )
+                      : isPluginAsset
+                        ? normalizedStatus === "validated"
                       : normalizedStatus === 'packaged'
                   ) && hasContributorRole
                     && (isSkillAsset || ownerMatched)
                     && Number.isFinite(reviewTargetId)
                     && reviewTargetId > 0
-                    && (isSkillAsset || (
+                    && (isSkillAsset || isPluginAsset || (
                       String(c.branch || "").trim().length > 0 &&
                       String(c.agentName || "").trim().length > 0
                     ));
                   const canFixActions = normalizedStatus === 'needs_changes' && hasContributorRole && ownerMatched;
                   const canValidate = normalizedStatus === "submitted"
-                    && normalizedType === "source"
+                    && (isPluginAsset
+                      ? (normalizedType === "platform_specific" || normalizedType === "platformspecific")
+                      : normalizedType === "source")
                     && hasContributorRole
                     && ownerMatched
                     && String(c.contributionId || "").trim().length > 0;
@@ -1476,6 +1490,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                           <span className="text-sm">
                             {normalizedType === "dataproduct"
                               ? "dataproduct"
+                              : (isPluginAsset && getPluginTypeLabel(normalizedType, tr))
+                                ? getPluginTypeLabel(normalizedType, tr)
                               : tr(`ppl.registerActivate.dashboard.contributionTypes.${normalizedType}`, {
                                 defaultValue: getContributionTypeLabel(c.contributionType, tr) || String(c.contributionType || ""),
                               })}
@@ -1560,7 +1576,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                               ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
                               : isSkillAsset
                                 ? tr("common.review", { defaultValue: "Review" })
-                                : tr("ppl.registerActivate.dashboard.actions.requestReview", { defaultValue: "Request Review" })}
+                                : isPluginAsset
+                                  ? tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })
+                                  : tr("ppl.registerActivate.dashboard.actions.requestReview", { defaultValue: "Request Review" })}
                           </Button>
                         )}
                         {canValidate && (

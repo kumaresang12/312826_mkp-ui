@@ -1163,3 +1163,140 @@ export const ACTIVATE_DATA_PRODUCT_CONTRIBUTION = gql`
     }
 }
 `
+
+export const savePluginContribution = gql`
+mutation SavePluginContribution(
+        $manifest: JSONString!
+        $name: String!
+        $pluginType: String!
+        $version: String!
+        $capabilities: [String]
+        $catalog: [Int]
+        $catalogData: [Int]
+        $department: Int
+        $description: String
+        $domain: [Int]
+        $license: String
+        $platform: String
+    ) {
+    savePluginContribution(
+        manifest: $manifest
+        name: $name
+        pluginType: $pluginType
+        version: $version
+        capabilities: $capabilities
+        catalog: $catalog
+        catalogData: $catalogData
+        department: $department
+        description: $description
+        domain: $domain
+        license: $license
+        platform: $platform
+    ) {
+        statusCode
+        statusMessage
+        statusDetails
+        contributionId
+        pluginId
+        repoUrl
+        branch
+    }
+}
+`;
+
+export const uploadPluginWiki = gql`
+mutation UploadPluginWiki($content: String!, $contributionId: String!) {
+    uploadPluginWiki(content: $content, contributionId: $contributionId) {
+        statusCode
+        statusMessage
+        statusDetails
+        uploadStatus
+    }
+}
+`;
+
+export const validatePluginContribution = gql`
+mutation ValidatePluginContribution(
+        $branch: String!
+        $pluginId: Int!
+        $platform: String!
+        $repositoryUrl: String!
+    ) {
+    validatePluginContribution(
+        branch: $branch
+        pluginId: $pluginId
+        platform: $platform
+        repositoryUrl: $repositoryUrl
+    ) {
+        statusCode
+        statusMessage
+        result
+        platform
+        platformCompatible
+        validationReport
+        components {
+            component
+            items
+        }
+        warnings {
+            section
+            status
+            message
+        }
+        failures {
+            section
+            status
+            message
+        }
+    }
+}
+`;
+
+export const reviewPluginContribution = gql`
+mutation ReviewPluginContribution($pluginId: Int!) {
+    reviewPluginContribution(pluginId: $pluginId) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;
+
+export const approvePluginContribution = gql`
+mutation ApprovePluginContribution($pluginId: Int!) {
+    approvePluginContribution(pluginId: $pluginId) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;
+
+export const rejectPluginContribution = gql`
+mutation RejectPluginContribution($pluginId: Int!) {
+    rejectPluginContribution(pluginId: $pluginId) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;
+
+export const needsChangesPluginContribution = gql`
+mutation NeedsChangesPluginContribution($pluginId: Int!) {
+    needsChangesPluginContribution(pluginId: $pluginId) {
+        statusCode
+        statusMessage
+        statusDetails
+    }
+}
+`;
+
+export const activatePluginContribution = gql`
+mutation ActivatePluginContribution($pluginId: Int!) {
+    activatePluginContribution(pluginId: $pluginId) {
+        statusCode
+        statusMessage
+    }
+}
+`;

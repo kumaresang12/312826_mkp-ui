@@ -14,6 +14,8 @@ const ASSET_ICON_MAP = {
   dataproducts: Package,
   skill: Sparkles,
   skills: Sparkles,
+  plugin: Package,
+  plugins: Package,
   method: BookOpen,
   methods: BookOpen,
 };
@@ -61,6 +63,13 @@ const toFlag = (value) => {
   }
   return false;
 };
+const isAssetTypeEnabled = (value) => {
+  if (value === undefined || value === null || value === "") return true;
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1;
+  const normalized = String(value || "").trim().toLowerCase();
+  return normalized === "true" || normalized === "1";
+};
 
 const resolveImageSrc = (image) => {
   if (image == null) return null;
@@ -103,7 +112,7 @@ const normalizeFetchedTypes = (types = []) => {
         imageSrc: resolveImageSrc(type?.image),
         color,
         bgColor,
-        isEnabled: toFlag(type?.isEnabled),
+        isEnabled: isAssetTypeEnabled(type?.isEnabled),
       };
     })
     .filter((type) => {
