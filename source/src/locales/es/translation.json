@@ -1188,28 +1188,37 @@
       },
       "runtime": {
         "errors": {
-          "runtimesNetwork": "No se pudieron cargar los runtimes.",
-          "runtimesMalformed": "Respuesta de runtimes inválida o incompleta.",
-          "runtimesFailed": "No se pudieron cargar los runtimes.",
+          "runtimesNetwork": "No se pudieron cargar los entornos de ejecución.",
+          "runtimesMalformed": "Respuesta de entornos de ejecución inválida o incompleta.",
+          "runtimesFailed": "No se pudieron cargar los entornos de ejecución.",
           "loadFailed": "No se pudieron cargar las comprobaciones de cumplimiento.",
           "loadFailedTitle": "Error de carga"
         },
-        "deployedInfo": "Selecciona un runtime para cargar las comprobaciones de cumplimiento de tu departamento antes de validar.",
-        "selectLabel": "Seleccionar runtime",
-        "loadingRuntimes": "Cargando runtimes...",
-        "loadingRuntimesShort": "Cargando runtimes...",
+        "deployedInfo": "Selecciona un entorno de ejecución para cargar las comprobaciones de cumplimiento de tu departamento antes de validar.",
+        "selectLabel": "Seleccionar entorno de ejecución",
+        "loadingRuntimes": "Cargando entornos de ejecución...",
+        "loadingRuntimesShort": "Cargando entornos de ejecución...",
         "loadingCompliance": "Cargando...",
         "complianceReady": "Comprobaciones de cumplimiento cargadas.",
-        "noRuntimesError": "Runtimes no disponibles",
-        "noRuntimesListed": "No hay runtimes disponibles",
-        "placeholder": "Elige un runtime",
-        "emptyRuntimeList": "No se devolvieron runtimes. Inténtalo más tarde o contacta con soporte.",
+        "noRuntimesError": "Entornos de ejecución no disponibles",
+        "noRuntimesListed": "No hay entornos de ejecución disponibles",
+        "placeholder": "Elige un entorno de ejecución",
+        "emptyRuntimeList": "No se devolvió ningún entorno de ejecución. Inténtalo más tarde o contacta con soporte.",
         "options": {
+          "externalAgent": "Agente externo",
           "default": "Predeterminado",
           "kubernetes": "Kubernetes",
           "amazonBedrock": "Amazon Bedrock",
-          "azureAiAgentService": "Azure AI Agent Service",
-          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+          "azureAiAgentService": "Servicio de agentes de Azure AI",
+          "vertexAiAgentBuilder": "Creador de agentes de Vertex AI",
+          "bedrockEnvironment": "Entorno de Amazon Bedrock",
+          "demonstrationRuntime": "Entorno de ejecución de demostración",
+          "googleVertexAi": "Google Vertex AI",
+          "azureOpenAiRuntime": "Entorno de ejecución de Azure OpenAI",
+          "customRuntime": "Entorno de ejecución personalizado",
+          "internalAgent": "Agente interno",
+          "demo2ExecutionEnvironment": "Entorno de ejecución de demostración 2",
+          "demo3ExecutionEnvironment": "Entorno de ejecución de demostración 3"
         },
         "loadSuccessTitle": "Comprobaciones de cumplimiento cargadas",
         "loadSuccessDesc": "Los datos de cumplimiento están listos para este departamento.",
@@ -1481,6 +1490,9 @@
             "invokeEndpointRequired": "El endpoint de invocacion es obligatorio.",
             "invokeMethodRequired": "El metodo de invocacion es obligatorio."
           }
+        },
+        "validateConnection": {
+          "oneLiner": "Valida la conectividad de la habilidad y descubre los endpoints disponibles."
         },
         "validate": {
           "successTitle": "Validacion exitosa",

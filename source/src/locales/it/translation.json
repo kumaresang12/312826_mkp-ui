@@ -1185,28 +1185,37 @@
       },
       "runtime": {
         "errors": {
-          "runtimesNetwork": "Impossibile caricare i runtime.",
-          "runtimesMalformed": "Risposta dei runtime non valida o incompleta.",
-          "runtimesFailed": "Impossibile caricare i runtime.",
+          "runtimesNetwork": "Impossibile caricare gli ambienti di esecuzione.",
+          "runtimesMalformed": "Risposta degli ambienti di esecuzione non valida o incompleta.",
+          "runtimesFailed": "Impossibile caricare gli ambienti di esecuzione.",
           "loadFailed": "Impossibile caricare i controlli di conformità.",
           "loadFailedTitle": "Caricamento non riuscito"
         },
-        "deployedInfo": "Seleziona un runtime per caricare i controlli di conformità del tuo dipartimento prima della validazione.",
-        "selectLabel": "Seleziona runtime",
-        "loadingRuntimes": "Caricamento runtime...",
-        "loadingRuntimesShort": "Caricamento runtime...",
+        "deployedInfo": "Seleziona un ambiente di esecuzione per caricare i controlli di conformità del tuo dipartimento prima della validazione.",
+        "selectLabel": "Seleziona ambiente di esecuzione",
+        "loadingRuntimes": "Caricamento degli ambienti di esecuzione...",
+        "loadingRuntimesShort": "Caricamento degli ambienti di esecuzione...",
         "loadingCompliance": "Caricamento...",
         "complianceReady": "Controlli di conformità caricati.",
-        "noRuntimesError": "Runtime non disponibili",
-        "noRuntimesListed": "Nessun runtime disponibile",
-        "placeholder": "Scegli un runtime",
-        "emptyRuntimeList": "Nessun runtime restituito. Riprova più tardi o contatta il supporto.",
+        "noRuntimesError": "Ambienti di esecuzione non disponibili",
+        "noRuntimesListed": "Nessun ambiente di esecuzione disponibile",
+        "placeholder": "Scegli un ambiente di esecuzione",
+        "emptyRuntimeList": "Nessun ambiente di esecuzione restituito. Riprova più tardi o contatta il supporto.",
         "options": {
+          "externalAgent": "Agente esterno",
           "default": "Predefinito",
           "kubernetes": "Kubernetes",
           "amazonBedrock": "Amazon Bedrock",
-          "azureAiAgentService": "Azure AI Agent Service",
-          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+          "azureAiAgentService": "Servizio agenti di Azure AI",
+          "vertexAiAgentBuilder": "Generatore di agenti Vertex AI",
+          "bedrockEnvironment": "Ambiente di esecuzione Amazon Bedrock",
+          "demonstrationRuntime": "Ambiente di esecuzione dimostrativo",
+          "googleVertexAi": "Google Vertex IA",
+          "azureOpenAiRuntime": "Ambiente di esecuzione di Azure OpenAI",
+          "customRuntime": "Ambiente di esecuzione personalizzato",
+          "internalAgent": "Agente interno",
+          "demo2ExecutionEnvironment": "Ambiente di esecuzione dimostrativo 2",
+          "demo3ExecutionEnvironment": "Ambiente di esecuzione dimostrativo 3"
         },
         "loadSuccessTitle": "Controlli di conformità caricati",
         "loadSuccessDesc": "I dati di conformità sono pronti per questo dipartimento.",
@@ -1478,6 +1487,9 @@
             "invokeEndpointRequired": "L'endpoint invocazione e obbligatorio.",
             "invokeMethodRequired": "Il metodo invocazione e obbligatorio."
           }
+        },
+        "validateConnection": {
+          "oneLiner": "Convalida la connettivita della competenza e scopri gli endpoint disponibili."
         },
         "validate": {
           "successTitle": "Convalida riuscita",
