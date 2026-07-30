@@ -590,7 +590,8 @@
           "metricsDescription": "説明", "metricsDescriptionPh": "このメトリクスを説明してください...",
           "metricsGranularity": "粒度", "metricsGranularityPh": "例：日次、月次",
           "metricsDerivedFrom": "派生元", "metricsDerivedFromPh": "例：注文と収益テーブル",
-          "metricsComputationLogic": "計算ロジック", "metricsComputationLogicPh": "例：retained_customers / total_customers"
+          "metricsComputationLogic": "計算ロジック", "metricsComputationLogicPh": "例：retained_customers / total_customers",
+          "ruleLabel": "ルール"
         },
         "lineage": {
           "title": "リネージ",
@@ -620,7 +621,11 @@
           "targetIsKey": "ターゲットはキー", "targetNotNull": "ターゲットはNOT NULL",
           "pii": "PII",
           "piiHandling": "PII処理", "piiHandlingPh": "例：下流システムでマスキング",
-          "securityComments": "セキュリティコメント", "securityCommentsPh": "セキュリティメモを追加"
+          "securityComments": "セキュリティコメント", "securityCommentsPh": "セキュリティメモを追加",
+          "errTargetFormatInvalid": "ターゲットフォーマットはYYYY-MM-DD形式である必要があります。",
+          "errTargetLengthInvalid": "ターゲット長は数値または小数である必要があります。",
+          "errSourcePrecisionInvalid": "ソース精度は数値または小数である必要があります。",
+          "errTargetPrecisionInvalid": "ターゲット精度は数値または小数である必要があります。"
         },
         "usecase": {
           "businessUseCases": "ビジネスユースケース",
@@ -628,14 +633,21 @@
           "addUseCase": "ユースケースを追加",
           "addClearTitle": "明確なタイトルを追加し、ビジネス価値を説明してください。",
           "title": "タイトル", "titlePh": "例：顧客離反分析",
-          "description": "説明", "descriptionPh": "このデータ製品がどのように使用されるか、誰が恥似を受けるか、どのビジネス意思決定をサポートするかを説明してください..."
+          "description": "説明", "descriptionPh": "このデータ製品がどのように使用されるか、誰が恥似を受けるか、どのビジネス意思決定をサポートするかを説明してください...",
+          "errTitleRequired": "タイトルは必須です。",
+          "errDescriptionRequired": "説明は必須です。",
+          "useCaseLabel": "ユースケース",
+          "scenarioLabel": "シナリオ"
         },
         "audience": {
           "targetAudience": "ターゲットオーディエンス",
           "internal": "内部",
           "internalDesc": "従業員、社内チーム、企業ワークフロー向け",
           "consumerFacing": "消費者向け",
-          "consumerFacingDesc": "外部ユーザー、パートナー、公開体験向け"
+          "consumerFacingDesc": "外部ユーザー、パートナー、公開体験向け",
+          "errConsumersRequired": "ターゲットオーディエンスを選択する必要があります。",
+          "errToastTitle": "オーディエンス情報にバリデーションエラーがあります",
+          "errReviewMessage": "フィールドレベルのメッセージを確認して再試行してください。"
         },
         "governance": {
           "ownerEnterpriseId": "データ製品オーナーのエンタープライズID", "ownerEnterpriseIdPh": "データ製品オーナーのエンタープライズIDを入力",
@@ -643,7 +655,29 @@
           "dataStewardEnterpriseId": "データスチュワードのエンタープライズID", "dataStewardEnterpriseIdPh": "データスチュワードのエンタープライズIDを入力",
           "status": "ステータス", "statusPh": "ステータスを入力",
           "credentialed": "認定済み",
-          "sensitiveDataTypes": "機密データタイプ", "sensitiveDataTypesPh": "例：PII/NA"
+          "sensitiveDataTypes": "機密データタイプ", "sensitiveDataTypesPh": "例：PII/NA",
+          "errOwnershipRequired": "少なくとも1つのオーナー IDが必要です（データ製品オーナー、データオーナー、またはデータスチュワード）。",
+          "errCredentialedRequired": "認定は必須です（はいまたはいいえ）。",
+          "errCredentialedPII": "機密データタイプにPIIが含まれる場合、認定は\"はい\"である必要があります。",
+          "errSensitiveRequired": "少なくとも1つの機密データタイプが必要です。",
+          "errToastTitle": "ガバナンス情報にバリデーションエラーがあります",
+          "errReviewMessage": "フィールドレベルのメッセージを確認して再試行してください。"
+        },
+        "validation": {
+          "completedDesc": "データ製品マニフェストの検証が正常に完了しました。",
+          "outcome": "結果",
+          "summary": "サマリー",
+          "riskLevel": "リスクレベル",
+          "findings": "所見",
+          "severityLevel": "重大度レベル",
+          "manifestField": "マニフェストフィールド",
+          "message": "メッセージ",
+          "suggestedFix": "推奨修正",
+          "notAvailable": "利用不可",
+          "na": "N/A",
+          "noFindings": "所見はありません。",
+          "submitFailedTitle": "データ製品の送信に失敗しました",
+          "submitSuccessTitle": "データ製品が追加されました"
         }
       },
       "formTabs": {

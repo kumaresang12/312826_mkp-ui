@@ -58,11 +58,11 @@ const RegisterDataProductUseCase = forwardRef(({ initialData = null, onDataChang
   const firstUseCase = useCaseInfo.usecases[0];
 
   if (!firstUseCase?.title?.trim()) {
-    errors.title = "Title is required.";
+    errors.title = tr('ppl.registerActivate.dataproduct.usecase.errTitleRequired', { defaultValue: 'Title is required.' });
   }
 
   if (!firstUseCase?.description?.trim()) {
-    errors.description = "Description is required.";
+    errors.description = tr('ppl.registerActivate.dataproduct.usecase.errDescriptionRequired', { defaultValue: 'Description is required.' });
   }
 
   setUseCaseErrors(errors);
@@ -164,10 +164,10 @@ const RegisterDataProductUseCase = forwardRef(({ initialData = null, onDataChang
                   <div>
                     <div className="flex items-center gap-2">
                       <h4 className="text-sm font-semibold text-foreground">
-                        Use Case {index + 1}
+                        {tr('ppl.registerActivate.dataproduct.usecase.useCaseLabel', { defaultValue: 'Use Case' })} {index + 1}
                       </h4>
                       <Badge variant="outline" className="text-xs">
-                        Scenario
+                        {tr('ppl.registerActivate.dataproduct.usecase.scenarioLabel', { defaultValue: 'Scenario' })}
                       </Badge>
                     </div>
 

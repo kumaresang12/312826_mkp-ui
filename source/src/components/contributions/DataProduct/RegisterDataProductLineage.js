@@ -120,16 +120,16 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
       ...prev,
       "lineage.0.targetFormat": isValidYYYYMMDD(targetFormat)
         ? ''
-        : 'Target Format must be in YYYY-MM-DD format.',
+        : tr('ppl.registerActivate.dataproduct.lineage.errTargetFormatInvalid', { defaultValue: 'Target Format must be in YYYY-MM-DD format.' }),
       "lineage.0.targetLength": isNumericOrDecimal(targetLength)
         ? ''
-        : 'Target Length must be numeric or decimal.',
+        : tr('ppl.registerActivate.dataproduct.lineage.errTargetLengthInvalid', { defaultValue: 'Target Length must be numeric or decimal.' }),
       "lineage.0.sourcePrecision": isNumericOrDecimal(sourcePrecision)
         ? ''
-        : 'Source Precision must be numeric or decimal.',
+        : tr('ppl.registerActivate.dataproduct.lineage.errSourcePrecisionInvalid', { defaultValue: 'Source Precision must be numeric or decimal.' }),
       "lineage.0.targetPrecision": isNumericOrDecimal(targetPrecision)
         ? ''
-        : 'Target Precision must be numeric or decimal.',
+        : tr('ppl.registerActivate.dataproduct.lineage.errTargetPrecisionInvalid', { defaultValue: 'Target Precision must be numeric or decimal.' }),
     }));
   }, [
     schemaInfo?.lineage?.[0]?.targetFormat,

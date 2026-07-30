@@ -593,7 +593,8 @@
           "metricsDescription": "Description", "metricsDescriptionPh": "Describe this metric...",
           "metricsGranularity": "Granularity", "metricsGranularityPh": "e.g., Daily, Monthly",
           "metricsDerivedFrom": "Derived From", "metricsDerivedFromPh": "e.g., Orders and Revenue Tables",
-          "metricsComputationLogic": "Computation Logic", "metricsComputationLogicPh": "e.g., retained_customers / total_customers"
+          "metricsComputationLogic": "Computation Logic", "metricsComputationLogicPh": "e.g., retained_customers / total_customers",
+          "ruleLabel": "Rule"
         },
         "lineage": {
           "title": "Lineage",
@@ -623,7 +624,11 @@
           "targetIsKey": "Target Is Key", "targetNotNull": "Target Not Null",
           "pii": "PII",
           "piiHandling": "PII Handling", "piiHandlingPh": "e.g., Masked in downstream systems",
-          "securityComments": "Security Comments", "securityCommentsPh": "Add security notes"
+          "securityComments": "Security Comments", "securityCommentsPh": "Add security notes",
+          "errTargetFormatInvalid": "Target Format must be in YYYY-MM-DD format.",
+          "errTargetLengthInvalid": "Target Length must be numeric or decimal.",
+          "errSourcePrecisionInvalid": "Source Precision must be numeric or decimal.",
+          "errTargetPrecisionInvalid": "Target Precision must be numeric or decimal."
         },
         "usecase": {
           "businessUseCases": "Business Use Cases",
@@ -631,14 +636,21 @@
           "addUseCase": "Add Use Case",
           "addClearTitle": "Add a clear title and describe the business value.",
           "title": "Title", "titlePh": "e.g., Customer churn analysis",
-          "description": "Description", "descriptionPh": "Explain how this data product will be used, who benefits from it, and what business decision it supports..."
+          "description": "Description", "descriptionPh": "Explain how this data product will be used, who benefits from it, and what business decision it supports...",
+          "errTitleRequired": "Title is required.",
+          "errDescriptionRequired": "Description is required.",
+          "useCaseLabel": "Use Case",
+          "scenarioLabel": "Scenario"
         },
         "audience": {
           "targetAudience": "Target Audience",
           "internal": "Internal",
           "internalDesc": "For employees, internal teams, and enterprise workflows",
           "consumerFacing": "Consumer-Facing",
-          "consumerFacingDesc": "For external users, partners, and public-facing experiences"
+          "consumerFacingDesc": "For external users, partners, and public-facing experiences",
+          "errConsumersRequired": "Target Audience must be selected.",
+          "errToastTitle": "Audience Info has validation errors",
+          "errReviewMessage": "Please review field-level messages and try again."
         },
         "governance": {
           "ownerEnterpriseId": "DataProduct Owner Enterprise ID", "ownerEnterpriseIdPh": "Enter data product owner enterprise ID",
@@ -646,7 +658,29 @@
           "dataStewardEnterpriseId": "Data Steward Enterprise ID", "dataStewardEnterpriseIdPh": "Enter data steward enterprise ID",
           "status": "Status", "statusPh": "Enter status",
           "credentialed": "Credentialed",
-          "sensitiveDataTypes": "Sensitive Data Types", "sensitiveDataTypesPh": "e.g. PII/NA"
+          "sensitiveDataTypes": "Sensitive Data Types", "sensitiveDataTypesPh": "e.g. PII/NA",
+          "errOwnershipRequired": "At least one ownership ID is required (Data Product Owner, Data Owner, or Data Steward).",
+          "errCredentialedRequired": "Credentialed is required (Yes or No).",
+          "errCredentialedPII": "Credentialed must be \"Yes\" when sensitive data types include PII.",
+          "errSensitiveRequired": "At least one sensitive data type is required.",
+          "errToastTitle": "Governance Info has validation errors",
+          "errReviewMessage": "Please review field-level messages and try again."
+        },
+        "validation": {
+          "completedDesc": "Data Product manifest validation completed successfully.",
+          "outcome": "Outcome",
+          "summary": "Summary",
+          "riskLevel": "Risk Level",
+          "findings": "Findings",
+          "severityLevel": "Severity Level",
+          "manifestField": "Manifest Field",
+          "message": "Message",
+          "suggestedFix": "Suggested Fix",
+          "notAvailable": "Not available",
+          "na": "NA",
+          "noFindings": "No findings available.",
+          "submitFailedTitle": "Data Product Submission Failed",
+          "submitSuccessTitle": "Data Product Added"
         }
       },
       "formTabs": {

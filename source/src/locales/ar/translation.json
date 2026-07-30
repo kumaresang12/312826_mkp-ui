@@ -590,7 +590,8 @@
           "metricsDescription": "الوصف", "metricsDescriptionPh": "اصف هذا المقياس...",
           "metricsGranularity": "الدقة", "metricsGranularityPh": "مثال: يومي، شهري",
           "metricsDerivedFrom": "مشتق من", "metricsDerivedFromPh": "مثال: جداول الطلبات والإيرادات",
-          "metricsComputationLogic": "منطق الحساب", "metricsComputationLogicPh": "مثال: العملاء_المحتفظ_بهم / إجمالي_العملاء"
+          "metricsComputationLogic": "منطق الحساب", "metricsComputationLogicPh": "مثال: العملاء_المحتفظ_بهم / إجمالي_العملاء",
+          "ruleLabel": "القاعدة"
         },
         "lineage": {
           "title": "التسلسل",
@@ -620,7 +621,11 @@
           "targetIsKey": "الهدف هو مفتاح", "targetNotNull": "الهدف ليس فارغاً",
           "pii": "PII",
           "piiHandling": "معالجة PII", "piiHandlingPh": "مثال: مُقنَّع في الأنظمة المستخدِمة",
-          "securityComments": "تعليقات الأمان", "securityCommentsPh": "إضافة ملاحظات الأمان"
+          "securityComments": "تعليقات الأمان", "securityCommentsPh": "إضافة ملاحظات الأمان",
+          "errTargetFormatInvalid": "يجب أن يكون تنسيق الهدف بالصيغة YYYY-MM-DD.",
+          "errTargetLengthInvalid": "يجب أن يكون طول الهدف رقمًا أو عشريًا.",
+          "errSourcePrecisionInvalid": "يجب أن تكون دقة المصدر رقمًا أو عشريًا.",
+          "errTargetPrecisionInvalid": "يجب أن تكون دقة الهدف رقمًا أو عشريًا."
         },
         "usecase": {
           "businessUseCases": "حالات استخدام الأعمال",
@@ -628,14 +633,21 @@
           "addUseCase": "إضافة حالة استخدام",
           "addClearTitle": "أضف عنواناً واضحاً وصف قيمة الأعمال.",
           "title": "العنوان", "titlePh": "مثال: تحليل ترك العملاء",
-          "description": "الوصف", "descriptionPh": "اشرح كيف سيُستخدم منتج البيانات هذا، ومن يستفيد منه، وما قرار الأعمال الذي يدعمه..."
+          "description": "الوصف", "descriptionPh": "اشرح كيف سيُستخدم منتج البيانات هذا، ومن يستفيد منه، وما قرار الأعمال الذي يدعمه...",
+          "errTitleRequired": "العنوان مطلوب.",
+          "errDescriptionRequired": "الوصف مطلوب.",
+          "useCaseLabel": "حالة الاستخدام",
+          "scenarioLabel": "السيناريو"
         },
         "audience": {
           "targetAudience": "الجمهور المستهدف",
           "internal": "داخلي",
           "internalDesc": "للموظفين والفرق الداخلية وسير عمل المؤسسة",
           "consumerFacing": "موجَّه للمستهلك",
-          "consumerFacingDesc": "للمستخدمين الخارجيين والشركاء والتجارب العامة"
+          "consumerFacingDesc": "للمستخدمين الخارجيين والشركاء والتجارب العامة",
+          "errConsumersRequired": "يجب تحديد الجمهور المستهدف.",
+          "errToastTitle": "معلومات الجمهور تحتوي على أخطاء في التحقق",
+          "errReviewMessage": "يرجى مراجعة الرسائل على مستوى الحقل والمحاولة مرة أخرى."
         },
         "governance": {
           "ownerEnterpriseId": "معرف المؤسسة لمالك منتج البيانات", "ownerEnterpriseIdPh": "أدخل معرف المؤسسة للمالك",
@@ -643,7 +655,29 @@
           "dataStewardEnterpriseId": "معرف المؤسسة لأمين البيانات", "dataStewardEnterpriseIdPh": "أدخل معرف المؤسسة لأمين البيانات",
           "status": "الحالة", "statusPh": "أدخل الحالة",
           "credentialed": "معتمد",
-          "sensitiveDataTypes": "أنواع البيانات الحساسة", "sensitiveDataTypesPh": "مثال: PII/NA"
+          "sensitiveDataTypes": "أنواع البيانات الحساسة", "sensitiveDataTypesPh": "مثال: PII/NA",
+          "errOwnershipRequired": "مطلوب معرف مالك واحد على الأقل (مالك منتج البيانات، مالك البيانات، أو أمين البيانات).",
+          "errCredentialedRequired": "الاعتماد مطلوب (نعم أو لا).",
+          "errCredentialedPII": "يجب أن يكون الاعتماد \"نعم\" عندما تتضمن أنواع البيانات الحساسة PII.",
+          "errSensitiveRequired": "مطلوب نوع بيانات حساسة واحد على الأقل.",
+          "errToastTitle": "معلومات الحوكمة تحتوي على أخطاء في التحقق",
+          "errReviewMessage": "يرجى مراجعة الرسائل على مستوى الحقل والمحاولة مرة أخرى."
+        },
+        "validation": {
+          "completedDesc": "اكتمل التحقق من صحة الملف التعريفي لمنتج البيانات بنجاح.",
+          "outcome": "النتيجة",
+          "summary": "الملخص",
+          "riskLevel": "مستوى المخاطر",
+          "findings": "النتائج",
+          "severityLevel": "مستوى الخطورة",
+          "manifestField": "حقل الملف التعريفي",
+          "message": "الرسالة",
+          "suggestedFix": "الإصلاح المقترح",
+          "notAvailable": "غير متاح",
+          "na": "N/A",
+          "noFindings": "لا توجد نتائج متاحة.",
+          "submitFailedTitle": "فشل تقديم منتج البيانات",
+          "submitSuccessTitle": "تم إضافة منتج البيانات"
         }
       },
       "formTabs": {

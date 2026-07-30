@@ -90,15 +90,15 @@ const RegisterDataProductAudience = forwardRef(
       const errors = {};
 
       if (!Array.isArray(audienceInfo?.consumers) || audienceInfo.consumers.length === 0) {
-        errors.consumers = "Target Audience must be selected.";
+        errors.consumers = tr('ppl.registerActivate.dataproduct.audience.errConsumersRequired', { defaultValue: 'Target Audience must be selected.' });
       }
 
       setAudienceErrors(errors);
 
       if (Object.keys(errors).length > 0) {
         toast({
-          title: "Audience Info has validation errors",
-          description: "Please review field-level messages and try again.",
+          title: tr('ppl.registerActivate.dataproduct.audience.errToastTitle', { defaultValue: 'Audience Info has validation errors' }),
+          description: tr('ppl.registerActivate.dataproduct.audience.errReviewMessage', { defaultValue: 'Please review field-level messages and try again.' }),
           variant: "destructive",
         });
 

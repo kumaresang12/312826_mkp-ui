@@ -103,17 +103,17 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
     hasDataStewardId;
 
   if (!hasAnyOwnershipId) {
-    errors.ownershipIds = 'At least one ownership ID is required (Data Product Owner, Data Owner, or Data Steward).';
+    errors.ownershipIds = tr('ppl.registerActivate.dataproduct.governance.errOwnershipRequired', { defaultValue: 'At least one ownership ID is required (Data Product Owner, Data Owner, or Data Steward).' });
   }
 
   if (!["Yes", "No"].includes(String(governanceInfo?.credentialed ?? '').trim())) {
-    errors.credentialed = 'Credentialed is required (Yes or No).';
+    errors.credentialed = tr('ppl.registerActivate.dataproduct.governance.errCredentialedRequired', { defaultValue: 'Credentialed is required (Yes or No).' });
   } else {
     const hasSensitiveData = governanceInfo.sensitiveDataTypes.some(
       (item) => item.trim().toLowerCase() === 'pii'
     );
     if (hasSensitiveData && governanceInfo.credentialed !== 'Yes') {
-      errors.credentialed = 'Credentialed must be "Yes" when sensitive data types include PII.';
+      errors.credentialed = tr('ppl.registerActivate.dataproduct.governance.errCredentialedPII', { defaultValue: 'Credentialed must be "Yes" when sensitive data types include PII.' });
     }
   }
 
@@ -123,15 +123,15 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
   governanceInfo.sensitiveDataTypes.every((item) => !String(item).trim())
 ) {
   errors.sensitiveDataTypes =
-    "At least one sensitive data type is required.";
+    tr('ppl.registerActivate.dataproduct.governance.errSensitiveRequired', { defaultValue: 'At least one sensitive data type is required.' });
 }
 
   setGovernanceErrors(errors);
 
   if (Object.keys(errors).some(key => errors[key])) {
     toast({
-      title: 'Governance Info has validation errors',
-      description: 'Please review field-level messages and try again.',
+      title: tr('ppl.registerActivate.dataproduct.governance.errToastTitle', { defaultValue: 'Governance Info has validation errors' }),
+      description: tr('ppl.registerActivate.dataproduct.governance.errReviewMessage', { defaultValue: 'Please review field-level messages and try again.' }),
       variant: 'destructive',
     });
     return false;

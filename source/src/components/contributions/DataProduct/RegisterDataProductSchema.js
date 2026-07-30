@@ -428,7 +428,7 @@ export default function RegisterDataProductSchema({ initialData = null, onDataCh
     >
       <div className="mb-4 flex items-center justify-between">
         <h5 className="text-sm font-semibold text-foreground">
-          Rule {index + 1}
+          {tr('ppl.registerActivate.dataproduct.schema.ruleLabel', { defaultValue: 'Rule' })} {index + 1}
         </h5>
 
         {index > 0 && (<Button

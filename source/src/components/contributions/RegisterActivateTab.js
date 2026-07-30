@@ -7316,55 +7316,55 @@ const payloadPreview = {
                       {tr("ppl.registerActivate.validation.successTitle", { defaultValue: "Validation Successful" })}
                     </DialogTitle>
                     <DialogDescription className="px-6 pb-2">
-                      Data Product manifest validation completed successfully.
+                      {tr("ppl.registerActivate.dataproduct.validation.completedDesc", { defaultValue: "Data Product manifest validation completed successfully." })}
                     </DialogDescription>
                   </DialogHeader>
                   <div className="flex-1 overflow-y-auto px-6 pb-4">
                     <div className="space-y-4">
                       <div className="rounded-lg border bg-muted/30 p-4">
                         <p className="text-sm text-foreground whitespace-pre-wrap break-words">
-                          <span className="font-semibold">Outcome:</span>{" "}
-                          {validationResponseData?.outcome || "Not available"}
+                          <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.outcome", { defaultValue: "Outcome" })}:</span>{" "}
+                          {validationResponseData?.outcome || tr("ppl.registerActivate.dataproduct.validation.notAvailable", { defaultValue: "Not available" })}
                         </p>
                       </div>
                       <div className="rounded-lg border bg-muted/30 p-4">
                         <p className="text-sm text-foreground whitespace-pre-wrap break-words">
-                          <span className="font-semibold">Summary:</span>{" "}
-                          {validationResponseData?.summary || "Not available"}
+                          <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.summary", { defaultValue: "Summary" })}:</span>{" "}
+                          {validationResponseData?.summary || tr("ppl.registerActivate.dataproduct.validation.notAvailable", { defaultValue: "Not available" })}
                         </p>
                       </div>
                       <div className="rounded-lg border bg-muted/30 p-4">
                         <p className="text-sm text-foreground whitespace-pre-wrap break-words">
-                          <span className="font-semibold">Risk Level:</span>{" "}
-                          {validationResponseData?.riskLevel || "Not available"}
+                          <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.riskLevel", { defaultValue: "Risk Level" })}:</span>{" "}
+                          {validationResponseData?.riskLevel || tr("ppl.registerActivate.dataproduct.validation.notAvailable", { defaultValue: "Not available" })}
                         </p>
                       </div>
                       <div className="rounded-lg border bg-muted/30 p-4">
-                        <p className="text-sm font-semibold text-foreground mb-3">Findings</p>
+                        <p className="text-sm font-semibold text-foreground mb-3">{tr("ppl.registerActivate.dataproduct.validation.findings", { defaultValue: "Findings" })}</p>
                         <div className="max-h-56 overflow-y-auto pr-2 space-y-3">
                           {Array.isArray(validationResponseData?.findings) && validationResponseData.findings.length > 0 ? (
                             validationResponseData.findings.map((finding, idx) => (
                               <div key={idx} className="rounded-md border bg-background p-3 space-y-1">
                                 <p className="text-xs text-foreground break-words">
-                                  <span className="font-semibold">Severity Level:</span>{" "}
-                                  {finding.severityLevel || "NA"}
+                                  <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.severityLevel", { defaultValue: "Severity Level" })}:</span>{" "}
+                                  {finding.severityLevel || tr("ppl.registerActivate.dataproduct.validation.na", { defaultValue: "NA" })}
                                 </p>
                                 <p className="text-xs text-foreground break-words">
-                                  <span className="font-semibold">Manifest Field:</span>{" "}
-                                  {finding.manifestField || "NA"}
+                                  <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.manifestField", { defaultValue: "Manifest Field" })}:</span>{" "}
+                                  {finding.manifestField || tr("ppl.registerActivate.dataproduct.validation.na", { defaultValue: "NA" })}
                                 </p>
                                 <p className="text-xs text-foreground whitespace-pre-wrap break-words">
-                                  <span className="font-semibold">Message:</span>{" "}
-                                  {finding.message || "NA"}
+                                  <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.message", { defaultValue: "Message" })}:</span>{" "}
+                                  {finding.message || tr("ppl.registerActivate.dataproduct.validation.na", { defaultValue: "NA" })}
                                 </p>
                                 <p className="text-xs text-foreground whitespace-pre-wrap break-words">
-                                  <span className="font-semibold">Suggested Fix:</span>{" "}
-                                  {finding.suggestedFix || "NA"}
+                                  <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.suggestedFix", { defaultValue: "Suggested Fix" })}:</span>{" "}
+                                  {finding.suggestedFix || tr("ppl.registerActivate.dataproduct.validation.na", { defaultValue: "NA" })}
                                 </p>
                               </div>
                             ))
                           ) : (
-                            <p className="text-xs text-muted-foreground">No findings available.</p>
+                            <p className="text-xs text-muted-foreground">{tr("ppl.registerActivate.dataproduct.validation.noFindings", { defaultValue: "No findings available." })}</p>
                           )}
                         </div>
                       </div>
@@ -7383,7 +7383,11 @@ const payloadPreview = {
               >
                 <DialogContent className="max-w-md">
                   <DialogHeader>
-                    <DialogTitle>{dataProductSaveDialog.title}</DialogTitle>
+                    <DialogTitle>
+                      {dataProductSaveDialog.isError
+                        ? tr('ppl.registerActivate.dataproduct.submitFailedTitle', { defaultValue: 'Data Product Submission Failed' })
+                        : tr('ppl.registerActivate.dataproduct.submitSuccessTitle', { defaultValue: 'Data Product Added' })}
+                    </DialogTitle>
                     <DialogDescription>{dataProductSaveDialog.message}</DialogDescription>
                   </DialogHeader>
                   <DialogFooter>

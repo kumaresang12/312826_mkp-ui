@@ -590,7 +590,8 @@
           "metricsDescription": "설명", "metricsDescriptionPh": "이 메트릭을 설명하세요...",
           "metricsGranularity": "세분성", "metricsGranularityPh": "예: 일별, 월별",
           "metricsDerivedFrom": "파생 출처", "metricsDerivedFromPh": "예: 주문 및 수익 테이블",
-          "metricsComputationLogic": "계산 로직", "metricsComputationLogicPh": "예: retained_customers / total_customers"
+          "metricsComputationLogic": "계산 로직", "metricsComputationLogicPh": "예: retained_customers / total_customers",
+          "ruleLabel": "규칙"
         },
         "lineage": {
           "title": "계보",
@@ -620,7 +621,11 @@
           "targetIsKey": "대상이 키", "targetNotNull": "대상 NOT NULL",
           "pii": "PII",
           "piiHandling": "PII 처리", "piiHandlingPh": "예: 다운스트림 시스템에서 마스킹",
-          "securityComments": "보안 주석", "securityCommentsPh": "보안 메모 추가"
+          "securityComments": "보안 주석", "securityCommentsPh": "보안 메모 추가",
+          "errTargetFormatInvalid": "대상 형식은 YYYY-MM-DD 형식이어야 합니다.",
+          "errTargetLengthInvalid": "대상 길이는 숫자 또는 소수여야 합니다.",
+          "errSourcePrecisionInvalid": "소스 정밀도는 숫자 또는 소수여야 합니다.",
+          "errTargetPrecisionInvalid": "대상 정밀도는 숫자 또는 소수여야 합니다."
         },
         "usecase": {
           "businessUseCases": "비즈니스 사용 사례",
@@ -628,14 +633,21 @@
           "addUseCase": "사용 사례 추가",
           "addClearTitle": "명확한 제목을 추가하고 비즈니스 가치를 설명하세요.",
           "title": "제목", "titlePh": "예: 고객 이탈 분석",
-          "description": "설명", "descriptionPh": "이 데이터 제품이 어떻게 사용될지, 누가 혜택을 받는지, 어떤 비즈니스 결정을 지원하는지 설명하세요..."
+          "description": "설명", "descriptionPh": "이 데이터 제품이 어떻게 사용될지, 누가 혜택을 받는지, 어떤 비즈니스 결정을 지원하는지 설명하세요...",
+          "errTitleRequired": "제목은 필수입니다.",
+          "errDescriptionRequired": "설명은 필수입니다.",
+          "useCaseLabel": "사용 사례",
+          "scenarioLabel": "시나리오"
         },
         "audience": {
           "targetAudience": "대상 고객",
           "internal": "내부",
           "internalDesc": "직원, 내부 팀 및 기업 워크플로우용",
           "consumerFacing": "소비자 대상",
-          "consumerFacingDesc": "외부 사용자, 파트너 및 공개 경험용"
+          "consumerFacingDesc": "외부 사용자, 파트너 및 공개 경험용",
+          "errConsumersRequired": "대상 고객을 선택해야 합니다.",
+          "errToastTitle": "대상 고객 정보에 유효성 검사 오류가 있습니다",
+          "errReviewMessage": "필드 수준 메시지를 검토하고 다시 시도하세요."
         },
         "governance": {
           "ownerEnterpriseId": "데이터 제품 소유자 기업 ID", "ownerEnterpriseIdPh": "데이터 제품 소유자 기업 ID 입력",
@@ -643,7 +655,29 @@
           "dataStewardEnterpriseId": "데이터 스튜어드 기업 ID", "dataStewardEnterpriseIdPh": "데이터 스튜어드 기업 ID 입력",
           "status": "상태", "statusPh": "상태를 입력하세요",
           "credentialed": "인증됨",
-          "sensitiveDataTypes": "민감한 데이터 유형", "sensitiveDataTypesPh": "예: PII/NA"
+          "sensitiveDataTypes": "민감한 데이터 유형", "sensitiveDataTypesPh": "예: PII/NA",
+          "errOwnershipRequired": "적어도 하나의 소유자 ID가 필요합니다(데이터 제품 소유자, 데이터 소유자 또는 데이터 스튜워드).",
+          "errCredentialedRequired": "인증 여부는 필수입니다(예 또는 아니오).",
+          "errCredentialedPII": "민감한 데이터 유형에 PII가 포함된 경우 인증은 \"예\"여야 합니다.",
+          "errSensitiveRequired": "민감한 데이터 유형이 하나 이상 필요합니다.",
+          "errToastTitle": "거버넌스 정보에 유효성 검사 오류가 있습니다",
+          "errReviewMessage": "필드 수준 메시지를 검토하고 다시 시도하세요."
+        },
+        "validation": {
+          "completedDesc": "데이터 제품 매니페스트 검증이 성공적으로 완료되었습니다.",
+          "outcome": "결과",
+          "summary": "요약",
+          "riskLevel": "위험 수준",
+          "findings": "발견사항",
+          "severityLevel": "심각도 수준",
+          "manifestField": "매니페스트 필드",
+          "message": "메시지",
+          "suggestedFix": "제안된 수정",
+          "notAvailable": "사용 불가",
+          "na": "N/A",
+          "noFindings": "발견사항이 없습니다.",
+          "submitFailedTitle": "데이터 제품 제출 실패",
+          "submitSuccessTitle": "데이터 제품이 추가되었습니다"
         }
       },
       "formTabs": {

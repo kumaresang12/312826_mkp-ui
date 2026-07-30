@@ -591,7 +591,8 @@
           "metricsDescription": "Descripción", "metricsDescriptionPh": "Describe esta métrica...",
           "metricsGranularity": "Granularidad", "metricsGranularityPh": "p. ej., Diaria, Mensual",
           "metricsDerivedFrom": "Derivado de", "metricsDerivedFromPh": "p. ej., Tablas de pedidos e ingresos",
-          "metricsComputationLogic": "Lógica de cálculo", "metricsComputationLogicPh": "p. ej., clientes_retenidos / total_clientes"
+          "metricsComputationLogic": "Lógica de cálculo", "metricsComputationLogicPh": "p. ej., clientes_retenidos / total_clientes",
+          "ruleLabel": "Regla"
         },
         "lineage": {
           "title": "Linaje",
@@ -621,7 +622,11 @@
           "targetIsKey": "Destino es clave", "targetNotNull": "Destino no nulo",
           "pii": "PII",
           "piiHandling": "Manejo de PII", "piiHandlingPh": "p. ej., Enmascarado en sistemas posteriores",
-          "securityComments": "Comentarios de seguridad", "securityCommentsPh": "Agregar notas de seguridad"
+          "securityComments": "Comentarios de seguridad", "securityCommentsPh": "Agregar notas de seguridad",
+          "errTargetFormatInvalid": "El formato destino debe estar en formato AAAA-MM-DD.",
+          "errTargetLengthInvalid": "La longitud destino debe ser numérica o decimal.",
+          "errSourcePrecisionInvalid": "La precisión fuente debe ser numérica o decimal.",
+          "errTargetPrecisionInvalid": "La precisión destino debe ser numérica o decimal."
         },
         "usecase": {
           "businessUseCases": "Casos de uso de negocio",
@@ -629,14 +634,21 @@
           "addUseCase": "Agregar caso de uso",
           "addClearTitle": "Agrega un título claro y describe el valor de negocio.",
           "title": "Título", "titlePh": "p. ej., Análisis de abandono de clientes",
-          "description": "Descripción", "descriptionPh": "Explica cómo se usará este producto de datos, quién se beneficia y qué decisión de negocio apoya..."
+          "description": "Descripción", "descriptionPh": "Explica cómo se usará este producto de datos, quién se beneficia y qué decisión de negocio apoya...",
+          "errTitleRequired": "El título es obligatorio.",
+          "errDescriptionRequired": "La descripción es obligatoria.",
+          "useCaseLabel": "Caso de uso",
+          "scenarioLabel": "Escenario"
         },
         "audience": {
           "targetAudience": "Audiencia objetivo",
           "internal": "Interno",
           "internalDesc": "Para empleados, equipos internos y flujos de trabajo empresariales",
           "consumerFacing": "Orientado al consumidor",
-          "consumerFacingDesc": "Para usuarios externos, socios y experiencias públicas"
+          "consumerFacingDesc": "Para usuarios externos, socios y experiencias públicas",
+          "errConsumersRequired": "Se debe seleccionar la audiencia objetivo.",
+          "errToastTitle": "La información de audiencia tiene errores de validación",
+          "errReviewMessage": "Revise los mensajes a nivel de campo e inténtelo de nuevo."
         },
         "governance": {
           "ownerEnterpriseId": "ID empresarial del propietario del producto de datos", "ownerEnterpriseIdPh": "Ingresa el ID empresarial del propietario",
@@ -644,7 +656,29 @@
           "dataStewardEnterpriseId": "ID empresarial del administrador de datos", "dataStewardEnterpriseIdPh": "Ingresa el ID empresarial del administrador de datos",
           "status": "Estado", "statusPh": "Ingresa el estado",
           "credentialed": "Acreditado",
-          "sensitiveDataTypes": "Tipos de datos sensibles", "sensitiveDataTypesPh": "p. ej. PII/NA"
+          "sensitiveDataTypes": "Tipos de datos sensibles", "sensitiveDataTypesPh": "p. ej. PII/NA",
+          "errOwnershipRequired": "Se requiere al menos un ID de propietario (Propietario del producto de datos, Propietario de datos o Administrador de datos).",
+          "errCredentialedRequired": "La acreditación es obligatoria (Sí o No).",
+          "errCredentialedPII": "La acreditación debe ser \"Sí\" cuando los tipos de datos sensibles incluyen PII.",
+          "errSensitiveRequired": "Se requiere al menos un tipo de datos sensibles.",
+          "errToastTitle": "La información de gobernanza tiene errores de validación",
+          "errReviewMessage": "Revise los mensajes a nivel de campo e inténtelo de nuevo."
+        },
+        "validation": {
+          "completedDesc": "La validación del manifiesto del producto de datos se completó correctamente.",
+          "outcome": "Resultado",
+          "summary": "Resumen",
+          "riskLevel": "Nivel de riesgo",
+          "findings": "Hallazgos",
+          "severityLevel": "Nivel de gravedad",
+          "manifestField": "Campo del manifiesto",
+          "message": "Mensaje",
+          "suggestedFix": "Corrección sugerida",
+          "notAvailable": "No disponible",
+          "na": "N/A",
+          "noFindings": "No hay hallazgos disponibles.",
+          "submitFailedTitle": "Error al enviar el producto de datos",
+          "submitSuccessTitle": "Producto de datos agregado"
         }
       },
       "formTabs": {
