@@ -9,34 +9,29 @@ const MotionDiv = motion.div;
 function parseTxtToSections(text) {
   const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
   const sections = [];
-  let i = 0;
 
-  // Skip the first line if it looks like a main title (agent name placeholder or short header)
-  if (lines.length > 0) {
-    const first = lines[0];
-    // Skip if it's a << ... >> placeholder or a standalone title line with no section following immediately
-    if (first.startsWith("<<") || (!first.includes("<<") && lines[1] && !lines[1].includes("<<"))) {
-      i = 1;
-    }
-  }
+  // A heading is a short line (< 30 chars) that doesn't start with <<
+  // Works for both <<>> templates and real content paragraphs
+  const isHeading = (line) => line.length < 30 && !line.startsWith("<<");
 
-  // A line is a section heading if it does NOT contain << or >> markers
-  const isHeading = (line) => !line.includes("<<") && !line.includes(">>");
+  // Skip first line (agent name / main title)
+  let i = 1;
 
   while (i < lines.length) {
     if (isHeading(lines[i])) {
       const title = lines[i];
       i++;
-      // Collect all non-heading lines as content until the next heading
       const contentLines = [];
       while (i < lines.length && !isHeading(lines[i])) {
-        // Strip << and >> markers from content placeholders
-        const stripped = lines[i].replace(/^<<\s*/g, "").replace(/\s*>>$/g, "").trim();
-        if (stripped) contentLines.push(stripped);
+        contentLines.push(lines[i]);
         i++;
       }
-      if (title) {
-        sections.push({ title, content: contentLines.join(" ") || "" });
+      if (title && contentLines.length > 0) {
+        // Strip << >> markers if present (template placeholders)
+        const content = contentLines
+          .map(l => l.replace(/^<<\s*/, "").replace(/\s*>>$/, "").trim())
+          .join(" ");
+        sections.push({ title, content });
       }
     } else {
       i++;

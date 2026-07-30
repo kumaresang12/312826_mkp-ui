@@ -54,7 +54,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const [activeSection, setActiveSection] = useState("about");
-  const [expandedWiki, setExpandedWiki] = useState(0);
+  const [expandedWiki, setExpandedWiki] = useState(-1);
   const [contributionId, setContributionId] = useState(agent?.contribution_id);
   const executionSteps = useMemo(() => generateExecutionSteps(agent, tr), [agent, tr]);
   const techDocs = useMemo(() => generateTechDocs(agent, tr), [agent, tr]);
