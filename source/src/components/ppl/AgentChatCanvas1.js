@@ -2068,9 +2068,15 @@ function renderInlineMd(text, keyPrefix, isUserMessage = false) {
       tokens.push({ type: "plain", content: remaining.slice(0, next.index) });
       remaining = remaining.slice(next.index);
     } else if (next && next.index === 0) {
-      // Special char at position 0 that didn't match above — emit as plain
-      tokens.push({ type: "plain", content: remaining[0] });
-      remaining = remaining.slice(1);
+      if (next[0] === "*" || next[0] === "`") {
+        tokens.push({ type: "plain", content: remaining[0] });
+        remaining = remaining.slice(1);
+      } else {
+        const wsIdx = remaining.search(/\s/);
+        const chunk = wsIdx === -1 ? remaining : remaining.slice(0, wsIdx);
+        tokens.push({ type: "plain", content: chunk });
+        remaining = wsIdx === -1 ? "" : remaining.slice(wsIdx);
+      }
     } else {
       tokens.push({ type: "plain", content: remaining });
       remaining = "";
