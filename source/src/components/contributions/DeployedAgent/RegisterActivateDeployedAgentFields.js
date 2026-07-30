@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -412,6 +413,36 @@ function DeployedAgentBasicFields({
         <>
           {!packagedEndpointSplit && (
             <>
+              <div className="space-y-2">
+                <Label>
+                  {tr("ppl.registerActivate.basic.isDeployableInClientEnvironment", {
+                    defaultValue: "Is it deployable in client environment?",
+                  })}
+                </Label>
+                <RadioGroup
+                  value={basicInfo.isDeployableInClientEnvironment || "no"}
+                  onValueChange={(value) => {
+                    setBasicInfo((prev) => ({
+                      ...prev,
+                      isDeployableInClientEnvironment: value,
+                    }));
+                  }}
+                  className="flex gap-4"
+                >
+                  <div className="flex items-center space-x-2 rounded-md border border-border px-3 py-2">
+                    <RadioGroupItem value="yes" id="deployable-client-env-yes" />
+                    <Label htmlFor="deployable-client-env-yes" className="cursor-pointer">
+                      {tr("ppl.registerActivate.basic.yes", { defaultValue: "Yes" })}
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2 rounded-md border border-border px-3 py-2">
+                    <RadioGroupItem value="no" id="deployable-client-env-no" />
+                    <Label htmlFor="deployable-client-env-no" className="cursor-pointer">
+                      {tr("ppl.registerActivate.basic.no", { defaultValue: "No" })}
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
               <div className="space-y-2">
                 <Label>
                   {tr("ppl.registerActivate.basic.communicationProtocol", {
