@@ -214,6 +214,7 @@
       },
       "stats": {
         "departments": "Départements",
+        "embedding": "Intégration",
         "personas": "Personas",
         "governance": "Gouvernance"
       },
@@ -1947,6 +1948,9 @@
             "description": "La configuration LLM a été créée avec succès."
           }
         }
+      },
+      "embedding": {
+        "subtitle": "Configurer les embeddings pour vos modèles"
       },
       "scm": {
         "subtitle": "Configurer les systèmes de gestion du code source",

@@ -8,6 +8,7 @@ import AddEditLLm from "./integrations/AddEditLLM";
 import { useTranslation } from "react-i18next";
 import SecretStoreConfiguration from "./integrations/SecretStore";
 import ObjectStoreConfiguration from "./integrations/Objectstore";
+import AddEditEmbedding from "./integrations/AddEditEmbedding";
 
 
 export default function IntegrationsPanel() {
@@ -22,7 +23,7 @@ export default function IntegrationsPanel() {
       }),
       component: <SecretStoreConfiguration />,
       defaultExpanded: true,
-      disabled: false,
+      disabled: true,
     },
     {
       id: "llm",
@@ -31,6 +32,16 @@ export default function IntegrationsPanel() {
         defaultValue: "Configure LLM providers and models",
       }),
       component: <AddEditLLm />,
+      defaultExpanded: true,
+      disabled: false,
+    },
+    {
+      id: "embedding",
+      label: tr("settings.integrations.tabs.embedding", { defaultValue: "Embedding" }),
+      subtitle: tr("settings.integrations.embedding.subtitle", {
+        defaultValue: "Configure Embedding for your models",
+      }),
+      component: <AddEditEmbedding />,
       defaultExpanded: true,
       disabled: false,
     },

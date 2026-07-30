@@ -12,6 +12,15 @@ const CONFIG_NAME = "AWS";
 
 const EMPTY_FORM = { region: "", access_key: "", secret_key: "", kms_key: "" };
 
+function isExpectedMissingSecretStoreConfig(res) {
+  const statusCode = Number(res?.statusCode);
+  const message = String(res?.statusMessage || "").trim().toLowerCase();
+  if (message.includes("config not found") || message.includes("configuration not found")) {
+    return true;
+  }
+  return statusCode === 404 || statusCode === 204;
+}
+
 const SecretStoreConfiguration = ({ onStatusChange }) => {
   const { t: tr } = useTranslation();
 
@@ -43,15 +52,19 @@ const SecretStoreConfiguration = ({ onStatusChange }) => {
 
       const res = data?.fetchConfigSecretstoreByTypeAndName;
       if (!res) {
-        setPopup({
-          open: true,
-          type: "error",
-          message: "Operation failed.",
-        });
+        setFormData(EMPTY_FORM);
+        setHasExistingData(false);
+        if (onStatusChange) onStatusChange(false);
         return;
       }
 
       if (Number(res.statusCode) !== 200) {
+        if (isExpectedMissingSecretStoreConfig(res)) {
+          setFormData(EMPTY_FORM);
+          setHasExistingData(false);
+          if (onStatusChange) onStatusChange(false);
+          return;
+        }
         setPopup({
           open: true,
           type: "error",
@@ -61,6 +74,12 @@ const SecretStoreConfiguration = ({ onStatusChange }) => {
       }
 
       const configData = res?.data?.configData;
+      if (!configData || typeof configData !== "object") {
+        setFormData(EMPTY_FORM);
+        setHasExistingData(false);
+        if (onStatusChange) onStatusChange(false);
+        return;
+      }
       if (configData && typeof configData === "object") {
         // Only populate non-secret Region from fetch. Secret fields
         // (access_key, secret_key, kms_key) are intentionally left empty and
@@ -74,7 +93,6 @@ const SecretStoreConfiguration = ({ onStatusChange }) => {
         setHasExistingData(true);
         if (onStatusChange) onStatusChange(true);
       }
-      // no configData → leave fields empty, hasExistingData stays false
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

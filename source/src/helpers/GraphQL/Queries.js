@@ -30,6 +30,16 @@ query FetchSkills($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogD
   }
 }`;
 
+export const fetchDataProductsQuery = gql`
+query FetchDataProducts($assetId:String, $lang:String, $assetIds:[String], $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String]) {
+  fetchDataProducts(assetId:$assetId, lang:$lang, assetIds:$assetIds, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
+}`;
+
 export const recommendAgentsQuery = gql`
 query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lang: String) {
     recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
@@ -58,6 +68,15 @@ query FetchFavoriteAgents($enterpriseId: String!, $lang: String) {
             favoriteAssets
             recentlyusedAssets
         }
+    }
+}`;
+
+export const fetchAgentRunCountsQuery = gql`
+query FetchAgentRunCounts($assetIds: [String]) {
+    fetchAgentRunCounts(assetIds: $assetIds) {
+        statusCode
+        statusMessage
+        data
     }
 }`;
 
@@ -221,6 +240,8 @@ query FetchContributions(
             runtime
             enabledForUser
             repoUrl
+            a2aCompliant
+            mcpCompliant
             data {
                 id
                 validatorId
@@ -787,7 +808,7 @@ query FetchContributionSkill($skillName: String, $departments: [String], $status
 `;
 
 export const VALIDATE_MCP_AGENT = gql`
-  query ValidateMcpAgent ($manifestFile:Upload!, $mcpManifestFile: Upload!) {
+  query ValidateMcpAgent ($manifestFile:Upload!, $mcpManifestFile: Upload) {
     validateMcpAgent(manifestFile: $manifestFile, mcpManifestFile: $mcpManifestFile) {
         statusCode
         statusMessage
@@ -808,7 +829,7 @@ export const VALIDATE_MCP_AGENT = gql`
 }`;
 
 export const VALIDATE_A2A_AGENT = gql`
-  query ValidateA2AAgent($manifestFile: Upload!, $a2aConfig: Upload!) {
+  query ValidateA2AAgent($manifestFile: Upload!, $a2aConfig: Upload) {
     validateA2AAgent(manifestFile: $manifestFile, a2aConfig: $a2aConfig) {
         statusCode
         statusMessage
@@ -850,3 +871,85 @@ export const FETCH_SECRET_STORE_CONFIG = gql`
     }
 }
 `
+export const VALIDATE_DATA_SKILL_MANIFEST= gql`
+query ValidateDataSkillsManifest($manifestFile: Upload!)
+ {
+  validateDataSkillsManifest(manifestFile: $manifestFile) {
+    statusCode
+    statusMessage
+    data {
+      outcome
+      summary
+      findings
+      inferences
+      riskLevel
+      manifestName
+      assetType
+    }
+  }
+}
+`
+
+export const FETCH_DATA_PRODUCT_CONTRIBUTIONS = gql`
+  query FetchDataProductContribution {
+    fetchDataProductContribution {
+        statusCode
+        statusMessage
+        data {
+            id
+            contributionId
+            assetId
+            name
+            description
+            dataProductType
+            version
+            publisher
+            domain
+            department
+            departmentName
+            published
+            contributionStatus
+            catalog
+            catalogData
+            usage
+            duration
+            enabledForUser
+        }
+    }
+}
+
+`
+
+export const AGENT_AUTHENTICATION_BY_AGENT_NAME = gql`
+query AgentAuthenticationByAgentName ($agentName: String!){
+    agentAuthenticationByAgentName (agentName: $agentName){
+        statusCode
+        statusMessage
+        data {
+            agentAuthenticationId
+            agentType
+            agentId
+            agentName
+            authType
+            username
+            password
+            clientId
+            clientSecret
+            clientScope
+            tokenEndpoint
+            token
+            createdAt
+            updatedAt
+        }
+    }
+} 
+`
+
+export const FETCH_MANIFEST_FROM_OBJECT_STORE = gql`
+  query FetchManifestFromObjectStore($contributionId: String!) {
+    fetchManifestFromObjectStore(contributionId: $contributionId) {
+        statusCode
+        statusMessage
+        data
+    }
+}`

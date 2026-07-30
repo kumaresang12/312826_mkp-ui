@@ -385,6 +385,8 @@ export function addAgentBooleanFromBasicInfo(value) {
 
 export const DEPLOYED_AGENT_BASIC_INFO_INITIAL_FIELDS = {
   deployedAgentEndpoint: "",
+  /** Demo only: `yes` | `no` — not sent to API/manifest yet; ready for future DB boolean */
+  isDeployableInClientEnvironment: "no",
   /** Deployed: `a2a` | `mcp` when Has UI = No */
   communicationProtocol: "",
   /** Deployed: `yes` | `no` when Communication Protocol = A2A */
@@ -412,9 +414,9 @@ export function isDeployedAgentRequiresA2aSelection() {
   return false;
 }
 
-/** True when Has UI = No, Communication Protocol = A2A, and auth fields are incomplete (Deployed only). */
+/** True when Communication Protocol = A2A and auth fields are incomplete (Deployed only). */
 export function isDeployedAgentA2aBasicConfigIncomplete(basicInfo) {
-  if (basicInfo?.hasUI !== "no" || !isDeployedAgentA2aProtocol(basicInfo)) return false;
+  if (!isDeployedAgentA2aProtocol(basicInfo)) return false;
   const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
   if (t === "basic") return true;
   if (!t) return true;
@@ -438,7 +440,7 @@ export function isDeployedAgentBasicInfoNextBlocked(basicInfo) {
 
 /** True when deployed Basic Info (MCP branch) is incomplete for validate/submit. */
 export function isDeployedAgentMcpBasicConfigIncomplete(basicInfo) {
-  if (basicInfo?.hasUI !== "no" || !isDeployedAgentMcpProtocol(basicInfo)) return false;
+  if (!isDeployedAgentMcpProtocol(basicInfo)) return false;
   if (basicInfo.mcpAgentJsonData == null) return true;
   const t = basicInfo.mcpAuthenticationType;
   if (!t) return true;
@@ -489,7 +491,7 @@ function deepMergeDeployed(base, overlay) {
  * Merges the MCP template with uploaded JSON, then applies Authentication Type + credentials from Basic Info.
  */
 export function buildDeployedValidationMcpConfig(basicInfo) {
-  if (basicInfo?.hasUI !== "no" || !isDeployedAgentMcpProtocol(basicInfo)) {
+  if (!isDeployedAgentMcpProtocol(basicInfo)) {
     return { ok: false, reason: "skip" };
   }
 
@@ -605,7 +607,7 @@ export function buildDeployedValidationMcpConfig(basicInfo) {
   return { ok: true, mcpConfig };
 }
 
-/** Manifest-compatible auth `type` values for `VALIDATE_DEPLOYED_AGENT_QUERY` (MCP / Has UI = No). */
+/** Manifest-compatible auth `type` values for MCP validation. */
 const MCP_VALIDATE_AUTH_VALUES = new Set(["apikey", "jwt", "bearer", "oauth"]);
 
 /**
@@ -1118,17 +1120,24 @@ export function parseManifestJsonForAgentMode(manifestFileContent, selectedMode,
 }
 
 export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, basicInfo, tr }) {
-  if (!isDeployedAgentMode(selectedMode) && !isPackagedAgentMode(selectedMode)) return;
-  if (!basicInfo.hasUI) {
-    errors.hasUI = tr("ppl.registerActivate.basic.errors.hasUIRequired", { defaultValue: "Has UI is required." });
+  const isPackaged = isPackagedAgentMode(selectedMode);
+  const isDeployed = isDeployedAgentMode(selectedMode);
+  if (!isDeployed && !isPackaged) return;
+
+  // Packaged Agent still uses the Has UI flow; Deployed Agent is protocol-based only (Has UI removed).
+  if (isPackaged) {
+    if (!basicInfo.hasUI) {
+      errors.hasUI = tr("ppl.registerActivate.basic.errors.hasUIRequired", { defaultValue: "Has UI is required." });
+    }
+    if (basicInfo.hasUI === "yes" && !basicInfo.deployedAgentEndpoint.trim()) {
+      errors.deployedAgentEndpoint = tr("ppl.registerActivate.basic.errors.deployedEndpointRequired", {
+        defaultValue: "Agent endpoint is required.",
+      });
+    }
   }
-  if (basicInfo.hasUI === "yes" && !basicInfo.deployedAgentEndpoint.trim()) {
-    errors.deployedAgentEndpoint = tr("ppl.registerActivate.basic.errors.deployedEndpointRequired", {
-      defaultValue: "Agent endpoint is required.",
-    });
-  }
-  if (basicInfo.hasUI === "no") {
-    const isPackaged = isPackagedAgentMode(selectedMode);
+
+  const runProtocolValidations = isDeployed || basicInfo.hasUI === "no";
+  if (runProtocolValidations) {
     if (!isPackaged) {
       if (!getDeployedCommunicationProtocol(basicInfo)) {
         errors.communicationProtocol = tr("ppl.registerActivate.basic.errors.communicationProtocolRequired", {

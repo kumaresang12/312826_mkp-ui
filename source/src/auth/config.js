@@ -3,7 +3,7 @@ import { decryptText } from "./en-dec";
 const ENCRYPTED_CLIENT_ID = "oDJ9ehb2qZPk3VSHdIs5iR2HDWQYjy5c7eMiCe1AwSblno8NORZlnOZ72dCMcY6j8KdAlg==";
 const ENCRYPTED_TENANT_ID = "p2pxfRT7qpXkgVmMIYs5ixmCDT4YhnNc7OEkCeZBwirnxNNfVTOb3vP8vSD6OBGY9i6jlg==";
 // const apiScope = readEnv("VITE_API_SCOPE") ?? readEnv("API_SCOPE");
-const redirectBase = "https://ppl-reinvention-demo.gvsmb.com";
+const redirectBase = "https://reinvention-demo.gvsmb.com";
 
 const redirectUri = redirectBase.endsWith("/") ? redirectBase : `${redirectBase}/`;
 

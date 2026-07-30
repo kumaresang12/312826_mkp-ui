@@ -330,7 +330,7 @@ const handleSave = async () => {
         </div>
         <div className="settings-objectstore-configuration-field">
             <button
-              className="settings-objectstore-configuration-saveBtn"
+              className="settings-objectstore-configuration-saveBtn settings-objectstore-configuration-validateBtn"
               type="button"
               onClick={handleValidate}
               disabled={ isValidating}
@@ -371,7 +371,7 @@ const handleSave = async () => {
 
         {isValidated && (
         <button
-  className="objectstorage-primary"
+  className="settings-objectstore-configuration-saveBtn"
   onClick={handleSave}
   disabled={!isValidated || isValidating || saveLoading}
 >
