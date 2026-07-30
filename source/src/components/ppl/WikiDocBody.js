@@ -11,27 +11,35 @@ function parseTxtToSections(text) {
   const sections = [];
   let i = 0;
 
-  // Skip the first line if it's a main title (agent name)
-  if (lines.length > 0 && lines[0] && !lines[0].includes(":")) {
-    i = 1;
+  // Skip the first line if it looks like a main title (agent name placeholder or short header)
+  if (lines.length > 0) {
+    const first = lines[0];
+    // Skip if it's a << ... >> placeholder or a standalone title line with no section following immediately
+    if (first.startsWith("<<") || (!first.includes("<<") && lines[1] && !lines[1].includes("<<"))) {
+      i = 1;
+    }
   }
 
+  // A line is a section heading if it does NOT contain << or >> markers
+  const isHeading = (line) => !line.includes("<<") && !line.includes(">>");
+
   while (i < lines.length) {
-    const title = lines[i];
-    i++;
-    // Collect content lines until next section title (short line followed by paragraph)
-    let content = "";
-    while (i < lines.length) {
-      const nextLine = lines[i];
-      // If it's a short line (likely a title) and the following line exists and is longer, break
-      if (nextLine.length < 30 && i + 1 < lines.length && lines[i + 1].length > 40) {
-        break;
-      }
-      content += (content ? " " : "") + nextLine;
+    if (isHeading(lines[i])) {
+      const title = lines[i];
       i++;
-    }
-    if (title && content) {
-      sections.push({ title, content });
+      // Collect all non-heading lines as content until the next heading
+      const contentLines = [];
+      while (i < lines.length && !isHeading(lines[i])) {
+        // Strip << and >> markers from content placeholders
+        const stripped = lines[i].replace(/^<<\s*/g, "").replace(/\s*>>$/g, "").trim();
+        if (stripped) contentLines.push(stripped);
+        i++;
+      }
+      if (title) {
+        sections.push({ title, content: contentLines.join(" ") || "" });
+      }
+    } else {
+      i++;
     }
   }
   return sections;
@@ -111,9 +119,9 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
 
   if (error) {
     return (
-      <div className={`flex flex-col items-center justify-center gap-2 py-16 rounded-xl ${light ? "bg-[hsl(0_72%_50%/0.06)]" : "bg-[hsl(0_72%_50%/0.1)]"}`}>
-        <AlertTriangle className="h-5 w-5 text-[hsl(0_72%_55%)] shrink-0" />
-        <p className={`text-sm font-medium ${t.textPrimary}`}>Failed to load wiki content</p>
+      <div className="flex flex-col items-center justify-center py-16 gap-2">
+        <BookOpen className={`h-8 w-8 ${t.textMuted}`} />
+        <p className={`text-sm ${t.textMuted}`}>Wiki is not available.</p>
       </div>
     );
   }

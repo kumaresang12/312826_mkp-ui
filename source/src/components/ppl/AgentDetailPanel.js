@@ -738,8 +738,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
               ) : (
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} p-12 flex flex-col items-center justify-center`}>
                   <Wrench className={`h-10 w-10 ${t.textMuted} mb-3`} />
-                  <p className={`text-sm font-medium ${t.textPrimary} mb-1`}>No tools available</p>
-                  <p className={`text-xs ${t.textMuted}`}>Tools have not been provided for this asset.</p>
+                  <p className={`text-sm font-medium ${t.textPrimary} mb-1`}>{assetType === "plugin" ? "No plugin structure available" : "No tools available"}</p>
+                  <p className={`text-xs ${t.textMuted}`}>{assetType === "plugin" ? "Plugin structure has not been provided for this asset." : "Tools have not been provided for this asset."}</p>
                 </div>
               )
             )}
