@@ -155,7 +155,7 @@ function LandingInner() {
     { label: tr("ppl.landing.stats.governance", { defaultValue: "Governance" }), value: "24/7", icon: Shield },
   ];
 
-  const handleExplore = (route = "/ppl-reinv") => navigate(route);
+  const handleExplore = (route = "/reinv") => navigate(route);
 
   return (
     <div className={`min-h-screen ${tokens.pageBg} transition-colors duration-300`}>
@@ -186,7 +186,7 @@ function LandingInner() {
                 onChange={(event) => setSearchQuery(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
-                    navigate("/ppl-reinv");
+                    navigate("/reinv");
                   }
                 }}
                 className={`h-9 w-full rounded-full border pl-10 pr-4 text-sm ${tokens.inputBg} ${tokens.inputBorder} ${tokens.inputText} ${tokens.inputPlaceholder} ${themeAccent.focusRing} focus:outline-none focus:ring-2 transition-all`}
@@ -285,10 +285,10 @@ function LandingInner() {
                 <DropdownMenuLabel className="text-xs">{tr("ppl.persona.label", { defaultValue: "Persona" })}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {[
-                  { id: "employee", label: tr("ppl.persona.employee", { defaultValue: "Employee" }), icon: Users, route: "/ppl-reinv" },
-                  { id: "consumer", label: tr("ppl.persona.consumer", { defaultValue: "Consumer" }), icon: Globe, route: "/ppl-reinv-consumer" },
-                  { id: "orgadmin", label: tr("ppl.persona.orgadmin", { defaultValue: "Org Admin" }), icon: Shield, route: "/ppl-reinv-orgadmin" },
-                  { id: "engineering", label: tr("ppl.persona.engineering", { defaultValue: "Engineering" }), icon: HardHat, route: "/ppl-reinv-engineering" },
+                  { id: "employee", label: tr("ppl.persona.employee", { defaultValue: "Employee" }), icon: Users, route: "/reinv" },
+                  { id: "consumer", label: tr("ppl.persona.consumer", { defaultValue: "Consumer" }), icon: Globe, route: "/reinv-consumer" },
+                  { id: "orgadmin", label: tr("ppl.persona.orgadmin", { defaultValue: "Org Admin" }), icon: Shield, route: "/reinv-orgadmin" },
+                  { id: "engineering", label: tr("ppl.persona.engineering", { defaultValue: "Engineering" }), icon: HardHat, route: "/reinv-engineering" },
                 ].filter((option) => {
                   if (hasAdminRole) return option.id !== "engineering" || hasContributorRole || hasReviewerRole;
                   if (hasContributorRole || hasReviewerRole) return option.id === "employee" || option.id === "engineering";
@@ -328,7 +328,7 @@ function LandingInner() {
             <motion.div {...fadeUp(0.15)} className="mt-8 flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => handleExplore("/ppl-reinv")}
+                onClick={() => handleExplore("/reinv")}
                 className={`inline-flex h-11 items-center gap-2 rounded-xl px-6 text-sm font-semibold text-white transition-all active:scale-[0.97] ${themeAccent.solidBg} ${themeAccent.solidHover} ${themeAccent.solidShadow}`}
               >
                 {tr("ppl.landing.hero.primaryCta", { defaultValue: "Explore Full Catalog" })}
@@ -388,7 +388,7 @@ function LandingInner() {
                     <span className="h-3 w-3 rounded-full bg-[hsl(140_45%_48%)]" />
                   </div>
                   <div className={`ml-3 rounded-full px-3 py-1 text-[11px] ${tokens.pillBg} ${tokens.textMuted}`}>
-                    /ppl-reinv
+                    /reinv
                   </div>
                 </div>
                 <div className="space-y-3 p-5">
@@ -419,7 +419,7 @@ function LandingInner() {
             <motion.div {...fadeUp(0)}>
               <h2 className={`text-3xl font-bold ${tokens.textPrimary}`}>{tr("ppl.landing.preview.title", { defaultValue: "Marketplace preview" })}</h2>
               <p className={`mt-3 max-w-2xl text-sm leading-relaxed ${tokens.textMuted}`}>
-                {tr("ppl.landing.preview.subtitle", { defaultValue: "Review a compact preview of departments and sample agents, then move into the full catalog at `/ppl-reinv`." })}
+                {tr("ppl.landing.preview.subtitle", { defaultValue: "Review a compact preview of departments and sample agents, then move into the full catalog at `/reinv`." })}
               </p>
             </motion.div>
 
@@ -442,7 +442,7 @@ function LandingInner() {
                   key={agent.id}
                   {...fadeUp(index * 0.05)}
                   type="button"
-                  onClick={() => handleExplore("/ppl-reinv")}
+                  onClick={() => handleExplore("/reinv")}
                   className={`group rounded-[24px] border p-5 text-left transition-all ${tokens.cardBg} ${tokens.border} ${tokens.cardHoverBorder}`}
                 >
                   <div className="mb-4 flex items-center justify-between gap-3">
@@ -476,15 +476,15 @@ function LandingInner() {
                 <div>
                   <h2 className={`text-3xl font-bold ${tokens.textPrimary}`}>{tr("ppl.landing.routes.title", { defaultValue: "Choose where you want to go next" })}</h2>
                   <p className={`mt-3 max-w-2xl text-sm leading-relaxed ${tokens.textMuted}`}>
-                    {tr("ppl.landing.routes.subtitle", { defaultValue: "Every entry below redirects into the corresponding Reinvention workspace. Employee view opens `/ppl-reinv` directly, and the other personas land on their dedicated routes." })}
+                    {tr("ppl.landing.routes.subtitle", { defaultValue: "Every entry below redirects into the corresponding Reinvention workspace. Employee view opens `/reinv` directly, and the other personas land on their dedicated routes." })}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3 lg:justify-end">
                   {[
-                    { id: "employee", label: "Employee", route: "/ppl-reinv", icon: Users },
-                    { id: "consumer", label: "Consumer", route: "/ppl-reinv-consumer", icon: Globe },
-                    { id: "orgadmin", label: "Org Admin", route: "/ppl-reinv-orgadmin", icon: Shield },
-                    { id: "engineering", label: "Engineering", route: "/ppl-reinv-engineering", icon: HardHat },
+                    { id: "employee", label: "Employee", route: "/reinv", icon: Users },
+                    { id: "consumer", label: "Consumer", route: "/reinv-consumer", icon: Globe },
+                    { id: "orgadmin", label: "Org Admin", route: "/reinv-orgadmin", icon: Shield },
+                    { id: "engineering", label: "Engineering", route: "/reinv-engineering", icon: HardHat },
                   ].filter((option) => {
                     if (hasAdminRole) return option.id !== "engineering" || hasContributorRole || hasReviewerRole;
                     if (hasContributorRole || hasReviewerRole) return option.id === "employee" || option.id === "engineering";
@@ -514,7 +514,7 @@ function LandingInner() {
               <p className={`mt-3 ${tokens.textMuted}`}>{tr("ppl.landing.finalCta.subtitle", { defaultValue: "Start from the landing page and continue into the full employee marketplace experience." })}</p>
               <button
                 type="button"
-                onClick={() => handleExplore("/ppl-reinv")}
+                onClick={() => handleExplore("/reinv")}
                 className={`mt-6 inline-flex h-12 items-center gap-2 rounded-xl px-8 text-sm font-semibold text-white transition-all active:scale-[0.97] ${themeAccent.solidBg} ${themeAccent.solidHover} ${themeAccent.solidShadow}`}
               >
                 {tr("ppl.landing.finalCta.button", { defaultValue: "Open Marketplace" })}

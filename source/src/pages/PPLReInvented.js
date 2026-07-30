@@ -888,6 +888,27 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     return tabs;
   }, [fetchAssetTypesData]);
 
+  useEffect(() => {
+    if (!featuredTabs.length) return;
+
+    const firstAvailableTabId = featuredTabs.find((tab) => tab.status !== "Upcoming")?.id || featuredTabs[0]?.id;
+    const firstAvailableAssetTypeId = featuredTabs
+      .map((tab) => tab.id)
+      .find((tabId) => assetTypeOptions.some((option) => option.id === tabId));
+
+    if (!firstAvailableTabId) return;
+
+    const hasSelectedFeaturedTab = featuredTabs.some((tab) => tab.id === featuredTab);
+    if (!hasSelectedFeaturedTab) {
+      setFeaturedTab(firstAvailableTabId);
+    }
+
+    const hasSelectedAssetType = Boolean(firstAvailableAssetTypeId) && featuredTabs.some((tab) => tab.id === assetType);
+    if (!hasSelectedAssetType && firstAvailableAssetTypeId) {
+      setAssetType(firstAvailableAssetTypeId);
+    }
+  }, [assetType, featuredTab, featuredTabs]);
+
   const { data: fetchFavoriteAgentsData, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, {
     variables: { enterpriseId, lang: selectedLanguage },
     skip: isConsumerPersona || !enterpriseId || !selectedLanguage,
@@ -1958,7 +1979,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                             type="button"
                             disabled={isUpcoming}
                             onClick={() => {
-                              if (!isUpcoming) setFeaturedTab(tab.id);
+                              if (isUpcoming) return;
+                              setFeaturedTab(tab.id);
+                              if (assetTypeOptions.some((option) => option.id === tab.id)) {
+                                setAssetType(tab.id);
+                              }
                             }}
                             className={[
                               "relative pb-3 transition-colors",
