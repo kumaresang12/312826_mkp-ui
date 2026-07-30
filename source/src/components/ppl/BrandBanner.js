@@ -1,5 +1,6 @@
 import React from "react";
 import brandConfig from "../../../config.json";
+import localBannerAsset from "../../assets/ADOBE_banner.png";
 
 // Lets config.json reference images living in src/assets via a relative
 // path (e.g. "./src/assets/ADOBE_banner.png") by resolving them to the
@@ -97,7 +98,6 @@ export default function BrandBanner() {
     );
   }
 
-  // Non-URL, non-SVG value in config → use the locally imported banner asset
   return (
     <img
       src={localBannerAsset}
