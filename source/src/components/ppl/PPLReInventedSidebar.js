@@ -147,6 +147,12 @@ const SettingsIcon = ({ className, style, gradient }) => (
   </svg>
 );
 
+const ReviewIcon = ({ className, style, gradient }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} style={style} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 01-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 01.5-.87l7.5-4.5a1 1 0 011 0l7.5 4.5A1 1 0 0121 6z" stroke={gradient ? "url(#nav-icon-gradient)" : "currentColor"} />
+  </svg>
+);
+
 export default function ReInventedSidebar({
   persona = "employee",
   collapsed = true,
@@ -212,7 +218,7 @@ export default function ReInventedSidebar({
           {
             to: "review",
             label: tr("ppl.sidebar.reviewActivate", { defaultValue: "Review" }),
-            icon: Shield,
+            icon: ReviewIcon,
             active: (pathname) => pathname.includes("/review"),
           },
         );
@@ -352,7 +358,7 @@ export default function ReInventedSidebar({
               >
                 <Icon
                   className="h-5 w-5 flex-shrink-0"
-                  {...([MarketplaceIcon, MyAgentsIcon, RegisterIcon, SettingsIcon].includes(Icon) ? { gradient: selected && !dark && !hasBrandColors }
+                  {...([MarketplaceIcon, MyAgentsIcon, RegisterIcon, SettingsIcon, ReviewIcon].includes(Icon) ? { gradient: selected && !dark && !hasBrandColors }
                     : {})}
                   style={
                     !dark && hasBrandColors
