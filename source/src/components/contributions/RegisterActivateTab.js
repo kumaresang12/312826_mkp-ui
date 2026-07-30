@@ -6513,7 +6513,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                   </SelectTrigger>
                                   <SelectContent className="bg-card">
                                     <SelectItem value="Claude">Claude</SelectItem>
-                                    <SelectItem value="CoPilot" disabled className="opacity-50 cursor-not-allowed">CoPilot</SelectItem>
+                                    <SelectItem value="CoPilot">CoPilot</SelectItem>
                                     <SelectItem value="VsCode" disabled className="opacity-50 cursor-not-allowed">VsCode</SelectItem>
                                   </SelectContent>
                                 </Select>
