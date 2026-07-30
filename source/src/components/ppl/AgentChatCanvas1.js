@@ -287,7 +287,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
       const hasMore = Boolean(data?.has_more);
       const mapped = list.map((s) => ({
         id: s.session_id,
-        name: s.session_name || s.agent_name || "Untitled Chat",
+        name: s.session_name || s.agent_name || tr("ppl.chat.untitledChat", { defaultValue: "Untitled Chat" }),
         dbId: s.id,
       }));
       if (beforeId != null) {
@@ -383,7 +383,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
       if (data?.status_code != null) return null;
       const newSessionId = data?.session_id;
       if (!newSessionId) return null;
-      const newSession = { id: newSessionId, name: "Untitled Chat", dbId: null };
+      const newSession = { id: newSessionId, name: tr("ppl.chat.untitledChat", { defaultValue: "Untitled Chat" }), dbId: null };
       setSessions((prev) => [newSession, ...prev]);
       setActiveSessionId(newSessionId);
       activeSessionIdRef.current = newSessionId;

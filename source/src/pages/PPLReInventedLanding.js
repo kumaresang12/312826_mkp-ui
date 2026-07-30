@@ -235,8 +235,8 @@ function LandingInner() {
               <DropdownMenuTrigger asChild>
                 <button
                   className={`flex h-9 items-center gap-2 rounded-xl px-3 ${tokens.textSecondary} transition-colors hover:opacity-80`}
-                  title={tr("changeLanguage", { defaultValue: "Change language" })}
-                  aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
+                  title={tr("common.changeLanguage", { defaultValue: "Change language" })}
+                  aria-label={tr("common.changeLanguage", { defaultValue: "Change language" })}
                   type="button"
                 >
                   <Globe className="h-4 w-4" />
@@ -245,7 +245,7 @@ function LandingInner() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64 p-0 overflow-hidden">
                 <DropdownMenuLabel className="px-5 py-4 text-[15px] font-semibold">
-                  {tr("changeLanguage", { defaultValue: "Language" })}
+                  {tr("common.changeLanguage", { defaultValue: "Change language" })}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {languageOptions.map((option) => (

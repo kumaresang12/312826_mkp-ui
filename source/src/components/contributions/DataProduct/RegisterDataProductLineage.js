@@ -1,4 +1,5 @@
 import {DATA_PRODUCT_SCHEMA_INFO} from "./RegisterDataProductHelpers";
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useState, useEffect ,useRef} from 'react';
@@ -54,6 +55,7 @@ function CollapsibleSection({ title, children }) {
   );
 }
 export default function RegisterDataProductLineage({ initialData = null, onDataChange }) {
+  const { t: tr } = useTranslation();
   const [schemaInfo, setSchemaInfo] = useState({
     lineage: Array.isArray(DATA_PRODUCT_SCHEMA_INFO?.lineage)
       ? DATA_PRODUCT_SCHEMA_INFO.lineage
@@ -118,16 +120,16 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
       ...prev,
       "lineage.0.targetFormat": isValidYYYYMMDD(targetFormat)
         ? ''
-        : 'Target Format must be in YYYY-MM-DD format.',
+        : tr('ppl.registerActivate.dataproduct.lineage.errTargetFormatInvalid', { defaultValue: 'Target Format must be in YYYY-MM-DD format.' }),
       "lineage.0.targetLength": isNumericOrDecimal(targetLength)
         ? ''
-        : 'Target Length must be numeric or decimal.',
+        : tr('ppl.registerActivate.dataproduct.lineage.errTargetLengthInvalid', { defaultValue: 'Target Length must be numeric or decimal.' }),
       "lineage.0.sourcePrecision": isNumericOrDecimal(sourcePrecision)
         ? ''
-        : 'Source Precision must be numeric or decimal.',
+        : tr('ppl.registerActivate.dataproduct.lineage.errSourcePrecisionInvalid', { defaultValue: 'Source Precision must be numeric or decimal.' }),
       "lineage.0.targetPrecision": isNumericOrDecimal(targetPrecision)
         ? ''
-        : 'Target Precision must be numeric or decimal.',
+        : tr('ppl.registerActivate.dataproduct.lineage.errTargetPrecisionInvalid', { defaultValue: 'Target Precision must be numeric or decimal.' }),
     }));
   }, [
     schemaInfo?.lineage?.[0]?.targetFormat,
@@ -143,8 +145,8 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
     >
       <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
       <SelectContent>
-        <SelectItem value="true">True</SelectItem>
-        <SelectItem value="false">False</SelectItem>
+        <SelectItem value="true">{tr('common.true', { defaultValue: 'True' })}</SelectItem>
+        <SelectItem value="false">{tr('common.false', { defaultValue: 'False' })}</SelectItem>
       </SelectContent>
     </Select>
   );
@@ -179,12 +181,12 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
   return (
     <div className="space-y-6">   
       {/* ✅ LINEAGE */}
-      <CollapsibleSection title="Lineage">
+      <CollapsibleSection title={tr('ppl.registerActivate.dataproduct.lineage.title', { defaultValue: 'Lineage' })}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Source System </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.sourceSystem', { defaultValue: 'Source System' })} </Label>
             <Input
-              placeholder="e.g., SAP"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.sourceSystemPh', { defaultValue: 'e.g., SAP' })}
               value={schemaInfo.lineage[0]?.sourceSystem ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -207,9 +209,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Source Schema </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.sourceSchema', { defaultValue: 'Source Schema' })} </Label>
             <Input
-              placeholder="e.g., dbo"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.sourceSchemaPh', { defaultValue: 'e.g., dbo' })}
               value={schemaInfo.lineage[0]?.sourceSchema ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -234,9 +236,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Source Table </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.sourceTable', { defaultValue: 'Source Table' })} </Label>
             <Input
-              placeholder="e.g., customer_master"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.sourceTablePh', { defaultValue: 'e.g., customer_master' })}
               value={schemaInfo.lineage[0]?.sourceTable ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -259,9 +261,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Source Field </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.sourceField', { defaultValue: 'Source Field' })} </Label>
             <Input
-              placeholder="e.g., customer_id"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.sourceFieldPh', { defaultValue: 'e.g., customer_id' })}
               value={schemaInfo.lineage[0]?.sourceField ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -286,9 +288,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Source Functional Name </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.sourceFunctionalName', { defaultValue: 'Source Functional Name' })} </Label>
             <Input
-              placeholder="e.g., Customer Identifier"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.sourceFunctionalNamePh', { defaultValue: 'e.g., Customer Identifier' })}
               value={schemaInfo.lineage[0]?.sourceFunctionalName ?? ''}
               onChange={(e) => {
                 setSchemaInfo((prev) => {
@@ -314,9 +316,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Source Metric Name </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.sourceMetricName', { defaultValue: 'Source Metric Name' })} </Label>
             <Input
-              placeholder="e.g., Total Revenue"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.sourceMetricNamePh', { defaultValue: 'e.g., Total Revenue' })}
               value={schemaInfo.lineage[0]?.sourceMetricName ?? ''}
               onChange={(e) => {
                 setSchemaInfo((prev) => {
@@ -344,9 +346,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Source Data Type </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.sourceDataType', { defaultValue: 'Source Data Type' })} </Label>
             <Input
-              placeholder="e.g., VARCHAR"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.sourceDataTypePh', { defaultValue: 'e.g., VARCHAR' })}
               value={schemaInfo.lineage[0]?.sourceDataType ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -369,9 +371,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Source Precision </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.sourcePrecision', { defaultValue: 'Source Precision' })} </Label>
             <Input
-              placeholder="e.g., 10"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.sourcePrecisionPh', { defaultValue: 'e.g., 10' })}
               value={schemaInfo.lineage[0]?.sourcePrecision ?? ''}
               onChange={(e) => {
                 setSchemaInfo((prev) => {
@@ -399,7 +401,7 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Source Is Key </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.sourceIsKey', { defaultValue: 'Source Is Key' })} </Label>
             <BooleanSelect
               value={schemaInfo.lineage[0]?.sourceIsKey}
               onChange={(value) => {
@@ -426,7 +428,7 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Source Not Null </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.sourceNotNull', { defaultValue: 'Source Not Null' })} </Label>
             <BooleanSelect
               value={schemaInfo.lineage[0]?.sourceNotNull}
               onChange={(value) => {
@@ -455,9 +457,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Transformation Logic </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.transformationLogic', { defaultValue: 'Transformation Logic' })} </Label>
             <Input
-              placeholder="e.g., CASE WHEN status = 'A' THEN 'Active'"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.transformationLogicPh', { defaultValue: "e.g., CASE WHEN status = 'A' THEN 'Active'" })}
               value={schemaInfo.lineage[0]?.transformationLogic ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -480,9 +482,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Error Handling </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.errorHandling', { defaultValue: 'Error Handling' })} </Label>
             <Input
-              placeholder="e.g., Route to error table"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.errorHandlingPh', { defaultValue: 'e.g., Route to error table' })}
               value={schemaInfo.lineage[0]?.errorHandling ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -507,9 +509,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Join Key </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.joinKey', { defaultValue: 'Join Key' })} </Label>
             <Input
-              placeholder="e.g., customer_id"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.joinKeyPh', { defaultValue: 'e.g., customer_id' })}
               value={schemaInfo.lineage[0]?.joinKey ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -532,9 +534,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Transformation Comments </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.transformationComments', { defaultValue: 'Transformation Comments' })} </Label>
             <Input
-              placeholder="Add transformation notes"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.transformationCommentsPh', { defaultValue: 'Add transformation notes' })}
               value={schemaInfo.lineage[0]?.transformationComments ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -559,9 +561,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Target Schema </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.targetSchema', { defaultValue: 'Target Schema' })} </Label>
             <Input
-              placeholder="e.g., curated"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.targetSchemaPh', { defaultValue: 'e.g., curated' })}
               value={schemaInfo.lineage[0]?.targetSchema ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -584,9 +586,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Target Table </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.targetTable', { defaultValue: 'Target Table' })} </Label>
             <Input
-              placeholder="e.g., dim_customer"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.targetTablePh', { defaultValue: 'e.g., dim_customer' })}
               value={schemaInfo.lineage[0]?.targetTable ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -611,9 +613,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Target Business Field Name </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.targetBusinessFieldName', { defaultValue: 'Target Business Field Name' })} </Label>
             <Input
-              placeholder="e.g., Customer Name"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.targetBusinessFieldNamePh', { defaultValue: 'e.g., Customer Name' })}
               value={schemaInfo.lineage[0]?.targetBusinessFieldName ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -636,9 +638,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Target Technical Field Name </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.targetTechnicalFieldName', { defaultValue: 'Target Technical Field Name' })} </Label>
             <Input
-              placeholder="e.g., cust_nm"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.targetTechnicalFieldNamePh', { defaultValue: 'e.g., cust_nm' })}
               value={schemaInfo.lineage[0]?.targetTechnicalFieldName ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -663,9 +665,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Target Description </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.targetDescription', { defaultValue: 'Target Description' })} </Label>
             <Input
-              placeholder="Describe target field"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.targetDescriptionPh', { defaultValue: 'Describe target field' })}
               value={schemaInfo.lineage[0]?.targetDescription ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -688,9 +690,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Target Technical Alias </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.targetTechnicalAlias', { defaultValue: 'Target Technical Alias' })} </Label>
             <Input
-              placeholder="e.g., c_nm"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.targetTechnicalAliasPh', { defaultValue: 'e.g., c_nm' })}
               value={schemaInfo.lineage[0]?.targetTechnicalAlias ?? ''}
               onChange={(e) => {
                 setSchemaInfo((prev) => {
@@ -718,9 +720,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Target Format </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.targetFormat', { defaultValue: 'Target Format' })} </Label>
             <Input
-              placeholder="e.g., YYYY-MM-DD"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.targetFormatPh', { defaultValue: 'e.g., YYYY-MM-DD' })}
               value={schemaInfo.lineage[0]?.targetFormat ?? ''}
               onChange={(e) => {
                 setSchemaInfo((prev) => {
@@ -746,9 +748,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Target Length </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.targetLength', { defaultValue: 'Target Length' })} </Label>
             <Input
-              placeholder="e.g., 255"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.targetLengthPh', { defaultValue: 'e.g., 255' })}
               value={schemaInfo.lineage[0]?.targetLength ?? ''}
               onChange={(e) => {
                 setSchemaInfo((prev) => {
@@ -776,9 +778,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Target Data Type </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.targetDataType', { defaultValue: 'Target Data Type' })} </Label>
             <Input
-              placeholder="e.g., DECIMAL"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.targetDataTypePh', { defaultValue: 'e.g., DECIMAL' })}
               value={schemaInfo.lineage[0]?.targetDataType ?? ''}
               onChange={(e) => {
                 setSchemaInfo((prev) => {
@@ -804,9 +806,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Target Precision </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.targetPrecision', { defaultValue: 'Target Precision' })} </Label>
             <Input
-              placeholder="e.g., 10"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.targetPrecisionPh', { defaultValue: 'e.g., 10' })}
               value={schemaInfo.lineage[0]?.targetPrecision ?? ''}
               onChange={(e) => {
                 setSchemaInfo((prev) => {
@@ -834,7 +836,7 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Target Is Key </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.targetIsKey', { defaultValue: 'Target Is Key' })} </Label>
             <BooleanSelect
               value={schemaInfo.lineage[0]?.targetIsKey}
               onChange={(value) => {
@@ -861,7 +863,7 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>Target Not Null </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.targetNotNull', { defaultValue: 'Target Not Null' })} </Label>
             <BooleanSelect
               value={schemaInfo.lineage[0]?.targetNotNull}
               onChange={(value) => {
@@ -890,7 +892,7 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>PII </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.pii', { defaultValue: 'PII' })} </Label>
             <BooleanSelect
               value={schemaInfo.lineage[0]?.pii}
               onChange={(value) => {
@@ -917,9 +919,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
           </div>
 
           <div className="space-y-2">
-            <Label>PII Handling </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.piiHandling', { defaultValue: 'PII Handling' })} </Label>
             <Input
-              placeholder="e.g., Masked in downstream systems"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.piiHandlingPh', { defaultValue: 'e.g., Masked in downstream systems' })}
               value={schemaInfo.lineage[0]?.piiHandling ?? ''}
               onChange={(e) => {
                 setSchemaInfo((prev) => {
@@ -947,9 +949,9 @@ export default function RegisterDataProductLineage({ initialData = null, onDataC
 
         <div className="grid gap-4 sm:grid-cols-1">
           <div className="space-y-4">
-            <Label>Security Comments </Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.lineage.securityComments', { defaultValue: 'Security Comments' })} </Label>
             <Input
-              placeholder="Add security notes"
+              placeholder={tr('ppl.registerActivate.dataproduct.lineage.securityCommentsPh', { defaultValue: 'Add security notes' })}
               value={schemaInfo.lineage[0]?.securityComments ?? ''}
               onChange={(e) => {
                 setSchemaInfo((prev) => {

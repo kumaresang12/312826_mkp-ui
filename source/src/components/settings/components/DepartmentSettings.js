@@ -628,7 +628,7 @@ export function DepartmentSettings({
         </CardContent>
       </Card>
 
-      <Card>
+      {/* <Card>
         <CardHeader>
           <CardTitle className="fmt-4 flex items-center gap-2 text-[15px] font-semibold leading-[1.2] text-foreground md:text-[17px]">
             <Settings2 className="h-5 w-5 text-[#4ebdc7]" />
@@ -738,7 +738,7 @@ export function DepartmentSettings({
             </Tooltip>
           </div>
         </CardContent>
-      </Card>
+      </Card> */}
 
       <div className="flex justify-end">
         <Button

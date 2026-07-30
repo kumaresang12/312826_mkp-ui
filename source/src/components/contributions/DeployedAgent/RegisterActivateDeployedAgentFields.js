@@ -476,8 +476,8 @@ function DeployedAgentBasicFields({
                     />
                   </SelectTrigger>
                   <SelectContent className="bg-card">
-                    <SelectItem value={DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A}>A2A</SelectItem>
-                    <SelectItem value={DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP}>MCP</SelectItem>
+                    <SelectItem value={DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A}>{tr("ppl.registerActivate.basic.communicationProtocolA2A", { defaultValue: "A2A" })}</SelectItem>
+                    <SelectItem value={DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP}>{tr("ppl.registerActivate.basic.communicationProtocolMCP", { defaultValue: "MCP" })}</SelectItem>
                   </SelectContent>
                 </Select>
                 {basicErrors.communicationProtocol && (
@@ -909,9 +909,9 @@ function DeployedAgentRoiFields({ tr, roiValue, setRoiValue, roiErrors, setRoiEr
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-card">
-                <SelectItem value="usage">Usage</SelectItem>
-                <SelectItem value="subscription" disabled>Subscription</SelectItem>
-                <SelectItem value="free" disabled>Free</SelectItem>
+                <SelectItem value="usage">{tr("ppl.registerActivate.roi.deployed.pricingOptions.usage", { defaultValue: "Usage" })}</SelectItem>
+                <SelectItem value="subscription" disabled>{tr("ppl.registerActivate.roi.deployed.pricingOptions.subscription", { defaultValue: "Subscription" })}</SelectItem>
+                <SelectItem value="free" disabled>{tr("ppl.registerActivate.roi.deployed.pricingOptions.free", { defaultValue: "Free" })}</SelectItem>
               </SelectContent>
             </Select>
           </div>

@@ -157,17 +157,34 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel, fetchFavorite }) =
       </div>
 
       <div className="relative mb-3 flex-1">
-        <h3 className={`text-[15px] font-bold ${tk.textPrimary} mb-1.5 leading-snug tracking-tight transition-colors duration-300 group-hover:opacity-90`}>
-          {title}
-        </h3>
-        {description ? (
-          <p className={`text-[13px] ${tk.textSecondary} leading-relaxed line-clamp-2`}>{description}</p>
-        ) : (
-          <p className={`text-[13px] ${tk.textMuted} leading-relaxed`}>
-            {tr("common.noDescription", { defaultValue: "No description available." })}
-          </p>
-        )}
-      </div>
+  <h3
+    title={title}
+    className={`
+      text-[15px] font-bold ${tk.textPrimary} mb-1.5 leading-snug tracking-tight 
+      transition-colors duration-300 group-hover:opacity-90
+      whitespace-nowrap overflow-hidden text-ellipsis
+    `}
+  >
+    {title}
+  </h3>
+  {description ? (
+    <p
+      title={description}
+      className={`
+        text-[13px] ${tk.textSecondary} leading-relaxed 
+        line-clamp-2 overflow-hidden
+      `}
+    >
+      {description}
+    </p>
+  ) : (
+    <p
+      className={`text-[13px] ${tk.textMuted} leading-relaxed`}
+    >
+      {tr("common.noDescription", { defaultValue: "No description available." })}
+    </p>
+  )}
+</div>
 
       <div className={`relative flex items-center gap-1.5 text-xs ${tk.textMuted} mb-3`}>
         <Activity className="h-3.5 w-3.5" />
@@ -180,7 +197,7 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel, fetchFavorite }) =
         {badges.map((badge) => {
           const Icon = badgeIcons[badge] || Server;
           return (
-            <span key={badge} className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`} style={{ ...a.metadataBadgeBgStyle, ...a.metadataBadgeTextStyle }}>
+            <span key={badge} className={`flex items-center gap-1 px-3 py-1.5 rounded-[16px] text-[11px] font-medium ${a.metadataBadgeBg} ${a.metadataBadgeText}`}>
               <Icon className="h-3 w-3" />{badge}
             </span>
           );

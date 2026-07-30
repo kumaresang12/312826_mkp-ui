@@ -77,7 +77,8 @@ const normalizeFetchedTypes = (types = []) => {
   return types
     .filter((type) => type && toFlag(type.isActive))
     .map((type) => {
-      const rawDisplayName = String(type?.assetTypeName || type?.label || "").trim();
+        const rawDisplayName = String(type?.assetTypeName || type?.label || "").trim();
+        const displayTitle = String(type?.displayName || type?.display_name || rawDisplayName).trim();
       // Prefer the API's stable referenceTableName for routing identification.
       const typeKeySource = type?.referenceTableName || rawDisplayName || type?.assetTypeId || "";
 
@@ -97,7 +98,7 @@ const normalizeFetchedTypes = (types = []) => {
       return {
         key,
         id: canonicalId,
-        title: rawDisplayName,
+        title: displayTitle,
         description: String(type?.description || "").trim(),
         icon: Icon,
         imageSrc: resolveImageSrc(type?.image),

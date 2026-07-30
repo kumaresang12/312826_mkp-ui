@@ -144,6 +144,7 @@ const normalizeReportPayload = (rawData, tr) => {
 export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, onValidate, requestReviewLoading = false, selectedAssetType = "agent" }) {
   const { t: tr } = useTranslation();
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
   const userrole = roles;
   const normalizeRoleValue = (role) => {
     if (typeof role === "string") return role.trim().toLowerCase();
@@ -214,6 +215,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
         variables: {
           filePath,
           fileName: "report.json",
+          lang: selectedLanguage,
         },
       });
       const payload = response?.data?.fetchDataHubFileContent;

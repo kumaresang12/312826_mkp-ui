@@ -52,17 +52,24 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   });
   const [search, setSearch] = useState('');
   const { groups = [] } = useSelector((state) => state.UserReducer);
-  const usergroups = groups ;
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
+  const usergroups = groups;
   const { toast } = useToast();
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
   const [runReviewSkillContribution, { loading: reviewSkillFromDashboardLoading }] = useMutation(reviewSkillContribution);
   const { data: countResponse, error: countError, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
-  const { data: departmentResponse, error: departmentError, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
+  const { data: departmentResponse, error: departmentError, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, {
+    fetchPolicy: "no-cache",
+    variables: { lang: selectedLanguage },
+  });
   const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
     fetchPolicy: "no-cache",
-    variables: { lang: i18n?.language || "en" },
+    variables: { lang: selectedLanguage },
   });
-  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, { fetchPolicy: "no-cache" });
+  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, {
+    fetchPolicy: "no-cache",
+    variables: { lang: selectedLanguage },
+  });
   const activeAssetTypeOptions = useMemo(() => {
     const rows = assetTypesResponse?.fetchAssetTypes?.data;
     const list = Array.isArray(rows) ? rows : (rows && typeof rows === "object" ? Object.values(rows) : []);
@@ -70,14 +77,15 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       .filter((assetType) => assetType?.isEnabled === true)
       .map((assetType) => {
         const raw = String(assetType?.assetTypeName || "").trim();
+        const displayName = String(assetType?.display_name || assetType?.displayName || raw).trim();
         const normalized = raw.toLowerCase();
         const value =
           normalized === "agents" ? "agent"
             : normalized === "mcps" ? "mcp"
               : normalized === "skills" ? "skill"
                 : normalized === "dataproducts" || normalized === "data product" || normalized === "data products" ? "dataproduct"
-                : normalized;
-        const label = raw;
+                  : normalized;
+        const label = displayName || raw;
         return { value, label };
       })
       .filter((option) => option.value && option.label);
@@ -93,6 +101,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       departments: selectedDept !== "_all" ? [selectedDept] : null,
       statuses: selectedStatus !== "_all" ? [selectedStatus] : null,
       failureTypes: selectedFailure !== "_all" ? [selectedFailure] : null,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "agent",
@@ -107,6 +116,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       mcpName: search || null,
       departments: selectedDept !== "_all" ? [selectedDept] : null,
       statuses: selectedStatus !== "_all" ? [selectedStatus] : null,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
@@ -143,9 +153,9 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         ? (Array.isArray(dataProductContributionsResponse?.fetchDataProductContribution?.data)
           ? dataProductContributionsResponse?.fetchDataProductContribution?.data
           : [])
-      : selectedAssetType === "agent"
-        ? (agentContributionsResponse?.fetchContributions?.data || [])
-        : [];
+        : selectedAssetType === "agent"
+          ? (agentContributionsResponse?.fetchContributions?.data || [])
+          : [];
   const shownContributionApiFailureToastsRef = useRef(new Set());
   const toastContributionApiFailure = (operation, fallbackTitle, fallbackMessage, statusMessage = "", errorMessage = "") => {
     const resolvedMessage = String(statusMessage || "").trim() || String(errorMessage || "").trim() || fallbackMessage;
@@ -164,7 +174,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       ? skillContributionsLoading
       : selectedAssetType === "dataproduct"
         ? dataProductContributionsLoading
-      : agentContributionsLoading;
+        : agentContributionsLoading;
   useEffect(() => {
     const normalized = String(new URLSearchParams(location.search).get("assetType") || "agent").trim().toLowerCase();
     const nextAssetType = normalized === "mcp" ? "mcp" : normalized === "skill" ? "skill" : normalized === "dataproduct" ? "dataproduct" : "agent";
@@ -447,13 +457,22 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
         .filter(Boolean)
       : [];
     if (fromGroups.length > 0) {
-      return [...new Set(fromGroups)];
+      return [...new Set(fromGroups)].map((name) => ({ value: name, label: name }));
     }
     const fromDepartmentsApi = (departmentsResponse?.fetchDepartments?.data || [])
       .filter((department) => department?.isActive !== false)
-      .map((department) => String(department?.departmentName || "").replace(/^\/+/, "").trim())
-      .filter(Boolean);
-    return [...new Set(fromDepartmentsApi)];
+      .map((department) => {
+        const value = String(department?.departmentName || "").replace(/^\/+/, "").trim();
+        const label = String(department?.display_name || department?.displayName || department?.departmentName || "").replace(/^\/+/, "").trim();
+        return { value, label: label || value };
+      })
+      .filter((opt) => opt.value);
+    const seen = new Set();
+    return fromDepartmentsApi.filter((opt) => {
+      if (seen.has(opt.value)) return false;
+      seen.add(opt.value);
+      return true;
+    });
   }, [departmentsResponse, usergroups]);
 
   const departmentSummaries = useMemo(() => departmentRows.map((item) => {
@@ -606,11 +625,11 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     <div className="riai-background space-y-6">
       <div className="grid gap-4 md:grid-cols-6">
         {[{ label: tr('ppl.registerActivate.dashboard.stats.total', { defaultValue: 'Total' }), val: stats.total, icon: Building2, color: 'text-primary', bg: 'bg-primary/10' },
-          { label: tr('ppl.registerActivate.dashboard.status.approved', { defaultValue: 'Approved' }), val: stats.approved, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-          { label: tr('ppl.registerActivate.dashboard.status.in_review', { defaultValue: 'In Review' }), val: stats.inReview, icon: Clock, color: 'text-blue-500', bg: 'bg-blue-500/10' },
-          { label: tr('ppl.registerActivate.dashboard.status.validating', { defaultValue: 'Validating' }), val: stats.validating, icon: Loader2, color: 'text-blue-500', bg: 'bg-blue-500/10', spin: true },
-          { label: tr('ppl.registerActivate.dashboard.status.failed', { defaultValue: 'Failed' }), val: stats.failed, icon: XCircle, color: 'text-destructive', bg: 'bg-destructive/10' },
-          { label: tr('ppl.registerActivate.dashboard.status.validated', { defaultValue: 'Validated' }), val: stats.validated, icon: CircleCheck, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+        { label: tr('ppl.registerActivate.dashboard.status.approved', { defaultValue: 'Approved' }), val: stats.approved, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+        { label: tr('ppl.registerActivate.dashboard.status.in_review', { defaultValue: 'In Review' }), val: stats.inReview, icon: Clock, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+        { label: tr('ppl.registerActivate.dashboard.status.validating', { defaultValue: 'Validating' }), val: stats.validating, icon: Loader2, color: 'text-blue-500', bg: 'bg-blue-500/10', spin: true },
+        { label: tr('ppl.registerActivate.dashboard.status.failed', { defaultValue: 'Failed' }), val: stats.failed, icon: XCircle, color: 'text-destructive', bg: 'bg-destructive/10' },
+        { label: tr('ppl.registerActivate.dashboard.status.validated', { defaultValue: 'Validated' }), val: stats.validated, icon: CircleCheck, color: 'text-blue-500', bg: 'bg-blue-500/10' },
         ].map(m => (
           <Card key={m.label}><CardContent className="pt-6"><div className="flex items-center gap-3"><div className={`flex h-10 w-10 items-center justify-center rounded-lg ${m.bg}`}><m.icon className={`h-5 w-5 ${m.color} ${m.spin ? 'animate-spin' : ''}`} /></div><div><p className={`text-2xl font-bold ${m.color}`}>{m.val}</p><p className="text-sm text-muted-foreground">{m.label}</p></div></div></CardContent></Card>
         ))}
@@ -674,7 +693,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
               </SelectTrigger>
               <SelectContent className="bg-card">
                 <SelectItem value="_all">{tr("ppl.registerActivate.dashboard.filters.department.all", { defaultValue: "All Departments" })}</SelectItem>
-                {departmentOptions.map((department) => <SelectItem key={department} value={department}>{department}</SelectItem>)}
+                {departmentOptions.map((department) => <SelectItem key={department.value} value={department.value}>{department.label}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={selectedStatus} onValueChange={(v) => setSelectedStatus(v)}>
