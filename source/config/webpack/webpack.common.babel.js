@@ -60,6 +60,11 @@ module.exports = {
           to: "assets/favicon.ico",
           noErrorOnMissing: true,
         },
+        {
+          from: path.resolve(paths.root, "src/assets/ADOBE_banner.png"),
+          to: "assets/ADOBE_banner.png",
+          noErrorOnMissing: true,
+        }
       ],
     }),
     new HtmlWebpackPlugin({

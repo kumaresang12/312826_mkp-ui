@@ -7,9 +7,9 @@
     "src": "https://www.adobe.com/upp/img/favicons/favicon.ico"
   },
   "banner_image": {
-    "src": "https://www.adobe.com/upp-shared/media_183f251f557a09b04ecf77defb4d18c59318db8c3.png?width=2000&format=webply&optimize=medium",
+    "src": "./src/assets/ADOBE_banner.png",
     "position": "top",
-    "text_color": "#ffffff"
+    "text_color": "#000000"
   },
   "color": {
     "primary": "#274dea",

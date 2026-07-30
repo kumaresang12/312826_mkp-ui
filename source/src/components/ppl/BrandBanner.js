@@ -1,7 +1,24 @@
 import React from "react";
 import brandConfig from "../../../config.json";
 
-const bannerSrc = brandConfig.banner_image?.src || "";
+// Lets config.json reference images living in src/assets via a relative
+// path (e.g. "./src/assets/ADOBE_banner.png") by resolving them to the
+// webpack-emitted asset URL at build time.
+const assetsContext = require.context(
+  "../../assets",
+  false,
+  /\.(png|jpe?g|gif|svg|webp)$/i
+);
+
+function resolveLocalAsset(value) {
+  const match = value.match(/assets[\\/]+([^\\/]+)$/i);
+  if (!match) return null;
+  const key = `./${match[1]}`;
+  return assetsContext.keys().includes(key) ? assetsContext(key) : null;
+}
+
+const rawBannerSrc = brandConfig.banner_image?.src || "";
+const bannerSrc = resolveLocalAsset(rawBannerSrc) || rawBannerSrc;
 const bannerPosition = brandConfig.banner_image?.position || "top";
 
 const bannerContainerStyle = {
@@ -80,5 +97,13 @@ export default function BrandBanner() {
     );
   }
 
-  return null;
+  // Non-URL, non-SVG value in config → use the locally imported banner asset
+  return (
+    <img
+      src={localBannerAsset}
+      alt=""
+      aria-hidden="true"
+      style={bannerImageStyle}
+    />
+  );
 }
