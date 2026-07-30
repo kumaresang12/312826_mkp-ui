@@ -8,8 +8,14 @@ import {
 } from '@/helpers/GraphQL/Queries';
 import AssetCard from './assetCard';
 import { getImage } from '../../helpers/util-common';
+import { useNavigate } from 'react-router-dom';
 
 const MAX_VISIBLE_ASSETS = 6;
+const navigate = useNavigate();
+const handleExploreAll = (explore) => {
+  explore.preventDefault();
+  navigate('/explore-all');
+}
 
 const STATIC_ASSET_FIELDS = {
   category: 'General',
@@ -180,6 +186,7 @@ const createBalancedAssets = (agents, mcps, skills, maxVisible = MAX_VISIBLE_ASS
 
 const AssetTypes = () => {
   const [selectedType, setSelectedType] = useState('All');
+  
 
   const {
     data: agentResponse,

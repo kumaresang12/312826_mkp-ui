@@ -13,6 +13,8 @@ import LandingPage from "./components/landingPage/landingPage";
 import keycloak from "./helpers/auth/keycloak";
 import getToken from "./helpers/auth/tokenService";
 import { markUserActivity } from "./helpers/auth/userActivityService";
+import DetailsPage from "./components/detailsPage/detailsPage";
+import ExploreAll from "./components/exploreAll/exploreAll";
 
 export default function App() {
   const [authInitialized, setAuthInitialized] = useState(false);
@@ -198,6 +200,8 @@ export default function App() {
           <Route path="/" element={<Navigate to="/riai-marketplace" replace />} />
           <Route path="/ppl-reinv" element={<Navigate to="/riai-marketplace" replace />} />
           <Route path="/riai-marketplace" element={<LandingPage />} />
+          <Route path="/details" element={<DetailsPage />} />
+          <Route path="/explore-all" element={<ExploreAll />} />
         </Routes>
       </Router>
     </ApolloProvider>

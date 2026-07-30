@@ -2,17 +2,23 @@ import React, { useState } from 'react';
 import Header from '@/shared-components/layout/Header';
 import Sidebar from '@/shared-components/layout/Sidebar';
 import SubBar from '@/shared-components/layout/SubBar';
-import Banner from './banner';
-import AssetTypes from './assetTypes';
+import Banner from './Banner';
+import AssetTypes from '../../shared-components/layout/assetTypes';
 import PopularCategory from './popularCategory';
 import MarketplaceCard from './marketplaceCard';
 import ContributeSection from './contributeSection';
 import { POPULAR_CATEGORIES, WHY_MARKETPLACE } from '@/data/marketplace.data';
+import { useNavigate } from "react-router-dom";
 
 const LandingPage = () => {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [subBarOpen, setSubBarOpen] = useState(true);
+  const navigate = useNavigate();
+
+  const handleExploreAll = () => {
+    navigate('/explore-all');
+  };
 
   const notify = (title, description) => {
     console.log(`${title}: ${description}`);
@@ -75,8 +81,11 @@ const LandingPage = () => {
               {/* Banner Section */}
               <Banner onSearch={handleSearch} onPromptClick={handlePromptClick} />
 
-              {/* Featured Assets Section */}
-              <AssetTypes />
+
+              <div className="c-rm-index__title -features">Featured AI Agents & Tools</div>
+
+              {/* Featured Agents Section */}
+              <AssetTypes onExploreAll={handleExploreAll} />
 
               {/* Popular Categories Section */}
               <div className="c-rm-index__title">Popular Categories</div>
