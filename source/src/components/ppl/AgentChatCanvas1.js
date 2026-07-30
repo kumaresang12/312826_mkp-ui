@@ -1982,7 +1982,7 @@ function CodeBlock({ lang, code }) {
  * Linkifies URLs within plain text.
  * Security: uses rel="noreferrer" on all external links.
  */
-function renderLinkifiedText(text, keyPrefix) {
+function renderLinkifiedText(text, keyPrefix, isUserMessage = false) {
   const s = String(text ?? "");
   const urlRegex = /(https?:\/\/[^\s]+)/g;
   const parts = s.split(urlRegex);
@@ -1996,9 +1996,16 @@ function renderLinkifiedText(text, keyPrefix) {
         url = url.slice(0, -1);
       }
       if (!url) return part;
+      // Standard hyperlink styling: colored + underlined so it visually reads as
+      // a link. User bubbles have a colored background with white text, so we
+      // keep those links white but still clearly underlined; assistant bubbles
+      // get the conventional blue link color.
+      const linkClassName = isUserMessage
+        ? "text-white underline decoration-white/70 hover:decoration-white break-all"
+        : "text-sky-600 hover:text-sky-700 underline decoration-sky-600/50 hover:decoration-sky-700 break-all";
       return (
         <React.Fragment key={`${keyPrefix}-url-${idx}`}>
-          <a href={url} target="_blank" rel="noreferrer" className="underline hover:opacity-80 break-all">
+          <a href={url} target="_blank" rel="noreferrer" className={linkClassName}>
             {url}
           </a>
           {trailing}
@@ -2084,11 +2091,11 @@ function renderInlineMd(text, keyPrefix, isUserMessage = false) {
           </code>
         );
       case "bold":
-        return <strong key={k}>{renderLinkifiedText(token.content, k)}</strong>;
+        return <strong key={k}>{renderLinkifiedText(token.content, k, isUserMessage)}</strong>;
       case "italic":
-        return <em key={k}>{renderLinkifiedText(token.content, k)}</em>;
+        return <em key={k}>{renderLinkifiedText(token.content, k, isUserMessage)}</em>;
       default:
-        return <React.Fragment key={k}>{renderLinkifiedText(token.content, k)}</React.Fragment>;
+        return <React.Fragment key={k}>{renderLinkifiedText(token.content, k, isUserMessage)}</React.Fragment>;
     }
   });
 }
