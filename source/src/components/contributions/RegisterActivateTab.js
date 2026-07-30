@@ -2924,7 +2924,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         errors.capabilities = capabilityLengthError;
       }
     }
-    applyDeployedAgentBasicTabValidation(errors, { selectedMode, basicInfo, tr });
+    applyDeployedAgentBasicTabValidation(errors, { selectedMode, basicInfo, tr, a2aConfigData });
     setBasicErrors(errors);
     if (Object.keys(errors).length > 0) {
       setTabErrorMessage(
@@ -5725,13 +5725,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                           <DeployedAgentTechnicalManifestPanel
                             tr={tr}
                             toast={toast}
-                            protocolBasicInfo={basicInfo}
+                            templateKind="main"
                             manifestFileName={manifestFileName}
                             manifestErrors={manifestErrors}
                             manifestSchemaResult={manifestSchemaResult}
                             manifestInputRef={manifestInputRef}
                             onManifestBrowse={handleManifestBrowse}
                             onClearManifest={clearManifestFile}
+                            inputId="deployed-main-manifest-upload"
                           />
                         ) : (
                           <div className="space-y-2">
@@ -5982,12 +5983,12 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                 setIsCapabilityInputOpen={setIsCapabilityInputOpen}
                                 capabilityInput={capabilityInput}
                                 setCapabilityInput={setCapabilityInput}
-                                manifestFileName={a2aConfigFileName}
-                                manifestErrors={a2aConfigErrors}
-                                manifestSchemaResult={a2aConfigSchemaResult}
-                                manifestInputRef={a2aConfigInputRef}
-                                onManifestBrowse={handleDeployedA2aConfigBrowse}
-                                onClearManifest={clearA2aConfigFile}
+                                a2aConfigFileName={a2aConfigFileName}
+                                a2aConfigErrors={a2aConfigErrors}
+                                a2aConfigSchemaResult={a2aConfigSchemaResult}
+                                a2aConfigInputRef={a2aConfigInputRef}
+                                onA2aConfigBrowse={handleDeployedA2aConfigBrowse}
+                                onClearA2aConfig={clearA2aConfigFile}
                                 mcpJsonSchemaResult={mcpJsonSchemaResult}
                                 setMcpJsonSchemaResult={setMcpJsonSchemaResult}
                               />
@@ -6940,7 +6941,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                       <Button onClick={handleNextFormTab} disabled={saveLoading ||
                                         (isDeployedAgentMode(selectedMode) &&
                                           activeFormTab === "basic" &&
-                                          isDeployedAgentBasicInfoNextBlocked(basicInfo))}>
+                                          isDeployedAgentBasicInfoNextBlocked(basicInfo, a2aConfigData))}>
                                         {activeFormTab === "catalog-policy"
                                           ? (isDeployedAgentMode(selectedMode)
                                             ? tr("common.next", { defaultValue: "Next" })

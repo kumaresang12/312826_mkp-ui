@@ -1946,7 +1946,8 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
   const ctx = useContext(DeployedAgentRegistrationContext);
   const validationTabBlocked =
     Boolean(basicInfo) &&
-    (isDeployedAgentMcpBasicConfigIncomplete(basicInfo) || isDeployedAgentA2aBasicConfigIncomplete(basicInfo));
+    (isDeployedAgentMcpBasicConfigIncomplete(basicInfo) ||
+      isDeployedAgentA2aBasicConfigIncomplete(basicInfo, ctx?.a2aConfigData));
   const isMcpProtocol = isDeployedAgentMcpProtocol(basicInfo);
   const isA2aProtocol = isDeployedAgentA2aProtocol(basicInfo);
   if (isDeployedAgentMode(selectedMode) && activeFormTab === "basic" && ctx?.runDeployedBasicNextStep) {
