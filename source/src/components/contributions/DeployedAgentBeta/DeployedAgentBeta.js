@@ -5,12 +5,16 @@ import {
   ArrowLeft,
   FileText,
   Shield,
+  Bot, 
+  Zap, 
+  BookOpen, 
+  Users,
+  ChevronRight ,
+  Rocket
 } from "lucide-react";
 import AgentDetailsAuthentication from "./AgentDetailsAuthentication";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Bot, Zap, BookOpen, Users } from "lucide-react";
-import { ChevronRight } from "lucide-react";
 
 const sections = [
   {
@@ -54,10 +58,11 @@ const sections = [
 export default function DeployedAgentBeta() {
     const [isManifestSidebarOpen, setIsManifestSidebarOpen] = useState(false);
     const [selectedSection, setSelectedSection] = useState(null);
+    const [manifestData, setManifestData] = useState(null);
     const navigate = useNavigate();
     if (selectedSection === "agent-details") {
       return (
-        <AgentDetailsAuthentication onBack={() => setSelectedSection(null)}/>
+        <AgentDetailsAuthentication onBack={() => setSelectedSection(null)} manifestData={manifestData}/>
         );
       }
   return (
@@ -118,11 +123,6 @@ export default function DeployedAgentBeta() {
                         <h3 className="font-medium">
                           {item.title}
                         </h3>
-                        {item.start && (
-                          <span className="text-cyan-500 text-lg">
-                            🚀 Start Here
-                          </span>
-                        )}
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {item.description}
@@ -189,6 +189,7 @@ export default function DeployedAgentBeta() {
       <ManifestSidebar
         open={isManifestSidebarOpen}
         onOpenChange={setIsManifestSidebarOpen}
+        onManifestLoaded={setManifestData}
       />
     </div>
   );

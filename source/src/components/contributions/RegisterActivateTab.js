@@ -135,11 +135,12 @@ const agentContributionModeMeta = [
   {
     id: 'deployedagentbeta',
     titleKey: 'ppl.registerActivate.modes.deployedagentbeta.title',
-    defaultTitle: 'Deployed Agent Beta',
+    defaultTitle: 'Deployed Agent',
     descKey: 'ppl.registerActivate.modes.deployedagentbeta.description',
-    defaultDesc: 'Register an existing deployed agent beta with endpoint validation',
+    defaultDesc: 'Register an existing deployed agent with endpoint validation',
     icon: Server,
     enabled: true,
+    isBeta: true,
   },
 ];
 const mcpContributionModeMeta = [
@@ -5308,7 +5309,7 @@ const stepLabel =
             ? tr(
                 "ppl.registerActivate.steps.provideDeployedAgentBetaDetails",
                 {
-                  defaultValue: "Provide Deployed Agent Beta details",
+                  defaultValue: "Provide Agent details",
                 }
               )
             : selectedAssetType === "mcp"
@@ -5400,14 +5401,14 @@ const stepLabel =
           </TabsContent>
 
           <TabsContent value="contribute" className="mt-6">
-  <div
-    className={
-      selectedMode === "deployedagentbeta" &&
-currentStep === 4
-  ? "w-full space-y-6"
-  : "mx-auto max-w-4xl space-y-6"
-    }
-  >
+          <div
+            className={
+              selectedMode === "deployedagentbeta" &&
+              currentStep === 4
+                ? "w-full space-y-6"
+                : "mx-auto max-w-4xl space-y-6"
+           }
+          >
               {/* Progress Steps */}
               <div className="flex items-center gap-2">
                 {Array.from({ length: stepCount }, (_, i) => i + 1).map(step => (
@@ -5504,7 +5505,7 @@ currentStep === 4
                       <Card
                         key={m.id}
                         className={cn(
-                          "transition-all",
+                          " relative transition-all",
                           m.enabled
                             ? "cursor-pointer hover:border-primary hover:shadow-md"
                             : "cursor-help opacity-50",
@@ -5513,11 +5514,22 @@ currentStep === 4
                         title={!m.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
                         onClick={() => handleModeSelect(m)}
                       >
+                        {m.id === "deployedagentbeta" && (
+  <div
+    className="absolute top-3 right-3 z-50 rounded-md bg-cyan-500 px-2 py-1 text-[10px] font-bold text-white"
+  >
+    BETA
+  </div>
+)}
                         <CardHeader>
                           <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
                             <m.icon className="h-6 w-6" />
                           </div>
-                          <CardTitle className="text-lg">{m.title}</CardTitle>
+                          <CardTitle className="text-lg">
+  {m.id === "deployedagentbeta"
+    ? "Deployed Agent"
+    : m.title}
+</CardTitle>
                           <CardDescription>{m.description}</CardDescription>
                         </CardHeader>
                         <CardContent>

@@ -12,15 +12,19 @@ import { validateDeployedAgentBetaManifest } from "./manifestValidationHelper";
 export default function ManifestSidebar({
   open,
   onOpenChange,
+  onManifestLoaded,
 }) {
   const manifestInputRef = useRef(null);
   const [manifestErrors, setManifestErrors] = useState([]);
   const [uploadedFileName, setUploadedFileName] = useState("");
   const [manifestValidationPassed, setManifestValidationPassed] = useState(false);
+  const [parsedManifestData, setParsedManifestData] = useState(null);
   const clearManifestFile = () => {
     setUploadedFileName("");
     setManifestErrors([]);
     setManifestValidationPassed(false);
+    setParsedManifestData(null);
+
     if (manifestInputRef.current) {
       manifestInputRef.current.value = "";
     }
@@ -57,6 +61,11 @@ export default function ManifestSidebar({
       }
       setManifestErrors(errors);
       setManifestValidationPassed(errors.length === 0);
+      if (errors.length === 0) {
+        setParsedManifestData(parsedManifest);
+      } else {
+        setParsedManifestData(null);
+      }
     } catch {
       setManifestErrors([
         "Invalid JSON format",
@@ -230,10 +239,8 @@ export default function ManifestSidebar({
               <Button
                 className="riai-button-color"
                 onClick={() => {
+                  onManifestLoaded?.(parsedManifestData);
                   onOpenChange(false);
-
-                  // Later populate form sections here
-                  console.log("Continue clicked");
                 }}
               >
                 Continue
