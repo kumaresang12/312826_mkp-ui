@@ -54,6 +54,14 @@ function DeployedAgentBasicFields({
   /** Packaged Agent only: APP_URL (readonly) + editable invocation route from manifest */
   packagedEndpointSplit,
   toast,
+  /** Basic Info A2A config upload only — never the Technical main manifest. */
+  a2aConfigFileName,
+  a2aConfigErrors,
+  a2aConfigSchemaResult,
+  a2aConfigInputRef,
+  onA2aConfigBrowse,
+  onClearA2aConfig,
+  /** @deprecated Prefer a2aConfig* props. Kept for backward compatibility. */
   manifestFileName,
   manifestErrors,
   manifestSchemaResult,
@@ -66,6 +74,12 @@ function DeployedAgentBasicFields({
 }) {
   const mcpJsonInputRef = useRef(null);
   const deployedAgentEndpointBackupRef = useRef("");
+  const resolvedA2aConfigFileName = a2aConfigFileName ?? manifestFileName;
+  const resolvedA2aConfigErrors = a2aConfigErrors ?? manifestErrors;
+  const resolvedA2aConfigSchemaResult = a2aConfigSchemaResult ?? manifestSchemaResult;
+  const resolvedA2aConfigInputRef = a2aConfigInputRef ?? manifestInputRef;
+  const resolvedOnA2aConfigBrowse = onA2aConfigBrowse ?? onManifestBrowse;
+  const resolvedOnClearA2aConfig = onClearA2aConfig ?? onClearManifest;
 
   /**
    * Deployed Agent: Has UI has been removed — the flow is protocol-based (A2A / MCP) only.
@@ -454,28 +468,19 @@ function DeployedAgentBasicFields({
                   value={basicInfo.communicationProtocol || undefined}
                   onValueChange={(value) => {
                     const next = value;
-                    const protocolChanged = next !== basicInfo.communicationProtocol;
-                    setBasicInfo((prev) => {
-                      if (next === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP) {
-                        return {
-                          ...prev,
-                          communicationProtocol: next,
-                          isA2ACompliant: "",
-                        };
-                      }
-                      return {
-                        ...prev,
-                        communicationProtocol: next,
-                        isA2ACompliant: "",
-                        mcpAgentJsonFileName: "",
-                        mcpAgentJsonData: null,
-                        ...clearMcpAuthenticationFields(),
-                      };
-                    });
+                    setBasicInfo((prev) => ({
+                      ...prev,
+                      communicationProtocol: next,
+                      isA2ACompliant: "",
+                      // Keep MCP config files stored when switching to A2A (and vice versa for A2A in parent).
+                      // Only reset auth fields so the active protocol's auth form starts clean.
+                      ...clearMcpAuthenticationFields(),
+                    }));
                     setBasicErrors((prev) => ({
                       ...prev,
                       communicationProtocol: "",
                       isA2ACompliant: "",
+                      a2aConfig: "",
                       mcpAgentJson: "",
                       deployedAgentNoUiNoMcp: "",
                       mcpAuthenticationType: "",
@@ -488,15 +493,7 @@ function DeployedAgentBasicFields({
                       mcpOAuthClientScope: "",
                       mcpOAuthTokenUrl: "",
                     }));
-                    if (mcpJsonInputRef.current) {
-                      mcpJsonInputRef.current.value = "";
-                    }
-                    if (next !== DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.MCP) {
-                      setMcpJsonSchemaResult?.(null);
-                    }
-                    if (protocolChanged) {
-                      onClearManifest?.();
-                    }
+                    // Do not clear MCP or A2A uploaded config files on protocol switch.
                   }}
                 >
                   <SelectTrigger className="bg-background w-full">
@@ -518,18 +515,29 @@ function DeployedAgentBasicFields({
             </>
           )}
             {!packagedEndpointSplit && isDeployedAgentA2aProtocol(basicInfo) && toast ? (
-              <DeployedAgentTechnicalManifestPanel
-                tr={tr}
-                toast={toast}
-                protocolBasicInfo={basicInfo}
-                manifestFileName={manifestFileName}
-                manifestErrors={manifestErrors || []}
-                manifestSchemaResult={manifestSchemaResult}
-                manifestInputRef={manifestInputRef}
-                onManifestBrowse={onManifestBrowse}
-                onClearManifest={onClearManifest}
-                inputId="deployed-basic-manifest-upload"
-              />
+              <>
+                <DeployedAgentTechnicalManifestPanel
+                  tr={tr}
+                  toast={toast}
+                  templateKind="a2a"
+                  manifestFileName={resolvedA2aConfigFileName}
+                  manifestErrors={resolvedA2aConfigErrors || []}
+                  manifestSchemaResult={resolvedA2aConfigSchemaResult}
+                  manifestInputRef={resolvedA2aConfigInputRef}
+                  onManifestBrowse={(event) => {
+                    setBasicErrors((prev) => ({ ...prev, a2aConfig: "" }));
+                    return resolvedOnA2aConfigBrowse?.(event);
+                  }}
+                  onClearManifest={() => {
+                    setBasicErrors((prev) => ({ ...prev, a2aConfig: "" }));
+                    resolvedOnClearA2aConfig?.();
+                  }}
+                  inputId="deployed-basic-a2a-config-upload"
+                />
+                {basicErrors.a2aConfig ? (
+                  <p className="text-xs text-destructive">{basicErrors.a2aConfig}</p>
+                ) : null}
+              </>
             ) : null}
           {!packagedEndpointSplit && isDeployedAgentMcpProtocol(basicInfo) && (
             <div className="space-y-2">
@@ -1060,7 +1068,7 @@ function DeployedAgentRoiFields({ tr, roiValue, setRoiValue, roiErrors, setRoiEr
 }
 
 /** Read-only recap on the deployed agent Audience / validation step. */
-export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr, manifestFileName }) {
+export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr, a2aConfigFileName, manifestFileName }) {
   if (!basicInfo) return null;
   const name = String(basicInfo.name || "").trim();
   const endpoint = String(basicInfo.deployedAgentEndpoint || "").trim();
@@ -1074,6 +1082,7 @@ export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr, 
         ? "A2A"
         : "—";
   const authType = String(basicInfo.mcpAuthenticationType || "").trim();
+  const resolvedA2aConfigFileName = a2aConfigFileName ?? manifestFileName;
 
   return (
     <Alert className="mb-4 border-primary/25 bg-primary/5">
@@ -1128,13 +1137,13 @@ export function RegisterActivateDeployedAgentValidationSummary({ basicInfo, tr, 
             {authType.replace(/_/g, " ")}
           </p>
         ) : null}
-        {hasUiNo && isDeployedAgentA2aProtocol(basicInfo) && manifestFileName ? (
+        {hasUiNo && isDeployedAgentA2aProtocol(basicInfo) && resolvedA2aConfigFileName ? (
           <p>
             <span className="font-medium text-foreground">
-              {tr("ppl.registerActivate.technical.uploadManifest", { defaultValue: "Upload Manifest File" })}
+              {tr("ppl.registerActivate.basic.a2aConfigFile", { defaultValue: "A2A config" })}
             </span>
             {": "}
-            <span className="break-all">{manifestFileName}</span>
+            <span className="break-all">{resolvedA2aConfigFileName}</span>
           </p>
         ) : null}
         {hasUiNo && isDeployedAgentMcpProtocol(basicInfo) && basicInfo.mcpAgentJsonFileName ? (
