@@ -1263,13 +1263,17 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                   const normalizedType = String(c.contributionType || '')
                     .toLowerCase()
                     .replace(/[\s-]+/g, '_');
-                  const isSkillAsset = String(selectedAssetType || "").trim().toLowerCase() === "skill";
-                  const isPluginAsset = String(selectedAssetType || "").trim().toLowerCase() === "plugin";
+                  const normalizedAssetType = String(selectedAssetType || "").trim().toLowerCase();
+                  const isSkillAsset = normalizedAssetType === "skill";
+                  const isPluginAsset = normalizedAssetType === "plugin";
                   const reviewTargetId = Number(isSkillAsset ? c.id : isPluginAsset ? c.pluginId : c.agentId);
                   const durationHours = getDurationHours(c.durationInStatus);
                   const ownerMatched = isOwnerMatch(c.owner);
                   const owner_Matched = isOwnerMatched(c.owner);
-                  const canEdit = normalizedType === "deployed" && owner_Matched;
+                  const isDeployedAgentRow =
+                    normalizedAssetType === "agent" &&
+                    (normalizedType === "deployed" || normalizedType === "deployed_agent");
+                  const canEdit = isDeployedAgentRow && owner_Matched;
                   const editRowId = getAuthEditRowId(c);
                   const isEditLoading =
                     editLoadingRowId != null && String(editLoadingRowId) === editRowId;
