@@ -49,6 +49,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import AgentChatCanvas from "@/components/ppl/AgentChatCanvas1";
 import PPLAssetPreviewCard from "@/components/ppl/PPLAssetPreviewCard";
 import ReInventedSidebar from "@/components/ppl/PPLReInventedSidebar";
+import MarketplacePersonaSwitcher from "@/components/ppl/MarketplacePersonaSwitcher";
 import BrandLogo from "@/components/ppl/BrandLogo";
 import BrandBanner from "@/components/ppl/BrandBanner";
 import brandConfig from "../../config.json";
@@ -1584,39 +1585,57 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     </div>
   );
 
-  // Embedded (Canvas remote) mode only shows the language switcher in the landing page —
-  // theme toggle and the (currently inert) notifications bell are dropped, since the host
-  // shell already owns theme/notifications for the whole app.
+  // Embedded (Canvas remote): marketplace-owned chrome — persona + language.
+  // Sits in a bar above the hero/banner (not overlaid on it).
   const embeddedTopControls = (
     <div className="flex items-center gap-1.5">
+      <MarketplacePersonaSwitcher persona={persona} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
+            className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors ${tokens.textSecondary} ${landingTheme.topControlHover}`}
             title={tr("changeLanguage", { defaultValue: "Change language" })}
             aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
             type="button"
           >
             <Globe className="h-4 w-4" />
-            <span className="text-sm font-medium uppercase">{currentLanguageOption.shortLabel}</span>
+            <span className="uppercase">{currentLanguageOption.shortLabel}</span>
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          className={`w-52 rounded-2xl p-0 overflow-hidden ${light ? "" : "border-[hsl(183_26%_20%)] bg-[hsl(183_31%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.42)]"}`}
+          sideOffset={8}
+          className={`z-[9999] w-52 rounded-2xl p-0 overflow-hidden ${
+            light
+              ? "border border-[hsl(200_20%_88%)] bg-white text-[#232946] shadow-[0_12px_28px_rgba(15,23,42,0.12)]"
+              : "border border-[hsl(183_26%_22%)] bg-[hsl(183_32%_12%)] text-[hsl(0_0%_96%)] shadow-[0_16px_36px_rgba(4,16,18,0.5)]"
+          }`}
+          style={
+            light
+              ? { backgroundColor: "#fff", color: "#232946" }
+              : { backgroundColor: "hsl(183 32% 12%)", color: "hsl(0 0% 96%)" }
+          }
         >
-          <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
+          <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "text-gray-500" : "text-[hsl(174_12%_72%)]"}`}>
             {tr("changeLanguage", { defaultValue: "Language" })}
           </DropdownMenuLabel>
-          <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
+          <DropdownMenuSeparator className={light ? "bg-gray-100" : "bg-[hsl(183_26%_20%)]"} />
           {languageOptions.map((option) => (
             <DropdownMenuItem
               key={option.id}
               onClick={() => i18n.changeLanguage(option.id)}
-              className={`cursor-pointer px-4 py-2.5 ${currentLanguage === option.id ? "font-medium" : "font-normal"} ${light ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white" : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_16%)] focus:text-[hsl(0_0%_100%)]"}`}
+              className={`cursor-pointer px-4 py-2.5 ${
+                currentLanguage === option.id ? "font-medium" : "font-normal"
+              } ${
+                light
+                  ? "text-[#232946] hover:bg-[#53c0c8] hover:text-white focus:bg-[#53c0c8] focus:text-white"
+                  : "text-[hsl(0_0%_96%)] focus:bg-[hsl(183_30%_18%)] focus:text-white"
+              }`}
             >
               <span>{option.label}</span>
-              {currentLanguage === option.id && <CheckCircle2 className="ml-auto h-4 w-4" style={{ color: themeAccent.color }} />}
+              {currentLanguage === option.id && (
+                <CheckCircle2 className="ml-auto h-4 w-4 text-[#53c0c8]" />
+              )}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -1628,8 +1647,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     <>
       <div
         data-ppl-theme={theme}
-        className={`isolate flex min-h-0 overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300 riai-background ${
-          isEmbedded ? "relative h-full w-full" : "relative h-screen"
+        className={`flex min-h-0 overflow-hidden ${tokens.pageBg} font-sans transition-colors duration-300 riai-background ${
+          isEmbedded ? "relative h-full w-full" : "relative h-screen isolate"
         }`}
       >
         {!isEmbedded && (
@@ -1660,12 +1679,24 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               : `pt-[54px] ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`
           }`}
         >
+          {/* Above the hero/banner — not overlaid on it.
+              dir=ltr keeps persona/language on the physical right even when Arabic
+              sets RTL on .neump-root (content below can still be RTL). */}
+          {isEmbedded && (
+            <div
+              dir="ltr"
+              className={`sticky top-0 z-[200] flex shrink-0 justify-end px-6 py-2 md:px-10 lg:px-12 ${
+                light
+                  ? "border-b border-[#e6ebef] bg-white/95 backdrop-blur-md"
+                  : "border-b border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)]/95 backdrop-blur-md"
+              }`}
+            >
+              {embeddedTopControls}
+            </div>
+          )}
           {showMarketplaceLanding ? (
             <main className="relative z-10">
-              {isEmbedded && (
-                <div className="flex justify-end px-6 pt-3 md:px-10 lg:px-12">{embeddedTopControls}</div>
-              )}
-              <section className="relative overflow-hidden px-6 pb-12 pt-16 md:px-10 lg:px-12 lg:pt-20">
+              <section className={`relative overflow-hidden px-6 pb-12 md:px-10 lg:px-12 ${isEmbedded ? "pt-8 lg:pt-12" : "pt-16 lg:pt-20"}`}>
                 <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
                   {light ? (
                     <>
@@ -2208,7 +2239,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </div>
             </div>
           )}
-          {!isEmbedded && (
+          {/* About Marketplace + link columns: always on landing; also on all routes
+              when standalone. Copyright strip stays standalone-only. */}
+          {(showMarketplaceLanding || !isEmbedded) && (
             <footer className={`px-6 pt-10 pb-4 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
               <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
                 <div>
@@ -2232,9 +2265,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   </div>
                 ))}
               </div>
-              <div className={`mt-6 border-t pt-4 text-center text-[12px] ${landingTheme.footerCopyright} ${landingTheme.footerBody}`}>
-                {tr("ppl.reinventedLanding.footer.copyright", { defaultValue: "© 2026 Accenture. All rights reserved." })}
-              </div>
+              {!isEmbedded && (
+                <div className={`mt-6 border-t pt-4 text-center text-[12px] ${landingTheme.footerCopyright} ${landingTheme.footerBody}`}>
+                  {tr("ppl.reinventedLanding.footer.copyright", { defaultValue: "© 2026 Accenture. All rights reserved." })}
+                </div>
+              )}
             </footer>
           )}
         </div>

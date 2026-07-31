@@ -1,0 +1,65 @@
+/**
+ * Styles for Marketplace (neump) when loaded inside Canvas via Module Federation.
+ *
+ * Mirrors Control Plane `plugin-entry.css`:
+ *  - Never import full `tailwindcss` / Preflight (resets host buttons/inputs)
+ *  - Never override document `:root` / `body` (Canvas owns the document)
+ *  - Tokens live on `.neump-root` (AppContainer wraps the MFE in that class)
+ *
+ * Build-time: vite `scopePluginCss` also wraps selectors in
+ * `[data-canvas-remote="neump"]`, and `inlineFederatedCss` injects this sheet
+ * synchronously with the JS module (same as CP).
+ */
+@import "./neump-tokens.css";
+@import "./hub-theme.css";
+@import "./tower-theme.css";
+
+/* Tailwind v4: theme + utilities only — no Preflight / base reset */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@config "../../tailwind.config.js";
+
+/* Marketplace-specific utilities (kept off document body) */
+@layer utilities {
+  .neump-root .surface-elevated {
+    background-color: hsl(var(--surface-elevated));
+    box-shadow: var(--shadow-sm);
+  }
+
+  .neump-root .surface-glass {
+    background-color: hsl(var(--surface-glass));
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .neump-root .gradient-primary {
+    background: var(--gradient-primary);
+  }
+
+  .neump-root .gradient-subtle {
+    background: var(--gradient-subtle);
+  }
+
+  .neump-root .shadow-enterprise-sm {
+    box-shadow: var(--shadow-sm);
+  }
+
+  .neump-root .shadow-enterprise-md {
+    box-shadow: var(--shadow-md);
+  }
+
+  .neump-root .shadow-enterprise-lg {
+    box-shadow: var(--shadow-lg);
+  }
+
+  .neump-root .shadow-glow {
+    box-shadow: var(--shadow-glow);
+  }
+
+  .neump-root .text-gradient {
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+}

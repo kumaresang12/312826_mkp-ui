@@ -1,0 +1,82 @@
+/**
+ * Marketplace design tokens scoped to .neump-root — same idea as Control Plane's
+ * .cp-root tokens. Never put these on :root when federated (Canvas owns the document).
+ */
+.neump-root {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  --background: 220 25% 97%;
+  --foreground: 227 47% 11%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 227 47% 11%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 227 47% 11%;
+
+  --primary: 243 75% 59%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 226 100% 97%;
+  --secondary-foreground: 243 75% 59%;
+
+  --muted: 220 20% 94%;
+  --muted-foreground: 220 13% 46%;
+
+  --accent: 217 91% 60%;
+  --accent-foreground: 0 0% 100%;
+
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 220 20% 91%;
+  --input: 220 20% 91%;
+  --ring: 243 75% 59%;
+
+  --radius: 0.75rem;
+
+  --sidebar-background: 0 0% 100%;
+  --sidebar-foreground: 227 20% 30%;
+  --sidebar-primary: 243 75% 59%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 226 100% 97%;
+  --sidebar-accent-foreground: 243 75% 59%;
+  --sidebar-border: 220 20% 93%;
+  --sidebar-ring: 243 75% 59%;
+
+  --surface-elevated: 0 0% 100%;
+  --surface-glass: 220 25% 97% / 0.8;
+  --gradient-primary: linear-gradient(135deg, hsl(243 75% 59%), hsl(217 91% 60%));
+  --gradient-subtle: linear-gradient(135deg, hsl(243 75% 59% / 0.08), hsl(217 91% 60% / 0.05));
+  --gradient-border: linear-gradient(135deg, hsl(243 75% 59% / 0.3), hsl(217 91% 60% / 0.15));
+  --shadow-sm: 0 1px 3px hsl(227 47% 11% / 0.04), 0 1px 2px hsl(227 47% 11% / 0.02);
+  --shadow-md: 0 4px 16px hsl(227 47% 11% / 0.06), 0 2px 4px hsl(227 47% 11% / 0.03);
+  --shadow-lg: 0 12px 40px hsl(227 47% 11% / 0.08), 0 4px 12px hsl(227 47% 11% / 0.04);
+  --shadow-glow: 0 0 30px hsl(243 75% 59% / 0.15);
+
+  --success: 152 69% 40%;
+  --success-foreground: 0 0% 100%;
+  --warning: 38 92% 50%;
+  --warning-foreground: 0 0% 100%;
+  --info: 217 91% 60%;
+  --info-foreground: 0 0% 100%;
+
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+}
+
+.neump-root,
+.neump-root * {
+  border-color: hsl(var(--border));
+  box-sizing: border-box;
+}
+
+.neump-root button,
+.neump-root input,
+.neump-root select,
+.neump-root textarea {
+  font-family: inherit;
+}

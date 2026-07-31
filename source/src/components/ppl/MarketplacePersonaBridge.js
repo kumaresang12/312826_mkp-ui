@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const PERSONA_STORAGE_KEY = "canvas.marketplace.persona";
 
@@ -10,38 +10,31 @@ const PERSONA_ROUTES = {
   orgadmin: "/ppl-reinv-orgadmin",
 };
 
+function routeMatches(pathname, route) {
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
+
 /**
- * Listens for Canvas shell persona switches (MarketplacePersonaControl) and
- * navigates HashRouter to the matching Reinvention persona route so sidebar
- * tabs (Register / Review / Settings / etc.) update with the persona.
+ * Applies stored persona route once on mount (MemoryRouter initialEntries usually
+ * already matches). Persona switching is owned by MarketplacePersonaSwitcher in mkp-ui.
  */
 export default function MarketplacePersonaBridge() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
-    const applyRoute = (route) => {
-      if (typeof route === "string" && route.startsWith("/")) {
-        navigate(route);
-      }
-    };
-
-    // Canvas may emit before the remote mounts — apply stored persona on load.
     try {
       const stored = localStorage.getItem(PERSONA_STORAGE_KEY);
-      if (stored && PERSONA_ROUTES[stored]) {
-        applyRoute(PERSONA_ROUTES[stored]);
-      }
+      const route = stored && PERSONA_ROUTES[stored];
+      if (!route) return;
+      if (routeMatches(location.pathname, route)) return;
+      navigate(route);
     } catch {
       /* ignore */
     }
-
-    const onPersonaChange = (event) => {
-      applyRoute(event?.detail?.route);
-    };
-
-    window.addEventListener("marketplace-persona-change", onPersonaChange);
-    return () => window.removeEventListener("marketplace-persona-change", onPersonaChange);
-  }, [navigate]);
+    // One-shot sync on mount only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional
+  }, []);
 
   return null;
 }

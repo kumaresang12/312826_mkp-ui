@@ -1,8 +1,8 @@
 /**
- * mkp-api base URL helpers for Canvas cookie-session auth.
- *
- * Browser never holds JWTs. Calls use credentials: 'include' so the shared
- * canvas_bff_session cookie is sent; mkp-api resolves it via Redis.
+ * mkp-api helpers — same auth pattern as Control Plane `auth-fetch.ts`:
+ *  - credentials: 'include' (Canvas BFF HttpOnly cookie)
+ *  - strip Authorization (browser must not send Bearer; mkp-api resolves
+ *    canvas_bff_session → Redis → access_token server-side)
  */
 
 export function getMkpApiBaseUrl() {
@@ -19,17 +19,16 @@ export function mkpApiUrl(path = "") {
 }
 
 /**
- * fetch against mkp-api with session cookie. Strips any Authorization header
- * so callers cannot accidentally send a browser Bearer token.
+ * fetch against mkp-api with session cookie (CP authFetch equivalent).
  */
 export async function mkpApiFetch(pathOrUrl, options = {}) {
   const url = /^https?:\/\//i.test(pathOrUrl)
     ? pathOrUrl
     : mkpApiUrl(pathOrUrl);
 
-  const headers = { ...(options.headers || {}) };
-  delete headers.authorization;
-  delete headers.Authorization;
+  const headers = new Headers(options.headers || {});
+  headers.delete("authorization");
+  headers.delete("Authorization");
 
   return fetch(url, {
     ...options,

@@ -89,6 +89,45 @@ i18n.use(initReactI18next).init({
   returnNull: false,
 });
 
+/**
+ * Apply lang/dir for marketplace UI.
+ * When embedded in Canvas, NEVER flip documentElement.dir — that mirrors the whole
+ * Canvas shell (topbar/sidebar). Scope RTL to `.neump-root` only.
+ */
+export function applyMarketplaceLanguageDirection(lng) {
+  if (typeof document === "undefined") return;
+
+  const normalized = normalizeLanguage(lng) || FALLBACK_LANG;
+  const isRtl = normalized === "ar";
+  const embedded =
+    typeof window !== "undefined" && window.__NEUMP_EMBEDDED__ === true;
+  const remoteRoot = document.querySelector(
+    '[data-canvas-remote="neump"], .neump-root',
+  );
+
+  if (embedded) {
+    // Embedded in Canvas: keep BOTH the host document and marketplace shell LTR.
+    // Setting dir=rtl here used to mirror Canvas chrome + flip the marketplace
+    // sidebar/toolbar. Arabic strings still translate via i18n; text direction for
+    // copy can be handled in content blocks without remirroring the whole layout.
+    document.documentElement.dir = "ltr";
+    if (remoteRoot) {
+      remoteRoot.setAttribute("lang", normalized);
+      remoteRoot.setAttribute("dir", "ltr");
+      remoteRoot.setAttribute("data-lang", normalized);
+      remoteRoot.setAttribute("data-rtl", isRtl ? "true" : "false");
+    }
+    return;
+  }
+
+  document.documentElement.lang = normalized;
+  document.documentElement.dir = isRtl ? "rtl" : "ltr";
+  if (remoteRoot) {
+    remoteRoot.setAttribute("lang", normalized);
+    remoteRoot.setAttribute("dir", isRtl ? "rtl" : "ltr");
+  }
+}
+
 if (typeof window !== "undefined") {
   i18n.on("languageChanged", (lng) => {
     const normalized = normalizeLanguage(lng) || FALLBACK_LANG;
@@ -97,10 +136,11 @@ if (typeof window !== "undefined") {
     } catch {
       // ignore storage failures
     }
-
-    document.documentElement.lang = normalized;
-    document.documentElement.dir = normalized === "ar" ? "rtl" : "ltr";
+    applyMarketplaceLanguageDirection(normalized);
   });
+
+  // Apply for the initial language as well (languageChanged may not re-fire).
+  applyMarketplaceLanguageDirection(i18n.resolvedLanguage || i18n.language || INITIAL_LANGUAGE);
 }
 
 export default i18n;

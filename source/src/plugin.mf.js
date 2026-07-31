@@ -1,9 +1,8 @@
-// MF entry for Canvas (@riai/canvas-federation loadRemote(`${id}/plugin`)).
-// Side-effect CSS imports attach styles to this exposed module's graph so the
-// remote runtime loads them with the plugin. Selectors are scoped at build time
-// to [data-canvas-remote="neump"] (see vite.config.mjs scopePluginCss).
-import "./index.css";
-import "./styles/hub-theme.css";
-import "./styles/tower-theme.css";
+// MF entry for Canvas — same contract as Control Plane `plugin.tsx`:
+//   loadRemote(`${remoteId}/plugin`) → default.routeManifest.routes[0].component
+//
+// Scoped plugin styles only (plugin-entry.css). Never import ./index.css here
+// (@import 'tailwindcss' includes Preflight that fights the Canvas shell).
+import "./styles/plugin-entry.css";
 
 export { default, isPluginManifest } from "./plugin";

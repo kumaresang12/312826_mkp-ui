@@ -32,6 +32,62 @@ function scopePluginCss(pluginId) {
 }
 
 /**
+ * Same approach as Control Plane: inline each chunk's imported CSS into the JS as a
+ * synchronous <style> inject. Avoids FOUC from async <link> loads after React paint.
+ * Must run after scopePluginCss so inlined CSS is already prefix-wrapped.
+ */
+function inlineFederatedCss() {
+  return {
+    name: 'inline-federated-css',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const cssSources = {};
+      for (const [fileName, chunk] of Object.entries(bundle)) {
+        if (chunk.type === 'asset' && fileName.endsWith('.css') && chunk.source != null) {
+          cssSources[fileName] = String(chunk.source);
+        }
+      }
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk') continue;
+        const importedCss = chunk.viteMetadata?.importedCss;
+        if (!importedCss || importedCss.size === 0) continue;
+        let injected = '';
+        for (const cssFileName of importedCss) {
+          const css = cssSources[cssFileName];
+          if (css == null) continue;
+          injected += `(function(){try{var d=document,id=${JSON.stringify(
+            `inline-css-${cssFileName}`,
+          )};if(!d.getElementById(id)){var s=d.createElement('style');s.id=id;s.textContent=${JSON.stringify(
+            css,
+          )};d.head.appendChild(s);}}catch(e){}})();\n`;
+        }
+        if (injected) {
+          chunk.code = injected + chunk.code;
+          // Stop Vite/MF from also injecting the same CSS via async <link> (FOUC/flicker).
+          importedCss.clear();
+        }
+      }
+      // virtualExposes / preload-helper still embed CSS paths in __vite__mapDeps even after
+      // inlining. Strip .css entries so the loader does not await stylesheet links.
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk' || typeof chunk.code !== 'string') continue;
+        chunk.code = chunk.code.replace(
+          /m\.f\|\|\(m\.f=\[([^\]]*)\]\)/g,
+          (_match, list) => {
+            const kept = String(list)
+              .split(',')
+              .map((s) => s.trim())
+              .filter((s) => s && !s.includes('.css'));
+            return `m.f||(m.f=[${kept.join(',')}])`;
+          },
+        );
+      }
+    },
+  };
+}
+
+/**
  * Runtime-substituted env vars (see servebuild/replaceenv.sh). At build time these are
  * baked into the bundle either as a real value (from a local `.env`/`.env.local` file,
  * used for `vite dev`) or as a literal `###NAME###` placeholder token (used for CI/prod
@@ -70,16 +126,32 @@ function buildRuntimeEnvDefines(env, mode) {
 }
 
 export default defineConfig(({ mode }) => {
+  // vite preview only serves pre-built outDir — skip federation rebuild (same as CP).
+  const isPreview = process.argv.some((a) => a === 'preview');
+  if (isPreview) {
+    return {
+      base: '/',
+      build: { outDir: 'servebuild/build' },
+      preview: {
+        port: 5001,
+        strictPort: true,
+        cors: true,
+        headers: { 'Access-Control-Allow-Origin': '*' },
+      },
+    };
+  }
+
   // Loads `.env` / `.env.local` (plain, non-VITE_-prefixed keys included via the 3rd arg)
   // so local dev can set real values; CI/prod builds leave these unset and get the
   // `###NAME###` placeholder tokens that `replaceenv.sh` substitutes at container startup.
   const env = loadEnv(mode, __dirname, '');
 
-  // Official guide: createPluginConfig('<id>', './src/plugin.mf.ts').
-  // Installed @riai/canvas-federation@0.0.2-alpha.1 hardcodes `shared` to react only
-  // and does not yet ship scopePluginCss / CSS auto-delivery. We mirror that factory
-  // (expose ./plugin via plugin.mf.js, react singletons, prefixwrap scoping) and add
-  // @riai/canvas-contracts as a singleton so useAuth() shares the shell AuthProvider.
+  // Control Plane uses:
+  //   mergeConfig(createPluginConfig('controlplane-superadmin', './src/plugin.tsx'), { inlineFederatedCss })
+  // Installed @riai/canvas-federation@0.0.2-alpha.1 hardcodes `shared` to react only and
+  // cannot add @riai/canvas-contracts — required so shell AuthContext is a singleton.
+  // So we mirror createPluginConfig (name, expose ./plugin, react singletons) + contracts
+  // + scopePluginCss + inlineFederatedCss (CP FOUC fix).
   const pluginConfigWithoutReact = {
     plugins: [
       federation({
@@ -93,12 +165,11 @@ export default defineConfig(({ mode }) => {
           react: { singleton: true, requiredVersion: '^18.3.1' },
           'react-dom': { singleton: true, requiredVersion: '^18.3.1' },
           'react/jsx-runtime': { singleton: true, requiredVersion: '^18.3.1' },
-          // Must match construct-ui shell version for shared AuthProvider singleton.
           '@riai/canvas-contracts': { singleton: true, requiredVersion: '0.0.2-alpha.1' },
         },
       }),
-      // Guide's createPluginConfig scopes CSS to [data-canvas-remote="<id>"].
       scopePluginCss('neump'),
+      inlineFederatedCss(),
     ],
     build: {
       sourcemap: true,
@@ -150,7 +221,9 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: 'servebuild/build',
-      cssCodeSplit: false,
+      // Per-chunk CSS so inlineFederatedCss can attach styles to the JS that imports them
+      // (cssCodeSplit:false orphans CSS and caused async <link> FOUC in Canvas).
+      cssCodeSplit: true,
     },
   });
 });

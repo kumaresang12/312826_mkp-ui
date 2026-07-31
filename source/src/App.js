@@ -4,7 +4,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from 'react-redux';
-import { HashRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { HashRouter, MemoryRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ApolloClient, ApolloLink, InMemoryCache } from "@apollo/client";
 import UploadHttpLink from "apollo-upload-client/UploadHttpLink.mjs";
 import { ApolloProvider } from "@apollo/client/react";
@@ -27,15 +27,15 @@ import PPLReInventedValidation from "./pages/PPLReInventedValidation";
 import PPLReInventedAssetDetails from "./pages/PPLReInventedAssetDetails";
 import NotFound from "./pages/NotFound";
 import LoginPage from "./pages/Loginpage";
-import "./index.css"
-import "./styles/hub-theme.css"
-import "./styles/tower-theme.css"
+// CSS: federated path uses plugin.mf.js → plugin-entry.css (CP pattern).
+// Standalone path imports full index.css from bootstrap.js — do not import
+// Preflight here or it ships into the Canvas host document.
 import { encryptWithKeyIvAES } from "./helpers/util-common";
 import { setEnterpriseId, setImageGenerationStatusMap, setValidatorStatusMap, setUser } from "./store/actions/common.action";
 import { setCookie } from "../src/helpers/Local/Cookies"
 import { cookiesSection } from '../src/helpers/dynamicValues.config';
-// Shell AuthContext is for UI identity only (persona/sidebar). API auth is
-// cookie → Redis on mkp-api — never useAuth()/Bearer from the browser.
+// Same auth model as Control Plane child: shell @riai/canvas-contracts AuthContext
+// for UI identity; API calls use cookie credentials (see mkpApiFetch) — never Bearer.
 import { AuthContext, emitCanvasEvent } from "@riai/canvas-contracts";
 import { setContext } from "@apollo/client/link/context";
 import ToastController from "./shared-components/GlobalToastAlert/ToastController";
@@ -383,6 +383,90 @@ export default function App() {
   //     );
   // }
 
+  // Embedded in Canvas: MemoryRouter (CP pattern) with persona initial entry — avoids
+  // HashRouter remount + `/` → `/ppl-reinv` → `marketplace` Navigate cascade flicker.
+  // Standalone keeps HashRouter for bookmarkable URLs.
+  const isEmbedded =
+    typeof window !== "undefined" && window.__NEUMP_EMBEDDED__ === true;
+  const PERSONA_INITIAL = {
+    employee: "/ppl-reinv/marketplace",
+    consumer: "/ppl-reinv-consumer/marketplace",
+    engineering: "/ppl-reinv-engineering/marketplace",
+    orgadmin: "/ppl-reinv-orgadmin/marketplace",
+  };
+  let embeddedInitial = "/ppl-reinv/marketplace";
+  if (isEmbedded) {
+    try {
+      const stored = localStorage.getItem("canvas.marketplace.persona");
+      if (stored && PERSONA_INITIAL[stored]) embeddedInitial = PERSONA_INITIAL[stored];
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const routerTree = (
+    <>
+      <ScrollToTop />
+      <ScrollRestoration />
+      <MarketplacePersonaBridge />
+      <AuthRoute rules={authRouteRules} userRoles={roles}>
+        <Routes>
+        <Route path="/" element={<Navigate to="/ppl-reinv" replace />} />
+        <Route path="/newdashboard" element={<Navigate to="/ppl-reinv" replace />} />
+        <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
+        <Route path="/ppl-reinv/login" element={<LoginPage />} />
+        <Route path="/ppl-reinv-landing" element={<PPLReInventedLanding />} />
+        <Route path="/ppl-reinv" element={<PPLReInvented />}>
+          <Route index element={<Navigate to="marketplace" replace />} />
+          <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+          <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
+          <Route path="myagents" element={<PPLReInventedMyAgents />} />
+          <Route path="hub" element={<PPLReInventedHubRoute />} />
+          <Route path="tower" element={<PPLReInventedTowerRoute />} />
+          <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
+          <Route path="*" element={<Navigate to="marketplace" replace />} />
+        </Route>
+
+        <Route path="/ppl-reinv-orgadmin" element={<PPLReInventedOrgAdmin />}>
+          <Route index element={<Navigate to="marketplace" replace />} />
+          <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+          <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
+          <Route path="myagents" element={<PPLReInventedMyAgents />} />
+          <Route path="hub" element={<PPLReInventedHubRoute />} />
+          <Route path="tower" element={<PPLReInventedTowerRoute />} />
+          <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
+          <Route path="settings" element={<PPLReInventedSettings />} />
+          <Route path="*" element={<Navigate to="marketplace" replace />} />
+        </Route>
+
+        <Route path="/ppl-reinv-consumer" element={<PPLReInventedConsumer />}>
+          <Route index element={<Navigate to="marketplace" replace />} />
+          <Route path="marketplace" element={<PPLReInventedConsumerMarketplace />} />
+          <Route path="myagents" element={<PPLReInventedMyAgents />} />
+          <Route path="hub" element={<PPLReInventedHubRoute />} />
+          <Route path="tower" element={<PPLReInventedTowerRoute />} />
+          <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
+          <Route path="*" element={<Navigate to="marketplace" replace />} />
+        </Route>
+
+        <Route path="/ppl-reinv-engineering" element={<PPLReInventedEngineering />}>
+          <Route index element={<Navigate to="marketplace" replace />} />
+          <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+          <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
+          <Route path="myagents" element={<PPLReInventedMyAgents />} />
+          <Route path="hub" element={<PPLReInventedHubRoute />} />
+          <Route path="tower" element={<PPLReInventedTowerRoute />} />
+          <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
+          <Route path="register/*" element={<PPLReInventedRegisterActivate baseRoute="/ppl-reinv-engineering" user={user} />} />
+          <Route path="review" element={<PPLReInventedValidation />} />
+          <Route path="*" element={<Navigate to="marketplace" replace />} />
+        </Route>
+        <Route path="*" element={<NotFound />} />
+        </Routes>
+      </AuthRoute>
+    </>
+  );
+
   return (
     // Identity/session is owned entirely by the Canvas shell now (see useAuth()
     // above) — no local AuthProvider/Keycloak wrapper is needed here anymore.
@@ -391,66 +475,15 @@ export default function App() {
           <Toaster />
           <Sonner />
           <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">
-          <Router basename="/">
-            <ScrollToTop />
-            <ScrollRestoration />
-            <MarketplacePersonaBridge />
-            <AuthRoute rules={authRouteRules} userRoles={roles}>
-              <Routes>
-              <Route path="/" element={<Navigate to="/ppl-reinv" replace />} />
-              <Route path="/newdashboard" element={<Navigate to="/ppl-reinv" replace />} />
-              <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
-              <Route path="/ppl-reinv/login" element={<LoginPage />} />
-              <Route path="/ppl-reinv-landing" element={<PPLReInventedLanding />} />
-              <Route path="/ppl-reinv" element={<PPLReInvented />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
-                <Route index element={<Navigate to="marketplace" replace />} />
-                <Route path="marketplace" element={<PPLReInventedMarketplace />} />
-              <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
-                <Route path="myagents" element={<PPLReInventedMyAgents />} />
-                <Route path="hub" element={<PPLReInventedHubRoute />} />
-                <Route path="tower" element={<PPLReInventedTowerRoute />} />
-                <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
-                <Route path="*" element={<Navigate to="marketplace" replace />} />
-              </Route>
-
-              <Route path="/ppl-reinv-orgadmin" element={<PPLReInventedOrgAdmin />}>
-                <Route index element={<Navigate to="marketplace" replace />} />
-                <Route path="marketplace" element={<PPLReInventedMarketplace />} />
-              <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
-                <Route path="myagents" element={<PPLReInventedMyAgents />} />
-                <Route path="hub" element={<PPLReInventedHubRoute />} />
-                <Route path="tower" element={<PPLReInventedTowerRoute />} />
-                <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
-                <Route path="settings" element={<PPLReInventedSettings />} />
-                <Route path="*" element={<Navigate to="marketplace" replace />} />
-              </Route>
-
-              <Route path="/ppl-reinv-consumer" element={<PPLReInventedConsumer />}>
-                <Route index element={<Navigate to="marketplace" replace />} />
-                <Route path="marketplace" element={<PPLReInventedConsumerMarketplace />} />
-                <Route path="myagents" element={<PPLReInventedMyAgents />} />
-                <Route path="hub" element={<PPLReInventedHubRoute />} />
-                <Route path="tower" element={<PPLReInventedTowerRoute />} />
-                <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
-                <Route path="*" element={<Navigate to="marketplace" replace />} />
-              </Route>
-
-              <Route path="/ppl-reinv-engineering" element={<PPLReInventedEngineering />}>
-                <Route index element={<Navigate to="marketplace" replace />} />
-                <Route path="marketplace" element={<PPLReInventedMarketplace />} />
-              <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
-                <Route path="myagents" element={<PPLReInventedMyAgents />} />
-                <Route path="hub" element={<PPLReInventedHubRoute />} />
-                <Route path="tower" element={<PPLReInventedTowerRoute />} />
-                <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
-                <Route path="register/*" element={<PPLReInventedRegisterActivate baseRoute="/ppl-reinv-engineering" user={user} />} />
-                <Route path="review" element={<PPLReInventedValidation />} />
-                <Route path="*" element={<Navigate to="marketplace" replace />} />
-              </Route>
-              <Route path="*" element={<NotFound />} />
-              </Routes>
-            </AuthRoute>
-          </Router>
+          {isEmbedded ? (
+            <MemoryRouter initialEntries={[embeddedInitial]} initialIndex={0}>
+              {routerTree}
+            </MemoryRouter>
+          ) : (
+            <HashRouter basename="/">
+              {routerTree}
+            </HashRouter>
+          )}
           </div>
         </TooltipProvider>
       </ApolloProvider>
