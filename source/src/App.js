@@ -28,6 +28,7 @@ import PPLReInventedValidation from "./pages/PPLReInventedValidation";
 import PPLReInventedAssetDetails from "./pages/PPLReInventedAssetDetails";
 import NotFound from "./pages/NotFound";
 import LoginPage from "./pages/Loginpage";
+import TestOAuth from "./pages/TestOAuth";
 import "./index.css"
 import "./styles/hub-theme.css"
 import "./styles/tower-theme.css"
@@ -386,6 +387,7 @@ export default function App() {
                 <Route path="/newdashboard" element={<Navigate to="/reinv" replace />} />
                 <Route path="/services" element={<PPLExternalMarketplace />} />
                 <Route path="/reinv/login" element={<LoginPage />} />
+                <Route path="/testoauth" element={<TestOAuth />} />
                 <Route path="/reinv-landing" element={<PPLReInventedLanding />} />
                 <Route path="/reinv" element={<PPLReInvented />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
                   <Route index element={<Navigate to="marketplace" replace />} />
