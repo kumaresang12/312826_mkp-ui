@@ -27,7 +27,7 @@ import {
 
 import { runs, runVolume24h, slos, steps, events } from "@/data/hubMockData";
 import { fetchAgentQuery } from "@/helpers/GraphQL/Queries";
-import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
+import { getPreferredAssetLabels, normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -364,7 +364,7 @@ export default function HubTab({ light }) {
                     onMouseEnter={e => (e.currentTarget.style.backgroundColor = light ? "hsl(215 18% 96%)" : "hsl(216 22% 12%)")}
                     onMouseLeave={e => (e.currentTarget.style.backgroundColor = "transparent")}>
                     <td className="px-4 py-2.5 font-medium max-w-[180px] truncate" style={{ color: s("--hub-text") }}>{agent.name}</td>
-                    <td className="px-4 py-2.5" style={{ color: s("--hub-text-secondary") }}>{agent.catalog_data_name}</td>
+                    <td className="px-4 py-2.5" style={{ color: s("--hub-text-secondary") }}>{getPreferredAssetLabels(agent).join(", ")}</td>
                     <td className="px-4 py-2.5">
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-medium" style={{ backgroundColor: statusStyle.bg, color: statusStyle.color }}>
                         {tr(`ppl.hub.agentStatus.${agentStatus.toLowerCase()}`, { defaultValue: agentStatus })}

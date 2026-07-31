@@ -1,8 +1,8 @@
 import { gql } from "@apollo/client";
 
 export const fetchAgentQuery = gql`
-query FetchAgents($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String], $assetIds:[String]) {
-  fetchAgents(lang:$lang, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience, assetIds:$assetIds) {
+query FetchAgents($lang:String, $page:Int, $limit:Int, $catalogId:Int, $catalogDataId:Int, $audience:[String], $assetIds:[String], $tenantCode:String) {
+  fetchAgents(lang:$lang, page:$page, limit:$limit, catalogId:$catalogId, catalogDataId:$catalogDataId, audience:$audience, assetIds:$assetIds, tenantCode:$tenantCode) {
     statusCode
     statusMessage
     totalCount

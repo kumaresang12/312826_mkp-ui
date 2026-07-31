@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Activity, Eye, FileCheck, Heart, Play, Server, ShieldCheck, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { getPreferredAssetLabels } from "@/components/ppl/PPLReInventedUtils";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.article />)
 const _motion = motion;
@@ -18,13 +19,6 @@ const readUsage = (rawUsage) => {
     }
   }
   return {};
-};
-
-const getAssetLabels = (asset) => {
-  if (Array.isArray(asset?.catalog_data_names)) return asset.catalog_data_names.filter(Boolean);
-  if (asset?.catalog_data_name) return [asset.catalog_data_name];
-  if (asset?.catalogDataName) return [asset.catalogDataName];
-  return [];
 };
 
 const badgeIcons = {
@@ -58,7 +52,7 @@ export default function PPLAssetPreviewCard({ asset, type, light, emphasized = f
   const description = asset?.description || asset?.summary || tr("common.noDescriptionProvided", { defaultValue: "No description provided." });
   const ratingValue = Number(usage?.rating || asset?.rating || 4.8);
   const rating = Number.isFinite(ratingValue) ? ratingValue.toFixed(1) : "4.8";
-  const labels = getAssetLabels(asset).slice(0, 2);
+  const labels = getPreferredAssetLabels(asset);
   const runStatus= asset?.run_status
   const catalogLabel = labels.join(", ") || (type === "agents"
     ? tr("common.agent", { defaultValue: "Agent" })

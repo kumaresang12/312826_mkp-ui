@@ -69,7 +69,7 @@ import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavo
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
-import { buildPrioritizedSearchIds, filterHasNodeIds, matchesNodeFilter, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
+import { buildPrioritizedSearchIds, filterHasNodeIds, getPreferredAssetLabels, matchesNodeFilter, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
 import { languageOptions, langNames } from "@/data/accenturePplAgents";
@@ -244,13 +244,6 @@ function readUsage(rawUsage) {
     }
   }
   return {};
-}
-
-function getAssetLabels(asset) {
-  if (Array.isArray(asset?.catalog_data_names)) return asset.catalog_data_names.filter(Boolean);
-  if (asset?.catalog_data_name) return [asset.catalog_data_name];
-  if (asset?.catalogDataName) return [asset.catalogDataName];
-  return [];
 }
 
 function getAssetCatalogMetadata(asset) {
@@ -432,7 +425,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const description = asset?.description || asset?.summary || asset?.skillDescription || asset?.shortDescription || tr("common.noDescriptionProvided", { defaultValue: "No description provided." });
   const ratingValue = typeof usage?.rating === "string" ? Number(usage?.rating.split("/")[0] || 4.8) : 4.8;
   const rating = Number.isFinite(ratingValue) ? ratingValue.toFixed(1) : "4.8";
-  const labels = getAssetLabels(asset);
+  const labels = getPreferredAssetLabels(asset);
   const catalogLabel = labels.join(", ") || (type === "agents"
     ? tr("common.agent", { defaultValue: "Agent" })
     : type === "skills"
@@ -770,6 +763,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogDataId: sidebarFilter?.catalogDataId != null ? Number(sidebarFilter.catalogDataId) : null,
     audience,
     assetIds: null, // Client-side filtering from Redux data - no API call for search
+    tenantCode: "marketplace",
   }), [AGENT_PAGE_SIZE, agentPage, audience, hasCatalogFilter, isExploreRoute, searchIds.length, searchTriggered, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
   const fetchMcpsVariables = useMemo(() => ({
@@ -790,6 +784,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: null,
     catalogDataId: null,
     assetIds: null,
+    tenantCode: "marketplace",
   }), [audience, selectedLanguage, LANDING_AGENT_PAGE_SIZE]);
 
   const fetchFirstPageMcpsVariables = useMemo(() => ({
@@ -810,6 +805,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     catalogId: null,
     catalogDataId: null,
     assetIds: null,
+    tenantCode: "marketplace",
   }), [audience, selectedLanguage]);
 
   const fetchAllMcpsVariables = useMemo(() => ({

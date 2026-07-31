@@ -34,7 +34,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { fetchAgentQuery } from "@/helpers/GraphQL/Queries";
-import { normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
+import { getPreferredAssetLabels, normalizeAgentsData } from "@/components/ppl/PPLReInventedUtils";
 import { accPplAgents, languageOptions } from "@/data/accenturePplAgents";
 import { getTwoInitials } from "@/helpers/util-common";
 import { normalizeLanguage } from "@/i18n";
@@ -113,7 +113,7 @@ function LandingInner() {
           id: agent.asset_id || `api-agent-${index}`,
           name: agent.name || agent.asset_name || `Agent ${index + 1}`,
           description: agent.description || "Enterprise AI agent",
-          department: agent.catalog_data_name || agent.department || "General",
+          department: getPreferredAssetLabels(agent).join(", ") || agent.department || "General",
           rating: Number(agent.rating || 4.8),
           usageCount: Number(agent.usageCount || 0),
           integrations: Array.isArray(agent.integrations) ? agent.integrations : [],

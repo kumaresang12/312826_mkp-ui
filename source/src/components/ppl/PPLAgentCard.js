@@ -8,6 +8,7 @@ import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../../hel
 import { useTranslation } from "react-i18next";
 import { runAgentFlow } from "../../helpers/runAgentFlow";
 import brandConfig from "../../../config.json";
+import { getPreferredAssetLabels } from "./PPLReInventedUtils";
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
 
@@ -120,11 +121,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
   ? filterLabel.split(":")[1].trim().toLowerCase()
   : filterLabel?.trim().toLowerCase();
   
- const names = Array.isArray(agent?.catalog_data_names)
-  ? agent.catalog_data_names
-  : agent?.catalog_data_names
-  ? [agent.catalog_data_names]
-  : [];
+ const names = getPreferredAssetLabels(agent);
 
 const sortedNames = normalizedFilter
   ? names.slice().sort((a, b) => {

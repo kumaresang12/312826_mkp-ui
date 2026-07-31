@@ -55,6 +55,38 @@ export function normalizeDataProductsData(raw) {
   return normalizeAssetArray(raw);
 }
 
+function normalizeDisplayNames(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => String(item || "").trim())
+      .filter(Boolean);
+  }
+
+  if (typeof value === "string") {
+    const normalized = value.trim();
+    return normalized ? [normalized] : [];
+  }
+
+  return [];
+}
+
+export function getPreferredAssetLabels(asset) {
+  const nodeNames = normalizeDisplayNames(
+    asset?.node_names ?? asset?.nodeNames ?? asset?.node_name ?? asset?.nodeName,
+  );
+
+  if (nodeNames.length > 0) {
+    return nodeNames;
+  }
+
+  return normalizeDisplayNames(
+    asset?.catalog_data_names
+    ?? asset?.catalogDataNames
+    ?? asset?.catalog_data_name
+    ?? asset?.catalogDataName,
+  );
+}
+
 function normalizeNodeIdValue(value) {
   if (value == null) return null;
   const normalized = String(value).trim();

@@ -7,6 +7,7 @@ import { useMutation } from "@apollo/client/react";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../../helpers/GraphQL/Mutations";
 import { usePPLTheme, p, accent } from "./PPLThemeContext";
 import brandConfig from "../../../config.json";
+import { getPreferredAssetLabels } from "./PPLReInventedUtils";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -60,22 +61,17 @@ const PPLMcpCard = ({ mcp, index = 0, onDetails, filterLabel, fetchFavorite }) =
     [mcp, tr]
   );
   const description = useMemo(() => mcp?.description || mcp?.subtitle || mcp?.summary || "", [mcp]);
+  const names = useMemo(() => getPreferredAssetLabels(mcp), [mcp]);
   const department = useMemo(
     () =>
-      mcp?.catalog_data_names ||
+      names.join(", ") ||
       tr("common.mcps", { defaultValue: "MCP Servers" }),
-    [mcp, tr]
+    [names, tr]
   );
 
   const normalizedFilter = filterLabel?.includes(":")
     ? filterLabel.split(":")[1].trim().toLowerCase()
     : filterLabel?.trim().toLowerCase();
-
-  const names = Array.isArray(mcp?.catalog_data_names)
-    ? mcp.catalog_data_names
-    : mcp?.catalog_data_names
-    ? [mcp.catalog_data_names]
-    : [];
 
   const sortedNames = normalizedFilter
     ? names.slice().sort((a, b) => {

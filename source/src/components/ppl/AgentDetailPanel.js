@@ -13,6 +13,7 @@ import WikiDocBody from "./WikiDocBody.js";
 import DataProductDetailPanel from "./DataProductDetailPanel";
 import { accent, usePPLTheme } from "./PPLThemeContext";
 import {getSignedUrl, getCdnBaseUrl} from "../../helpers/Local/CloudfrontSigner.js"
+import { getPreferredAssetLabels } from "./PPLReInventedUtils";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -171,11 +172,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   //   !Assetsdata?.length ||
   //   !data;
 
-  const catalogNames = Array.isArray(agent?.catalog_data_names)
-    ? agent.catalog_data_names
-    : agent?.catalog_data_names
-      ? [agent.catalog_data_names]
-      : [];
+  const catalogNames = getPreferredAssetLabels(agent);
 
   const visibleNames = catalogNames.slice(0, 2);
   const remainingCount = catalogNames.length - visibleNames.length;
