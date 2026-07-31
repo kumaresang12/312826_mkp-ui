@@ -4,7 +4,7 @@ import { useSelector } from "react-redux";
 import { useQuery } from "@apollo/client/react";
 
 import AgentDetailPanel from "@/components/ppl/AgentDetailPanel";
-import { fetchAgentsWithAssetIdQuery, fetchDataProductsQuery } from "@/helpers/GraphQL/Queries";
+import { fetchAgentsWithAssetIdQuery, fetchDataProductsQuery, fetchAgentRunCountsQuery } from "@/helpers/GraphQL/Queries";
 import { normalizeAgentsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
 
 export default function PPLReInventedAssetDetails() {
@@ -47,6 +47,14 @@ export default function PPLReInventedAssetDetails() {
     hasFoundAgentRef.current = true;
   }
 
+  // ── Agent run count ("Total Runs") for the Quick Facts / header badge ──
+  const { data: fetchAgentRunCountsData } = useQuery(fetchAgentRunCountsQuery, {
+    variables: { assetIds: [assetsId] },
+    skip: !assetsId || isDataProductView,
+  });
+  const runCountRow = fetchAgentRunCountsData?.fetchAgentRunCounts?.data?.find((row) => row?.asset_id === assetsId);
+  const runCount = runCountRow?.runagent_count ?? 0;
+
   // Show loading if:
   // - Query is loading
   // - Parent data is loading
@@ -78,6 +86,7 @@ export default function PPLReInventedAssetDetails() {
   return (
     <AgentDetailPanel
       agent={agent}
+      runCount={runCount}
       light={light}
       t={t}
       onBack={() => {
