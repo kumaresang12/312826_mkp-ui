@@ -382,6 +382,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
         agentId: row.assetId || null,
         agentName: row.name,
         version: row.version,
+        assetType: "mcp",
         contributionType: String(row.mcpType || "mcp").trim().toLowerCase(),
         status: row.contributionStatus,
         durationInStatus: row.duration || 0,
@@ -402,6 +403,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
         agentId: row.id || null,
         agentName: row.name,
         version: row.version,
+        assetType: "skill",
         contributionType: String(row.skillType || "source_code").trim().toLowerCase().includes("source") ? "source" : String(row.skillType || "").trim().toLowerCase(),
         status: (() => {
           const normalizedStatus = String(row?.contributionStatus || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
@@ -474,6 +476,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
             agentId: row?.id ?? null,
             agentName,
             version: String(row?.version ?? "").trim() || "-",
+            assetType: "dataproduct",
             contributionType: normalizedType,
             status,
             durationInStatus: String(row?.duration ?? "").trim() || "-",
@@ -509,6 +512,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
       agentId: row.agentId,
       agentName: row.name,
       version: row.version,
+      assetType: "agent",
       contributionType: (row.agentType || "").toLowerCase().includes("source") ? "source" : (row.agentType || "").toLowerCase(),
       status: row.contributionStatus,
       durationInStatus: row.duration || 0,

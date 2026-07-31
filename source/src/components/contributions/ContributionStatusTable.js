@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useLazyQuery } from "@apollo/client/react";
 import { useSelector } from 'react-redux';
-import { FileJson, Server, Code, Clock, CheckCircle2, XCircle, Loader2, FileText, ChevronDown, ChevronUp, Eye, RefreshCw, MessageSquare, CircleCheck, Circle, Sparkles, AlertTriangle } from 'lucide-react';
+import { FileJson, Server, Code, Clock, CheckCircle2, XCircle, Loader2, FileText, ChevronDown, ChevronUp, Eye, EyeOff, RefreshCw, MessageSquare, CircleCheck, Circle, Sparkles, AlertTriangle } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { usePPLTheme, contributionThemeVars } from "@/components/ppl/PPLThemeContext";
 
 const getStatusIcon = (s) => {
   const normalizedStatus = String(s || '').toLowerCase().replace(/[\s-]+/g, '_');
@@ -178,6 +179,14 @@ const AUTH_RESULT_DIALOG_INITIAL = {
   sections: [],
 };
 
+const VISIBLE_AUTH_SECRETS_INITIAL = {
+  mcpBearerToken: false,
+  mcpJwtToken: false,
+  mcpOAuthClientSecret: false,
+};
+
+const AUTH_FIELD_ERRORS_INITIAL = {};
+
 const AGENT_VALIDATION_FAILED_MESSAGE =
   "Agent validation failed due to invalid authentication details.";
 
@@ -307,16 +316,109 @@ const removeEmptyAuthUpdateFields = (payload) =>
     Object.entries(payload || {}).filter(([, value]) => value !== undefined && value !== null)
   );
 
+const normalizeRowToken = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "");
+
+/**
+ * Check if a row is a Deployed Agent that can have auth updated.
+ * Strict: asset must be Agent and contribution type must be Deployed.
+ * @param {Object} row - The contribution row data
+ * @returns {boolean} - True if row is a Deployed Agent
+ */
+const isDeployedAgentRow = (row) => {
+  if (!row || typeof row !== "object") return false;
+
+  const assetType = normalizeRowToken(
+    row.assetType || row.assetTypeName || row.referenceTableName || ""
+  );
+  if (assetType !== "agent") return false;
+
+  const contributionType = normalizeRowToken(
+    row.contributionType || row.agentType || row.type || row.category || ""
+  );
+  return contributionType === "deployed" || contributionType === "deployedagent";
+};
+
 const getAuthEditRowId = (contribution) => {
   const id = contribution?.contributionId ?? contribution?.agentId ?? contribution?.id;
   if (id == null || id === "") return "";
   return String(id);
 };
 
-const buildAuthUpdateInput = (editData, contribution) => {
+const collectAuthFieldErrors = (editData, tr) => {
+  const translate = typeof tr === "function" ? tr : (key, opts) => opts?.defaultValue || key;
+  const authType = String(editData?.mcpAuthenticationType || "").trim().toLowerCase();
+  const fieldErrors = {};
+
+  if (authType === "bearer") {
+    if (!String(editData?.mcpBearerToken || "").trim()) {
+      fieldErrors.mcpBearerToken = translate(
+        "ppl.registerActivate.dashboard.authModal.bearerTokenRequired",
+        { defaultValue: "Bearer token is required." }
+      );
+    }
+  } else if (authType === "api_key") {
+    if (!String(editData?.mcpBearerToken || "").trim()) {
+      fieldErrors.mcpBearerToken = translate(
+        "ppl.registerActivate.dashboard.authModal.apiKeyRequired",
+        { defaultValue: "API Key is required." }
+      );
+    }
+  } else if (authType === "jwt") {
+    if (!String(editData?.mcpJwtToken || "").trim()) {
+      fieldErrors.mcpJwtToken = translate(
+        "ppl.registerActivate.dashboard.authModal.jwtRequired",
+        { defaultValue: "JWT is required." }
+      );
+    }
+  } else if (authType === "oauth") {
+    if (!String(editData?.mcpOAuthClientId || "").trim()) {
+      fieldErrors.mcpOAuthClientId = translate(
+        "ppl.registerActivate.dashboard.authModal.clientIdRequired",
+        { defaultValue: "Client ID is required." }
+      );
+    }
+    if (!String(editData?.mcpOAuthClientSecret || "").trim()) {
+      fieldErrors.mcpOAuthClientSecret = translate(
+        "ppl.registerActivate.dashboard.authModal.clientSecretRequired",
+        { defaultValue: "Client Secret is required." }
+      );
+    }
+    if (!String(editData?.mcpOAuthClientScope || "").trim()) {
+      fieldErrors.mcpOAuthClientScope = translate(
+        "ppl.registerActivate.dashboard.authModal.clientScopeRequired",
+        { defaultValue: "Client Scope is required." }
+      );
+    }
+    if (!String(editData?.mcpOAuthTokenUrl || "").trim()) {
+      fieldErrors.mcpOAuthTokenUrl = translate(
+        "ppl.registerActivate.dashboard.authModal.tokenUrlRequired",
+        { defaultValue: "Token URL is required." }
+      );
+    }
+  }
+
+  return fieldErrors;
+};
+
+const buildAuthUpdateInput = (editData, contribution, tr) => {
+  const translate = typeof tr === "function" ? tr : (key, opts) => opts?.defaultValue || key;
   const authType = String(editData?.mcpAuthenticationType || "").trim().toLowerCase();
   if (!authType) {
-    return { ok: false, message: "Authentication type is missing." };
+    return {
+      ok: false,
+      message: translate("ppl.registerActivate.dashboard.authModal.authTypeMissing", {
+        defaultValue: "Authentication type is missing.",
+      }),
+    };
+  }
+
+  const fieldErrors = collectAuthFieldErrors(editData, tr);
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, fieldErrors };
   }
 
   const agentIdRaw = contribution?.agentId;
@@ -327,66 +429,36 @@ const buildAuthUpdateInput = (editData, contribution) => {
       : undefined;
 
   if (authType === "bearer" || authType === "api_key") {
-    const token = String(editData?.mcpBearerToken || "").trim();
-    if (!token) {
-      return {
-        ok: false,
-        message:
-          authType === "api_key"
-            ? "API Key is required."
-            : "Bearer token is required.",
-      };
-    }
     return {
       ok: true,
       input: removeEmptyAuthUpdateFields({
         authType,
-        token,
+        token: String(editData?.mcpBearerToken || "").trim(),
         agentId,
       }),
     };
   }
 
   if (authType === "jwt") {
-    const token = String(editData?.mcpJwtToken || "").trim();
-    if (!token) {
-      return { ok: false, message: "JWT is required." };
-    }
     return {
       ok: true,
       input: removeEmptyAuthUpdateFields({
         authType,
-        token,
+        token: String(editData?.mcpJwtToken || "").trim(),
         agentId,
       }),
     };
   }
 
   if (authType === "oauth") {
-    const clientId = String(editData?.mcpOAuthClientId || "").trim();
-    const clientSecret = String(editData?.mcpOAuthClientSecret || "").trim();
-    const tokenEndpoint = String(editData?.mcpOAuthTokenUrl || "").trim();
-    const clientScope = String(editData?.mcpOAuthClientScope || "").trim();
-    if (!clientId) {
-      return { ok: false, message: "Client ID is required." };
-    }
-    if (!clientSecret) {
-      return { ok: false, message: "Client Secret is required." };
-    }
-    if (!tokenEndpoint) {
-      return { ok: false, message: "Token URL is required." };
-    }
-    if (!clientScope) {
-      return { ok: false, message: "Client Scope is required." };
-    }
     return {
       ok: true,
       input: removeEmptyAuthUpdateFields({
         authType,
-        clientId,
-        clientSecret,
-        tokenEndpoint,
-        clientScope,
+        clientId: String(editData?.mcpOAuthClientId || "").trim(),
+        clientSecret: String(editData?.mcpOAuthClientSecret || "").trim(),
+        tokenEndpoint: String(editData?.mcpOAuthTokenUrl || "").trim(),
+        clientScope: String(editData?.mcpOAuthClientScope || "").trim(),
         agentId,
       }),
     };
@@ -394,7 +466,10 @@ const buildAuthUpdateInput = (editData, contribution) => {
 
   return {
     ok: false,
-    message: `Unsupported authentication type: ${authType}.`,
+    message: translate("ppl.registerActivate.dashboard.authModal.unsupportedAuthType", {
+      defaultValue: "Unsupported authentication type: {{authType}}.",
+      authType,
+    }),
   };
 };
 
@@ -414,14 +489,19 @@ const deepCloneAuthDetails = (value) => {
   }
 };
 
-const getAuthUpdateFailureMessage = (payload) =>
+const getAuthUpdateFailureMessage = (payload, tr) =>
   String(
     payload?.statusDetails ||
       payload?.status_details ||
       payload?.statusMessage ||
       payload?.status_message ||
       ""
-  ).trim() || "Failed to update authentication details.";
+  ).trim() ||
+  (typeof tr === "function"
+    ? tr("ppl.registerActivate.dashboard.authModal.updateFailedDefault", {
+        defaultValue: "Failed to update authentication details.",
+      })
+    : "Failed to update authentication details.");
 
 const getAuthUpdateSuccessMessage = (payload) => {
   const statusMessage = String(
@@ -441,7 +521,8 @@ const getAuthUpdateSuccessMessage = (payload) => {
 
 export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, onValidate, onUpdate, requestReviewLoading = false, selectedAssetType = "agent" }) {
   const { t: tr } = useTranslation();
-  const { roles = [] } = useSelector((state) => state.UserReducer || {});
+  const { theme } = usePPLTheme();
+  const { roles = [], email: userEmail, username: userUsername } = useSelector((state) => state.UserReducer || {});
   const userrole = roles;
   const normalizeRoleValue = (role) => {
     if (typeof role === "string") return role.trim().toLowerCase();
@@ -509,6 +590,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     mcpOAuthClientScope: "",
     mcpOAuthTokenUrl: "",
   });
+  const [visibleAuthSecrets, setVisibleAuthSecrets] = useState(VISIBLE_AUTH_SECRETS_INITIAL);
+  const [authFieldErrors, setAuthFieldErrors] = useState(AUTH_FIELD_ERRORS_INITIAL);
+  const [authFieldsDirty, setAuthFieldsDirty] = useState(false);
 
   const setAuthValidationLoading = (value) => {
     setIsAuthValidationLoading(value);
@@ -531,6 +615,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     selectedAuthContributionRef.current = null;
     setOldAuthDetails(null);
     oldAuthDetailsRef.current = null;
+    setVisibleAuthSecrets(VISIBLE_AUTH_SECRETS_INITIAL);
+    setAuthFieldErrors(AUTH_FIELD_ERRORS_INITIAL);
+    setAuthFieldsDirty(false);
     resetAuthValidationState();
   };
 
@@ -554,6 +641,22 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
 
   const updateAuthEditField = (patch) => {
     setEditData((prev) => ({ ...prev, ...patch }));
+    setAuthFieldsDirty(true);
+    setAuthFieldErrors((prev) => {
+      if (!prev || typeof prev !== "object") return AUTH_FIELD_ERRORS_INITIAL;
+      const next = { ...prev };
+      Object.keys(patch || {}).forEach((key) => {
+        if (key in next) delete next[key];
+      });
+      return next;
+    });
+  };
+
+  const toggleAuthSecretVisibility = (fieldKey) => {
+    setVisibleAuthSecrets((prev) => ({
+      ...prev,
+      [fieldKey]: !prev?.[fieldKey],
+    }));
   };
 
   const handleAuthEditModalOpenChange = (open) => {
@@ -581,6 +684,15 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   };
 
   const handleEditClick = async (contribution) => {
+    // Guard: only the logged-in contributor can edit Deployed Agent auth
+    if (
+      String(selectedAssetType || "").trim().toLowerCase() !== "agent" ||
+      !isDeployedAgentRow(contribution) ||
+      !isLoggedInContributor(contribution?.owner)
+    ) {
+      return;
+    }
+
     const rowId = getAuthEditRowId(contribution);
     if (!rowId) return;
     if (editLoadingRowId != null && String(editLoadingRowId) === rowId) return;
@@ -589,6 +701,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     editFetchRequestIdRef.current = requestId;
     setEditLoadingRowId(rowId);
     resetAuthValidationState();
+    setVisibleAuthSecrets(VISIBLE_AUTH_SECRETS_INITIAL);
+    setAuthFieldErrors(AUTH_FIELD_ERRORS_INITIAL);
+    setAuthFieldsDirty(false);
     setSelectedAuthContribution(contribution || null);
     selectedAuthContributionRef.current = contribution || null;
     setOldAuthDetails(null);
@@ -608,18 +723,18 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       if (!apiResponse || typeof apiResponse !== "object") {
         showAuthResultDialog({
           variant: "destructive",
-          title: "Authentication Fetch Failed",
-          description: "Unable to fetch authentication details. Please try again later.",
+          title: tr("ppl.registerActivate.dashboard.authModal.fetchFailed", { defaultValue: "Authentication Fetch Failed" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.fetchFailedDesc", { defaultValue: "Unable to fetch authentication details. Please try again later." }),
         });
         return;
       }
       if (!isHttpOkStatus(apiResponse.statusCode)) {
         showAuthResultDialog({
           variant: "destructive",
-          title: "Authentication Fetch Failed",
+          title: tr("ppl.registerActivate.dashboard.authModal.fetchFailed", { defaultValue: "Authentication Fetch Failed" }),
           description:
             String(apiResponse.statusMessage || "").trim() ||
-            "Failed to fetch authentication details.",
+            tr("ppl.registerActivate.dashboard.authModal.fetchFailedDefault", { defaultValue: "Failed to fetch authentication details." }),
         });
         return;
       }
@@ -627,8 +742,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       if (!authData) {
         showAuthResultDialog({
           variant: "destructive",
-          title: "Authentication Fetch Failed",
-          description: "No authentication details found for this agent.",
+          title: tr("ppl.registerActivate.dashboard.authModal.fetchFailed", { defaultValue: "Authentication Fetch Failed" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.noAuthFound", { defaultValue: "No authentication details found for this agent." }),
         });
         return;
       }
@@ -663,6 +778,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       };
       const clonedOldAuthDetails = deepCloneAuthDetails(formData);
       setEditData(formData);
+      setVisibleAuthSecrets(VISIBLE_AUTH_SECRETS_INITIAL);
+      setAuthFieldErrors(AUTH_FIELD_ERRORS_INITIAL);
+      setAuthFieldsDirty(false);
       setOldAuthDetails(clonedOldAuthDetails);
       oldAuthDetailsRef.current = clonedOldAuthDetails;
       isEditModalOpenRef.current = true;
@@ -672,10 +790,10 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       if (!isCurrentRequest()) return;
       showAuthResultDialog({
         variant: "destructive",
-        title: "Authentication Fetch Failed",
+        title: tr("ppl.registerActivate.dashboard.authModal.fetchFailed", { defaultValue: "Authentication Fetch Failed" }),
         description:
           String(error?.message || "").trim() ||
-          "Unable to fetch authentication details. Please try again later.",
+          tr("ppl.registerActivate.dashboard.authModal.fetchFailedDesc", { defaultValue: "Unable to fetch authentication details. Please try again later." }),
       });
     } finally {
       if (isCurrentRequest()) {
@@ -719,18 +837,26 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     return normalizedStatus === 'failed';
   };
   const normalizeIdentity = (value) => String(value || "").trim().toLowerCase();
-  const currentUser = normalizeIdentity(user);
+  const currentUserIdentities = useMemo(() => {
+    const identities = [
+      normalizeIdentity(userEmail),
+      normalizeIdentity(userUsername),
+      normalizeIdentity(user),
+    ].filter(Boolean);
+    return new Set(identities);
+  }, [userEmail, userUsername, user]);
   const isOwnerMatch = (owner) => {
     const normalizedOwner = normalizeIdentity(owner);
-    if (!normalizedOwner || !currentUser) return false;
-    // Admins can operate on any contribution.
+    if (!normalizedOwner || currentUserIdentities.size === 0) return false;
+    // Admins can operate on any contribution (package / review / fix).
     if (hasAdminRole) return true;
-    return normalizedOwner === currentUser;
+    return currentUserIdentities.has(normalizedOwner);
   };
-  const isOwnerMatched = (owner) => {
+  // Exact owner match for auth-edit pen icon — no admin bypass.
+  const isLoggedInContributor = (owner) => {
     const normalizedOwner = normalizeIdentity(owner);
-    if (!normalizedOwner || !currentUser) return false;
-    return normalizedOwner === currentUser;
+    if (!normalizedOwner || currentUserIdentities.size === 0) return false;
+    return currentUserIdentities.has(normalizedOwner);
   };
   const handleReportDisplay = async (contributionId, validationId) => {
     const filePath = `contribution/agent/${contributionId}/validations/${validationId}/report.json`;
@@ -800,6 +926,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   const applyAuthDetailsToForm = (authDetails) => {
     if (!authDetails || typeof authDetails !== "object") return;
     setEditData(deepCloneAuthDetails(authDetails));
+    setAuthFieldErrors(AUTH_FIELD_ERRORS_INITIAL);
+    setAuthFieldsDirty(false);
   };
 
   const rollbackToOldAuthDetails = async () => {
@@ -823,10 +951,17 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       return { ok: false, message: "Authentication Id not found." };
     }
 
-    const built = buildAuthUpdateInput(previousAuth, contribution);
+    const built = buildAuthUpdateInput(previousAuth, contribution, tr);
     if (!built.ok) {
       finishBusy();
-      return { ok: false, message: built.message || "Failed to restore previous authentication details." };
+      return {
+        ok: false,
+        message:
+          built.message ||
+          tr("ppl.registerActivate.dashboard.authModal.updateFailedDefault", {
+            defaultValue: "Failed to update authentication details.",
+          }),
+      };
     }
 
     setIsAuthRollbackLoading(true);
@@ -845,13 +980,13 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       if (payload.statusCode == null || payload.statusCode === "") {
         return {
           ok: false,
-          message: getAuthUpdateFailureMessage(payload),
+          message: getAuthUpdateFailureMessage(payload, tr),
         };
       }
       if (!isHttpOkStatus(payload.statusCode)) {
         return {
           ok: false,
-          message: getAuthUpdateFailureMessage(payload),
+          message: getAuthUpdateFailureMessage(payload, tr),
         };
       }
       applyAuthDetailsToForm(previousAuth);
@@ -901,10 +1036,14 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     setIsAuthValidateBlocked(true);
     showAuthResultDialog({
       variant: "destructive",
-      title: "Authentication Update Failed",
+      title: tr("ppl.registerActivate.dashboard.authModal.updateFailed", {
+        defaultValue: "Authentication Update Failed",
+      }),
       description:
         String(description || "").trim() ||
-        "Failed to update authentication details.",
+        tr("ppl.registerActivate.dashboard.authModal.updateFailedDefault", {
+          defaultValue: "Failed to update authentication details.",
+        }),
     });
   };
 
@@ -920,9 +1059,9 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       setIsAuthValidateBlocked(true);
       showAuthResultDialog({
         variant: "destructive",
-        title: "Rollback Failed",
+        title: tr("ppl.registerActivate.dashboard.authModal.rollbackFailed", { defaultValue: "Rollback Failed" }),
         description:
-          "Agent validation failed, and restoring previous authentication details also failed. Please reopen the popup and verify the authentication details.",
+          tr("ppl.registerActivate.dashboard.authModal.rollbackFailedDesc", { defaultValue: "Agent validation failed, and restoring previous authentication details also failed. Please reopen the popup and verify the authentication details." }),
       });
       return;
     }
@@ -950,10 +1089,18 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       return;
     }
 
+    if (!authFieldsDirty) {
+      return;
+    }
+
     const contribution =
       selectedAuthContributionRef.current || selectedAuthContribution;
     if (!contribution) {
-      showAuthUpdateFailure("Selected contribution is missing.");
+      showAuthUpdateFailure(
+        tr("ppl.registerActivate.dashboard.authModal.contributionMissing", {
+          defaultValue: "Selected contribution is missing.",
+        })
+      );
       return;
     }
 
@@ -962,31 +1109,44 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     const previousAuth = oldAuthDetailsRef.current || oldAuthDetails;
 
     if (agentAuthenticationId == null || agentAuthenticationId === "") {
-      showAuthUpdateFailure("Authentication Id not found.");
+      showAuthUpdateFailure(
+        tr("ppl.registerActivate.dashboard.authModal.authIdMissing", {
+          defaultValue: "Authentication Id not found.",
+        })
+      );
       return;
     }
     if (!previousAuth) {
-      showAuthUpdateFailure("Previous authentication details are unavailable.");
+      showAuthUpdateFailure(
+        tr("ppl.registerActivate.dashboard.authModal.previousAuthMissing", {
+          defaultValue: "Previous authentication details are unavailable.",
+        })
+      );
       return;
     }
     if (!contributionId) {
       showAuthResultDialog({
         variant: "destructive",
-        title: "Manifest Fetch Failed",
-        description: "Unable to fetch manifest for validation.",
+        title: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailed", { defaultValue: "Manifest Fetch Failed" }),
+        description: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailedDesc", { defaultValue: "Unable to fetch manifest for validation." }),
       });
       return;
     }
 
-    const built = buildAuthUpdateInput(editData, contribution);
+    const built = buildAuthUpdateInput(editData, contribution, tr);
     if (!built.ok) {
+      if (built.fieldErrors && typeof built.fieldErrors === "object") {
+        setAuthFieldErrors(built.fieldErrors);
+        return;
+      }
       showAuthResultDialog({
         variant: "destructive",
-        title: "Authentication Update Failed",
-        description: built.message || "Failed to update authentication details.",
+        title: tr("ppl.registerActivate.dashboard.authModal.updateFailed", { defaultValue: "Authentication Update Failed" }),
+        description: built.message || tr("ppl.registerActivate.dashboard.authModal.updateFailedDefault", { defaultValue: "Failed to update authentication details." }),
       });
       return;
     }
+    setAuthFieldErrors(AUTH_FIELD_ERRORS_INITIAL);
 
     authEditCancelledRef.current = false;
     setIsAuthValidateBlocked(false);
@@ -1009,21 +1169,23 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
         console.error("Deployed agent auth update failed", error);
         showAuthUpdateFailure(
           String(error?.message || "").trim() ||
-            "Failed to update authentication details."
+            tr("ppl.registerActivate.dashboard.authModal.updateFailedDefault", {
+              defaultValue: "Failed to update authentication details.",
+            })
         );
         return;
       }
 
       if (!updatePayload || typeof updatePayload !== "object") {
-        showAuthUpdateFailure("Failed to update authentication details.");
+        showAuthUpdateFailure(tr("ppl.registerActivate.dashboard.authModal.updateFailedDefault", { defaultValue: "Failed to update authentication details." }));
         return;
       }
       if (updatePayload.statusCode == null || updatePayload.statusCode === "") {
-        showAuthUpdateFailure(getAuthUpdateFailureMessage(updatePayload));
+        showAuthUpdateFailure(getAuthUpdateFailureMessage(updatePayload, tr));
         return;
       }
       if (!isHttpOkStatus(updatePayload.statusCode)) {
-        showAuthUpdateFailure(getAuthUpdateFailureMessage(updatePayload));
+        showAuthUpdateFailure(getAuthUpdateFailureMessage(updatePayload, tr));
         return;
       }
 
@@ -1039,10 +1201,10 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       } catch (error) {
         console.error("Deployed agent manifest fetch failed", error);
         await handlePostUpdateFailure({
-          title: "Manifest Fetch Failed",
+          title: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailed", { defaultValue: "Manifest Fetch Failed" }),
           description:
             String(error?.message || "").trim() ||
-            "Unable to fetch manifest for validation.",
+            tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailedDesc", { defaultValue: "Unable to fetch manifest for validation." }),
         });
         return;
       }
@@ -1050,17 +1212,17 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       const manifestPayload = manifestResponse?.data?.fetchManifestFromObjectStore;
       if (!manifestPayload || typeof manifestPayload !== "object") {
         await handlePostUpdateFailure({
-          title: "Manifest Fetch Failed",
-          description: "Unable to fetch manifest for validation.",
+          title: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailed", { defaultValue: "Manifest Fetch Failed" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailedDesc", { defaultValue: "Unable to fetch manifest for validation." }),
         });
         return;
       }
       if (!isHttpOkStatus(manifestPayload.statusCode)) {
         await handlePostUpdateFailure({
-          title: "Manifest Fetch Failed",
+          title: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailed", { defaultValue: "Manifest Fetch Failed" }),
           description:
             String(manifestPayload.statusMessage || "").trim() ||
-            "Unable to fetch manifest for validation.",
+            tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailedDesc", { defaultValue: "Unable to fetch manifest for validation." }),
         });
         return;
       }
@@ -1068,15 +1230,15 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       const parsedResult = parseManifestPayloadData(manifestPayload.data);
       if (parsedResult.error === "missing") {
         await handlePostUpdateFailure({
-          title: "Manifest Fetch Failed",
-          description: "Unable to fetch manifest for validation.",
+          title: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailed", { defaultValue: "Manifest Fetch Failed" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailedDesc", { defaultValue: "Unable to fetch manifest for validation." }),
         });
         return;
       }
       if (parsedResult.error === "invalid" || !parsedResult.parsed) {
         await handlePostUpdateFailure({
-          title: "Manifest Fetch Failed",
-          description: "Unable to parse manifest fetched from object store.",
+          title: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailed", { defaultValue: "Manifest Fetch Failed" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.manifestParseError", { defaultValue: "Unable to parse manifest fetched from object store." }),
         });
         return;
       }
@@ -1087,17 +1249,17 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       );
       if (validationTypeResult.error === "both") {
         await handlePostUpdateFailure({
-          title: "Validation Type Missing",
+          title: tr("ppl.registerActivate.dashboard.authModal.validationTypeMissing", { defaultValue: "Validation Type Missing" }),
           description: validationTypeResult.message,
         });
         return;
       }
       if (validationTypeResult.error === "missing" || !validationTypeResult.type) {
         await handlePostUpdateFailure({
-          title: "Validation Type Missing",
+          title: tr("ppl.registerActivate.dashboard.authModal.validationTypeMissing", { defaultValue: "Validation Type Missing" }),
           description:
             validationTypeResult.message ||
-            "Unable to determine whether this agent is A2A or MCP compliant.",
+            tr("ppl.registerActivate.dashboard.authModal.validationTypeUndetermined", { defaultValue: "Unable to determine whether this agent is A2A or MCP compliant." }),
         });
         return;
       }
@@ -1107,15 +1269,15 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
         manifestFile = buildManifestFileFromParsed(parsedResult.parsed);
       } catch {
         await handlePostUpdateFailure({
-          title: "Manifest Fetch Failed",
-          description: "Unable to parse manifest fetched from object store.",
+          title: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailed", { defaultValue: "Manifest Fetch Failed" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.manifestParseError", { defaultValue: "Unable to parse manifest fetched from object store." }),
         });
         return;
       }
       if (!manifestFile) {
         await handlePostUpdateFailure({
-          title: "Manifest Fetch Failed",
-          description: "Unable to parse manifest fetched from object store.",
+          title: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailed", { defaultValue: "Manifest Fetch Failed" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.manifestParseError", { defaultValue: "Unable to parse manifest fetched from object store." }),
         });
         return;
       }
@@ -1131,8 +1293,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
           });
           if (gqlErr) {
             await handlePostUpdateFailure({
-              title: "Agent Validation Failed",
-              description: AGENT_VALIDATION_FAILED_MESSAGE,
+              title: tr("ppl.registerActivate.dashboard.authModal.validationFailed", { defaultValue: "Agent Validation Failed" }),
+              description: tr("ppl.registerActivate.dashboard.authModal.validationFailedDesc", { defaultValue: AGENT_VALIDATION_FAILED_MESSAGE }),
             });
             return;
           }
@@ -1145,8 +1307,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
           });
           if (gqlErr) {
             await handlePostUpdateFailure({
-              title: "Agent Validation Failed",
-              description: AGENT_VALIDATION_FAILED_MESSAGE,
+              title: tr("ppl.registerActivate.dashboard.authModal.validationFailed", { defaultValue: "Agent Validation Failed" }),
+              description: tr("ppl.registerActivate.dashboard.authModal.validationFailedDesc", { defaultValue: AGENT_VALIDATION_FAILED_MESSAGE }),
             });
             return;
           }
@@ -1155,32 +1317,32 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       } catch (error) {
         console.error("Deployed agent auth validation failed", error);
         await handlePostUpdateFailure({
-          title: "Agent Validation Failed",
-          description: AGENT_VALIDATION_FAILED_MESSAGE,
+          title: tr("ppl.registerActivate.dashboard.authModal.validationFailed", { defaultValue: "Agent Validation Failed" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.validationFailedDesc", { defaultValue: AGENT_VALIDATION_FAILED_MESSAGE }),
         });
         return;
       }
 
       if (!validationResponse || typeof validationResponse !== "object") {
         await handlePostUpdateFailure({
-          title: "Agent Validation Failed",
-          description: AGENT_VALIDATION_FAILED_MESSAGE,
+          title: tr("ppl.registerActivate.dashboard.authModal.validationFailed", { defaultValue: "Agent Validation Failed" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.validationFailedDesc", { defaultValue: AGENT_VALIDATION_FAILED_MESSAGE }),
         });
         return;
       }
 
       if (validationResponse.statusCode == null || validationResponse.statusCode === "") {
         await handlePostUpdateFailure({
-          title: "Agent Validation Failed",
-          description: AGENT_VALIDATION_FAILED_MESSAGE,
+          title: tr("ppl.registerActivate.dashboard.authModal.validationFailed", { defaultValue: "Agent Validation Failed" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.validationFailedDesc", { defaultValue: AGENT_VALIDATION_FAILED_MESSAGE }),
         });
         return;
       }
 
       if (!isHttpOkStatus(validationResponse.statusCode)) {
         await handlePostUpdateFailure({
-          title: "Agent Validation Failed",
-          description: AGENT_VALIDATION_FAILED_MESSAGE,
+          title: tr("ppl.registerActivate.dashboard.authModal.validationFailed", { defaultValue: "Agent Validation Failed" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.validationFailedDesc", { defaultValue: AGENT_VALIDATION_FAILED_MESSAGE }),
         });
         return;
       }
@@ -1192,13 +1354,22 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       const validationMessage = String(validationResponse.statusMessage || "").trim();
       const successDescription =
         updateSuccessMessage ||
-        "Authentication details updated and agent validation completed successfully.";
+        tr("ppl.registerActivate.dashboard.authModal.validationSuccessDesc", {
+          defaultValue: "Authentication details updated and agent validation completed successfully.",
+        });
       showAuthResultDialog({
         variant: "success",
-        title: "Agent Validation Succeeded",
+        title: tr("ppl.registerActivate.dashboard.authModal.validationSucceeded", {
+          defaultValue: "Agent Validation Succeeded",
+        }),
         description: successDescription,
         sections: validationMessage
-          ? [{ label: "Validation", items: [validationMessage] }]
+          ? [{
+              label: tr("ppl.registerActivate.dashboard.authModal.validationSectionLabel", {
+                defaultValue: "Validation",
+              }),
+              items: [validationMessage],
+            }]
           : [],
         onClose: () => {
           isEditModalOpenRef.current = false;
@@ -1210,22 +1381,27 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       console.error("Deployed agent auth validate flow failed", error);
       if (authUpdated) {
         await handlePostUpdateFailure({
-          title: "Agent Validation Failed",
-          description: AGENT_VALIDATION_FAILED_MESSAGE,
+          title: tr("ppl.registerActivate.dashboard.authModal.validationFailed", { defaultValue: "Agent Validation Failed" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.validationFailedDesc", { defaultValue: AGENT_VALIDATION_FAILED_MESSAGE }),
         });
         return;
       }
       showAuthUpdateFailure(
         String(error?.message || "").trim() ||
-          "Failed to update authentication details."
+          tr("ppl.registerActivate.dashboard.authModal.updateFailedDefault", { defaultValue: "Failed to update authentication details." })
       );
     }
   };
 
   const authFlowBusy = isAuthValidationLoading || isAuthRollbackLoading;
   const authValidateDisabled =
-    authFlowBusy || isAuthValidateBlocked || authResultDialogOpen;
-  const authPrimaryLabel = authFlowBusy ? "Validating..." : "Validate";
+    authFlowBusy ||
+    isAuthValidateBlocked ||
+    authResultDialogOpen ||
+    !authFieldsDirty;
+  const authPrimaryLabel = authFlowBusy ? tr("ppl.registerActivate.dashboard.authModal.validating", { defaultValue: "Validating..." }) : tr("ppl.registerActivate.dashboard.authModal.validate", { defaultValue: "Validate" });
+  const authDialogThemeClass = theme === "dark" ? "dark" : undefined;
+  const authDialogThemeStyle = contributionThemeVars(theme);
   const handleAuthPrimaryClick = () => {
     void handleValidateAuthentication();
   };
@@ -1269,8 +1445,10 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                   const reviewTargetId = Number(isSkillAsset ? c.id : isPluginAsset ? c.pluginId : c.agentId);
                   const durationHours = getDurationHours(c.durationInStatus);
                   const ownerMatched = isOwnerMatch(c.owner);
-                  const owner_Matched = isOwnerMatched(c.owner);
-                  const canEdit = normalizedType === "deployed" && owner_Matched;
+                  const canEdit =
+                    String(selectedAssetType || "").trim().toLowerCase() === "agent" &&
+                    isDeployedAgentRow(c) &&
+                    isLoggedInContributor(c.owner);
                   const editRowId = getAuthEditRowId(c);
                   const isEditLoading =
                     editLoadingRowId != null && String(editLoadingRowId) === editRowId;
@@ -1573,117 +1751,260 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       </ScrollArea>
       <Dialog open={isEditModalOpen} onOpenChange={handleAuthEditModalOpenChange}>
         <DialogContent
-          className="max-w-2xl"
+          className={cn("max-w-2xl bg-background text-foreground border-border", authDialogThemeClass)}
+          style={authDialogThemeStyle}
+          data-theme={theme}
           onInteractOutside={(e) => e.preventDefault()}
         >
           <DialogHeader>
-            <DialogTitle>Update Authentication Details</DialogTitle>
+            <DialogTitle>{tr("ppl.registerActivate.dashboard.authModal.updateAuthTitle", { defaultValue: "Update Authentication Details" })}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             {/* Authentication Type */}
             <div className="space-y-2">
-              <Label>Authentication Type</Label>
+              <Label>{tr("ppl.registerActivate.dashboard.authModal.authTypeLabel", { defaultValue: "Authentication Type" })}</Label>
               <Input
                 value={editData.mcpAuthenticationType || ""}
                 disabled
-                className="bg-gray-100 text-black border-gray-300 opacity-100 disabled:opacity-100 disabled:text-black disabled:bg-gray-100"
+                className="opacity-100 disabled:opacity-100 bg-muted text-foreground border-border disabled:text-foreground disabled:bg-muted"
               />
             </div>
             {/* API Key */}
             {(editData.mcpAuthenticationType === "api_key") && (
               <div className="space-y-2">
-                <Label>API Key</Label>
-                <Input
-                  value={editData.mcpBearerToken}
-                  disabled={authFlowBusy}
-                  onChange={(e) =>
-                    updateAuthEditField({
-                      mcpBearerToken: e.target.value,
-                    })
-                  }
-                  placeholder="Enter API Key"
-                />
+                <Label>{tr("ppl.registerActivate.dashboard.authModal.apiKeyLabel", { defaultValue: "API Key" })}</Label>
+                <div className="relative">
+                  <Input
+                    type={visibleAuthSecrets.mcpBearerToken ? "text" : "password"}
+                    autoComplete="off"
+                    value={editData.mcpBearerToken}
+                    disabled={authFlowBusy}
+                    className={cn(
+                      "bg-background text-foreground border-border pr-10",
+                      authFieldErrors.mcpBearerToken && "border-destructive focus-visible:ring-destructive"
+                    )}
+                    onChange={(e) =>
+                      updateAuthEditField({
+                        mcpBearerToken: e.target.value,
+                      })
+                    }
+                    placeholder={tr("ppl.registerActivate.dashboard.authModal.apiKeyPlaceholder", { defaultValue: "Enter API Key" })}
+                  />
+                  <button
+                    type="button"
+                    disabled={authFlowBusy}
+                    onClick={() => toggleAuthSecretVisibility("mcpBearerToken")}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:opacity-70 disabled:pointer-events-none disabled:opacity-50"
+                    aria-label={
+                      visibleAuthSecrets.mcpBearerToken
+                        ? tr("ppl.registerActivate.dashboard.authModal.hideValue", { defaultValue: "Hide value" })
+                        : tr("ppl.registerActivate.dashboard.authModal.showValue", { defaultValue: "Show value" })
+                    }
+                  >
+                    {visibleAuthSecrets.mcpBearerToken ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+                {authFieldErrors.mcpBearerToken && (
+                  <p className="text-xs text-destructive">{authFieldErrors.mcpBearerToken}</p>
+                )}
               </div>
             )}
             {/* Bearer Token */}
             {(editData.mcpAuthenticationType === "bearer") && (
               <div className="space-y-2">
-                <Label>Bearer Token</Label>
-                <Input
-                  value={editData.mcpBearerToken}
-                  disabled={authFlowBusy}
-                  onChange={(e) =>
-                    updateAuthEditField({
-                      mcpBearerToken: e.target.value,
-                    })
-                  }
-                  placeholder="Enter Bearer Token"
-                />
+                <Label>{tr("ppl.registerActivate.dashboard.authModal.bearerTokenLabel", { defaultValue: "Bearer Token" })}</Label>
+                <div className="relative">
+                  <Input
+                    type={visibleAuthSecrets.mcpBearerToken ? "text" : "password"}
+                    autoComplete="off"
+                    value={editData.mcpBearerToken}
+                    disabled={authFlowBusy}
+                    className={cn(
+                      "bg-background text-foreground border-border pr-10",
+                      authFieldErrors.mcpBearerToken && "border-destructive focus-visible:ring-destructive"
+                    )}
+                    onChange={(e) =>
+                      updateAuthEditField({
+                        mcpBearerToken: e.target.value,
+                      })
+                    }
+                    placeholder={tr("ppl.registerActivate.dashboard.authModal.bearerTokenPlaceholder", { defaultValue: "Enter Bearer Token" })}
+                  />
+                  <button
+                    type="button"
+                    disabled={authFlowBusy}
+                    onClick={() => toggleAuthSecretVisibility("mcpBearerToken")}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:opacity-70 disabled:pointer-events-none disabled:opacity-50"
+                    aria-label={
+                      visibleAuthSecrets.mcpBearerToken
+                        ? tr("ppl.registerActivate.dashboard.authModal.hideValue", { defaultValue: "Hide value" })
+                        : tr("ppl.registerActivate.dashboard.authModal.showValue", { defaultValue: "Show value" })
+                    }
+                  >
+                    {visibleAuthSecrets.mcpBearerToken ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+                {authFieldErrors.mcpBearerToken && (
+                  <p className="text-xs text-destructive">{authFieldErrors.mcpBearerToken}</p>
+                )}
               </div>
             )}
             {/* JWT */}
             {editData.mcpAuthenticationType === "jwt" && (
               <div className="space-y-2">
-                <Label>JWT</Label>
-                <Input
-                  value={editData.mcpJwtToken}
-                  disabled={authFlowBusy}
-                  onChange={(e) =>
-                    updateAuthEditField({
-                      mcpJwtToken: e.target.value,
-                    })
-                  }
-                  placeholder="Enter JWT"
-                />
+                <Label>{tr("ppl.registerActivate.dashboard.authModal.jwtLabel", { defaultValue: "JWT" })}</Label>
+                <div className="relative">
+                  <Input
+                    type={visibleAuthSecrets.mcpJwtToken ? "text" : "password"}
+                    autoComplete="off"
+                    value={editData.mcpJwtToken}
+                    disabled={authFlowBusy}
+                    className={cn(
+                      "bg-background text-foreground border-border pr-10",
+                      authFieldErrors.mcpJwtToken && "border-destructive focus-visible:ring-destructive"
+                    )}
+                    onChange={(e) =>
+                      updateAuthEditField({
+                        mcpJwtToken: e.target.value,
+                      })
+                    }
+                    placeholder={tr("ppl.registerActivate.dashboard.authModal.jwtPlaceholder", { defaultValue: "Enter JWT" })}
+                  />
+                  <button
+                    type="button"
+                    disabled={authFlowBusy}
+                    onClick={() => toggleAuthSecretVisibility("mcpJwtToken")}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:opacity-70 disabled:pointer-events-none disabled:opacity-50"
+                    aria-label={
+                      visibleAuthSecrets.mcpJwtToken
+                        ? tr("ppl.registerActivate.dashboard.authModal.hideValue", { defaultValue: "Hide value" })
+                        : tr("ppl.registerActivate.dashboard.authModal.showValue", { defaultValue: "Show value" })
+                    }
+                  >
+                    {visibleAuthSecrets.mcpJwtToken ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+                {authFieldErrors.mcpJwtToken && (
+                  <p className="text-xs text-destructive">{authFieldErrors.mcpJwtToken}</p>
+                )}
               </div>
             )}
             {/* OAuth */}
             {editData.mcpAuthenticationType === "oauth" && (
               <div className="space-y-2">
-                <Label>Client ID</Label>
-                <Input
-                  value={editData.mcpOAuthClientId}
-                  placeholder="Client ID"
-                  disabled={authFlowBusy}
-                  onChange={(e) =>
-                    updateAuthEditField({
-                      mcpOAuthClientId: e.target.value,
-                    })
-                  }
-                />
-                <Label>Client Secret</Label>
-                <Input
-                  value={editData.mcpOAuthClientSecret}
-                  placeholder="Client Secret"
-                  disabled={authFlowBusy}
-                  onChange={(e) =>
-                    updateAuthEditField({
-                      mcpOAuthClientSecret: e.target.value,
-                    })
-                  }
-                />
-                <Label>Client Scope</Label>
-                <Input
-                  value={editData.mcpOAuthClientScope}
-                  placeholder="Client Scope"
-                  disabled={authFlowBusy}
-                  onChange={(e) =>
-                    updateAuthEditField({
-                      mcpOAuthClientScope: e.target.value,
-                    })
-                  }
-                />
-                <Label>Token URL</Label>
-                <Input
-                  value={editData.mcpOAuthTokenUrl}
-                  placeholder="https://..."
-                  disabled={authFlowBusy}
-                  onChange={(e) =>
-                    updateAuthEditField({
-                      mcpOAuthTokenUrl: e.target.value,
-                    })
-                  }
-                />
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.dashboard.authModal.clientIdLabel", { defaultValue: "Client ID" })}</Label>
+                  <Input
+                    value={editData.mcpOAuthClientId}
+                    placeholder={tr("ppl.registerActivate.dashboard.authModal.clientIdPlaceholder", { defaultValue: "Client ID" })}
+                    disabled={authFlowBusy}
+                    className={cn(
+                      "bg-background text-foreground border-border",
+                      authFieldErrors.mcpOAuthClientId && "border-destructive focus-visible:ring-destructive"
+                    )}
+                    onChange={(e) =>
+                      updateAuthEditField({
+                        mcpOAuthClientId: e.target.value,
+                      })
+                    }
+                  />
+                  {authFieldErrors.mcpOAuthClientId && (
+                    <p className="text-xs text-destructive">{authFieldErrors.mcpOAuthClientId}</p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.dashboard.authModal.clientSecretLabel", { defaultValue: "Client Secret" })}</Label>
+                  <div className="relative">
+                    <Input
+                      type={visibleAuthSecrets.mcpOAuthClientSecret ? "text" : "password"}
+                      autoComplete="off"
+                      value={editData.mcpOAuthClientSecret}
+                      placeholder={tr("ppl.registerActivate.dashboard.authModal.clientSecretPlaceholder", { defaultValue: "Client Secret" })}
+                      disabled={authFlowBusy}
+                      className={cn(
+                        "bg-background text-foreground border-border pr-10",
+                        authFieldErrors.mcpOAuthClientSecret && "border-destructive focus-visible:ring-destructive"
+                      )}
+                      onChange={(e) =>
+                        updateAuthEditField({
+                          mcpOAuthClientSecret: e.target.value,
+                        })
+                      }
+                    />
+                    <button
+                      type="button"
+                      disabled={authFlowBusy}
+                      onClick={() => toggleAuthSecretVisibility("mcpOAuthClientSecret")}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:opacity-70 disabled:pointer-events-none disabled:opacity-50"
+                      aria-label={
+                        visibleAuthSecrets.mcpOAuthClientSecret
+                          ? tr("ppl.registerActivate.dashboard.authModal.hideValue", { defaultValue: "Hide value" })
+                          : tr("ppl.registerActivate.dashboard.authModal.showValue", { defaultValue: "Show value" })
+                      }
+                    >
+                      {visibleAuthSecrets.mcpOAuthClientSecret ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                  {authFieldErrors.mcpOAuthClientSecret && (
+                    <p className="text-xs text-destructive">{authFieldErrors.mcpOAuthClientSecret}</p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.dashboard.authModal.clientScopeLabel", { defaultValue: "Client Scope" })}</Label>
+                  <Input
+                    value={editData.mcpOAuthClientScope}
+                    placeholder={tr("ppl.registerActivate.dashboard.authModal.clientScopePlaceholder", { defaultValue: "Client Scope" })}
+                    disabled={authFlowBusy}
+                    className={cn(
+                      "bg-background text-foreground border-border",
+                      authFieldErrors.mcpOAuthClientScope && "border-destructive focus-visible:ring-destructive"
+                    )}
+                    onChange={(e) =>
+                      updateAuthEditField({
+                        mcpOAuthClientScope: e.target.value,
+                      })
+                    }
+                  />
+                  {authFieldErrors.mcpOAuthClientScope && (
+                    <p className="text-xs text-destructive">{authFieldErrors.mcpOAuthClientScope}</p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label>{tr("ppl.registerActivate.dashboard.authModal.tokenUrlLabel", { defaultValue: "Token URL" })}</Label>
+                  <Input
+                    value={editData.mcpOAuthTokenUrl}
+                    placeholder={tr("ppl.registerActivate.dashboard.authModal.tokenUrlPlaceholder", { defaultValue: "https://..." })}
+                    disabled={authFlowBusy}
+                    className={cn(
+                      "bg-background text-foreground border-border",
+                      authFieldErrors.mcpOAuthTokenUrl && "border-destructive focus-visible:ring-destructive"
+                    )}
+                    onChange={(e) =>
+                      updateAuthEditField({
+                        mcpOAuthTokenUrl: e.target.value,
+                      })
+                    }
+                  />
+                  {authFieldErrors.mcpOAuthTokenUrl && (
+                    <p className="text-xs text-destructive">{authFieldErrors.mcpOAuthTokenUrl}</p>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -1708,7 +2029,11 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
         </DialogContent>
       </Dialog>
       <Dialog open={authResultDialogOpen} onOpenChange={handleAuthResultDialogOpenChange}>
-        <DialogContent className="max-w-lg">
+        <DialogContent
+          className={cn("max-w-lg bg-background text-foreground border-border", authDialogThemeClass)}
+          style={authDialogThemeStyle}
+          data-theme={theme}
+        >
           <DialogHeader>
             <DialogTitle className={authResultDialog.variant === "destructive" ? "text-destructive" : ""}>
               {authResultDialog.title}

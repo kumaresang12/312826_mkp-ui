@@ -56,6 +56,16 @@ export function normalizeDataProductsData(raw) {
 }
 
 /**
+ * Normalize `fetchPlugins.data` to an array.
+ *
+ * @param {unknown} raw
+ * @returns {any[]}
+ */
+export function normalizePluginsData(raw) {
+  return normalizeAssetArray(raw);
+}
+
+/**
  * Build search asset IDs from catalog search results, while prioritizing the
  * first case-insensitive local asset name match at index 0 when present.
  *
