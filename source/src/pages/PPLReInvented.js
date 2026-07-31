@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { motion } from "framer-motion";
 import {
@@ -65,13 +65,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
-import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO } from "@/helpers/GraphQL/Mutations";
+import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery, fetchAgentRunCountsQuery } from "@/helpers/GraphQL/Queries";
+import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO, incrementAgentRunCountMutation } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
 import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
+import { canIncrementAgentRunCount } from "@/helpers/agentRunCountThrottle";
 import { languageOptions, langNames } from "@/data/accenturePplAgents";
 import { setRefetchAllAgents, setRefetchAllMcps, setRefetchAllSkills, setRefetchAllDataProducts } from "../store/actions/common.action";
 import { grad, gradAlpha, hasBrandColors, primary as brandPrimary } from "@/components/ppl/brandColors";
@@ -415,7 +416,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
   );
 }
 
-function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onDownload }) {
+function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onDownload, runCount: runCountOverride }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
   const usage = readUsage(asset?.usage);
@@ -442,7 +443,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
   const integrationsLabel = integrations.length
     ? integrations.map((value) => value.charAt(0).toUpperCase() + value.slice(1)).join(" · ")
     : "";
-  const runCount = usage?.total_runs == null ? "-" : String(usage.total_runs);
+  const runCount = runCountOverride != null ? String(runCountOverride) : "0";
   const hasPrimaryAction = type === "agents";
   const normalizedSkillType = String(asset?.type || "")
     .trim()
@@ -714,6 +715,36 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
   const allDataProductsFromStore = useSelector((state) => state?.commonReducer?.allDataProductDetails) || EMPTY_ASSETS;
   const allSkills = useSelector((state) => state?.commonReducer?.allSkillDetails) || EMPTY_ASSETS;
+
+  // ── Agent run counts (rendered on each featured agent tile, bumped on "Run Agent") ──
+  const [agentRunCounts, setAgentRunCounts] = useState({});
+  const agentAssetIds = useMemo(
+    () => (Array.isArray(allAgents) ? allAgents.map((a) => a?.asset_id).filter(Boolean) : []),
+    [allAgents]
+  );
+  const { data: fetchAgentRunCountsData } = useQuery(fetchAgentRunCountsQuery, {
+    variables: { assetIds: agentAssetIds },
+    skip: agentAssetIds.length === 0,
+  });
+
+  useEffect(() => {
+    const result = fetchAgentRunCountsData?.fetchAgentRunCounts;
+    if (result?.statusCode === 200 && Array.isArray(result.data)) {
+      setAgentRunCounts((prev) => {
+        const next = { ...prev };
+        result.data.forEach((row) => {
+          if (row?.asset_id) next[row.asset_id] = row.runagent_count ?? 0;
+        });
+        return next;
+      });
+    }
+  }, [fetchAgentRunCountsData]);
+
+  const handleAgentRunCountChange = useCallback((assetId, newCount) => {
+    setAgentRunCounts((prev) => ({ ...prev, [assetId]: newCount }));
+  }, []);
+
+  const [incrementAgentRunCount] = useMutation(incrementAgentRunCountMutation);
   
   const [cloneAndDownload] = useMutation(CLONE_AND_DOWNLOAD_REPO);
 
@@ -886,6 +917,27 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
     return tabs;
   }, [fetchAssetTypesData]);
+
+  useEffect(() => {
+    if (!featuredTabs.length) return;
+
+    const firstAvailableTabId = featuredTabs.find((tab) => tab.status !== "Upcoming")?.id || featuredTabs[0]?.id;
+    const firstAvailableAssetTypeId = featuredTabs
+      .map((tab) => tab.id)
+      .find((tabId) => assetTypeOptions.some((option) => option.id === tabId));
+
+    if (!firstAvailableTabId) return;
+
+    const hasSelectedFeaturedTab = featuredTabs.some((tab) => tab.id === featuredTab);
+    if (!hasSelectedFeaturedTab) {
+      setFeaturedTab(firstAvailableTabId);
+    }
+
+    const hasSelectedAssetType = Boolean(firstAvailableAssetTypeId) && featuredTabs.some((tab) => tab.id === assetType);
+    if (!hasSelectedAssetType && firstAvailableAssetTypeId) {
+      setAssetType(firstAvailableAssetTypeId);
+    }
+  }, [assetType, featuredTab, featuredTabs]);
 
   const { data: fetchFavoriteAgentsData, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, {
     variables: { enterpriseId, lang: selectedLanguage },
@@ -1645,6 +1697,21 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const handleRunAgent = async (asset) => {
     try {
+      // Fire-and-forget: bump runagent_count in the DB (throttled to once per 5s
+      // per agent) and reflect the new value on the tile without blocking the
+      // actual run-agent flow. Only applies to real agents, not data products.
+      if (!asset?.asset_id?.startsWith("dataproduct_") && canIncrementAgentRunCount(asset.asset_id)) {
+        incrementAgentRunCount({ variables: { assetId: asset.asset_id } })
+          .then((response) => {
+            const result = response?.data?.incrementAgentRunCount;
+            const updatedCount = result?.data?.runagent_count;
+            if (result?.statusCode === 200 && updatedCount != null) {
+              handleAgentRunCountChange(asset.asset_id, updatedCount);
+            }
+          })
+          .catch((err) => console.error("Failed to increment agent run count", err));
+      }
+
       await runAgentFlow({
         agent: asset,
         enterpriseId,
@@ -1957,7 +2024,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                             type="button"
                             disabled={isUpcoming}
                             onClick={() => {
-                              if (!isUpcoming) setFeaturedTab(tab.id);
+                              if (isUpcoming) return;
+                              setFeaturedTab(tab.id);
+                              if (assetTypeOptions.some((option) => option.id === tab.id)) {
+                                setAssetType(tab.id);
+                              }
                             }}
                             className={[
                               "relative pb-3 transition-colors",
@@ -2036,6 +2107,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           onPrimary={() => handleAssetPrimary(asset, type)}
                           onDetails={() => handleAssetDetails(asset, type)}
                           onDownload={() => handleSkillDownload(asset)}
+                          runCount={type === "agents" ? agentRunCounts[asset.asset_id] : undefined}
                         />
                       ))}
                     </div>
