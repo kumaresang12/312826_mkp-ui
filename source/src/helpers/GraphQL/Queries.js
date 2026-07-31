@@ -920,6 +920,33 @@ export const FETCH_DATA_PRODUCT_CONTRIBUTIONS = gql`
 
 `
 
+export const fetchPluginContributions = gql`
+query FetchPluginContributions($pluginName: String, $departments: [String], $statuses: [String]) {
+    fetchPluginContributions(pluginName: $pluginName, departments: $departments, statuses: $statuses) {
+        statusCode
+        statusMessage
+        data {
+            id
+            contributionId
+            assetId
+            name
+            pluginType
+            version
+            contributionStatus
+            repoUrl
+            branch
+            mergeRef
+            duration
+            publisher
+            platform
+            departmentName
+            published
+            usage
+            enabledForUser
+        }
+    }
+}
+`;
 export const AGENT_AUTHENTICATION_BY_AGENT_NAME = gql`
 query AgentAuthenticationByAgentName ($agentName: String!){
     agentAuthenticationByAgentName (agentName: $agentName){
