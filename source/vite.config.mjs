@@ -31,11 +31,7 @@ function scopePluginCss(pluginId) {
   };
 }
 
-/**
- * Same approach as Control Plane: inline each chunk's imported CSS into the JS as a
- * synchronous <style> inject. Avoids FOUC from async <link> loads after React paint.
- * Must run after scopePluginCss so inlined CSS is already prefix-wrapped.
- */
+
 function inlineFederatedCss() {
   return {
     name: 'inline-federated-css',
@@ -87,15 +83,7 @@ function inlineFederatedCss() {
   };
 }
 
-/**
- * Runtime-substituted env vars (see servebuild/replaceenv.sh). At build time these are
- * baked into the bundle either as a real value (from a local `.env`/`.env.local` file,
- * used for `vite dev`) or as a literal `###NAME###` placeholder token (used for CI/prod
- * builds, where `replaceenv.sh` sed-replaces the token with the real value at container
- * startup). Keep this list in sync with config/webpack/webpack.*.babel.js (legacy) and
- * servebuild/replaceenv.sh.
- */
-// Keep in sync with servebuild/replaceenv.sh token list.
+
 const RUNTIME_ENV_KEYS = [
   'APP_URL',
   'API_URL',
@@ -165,7 +153,14 @@ export default defineConfig(({ mode }) => {
           react: { singleton: true, requiredVersion: '^18.3.1' },
           'react-dom': { singleton: true, requiredVersion: '^18.3.1' },
           'react/jsx-runtime': { singleton: true, requiredVersion: '^18.3.1' },
-          '@riai/canvas-contracts': { singleton: true, requiredVersion: '0.0.2-alpha.1' },
+          // Must match construct-ui host (0.2.0). requiredVersion:false so the
+          // shell singleton wins — version skew was causing a second AuthContext
+          // and "useAuth must be called inside <AuthProvider>".
+          '@riai/canvas-contracts': {
+            singleton: true,
+            requiredVersion: false,
+            strictVersion: false,
+          },
         },
       }),
       scopePluginCss('neump'),
