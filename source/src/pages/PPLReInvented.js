@@ -1806,7 +1806,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     } catch (err) {
       console.error("Plugin download failed", err);
       toast.error("Download failed", {
-        description: err?.message || "Could not download plugin",
+        // description: err?.message || "Could not download plugin",
         duration: 10000,
         closeButton: false,
         position: "bottom-right",
