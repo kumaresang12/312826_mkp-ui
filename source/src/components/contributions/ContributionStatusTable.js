@@ -1254,8 +1254,10 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                   const normalizedType = String(c.contributionType || '')
                     .toLowerCase()
                     .replace(/[\s-]+/g, '_');
-                  const isSkillAsset = String(selectedAssetType || "").trim().toLowerCase() === "skill";
-                  const reviewTargetId = Number(isSkillAsset ? c.id : c.agentId);
+                  const normalizedAssetType = String(selectedAssetType || "").trim().toLowerCase();
+                  const isSkillAsset = normalizedAssetType === "skill";
+                  const isPluginAsset = normalizedAssetType === "plugin";
+                  const reviewTargetId = Number(isSkillAsset ? c.id : isPluginAsset ? c.pluginId : c.agentId);
                   const durationHours = getDurationHours(c.durationInStatus);
                   const ownerMatched = isOwnerMatch(c.owner);
                   const owner_Matched = isOwnerMatched(c.owner);
