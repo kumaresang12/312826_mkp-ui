@@ -123,7 +123,27 @@ export function AssetTypeSelector({
   isError = false,
 }) {
   const { t: tr } = useTranslation();
-  const displayAssetTypes = normalizeFetchedTypes(fetchedAssetTypes);
+  const displayAssetTypes = React.useMemo(() => {
+  const types = normalizeFetchedTypes(fetchedAssetTypes);
+
+  const agentCard = types.find(
+    (item) => item.id === "agent"
+  );
+
+  if (agentCard) {
+    types.push({
+      ...agentCard,
+      key: "agent-beta",
+      id: "agentbeta",
+      isBeta: true,
+      title: "Agent",
+      description:
+        "Register and test the next-generation Agent onboarding experience.",
+    });
+  }
+
+  return types;
+}, [fetchedAssetTypes]);
 
   return (
     <div className="space-y-4">
@@ -169,7 +189,7 @@ export function AssetTypeSelector({
           <Card
             key={type.key}
             className={cn(
-              "flex h-full flex-col transition-all",
+              "relative flex h-full flex-col transition-all",
               isTypeDisabled
                 ? "cursor-not-allowed opacity-50"
                 : "cursor-pointer hover:border-primary hover:shadow-md",
@@ -184,6 +204,11 @@ export function AssetTypeSelector({
             }}
             aria-disabled={isTypeDisabled}
           >
+            {type.isBeta && (
+              <div className="absolute right-3 top-3 z-10 rounded-md bg-cyan-500 px-2 py-1 text-[10px] font-bold text-white shadow-sm">
+                BETA
+              </div>
+            )}
             <CardHeader className="flex-1 pb-3">
               <div className={cn("flex h-10 w-10 items-center justify-center rounded-lg", type.bgColor)}>
                 {type.imageSrc ? (
@@ -205,10 +230,14 @@ export function AssetTypeSelector({
               </div>
               <CardTitle className="text-base">{type.title}</CardTitle>
               <CardDescription className="text-sm leading-relaxed">
-                {type.description ||
-                  tr("ppl.registerActivate.assetTypeSelector.defaultDescription", {
-                    defaultValue: "Contribute this asset type",
-                  })}
+                {type.isBeta
+                  ? "Register and test the next-generation Agent onboarding experience."
+                  : (
+                      type.description ||
+                      tr("ppl.registerActivate.assetTypeSelector.defaultDescription", {
+                        defaultValue: "Contribute this asset type",
+                      })
+                    )}
               </CardDescription>
             </CardHeader>
 

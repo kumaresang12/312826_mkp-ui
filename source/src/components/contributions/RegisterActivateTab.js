@@ -103,6 +103,7 @@ import RegisterDataProductAudience from "./DataProduct/RegisterDataProductAudien
 import RegisterDataProductUseCase from "./DataProduct/RegisterDataProductUseCase";
 import RegisterDataProductGovernance from "./DataProduct/RegisterDataProductGoverence";
 import DeployedAgentBeta from "./DeployedAgentBeta/DeployedAgentBeta";
+import AgentBetaCatalog from "./DeployedAgentBeta/AgentBetaCatalog";
 
 const agentContributionModeMeta = [
   {
@@ -692,18 +693,19 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           normalizedPath.endsWith("/asset/skill/catalog/sourcecode") ||
           normalizedPath.endsWith("/asset/agent/catalog/packagedagent") ||
           normalizedPath.endsWith("/asset/agent/catalog/deployed") ||
-          normalizedPath.endsWith("/asset/agent/catalog/deployedagentbeta") ||
+          normalizedPath.endsWith("/asset/agentbeta/catalog/deployedagentbeta") ||
           normalizedPath.endsWith("/asset/skill/catalog/deployed") ||
           normalizedPath.endsWith("/asset/mcp/catalog/deployedmcp")
           ? 4
           : normalizedPath.endsWith("/asset/agent/catalog") || normalizedPath.endsWith("/asset/mcp/catalog") || normalizedPath.endsWith("/asset/skill/catalog")
             ? 3
-            : normalizedPath.endsWith("/asset/agent") || normalizedPath.endsWith("/asset/mcp") || normalizedPath.endsWith("/asset/skill")
+            : normalizedPath.endsWith("/asset/agent") || normalizedPath.endsWith("/asset/agentbeta") || normalizedPath.endsWith("/asset/mcp") || normalizedPath.endsWith("/asset/skill")
               ? 2
               : 1;
   const selectedAssetType = useMemo(() => {
     if (routeAssetTypeFromSourceFlow === "skill") return "skill";
     if (routeAssetTypeFromSourceFlow === "agent") return "agent";
+    if (normalizedPath.includes("/asset/agentbeta")) return "agentbeta";
     if (normalizedPath.includes("/asset/mcp")) return "mcp";
     if (normalizedPath.includes("/asset/dataproduct") || normalizedPath.includes("/asset/product")) return "dataproduct";
     if (normalizedPath.includes("/asset/skill")) return "skill";
@@ -1433,7 +1435,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     deployedAgentApiRef.current?.resetDeployedAgentGraphqlState?.();
   };
   useEffect(() => {
-    if (selectedAssetType !== "agent" && selectedAssetType !== "mcp" && selectedAssetType !== "skill") return;
+    if (selectedAssetType !== "agent" && selectedAssetType !== "agentbeta" && selectedAssetType !== "mcp" && selectedAssetType !== "skill") return;
     try {
       const raw = window?.sessionStorage?.getItem(REGISTER_ACTIVATE_CATALOG_SELECTION_KEY);
       if (!raw) return;
@@ -1470,7 +1472,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       const safeByAssetDepartment = byAssetDepartment && typeof byAssetDepartment === "object" && !Array.isArray(byAssetDepartment)
         ? byAssetDepartment
         : {};
-      if (selectedAssetType === "agent" || selectedAssetType === "mcp" || selectedAssetType === "dataproduct" || selectedAssetType === "skill") {
+      if (selectedAssetType === "agent" || selectedAssetType === "agentbeta" || selectedAssetType === "mcp" || selectedAssetType === "dataproduct" || selectedAssetType === "skill") {
         safeByAsset[selectedAssetType] = selectedCatalogMap || {};
         safeByAssetDepartment[selectedAssetType] = String(catalogDepartmentId || "").trim();
         window?.sessionStorage?.setItem(
@@ -2212,20 +2214,27 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const handleAssetTypeSelect = (type) => {
     const rawType = String(type || "").toLowerCase().replace(/[^a-z]/g, "");
     const normalizedType =
-      rawType === "agent" || rawType === "agents"
-        ? "agent"
-        : rawType === "mcp" || rawType === "mcps"
-          ? "mcp"
-          : rawType === "skill" || rawType === "skills"
-            ? "skill"
-            : rawType === "product" ||
-              rawType === "products" ||
-              rawType === "dataproduct" ||
-              rawType === "dataproducts"
-              ? "dataproduct"
-              : "";
-    if (normalizedType !== "agent" && normalizedType !== "mcp" && normalizedType !== "skill" && normalizedType !== "dataproduct") return;
-
+      rawType === "agentbeta"
+        ? "agentbeta"
+        : rawType === "agent" || rawType === "agents"
+          ? "agent"
+          : rawType === "mcp" || rawType === "mcps"
+            ? "mcp"
+            : rawType === "skill" || rawType === "skills"
+              ? "skill"
+              : rawType === "product" ||
+                rawType === "products" ||
+                rawType === "dataproduct" ||
+                rawType === "dataproducts"
+                ? "dataproduct"
+                : "";
+        if (normalizedType !== "agent" && normalizedType !== "agentbeta" && normalizedType !== "mcp" && normalizedType !== "skill" && normalizedType !== "dataproduct") return;
+        if (normalizedType === "agentbeta") {
+      navigate(
+      `${contributeBasePath}/asset/agentbeta`
+    );
+      return;
+    }
     // Block navigation for inactive/disabled API asset types (selector also guards clicks).
     const isApiTypeEnabled = fetchedAssetTypes.some((assetType) => {
       const keySource = String(
@@ -2360,7 +2369,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     setIsRuntimePackageMode(false);
     if (mode.id === "deployedagentbeta") {
       //console.log("Navigating to Beta");
-      navigate(`${contributeBasePath}/asset/agent/catalog/deployedagentbeta`);
+      navigate(`${contributeBasePath}/asset/agentbeta/catalog/deployedagentbeta`);
       return;
     }
     navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}/catalog/${mode.id}`);
@@ -5344,7 +5353,18 @@ const stepLabel =
             : tr("ppl.registerActivate.steps.reviewValidationResults", {
                 defaultValue: "Review validation results",
               });
-  return (
+  const isAgentBetaRegistrationPage =
+    currentStep === 4 &&
+    selectedAssetType === "agentbeta" &&
+    selectedMode === "deployedagentbeta";
+  if (isAgentBetaRegistrationPage) {
+    return (
+      <DeployedAgentBeta
+        contributeBasePath={contributeBasePath}
+      />
+    );
+  }
+    return (
     <RegisterActivateDeployedAgentProvider
       tr={tr}
       toast={toast}
@@ -5455,8 +5475,15 @@ const stepLabel =
                 </>
               )}
 
+              {/* Agent Beta Catalog Page */}
+              {currentStep === 2 &&
+                selectedAssetType === "agentbeta" && (
+                <AgentBetaCatalog
+                  contributeBasePath={contributeBasePath}
+                />
+              )}
               {/* Step 2: Catalog Destination */}
-              {currentStep === 2 && selectedAssetType && (
+              {currentStep === 2 && selectedAssetType && selectedAssetType !== "agentbeta" && (
                 <div className="space-y-4">
                   <CatalogDestinationSelector
                     selectedCatalogMap={selectedCatalogMap}
@@ -5515,21 +5542,21 @@ const stepLabel =
                         onClick={() => handleModeSelect(m)}
                       >
                         {m.id === "deployedagentbeta" && (
-  <div
-    className="absolute top-3 right-3 z-50 rounded-md bg-cyan-500 px-2 py-1 text-[10px] font-bold text-white"
-  >
-    BETA
-  </div>
-)}
+                          <div
+                            className="absolute top-3 right-3 z-50 rounded-md bg-cyan-500 px-2 py-1 text-[10px] font-bold text-white"
+                          >
+                            BETA
+                          </div>
+                        )}
                         <CardHeader>
                           <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
                             <m.icon className="h-6 w-6" />
                           </div>
                           <CardTitle className="text-lg">
-  {m.id === "deployedagentbeta"
-    ? "Deployed Agent"
-    : m.title}
-</CardTitle>
+                            {m.id === "deployedagentbeta"
+                              ? "Deployed Agent"
+                              : m.title}
+                          </CardTitle>
                           <CardDescription>{m.description}</CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -5651,9 +5678,9 @@ const stepLabel =
                   selectedDepartmentApiId={selectedDepartmentApiId}
                 />
               )}
-              {currentStep === 4 && selectedAssetType === "agent" && selectedMode === "deployedagentbeta" && (
+              {/* {currentStep === 4 && selectedAssetType === "agentbeta" && selectedMode === "deployedagentbeta" && (
                 <DeployedAgentBeta />
-              )}
+              )} */}
 
               {currentStep === 4 && selectedAssetType === "skill" && selectedMode === "deployed" && (
                 <Card>

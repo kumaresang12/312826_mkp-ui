@@ -1,195 +1,244 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ManifestSidebar from "./ManifestSidebar";
+import AgentDetailsAuthentication from "./AgentDetailsAuthentication";
+import {
+  Workflow,
+  DollarSign,
+  UsersRound,
+  Image,
+  Activity,
+  ClipboardList,
+  BotIcon,
+} from "lucide-react";
 import {
   ArrowLeft,
+  Bot,
+  Zap,
+  Users,
   FileText,
   Shield,
-  Bot, 
-  Zap, 
-  BookOpen, 
-  Users,
-  ChevronRight ,
-  Rocket
+  Rocket,
+  ChevronRight,
+  Info,
 } from "lucide-react";
-import AgentDetailsAuthentication from "./AgentDetailsAuthentication";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import AgentTypeSelection from "./AgentTypeSelection";
 
 const sections = [
   {
-    title: "Agent details & Authentication",
-    description: "Configure and validate your deployed agent endpoint and authentication.",
-    icon: Bot,
-    iconBg: "bg-cyan-50",
-    iconColor: "text-cyan-500",
-    start: true,
+    key: "agent-details",
+    title: "Agent Details & Authentication",
+    description:
+      "Configure primary endpoints, credentials, and authentication types.",
+    icon: BotIcon,
   },
   {
-    title: "ROI info",
-    description: "Provide Agent accurate ROI metrics helps calculate expected vs actual return on investment.",
+    key: "roi",
+    title: "ROI & Cost Metrics",
+    description:
+      "Define pricing models, cost per execution, and expected business value.",
+    icon: DollarSign,
+  },
+  {
+    key: "audience",
+    title: "Audience & Access",
+    description:
+      "Define target user groups and marketplace permissions.",
+    icon: UsersRound,
+  },
+  {
+    key: "catalog",
+    title: "Catalog & Media",
+    description:
+      "Upload media, documentation links, and discovery keywords.",
+    icon: Image,
+  },
+  {
+    key: "runtime",
+    title: "Runtime & Performance",
+    description:
+      "Configure timeout thresholds, concurrency limits, and latency targets.",
     icon: Zap,
-    iconBg: "bg-green-50",
-    iconColor: "text-green-500",
   },
   {
+    key: "additional",
     title: "Additional Info",
-    description: "Add Agent health, observability, monitoring, permissions, Rate limit and Error handling.",
-    icon: BookOpen,
-    iconBg: "bg-purple-50",
-    iconColor: "text-purple-500",
-  },
-  {
-    title: "Catalog policy data",
-    description: "Add media, documentations, metric & analysis, Meta data.",
-    icon: Bot,
-    iconBg: "bg-cyan-50",
-    iconColor: "text-cyan-500",
-  },
-  {
-    title: "Select Audience Info",
-    description: "Select audience, visibility and marketplace access.",
-    icon: Users,
-    iconBg: "bg-cyan-50",
-    iconColor: "text-cyan-500",
+    description:
+      "Set up health checks, monitoring endpoints, and operational logging.",
+    icon: FileText,
   },
 ];
 
 export default function DeployedAgentBeta() {
-    const [isManifestSidebarOpen, setIsManifestSidebarOpen] = useState(false);
-    const [selectedSection, setSelectedSection] = useState(null);
-    const [manifestData, setManifestData] = useState(null);
-    const navigate = useNavigate();
-    if (selectedSection === "agent-details") {
-      return (
-        <AgentDetailsAuthentication onBack={() => setSelectedSection(null)} manifestData={manifestData}/>
-        );
-      }
+  const navigate = useNavigate();
+  const [isManifestSidebarOpen, setIsManifestSidebarOpen] = useState(false);
+  const [selectedSection, setSelectedSection] = useState(null);
+  const [manifestData, setManifestData] = useState(null);
+  if (selectedSection === "agent-type") {
   return (
-    <div className="w-full flex gap-8">
-      {/* LEFT SECTION */}
-      <div className="flex-1">
+    <AgentTypeSelection
+      onBack={() => setSelectedSection(null)}
+      onSelectAgent={() =>
+        setSelectedSection("agent-details")
+      }
+    />
+    );
+  }
+  if (selectedSection === "agent-details") {
+    return (
+      <AgentDetailsAuthentication
+        onBack={() => setSelectedSection("agent-type")}
+        manifestData={manifestData}
+      />
+    );
+  }
+  return (
+    <div className="min-h-screen px-8 py-6">
+      <div className="mb-6 border-b border-[#E5E7EB] pb-4">
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-[#70757F]">
+            Register and Activate
+          </span>
+          <ChevronRight className="h-4 w-4 text-[#B7BDC6]" />
+          <span className="font-medium text-[#23867F]">
+            Deployed Agent
+          </span>
+        </div>
+      </div>
+      {/* Title and Progress */}
+      <div className="mb-6">
+        <h1 className="text-[32px] font-semibold text-[#1F2937]">
+          Deployed Agent
+        </h1>
+        <div className="mt-4 flex items-center justify-between">
+          <div className="flex items-center gap-1">
+            <span className="text-sm font-medium text-[#4B5563]">
+              Provide the required details to publish your agent
+            </span>
+            <Info className="h-4 w-4 text-[#9CA3AF]" />
+          </div>
+          <div className="flex items-center gap-5">
+            <div className="flex items-center gap-1 cursor-pointer">
+              <Info className="h-4 w-4 text-[#23867F]" />
+              <span className="text-sm font-medium text-[#23867F]">
+                View prerequisite guidelines
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="h-2 w-24 rounded-full bg-[#E5E7EB]">
+                <div className="h-2 w-[10%] rounded-full bg-[#23867F]" />
+              </div>
+              <span className="text-sm font-semibold text-[#374151]">
+                0%
+              </span>
+              <span className="text-xs font-medium text-[#D97706]">
+                Min. to publish: 80%
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {/* Manifest Banner */}
+      <div className="mb-4 rounded-lg border border-[#D7EEF1] bg-[#F5FBFD] p-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="rounded-md border bg-white p-2">
+              <FileText className="h-4 w-4 text-[#6B7280]" />
+            </div>
+            <div className="text-sm">
+              <span className="font-medium text-[#374151]">
+                Pre-fill information through manifest template.
+              </span>
+              <span className="text-[#6B7280]">
+                {" "}
+                Upload a completed manifest to populate all the data
+              </span>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            className="border-[#8CC8C2] text-[#23867F]"
+            onClick={() => setIsManifestSidebarOpen(true)}
+          >
+            Use Manifest template
+          </Button>
+        </div>
+      </div>
+      {/* Section List */}
+      <div className="overflow-hidden rounded-lg border border-[#E5E7EB]">
+        {sections.map((item, index) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.key}
+              className={`flex items-center justify-between px-5 py-5 ${
+                index !== sections.length - 1
+                  ? "border-b border-[#E5E7EB]"
+                  : ""
+              }`}
+            >
+              <div className="flex items-center gap-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#DDF6F3]">
+                  <Icon className="h-5 w-5 text-[#23867F]" />
+                </div>
+                <div>
+                  <h3 className="font-medium text-[#1F2937]">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-[#70757F]">
+                    {item.description}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-6">
+                {index === 0 && (
+                  <span className="text-sm text-[#70757F]">
+                    Begin registration here
+                  </span>
+                )}
+                <span className="rounded border border-[#D1D5DB] bg-[#F9FAFB] px-2 py-1 text-xs text-[#6B7280]">
+                  • Not started
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-[#8CC8C2] text-[#23867F]"
+                  onClick={() => {
+                    if (item.key === "agent-details") {
+                      setSelectedSection("agent-type");
+                    }
+                  }}
+                >
+                  Add Details
+                  <ChevronRight className="ml-1 h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {/* Bottom Actions */}
+      <div className="mt-24 flex justify-end gap-4">
         <Button
-          variant="ghost"
-          className="mb-6 pl-0"
+          variant="outline"
           onClick={() => navigate(-1)}
+          className="border-[#8CC8C2]"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back
         </Button>
-
-        {/* Manifest Card */}
-        <Card className="mb-8">
-          <CardContent className="flex items-center justify-between p-6">
-            <div>
-              <h3 className="font-semibold">
-                Pre-fill information through manifest template.
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Upload a completed manifest to populate all the information.
-              </p>
-            </div>
-            <Button
-                variant="outline"
-                onClick={() => setIsManifestSidebarOpen(true)}
-                >
-                Use Manifest template
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Heading */}
-        <h1 className="mb-2 text-3xl font-semibold">
-          Complete your Agent registration
-        </h1>
-        <p className="mb-8 text-muted-foreground">
-          Complete the required sections to publish your deployed agent. You can submit once the 
-          required publishing threshold is reached.
-        </p>
-
-        {/* Section Cards */}
-        <div className="space-y-3">
-          {sections.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Card key={item.title}>
-                <CardContent className="flex items-center justify-between p-5">
-                  <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-cyan-50">
-                      <Icon className="h-5 w-5 text-cyan-600" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-3">
-                        <h3 className="font-medium">
-                          {item.title}
-                        </h3>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        {item.description}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-10">
-                    <span className="text-sm text-muted-foreground">
-                      0%
-                    </span>
-                    <Button variant="outline" size="sm"
-                      onClick={() => {
-                        if (
-                          item.title === "Agent details & Authentication"
-                        ) {
-                          setSelectedSection("agent-details");
-                        }
-                      }}
-                    >
-                      Add Details
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-
-        {/* Submit */}
-        <div className="mt-12 flex justify-end">
-          <Button
-            disabled
-            className="w-64"
-          >
-            Submit for review
-          </Button>
-        </div>
-      </div>
-
-      {/* RIGHT SECTION */}
-      <div className="w-[340px] shrink-0">
-        <Card>
-          <CardContent className="p-6">
-            <h3 className="mb-4 text-lg font-semibold">
-              Registration Progress
-            </h3>
-            <div className="text-4xl font-bold">
-              0%
-            </div>
-            <p className="mb-4 text-sm text-muted-foreground">
-              Complete
-            </p>
-            <div className="h-2 rounded-full bg-slate-200">
-              <div className="h-2 w-0 rounded-full bg-cyan-500" />
-            </div>
-            <p className="mt-4 text-xs text-muted-foreground">
-              You can publish once the required information
-              is completed.Additional documentation can be added later.
-            </p>
-          </CardContent>
-        </Card>
+        <Button className="bg-[#A9D4D0] text-white hover:bg-[#A9D4D0]">
+          Submit for review
+        </Button>
       </div>
       <ManifestSidebar
         open={isManifestSidebarOpen}
         onOpenChange={setIsManifestSidebarOpen}
         onManifestLoaded={setManifestData}
+        onBack={() => {
+          setIsManifestSidebarOpen(false);
+        }}
       />
     </div>
   );

@@ -1,5 +1,78 @@
 import React from "react";
-import deployedAgentBetaManifestTemplate from "@/helpers/asset/files/deployed-agent-beta-manifest-template.json";
+const DEPLOYED_AGENT_BETA_SCHEMA = {
+  agentName: "",
+  description: "",
+  license: "",
+  capabilities: [""],
+  integration: [""],
+  usecases: [
+    {
+      title: "",
+      description: "",
+    },
+  ],
+  input_output: {
+    input: {
+      methods: [""],
+      content_type: "",
+      sample_request: {
+        method: "",
+        request_body: {
+          message: "",
+        },
+      },
+      input_parameters: {
+        required: [
+          {
+            name: "",
+            type: "",
+            description: "",
+          },
+        ],
+        optional: [
+          {
+            name: "",
+            type: "",
+            description: "",
+            pattern: "",
+            default: "",
+            schema: "",
+            min: "",
+            max: "",
+          },
+        ],
+      },
+    },
+    output: {
+      output_schema: {
+        properties: {
+          response: {
+            type: "",
+            description: "",
+          },
+          metadata: {
+            type: "",
+            description: "",
+          },
+        },
+        required: [""],
+      },
+    },
+  },
+  deployment: {
+    url: "",
+    method: "",
+    hasUI: {
+      enabled: "",
+      config: {
+        authentication: {
+          type: "",
+          prefix: "",
+        },
+      },
+    },
+  },
+};
 
 function schemaKind(value) {
   if (Array.isArray(value)) return "array";
@@ -16,7 +89,6 @@ function collectIssues(
   typeErrors
 ) {
   const kind = schemaKind(schema);
-
   if (kind === "array") {
     if (!Array.isArray(uploaded)) {
       typeErrors.push({
@@ -26,13 +98,10 @@ function collectIssues(
       });
       return;
     }
-
     const itemSchema = schema[0];
-
     if (!itemSchema || uploaded.length === 0) {
       return;
     }
-
     uploaded.forEach((item, index) => {
       collectIssues(
         item,
@@ -43,10 +112,8 @@ function collectIssues(
         typeErrors
       );
     });
-
     return;
   }
-
   if (kind === "object") {
     if (
       typeof uploaded !== "object" ||
@@ -58,25 +125,20 @@ function collectIssues(
         expected: "object",
         got: typeof uploaded,
       });
-
       return;
     }
-
     const schemaKeys = Object.keys(schema);
     const uploadedKeys = Object.keys(uploaded);
-
     uploadedKeys.forEach((k) => {
       if (!schemaKeys.includes(k)) {
         extraKeys.push(path ? `${path}.${k}` : k);
       }
     });
-
     schemaKeys.forEach((k) => {
       if (!uploadedKeys.includes(k)) {
         missingKeys.push(path ? `${path}.${k}` : k);
       }
     });
-
     schemaKeys.forEach((k) => {
       if (k in uploaded) {
         collectIssues(
@@ -89,22 +151,22 @@ function collectIssues(
         );
       }
     });
-
     return;
   }
 
-  const actualType =
-    uploaded === null
-      ? "null"
-      : Array.isArray(uploaded)
-      ? "array"
-      : typeof uploaded;
-
-  if (actualType !== kind) {
+  // Only reject object/array mismatches.
+  // Allow string/number/boolean at leaf level.
+  if (
+    uploaded !== null &&
+    uploaded !== undefined &&
+    typeof uploaded === "object"
+  ) {
     typeErrors.push({
       path,
       expected: kind,
-      got: actualType,
+      got: Array.isArray(uploaded)
+        ? "array"
+        : "object",
     });
   }
 }
@@ -116,7 +178,7 @@ export function validateDeployedAgentBetaManifest(uploadedManifest) {
 
   collectIssues(
     uploadedManifest,
-    deployedAgentBetaManifestTemplate,
+    DEPLOYED_AGENT_BETA_SCHEMA,
     "",
     extraKeys,
     missingKeys,
