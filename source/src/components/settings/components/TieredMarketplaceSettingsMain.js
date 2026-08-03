@@ -1,7 +1,8 @@
 // Self-contained React port of Tiered_Marketplace_Settings.html (V2).
 // Master-detail + L1–L5 category tree + onboarding wizard (Review-first &
 // On-request defaults) + inline Manage assets drill-in. Mock data inline.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import {
   AlertTriangle, Bot, Building2, Check, CheckCircle2,
   ChevronDown, ChevronRight, Clock, CornerDownRight,
@@ -10,6 +11,11 @@ import {
   Plus, RefreshCw, Search, ShieldCheck, Wand2, X, Zap,
 } from 'lucide-react';
 import ManageAssets from './ManageAssets';
+
+const API_BASE = `${process.env.API_URL}`;
+const POLL_INTERVAL_MS = 1500;
+const POLL_TIMEOUT_MS = 60000;
+const POPUP_CLOSED_GRACE_MS = 5000;
 
 const CSS = `
 .tms *{box-sizing:border-box;margin:0;padding:0;}
@@ -116,6 +122,9 @@ max-width:1120px;margin:0 auto;border:1px solid var(--border);border-radius:14px
 .wz .chk{width:16px;height:16px;border-radius:4px;background:var(--fill-accent);border:1.5px solid var(--fill-accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;}
 .wz .chk.off{background:transparent;border-color:var(--border-strong);}
 .wz .done{text-align:center;padding:10px;}
+.wz .authbtn:disabled{opacity:.6;cursor:not-allowed;}
+@keyframes oauth-spin{to{transform:rotate(360deg);}}
+.oauth-spinner{animation:oauth-spin 1s linear infinite;}
 `;
 
 const STEPS = ['Connect', 'Authenticate', 'Discover', 'Configure', 'Sync'];
@@ -165,6 +174,7 @@ export default function TieredMarketplaceSettingsMain() {
   const [q, setQ] = useState('');
   const [managing, setManaging] = useState(null);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const userId = useSelector((state) => state.UserReducer?.enterpriseId ?? '');
 
   const selected = tenants.find((t) => t.id === sel) ?? tenants[0];
   const visible = tenants.filter((t) => {
@@ -320,7 +330,7 @@ export default function TieredMarketplaceSettingsMain() {
     </div>
   </div>
 )}
-      {wizardOpen && <Wizard onClose={() => setWizardOpen(false)} />}
+      {wizardOpen && <Wizard userId={userId} onClose={() => setWizardOpen(false)} />}
     </div>
   );
 }
@@ -388,7 +398,7 @@ function CatNodeRow({ node, depth }) {
   );
 }
 
-function Wizard({ onClose }) {
+function Wizard({ userId, onClose }) {
   const [step, setStep] = useState(0);
   const [authed, setAuthed] = useState(false);
   const [trust, setTrust] = useState('review');
@@ -396,17 +406,158 @@ function Wizard({ onClose }) {
   const [taxonomy, setTaxonomy] = useState('root');
   const [secs, setSecs] = useState(new Set(ONBOARD_CATS.map((c) => c.n)));
 
+  const [tenantName, setTenantName] = useState('');
+  const [serverUrl, setServerUrl] = useState('');
+  const [scopes, setScopes] = useState('');
+  const [authStatus, setAuthStatus] = useState('idle');
+  const [authError, setAuthError] = useState('');
+
+  const pollIntervalRef = useRef(null);
+  const pollTimeoutRef = useRef(null);
+  const popupWatchRef = useRef(null);
+
+  const clearAllTimers = () => {
+    if (pollIntervalRef.current) { clearInterval(pollIntervalRef.current); pollIntervalRef.current = null; }
+    if (pollTimeoutRef.current) { clearTimeout(pollTimeoutRef.current); pollTimeoutRef.current = null; }
+    if (popupWatchRef.current) { clearTimeout(popupWatchRef.current); popupWatchRef.current = null; }
+  };
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { return () => clearAllTimers(); }, []);
+
+  useEffect(() => {
+    setAuthed(false);
+    setAuthStatus('idle');
+    setAuthError('');
+    clearAllTimers();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverUrl]);
+
+  const handleClose = () => { clearAllTimers(); onClose(); };
+
+  const fetchConnectionStatus = async () => {
+    const params = new URLSearchParams({ user_id: userId, server_url: serverUrl });
+    const response = await fetch(`${API_BASE}/connection/status?${params.toString()}`);
+    const body = await response.json();
+    if (!response.ok) {
+      throw new Error(body?.status_message || `Status API failed with status ${response.status}`);
+    }
+    return body;
+  };
+
+  const startPolling = (popup) => {
+    const startedAt = Date.now();
+    let popupClosedAt = null;
+
+    pollIntervalRef.current = setInterval(async () => {
+      try {
+        const body = await fetchConnectionStatus();
+        console.debug('[MCP] status response', body);
+
+        if (body.status_code === 200 && body.data === 'connected') {
+          clearAllTimers();
+          setAuthStatus('connected');
+          setAuthed(true);
+          setAuthError('');
+          if (!popup.closed) { popup.close(); }
+          return;
+        }
+      } catch (error) {
+        console.debug('[MCP] poll error (transient)', error);
+      }
+
+      if (popup.closed && popupClosedAt === null) { popupClosedAt = Date.now(); }
+
+      if (popupClosedAt !== null && Date.now() - popupClosedAt > POPUP_CLOSED_GRACE_MS) {
+        clearAllTimers();
+        setAuthStatus('timeout');
+        setAuthError('Timed out waiting for authentication.');
+        return;
+      }
+
+      if (Date.now() - startedAt > POLL_TIMEOUT_MS) {
+        clearAllTimers();
+        setAuthStatus('timeout');
+        setAuthError('Timed out waiting for authentication.');
+      }
+    }, POLL_INTERVAL_MS);
+
+    pollTimeoutRef.current = setTimeout(() => {
+      clearAllTimers();
+      setAuthStatus((previousStatus) => {
+        if (previousStatus === 'connected') { return previousStatus; }
+        setAuthError('Timed out waiting for authentication.');
+        return 'timeout';
+      });
+    }, POLL_TIMEOUT_MS);
+  };
+
+  const handleAuthenticate = async () => {
+    if (!serverUrl || !userId || authStatus === 'connecting') {
+      if (!serverUrl) { setAuthError('Catalog MCP endpoint is required.'); }
+      else if (!userId) { setAuthError('User ID is not available.'); }
+      return;
+    }
+
+    clearAllTimers();
+
+    const popup = window.open('', 'mcp_oauth', 'width=520,height=680,resizable=yes,scrollbars=yes');
+
+    if (!popup) {
+      setAuthStatus('error');
+      setAuthError('Popup blocked. Please allow popups for this site and try again.');
+      return;
+    }
+
+    setAuthStatus('connecting');
+    setAuthError('');
+    setAuthed(false);
+
+    try {
+      const response = await fetch(`${API_BASE}/mcpconnect`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          server_url: serverUrl,
+          user_id: userId,
+          ...(scopes.trim() ? { scopes: scopes.trim() } : {}),
+        }),
+      });
+
+      const body = await response.json();
+      console.debug('[MCP] connect response', body);
+
+      if (!response.ok || body.status_code !== 200 || !body.data) {
+        popup.close();
+        setAuthStatus('error');
+        setAuthError(body.status_message || 'Failed to initiate connection.');
+        return;
+      }
+
+      popup.location.href = body.data;
+      startPolling(popup);
+    } catch (error) {
+      popup.close();
+      clearAllTimers();
+      setAuthStatus('error');
+      setAuthError(error?.message || 'Network error while connecting.');
+    }
+  };
+
   const next = () => setStep((s) => Math.min(s + 1, STEPS.length));
-  const back = () => (step === 0 || step === STEPS.length ? onClose() : setStep((s) => s - 1));
-  const nextDisabled = step === 1 && !authed;
+  const back = () => (step === 0 || step === STEPS.length ? handleClose() : setStep((s) => s - 1));
+  const nextDisabled =
+    (step === 0 && !serverUrl.trim()) ||
+    (step === 1 && !authed) ||
+    authStatus === 'connecting';
 
   return (
-    <div className="ov" onClick={onClose}>
+    <div className="ov" onClick={handleClose}>
       <div className="wz" onClick={(e) => e.stopPropagation()}>
         <div className="h">
           <div className="hi"><Building2 size={17} /></div>
           <div><div className="ht">Onboard a new tenant</div><div className="hs">{['Point at the Catalog MCP', 'Authenticate', 'Preview what it exposes', 'Map taxonomy & governance', 'Importing', 'Done'][step]}</div></div>
-          <span className="x" onClick={onClose}><X size={18} /></span>
+          <span className="x" onClick={handleClose}><X size={18} /></span>
         </div>
         <div className="steps">
           {STEPS.map((s, i) => (
@@ -416,14 +567,28 @@ function Wizard({ onClose }) {
         </div>
         <div className="bd">
           {step === 0 && <>
-            <div className="fl"><label className="fll">Tenant name</label><input className="inp" style={{ fontFamily: 'inherit' }} placeholder="e.g. ServiceNow" /></div>
-            <div className="fl"><label className="fll">Catalog MCP endpoint</label><input className="inp" defaultValue="https://mcp.servicenow.rai.io/catalog" /><div className="flh">Streamable-HTTP MCP URL. Protocol + capabilities negotiated on connect.</div></div>
+            <div className="fl"><label className="fll">Tenant name</label><input className="inp" style={{ fontFamily: 'inherit' }} placeholder="e.g. ServiceNow" value={tenantName} onChange={(e) => setTenantName(e.target.value)} /></div>
+            <div className="fl"><label className="fll">Catalog MCP endpoint</label><input className="inp" placeholder="https://example.com/mcp" value={serverUrl} onChange={(e) => setServerUrl(e.target.value)} /><div className="flh">Streamable-HTTP MCP URL. Protocol + capabilities negotiated on connect.</div></div>
+            <div className="fl"><label className="fll">Scopes <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>(optional)</span></label><input className="inp" placeholder="Optional, space-separated" value={scopes} onChange={(e) => setScopes(e.target.value)} /></div>
           </>}
           {step === 1 && <>
             <div className="fl"><label className="fll">Auth (auto-detected)</label><div className="flh">OAuth 2.1 server discovered. We register a client scoped to <b>catalog:read</b> + <b>asset:invoke</b>.</div></div>
-            <div className="authcard">{authed
-              ? <div style={{ color: 'var(--text-success)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: 10, fontSize: 12 }}><i className="ti ti-circle-check" style={{ fontSize: 18 }} />Authenticated · token acquired</div>
-              : <><i className="ti ti-lock-check big" /><div className="at">Authorize access</div><div className="as">Opens the tenant's Keycloak login. The hub only gets a scoped, short-lived token.</div><button className="authbtn" onClick={() => setAuthed(true)}><i className="ti ti-external-link" />Authenticate with Keycloak</button></>}
+            <div className="authcard">
+              {authed
+                ? <div style={{ color: 'var(--text-success)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: 10, fontSize: 12 }}><CheckCircle2 size={18} />Authenticated · connection established</div>
+                : <>
+                  <Lock size={24} style={{ color: 'var(--text-muted)', margin: '0 auto 4px' }} />
+                  <div className="at">Authorize access</div>
+                  <div className="as">Opens the tenant&#39;s OAuth login. The hub only gets a scoped, short-lived token.</div>
+                  {(authStatus === 'error' || authStatus === 'timeout') && authError && (
+                    <div style={{ fontSize: 11, color: 'var(--text-danger)', marginBottom: 8, padding: '6px 10px', background: 'rgba(0,0,0,.04)', borderRadius: 6 }}>{authError}</div>
+                  )}
+                  <button type="button" className="authbtn" onClick={handleAuthenticate} disabled={authStatus === 'connecting'}>
+                    {authStatus === 'connecting'
+                      ? <><Loader2 size={14} className="oauth-spinner" />Opening authentication...</>
+                      : <><ExternalLink size={14} />Authenticate</>}
+                  </button>
+                </>}
             </div>
           </>}
           {step === 2 && <>
