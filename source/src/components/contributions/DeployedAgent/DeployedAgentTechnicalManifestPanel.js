@@ -46,10 +46,8 @@ function isLikelyJsonManifestFile(file) {
  * Technical tab: download commented JSON template from `deployedagentmanifesttemplate.txt`, upload manifest, errors.
  * Self-contained Deployed Agent UI; parent owns manifest file state and `onManifestBrowse` / `onClearManifest`.
  *
- * `templateKind`:
- * - `"main"` (default) — always the main Deployed Agent manifest template (Technical section).
- * - `"a2a"` — A2A config template (Basic Info A2A upload only).
- * Never let Technical download/show the A2A template based on protocol selection.
+ * Pass `protocolBasicInfo` (same shape as Basic Info / `getDeployedCommunicationProtocol`) so the correct
+ * bundled file is used at click time — A2A → `a2a_config_template.json`; otherwise the default manifest template.
  */
 export function DeployedAgentTechnicalManifestPanel({
   tr,
@@ -61,22 +59,15 @@ export function DeployedAgentTechnicalManifestPanel({
   onManifestBrowse,
   onClearManifest,
   inputId = "manifest-upload",
-  /** @deprecated Prefer `templateKind`. Ignored when `templateKind` is set. */
+  /** Subset of deployed basic info for resolving Communication Protocol at download time (optional). */
   protocolBasicInfo,
-  /** `"main"` = Technical main manifest; `"a2a"` = Basic Info A2A config. */
-  templateKind,
 }) {
   const [showDownloadWarning, setShowDownloadWarning] = useState(false);
 
   const executeDownloadTemplate = async () => {
-    const resolvedKind =
-      templateKind === "a2a" || templateKind === "main"
-        ? templateKind
-        : protocolBasicInfo != null &&
-            getDeployedCommunicationProtocol(protocolBasicInfo) === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A
-          ? "a2a"
-          : "main";
-    const useA2aTemplate = resolvedKind === "a2a";
+    const resolvedProtocol =
+      protocolBasicInfo != null ? getDeployedCommunicationProtocol(protocolBasicInfo) : "";
+    const useA2aTemplate = resolvedProtocol === DEPLOYED_AGENT_COMMUNICATION_PROTOCOL.A2A;
     const templateUrl = useA2aTemplate ? A2A_CONFIG_TEMPLATE_URL : DEPLOYED_MANIFEST_TEMPLATE_TXT_URL;
     const downloadFilename = useA2aTemplate
       ? DEPLOYED_AGENT_A2A_CONFIG_DOWNLOAD_FILENAME

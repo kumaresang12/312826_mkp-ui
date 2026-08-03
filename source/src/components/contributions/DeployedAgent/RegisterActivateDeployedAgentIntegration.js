@@ -17,7 +17,6 @@ import {
   getDeployedUploadedMainManifestInvocationRoute,
   isUuidString,
   newUuid,
-  resolveDeployedPublisherFromUser,
   roundToOneDecimal,
 } from "./deployedAgentRegistrationUtils";
 import {
@@ -904,7 +903,7 @@ export function useDeployedAgentRegistration({
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
 
-    const { manifestData, uploadedManifestData, manifestFileContent, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm, departmentName, catalogCategories, user, userEmail, userUsername } = ctxPre;
+    const { manifestData, uploadedManifestData, manifestFileContent, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm } = ctxPre;
     let uploadedManifest = manifestData;
     if ((!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) &&
       uploadedManifestData &&
@@ -964,23 +963,13 @@ export function useDeployedAgentRegistration({
       return;
     }
 
-    const publisher = resolveDeployedPublisherFromUser(user, userEmail, userUsername);
     const manifestSourceForUiEdits =
       basicInfo?.mcpAuthenticationType === DEPLOYED_AGENT_MCP_AUTH_TYPES.JWT
         ? prepareDeployedManifestSourceForJwtMcpValidate(uploadedManifest)
         : uploadedManifest;
     const mergedForValidate = buildDeployedFinalManifest(
       manifestSourceForUiEdits,
-      {
-        basicInfo,
-        roiValue,
-        additionalInfo,
-        catalogPolicy,
-        validationForm,
-        departmentName,
-        category: catalogCategories,
-        publisher,
-      },
+      { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm },
       { includeMcpClientConfig: true }
     );
     if (!mergedForValidate) {
@@ -1010,7 +999,7 @@ export function useDeployedAgentRegistration({
         mcpConfig: uploadedMcpConfig,
       });
     }
-    const hostedResultMcp = buildHostedManifestJsonForObjectStore(manifestForApi, { assetType: "Agent", contributionType: "Deployed" });
+    const hostedResultMcp = buildHostedManifestJsonForObjectStore(manifestForApi, { assetType: "deployed", contributionType: "Deployed" });
     if (!hostedResultMcp.ok) {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedNoUiValidate.badPayload", {
@@ -1171,20 +1160,7 @@ export function useDeployedAgentRegistration({
     if (!validateBasicTab()) return;
     if (!validateValidationTab()) return;
 
-    const {
-      manifestData,
-      a2aConfigData,
-      basicInfo,
-      roiValue,
-      additionalInfo,
-      catalogPolicy,
-      validationForm,
-      departmentName,
-      catalogCategories,
-      user,
-      userEmail,
-      userUsername,
-    } = ctxPre;
+    const { manifestData, a2aConfigData, basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm } = ctxPre;
     const uploadedManifest = manifestData;
     if (!uploadedManifest || typeof uploadedManifest !== "object" || Array.isArray(uploadedManifest)) {
       setDeployedAgentValidatePassed(false);
@@ -1222,22 +1198,9 @@ export function useDeployedAgentRegistration({
       return;
     }
 
-    // Build final manifest from latest UI state (department/category/publisher + other UI fields).
-    // preserveEndpointFields keeps uploaded deployment endpoints / invocation route intact for A2A.
-    const publisher = resolveDeployedPublisherFromUser(user, userEmail, userUsername);
     const mergedForValidate = buildDeployedFinalManifest(
       uploadedManifest,
-      {
-        basicInfo,
-        roiValue,
-        additionalInfo,
-        catalogPolicy,
-        validationForm,
-        departmentName,
-        category: catalogCategories,
-        publisher,
-      },
-      { preserveEndpointFields: true }
+      { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm }
     );
     if (!mergedForValidate) {
       setDeployedAgentValidatePassed(false);
@@ -1258,8 +1221,7 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
-    const manifestForValidate = mergedForValidate;
-    const missing = getDeployedUploadedManifestMissingFields(manifestForValidate);
+    const missing = getDeployedUploadedManifestMissingFields(mergedForValidate);
     if (missing?.length) {
       setDeployedAgentValidatePassed(false);
       const detail = missing.join("; ");
@@ -1282,10 +1244,7 @@ export function useDeployedAgentRegistration({
       return;
     }
     const uploadedA2aConfig = uploadedA2a.a2aConfig;
-    const hostedResultA2a = buildHostedManifestJsonForObjectStore(manifestForValidate, {
-      assetType: "Agent",
-      contributionType: "Deployed",
-    });
+    const hostedResultA2a = buildHostedManifestJsonForObjectStore(mergedForValidate, { assetType: "deployed", contributionType: "Deployed" });
     if (!hostedResultA2a.ok) {
       setDeployedAgentValidatePassed(false);
       const desc = tr("ppl.registerActivate.deployedNoUiValidate.badPayload", {
@@ -1348,8 +1307,8 @@ export function useDeployedAgentRegistration({
     }
     if (typeof process !== "undefined" && process.env && process.env.NODE_ENV === "development") {
       console.debug("[validateDeployedAgent][A2A] invocation route", {
-        uploadedMainManifestRoute: getDeployedUploadedMainManifestInvocationRoute(manifestForValidate),
-        finalPayloadInvocationRoute: String(manifestForValidate?.deployment?.invocation_endpoint?.route ?? "").trim(),
+        uploadedMainManifestRoute: getDeployedUploadedMainManifestInvocationRoute(mergedForValidate),
+        finalPayloadInvocationRoute: String(mergedForValidate?.deployment?.invocation_endpoint?.route ?? "").trim(),
       });
     }
     try {
@@ -1485,8 +1444,6 @@ export function useDeployedAgentRegistration({
         catalogPolicy,
         validationForm,
         selectedDepartmentApiId,
-        departmentName,
-        catalogCategories,
         contributionId,
         agentId,
         roiEstimates,
@@ -1737,19 +1694,9 @@ export function useDeployedAgentRegistration({
             }
           }
           const includeMcpClientForStore = isDeployedAgentMcpProtocol(basicInfo);
-          const publisherForStore = resolveDeployedPublisherFromUser(user, userEmail, userUsername);
           const finalManifestForStore = buildDeployedFinalManifest(
             manifestData,
-            {
-              basicInfo,
-              roiValue,
-              additionalInfo,
-              catalogPolicy,
-              validationForm,
-              departmentName,
-              category: catalogCategories,
-              publisher: publisherForStore,
-            },
+            { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm },
             { includeMcpClientConfig: includeMcpClientForStore, preserveEndpointFields: true }
           );
           if (!finalManifestForStore) {
@@ -1764,7 +1711,7 @@ export function useDeployedAgentRegistration({
             });
             return;
           }
-          const hostedResult = buildHostedManifestJsonForObjectStore(finalManifestForStore, { assetType: "Agent", contributionType: "Deployed" });
+          const hostedResult = buildHostedManifestJsonForObjectStore(finalManifestForStore, { assetType: "deployed", contributionType: "Deployed" });
           if (!hostedResult.ok) {
             toast({
               title: tr("ppl.registerActivate.deployedAgent.objectStoreFailedTitle", {
@@ -1959,8 +1906,6 @@ export function RegisterActivateDeployedAgentProvider({
       runDeployedBasicNextStep: gql.runDeployedBasicNextStep,
       deployedRuntimesResolved: gql.deployedRuntimesResolved,
       fetchRuntimesLoading: gql.fetchRuntimesLoading,
-      // Expose latest A2A config from parent getContext for footer incomplete checks.
-      a2aConfigData: typeof getContext === "function" ? getContext()?.a2aConfigData : undefined,
     }),
     [
       gql.deployedAgentValidatePassed,
@@ -1974,7 +1919,6 @@ export function RegisterActivateDeployedAgentProvider({
       gql.runDeployedBasicNextStep,
       gql.deployedRuntimesResolved,
       gql.fetchRuntimesLoading,
-      getContext,
     ]
   );
 
@@ -1996,17 +1940,13 @@ export function RegisterActivateDeployedAgentValidationFooterButton({
   activeFormTab,
   selectedMode,
   basicInfo,
-  a2aConfigData,
   fallback,
   runtimeComplianceReady = true,
 }) {
   const ctx = useContext(DeployedAgentRegistrationContext);
-  const resolvedA2aConfigData =
-    a2aConfigData !== undefined ? a2aConfigData : ctx?.a2aConfigData;
   const validationTabBlocked =
     Boolean(basicInfo) &&
-    (isDeployedAgentMcpBasicConfigIncomplete(basicInfo) ||
-      isDeployedAgentA2aBasicConfigIncomplete(basicInfo, resolvedA2aConfigData));
+    (isDeployedAgentMcpBasicConfigIncomplete(basicInfo) || isDeployedAgentA2aBasicConfigIncomplete(basicInfo));
   const isMcpProtocol = isDeployedAgentMcpProtocol(basicInfo);
   const isA2aProtocol = isDeployedAgentA2aProtocol(basicInfo);
   if (isDeployedAgentMode(selectedMode) && activeFormTab === "basic" && ctx?.runDeployedBasicNextStep) {

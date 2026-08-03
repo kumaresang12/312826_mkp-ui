@@ -414,12 +414,9 @@ export function isDeployedAgentRequiresA2aSelection() {
   return false;
 }
 
-/** True when Communication Protocol = A2A and A2A config upload or auth fields are incomplete (Deployed only). */
-export function isDeployedAgentA2aBasicConfigIncomplete(basicInfo, a2aConfigData) {
+/** True when Communication Protocol = A2A and auth fields are incomplete (Deployed only). */
+export function isDeployedAgentA2aBasicConfigIncomplete(basicInfo) {
   if (!isDeployedAgentA2aProtocol(basicInfo)) return false;
-  if (a2aConfigData == null || typeof a2aConfigData !== "object" || Array.isArray(a2aConfigData)) {
-    return true;
-  }
   const t = String(basicInfo.mcpAuthenticationType ?? "").trim();
   if (t === "basic") return true;
   if (!t) return true;
@@ -436,13 +433,9 @@ export function isDeployedAgentA2aBasicConfigIncomplete(basicInfo, a2aConfigData
   return true;
 }
 
-/** Blocks Basic tab "Next" when protocol/config/auth is incomplete. */
-export function isDeployedAgentBasicInfoNextBlocked(basicInfo, a2aConfigData) {
-  if (!getDeployedCommunicationProtocol(basicInfo)) return true;
-  return (
-    isDeployedAgentMcpBasicConfigIncomplete(basicInfo) ||
-    isDeployedAgentA2aBasicConfigIncomplete(basicInfo, a2aConfigData)
-  );
+/** Blocks Basic tab "Next" when the no-UI path is invalid or auth is incomplete. */
+export function isDeployedAgentBasicInfoNextBlocked(basicInfo) {
+  return isDeployedAgentMcpBasicConfigIncomplete(basicInfo) || isDeployedAgentA2aBasicConfigIncomplete(basicInfo);
 }
 
 /** True when deployed Basic Info (MCP branch) is incomplete for validate/submit. */
@@ -1126,7 +1119,7 @@ export function parseManifestJsonForAgentMode(manifestFileContent, selectedMode,
   return { ok: true, parsed: parsedManifest };
 }
 
-export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, basicInfo, tr, a2aConfigData }) {
+export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, basicInfo, tr }) {
   const isPackaged = isPackagedAgentMode(selectedMode);
   const isDeployed = isDeployedAgentMode(selectedMode);
   if (!isDeployed && !isPackaged) return;
@@ -1153,21 +1146,12 @@ export function applyDeployedAgentBasicTabValidation(errors, { selectedMode, bas
       }
     }
     const requireMcpAgentJson = !isPackaged && isDeployedAgentMcpProtocol(basicInfo);
-    const requireA2aConfig = !isPackaged && isDeployedAgentA2aProtocol(basicInfo);
     const requireNoUiAuth =
       isPackaged || isDeployedAgentMcpProtocol(basicInfo) || (!isPackaged && isDeployedAgentA2aProtocol(basicInfo));
     if (requireNoUiAuth) {
       if (requireMcpAgentJson && basicInfo.mcpAgentJsonData == null) {
         errors.mcpAgentJson = tr("ppl.registerActivate.basic.errors.mcpJsonRequired", {
-          defaultValue: "Please upload the MCP config file.",
-        });
-      }
-      if (
-        requireA2aConfig &&
-        (a2aConfigData == null || typeof a2aConfigData !== "object" || Array.isArray(a2aConfigData))
-      ) {
-        errors.a2aConfig = tr("ppl.registerActivate.basic.errors.a2aConfigRequired", {
-          defaultValue: "Please upload the A2A config file.",
+          defaultValue: "Upload a valid MCP agent JSON file.",
         });
       }
       if (!basicInfo.mcpAuthenticationType) {
