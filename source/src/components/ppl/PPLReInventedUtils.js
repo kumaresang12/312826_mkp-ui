@@ -158,3 +158,53 @@ export function triggerZipDownload(base64Content, filename = "repository.zip") {
   link.remove();
   window.URL.revokeObjectURL(url);
 }
+
+
+// Plugin-only: opens the OS "Save As" dialog when supported, else falls back to auto-download.
+export async function savePluginZipToUserLocation(base64Content, filename = "plugin.zip") {
+  const safeName = String(filename || "plugin.zip")
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+    .trim() || "plugin.zip";
+  const finalName = safeName.endsWith(".zip") ? safeName : `${safeName}.zip`;
+
+  const bytes = Uint8Array.from(atob(base64Content), (c) => c.charCodeAt(0));
+  const blob = new Blob([bytes], { type: "application/zip" });
+
+  const supportsPicker =
+    typeof window !== "undefined" &&
+    typeof window.showSaveFilePicker === "function" &&
+    window.isSecureContext !== false;
+
+  if (supportsPicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: finalName,
+        types: [
+          {
+            description: "Plugin package (ZIP)",
+            accept: { "application/zip": [".zip"] },
+          },
+        ],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return { saved: true, cancelled: false };
+    } catch (err) {
+      if (err && (err.name === "AbortError" || err.code === 20)) {
+        return { saved: false, cancelled: true };
+      }
+      // Fall through to legacy download so the user still gets the file.
+    }
+  }
+
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = finalName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+  return { saved: true, cancelled: false };
+}

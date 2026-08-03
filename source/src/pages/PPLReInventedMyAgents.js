@@ -12,6 +12,7 @@ import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 
 import PPLAgentCard from "@/components/ppl/PPLAgentCard";
 import { setSelectedFavorite } from "../store/actions/common.action";
+import { savePluginZipToUserLocation } from "@/components/ppl/PPLReInventedUtils";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -77,6 +78,24 @@ export default function PPLReInventedMyAgents() {
     }
   };
 
+  // Plugin-only download: prompts the user to choose a save location via the OS file picker.
+  const handlePluginDownload = async (asset) => {
+    const pluginName = asset?.name || asset?.asset_name;
+    const branch = asset?.branch || "main";
+    if (!pluginName) {
+      toast.error("Download failed", { description: "Asset name is missing." });
+      return;
+    }
+    try {
+      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch } });
+      const result = data?.cloneAndDownloadRepo;
+      if (!result?.success) throw new Error(result?.error || "Download failed");
+      await savePluginZipToUserLocation(result.fileContent, pluginName);
+    } catch (err) {
+      toast.error("Download failed", { description: err?.message || "Could not download repository" });
+    }
+  };
+
   useEffect(() => {
     if (fetchFavoriteAgentsData?.fetchFavoriteAgents?.statusCode === 200) {
       dispatch(setSelectedFavorite(fetchFavoriteAgentsData?.fetchFavoriteAgents?.data?.favoriteAssets))
@@ -110,7 +129,7 @@ export default function PPLReInventedMyAgents() {
         onDetails={() => onOpenDetails(asset)}
         hideRun={assetView !== "agents"}
         showDownload={isDownloadable}
-        onDownload={() => handleSkillDownload(asset)}
+        onDownload={() => (assetView==="plugins" ? handlePluginDownload(asset):handleSkillDownload(asset))}
         fetchFavorite={() => refetchFavoriteAgents()}
       />
     );
