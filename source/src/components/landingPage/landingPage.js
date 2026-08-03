@@ -1,21 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import Header from '@/shared-components/layout/Header';
 import Sidebar from '@/shared-components/layout/Sidebar';
 import SubBar from '@/shared-components/layout/SubBar';
 import Banner from './Banner';
 import AssetTypes from '../../shared-components/layout/assetTypes';
 import PopularCategory from './popularCategory';
-import MarketplaceCard from './MarketplaceCard';
-import ContributeSection from './ContributeSection';
-import { POPULAR_CATEGORIES, WHY_MARKETPLACE, FEATURED_AGENTS } from '@/data/marketplace.data';
-import AssetCard from '../../shared-components/layout/assetCard';
+import MarketplaceCard from './marketplaceCard';
+import ContributeSection from './contributeSection';
+import { POPULAR_CATEGORIES, WHY_MARKETPLACE } from '@/data/marketplace.data';
 import { useNavigate } from "react-router-dom";
 
 const LandingPage = () => {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [subBarOpen, setSubBarOpen] = useState(true);
-  const [selectedType, setSelectedType] = useState('All');
   const navigate = useNavigate();
 
   const handleExploreAll = () => {
@@ -62,11 +60,6 @@ const LandingPage = () => {
     console.log('Learn more clicked');
   };
 
-  const filteredAgents = useMemo(() => {
-    if (selectedType === 'All') return FEATURED_AGENTS;
-    return FEATURED_AGENTS.filter((agent) => agent.type === selectedType);
-  }, [selectedType, FEATURED_AGENTS]);
-
   return (
     <div className={`app-wrapper app-index ${isDarkMode ? 'dark' : ''}`}>
       {/* Header */}
@@ -92,12 +85,7 @@ const LandingPage = () => {
               <div className="c-rm-index__title -features">Featured AI Agents & Tools</div>
 
               {/* Featured Agents Section */}
-              <AssetTypes setSelectedType={setSelectedType} selectedType={selectedType} onExploreAll={handleExploreAll} />
-              <div className="c-rm-index__cards">
-                {filteredAgents.map((agent) => (
-                  <AssetCard key={agent.id} agent={agent} />
-                ))}
-              </div>
+              <AssetTypes onExploreAll={handleExploreAll} />
 
               {/* Popular Categories Section */}
               <div className="c-rm-index__title">Popular Categories</div>

@@ -1,19 +1,24 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { getImage } from '../../helpers/util-common';
-import { DETAILS_HEADER_DATA, DETAILS_TABS } from '@/data/marketplace.data';
+import { DETAILS_TABS } from '@/data/marketplace.data';
 
 const DetailsHeader = ({
-  title = DETAILS_HEADER_DATA.title,
-  description = DETAILS_HEADER_DATA.description,
-  category = DETAILS_HEADER_DATA.category,
-  rating = DETAILS_HEADER_DATA.rating,
-  provider = DETAILS_HEADER_DATA.provider,
+  title = 'Asset Details',
+  description = '',
+  category = 'General',
+  rating = '-',
+  provider = '-',
+  type = 'Agent',
   activeTab ,
   onTabChange,
-  version = DETAILS_HEADER_DATA.version,
+  version = '-',
 }) => {
   const navigate = useNavigate();
+  const normalizedType = String(type || '').trim().toLowerCase();
+  const hasRating = rating !== null && rating !== undefined && rating !== '' && rating !== '-';
+  const hasVersion = version !== null && version !== undefined && version !== '' && version !== '-';
+  const hideNumericMeta = normalizedType === 'mcp' || normalizedType === 'skill' || normalizedType === 'skills' || (!hasRating && !hasVersion);
 
   const handleBackClick = (event) => {
     event.preventDefault();
@@ -32,17 +37,19 @@ const DetailsHeader = ({
       <div className="c-rm-analytics__title">{title}</div>
 
       <div className="c-rm-analytics__info">
-        {description} <a href="javascript:;">see more</a>
+        {description || '-'}
       </div>
 
       <div className="c-rm-analytics__values">
-        <div className="c-rm-analytics__chip">{category}</div>
+        <div className="c-rm-analytics__chip">{category || 'General'}</div>
+        {!hideNumericMeta && hasRating && (
+          <div className="c-rm-analytics__value">
+            <img src={getImage('star.svg')} alt="Star" />
+            {rating}
+          </div>
+        )}
         <div className="c-rm-analytics__value">
-          <img src={getImage('star.svg')} alt="Star" />
-          {rating}
-        </div>
-        <div className="c-rm-analytics__value">
-          {provider} • {version}
+          {hideNumericMeta || !hasVersion ? provider : `${provider} • ${version}`}
         </div>
         <div className="c-rm-analytics__value -green">
           <img src={getImage('check.svg')} alt="Verified" />

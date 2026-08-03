@@ -9,6 +9,25 @@
   overflow-y: auto;
 }
 
+.c-rm-empty-state {
+  grid-column: 1 / -1;
+  min-height: 235px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--rm-font-gray2, #75787a);
+  font-size: 1rem;
+  text-align: center;
+}
+
+.c-rm-agent-card__desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .cm-rm-analytics_investment-progress-fill {
   width: 60%;
 }

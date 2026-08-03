@@ -1,22 +1,100 @@
 import React, { useMemo, useState } from 'react';
-import { AGENT_TYPES, FEATURED_AGENTS } from '@/data/marketplace.data';
+import { useQuery } from '@apollo/client/react';
+import {
+  ASSET_TYPES,
+  MAX_ASSETS_PER_PAGE,
+  DEFAULT_QUERY_VARIABLES,
+  MCP_QUERY_VARIABLES,
+  buildAssetsByType,
+  createBalancedAssets,
+} from '@/data/marketplace.data';
+import { useNavigate } from 'react-router-dom';
+import { fetchAgentQuery, fetchMCPsQuery, fetchSkillsQuery } from '@/helpers/GraphQL/Queries';
 import AssetCard from './assetCard';
 import { getImage } from '../../helpers/util-common';
-import { useNavigate } from 'react-router-dom';
 
-const AssetTypes = ({ agents = FEATURED_AGENTS }) => {
+const AssetTypes = () => {
   const [selectedType, setSelectedType] = useState('All');
   const navigate = useNavigate();
 
-  const handleExploreAll = (explore) => {
-    explore.preventDefault();
-    navigate('/explore-all');
-  }
+  const handleExploreAll = (event) => {
+    event.preventDefault();
+    navigate('/explore-all', { state: { selectedType } });
+  };
 
-  const filteredAgents = useMemo(() => {
-    if (selectedType === 'All') return agents;
-    return agents.filter((agent) => agent.type === selectedType);
-  }, [selectedType, agents]);
+  const {
+    data: agentResponse,
+    loading: loadingAgents,
+    error: agentError,
+  } = useQuery(fetchAgentQuery, {
+    variables: DEFAULT_QUERY_VARIABLES,
+    fetchPolicy: 'network-only',
+    nextFetchPolicy: 'cache-first',
+  });
+
+  const {
+    data: mcpResponse,
+    loading: loadingMcps,
+    error: mcpError,
+  } = useQuery(fetchMCPsQuery, {
+    variables: MCP_QUERY_VARIABLES,
+    fetchPolicy: 'network-only',
+    nextFetchPolicy: 'cache-first',
+  });
+
+  const {
+    data: skillsResponse,
+    loading: loadingSkills,
+    error: skillsError,
+  } = useQuery(fetchSkillsQuery, {
+    variables: DEFAULT_QUERY_VARIABLES,
+    fetchPolicy: 'network-only',
+    nextFetchPolicy: 'cache-first',
+  });
+
+  const assetsByType = useMemo(() => {
+    return buildAssetsByType({
+      agentResponse,
+      mcpResponse,
+      skillsResponse,
+    });
+  }, [agentResponse, mcpResponse, skillsResponse]);
+
+  const allAssets = useMemo(() => {
+    return [
+      ...assetsByType.Agent,
+      ...assetsByType.MCP,
+      ...assetsByType.Skills,
+    ];
+  }, [assetsByType]);
+
+  const filteredAssets = useMemo(() => {
+    if (selectedType === 'All') {
+      return allAssets;
+    }
+
+    if (selectedType === 'Workflows') {
+      return [];
+    }
+
+    const selectedAssets = assetsByType[selectedType] || [];
+    return selectedAssets.filter((asset) => asset.type === selectedType);
+  }, [selectedType, allAssets, assetsByType]);
+
+  const visibleAssets = useMemo(() => {
+    if (selectedType === 'All') {
+      return createBalancedAssets(assetsByType.Agent, assetsByType.MCP, assetsByType.Skills, MAX_ASSETS_PER_PAGE);
+    }
+
+    if (selectedType === 'Workflows') {
+      return [];
+    }
+
+    return filteredAssets.slice(0, MAX_ASSETS_PER_PAGE);
+  }, [selectedType, filteredAssets, assetsByType]);
+
+  const isLoading = loadingAgents || loadingMcps || loadingSkills;
+  const errorMessage = agentError?.message || mcpError?.message || skillsError?.message;
 
   return (
     <>
@@ -30,11 +108,14 @@ const AssetTypes = ({ agents = FEATURED_AGENTS }) => {
             <span className="c-rm-type__label-arrow icon-chevron-right"></span>
           </div>
           <nav className="c-rm-type__tabs">
-            {AGENT_TYPES.map((type) => (
+            {ASSET_TYPES.map((type) => (
               <a
                 key={type}
-                href="javascript:;"
-                onClick={() => setSelectedType(type)}
+                href="#"
+                onClick={(event) => {
+                  event.preventDefault();
+                  setSelectedType(type);
+                }}
                 className={`c-rm-type__tab${selectedType === type ? ' -active' : ''}`}
               >
                 {type}
@@ -45,7 +126,24 @@ const AssetTypes = ({ agents = FEATURED_AGENTS }) => {
         <a href="javascript:;" className="c-rm-agent__more" onClick={handleExploreAll}>Explore All</a>
 
       </div>
-
+      <div className="c-rm-index__cards">
+        {isLoading ? (
+          <div className="c-rm-empty-state">Loading assets...</div>
+        ) : errorMessage ? (
+          <div className="c-rm-empty-state">Unable to load assets: {errorMessage}</div>
+        ) : visibleAssets.length > 0 ? (
+          visibleAssets.map((asset) => (
+            <AssetCard
+              key={asset.stableCardKey || `${asset.type}|${String(asset.id)}|${asset.title}`}
+              asset={asset}
+            />
+          ))
+        ) : (
+          <div className="c-rm-empty-state">
+            No Assets Available
+          </div>
+        )}
+      </div>
     </>
   );
 };

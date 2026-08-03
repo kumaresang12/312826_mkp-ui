@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useLocation } from "react-router-dom";
 import Header from "../../shared-components/layout/Header";
 import Sidebar from "../../shared-components/layout/Sidebar";
 import SubBar from "../../shared-components/layout/SubBar";
@@ -15,6 +16,8 @@ import AnalyticsAgent from "./analyticsAgent";
 const DetailsPage = () => {
   const [activeTab, setActiveTab] = useState("analytics-overview");
   const [subBarOpen, setSubBarOpen] = useState(true);
+  const location = useLocation();
+  const selectedAsset = location?.state?.asset || {};
 
   return (
     <div className="app-wrapper app-index">
@@ -29,7 +32,17 @@ const DetailsPage = () => {
 
             <div className="c-rm-marketplace__content -analytics">
               <div className="c-rm-marketplace__content-left">
-                <DetailsHeader activeTab={activeTab} onTabChange={setActiveTab} />
+                <DetailsHeader
+                  activeTab={activeTab}
+                  onTabChange={setActiveTab}
+                  title={selectedAsset?.title}
+                  description={selectedAsset?.description}
+                  category={selectedAsset?.category}
+                  rating={selectedAsset?.rating}
+                  provider={selectedAsset?.source}
+                  type={selectedAsset?.type}
+                  version={selectedAsset?.version}
+                />
 
                 <div className="c-rm-analytics__content">
                   <OverviewTab activeTab={activeTab} />

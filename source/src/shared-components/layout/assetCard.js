@@ -3,58 +3,68 @@ import { useNavigate } from 'react-router-dom';
 
 import { getImage } from '../../helpers/util-common';
 
-const AssetCard = ({ agent }) => {
+const AssetCard = ({ asset = {} }) => {
   const navigate = useNavigate();
+  const assetType = String(asset.type || '').trim().toLowerCase();
+  const categoryText = String(asset.category || '').trim();
+  const numericCategory = /^\d+(\.\d+)?$/.test(categoryText);
+  const categoryLabel = numericCategory ? '' : categoryText;
+  const displayCategory = assetType === 'agent' ? (categoryLabel || 'General') : '';
+  const hasRating = asset.rating !== null && asset.rating !== undefined && asset.rating !== '';
+  const hasVersion = Boolean(asset.version);
+  const hideNumericMeta = assetType === 'mcp' || assetType === 'skill' || assetType === 'skills' || (!hasRating && !hasVersion);
 
   const handleDetailsClick = (event) => {
     event.preventDefault();
-    navigate('/details');
+    navigate('/details', { state: { asset } });
   };
   
   return (
     <div className="c-rm-agent-card">
       <div className="c-rm-agent-card__header">
         <div className="c-rm-agent-card__subheader">
-          <div className="c-rm-agent-card__chip">{agent.category}</div>
-          {agent.trend && (
+          {displayCategory && <div className="c-rm-agent-card__chip">{displayCategory}</div>}
+          {asset.trend && (
             <div className="c-rm-agent-card__trend">
-              {agent.trend === 'Trending' ? (
+              {asset.trend === 'Trending' ? (
                 <img src={getImage('index/flash.svg')} alt="flash" />
               ) : (
                 <img src={getImage('index/starred.svg')} alt="star" />
               )}
-              {agent.trend}
+              {asset.trend}
             </div>
           )}
         </div>
-        <h3 className="c-rm-agent-card__title">{agent.title}</h3>
+        <h3 className="c-rm-agent-card__title" title={asset.title || 'Untitled Asset'}>{asset.title || 'Untitled Asset'}</h3>
       </div>
       <div className="c-rm-agent-card__body">
-        <p className="c-rm-agent-card__desc">{agent.description}</p>
+        <p className="c-rm-agent-card__desc" title={asset.description || ''}>{asset.description || '-'}</p>
         <div className="c-rm-agent-card__version">
           <div className="c-rm-agent-card__rating">
             <div className="c-rm-agent-card__rating-value">
               <span className="-agent">
-                <img src={getImage('rm-agent.svg')} alt="agent" />
-                {agent.type}
+                <img src={getImage('rm-agent.svg')} alt="asset type" />
+                {asset.type || 'Asset'}
               </span>
             </div>
             <div className="c-rm-agent-card__rating-value">
-              {agent.source}<span>•</span>{agent.version}
+              {hideNumericMeta || !hasVersion ? (asset.source || '-') : (<>{asset.source || '-'}<span>•</span>{asset.version}</>)}
             </div>
-            <div className="c-rm-agent-card__rating-value">
-              <img src={getImage('index/star.svg')} alt="star" />
-              {agent.rating}
-            </div>
+            {!hideNumericMeta && hasRating && (
+              <div className="c-rm-agent-card__rating-value">
+                <img src={getImage('index/star.svg')} alt="star" />
+                {asset.rating}
+              </div>
+            )}
           </div>
           <div className="c-rm-agent-card__rating">
-            {agent.isSecured && (
+            {asset.isSecured && (
               <div className="c-rm-agent-card__rating-item">
                 <img src={getImage('index/lock.svg')} alt="lock" />
                 Secured
               </div>
             )}
-            {agent.isVerified && (
+            {asset.isVerified && (
               <div className="c-rm-agent-card__rating-item">
                 <img src={getImage('index/circle-check.svg')} alt="circle-check" />
                 Verified
@@ -65,7 +75,7 @@ const AssetCard = ({ agent }) => {
       </div>
       <div className="c-rm-agent-card__footer">
         <a href="javascript:;" className="c-rm-marketplace__btn -primary -sm">
-          Run Agent<i className="icon-chevron-right"></i>
+          Run Asset<i className="icon-chevron-right"></i>
         </a>
         <a href="javascript:;" className="c-rm-marketplace__btn -secondary -sm" onClick={handleDetailsClick}>
           Details<i className="icon-chevron-right"></i>

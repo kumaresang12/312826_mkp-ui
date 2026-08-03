@@ -173,7 +173,7 @@ export const OTHER_CATEGORIES = [
   },
 ];
 
-export const FEATURED_AGENTS = [
+export const FEATURED_ASSETS = [
   {
     id: 1,
     category: 'HR',
@@ -252,9 +252,269 @@ export const FEATURED_AGENTS = [
     isVerified: true,
     trend: 'Trending',
   },
+  {
+    id: 7,
+    category: 'Platform',
+    title: 'Knowledge Gateway',
+    description: 'Connects approved enterprise tools through a managed MCP endpoint.',
+    type: 'MCP',
+    source: 'Internal',
+    version: 'v1.0',
+    rating: 4.1,
+    isSecured: true,
+    isVerified: true,
+    trend: null,
+  },
+  {
+    id: 8,
+    category: 'Developer',
+    title: 'Code Review Pack',
+    description: 'Bundles reusable review skills for quality, security, and standards checks.',
+    type: 'Skills',
+    source: 'SAP',
+    version: 'v1.3',
+    rating: 4.3,
+    isSecured: true,
+    isVerified: true,
+    trend: 'Used in your team',
+  },
 ];
+export const ASSET_TYPES = ['All', 'Agent', 'MCP', 'Skills', 'Workflows'];
 
-export const AGENT_TYPES = ['All', 'Agent', 'MCP', 'Skills', 'Workflows'];
+export const MAX_ASSETS_PER_PAGE = 6;
+
+export const DEFAULT_QUERY_VARIABLES = {
+  lang: 'en',
+  page: null,
+  limit: null,
+  catalogId: null,
+  catalogDataId: null,
+  audience: null,
+  assetIds: null,
+};
+
+export const MCP_QUERY_VARIABLES = {
+  lang: 'en',
+  page: null,
+  limit: null,
+  assetId: null,
+  assetIds: null,
+  catalogId: null,
+  catalogDataId: null,
+};
+
+export const normalizeApiData = (rawData) => {
+  if (!rawData) {
+    return [];
+  }
+
+  if (Array.isArray(rawData)) {
+    return rawData;
+  }
+
+  if (typeof rawData === 'string') {
+    try {
+      return normalizeApiData(JSON.parse(rawData));
+    } catch (error) {
+      return [];
+    }
+  }
+
+  if (Array.isArray(rawData?.data)) {
+    return rawData.data;
+  }
+
+  if (Array.isArray(rawData?.items)) {
+    return rawData.items;
+  }
+
+  return [];
+};
+
+export const normalizeTypeLabel = (value) => {
+  if (!value || typeof value !== 'string') {
+    return null;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  if (normalized === 'agent' || normalized === 'agents') {
+    return 'Agent';
+  }
+
+  if (normalized === 'mcp' || normalized === 'mcps' || normalized.includes('mcp')) {
+    return 'MCP';
+  }
+
+  if (normalized === 'skill' || normalized === 'skills') {
+    return 'Skills';
+  }
+
+  if (normalized === 'workflow' || normalized === 'workflows') {
+    return 'Workflows';
+  }
+
+  return null;
+};
+
+export const inferAssetType = (item) => {
+  const title = String(item?.name || item?.title || item?.assetName || '').toLowerCase();
+
+  if (title.includes('mcp')) {
+    return 'MCP';
+  }
+  if (title.includes('workflow')) {
+    return 'Workflows';
+  }
+  if (title.includes('skill')) {
+    return 'Skills';
+  }
+  if (title.includes('agent')) {
+    return 'Agent';
+  }
+
+  const typeCandidates = [
+    item?.type,
+    item?.assetType,
+    item?.asset_type,
+    item?.assetCategory,
+    item?.category,
+    item?.entityType,
+    item?.templateType,
+  ];
+
+  for (const candidate of typeCandidates) {
+    const normalized = normalizeTypeLabel(candidate);
+    if (normalized) {
+      return normalized;
+    }
+  }
+
+  return null;
+};
+
+const parseRating = (value) => {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const parseCategory = (value) => {
+  const normalized = String(value ?? '').trim();
+  if (!normalized) {
+    return '';
+  }
+
+  // API sometimes sends numeric category ids (e.g. 1, 6, 9); do not render those as labels.
+  return /^\d+(\.\d+)?$/.test(normalized) ? '' : normalized;
+};
+
+export const mapToAssetCardModel = (items, sourceType) => {
+  return items.map((item, index) => {
+    const inferredType = inferAssetType(item);
+    const resolvedType = inferredType || (sourceType === 'SkillsAPI' ? 'Skills' : null);
+    const title = item?.name || item?.title || item?.assetName || 'Untitled Asset';
+    const rawId = item?.asset_id || item?.assetId || item?.id || index;
+    const stableCardKey = `${sourceType}|${String(rawId)}|${String(title).trim().toLowerCase()}`;
+
+    return {
+      id: item?.id || item?.assetId || item?.asset_id || `asset-${index}`,
+      stableCardKey,
+      title,
+      description: item?.description || item?.shortDescription || item?.desc || '',
+      type: resolvedType,
+      inferredType: resolvedType,
+      category: parseCategory(item?.category || item?.domain || item?.function),
+      source: item?.source || item?.provider || item?.vendor || '',
+      version: item?.version || item?.assetVersion || null,
+      rating: parseRating(item?.rating),
+      isSecured: Boolean(item?.isSecured ?? true),
+      isVerified: Boolean(item?.isVerified ?? true),
+      trend: item?.trend || null,
+    };
+  });
+};
+
+export const buildAssetsByType = ({ agentResponse, mcpResponse, skillsResponse }) => {
+  const queryAgentAssets = mapToAssetCardModel(normalizeApiData(agentResponse?.fetchAgents?.data), 'AgentAPI');
+  const queryMcpAssets = mapToAssetCardModel(normalizeApiData(mcpResponse?.fetchMCPs?.data), 'MCPAPI');
+  const querySkillAssets = mapToAssetCardModel(normalizeApiData(skillsResponse?.fetchSkills?.data), 'SkillsAPI');
+
+  const bucketed = {
+    Agent: [],
+    MCP: [],
+    Skills: [],
+    Workflows: [],
+  };
+
+  const dedupe = new Set();
+  const allFetchedAssets = [...queryAgentAssets, ...queryMcpAssets, ...querySkillAssets];
+
+  allFetchedAssets.forEach((asset) => {
+    const normalizedTitle = String(asset.title || '').trim().toLowerCase();
+    const normalizedDescription = String(asset.description || '').trim().toLowerCase();
+    const key = normalizedTitle || `${normalizedDescription}|${String(asset.id)}`;
+
+    if (dedupe.has(key)) {
+      return;
+    }
+
+    dedupe.add(key);
+    const bucketType = asset.inferredType || asset.type;
+
+    if (bucketed[bucketType]) {
+      bucketed[bucketType].push({ ...asset, type: bucketType });
+    }
+  });
+
+  return bucketed;
+};
+
+export const createBalancedAssets = (agents, mcps, skills, maxVisible = MAX_ASSETS_PER_PAGE) => {
+  const pools = [agents, mcps, skills];
+  const pointers = [0, 0, 0];
+  const mixed = [];
+
+  while (mixed.length < maxVisible) {
+    let addedInCycle = false;
+
+    for (let i = 0; i < pools.length && mixed.length < maxVisible; i += 1) {
+      if (pointers[i] < pools[i].length) {
+        mixed.push(pools[i][pointers[i]]);
+        pointers[i] += 1;
+        addedInCycle = true;
+      }
+    }
+
+    if (!addedInCycle) {
+      break;
+    }
+  }
+
+  return mixed;
+};
+
+export const getAssetsForType = (assetsByType, selectedType) => {
+  if (selectedType === 'All') {
+    return [
+      ...assetsByType.Agent,
+      ...assetsByType.MCP,
+      ...assetsByType.Skills,
+      ...assetsByType.Workflows,
+    ];
+  }
+
+  return assetsByType[selectedType] || [];
+};
+
+export const paginateAssets = (assets, page, pageSize = MAX_ASSETS_PER_PAGE) => {
+  const safePage = Math.max(1, page);
+  const start = (safePage - 1) * pageSize;
+  return assets.slice(start, start + pageSize);
+};
 
 export const POPULAR_CATEGORIES = [
   { id: 1, name: 'Analytics', icon: 'analytics' },
