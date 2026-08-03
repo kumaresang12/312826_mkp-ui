@@ -2225,7 +2225,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           treeJson={treeJson}
         />
 
-        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[300px]"}`}>
+        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[250px]"}`}>
           {showMarketplaceLanding ? (
             <main className="relative z-10">
               <section className="relative overflow-hidden px-6 pb-12 pt-16 md:px-10 lg:px-12 lg:pt-20">

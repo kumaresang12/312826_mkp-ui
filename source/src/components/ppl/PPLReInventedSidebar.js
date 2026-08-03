@@ -362,10 +362,10 @@ export default function ReInventedSidebar({
       const isTopLevelHighlighted = isTopLevel && isInActivePath;
 
       return (
-        <div key={node.id || `${node.slug}-${label}`} className={isTopLevel ? "space-y-2" : "space-y-1"}>
+        <div key={node.id || `${node.slug}-${label}`} className={[isTopLevel ? "space-y-1" : "", "w-max min-w-full"].join(" ")}>
           <div
             className={[
-              "flex items-center gap-2 rounded-xl transition-colors",
+              "flex w-max min-w-full items-center gap-2 rounded-xl transition-colors",
               isTopLevel ? "px-1 py-1" : "px-2 py-1.5",
               (isActive)
                 ? dark
@@ -382,7 +382,7 @@ export default function ReInventedSidebar({
               onClick={() => handleTreeNodeSelect(node)}
               title={label}
               className={[
-                "flex min-w-0 flex-1 items-center gap-3 text-left",
+                "flex w-max min-w-0 items-center gap-3 text-left",
                 isTopLevel ? "py-1" : "py-0.5",
               ].join(" ")}
               style={{ paddingLeft: isTopLevel ? 0 : `${level * 14}px` }}
@@ -406,7 +406,7 @@ export default function ReInventedSidebar({
                 />
               )}
               <span className={[
-                "min-w-0 truncate",
+                "whitespace-nowrap",
                 isTopLevel
                   ? `text-[13px] uppercase tracking-[0.05em] ${isTopLevelHighlighted ? "font-semibold" : "font-medium"} ${dark ? "text-[hsl(0_0%_96%)]" : isTopLevelHighlighted ? "text-[hsl(232_61%_21%)]" : "text-[hsl(205_10%_63%)]"}`
                   : "text-[12px] font-medium",
@@ -446,7 +446,7 @@ export default function ReInventedSidebar({
   };
 
   return (
-    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[300px]"}`} style={{ paddingBottom: "0.5rem" }}>
+    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[250px]"}`} style={{ paddingBottom: "0.5rem" }}>
       <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
         {/* <div className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
           <div className="flex items-center gap-3 min-w-0">
@@ -544,9 +544,9 @@ export default function ReInventedSidebar({
             >
               {tr("ppl.sidebar.browseByCategories", { defaultValue: "Browse by Categories" })}
             </div>
-            <div className="min-h-0 flex-1 overflow-hidden px-2 pt-2">
-              <div className="h-full overflow-y-auto pr-1">
-                <div className="space-y-3 pb-3">
+            <div className="min-h-0 flex-1 overflow-hidden px-2">
+              <div className="h-full overflow-x-auto overflow-y-auto pr-1 pb-1">
+                <div className="min-w-max space-y-1">
                   {renderTreeNodes(hierarchyTree)}
                 </div>
               </div>
@@ -561,7 +561,7 @@ export default function ReInventedSidebar({
             <button
               type="button"
               title={tr("ppl.persona.label", { defaultValue: "Persona" })}
-              className={`flex items-center transition-all ${dark ? "border border-[hsl(183_26%_20%)] bg-[hsl(183_30%_13%)] text-[hsl(0_0%_96%)] shadow-[0_10px_22px_rgba(4,16,18,0.26)]" : "border border-[hsl(200_20%_90%)] bg-white text-[hsl(183_43%_18%)] shadow-[0_6px_16px_rgba(184,204,212,0.12)]"} ${collapsed ? "mx-auto h-8 w-8 justify-center rounded-full text-[10px] font-medium" : "w-full gap-3 rounded-xl px-3 py-2 text-left"}`}
+              className={`flex items-center transition-all ${dark ? "border border-[hsl(183_26%_20%)] bg-[hsl(183_30%_13%)] text-[hsl(0_0%_96%)] shadow-[0_10px_22px_rgba(4,16,18,0.26)]" : "border border-[hsl(200_20%_90%)] bg-white text-[hsl(183_43%_18%)] shadow-[0_6px_16px_rgba(184,204,212,0.12)]"} ${collapsed ? "mx-auto h-8 w-8 justify-center rounded-full text-[10px] font-medium" : "w-full gap-3 rounded-xl px-3 py-1 text-left"}`}
             >
               <span className={`flex shrink-0 items-center justify-center rounded-full font-medium ${dark ? "bg-[hsl(183_24%_18%)] text-[hsl(174_30%_86%)]" : hasBrandColors ? "" : "bg-[hsl(180_27%_96%)] text-[hsl(183_43%_18%)]"} ${collapsed ? "h-8 w-8 text-[10px]" : "h-9 w-9 text-[10px]"}`}
                 style={!dark && hasBrandColors ? { background: `${brandPrimary}1a`, color: brandPrimary } : undefined}
@@ -618,7 +618,7 @@ export default function ReInventedSidebar({
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className={`flex items-center justify-center transition-colors ${dark ? "text-[hsl(174_12%_62%)] hover:bg-[hsl(183_30%_16%)] hover:text-[hsl(0_0%_96%)]" : "text-[hsl(205_11%_58%)] hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)]"} ${collapsed ? "mx-auto h-8 w-8 rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3 py-2"}`}
+          className={`flex items-center justify-center transition-colors ${dark ? "text-[hsl(174_12%_62%)] hover:bg-[hsl(183_30%_16%)] hover:text-[hsl(0_0%_96%)]" : "text-[hsl(205_11%_58%)] hover:bg-[hsl(180_27%_96%)] hover:text-[hsl(183_43%_18%)]"} ${collapsed ? "mx-auto h-8 w-8 rounded-xl" : "h-9 w-full gap-3 rounded-xl px-3 py-1"}`}
           title={collapsed ? tr("common.expand", { defaultValue: "Expand" }) : tr("common.collapse", { defaultValue: "Collapse" })}
         >
           <ChevronLeft className={`h-4 w-4 ${collapsed ? "rotate-180" : ""}`} />
