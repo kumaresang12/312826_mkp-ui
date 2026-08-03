@@ -69,7 +69,7 @@ import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavo
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO, incrementAgentRunCountMutation } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails, setAllPluginsDetails } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
-import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData, normalizePluginsData } from "@/components/ppl/PPLReInventedUtils";
+import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData, normalizePluginsData, savePluginZipToUserLocation } from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
 import { canIncrementAgentRunCount } from "@/helpers/agentRunCountThrottle";
@@ -557,10 +557,12 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             >
               <Heart className={`h-[18px] w-[18px] ${favoriteIconClass}`} />
             </button>
+          {type !== "plugins" && (  
             <div className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${ratingBadgeClass}`}>
               <Star className="h-3 w-3 fill-[#d8a63c] text-[#d8a63c]" />
               <span className="text-[12px]">{rating}</span>
             </div>
+          )}
           </div>
         </div>
 
@@ -580,7 +582,11 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
 
         {type !== "data_products" && (
           <div className={`relative mb-3 flex items-center gap-1.5 text-[11px] ${metaClass}`}>
+            {type === "plugins" ? (
+              <Download className="h-3.5 w-3.5" />
+            ) : (     
             <Activity className="h-3.5 w-3.5" />
+            )}
             <span className="font-medium">{runCount}</span>
             <span className={metaDividerClass}>•</span>
             <span className="truncate">{integrationsLabel}</span>
@@ -609,7 +615,6 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             </span>
           )}
         </div>
-
 
         <div className={`relative mt-auto flex flex-nowrap items-center justify-center gap-3 border-t pt-4 ${light ? "border-[#d9e3e8]" : "border-[hsl(183_26%_18%)]"}`}>
           {hasPrimaryAction && type !== "plugins" ? (
@@ -1785,6 +1790,35 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
   };
 
+  // Plugin-only download: prompts the user to choose a save location via the OS file picker.
+  const handlePluginDownload = async (asset) => {
+    const pluginName = asset?.name || asset?.asset_name;
+    const branch = asset?.branch || "main";
+    if (!pluginName) return;
+
+    try {
+      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch } });
+      const result = data?.cloneAndDownloadRepo;
+      if (!result?.success) throw new Error(result?.error || "Download failed");
+      if (!result?.fileContent) throw new Error("Empty file content returned by server");
+
+      await savePluginZipToUserLocation(result.fileContent, pluginName);
+    } catch (err) {
+      console.error("Plugin download failed", err);
+      toast.error("Download failed", {
+        description: err?.message || "Could not download plugin",
+        duration: 10000,
+        closeButton: false,
+        position: "bottom-right",
+        classNames: {
+          toast:
+            "group-[.toaster]:!bg-red-100/90 group-[.toaster]:!border-red-300/70 group-[.toaster]:!text-red-900 group-[.toaster]:backdrop-blur-md",
+          description: "group-[.toast]:!text-red-800/85",
+        },
+      });
+    }
+  };
+
   const handleRunAgent = async (asset) => {
     try {
       // Fire-and-forget: bump runagent_count in the DB (throttled to once per 5s
@@ -2196,7 +2230,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           onToggleFavorite={handleToggleFavorite}
                           onPrimary={() => handleAssetPrimary(asset, type)}
                           onDetails={() => handleAssetDetails(asset, type)}
-                          onDownload={() => handleSkillDownload(asset)}
+                          onDownload={() => (type === "plugins" ? handlePluginDownload(asset) : handleSkillDownload(asset))}
                           runCount={type === "agents" ? agentRunCounts[asset.asset_id] : undefined}
                         />
                       ))}
