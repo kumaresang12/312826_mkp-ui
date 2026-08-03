@@ -1804,7 +1804,25 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       if (!result?.success) throw new Error(result?.error || "Download failed");
       if (!result?.fileContent) throw new Error("Empty file content returned by server");
 
-      await savePluginZipToUserLocation(result.fileContent, pluginName);
+      const saveResult = await savePluginZipToUserLocation(result.fileContent, pluginName);
+      if (saveResult?.cancelled) {
+        toast.info("Download cancelled", {
+          duration: 4000,
+          closeButton: false,
+          position: "bottom-right",
+        });
+      } else if (saveResult?.saved) {
+        toast.success("Plugin downloaded successfully", {
+          duration: 5000,
+          closeButton: false,
+          position: "bottom-right",
+          classNames: {
+            toast:
+              "group-[.toaster]:!bg-green-100/90 group-[.toaster]:!border-green-300/70 group-[.toaster]:!text-green-900 group-[.toaster]:backdrop-blur-md",
+            description: "group-[.toast]:!text-green-800/85",
+          },
+        });
+      }
     } catch (err) {
       console.error("Plugin download failed", err);
       toast.error("Download failed", {
