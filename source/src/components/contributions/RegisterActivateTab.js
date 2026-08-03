@@ -5665,20 +5665,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                       </div>
                     )}
                     <Tabs value={activeFormTab} onValueChange={handleFormTabChange} className="w-full">
-                      <TabsList
-                        className={cn(
-                          "grid w-full",
-                          isDataProductFlow && formTabOrder.length === 3
-                            ? "grid-cols-3"
-                            : isDeployedAgentMode(selectedMode) && formTabOrder.length === 7
-                              ? "grid-cols-7"
-                              : isDeployedAgentMode(selectedMode) && formTabOrder.length === 5
-                                ? "grid-cols-5"
-                                : formTabOrder.length === 4
-                                  ? "grid-cols-4"
-                                  : "grid-cols-7"
-                        )}
-                      >
+                      <div className="w-full overflow-x-auto pb-2">
+                        <TabsList
+                          className="grid w-max grid-flow-col auto-cols-max gap-0 [&_[role=tab]]:px-2"
+                        >
                         {/* ──── Data Product Flow Tabs ──── */}
                         {isDataProductFlow && (
                           <>
@@ -5734,7 +5724,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
 
                           </>
                         )}
-                      </TabsList>
+                        </TabsList>
+                      </div>
 
                       <TabsContent value="technical" className="mt-6 space-y-4">
                         {isDeployedAgentMode(selectedMode) ? (
