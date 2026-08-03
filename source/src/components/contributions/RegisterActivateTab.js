@@ -6901,7 +6901,6 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                 {basicErrors.capabilities && <p className="text-xs text-destructive">{basicErrors.capabilities}</p>}
                               </div>
                             )}
-                        
                           </fieldset>
                       )}
                       </TabsContent>
