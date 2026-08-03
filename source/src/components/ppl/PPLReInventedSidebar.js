@@ -103,7 +103,51 @@ function normalizeRoles(roles) {
     })
     .map((role) => role.trim().toLowerCase())
     .filter(Boolean);
-}
+}const sapItems = [
+  {
+    name: "Finance & Risk",
+    level: 1,
+    icon: "ti-currency-dollar",
+    expanded: true,
+  },
+  {
+    name: "Billing",
+    level: 2,
+    icon: "ti-file-invoice",
+    expanded: true,
+  },
+  {
+    name: "Invoicing",
+    level: 3,
+    icon: "ti-folder",
+    expanded: true,
+  },
+  {
+    name: "AP automation",
+    level: 4,
+    icon: "ti-folder",
+    expanded: true,
+  },
+  {
+    name: "Duplicate detection",
+    level: 5,
+    icon: "ti-circle-dot",
+    selected: true,
+  },
+  {
+    name: "Rules engine",
+    level: 6,
+    icon: "ti-circle-dot",
+  },
+  {
+    name: "Supply Chain",
+    level: 2,
+    icon: "ti-truck",
+    expanded: false,
+  },
+];
+
+
 
 export default function ReInventedSidebar({
   persona = "employee",
@@ -359,101 +403,157 @@ export default function ReInventedSidebar({
           </div>
         )}
 
-        {!collapsed && isMarketplaceSelected && sidebarCatalogSections.length > 0 && (
+        {!collapsed && isMarketplaceSelected && (
           <div className="flex min-h-0 flex-1 flex-col">
             <span
               aria-hidden="true"
               className={`mb-2 h-px shrink-0 ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[hsl(205_18%_88%)]"}`}
             />
             <div
-              className={`px-2 pb-3 pt-3 text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}
+              className={`px-2 pb-2 pt-3 text-sm font-medium shrink-0 ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}
             >
               {tr("ppl.sidebar.browseByCategories", { defaultValue: "Browse by Categories" })}
             </div>
-            <div className="min-h-0 flex-1 overflow-hidden px-2 pt-2">
-              <div className="h-full overflow-y-auto pr-1">
-                <div className="space-y-3 pb-3">
-                  {sidebarCatalogSections.map((section) => {
-                    const isExpanded = expandedSectionId === section.catalogId;
-                    const isSectionActive = effectiveFilters.some(
-                      (filter) => Number(filter?.category) === Number(section.catalogId) && filter?.catalogDataId == null,
-                    );
-                    return (
-                      <div key={section.catalogId || section.catalogName} className="space-y-2">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleSection(section)}
-                          className={[
-                            "flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] transition-colors",
-                            isSectionActive
-                              ? dark
-                                ? "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)]"
-                                : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
-                              : dark
-                                ? "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]"
-                                : "text-[hsl(205_10%_63%)] hover:bg-[hsl(180_27%_96%)]",
-                          ].join(" ")}
-                        >
-                          <span className="truncate text-left">{section.catalogName}</span>
-                          <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
-                        </button>
+            <div className="min-h-0 flex-1 overflow-hidden px-2 pt-1">
+              <div className="h-full overflow-y-auto pr-1 ppl-scrollbar">
+                {/* Catalog sections from backend */}
+                {sidebarCatalogSections.length > 0 && (
+                  <div className="space-y-3 pb-2">
+                    {sidebarCatalogSections.map((section) => {
+                      const isExpanded = expandedSectionId === section.catalogId;
+                      const isSectionActive = effectiveFilters.some(
+                        (filter) => Number(filter?.category) === Number(section.catalogId) && filter?.catalogDataId == null,
+                      );
+                      return (
+                        <div key={section.catalogId || section.catalogName} className="space-y-2">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSection(section)}
+                            className={[
+                              "flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] transition-colors",
+                              isSectionActive
+                                ? dark
+                                  ? "bg-[hsl(183_30%_16%)] text-[hsl(0_0%_96%)]"
+                                  : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
+                                : dark
+                                  ? "text-[hsl(174_12%_60%)] hover:bg-[hsl(183_30%_16%)]"
+                                  : "text-[hsl(205_10%_63%)] hover:bg-[hsl(180_27%_96%)]",
+                            ].join(" ")}
+                          >
+                            <span className="truncate text-left">{section.catalogName}</span>
+                            <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                          </button>
 
-                        {isExpanded && (
-                          <div className="space-y-1">
-                            {section.catalogData.map((item) => {
-                              const isActive = effectiveFilters.some(
-                                (filter) =>
-                                  Number(filter?.category) === Number(section.catalogId) &&
-                                  Number(filter?.catalogDataId) === Number(item.catalogDataId),
-                              );
-                              const Icon = getCatalogIcon(item.icon);
+                          {isExpanded && (
+                            <div className="space-y-1">
+                              {section.catalogData.map((item) => {
+                                const isActive = effectiveFilters.some(
+                                  (filter) =>
+                                    Number(filter?.category) === Number(section.catalogId) &&
+                                    Number(filter?.catalogDataId) === Number(item.catalogDataId),
+                                );
+                                const Icon = getCatalogIcon(item.icon);
 
-                              return (
-                                <button
-                                  key={`${section.catalogId}-${item.catalogDataId}`}
-                                  type="button"
-                                  onClick={() => handleSidebarCatalogClick(section, item)}
-                                  className={[
-                                    "flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[12px] transition-colors",
-                                    isActive
-                                      ? dark
-                                        ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
-                                        : hasBrandColors ? "bg-[hsl(180_27%_94%)]" : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
-                                      : dark
-                                        ? "text-[hsl(174_12%_74%)] hover:bg-[hsl(183_30%_16%)]"
-                                        : hasBrandColors ? "hover:bg-[hsl(180_27%_96%)]" : "text-[hsl(183_34%_36%)] hover:bg-[hsl(180_27%_96%)]",
-                                  ].join(" ")}
-                                  style={!dark && hasBrandColors ? { color: `${brandPrimary}D9` } : undefined}
-                                  title={item.catalogDataName}
-                                >
-                                  {Icon ? (
-                                    <Icon
-                                      className={[
-                                        "h-4 w-4 shrink-0",
-                                        isActive
-                                          ? dark
-                                            ? "text-[hsl(174_34%_82%)]"
-                                            : hasBrandColors ? "" : "text-[hsl(183_43%_18%)]"
-                                          : dark
-                                            ? "text-[hsl(174_12%_64%)]"
-                                            : hasBrandColors ? "" : "text-[hsl(183_24%_58%)]",
-                                      ].join(" ")}
-                                    />
-                                  ) : (
-                                    <span
-                                      className={`mt-[1px] h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`}
-                                      style={isActive ? { background: grad(135) || "linear-gradient(135deg,#53c0c8 0%,#d7aa4b 100%)" } : undefined}
-                                    />
-                                  )}
-                                  <span className="truncate">{item.catalogDataName}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
+                                return (
+                                  <button
+                                    key={`${section.catalogId}-${item.catalogDataId}`}
+                                    type="button"
+                                    onClick={() => handleSidebarCatalogClick(section, item)}
+                                    className={[
+                                      "flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-[12px] transition-colors",
+                                      isActive
+                                        ? dark
+                                          ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]"
+                                          : hasBrandColors ? "bg-[hsl(180_27%_94%)]" : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]"
+                                        : dark
+                                          ? "text-[hsl(174_12%_74%)] hover:bg-[hsl(183_30%_16%)]"
+                                          : hasBrandColors ? "hover:bg-[hsl(180_27%_96%)]" : "text-[hsl(183_34%_36%)] hover:bg-[hsl(180_27%_96%)]",
+                                    ].join(" ")}
+                                    style={!dark && hasBrandColors ? { color: `${brandPrimary}D9` } : undefined}
+                                    title={item.catalogDataName}
+                                  >
+                                    {Icon ? (
+                                      <Icon
+                                        className={[
+                                          "h-4 w-4 shrink-0",
+                                          isActive
+                                            ? dark
+                                              ? "text-[hsl(174_34%_82%)]"
+                                              : hasBrandColors ? "" : "text-[hsl(183_43%_18%)]"
+                                            : dark
+                                              ? "text-[hsl(174_12%_64%)]"
+                                              : hasBrandColors ? "" : "text-[hsl(183_24%_58%)]",
+                                        ].join(" ")}
+                                      />
+                                    ) : (
+                                      <span
+                                        className={`mt-[1px] h-2.5 w-2.5 shrink-0 rounded-full ${isActive ? "" : dark ? "bg-[hsl(183_26%_28%)]" : "bg-[hsl(180_18%_78%)]"}`}
+                                        style={isActive ? { background: grad(135) || "linear-gradient(135deg,#53c0c8 0%,#d7aa4b 100%)" } : undefined}
+                                      />
+                                    )}
+                                    <span className="truncate">{item.catalogDataName}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Federated Tenants — after catalog items, same scroll area */}
+                <div className="pb-3">
+                  <span
+                    aria-hidden="true"
+                    className={`mb-2 block h-px ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[hsl(205_18%_88%)]"}`}
+                  />
+                  <div className={`flex items-center justify-between px-2 pb-2 pt-1 text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}>
+                    <span>Federated tenants</span>
+                    <span className={`rounded-full px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-[0.04em] leading-none ${dark ? "bg-[rgba(13,148,136,0.16)] text-[#22d3c5]" : "bg-[rgba(13,148,136,0.12)] text-[#0d9488]"}`}>3 connected</span>
+                  </div>
+                  <div className="space-y-1">
+                    {/* SAP Catalog */}
+                    <div>
+                      <div className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] transition-colors ${dark ? "text-[#168de0] hover:bg-[hsl(183_30%_16%)]" : "text-[#1672be] hover:bg-[hsl(180_27%_96%)]"}`}>
+                        <span className="h-2 w-2 shrink-0 rounded-sm bg-[#1689d4]" />
+                        <span className="flex-1 truncate text-left">SAP Catalog</span>
+                        <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-normal leading-none ${dark ? "bg-[rgba(13,148,136,0.2)] text-[#13d7c4]" : "bg-[rgba(13,148,136,0.12)] text-[#0d9488]"}`}>new</span>
+                        <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] leading-none ${dark ? "bg-[rgba(0,119,190,0.22)] text-[#1589d4]" : "bg-[rgba(22,114,190,0.12)] text-[#1672be]"}`}>148</span>
                       </div>
-                    );
-                  })}
+                      <div className="mt-0.5 space-y-px">
+                        {sapItems.map((item) => (
+                          <div
+                            key={item.name}
+                            className={`flex items-center gap-2 rounded-xl py-1.5 pr-2 text-[11px] transition-colors ${item.selected ? dark ? "bg-[hsl(183_30%_16%)] text-[hsl(174_34%_82%)]" : "bg-[hsl(180_27%_94%)] text-[hsl(183_43%_18%)]" : dark ? "text-[hsl(174_12%_74%)] hover:bg-[hsl(183_30%_16%)]" : "text-[hsl(183_34%_36%)] hover:bg-[hsl(180_27%_96%)]"}`}
+                            style={{ paddingLeft: `${8 + (item.level - 1) * 8}px` }}
+                          >
+                            <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center opacity-60">
+                              {item.expanded === true && <ChevronDown className="h-3 w-3" />}
+                              {item.expanded === false && <ChevronLeft className="h-3 w-3" />}
+                            </span>
+                            <span className="flex-1 truncate">{item.name}</span>
+                            <span className={`shrink-0 rounded px-1 py-0.5 text-[8px] leading-none ${item.selected ? dark ? "bg-[rgba(13,148,136,0.18)] text-[#13d6c4]" : "bg-[hsl(180_27%_86%)] text-[hsl(183_43%_18%)]" : dark ? "bg-[hsl(183_30%_17%)] text-[hsl(174_12%_48%)]" : "bg-[hsl(200_20%_92%)] text-[hsl(205_11%_55%)]"}`}>L{item.level}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    {/* Oracle Catalog */}
+                    <div className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] transition-colors ${dark ? "text-[#f04b2b] hover:bg-[hsl(183_30%_16%)]" : "text-[#c83b1e] hover:bg-[hsl(180_27%_96%)]"}`}>
+                      <span className="h-2 w-2 shrink-0 rounded-sm bg-[#d84525]" />
+                      <span className="flex-1 truncate text-left">Oracle Catalog</span>
+                      <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-normal leading-none ${dark ? "bg-[rgba(13,148,136,0.2)] text-[#13d7c4]" : "bg-[rgba(13,148,136,0.12)] text-[#0d9488]"}`}>new</span>
+                      <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] leading-none ${dark ? "bg-[rgba(211,64,32,0.22)] text-[#df4929]" : "bg-[rgba(211,64,32,0.1)] text-[#c83b1e]"}`}>112</span>
+                    </div>
+                    {/* Pega Catalog */}
+                    <div className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] transition-colors ${dark ? "text-[#00a4da] hover:bg-[hsl(183_30%_16%)]" : "text-[#007cb4] hover:bg-[hsl(180_27%_96%)]"}`}>
+                      <span className="h-2 w-2 shrink-0 rounded-sm bg-[#0095c8]" />
+                      <span className="flex-1 truncate text-left">Pega Catalog</span>
+                      <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] font-normal leading-none ${dark ? "bg-[rgba(13,148,136,0.2)] text-[#13d7c4]" : "bg-[rgba(13,148,136,0.12)] text-[#0d9488]"}`}>new</span>
+                      <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[8px] leading-none ${dark ? "bg-[rgba(0,130,180,0.2)] text-[#049bd0]" : "bg-[rgba(0,130,180,0.1)] text-[#007cb4]"}`}>74</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

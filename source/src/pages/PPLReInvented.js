@@ -48,6 +48,7 @@ import {
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import AgentChatCanvas from "@/components/ppl/AgentChatCanvas1";
+import ManageAssets from "@/components/settings/components/ManageAssets";
 import PPLAssetPreviewCard from "@/components/ppl/PPLAssetPreviewCard";
 import ReInventedSidebar from "@/components/ppl/PPLReInventedSidebar";
 import BrandLogo from "@/components/ppl/BrandLogo";
@@ -206,7 +207,6 @@ const catalogBackendIconMap = {
   Factory,
   HeartPulse,
 };
-
 function getCatalogIcon(iconName) {
   if (!iconName) return null;
   return catalogBackendIconMap[String(iconName).trim()] || null;
@@ -683,6 +683,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [activeFilters, setActiveFilters] = useState([]);
   const [marketplaceView, setMarketplaceView] = useState("agents");
   const [runningAgent, setRunningAgent] = useState(null);
+  const [showManageAssets, setShowManageAssets] = useState(false);
   const [filtered, setFiltered] = useState([]);
   const isExploreRoute = location.pathname.includes("/marketplace/explore");
   const AGENT_PAGE_SIZE = 9;
@@ -1841,7 +1842,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         />
 
         <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
-          {showMarketplaceLanding ? (
+          {showManageAssets ? (
+            <ManageAssets tenantName="SAP" onBack={() => setShowManageAssets(false)} />
+          ) : showMarketplaceLanding ? (
             <main className="relative z-10">
               <section className="relative overflow-hidden px-6 pb-12 pt-16 md:px-10 lg:px-12 lg:pt-20">
                 <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -1977,6 +1980,52 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       </div>
                     </div>
                   </motion.div>
+                  <div
+  style={{
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "12px 16px",
+    background: light ? "rgba(78,189,199,0.08)" : "rgba(78,189,199,0.12)",
+    border: "1px solid rgba(78,189,199,0.35)",
+    borderRadius: "10px",
+    margin: "25px 0 18px 0",
+  }}
+>
+  <Building2
+    size={20}
+    style={{ color: "#4ebdc7", flexShrink: 0 }}
+  /><div
+    style={{
+      flex: 1,
+      fontSize: "12px",
+      color: light ? "hsl(183 18% 38%)" : "hsl(174 12% 72%)",
+      lineHeight: "1.5",
+    }}
+  >
+    <strong style={{ color: light ? "hsl(183 43% 18%)" : "hsl(0 0% 96%)" }}>
+      Tiered marketplace is on.
+    </strong>
+    334 assets from 3 tenant catalogs were added automatically. Use the tenant filter below to scope your view.
+  </div>
+
+  <div
+    style={{
+      fontSize: "11px",
+      padding: "6px 12px",
+      border: "1px solid rgba(78,189,199,0.4)",
+      borderRadius: "8px",
+      color: "#4ebdc7",
+      cursor: "pointer",
+      whiteSpace: "nowrap",
+    }}
+    onClick={() => setShowManageAssets(true)}
+  >
+    Manage tenants
+  </div>
+</div>
 
                   {/* <motion.div
                     initial={{ opacity: 0, y: 16 }}

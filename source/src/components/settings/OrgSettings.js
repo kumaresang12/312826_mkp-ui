@@ -42,6 +42,7 @@ import IntegrationsPanel from './IntegrationPanel';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
 import { FETCH_CATALOG_DATA_QUERY } from '../../helpers/GraphQL/Queries';
+import TieredMarketplaceSettingsMain from './components/TieredMarketplaceSettingsMain';
 
 const catalogBackendIconMap = {
   Wrench,
@@ -211,7 +212,7 @@ export function OrgSettings() {
       </div>
 
       <Tabs defaultValue="catalog" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-9">
+        <TabsList className="grid w-full grid-cols-10 text-xs [&_button]:px-2 [&_button]:py-1.5 [&_button]:text-xs">
           <TabsTrigger value="catalog">
             {tr('settings.tabs.catalog', { defaultValue: 'Catalog' })}
           </TabsTrigger>
@@ -226,6 +227,10 @@ export function OrgSettings() {
 
           <TabsTrigger value="validation" className="gap-1.5">
             {tr('settings.tabs.validation', { defaultValue: 'Validation' })}
+          </TabsTrigger>
+
+          <TabsTrigger value="tieredMarketplace" className="gap-1.5">
+            {tr('settings.tabs.tieredMarketplace', { defaultValue: 'Tiered Marketplace' })}
           </TabsTrigger>
 
           <TabsTrigger value="branding" className="gap-1.5">
@@ -274,12 +279,16 @@ export function OrgSettings() {
             catalogConfig={catalogConfig}
             refreshCatalogData={refetch}
           />
-        </TabsContent>
+        </TabsContent>      
 
-        <TabsContent value="branding" className="space-y-6">
+          <TabsContent value="tieredMarketplace" className="space-y-6">
+           <TieredMarketplaceSettingsMain />
+          </TabsContent>
+
+          <TabsContent value="branding" className="space-y-6">
           <ThemeBrandingSettings />
         </TabsContent>
-
+        
         <TabsContent value="navigation" className="space-y-6">
           <NavigationSettings tenantName={tenantName} />
         </TabsContent>
