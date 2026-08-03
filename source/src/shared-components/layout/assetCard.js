@@ -6,6 +6,8 @@ import { getImage } from '../../helpers/util-common';
 const AssetCard = ({ asset = {} }) => {
   const navigate = useNavigate();
   const assetType = String(asset.type || '').trim().toLowerCase();
+  const isMcp = assetType === 'mcp';
+  const isSkill = assetType === 'skills';
   const categoryText = String(asset.category || '').trim();
   const numericCategory = /^\d+(\.\d+)?$/.test(categoryText);
   const categoryLabel = numericCategory ? '' : categoryText;
@@ -73,13 +75,21 @@ const AssetCard = ({ asset = {} }) => {
           </div>
         </div>
       </div>
-      <div className="c-rm-agent-card__footer">
-        <a href="javascript:;" className="c-rm-marketplace__btn -primary -sm">
-          Run Asset<i className="icon-chevron-right"></i>
-        </a>
-        <a href="javascript:;" className="c-rm-marketplace__btn -secondary -sm" onClick={handleDetailsClick}>
+      <div className={`c-rm-agent-card__footer${isMcp ? ' -single-action' : ''}`}>
+        {!isMcp && (
+          <button type="button" className="c-rm-marketplace__btn -primary -sm">
+            {isSkill ? 'Download' : 'Run Agent'}
+            <i className="icon-chevron-right"></i>
+          </button>
+        )}
+
+        <button
+          type="button"
+          className="c-rm-marketplace__btn -secondary -sm"
+          onClick={handleDetailsClick}
+        >
           Details<i className="icon-chevron-right"></i>
-        </a>
+        </button>
       </div>
     </div>
   );
