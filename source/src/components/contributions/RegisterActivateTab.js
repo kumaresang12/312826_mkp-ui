@@ -604,7 +604,48 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   // selection and the Upload Data Product form. This flag toggles between them.
   const [isDataProductUploadReady, setIsDataProductUploadReady] = useState(false);
   const [activeFormTab, setActiveFormTab] = useState("technical");
+  const formTabsScrollRef = useRef(null);
   const formTabsListRef = useRef(null);
+  const [isFormTabsOverflowing, setIsFormTabsOverflowing] = useState(false);
+  useEffect(() => {
+    const scrollEl = formTabsScrollRef.current;
+    const listEl = formTabsListRef.current;
+    if (!scrollEl || !listEl) return;
+
+    const measureOverflow = () => {
+      const overflowing = listEl.scrollWidth > scrollEl.clientWidth + 1;
+      setIsFormTabsOverflowing((prev) => (prev === overflowing ? prev : overflowing));
+    };
+
+    measureOverflow();
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(measureOverflow);
+      resizeObserver.observe(scrollEl);
+      resizeObserver.observe(listEl);
+    }
+
+    window.addEventListener("resize", measureOverflow);
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", measureOverflow);
+    };
+  }, [i18n.language, selectedMode, activeFormTab]);
+  useEffect(() => {
+    if (!isFormTabsOverflowing) return;
+    const tabsListEl = formTabsListRef.current;
+    if (!tabsListEl) return;
+
+    const activeTabEl = tabsListEl.querySelector('[role="tab"][data-state="active"]');
+    if (!activeTabEl) return;
+
+    activeTabEl.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+  }, [activeFormTab, isFormTabsOverflowing]);
   const [isCapabilityInputOpen, setIsCapabilityInputOpen] = useState(false);
   const [capabilityInput, setCapabilityInput] = useState("");
   const [manifestFileName, setManifestFileName] = useState("");
@@ -6276,22 +6317,16 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                       </div>
                     )}
                     <Tabs value={activeFormTab} onValueChange={handleFormTabChange} className="w-full">
-                      <TabsList
-                        className={cn(
-                          "grid w-full",
-                          isDataProductFlow && formTabOrder.length === 3
-                            ? "grid-cols-3"
-                            : isDeployedAgentMode(selectedMode) && formTabOrder.length === 7
-                              ? "grid-cols-7"
-                              : isDeployedAgentMode(selectedMode) && formTabOrder.length === 5
-                                ? "grid-cols-5"
-                                : formTabOrder.length === 5
-                                  ? "grid-cols-5"
-                                  : formTabOrder.length === 4
-                                    ? "grid-cols-4"
-                                    : "grid-cols-7"
-                        )}
-                      >
+                      <div ref={formTabsScrollRef} className="w-full overflow-x-auto pb-1">
+                        <TabsList
+                          ref={formTabsListRef}
+                          className={cn(
+                            "inline-flex h-auto flex-nowrap gap-1 [&>*]:shrink-0",
+                            isFormTabsOverflowing
+                              ? "w-max min-w-full justify-start"
+                              : "w-full justify-between"
+                          )}
+                        >
                         {/* ──── Data Product Flow Tabs ──── */}
                         {isDataProductFlow && (
                           <>
@@ -6357,7 +6392,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                             )}
                           </>
                         )}
-                      </TabsList>
+                        </TabsList>
+                      </div>
 
                       <TabsContent value="technical" className="mt-6 space-y-4">
                         {isDeployedAgentMode(selectedMode) ? (
