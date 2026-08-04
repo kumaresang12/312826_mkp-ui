@@ -127,7 +127,7 @@ max-width:1120px;margin:0 auto;border:1px solid var(--border);border-radius:14px
 .oauth-spinner{animation:oauth-spin 1s linear infinite;}
 `;
 
-const STEPS = ['Connect', 'Authenticate', 'Discover', 'Configure', 'Sync'];
+const STEPS = ['Connect & Authenticate', 'Discover', 'Configure', 'Sync'];
 const TYPE_ICON_MAP = { agent: Bot, mcp: PlugZap, skill: Wand2, workflow: GitBranch };
 const SCHEDULE_OPTIONS = [
   { k: 'ondemand', t: 'On request', Ic: MousePointerClick, s: 'Sync only when triggered (default)' },
@@ -408,7 +408,7 @@ function Wizard({ userId, onClose }) {
 
   const [tenantName, setTenantName] = useState('');
   const [serverUrl, setServerUrl] = useState('');
-  const [scopes, setScopes] = useState('');
+  //const [scopes, setScopes] = useState('');
   const [authStatus, setAuthStatus] = useState('idle');
   const [authError, setAuthError] = useState('');
 
@@ -492,16 +492,36 @@ function Wizard({ userId, onClose }) {
     }, POLL_TIMEOUT_MS);
   };
 
-  const handleAuthenticate = async () => {
-    if (!serverUrl || !userId || authStatus === 'connecting') {
-      if (!serverUrl) { setAuthError('Catalog MCP endpoint is required.'); }
-      else if (!userId) { setAuthError('User ID is not available.'); }
-      return;
-    }
+ const handleAuthenticate = async () => {
+  if (!serverUrl.trim()) {
+    setAuthStatus("error");
+    setAuthError("Catalog MCP endpoint is required.");
+    return;
+  }
+
+  if (!userId) {
+    setAuthStatus("error");
+    setAuthError("User ID is not available.");
+    return;
+  }
+
+  if (authStatus === "connecting") return;
 
     clearAllTimers();
 
-    const popup = window.open('', 'mcp_oauth', 'width=520,height=680,resizable=yes,scrollbars=yes');
+    const popupWidth = 520;
+const popupHeight = 680;
+
+const popup = window.open(
+  "",
+  "mcp_oauth",
+  `width=${popupWidth},
+   height=${popupHeight},
+   left=${window.screenX + (window.outerWidth - popupWidth) / 2},
+   top=${window.screenY + (window.outerHeight - popupHeight) / 2},
+   resizable=yes,
+   scrollbars=yes`
+);
 
     if (!popup) {
       setAuthStatus('error');
@@ -520,7 +540,7 @@ function Wizard({ userId, onClose }) {
         body: JSON.stringify({
           server_url: serverUrl,
           user_id: userId,
-          ...(scopes.trim() ? { scopes: scopes.trim() } : {}),
+          //...(scopes.trim() ? { scopes: scopes.trim() } : {}),
         }),
       });
 
@@ -547,16 +567,32 @@ function Wizard({ userId, onClose }) {
   const next = () => setStep((s) => Math.min(s + 1, STEPS.length));
   const back = () => (step === 0 || step === STEPS.length ? handleClose() : setStep((s) => s - 1));
   const nextDisabled =
-    (step === 0 && !serverUrl.trim()) ||
-    (step === 1 && !authed) ||
-    authStatus === 'connecting';
+  (step === 0 &&
+    (!tenantName.trim() ||
+      !serverUrl.trim() ||
+      !authed)) ||
+  authStatus === "connecting";
 
   return (
     <div className="ov" onClick={handleClose}>
       <div className="wz" onClick={(e) => e.stopPropagation()}>
         <div className="h">
           <div className="hi"><Building2 size={17} /></div>
-          <div><div className="ht">Onboard a new tenant</div><div className="hs">{['Point at the Catalog MCP', 'Authenticate', 'Preview what it exposes', 'Map taxonomy & governance', 'Importing', 'Done'][step]}</div></div>
+          <div>
+  <div className="ht">Onboard a new tenant</div>
+
+<div className="hs">
+  {
+    [
+      "Connect the Catalog MCP and authenticate",
+      "Preview discovered assets",
+      "Configure onboarding",
+      "Start sync",
+      "Tenant onboarded",
+    ][step]
+  }
+</div>
+</div>
           <span className="x" onClick={handleClose}><X size={18} /></span>
         </div>
         <div className="steps">
@@ -566,32 +602,132 @@ function Wizard({ userId, onClose }) {
             </div>))}
         </div>
         <div className="bd">
-          {step === 0 && <>
-            <div className="fl"><label className="fll">Tenant name</label><input className="inp" style={{ fontFamily: 'inherit' }} placeholder="e.g. ServiceNow" value={tenantName} onChange={(e) => setTenantName(e.target.value)} /></div>
-            <div className="fl"><label className="fll">Catalog MCP endpoint</label><input className="inp" placeholder="https://example.com/mcp" value={serverUrl} onChange={(e) => setServerUrl(e.target.value)} /><div className="flh">Streamable-HTTP MCP URL. Protocol + capabilities negotiated on connect.</div></div>
-            <div className="fl"><label className="fll">Scopes <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>(optional)</span></label><input className="inp" placeholder="Optional, space-separated" value={scopes} onChange={(e) => setScopes(e.target.value)} /></div>
-          </>}
-          {step === 1 && <>
-            <div className="fl"><label className="fll">Auth (auto-detected)</label><div className="flh">OAuth 2.1 server discovered. We register a client scoped to <b>catalog:read</b> + <b>asset:invoke</b>.</div></div>
-            <div className="authcard">
-              {authed
-                ? <div style={{ color: 'var(--text-success)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: 10, fontSize: 12 }}><CheckCircle2 size={18} />Authenticated · connection established</div>
-                : <>
-                  <Lock size={24} style={{ color: 'var(--text-muted)', margin: '0 auto 4px' }} />
-                  <div className="at">Authorize access</div>
-                  <div className="as">Opens the tenant&#39;s OAuth login. The hub only gets a scoped, short-lived token.</div>
-                  {(authStatus === 'error' || authStatus === 'timeout') && authError && (
-                    <div style={{ fontSize: 11, color: 'var(--text-danger)', marginBottom: 8, padding: '6px 10px', background: 'rgba(0,0,0,.04)', borderRadius: 6 }}>{authError}</div>
-                  )}
-                  <button type="button" className="authbtn" onClick={handleAuthenticate} disabled={authStatus === 'connecting'}>
-                    {authStatus === 'connecting'
-                      ? <><Loader2 size={14} className="oauth-spinner" />Opening authentication...</>
-                      : <><ExternalLink size={14} />Authenticate</>}
-                  </button>
-                </>}
+          {step === 0 && (
+  <>
+    <div className="fl">
+      <label className="fll">Tenant name</label>
+
+      <input
+        className="inp"
+        style={{ fontFamily: "inherit" }}
+        placeholder="e.g. ServiceNow"
+        value={tenantName}
+        onChange={(e) => setTenantName(e.target.value)}
+      />
+    </div>
+
+    <div className="fl">
+      <label className="fll">Catalog MCP endpoint</label>
+
+      <input
+        className="inp"
+        placeholder="https://example.com/mcp"
+        value={serverUrl}
+        onChange={(e) => setServerUrl(e.target.value)}
+      />
+
+      <div className="flh">
+        Streamable-HTTP MCP URL. Protocol and capabilities are negotiated
+        automatically.
+      </div>
+    </div>
+
+   
+      <>
+        <div className="fl" style={{ marginTop: 20 }}>
+          <label className="fll">Auth (auto-detected)</label>
+
+          <div className="flh">
+            OAuth 2.1 server discovered. We register a client scoped to{" "}
+            <b>catalog:read</b> + <b>asset:invoke</b>.
+          </div>
+        </div>
+
+        <div className="authcard">
+          {authed ? (
+            <div
+              style={{
+                color: "var(--text-success)",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                padding: 14,
+                fontSize: 12,
+              }}
+            >
+              <CheckCircle2 size={28} />
+
+              <strong>Authentication successful</strong>
+
+              <span style={{ color: "var(--text-secondary)" }}>
+                Connection established successfully.
+              </span>
             </div>
-          </>}
-          {step === 2 && <>
+          ) : (
+            <>
+              <Lock
+                size={30}
+                style={{
+                  color: "var(--text-muted)",
+                  margin: "0 auto 6px",
+                }}
+              />
+
+              <div className="at">Authorize access</div>
+
+              <div className="as">
+                Opens the tenant&apos;s OAuth login. The hub only gets a
+                scoped, short-lived token.
+              </div>
+
+              {(authStatus === "error" ||
+                authStatus === "timeout") &&
+                authError && (
+                  <div
+                    style={{
+                      fontSize: 11,
+                      color: "var(--text-danger)",
+                      marginBottom: 10,
+                      padding: "7px 10px",
+                      background: "rgba(0,0,0,.04)",
+                      borderRadius: 6,
+                    }}
+                  >
+                    {authError}
+                  </div>
+                )}
+
+              <button
+                type="button"
+                className="authbtn"
+                onClick={handleAuthenticate}
+                disabled={authStatus === "connecting"}
+              >
+                {authStatus === "connecting" ? (
+                  <>
+                    <Loader2
+                      size={14}
+                      className="oauth-spinner"
+                    />
+                    Opening authentication...
+                  </>
+                ) : (
+                  <>
+                    <ExternalLink size={14} />
+                    Authenticate
+                  </>
+                )}
+              </button>
+            </>
+          )}
+        </div>
+      </>
+    
+  </>
+)}
+          {step === 1 && <>
             <div className="discg">
               <div className="dt"><div className="l">Assets found</div><div className="n">356</div></div>
               <div className="dt"><div className="l">Categories</div><div className="n">9</div></div>
@@ -605,7 +741,7 @@ function Wizard({ userId, onClose }) {
             <div className="otree">{ONBOARD_CATS.map((n) => <OnboardNode key={n.n} node={n} depth={0} secs={secs} setSecs={setSecs} />)}</div>
             <div className="flh" style={{ marginTop: 6 }}>Tick an L1 section to onboard its full sub-tree (L1–L5). Unticked sections are skipped.</div>
           </>}
-          {step === 3 && <>
+          {step === 2 && <>
             <div className="fl"><label className="fll">Taxonomy mapping</label>
               <div className="pick" style={{ gridTemplateColumns: '1fr 1fr' }}>
                 <div className={`po ${taxonomy === 'root' ? 'on' : ''}`} onClick={() => setTaxonomy('root')}><div className="pic"><Folder size={14} /></div><div><div className="pt">Under tenant-root</div><div className="ps">Keep the tenant's own structure</div></div></div>
@@ -627,7 +763,7 @@ function Wizard({ userId, onClose }) {
               </div>
             </div>
           </>}
-          {step === 4 && <>
+          {step === 3 && <>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 11 }}>
               {['Established MCP session · 356 resources', 'Assigned URN identities', 'Re-embedding into canonical vector space', 'Applying taxonomy mapping', 'Dedup / variant grouping'].map((s, i) => (
                 <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -642,12 +778,38 @@ function Wizard({ userId, onClose }) {
               <ShieldCheck size={13} style={{ color: 'var(--text-accent)', flexShrink: 0, marginTop: 1 }} /><span>We store only metadata + a re-generated embedding. Asset code, secrets, and runtime data stay at the tenant.</span>
             </div>
           </>}
-          {step === 5 && <div className="done"><CheckCircle2 size={38} style={{ color: 'var(--text-success)', margin: '0 auto' }} /><div className="at" style={{ fontSize: 14, marginTop: 10 }}>Tenant onboarded</div><div className="as">356 assets indexed. Trust tier: Review first · Sync: On request.</div></div>}
+          {step === 4 && <div className="done"><CheckCircle2 size={38} style={{ color: 'var(--text-success)', margin: '0 auto' }} /><div className="at" style={{ fontSize: 14, marginTop: 10 }}>Tenant onboarded</div><div className="as">356 assets indexed. Trust tier: Review first · Sync: On request.</div></div>}
         </div>
         <div className="foot">
-          <span className="fb ghost" onClick={back}>{step === 0 ? 'Cancel' : step === STEPS.length ? 'Close' : 'Back'}</span>
-          {step < STEPS.length && <span className="fb primary" style={nextDisabled ? { opacity: .4, pointerEvents: 'none' } : undefined} onClick={next}>{step === 3 ? 'Start sync' : step === 4 ? 'Finish' : 'Continue'}</span>}
-        </div>
+  <span className="fb ghost" onClick={back}>
+    {step === 0
+      ? "Cancel"
+      : step === STEPS.length
+        ? "Close"
+        : "Back"}
+  </span>
+
+  {step < STEPS.length && (
+    <span
+      className="fb primary"
+      style={
+        nextDisabled
+          ? {
+              opacity: 0.4,
+              pointerEvents: "none",
+            }
+          : undefined
+      }
+      onClick={next}
+    >
+      {step === 2
+        ? "Start sync"
+        : step === 3
+          ? "Finish"
+          : "Continue"}
+    </span>
+  )}
+</div>
       </div>
     </div>
   );

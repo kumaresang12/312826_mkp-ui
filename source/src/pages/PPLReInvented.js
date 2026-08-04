@@ -1984,31 +1984,49 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   style={{
     display: "flex",
     alignItems: "center",
-    gap: "6px",
-    width: "100%",
+    width: "95%",
     boxSizing: "border-box",
     padding: "12px 16px",
-    background: light ? "rgba(78,189,199,0.08)" : "rgba(78,189,199,0.12)",
+    background: light
+      ? "rgba(78,189,199,0.08)"
+      : "rgba(78,189,199,0.12)",
     border: "1px solid rgba(78,189,199,0.35)",
     borderRadius: "10px",
     margin: "25px 0 18px 0",
   }}
 >
   <Building2
-    size={20}
-    style={{ color: "#4ebdc7", flexShrink: 0 }}
-  /><div
+    
+    style={{
+      color: "#4ebdc7"            
+    }}
+  />
+
+  <div
     style={{
       flex: 1,
       fontSize: "12px",
-      color: light ? "hsl(183 18% 38%)" : "hsl(174 12% 72%)",
+      color: light
+        ? "hsl(183 18% 38%)"
+        : "hsl(174 12% 72%)",
       lineHeight: "1.5",
+      whiteSpace: "normal",
+      marginRight: "100px",
     }}
   >
-    <strong style={{ color: light ? "hsl(183 43% 18%)" : "hsl(0 0% 96%)" }}>
+    <strong
+      style={{
+        color: light
+          ? "hsl(183 43% 18%)"
+          : "hsl(0 0% 96%)",
+        marginRight: "4px",
+      }}
+    >
       Tiered marketplace is on.
     </strong>
-    334 assets from 3 tenant catalogs were added automatically. Use the tenant filter below to scope your view.
+
+    334 assets from 3 tenant catalogs were added automatically. Use the tenant
+    filter below to scope your view.
   </div>
 
   <div

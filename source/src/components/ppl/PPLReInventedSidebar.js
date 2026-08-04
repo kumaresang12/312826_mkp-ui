@@ -313,7 +313,7 @@ export default function ReInventedSidebar({
   };
 
   return (
-    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[210px]"}`} style={{ paddingBottom: "0.5rem" }}>
+    <aside className={`fixed left-0 top-[54px] z-40 flex h-[calc(100vh-54px)] flex-col justify-between border-r border-b px-2 py-4 transition-all duration-300 ${dark ? "border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)] shadow-[0_12px_26px_rgba(4,16,18,0.34)]" : "border-[#e6ebef] bg-white shadow-[0_8px_18px_rgba(185,203,214,0.08)]"} ${collapsed ? "w-[60px]" : "w-[260px]"}`} style={{ paddingBottom: "0.5rem" }}>
       <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
         {/* <div className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`}>
           <div className="flex items-center gap-3 min-w-0">
@@ -414,7 +414,7 @@ export default function ReInventedSidebar({
             >
               {tr("ppl.sidebar.browseByCategories", { defaultValue: "Browse by Categories" })}
             </div>
-            <div className="min-h-0 flex-1 overflow-hidden px-2 pt-1">
+            <div className="min-h-0 flex-1 overflow-hidden px-2 pt-1" >
               <div className="h-full overflow-y-auto pr-1 ppl-scrollbar">
                 {/* Catalog sections from backend */}
                 {sidebarCatalogSections.length > 0 && (
@@ -509,7 +509,10 @@ export default function ReInventedSidebar({
                     aria-hidden="true"
                     className={`mb-2 block h-px ${dark ? "bg-[hsl(183_24%_18%)]" : "bg-[hsl(205_18%_88%)]"}`}
                   />
-                  <div className={`flex items-center justify-between px-2 pb-2 pt-1 text-sm font-medium ${dark ? "text-[hsl(0_0%_96%)]" : "text-[hsl(205_24%_18%)]"}`}>
+                  <div className={`flex items-center justify-between pl-0 pr-2 pb-2 pt-1 text-sm font-medium ${
+    dark
+      ? "text-[hsl(0_0%_96%)]"
+      : "text-[hsl(205_24%_18%)]"}`}>
                     <span>Federated tenants</span>
                     <span className={`rounded-full px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-[0.04em] leading-none ${dark ? "bg-[rgba(13,148,136,0.16)] text-[#22d3c5]" : "bg-[rgba(13,148,136,0.12)] text-[#0d9488]"}`}>3 connected</span>
                   </div>
