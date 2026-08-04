@@ -5665,9 +5665,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                       </div>
                     )}
                     <Tabs value={activeFormTab} onValueChange={handleFormTabChange} className="w-full">
-                      <div className="w-full overflow-x-auto rounded-md bg-muted">
+                      <div className="w-full overflow-x-auto pb-2">
                         <TabsList
-                          className="grid min-w-full w-max grid-flow-col auto-cols-[minmax(max-content,1fr)] gap-0 bg-transparent [&_[role=tab]]:px-2"
+                          className="grid w-max min-w-full grid-flow-col auto-cols-max gap-6 [&_[role=tab]]:whitespace-nowrap [&_[role=tab]]:px-2"
                         >
                         {/* ──── Data Product Flow Tabs ──── */}
                         {isDataProductFlow && (
