@@ -2069,8 +2069,226 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         }
         const effectiveAutoVersion =
           computedAutoVersion || resumeAutoVersion || bumpSemverByUpdateType(latestVersion, resumeUpdateType);
+        const manifestBasic = manifest?.basic_info || manifest?.basicInfo || {};
+        const manifestName = String(
+          manifest?.stepName ||
+          manifest?.agentName ||
+          manifestBasic?.name ||
+          ""
+        ).trim();
+        const manifestDescription = String(
+          manifest?.description ||
+          manifest?.summary ||
+          manifestBasic?.description ||
+          ""
+        ).trim();
+        const manifestCapabilitiesRaw =
+          manifest?.capabilities ??
+          manifestBasic?.capabilities ??
+          null;
+        const manifestCapabilities = normalizeCapabilitiesFromManifest(manifestCapabilitiesRaw);
+        setBasicInfo((prev) => ({
+          ...prev,
+          name: manifestName || prev.name,
+          description: manifestDescription || prev.description,
+          capabilities: manifestCapabilities != null ? manifestCapabilities : prev.capabilities,
+          communicationProtocol: resumeProtocol || prev.communicationProtocol,
+          version: effectiveAutoVersion || prev.version,
+        }));
+        const roiRoot =
+          manifest?.roiAndValue && typeof manifest.roiAndValue === "object"
+            ? manifest.roiAndValue
+            : {};
+        const roiPricing = roiRoot?.pricing && typeof roiRoot.pricing === "object" ? roiRoot.pricing : {};
+        const roiBaseline = roiRoot?.currentBaseline && typeof roiRoot.currentBaseline === "object" ? roiRoot.currentBaseline : {};
+        const roiBusiness = roiRoot?.businessOutcomes && typeof roiRoot.businessOutcomes === "object" ? roiRoot.businessOutcomes : {};
+        setRoiValue((prev) => ({
+          ...prev,
+          expectedBusinessOutcome:
+            String(roiBusiness?.expectedBusinessOutcome ?? "").trim() || prev.expectedBusinessOutcome,
+          problemBeingSolved:
+            String(roiBusiness?.problemBeingSolved ?? "").trim() || prev.problemBeingSolved,
+          pricingModel: String(roiPricing?.pricingModel ?? "").trim() || prev.pricingModel,
+          basePrice:
+            roiPricing?.basePrice != null && String(roiPricing.basePrice).trim() !== ""
+              ? String(roiPricing.basePrice)
+              : prev.basePrice,
+          pricePerRun:
+            roiPricing?.pricePerRun != null && String(roiPricing.pricePerRun).trim() !== ""
+              ? String(roiPricing.pricePerRun)
+              : prev.pricePerRun,
+          timeSavedPerRun:
+            roiPricing?.timeSavedPerRun != null && String(roiPricing.timeSavedPerRun).trim() !== ""
+              ? String(roiPricing.timeSavedPerRun)
+              : prev.timeSavedPerRun,
+          estimatedRunsPerMonth:
+            roiPricing?.estimatedRunsPerMonth != null && String(roiPricing.estimatedRunsPerMonth).trim() !== ""
+              ? String(roiPricing.estimatedRunsPerMonth)
+              : prev.estimatedRunsPerMonth,
+          estimatedMonthlyPrice:
+            roiPricing?.estimatedMonthlyPrice != null && String(roiPricing.estimatedMonthlyPrice).trim() !== ""
+              ? String(roiPricing.estimatedMonthlyPrice)
+              : prev.estimatedMonthlyPrice,
+          monthlyManualCost:
+            roiBaseline?.monthlyManualCost != null && String(roiBaseline.monthlyManualCost).trim() !== ""
+              ? String(roiBaseline.monthlyManualCost)
+              : prev.monthlyManualCost,
+          monthlyManualHours:
+            roiBaseline?.monthlyManualHours != null && String(roiBaseline.monthlyManualHours).trim() !== ""
+              ? String(roiBaseline.monthlyManualHours)
+              : prev.monthlyManualHours,
+        }));
+        const validations = manifest?.validations && typeof manifest.validations === "object" ? manifest.validations : {};
+        const rawAudience = Array.isArray(validations?.audience) ? validations.audience : [];
+        const mappedAudience = [...new Set(
+          rawAudience
+            .map((item) => normalizeAudienceToInternalExternal(item))
+            .filter(Boolean)
+        )];
+        const complianceChecks = Array.isArray(validations?.complianceChecks) ? validations.complianceChecks : [];
+        let mappedA2aCompliant = "";
+        let mappedMcpCompliant = "";
+        complianceChecks.forEach((check) => {
+          if (!check || typeof check !== "object") return;
+          const checkName = String(check?.name || "").trim().toLowerCase();
+          const checkStatus = String(check?.status || "").trim().toLowerCase();
+          if (!checkStatus) return;
+          if (checkName.includes("a2a")) mappedA2aCompliant = checkStatus;
+          if (checkName.includes("mcp")) mappedMcpCompliant = checkStatus;
+        });
+        setValidationForm((prev) => ({
+          ...prev,
+          audience: mappedAudience.length ? mappedAudience : prev.audience,
+          a2aCompliant: mappedA2aCompliant || prev.a2aCompliant,
+          mcpCompliant: mappedMcpCompliant || prev.mcpCompliant,
+        }));
+        const strOrDefault = (value, defaultValue = "") =>
+          value != null ? String(value) : defaultValue;
+        const arrOrDefault = (value) =>
+          Array.isArray(value) ? value.map((item) => String(item)).filter(Boolean) : [];
+        const boolStr = (value, defaultValue = "false") => {
+          const normalizedValue = String(value ?? "").trim().toLowerCase();
+          if (value === true || normalizedValue === "true") return "true";
+          if (value === false || normalizedValue === "false") return "false";
+          return defaultValue;
+        };
+        const health = manifest?.deployment?.health && typeof manifest.deployment.health === "object"
+          ? manifest.deployment.health
+          : {};
+        const readiness = health?.readiness && typeof health.readiness === "object" ? health.readiness : {};
+        const liveness = health?.liveness && typeof health.liveness === "object" ? health.liveness : {};
+        const observability = manifest?.observability && typeof manifest.observability === "object" ? manifest.observability : {};
+        const logging = observability?.logging && typeof observability.logging === "object" ? observability.logging : {};
+        const monitoring = manifest?.monitoring && typeof manifest.monitoring === "object" ? manifest.monitoring : {};
+        const alerting = monitoring?.alerting && typeof monitoring.alerting === "object" ? monitoring.alerting : {};
+        const alertingThresholds = alerting?.thresholds && typeof alerting.thresholds === "object" ? alerting.thresholds : {};
+        const permissions = manifest?.permissions && typeof manifest.permissions === "object" ? manifest.permissions : {};
+        const network = permissions?.network && typeof permissions.network === "object" ? permissions.network : {};
+        const permissionData = permissions?.data && typeof permissions.data === "object" ? permissions.data : {};
+        const rateLimit = manifest?.deployment?.rate_limit && typeof manifest.deployment.rate_limit === "object"
+          ? manifest.deployment.rate_limit
+          : {};
+        const errorHandling = manifest?.deployment?.error_handling && typeof manifest.deployment.error_handling === "object"
+          ? manifest.deployment.error_handling
+          : {};
+        setAdditionalInfo((prev) => ({
+          ...prev,
+          readinessPath: strOrDefault(readiness?.path, prev.readinessPath),
+          readinessMethod: strOrDefault(readiness?.method, prev.readinessMethod),
+          readinessInitialDelaySeconds: strOrDefault(readiness?.initial_delay_seconds, prev.readinessInitialDelaySeconds),
+          readinessTimeoutSeconds: strOrDefault(readiness?.timeout_seconds, prev.readinessTimeoutSeconds),
+          readinessExpectedStatusCode: strOrDefault(readiness?.expected_status_code, prev.readinessExpectedStatusCode),
+          livenessPath: strOrDefault(liveness?.path, prev.livenessPath),
+          livenessMethod: strOrDefault(liveness?.method, prev.livenessMethod),
+          livenessPeriodSeconds: strOrDefault(liveness?.period_seconds, prev.livenessPeriodSeconds),
+          livenessTimeoutSeconds: strOrDefault(liveness?.timeout_seconds, prev.livenessTimeoutSeconds),
+          livenessFailureThreshold: strOrDefault(liveness?.failure_threshold, prev.livenessFailureThreshold),
+          loggingLevel: strOrDefault(logging?.level, prev.loggingLevel),
+          loggingFramework: strOrDefault(logging?.framework, prev.loggingFramework),
+          loggingMetrics: boolStr(observability?.metrics?.enabled, prev.loggingMetrics),
+          loggingTracing: boolStr(observability?.tracing?.enabled, prev.loggingTracing),
+          monitoringMetricsEndpoint: strOrDefault(monitoring?.metrics_endpoint, prev.monitoringMetricsEndpoint),
+          monitoringLogsEndpoint: strOrDefault(monitoring?.logs_endpoint, prev.monitoringLogsEndpoint),
+          monitoringTracingEnabled: boolStr(monitoring?.tracing_enabled, prev.monitoringTracingEnabled),
+          monitoringAlerting: boolStr(alerting?.enabled, prev.monitoringAlerting),
+          alertingErrorRate: strOrDefault(alertingThresholds?.error_rate, prev.alertingErrorRate),
+          alertingResponseTime: strOrDefault(alertingThresholds?.response_time, prev.alertingResponseTime),
+          alertingAvailability: strOrDefault(alertingThresholds?.availability, prev.alertingAvailability),
+          networkDefaultDenyNetwork: strOrDefault(network?.default_deny, prev.networkDefaultDenyNetwork),
+          networkDataRetentionDays: strOrDefault(permissionData?.retention_days, prev.networkDataRetentionDays),
+          networkAllowNetwork: arrOrDefault(network?.allow).length
+            ? arrOrDefault(network.allow)
+            : prev.networkAllowNetwork,
+          dataClassification: arrOrDefault(permissionData?.classification).length
+            ? arrOrDefault(permissionData.classification)
+            : prev.dataClassification,
+          logRedaction: arrOrDefault(permissionData?.log_redaction).length
+            ? arrOrDefault(permissionData.log_redaction)
+            : prev.logRedaction,
+          dataEncryptionInTransit: boolStr(permissionData?.encryption?.in_transit, prev.dataEncryptionInTransit),
+          dataEncryptionAtRest: boolStr(permissionData?.encryption?.at_rest, prev.dataEncryptionAtRest),
+          rate_limit: {
+            requests_per_minute: strOrDefault(rateLimit?.requests_per_minute, prev.rate_limit?.requests_per_minute ?? "60"),
+            requests_per_hour: strOrDefault(rateLimit?.requests_per_hour, prev.rate_limit?.requests_per_hour ?? "1000"),
+            requests_per_day: strOrDefault(rateLimit?.requests_per_day, prev.rate_limit?.requests_per_day ?? "10000"),
+            burst_limit: strOrDefault(rateLimit?.burst_limit, prev.rate_limit?.burst_limit ?? "5"),
+            throttle_on_exceed: boolStr(rateLimit?.throttle_on_exceed, prev.rate_limit?.throttle_on_exceed ?? "false"),
+          },
+          error_handling: {
+            retryable_status_codes: Array.isArray(errorHandling?.retryable_status_codes)
+              ? errorHandling.retryable_status_codes.map(Number).filter((n) => !Number.isNaN(n))
+              : prev.error_handling?.retryable_status_codes ?? [],
+            non_retryable_status_codes: Array.isArray(errorHandling?.non_retryable_status_codes)
+              ? errorHandling.non_retryable_status_codes.map(Number).filter((n) => !Number.isNaN(n))
+              : prev.error_handling?.non_retryable_status_codes ?? [],
+            error_mapping:
+              errorHandling?.error_mapping &&
+              typeof errorHandling.error_mapping === "object" &&
+              !Array.isArray(errorHandling.error_mapping)
+                ? errorHandling.error_mapping
+                : prev.error_handling?.error_mapping ?? {},
+          },
+        }));
+        const catalogPolicyRoot =
+          (manifest?.catalogPolicies && typeof manifest.catalogPolicies === "object" && manifest.catalogPolicies) ||
+          (manifest?.catalog_policies && typeof manifest.catalog_policies === "object" && manifest.catalog_policies) ||
+          {};
+        const media = catalogPolicyRoot?.media && typeof catalogPolicyRoot.media === "object" ? catalogPolicyRoot.media : {};
+        const documentation = catalogPolicyRoot?.documentation && typeof catalogPolicyRoot.documentation === "object"
+          ? catalogPolicyRoot.documentation
+          : {};
+        const metricsAnalytics =
+          (catalogPolicyRoot?.metricsandAnalytics && typeof catalogPolicyRoot.metricsandAnalytics === "object" && catalogPolicyRoot.metricsandAnalytics) ||
+          (catalogPolicyRoot?.metricsAndAnalytics && typeof catalogPolicyRoot.metricsAndAnalytics === "object" && catalogPolicyRoot.metricsAndAnalytics) ||
+          {};
+        const metaData =
+          (catalogPolicyRoot?.metaData && typeof catalogPolicyRoot.metaData === "object" && catalogPolicyRoot.metaData) ||
+          (catalogPolicyRoot?.meta_data && typeof catalogPolicyRoot.meta_data === "object" && catalogPolicyRoot.meta_data) ||
+          {};
+        setCatalogPolicy((prev) => ({
+          ...prev,
+          mediaCoverImages: strOrDefault(media?.coverImage ?? media?.cover_images, prev.mediaCoverImages),
+          mediaDemoVideo: strOrDefault(media?.demoVideo ?? media?.demo_video, prev.mediaDemoVideo),
+          mediaGalleryImages: arrOrDefault(media?.galleryImages ?? media?.gallery_images).length
+            ? arrOrDefault(media?.galleryImages ?? media?.gallery_images)
+            : prev.mediaGalleryImages,
+          documentationWiki: strOrDefault(documentation?.wiki, prev.documentationWiki),
+          documentationUserGuide: strOrDefault(documentation?.userGuide ?? documentation?.user_guide, prev.documentationUserGuide),
+          documentationApiDocumentation: strOrDefault(
+            documentation?.apiDocumentation ?? documentation?.api_documentation,
+            prev.documentationApiDocumentation
+          ),
+          metricsRoiMetrics: strOrDefault(metricsAnalytics?.roiMetrics ?? metricsAnalytics?.roi_metrics, prev.metricsRoiMetrics),
+          metricsUsageMetrics: strOrDefault(metricsAnalytics?.usageMetrics ?? metricsAnalytics?.usage_metrics, prev.metricsUsageMetrics),
+          metricsSlaDefinitions: strOrDefault(metricsAnalytics?.slaDefinitions ?? metricsAnalytics?.sla_definitions, prev.metricsSlaDefinitions),
+          metricsCostModel: strOrDefault(metricsAnalytics?.costModel ?? metricsAnalytics?.cost_model, prev.metricsCostModel),
+          metaOwnerContact: strOrDefault(metaData?.ownerContact ?? metaData?.owner_contact, prev.metaOwnerContact),
+          metaSupportChannel: strOrDefault(metaData?.supportChannel ?? metaData?.support_channel, prev.metaSupportChannel),
+          metaTagsAndKeywords: arrOrDefault(metaData?.tagsAndkeywords ?? metaData?.tagsAndKeywords ?? metaData?.tags_and_keywords).length
+            ? arrOrDefault(metaData?.tagsAndkeywords ?? metaData?.tagsAndKeywords ?? metaData?.tags_and_keywords)
+            : prev.metaTagsAndKeywords,
+        }));
         if (effectiveAutoVersion) {
-          setBasicInfo((prev) => ({ ...prev, version: effectiveAutoVersion }));
           setBasicErrors((prev) => ({ ...prev, version: "" }));
         }
       } catch {
