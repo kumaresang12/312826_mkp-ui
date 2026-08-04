@@ -45,6 +45,7 @@ import {
   applyDeployedAgentSaveManifestPatch,
   getDeployedAgentEndpointFieldForManifestForm,
   getDeployedAgentRoiFieldErrors,
+  extractDeployedA2aConfigFromManifest,
   isDeployedAgentA2aProtocol,
   isDeployedAgentBasicInfoNextBlocked,
   isDeployedAgentMode,
@@ -359,39 +360,50 @@ const isManifestLikeObject = (value) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const keys = Object.keys(value);
   if (keys.length === 0) return false;
-  return [
-    "stepName",
-    "agentName",
-    "description",
-    "version",
-    "capabilities",
-    "basic_info",
-    "deployment",
-    "input_output",
-  ].some((key) => Object.prototype.hasOwnProperty.call(value, key));
+  const hasObj = (k) => {
+    const v = value?.[k];
+    return v && typeof v === "object" && !Array.isArray(v);
+  };
+  // Strong manifest anchors first.
+  if (hasObj("deployment") || hasObj("input_output") || hasObj("basic_info") || hasObj("basicInfo")) {
+    return true;
+  }
+  const hasIdentity = Boolean(
+    String(value?.stepName || "").trim() ||
+    String(value?.agentName || "").trim() ||
+    String(value?.pluginName || "").trim()
+  );
+  const hasContent = Boolean(
+    String(value?.version || "").trim() ||
+    String(value?.description || "").trim() ||
+    (Array.isArray(value?.capabilities) && value.capabilities.length > 0)
+  );
+  return hasIdentity && hasContent;
+};
+const findManifestLikeObjectDeep = (value, depth = 0, visited = new Set()) => {
+  if (depth > 20) return null;
+  if (!value || typeof value !== "object") return null;
+  if (visited.has(value)) return null;
+  visited.add(value);
+  if (isManifestLikeObject(value)) return value;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const resolved = findManifestLikeObjectDeep(item, depth + 1, visited);
+      if (resolved) return resolved;
+    }
+    return null;
+  }
+  for (const nestedValue of Object.values(value)) {
+    const normalizedNested = normalizeDeepJson(nestedValue);
+    const resolved = findManifestLikeObjectDeep(normalizedNested, depth + 1, visited);
+    if (resolved) return resolved;
+  }
+  return null;
 };
 const resolveManifestFromFetchedContent = (rawData) => {
   const normalized = normalizeDeepJson(rawData);
-  const unwrap = (candidate) => {
-    const next = normalizeDeepJson(candidate);
-    if (isManifestLikeObject(next)) return next;
-    return null;
-  };
-  const direct = unwrap(normalized);
+  const direct = findManifestLikeObjectDeep(normalized);
   if (direct) return direct;
-  if (!normalized || typeof normalized !== "object" || Array.isArray(normalized)) return null;
-  const nestedCandidates = [
-    normalized.manifest,
-    normalized.finalManifest,
-    normalized.data,
-    normalized.fileContent,
-    normalized.payload,
-    normalized.content,
-  ];
-  for (const candidate of nestedCandidates) {
-    const resolved = unwrap(candidate);
-    if (resolved) return resolved;
-  }
   return null;
 };
 const isCapabilitiesPunctuationOnly = (value) => /^[\[\]\{\}\(\),;]+$/.test(String(value || "").trim());
@@ -711,6 +723,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const [deployedUpdateType, setDeployedUpdateType] = useState("");
   const [deployedUpdateItem, setDeployedUpdateItem] = useState("");
   const [deployedUpdateAutoVersion, setDeployedUpdateAutoVersion] = useState("");
+  const [isDeployedUpdateManifestHydrating, setIsDeployedUpdateManifestHydrating] = useState(false);
   const [isRuntimePackageMode, setIsRuntimePackageMode] = useState(false);
   const [runtimeEnvironment, setRuntimeEnvironment] = useState("");
   const [buildImageLoading, setBuildImageLoading] = useState(false);
@@ -1548,6 +1561,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         deployedUpdateType,
         deployedUpdateItem,
         deployedUpdateAutoVersion,
+        isDeployedUpdateManifestHydrating,
       };
     },
     [
@@ -1578,6 +1592,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       deployedUpdateType,
       deployedUpdateItem,
       deployedUpdateAutoVersion,
+      isDeployedUpdateManifestHydrating,
     ]
   );
 
@@ -1620,6 +1635,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     setIsSourceContributionSaved(false);
     setIsDashboardValidateResume(false);
     setIsDeployedUpdateFlow(false);
+    setIsDeployedUpdateManifestHydrating(false);
     setDeployedUpdatePreviousVersion("");
     setDeployedUpdatePreviousLastUpdated("");
     setDeployedUpdateType("");
@@ -1910,6 +1926,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     const isOnDeployedRoute = normalizedPath.endsWith("/deployed");
     if (!isOnDeployedRoute) {
       setIsDeployedUpdateFlow(false);
+      setIsDeployedUpdateManifestHydrating(false);
       setDeployedUpdatePreviousVersion("");
       setDeployedUpdatePreviousLastUpdated("");
       setDeployedUpdateType("");
@@ -1924,11 +1941,18 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     }
     const resumeContributionId = String(resumeDeployedUpdateState?.contributionId || "").trim();
     if (!resumeContributionId) return;
+    const resumeToken = String(resumeDeployedUpdateState?.resumeToken || "").trim();
+    const resumeUpdateType = String(resumeDeployedUpdateState?.updateType || "").trim().toLowerCase();
+    const appliedUpdateStateKey = [
+      resumeContributionId,
+      resumeToken,
+      resumeUpdateType,
+    ].filter(Boolean).join("::");
     if (selectedMode !== "deployed") {
       setSelectedMode("deployed");
       return;
     }
-    if (appliedDeployedUpdateStateRef.current.has(resumeContributionId)) return;
+    if (appliedUpdateStateKey && appliedDeployedUpdateStateRef.current.has(appliedUpdateStateKey)) return;
 
     const resumeFlow = String(resumeDeployedUpdateState?.flow || "").trim().toLowerCase();
     if (resumeFlow && resumeFlow !== "deployed_update") return;
@@ -1940,12 +1964,22 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       resumeDeployedUpdateState?.version ??
       ""
     ).trim();
-    const resumeUpdateType = String(resumeDeployedUpdateState?.updateType || "").trim().toLowerCase();
     const resumeUpdateItem = String(resumeDeployedUpdateState?.updateItem || "").trim();
     const resumeAutoVersionRaw = String(resumeDeployedUpdateState?.nextVersion || "").trim();
     const resumeAutoVersion = resumeAutoVersionRaw || bumpSemverByUpdateType(resumePreviousVersion, resumeUpdateType);
+    const resumeProtocolRaw = String(
+      resumeDeployedUpdateState?.protocol ??
+      resumeDeployedUpdateState?.communicationProtocol ??
+      ""
+    ).trim().toLowerCase();
+    const resumeProtocol =
+      resumeProtocolRaw === "a2a" || resumeProtocolRaw === "mcp"
+        ? resumeProtocolRaw
+        : "";
 
-    appliedDeployedUpdateStateRef.current.add(resumeContributionId);
+    if (appliedUpdateStateKey) {
+      appliedDeployedUpdateStateRef.current.add(appliedUpdateStateKey);
+    }
     setSelectedMode("deployed");
     setIsRuntimePackageMode(false);
     setValidationComplete(false);
@@ -1967,9 +2001,11 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       name: String(resumeDeployedUpdateState?.agentName || "").trim() || prev.name,
       departmentId: String(resumeDeployedUpdateState?.department || "").trim() || prev.departmentId,
       version: resumeAutoVersion || resumePreviousVersion || prev.version,
+      communicationProtocol: resumeProtocol || prev.communicationProtocol,
     }));
 
     let isMounted = true;
+    setIsDeployedUpdateManifestHydrating(true);
     (async () => {
       const filePath = `contribution/agent/${resumeContributionId}/manifest/manifest.json`;
       try {
@@ -1993,7 +2029,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           });
           return;
         }
-        const manifest = resolveManifestFromFetchedContent(payload?.data);
+        const manifest =
+          resolveManifestFromFetchedContent(response?.data) ||
+          resolveManifestFromFetchedContent(payload?.data);
         if (!manifest) {
           toast({
             title: tr("ppl.registerActivate.deployed.update.fetchFailedTitle", { defaultValue: "Unable to load deployed contribution" }),
@@ -2015,6 +2053,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           setDeployedUpdateAutoVersion(resumeAutoVersion);
         }
         setManifestData(manifest);
+        deployedMainManifestRef.current = manifest;
         setFinalManifest("");
         try {
           setManifestFileContent(JSON.stringify(manifest, null, 2));
@@ -2022,6 +2061,12 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           setManifestFileContent("");
         }
         applyManifestToFormState(manifest);
+        if (resumeProtocol === "a2a") {
+          const extractedA2aConfig = extractDeployedA2aConfigFromManifest(manifest);
+          if (extractedA2aConfig?.ok && extractedA2aConfig?.a2aConfig) {
+            setA2aConfigData(extractedA2aConfig.a2aConfig);
+          }
+        }
         const effectiveAutoVersion =
           computedAutoVersion || resumeAutoVersion || bumpSemverByUpdateType(latestVersion, resumeUpdateType);
         if (effectiveAutoVersion) {
@@ -2037,13 +2082,19 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           }),
           variant: "destructive",
         });
+      } finally {
+        if (isMounted) {
+          setIsDeployedUpdateManifestHydrating(false);
+        }
       }
     })();
     return () => {
       isMounted = false;
+      setIsDeployedUpdateManifestHydrating(false);
     };
   }, [
     bumpSemverByUpdateType,
+    extractDeployedA2aConfigFromManifest,
     fetchContributionManifestContent,
     normalizedPath,
     resumeDeployedUpdateState,
@@ -2954,7 +3005,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     return String(value || "").trim().toLowerCase();
   };
   const applyManifestToFormState = (parsedManifest) => {
-    const basic = parsedManifest.basic_info || {};
+    const basic = parsedManifest.basic_info || parsedManifest.basicInfo || {};
     const roiLegacy = parsedManifest.roi_and_value || parsedManifest["roi_&_value"] || {};
     const roiNew = parsedManifest.roiAndValue && typeof parsedManifest.roiAndValue === "object" ? parsedManifest.roiAndValue : null;
     const useNewRoi = Boolean(roiNew);
@@ -2989,7 +3040,12 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         : hasUiRaw === false || String(hasUiRaw ?? "").trim().toLowerCase() === "false"
           ? "no"
           : "";
-    const capList = parsedManifest.capabilities ?? basic.capabilities ?? null;
+    const capList =
+      parsedManifest.capabilities ??
+      parsedManifest.basic_info?.capabilities ??
+      parsedManifest.basicInfo?.capabilities ??
+      basic.capabilities ??
+      null;
     const manifestCapabilities = normalizeCapabilitiesFromManifest(capList);
     const manifestCapabilitiesLengthError = isSkillSourceFlow
       ? getCapabilityLengthError(manifestCapabilities || [], tr)
@@ -3004,9 +3060,22 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
 
     setBasicInfo((prev) => ({
       ...prev,
-      name: String(parsedManifest.pluginName || parsedManifest.stepName || basic.name || prev.name || "").trim() || prev.name,
+      name: String(
+        parsedManifest.pluginName ||
+        parsedManifest.agentName ||
+        parsedManifest.stepName ||
+        basic.name ||
+        prev.name ||
+        ""
+      ).trim() || prev.name,
       version: String(parsedManifest.version || basic.version || prev.version || "").trim() || prev.version,
-      description: String(parsedManifest.description || basic.description || prev.description || "").trim() || prev.description,
+      description: String(
+        parsedManifest.description ||
+        parsedManifest.summary ||
+        basic.description ||
+        prev.description ||
+        ""
+      ).trim() || prev.description,
       platform: String(parsedManifest.platform || basic.platform || prev.platform || "").trim() || prev.platform,
       domains: matchedDomains.length > 0 ? matchedDomains : prev.domains,
       // Department must stay bound to Catalog Destination selection, not manifest payload.

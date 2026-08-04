@@ -444,9 +444,12 @@ function deployedAuthTypeSuccessLabel(mcpType) {
  */
 function deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, a2aConfigData) {
   if (isDeployedAgentA2aProtocol(basicInfo)) {
+    const hasAgentCardPathUrl = Boolean(
+      strTrimDeployedAuth(a2aConfigData?.deployment?.agentAsA2A?.server?.agent_card_path_url)
+    );
     let ext = extractDeployedA2aConfigFromManifest(a2aConfigData);
     if (!ext.ok) ext = extractDeployedA2aConfigFromManifest(manifestData);
-    if (!ext.ok) {
+    if (!ext.ok && !hasAgentCardPathUrl) {
       return {
         mode: "error",
         description: deployedValidationA2aPrecheckDescription(ext.reason, tr),
@@ -832,7 +835,20 @@ export function useDeployedAgentRegistration({
       uploadedManifestData,
       manifestFileContent,
       a2aConfigData,
+      isDeployedUpdateManifestHydrating,
     } = ctx;
+    if (isDeployedUpdateManifestHydrating) {
+      toast({
+        title: tr("ppl.registerActivate.deployed.update.manifestLoadingTitle", {
+          defaultValue: "Manifest is still loading",
+        }),
+        description: tr("ppl.registerActivate.deployed.update.manifestLoadingDesc", {
+          defaultValue: "Please wait for deployed manifest details to finish loading.",
+        }),
+        variant: "default",
+      });
+      return;
+    }
     let resolvedManifestData = manifestData;
     if (
       (!resolvedManifestData || typeof resolvedManifestData !== "object" || Array.isArray(resolvedManifestData)) &&

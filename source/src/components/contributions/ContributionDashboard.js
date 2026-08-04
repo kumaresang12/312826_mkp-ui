@@ -743,6 +743,8 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
       previousVersion: currentVersion,
       nextVersion: autoVersion,
       updateType: selectedDeployedUpdateType,
+      protocol: String(contribution?.protocol || contribution?.communicationProtocol || "").trim().toLowerCase(),
+      resumeToken: String(Date.now()),
       assetType: "agent",
       resumeTab: "basic",
       flow: "deployed_update",
