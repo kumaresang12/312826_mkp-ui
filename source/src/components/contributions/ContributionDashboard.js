@@ -724,7 +724,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
 
   return (
     <div className="riai-background space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[{ label: tr('ppl.registerActivate.dashboard.stats.total', { defaultValue: 'Total' }), val: stats.total, icon: Building2, color: 'text-primary', bg: 'bg-primary/10' },
         { label: tr('ppl.registerActivate.dashboard.status.approved', { defaultValue: 'Approved' }), val: stats.approved, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
         { label: tr('ppl.registerActivate.dashboard.status.in_review', { defaultValue: 'In Review' }), val: stats.inReview, icon: Clock, color: 'text-blue-500', bg: 'bg-blue-500/10' },
@@ -768,7 +768,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
             {tr("ppl.registerActivate.dashboard.departmentOverview.export", { defaultValue: "Export" })}
           </Button>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {departmentSummaries.map(s => <DepartmentSummaryCard key={s.department} summary={s} isSelected={selectedDept === s.department} onClick={() => setSelectedDept(selectedDept === s.department ? '_all' : s.department)} />)}
         </div>
       </div>

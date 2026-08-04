@@ -773,6 +773,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const sourceFlowPathSegment = getSourceFlowRouteSegment(sourceLikeAssetType);
   const isSkillSourceFlow = selectedAssetType === "skill" && selectedMode === "sourcecode";
   const isSkillDeployedFlow = selectedAssetType === "skill" && selectedMode === "deployed";
+  const isDeployedMcpFlow = selectedAssetType === "mcp" && selectedMode === "deployedmcp";
   const isPluginSourceFlow = selectedAssetType === "plugin" && selectedMode === "sourcecode";
   const selectedSourceManifestTemplate = selectedAssetType === "dataproduct"
     ? dataproductManifestTemplate
@@ -3038,11 +3039,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   };
   const validateBasicTab = () => {
     const errors = {};
-    const shouldValidateCommonNamePattern = isPluginSourceFlow || isSkillSourceFlow || isSkillDeployedFlow;
+    const shouldValidateCommonNamePattern =
+      isPluginSourceFlow || isSkillSourceFlow || isSkillDeployedFlow || isDeployedMcpFlow;
     const basicNameAssetLabel = isPluginSourceFlow
       ? tr("ppl.registerActivate.plugin.basic.name", { defaultValue: "Plugin Name" })
       : isSkillSourceFlow || isSkillDeployedFlow
         ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name" })
+        : isDeployedMcpFlow
+          ? tr("ppl.registerActivate.mcp.basic.name", { defaultValue: "MCP Name" })
         : tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name" });
     if (isPluginSourceFlow) {
       if (!basicInfo.name.trim()) {
@@ -6068,7 +6072,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                           "transition-all",
                           m.enabled
                             ? "cursor-pointer hover:border-primary hover:shadow-md"
-                            : "cursor-help opacity-50",
+                            : "cursor-not-allowed opacity-50",
                           selectedMode === m.id && m.enabled && "border-primary ring-2 ring-primary/20"
                         )}
                         title={!m.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
@@ -6162,7 +6166,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                         key={mode.id}
                         className={cn(
                           "transition-all",
-                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-help opacity-50",
+                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-not-allowed opacity-50",
                           selectedMode === mode.id && "border-primary ring-2 ring-primary/20"
                         )}
                         title={!mode.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
@@ -6209,10 +6213,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                         key={mode.id}
                         className={cn(
                           "transition-all",
-                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-help opacity-50",
+                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-not-allowed opacity-50",
                           selectedMode === mode.id && mode.enabled && "border-primary ring-2 ring-primary/20"
                         )}
-                        title={!mode.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
+                        title={!mode.enabled && mode.id !== "generic" ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
                         onClick={() => handleModeSelect(mode)}
                       >
                         <CardHeader>
