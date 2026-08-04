@@ -1,7 +1,7 @@
 {{- $ingress := .Values.ingress -}}
 {{- if semverCompare ">=1.19-0" .Capabilities.KubeVersion.GitVersion -}}
 {{- if .Values.ingress.enabled -}}
-{{- $serviceName := include "common.fullname" . -}}
+{{- $serviceName := include "common.name" . -}}
 {{- $approotingress := .Values.approotingress -}}
 {{- $servicePort := .Values.ingress.servicePort -}}
 {{- $ingressPath := .Values.approotingress.path -}}
@@ -14,7 +14,7 @@ metadata:
     app: {{ template "common.name" . }}
     chart: {{ template "common.chart" . }}
     release: {{ .Release.Name }}
-  name: {{ template "common.fullname" . }}-approotingress
+  name: {{ template "common.name" . }}-approotingress
   {{- with $approotingress.annotations }}
   annotations:
     {{- range $key, $value := . }}

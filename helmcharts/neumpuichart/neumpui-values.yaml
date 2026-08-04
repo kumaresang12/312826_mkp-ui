@@ -16,4 +16,5 @@ global:
     CDN_URL: "###CDN_URL###"
     HOST: "###HOST###"
     AUTH_BASE_PATH: "###AUTH_BASE_PATH###"
+    BASE_PATH: "###BASE_PATH###"
     RUN_AGENT_ENDPOINT: "###RUN_AGENT_ENDPOINT###"
