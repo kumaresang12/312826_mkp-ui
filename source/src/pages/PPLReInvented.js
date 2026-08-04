@@ -1799,7 +1799,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     if (!pluginName) return;
 
     try {
-      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch } });
+      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch, assetType: "plugin" } });
       const result = data?.cloneAndDownloadRepo;
       if (!result?.success) throw new Error(result?.error || "Download failed");
       if (!result?.fileContent) throw new Error("Empty file content returned by server");
@@ -2273,6 +2273,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                   setLandingSkillPage(landingCurrentPage - 1);
                                 } else if (featuredTab === "data_products") {
                                   setLandingDataProductPage(landingCurrentPage - 1);
+                                } else if (featuredTab === "plugins") {
+                                  setLandingPluginPage(landingCurrentPage - 1);
                                 } else {
                                   setLandingPage(landingCurrentPage - 1);
                                 }
@@ -2300,6 +2302,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                       setLandingSkillPage(item);
                                     } else if (featuredTab === "data_products") {
                                       setLandingDataProductPage(item);
+                                    } else if (featuredTab === "plugins") {
+                                      setLandingPluginPage(item);
                                     } else {
                                       setLandingPage(item);
                                     }
@@ -2339,6 +2343,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                   setLandingSkillPage(landingCurrentPage + 1);
                                 } else if (featuredTab === "data_products") {
                                   setLandingDataProductPage(landingCurrentPage + 1);
+                                } else if (featuredTab === "plugins") {
+                                  setLandingPluginPage(landingCurrentPage + 1);
                                 } else {
                                   setLandingPage(landingCurrentPage + 1);
                                 }

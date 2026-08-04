@@ -87,7 +87,7 @@ export default function PPLReInventedMyAgents() {
       return;
     }
     try {
-      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch } });
+      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch, assetType: "plugin" } });
       const result = data?.cloneAndDownloadRepo;
       if (!result?.success) throw new Error(result?.error || "Download failed");
       await savePluginZipToUserLocation(result.fileContent, pluginName);

@@ -295,7 +295,9 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                     <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
                       <h3 className={`text-sm font-medium ${t.textPrimary} mb-3`}>{tr("ppl.agentDetails.quickFacts", { defaultValue: "Quick Facts" })}</h3>
                       {[
-                        { label: tr("common.category", { defaultValue: "Category" }), value: data.category?.[0]?.values?.[0] || data.department },
+                        { label: tr("common.category", { defaultValue: "Category" }), value: assetType === "plugin"
+                            ? (data.category || []).flatMap(c => Array.isArray(c?.values) ? c.values : []).filter(Boolean).join(", ") || data.department
+                            : data.category?.[0]?.values?.[0] || data.department },
                         { label: tr("common.department", { defaultValue: "Department" }), value: data.department },
                         { label: tr("common.rating", { defaultValue: "Rating" }), value: data.usage?.rating },
                         { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: data.usage?.total_runs },
