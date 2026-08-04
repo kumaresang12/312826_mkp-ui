@@ -7,7 +7,10 @@ import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from '@/hooks/use-toast';
 import { fetchAssetTypesQuery, fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchDepartmentsQuery, fetchMcpContributions, FETCH_DATA_PRODUCT_CONTRIBUTIONS, fetchPluginContributions } from "@/helpers/GraphQL/Queries";
 import { reviewContribution, reviewSkillContribution, reviewPluginContribution } from "@/helpers/GraphQL/Mutations";
@@ -37,6 +40,59 @@ const failureTypeOptions = [
   { value: 'build_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.build_failure', defaultLabel: 'Build Failure' },
   { value: 'deployment_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.deployment_failure', defaultLabel: 'Deployment Failure' },
 ];
+
+const DEPLOYED_UPDATE_TYPE_OPTIONS = {
+  major: {
+    label: "Major",
+    description: "Breaking changes or new functionality that require consumers to adapt",
+    items: [
+      "Removing a skill",
+      "Changing required input/output schema",
+      "Incompatible authentication changes",
+      "Removing an endpoint",
+      "Changing task behavior incompatibly",
+    ],
+  },
+  minor: {
+    label: "Minor",
+    description: "Backward-compatible new functionality",
+    items: [
+      "Adding a new skill",
+      "Adding optional inputs",
+      "Adding streaming support",
+      "Adding new capabilities",
+      "New metadata that doesn't break existing consumers",
+    ],
+  },
+  patch: {
+    label: "Patch",
+    description: "Backward-compatible fixes",
+    items: [
+      "Bug fixes",
+      "Documentation changes",
+      "Performance improvements",
+      "Metadata corrections",
+      "Internal implementation changes",
+    ],
+  },
+};
+
+const parseSemverTriplet = (value) => {
+  const trimmed = String(value || "").trim();
+  const match = trimmed.match(/^(\d+)\.(\d+)\.(\d+)$/);
+  if (!match) return null;
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+};
+
+const bumpVersionByUpdateType = (version, updateType) => {
+  const parts = parseSemverTriplet(version);
+  if (!parts) return "";
+  const [major, minor, patch] = parts;
+  if (updateType === "major") return `${major + 1}.0.0`;
+  if (updateType === "minor") return `${major}.${minor + 1}.0`;
+  if (updateType === "patch") return `${major}.${minor}.${patch + 1}`;
+  return "";
+};
 export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineering" }) {
   const { t: tr, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -45,6 +101,10 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
   const [selectedDept, setSelectedDept] = useState('_all');
   const [selectedStatus, setSelectedStatus] = useState('_all');
   const [selectedFailure, setSelectedFailure] = useState('_all');
+  const [isDeployedUpdateDialogOpen, setIsDeployedUpdateDialogOpen] = useState(false);
+  const [pendingDeployedUpdateContribution, setPendingDeployedUpdateContribution] = useState(null);
+  const [selectedDeployedUpdateType, setSelectedDeployedUpdateType] = useState("");
+  const [selectedDeployedUpdateItem, setSelectedDeployedUpdateItem] = useState("");
   const [selectedAssetType, setSelectedAssetType] = useState(() => {
     const normalized = String(queryAssetType || "agent").trim().toLowerCase();
     if (normalized === "mcp" || normalized === "skill" || normalized === "dataproduct" || normalized === "plugin") return normalized;
@@ -650,18 +710,50 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
       });
       return;
     }
+    setPendingDeployedUpdateContribution(contribution);
+    setSelectedDeployedUpdateType("");
+    setSelectedDeployedUpdateItem("");
+    setIsDeployedUpdateDialogOpen(true);
+  };
+  const closeDeployedUpdateDialog = () => {
+    setIsDeployedUpdateDialogOpen(false);
+    setPendingDeployedUpdateContribution(null);
+    setSelectedDeployedUpdateType("");
+    setSelectedDeployedUpdateItem("");
+  };
+  const proceedDeployedUpdate = () => {
+    const contribution = pendingDeployedUpdateContribution;
+    const contributionIdRaw = String(contribution?.contributionId || "").trim();
+    if (!contributionIdRaw) return;
+    const currentVersion = String(contribution?.version || "").trim();
+    const autoVersion = bumpVersionByUpdateType(currentVersion, selectedDeployedUpdateType);
+    if (!autoVersion) {
+      toast({
+        title: tr("ppl.registerActivate.deployed.update.failedTitle", { defaultValue: "Update failed" }),
+        description: tr("ppl.registerActivate.deployed.update.invalidVersionForAutoBump", {
+          defaultValue: "Current version is invalid for automatic update. Expected format like 1.0.0.",
+        }),
+        variant: "destructive",
+      });
+      return;
+    }
     const resumePayload = {
       contributionId: contributionIdRaw,
       agentId: Number.isFinite(Number(contribution?.agentId)) ? Number(contribution.agentId) : null,
       agentName: String(contribution?.agentName || "").trim(),
       department: String(contribution?.department || "").trim(),
-      version: String(contribution?.version || "").trim(),
+      version: currentVersion,
+      previousVersion: currentVersion,
+      nextVersion: autoVersion,
+      updateType: selectedDeployedUpdateType,
+      updateItem: selectedDeployedUpdateItem,
       assetType: "agent",
       resumeTab: "basic",
       flow: "deployed_update",
       lockName: true,
     };
     const encodedResumePayload = encodeContributionIdForUrl(JSON.stringify(resumePayload));
+    closeDeployedUpdateDialog();
     navigate(`${baseRoute}/register/asset/agent/catalog/deployed?resumeDeployedUpdate=${encodeURIComponent(encodedResumePayload)}`);
   };
   const handleRequestReview = async (contribution) => {
@@ -896,6 +988,84 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
           )}
         </CardContent>
       </Card>
+      <Dialog
+        open={isDeployedUpdateDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeDeployedUpdateDialog();
+            return;
+          }
+          setIsDeployedUpdateDialogOpen(true);
+        }}
+      >
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {tr("ppl.registerActivate.deployed.update.selectTypeTitle", { defaultValue: "Select update type" })}
+            </DialogTitle>
+            <DialogDescription>
+              {tr("ppl.registerActivate.deployed.update.selectTypeDesc", {
+                defaultValue: "Choose the type of deployed agent update, then select the matching change item.",
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>{tr("ppl.registerActivate.deployed.update.typeLabel", { defaultValue: "Update type" })}</Label>
+              <RadioGroup
+                value={selectedDeployedUpdateType}
+                onValueChange={(value) => {
+                  setSelectedDeployedUpdateType(value);
+                  setSelectedDeployedUpdateItem("");
+                }}
+                className="grid gap-2 sm:grid-cols-3"
+              >
+                {Object.entries(DEPLOYED_UPDATE_TYPE_OPTIONS).map(([typeKey, typeConfig]) => (
+                  <div key={typeKey} className="flex items-start gap-2 rounded-md border p-3">
+                    <RadioGroupItem value={typeKey} id={`deployed-update-type-${typeKey}`} className="mt-0.5" />
+                    <Label htmlFor={`deployed-update-type-${typeKey}`} className="cursor-pointer space-y-0.5">
+                      <p className="font-medium">{typeConfig.label}</p>
+                      <p className="text-xs font-normal text-muted-foreground">{typeConfig.description}</p>
+                    </Label>
+                  </div>
+                ))}
+              </RadioGroup>
+            </div>
+            {selectedDeployedUpdateType && (
+              <div className="space-y-2">
+                <Label>{tr("ppl.registerActivate.deployed.update.itemLabel", { defaultValue: "Change item" })}</Label>
+                <RadioGroup
+                  value={selectedDeployedUpdateItem}
+                  onValueChange={setSelectedDeployedUpdateItem}
+                  className="space-y-2"
+                >
+                  {(DEPLOYED_UPDATE_TYPE_OPTIONS[selectedDeployedUpdateType]?.items || []).map((item) => {
+                    const itemId = `deployed-update-item-${item}`;
+                    return (
+                      <div key={itemId} className="flex items-start gap-2 rounded-md border p-3">
+                        <RadioGroupItem value={item} id={itemId} className="mt-0.5" />
+                        <Label htmlFor={itemId} className="cursor-pointer leading-5">{item}</Label>
+                      </div>
+                    );
+                  })}
+                </RadioGroup>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={closeDeployedUpdateDialog}>
+              {tr("common.cancel", { defaultValue: "Cancel" })}
+            </Button>
+            <Button
+              className="riai-button-color"
+              onClick={proceedDeployedUpdate}
+              disabled={!selectedDeployedUpdateType || !selectedDeployedUpdateItem}
+            >
+              {tr("common.proceed", { defaultValue: "Proceed" })}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

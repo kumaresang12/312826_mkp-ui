@@ -45,6 +45,34 @@ function strTrimLoose(v) {
   return String(v ?? "").trim();
 }
 
+function normalizeVersionHistoryEntries(rawHistory) {
+  if (!Array.isArray(rawHistory)) return [];
+  return rawHistory
+    .map((entry) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+      const version = strTrimLoose(entry.version);
+      const lastUpdated = strTrimLoose(entry.lastUpdated);
+      if (!version || !lastUpdated) return null;
+      return { version, lastUpdated };
+    })
+    .filter(Boolean);
+}
+
+function appendHistoryEntry(historyEntries, version, lastUpdated) {
+  const normalizedVersion = strTrimLoose(version);
+  const normalizedLastUpdated = strTrimLoose(lastUpdated);
+  if (!normalizedVersion || !normalizedLastUpdated) return historyEntries;
+  const next = Array.isArray(historyEntries) ? [...historyEntries] : [];
+  const dedupeKey = `${normalizedVersion}::${normalizedLastUpdated}`;
+  const hasExisting = next.some(
+    (entry) => `${strTrimLoose(entry?.version)}::${strTrimLoose(entry?.lastUpdated)}` === dedupeKey
+  );
+  if (!hasExisting) {
+    next.push({ version: normalizedVersion, lastUpdated: normalizedLastUpdated });
+  }
+  return next;
+}
+
 /**
  * Validate payload must use uploaded manifest/config as-is.
  */
@@ -1785,10 +1813,9 @@ export function useDeployedAgentRegistration({
           }
           const previousVersion = String(deployedUpdatePreviousVersion || "").trim();
           const previousLastUpdated = String(deployedUpdatePreviousLastUpdated || "").trim();
-          const shouldAttachPreviousVersionMetadata =
-            isDeployedUpdateFlow && (previousVersion || previousLastUpdated);
+          const shouldAttachVersionHistory = isDeployedUpdateFlow && (previousVersion || previousLastUpdated);
           let manifestPayloadForObjectStore = hostedResult.manifestJson;
-          if (shouldAttachPreviousVersionMetadata) {
+          if (shouldAttachVersionHistory) {
             const manifestObject =
               hostedResult?.manifest &&
               typeof hostedResult.manifest === "object" &&
@@ -1796,12 +1823,16 @@ export function useDeployedAgentRegistration({
                 ? { ...hostedResult.manifest }
                 : null;
             if (manifestObject) {
-              if (previousVersion) {
-                manifestObject.prevVersion = previousVersion;
+              const existingHistory = normalizeVersionHistoryEntries(manifestObject.versionHistory);
+              const legacyPrevVersion = strTrimLoose(manifestObject.prevVersion);
+              const legacyPrevLastUpdated = strTrimLoose(manifestObject.prevLastUpdated);
+              let mergedHistory = appendHistoryEntry(existingHistory, legacyPrevVersion, legacyPrevLastUpdated);
+              mergedHistory = appendHistoryEntry(mergedHistory, previousVersion, previousLastUpdated);
+              if (mergedHistory.length > 0) {
+                manifestObject.versionHistory = mergedHistory;
               }
-              if (previousLastUpdated) {
-                manifestObject.prevLastUpdated = previousLastUpdated;
-              }
+              delete manifestObject.prevVersion;
+              delete manifestObject.prevLastUpdated;
               try {
                 manifestPayloadForObjectStore = JSON.stringify(manifestObject);
               } catch {

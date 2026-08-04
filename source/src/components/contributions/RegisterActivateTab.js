@@ -669,6 +669,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const [isDeployedUpdateFlow, setIsDeployedUpdateFlow] = useState(false);
   const [deployedUpdatePreviousVersion, setDeployedUpdatePreviousVersion] = useState("");
   const [deployedUpdatePreviousLastUpdated, setDeployedUpdatePreviousLastUpdated] = useState("");
+  const [deployedUpdateType, setDeployedUpdateType] = useState("");
+  const [deployedUpdateItem, setDeployedUpdateItem] = useState("");
+  const [deployedUpdateAutoVersion, setDeployedUpdateAutoVersion] = useState("");
   const [isRuntimePackageMode, setIsRuntimePackageMode] = useState(false);
   const [runtimeEnvironment, setRuntimeEnvironment] = useState("");
   const [buildImageLoading, setBuildImageLoading] = useState(false);
@@ -958,6 +961,59 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       if (next[i] < prev[i]) return false;
     }
     return false;
+  };
+  const pickHighestSemver = (versions) => {
+    if (!Array.isArray(versions)) return "";
+    return versions.reduce((best, candidate) => {
+      const normalized = String(candidate || "").trim();
+      if (!parseSemverTriplet(normalized)) return best;
+      if (!best) return normalized;
+      return isSemverGreater(normalized, best) ? normalized : best;
+    }, "");
+  };
+  const extractManifestVersionHistoryEntries = (manifest) => {
+    const rawHistory = manifest?.versionHistory;
+    if (!Array.isArray(rawHistory)) return [];
+    return rawHistory
+      .map((entry) => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+        const version = String(entry.version || "").trim();
+        const lastUpdated = String(entry.lastUpdated || "").trim();
+        if (!version || !lastUpdated) return null;
+        return { version, lastUpdated };
+      })
+      .filter(Boolean);
+  };
+  const resolveLatestVersionFromManifest = (manifest, fallbackVersion = "") => {
+    const currentVersion = String(manifest?.version || "").trim();
+    const historyVersions = extractManifestVersionHistoryEntries(manifest).map((entry) => entry.version);
+    const highest = pickHighestSemver([currentVersion, ...historyVersions, String(fallbackVersion || "").trim()]);
+    return highest || currentVersion || String(fallbackVersion || "").trim();
+  };
+  const resolveLastUpdatedForVersion = (manifest, version) => {
+    const normalizedVersion = String(version || "").trim();
+    if (!normalizedVersion) return "";
+    const historyEntries = extractManifestVersionHistoryEntries(manifest);
+    for (let i = historyEntries.length - 1; i >= 0; i -= 1) {
+      const entry = historyEntries[i];
+      if (String(entry?.version || "").trim() === normalizedVersion) {
+        return String(entry?.lastUpdated || "").trim();
+      }
+    }
+    const currentVersion = String(manifest?.version || "").trim();
+    if (currentVersion && currentVersion === normalizedVersion) {
+      return String(manifest?.lastUpdated || "").trim();
+    }
+    return "";
+  };
+  const bumpSemverByUpdateType = (version, updateType) => {
+    const parts = parseSemverTriplet(version);
+    if (!parts) return "";
+    const [major, minor, patch] = parts;
+    if (updateType === "major") return `${major + 1}.0.0`;
+    if (updateType === "minor") return `${major}.${minor + 1}.0`;
+    if (updateType === "patch") return `${major}.${minor}.${patch + 1}`;
+    return "";
   };
   const extractSourceLocationFromManifest = (manifest) => {
     const source = manifest?.source && typeof manifest.source === "object" ? manifest.source : {};
@@ -1450,6 +1506,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         isDeployedUpdateFlow,
         deployedUpdatePreviousVersion,
         deployedUpdatePreviousLastUpdated,
+        deployedUpdateType,
+        deployedUpdateItem,
+        deployedUpdateAutoVersion,
       };
     },
     [
@@ -1477,6 +1536,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       isDeployedUpdateFlow,
       deployedUpdatePreviousVersion,
       deployedUpdatePreviousLastUpdated,
+      deployedUpdateType,
+      deployedUpdateItem,
+      deployedUpdateAutoVersion,
     ]
   );
 
@@ -1521,6 +1583,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     setIsDeployedUpdateFlow(false);
     setDeployedUpdatePreviousVersion("");
     setDeployedUpdatePreviousLastUpdated("");
+    setDeployedUpdateType("");
+    setDeployedUpdateItem("");
+    setDeployedUpdateAutoVersion("");
     setIsRuntimePackageMode(false);
     setRuntimeEnvironment("");
     setBuildImageLoading(false);
@@ -1808,6 +1873,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       setIsDeployedUpdateFlow(false);
       setDeployedUpdatePreviousVersion("");
       setDeployedUpdatePreviousLastUpdated("");
+      setDeployedUpdateType("");
+      setDeployedUpdateItem("");
+      setDeployedUpdateAutoVersion("");
       appliedDeployedUpdateStateRef.current.clear();
       return;
     }
@@ -1828,7 +1896,15 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
 
     const resumeAgentIdRaw = Number.parseInt(String(resumeDeployedUpdateState?.agentId || ""), 10);
     const lockNameRequested = resumeDeployedUpdateState?.lockName !== false;
-    const resumePreviousVersion = String(resumeDeployedUpdateState?.version || "").trim();
+    const resumePreviousVersion = String(
+      resumeDeployedUpdateState?.previousVersion ??
+      resumeDeployedUpdateState?.version ??
+      ""
+    ).trim();
+    const resumeUpdateType = String(resumeDeployedUpdateState?.updateType || "").trim().toLowerCase();
+    const resumeUpdateItem = String(resumeDeployedUpdateState?.updateItem || "").trim();
+    const resumeAutoVersionRaw = String(resumeDeployedUpdateState?.nextVersion || "").trim();
+    const resumeAutoVersion = resumeAutoVersionRaw || bumpSemverByUpdateType(resumePreviousVersion, resumeUpdateType);
 
     appliedDeployedUpdateStateRef.current.add(resumeContributionId);
     setSelectedMode("deployed");
@@ -1839,6 +1915,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     setIsDeployedUpdateFlow(lockNameRequested);
     setDeployedUpdatePreviousVersion(resumePreviousVersion);
     setDeployedUpdatePreviousLastUpdated("");
+    setDeployedUpdateType(resumeUpdateType);
+    setDeployedUpdateItem(resumeUpdateItem);
+    setDeployedUpdateAutoVersion(resumeAutoVersion);
     setContributionId(resumeContributionId);
     if (Number.isFinite(resumeAgentIdRaw) && resumeAgentIdRaw > 0) {
       setAgentId(resumeAgentIdRaw);
@@ -1848,7 +1927,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       ...prev,
       name: String(resumeDeployedUpdateState?.agentName || "").trim() || prev.name,
       departmentId: String(resumeDeployedUpdateState?.department || "").trim() || prev.departmentId,
-      version: String(resumeDeployedUpdateState?.version || "").trim() || prev.version,
+      version: resumeAutoVersion || resumePreviousVersion || prev.version,
     }));
 
     let isMounted = true;
@@ -1887,8 +1966,16 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           });
           return;
         }
-        setDeployedUpdatePreviousVersion(String(manifest?.version || "").trim());
-        setDeployedUpdatePreviousLastUpdated(String(manifest?.lastUpdated || "").trim());
+        const latestVersion = resolveLatestVersionFromManifest(manifest, resumePreviousVersion);
+        const latestLastUpdated = resolveLastUpdatedForVersion(manifest, latestVersion);
+        setDeployedUpdatePreviousVersion(latestVersion);
+        setDeployedUpdatePreviousLastUpdated(latestLastUpdated);
+        const computedAutoVersion = bumpSemverByUpdateType(latestVersion, resumeUpdateType);
+        if (computedAutoVersion) {
+          setDeployedUpdateAutoVersion(computedAutoVersion);
+        } else if (!resumeUpdateType && resumeAutoVersion) {
+          setDeployedUpdateAutoVersion(resumeAutoVersion);
+        }
         setManifestData(manifest);
         setFinalManifest("");
         try {
@@ -1897,6 +1984,12 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           setManifestFileContent("");
         }
         applyManifestToFormState(manifest);
+        const effectiveAutoVersion =
+          computedAutoVersion || resumeAutoVersion || bumpSemverByUpdateType(latestVersion, resumeUpdateType);
+        if (effectiveAutoVersion) {
+          setBasicInfo((prev) => ({ ...prev, version: effectiveAutoVersion }));
+          setBasicErrors((prev) => ({ ...prev, version: "" }));
+        }
       } catch {
         if (!isMounted) return;
         toast({
@@ -1911,7 +2004,17 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     return () => {
       isMounted = false;
     };
-  }, [fetchContributionManifestContent, normalizedPath, resumeDeployedUpdateState, selectedMode, toast, tr]);
+  }, [
+    bumpSemverByUpdateType,
+    fetchContributionManifestContent,
+    normalizedPath,
+    resumeDeployedUpdateState,
+    resolveLatestVersionFromManifest,
+    resolveLastUpdatedForVersion,
+    selectedMode,
+    toast,
+    tr,
+  ]);
   useEffect(() => {
     const payload = validatorStatusResponse?.fetchValidatorStatus;
     if (Number(payload?.statusCode) === 200) return;
@@ -3224,7 +3327,12 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       errors.version = tr("ppl.registerActivate.basic.errors.versionFormat", { defaultValue: "Version must be in format 1.0.0." });
     } else if (isDeployedAgentMode(selectedMode) && isDeployedUpdateFlow) {
       const previousVersion = String(deployedUpdatePreviousVersion || "").trim();
-      if (previousVersion && basicInfo.version.trim() === previousVersion) {
+      const autoVersion = String(deployedUpdateAutoVersion || "").trim();
+      if (autoVersion && basicInfo.version.trim() !== autoVersion) {
+        errors.version = tr("ppl.registerActivate.deployed.update.versionAutoManaged", {
+          defaultValue: "Version is auto-managed by selected update type.",
+        });
+      } else if (previousVersion && basicInfo.version.trim() === previousVersion) {
         errors.version = tr("ppl.registerActivate.deployed.update.versionMustChange", {
           defaultValue: "Version must be different from the previous version.",
         });
@@ -6694,6 +6802,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                 <Input
                                   placeholder={tr("ppl.registerActivate.basic.versionPlaceholder", { defaultValue: "e.g., 1.0.0" })}
                                   value={basicInfo.version}
+                                  disabled={isDeployedAgentMode(selectedMode) && isDeployedUpdateFlow}
                                   onChange={(e) => { setBasicInfo((prev) => ({ ...prev, version: e.target.value })); setBasicErrors((prev) => ({ ...prev, version: "" })); }}
                                 />
                                 {basicErrors.version && <p className="text-xs text-destructive">{basicErrors.version}</p>}

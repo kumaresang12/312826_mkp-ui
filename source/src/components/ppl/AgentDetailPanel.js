@@ -184,28 +184,59 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const isDataProduct = assetType === "dataproduct";
   const versionsRows = useMemo(() => {
     const currentVersion = String(data?.version || "").trim();
-    if (!currentVersion) return [];
     const currentLastUpdated = String(data?.lastUpdated || "").trim();
-    const previousVersion = String(data?.prevVersion || "").trim();
-    const previousLastUpdated = String(data?.prevLastUpdated || "").trim();
-    const currentRow = {
-      version: currentVersion,
-      date: currentLastUpdated,
-      status: "current",
-      changes: tr("ppl.agentDetails.versions.currentChange", { defaultValue: "Current published contribution." }),
-      author: data?.publisher || tr("common.na", { defaultValue: "N/A" }),
-    };
-    if (!previousVersion || !previousLastUpdated) {
-      return [currentRow];
+    const author = data?.publisher || tr("common.na", { defaultValue: "N/A" });
+
+    const rawHistory = Array.isArray(data?.versionHistory) ? data.versionHistory : [];
+    const normalizedHistory = rawHistory
+      .map((entry) => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+        const version = String(entry.version || "").trim();
+        const date = String(entry.lastUpdated || "").trim();
+        if (!version || !date) return null;
+        return { version, date };
+      })
+      .filter(Boolean);
+
+    // Backward compatibility for older manifests.
+    const prevVersionLegacy = String(data?.prevVersion || "").trim();
+    const prevLastUpdatedLegacy = String(data?.prevLastUpdated || "").trim();
+    if (prevVersionLegacy && prevLastUpdatedLegacy) {
+      normalizedHistory.push({ version: prevVersionLegacy, date: prevLastUpdatedLegacy });
     }
-    const previousRow = {
-      version: previousVersion,
-      date: previousLastUpdated,
-      status: "stable",
-      changes: tr("ppl.agentDetails.versions.previousChange", { defaultValue: "Previous published contribution." }),
-      author: data?.publisher || tr("common.na", { defaultValue: "N/A" }),
-    };
-    return [currentRow, previousRow];
+
+    const dedupeMap = new Map();
+    normalizedHistory.forEach((entry) => {
+      dedupeMap.set(`${entry.version}::${entry.date}`, entry);
+    });
+    const uniqueHistory = Array.from(dedupeMap.values()).sort((a, b) => {
+      const aTs = Date.parse(a.date);
+      const bTs = Date.parse(b.date);
+      if (Number.isFinite(aTs) && Number.isFinite(bTs)) return bTs - aTs;
+      return String(b.date).localeCompare(String(a.date));
+    });
+
+    const rows = [];
+    if (currentVersion) {
+      rows.push({
+        version: currentVersion,
+        date: currentLastUpdated,
+        status: "current",
+        changes: tr("ppl.agentDetails.versions.currentChange", { defaultValue: "Current published contribution." }),
+        author,
+      });
+    }
+    uniqueHistory.forEach((entry) => {
+      if (entry.version === currentVersion && entry.date === currentLastUpdated) return;
+      rows.push({
+        version: entry.version,
+        date: entry.date,
+        status: "stable",
+        changes: tr("ppl.agentDetails.versions.previousChange", { defaultValue: "Previous published contribution." }),
+        author,
+      });
+    });
+    return rows;
   }, [data, tr]);
   const formatVersionDate = (value) => {
     const raw = String(value || "").trim();
