@@ -2311,13 +2311,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       setIsDeployedUpdateManifestHydrating(false);
     };
   }, [
-    bumpSemverByUpdateType,
-    extractDeployedA2aConfigFromManifest,
     fetchContributionManifestContent,
     normalizedPath,
     resumeDeployedUpdateState,
-    resolveLatestVersionFromManifest,
-    resolveLastUpdatedForVersion,
     selectedMode,
     toast,
     tr,
