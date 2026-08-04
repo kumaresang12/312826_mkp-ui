@@ -186,6 +186,7 @@ const pluginContributionModeMeta = [
 const FORM_TABS = ['technical', 'basic', 'roi', 'validation', 'catalog-policy', 'source', 'runtime'];
 const SKILL_FORM_TABS = ["technical", "basic", "source"];
 const PLUGIN_FORM_TABS = ["technical", "basic", "source", "catalog-policy", "validation"];
+const getSourceFlowRouteSegment = (assetType) => (assetType === "plugin" ? "platformspecific" : "sourcecode");
 const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
 const CAPABILITY_MAX_LENGTH = 50;
 const INITIAL_BASIC_INFO = {
@@ -707,8 +708,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const contributeBasePath = `${baseRoute}/register`;
   const normalizedPath = location.pathname.replace(/\/+$/, "");
   const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
-  const validationRouteMatch = normalizedPath.match(/\/asset\/(agent|skill|plugin)\/catalog\/sourcecode\/validation:(.+)$/);
-  const packageRouteMatch = normalizedPath.match(/\/asset\/(agent|skill|plugin)\/catalog\/sourcecode\/package:(.+)$/);
+  const validationRouteMatch = normalizedPath.match(/\/asset\/(agent|skill|plugin)\/catalog\/(?:sourcecode|platformspecific)\/validation:(.+)$/);
+  const packageRouteMatch = normalizedPath.match(/\/asset\/(agent|skill|plugin)\/catalog\/(?:sourcecode|platformspecific)\/package:(.+)$/);
   const encodedResumeValidateStateFromPath = String(searchParams.get("resumeValidate") || "").trim();
   const encryptedContributionIdFromPath = validationRouteMatch?.[2] ? decodeURIComponent(validationRouteMatch[2]) : "";
   const encryptedContributionIdFromPackagePath = packageRouteMatch?.[2] ? decodeURIComponent(packageRouteMatch[2]) : "";
@@ -722,6 +723,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       : normalizedPath.endsWith("/asset/agent/catalog/sourcecode") ||
         normalizedPath.endsWith("/asset/skill/catalog/sourcecode") ||
         normalizedPath.endsWith("/asset/plugin/catalog/sourcecode") ||
+        normalizedPath.endsWith("/asset/plugin/catalog/platformspecific") ||
         normalizedPath.endsWith("/asset/agent/catalog/packagedagent") ||
         normalizedPath.endsWith("/asset/agent/catalog/deployed") ||
         normalizedPath.endsWith("/asset/skill/catalog/deployed") ||
@@ -744,6 +746,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     return null;
   }, [normalizedPath, routeAssetTypeFromSourceFlow]);
   const sourceLikeAssetType = selectedAssetType === "skill" ? "skill" : selectedAssetType === "plugin" ? "plugin" : "agent";
+  const sourceFlowPathSegment = getSourceFlowRouteSegment(sourceLikeAssetType);
   const isSkillSourceFlow = selectedAssetType === "skill" && selectedMode === "sourcecode";
   const isPluginSourceFlow = selectedAssetType === "plugin" && selectedMode === "sourcecode";
   const selectedSourceManifestTemplate = selectedAssetType === "dataproduct"
@@ -1655,7 +1658,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   }, [contributeBasePath, normalizedPath]);
 
   useEffect(() => {
-    if (normalizedPath.includes("/sourcecode/validation:") || normalizedPath.includes("/sourcecode/package:") || normalizedPath.endsWith("/sourcecode")) {
+    if (
+      normalizedPath.includes("/sourcecode/validation:") ||
+      normalizedPath.includes("/platformspecific/validation:") ||
+      normalizedPath.includes("/sourcecode/package:") ||
+      normalizedPath.includes("/platformspecific/package:") ||
+      normalizedPath.endsWith("/sourcecode") ||
+      normalizedPath.endsWith("/platformspecific")
+    ) {
       setSelectedMode("sourcecode");
     }
     else if (normalizedPath.endsWith("/packagedagent")) setSelectedMode("packagedagent");
@@ -2450,7 +2460,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     setValidationComplete(false);
     setIsSourceContributionSaved(false);
     setIsRuntimePackageMode(false);
-    navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}/catalog/${mode.id}`);
+    const routeModeId =
+      mode.id === "sourcecode" ? getSourceFlowRouteSegment(selectedAssetType || "agent") : mode.id;
+    navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}/catalog/${routeModeId}`);
   };
   const isSubsetOfTemplate = (templateObj, dataObj) => {
     if (Array.isArray(dataObj)) {
@@ -3790,7 +3802,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         violations: [],
       });
       const encryptedContributionId = encodeContributionIdForUrl(String(contributionId));
-      navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode/validation:${encodeURIComponent(encryptedContributionId)}`);
+      navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/${sourceFlowPathSegment}/validation:${encodeURIComponent(encryptedContributionId)}`);
       try {
         const response = await runValidateSkillContribution({
           variables: {
@@ -3878,7 +3890,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         const encryptedContributionId = encodeContributionIdForUrl(String(contributionId));
         setValidationComplete(true);
         setIsFinalManifestOpen(false);
-        navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode/validation:${encodeURIComponent(encryptedContributionId)}`);
+        navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/${sourceFlowPathSegment}/validation:${encodeURIComponent(encryptedContributionId)}`);
         return;
       }
       const statusMessage = String(payload?.statusMessage || "");
@@ -4594,7 +4606,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       return;
     }
     const encodedContributionId = encodeContributionIdForUrl(`${contributionIdRaw}::${agentIdRaw}`);
-    navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
+    navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/${sourceFlowPathSegment}/package:${encodeURIComponent(encodedContributionId)}`);
   };
   const handleBack = () => {
     if (isPluginSourceFlow && (reviewPluginLoading || savePluginLoading)) {
@@ -4609,7 +4621,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     else if (currentStep === 3) navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}`);
     else if (currentStep === 5) {
       setValidationComplete(false);
-      navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode`);
+      navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/${sourceFlowPathSegment}`);
     }
     else if (currentStep === 4) {
       if (isSkillSourceFlow && activeFormTab === "source") {
@@ -6058,10 +6070,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                         key={mode.id}
                         className={cn(
                           "transition-all",
-                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-help opacity-50",
+                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-not-allowed opacity-50",
                           selectedMode === mode.id && mode.enabled && "border-primary ring-2 ring-primary/20"
                         )}
-                        title={!mode.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
+                        title={!mode.enabled && mode.id !== "generic" ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
                         onClick={() => handleModeSelect(mode)}
                       >
                         <CardHeader>
@@ -7655,6 +7667,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
 
                     <div className="flex justify-between pt-4">
                       {(!isRuntimePackageMode &&
+                        !(isPluginSourceFlow && isSourceContributionSaved && activeFormTab === "source") &&
                         !(selectedMode !== "deployed" && isSourceContributionSaved && activeFormTab === "catalog-policy" && !isPluginSourceFlow) &&
                         (!isSkillSourceFlow || activeFormTab === "basic" || activeFormTab === "technical"))
                         ? <Button
