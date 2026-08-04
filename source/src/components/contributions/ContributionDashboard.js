@@ -104,7 +104,6 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
   const [isDeployedUpdateDialogOpen, setIsDeployedUpdateDialogOpen] = useState(false);
   const [pendingDeployedUpdateContribution, setPendingDeployedUpdateContribution] = useState(null);
   const [selectedDeployedUpdateType, setSelectedDeployedUpdateType] = useState("");
-  const [selectedDeployedUpdateItem, setSelectedDeployedUpdateItem] = useState("");
   const [selectedAssetType, setSelectedAssetType] = useState(() => {
     const normalized = String(queryAssetType || "agent").trim().toLowerCase();
     if (normalized === "mcp" || normalized === "skill" || normalized === "dataproduct" || normalized === "plugin") return normalized;
@@ -712,14 +711,12 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
     }
     setPendingDeployedUpdateContribution(contribution);
     setSelectedDeployedUpdateType("");
-    setSelectedDeployedUpdateItem("");
     setIsDeployedUpdateDialogOpen(true);
   };
   const closeDeployedUpdateDialog = () => {
     setIsDeployedUpdateDialogOpen(false);
     setPendingDeployedUpdateContribution(null);
     setSelectedDeployedUpdateType("");
-    setSelectedDeployedUpdateItem("");
   };
   const proceedDeployedUpdate = () => {
     const contribution = pendingDeployedUpdateContribution;
@@ -746,7 +743,6 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
       previousVersion: currentVersion,
       nextVersion: autoVersion,
       updateType: selectedDeployedUpdateType,
-      updateItem: selectedDeployedUpdateItem,
       assetType: "agent",
       resumeTab: "basic",
       flow: "deployed_update",
@@ -1016,7 +1012,6 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
                 value={selectedDeployedUpdateType}
                 onValueChange={(value) => {
                   setSelectedDeployedUpdateType(value);
-                  setSelectedDeployedUpdateItem("");
                 }}
                 className="grid gap-2 sm:grid-cols-3"
               >
@@ -1034,21 +1029,15 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
             {selectedDeployedUpdateType && (
               <div className="space-y-2">
                 <Label>{tr("ppl.registerActivate.deployed.update.itemLabel", { defaultValue: "Change item" })}</Label>
-                <RadioGroup
-                  value={selectedDeployedUpdateItem}
-                  onValueChange={setSelectedDeployedUpdateItem}
-                  className="space-y-2"
-                >
+                <div className="space-y-2">
                   {(DEPLOYED_UPDATE_TYPE_OPTIONS[selectedDeployedUpdateType]?.items || []).map((item) => {
-                    const itemId = `deployed-update-item-${item}`;
                     return (
-                      <div key={itemId} className="flex items-start gap-2 rounded-md border p-3">
-                        <RadioGroupItem value={item} id={itemId} className="mt-0.5" />
-                        <Label htmlFor={itemId} className="cursor-pointer leading-5">{item}</Label>
+                      <div key={item} className="rounded-md border p-3 text-sm leading-5">
+                        {item}
                       </div>
                     );
                   })}
-                </RadioGroup>
+                </div>
               </div>
             )}
           </div>
@@ -1059,7 +1048,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
             <Button
               className="riai-button-color"
               onClick={proceedDeployedUpdate}
-              disabled={!selectedDeployedUpdateType || !selectedDeployedUpdateItem}
+              disabled={!selectedDeployedUpdateType}
             >
               {tr("common.proceed", { defaultValue: "Proceed" })}
             </Button>

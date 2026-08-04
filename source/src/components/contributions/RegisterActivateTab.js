@@ -355,6 +355,45 @@ const normalizeDeepJson = (value, depth = 0) => {
   }
   return value;
 };
+const isManifestLikeObject = (value) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  if (keys.length === 0) return false;
+  return [
+    "stepName",
+    "agentName",
+    "description",
+    "version",
+    "capabilities",
+    "basic_info",
+    "deployment",
+    "input_output",
+  ].some((key) => Object.prototype.hasOwnProperty.call(value, key));
+};
+const resolveManifestFromFetchedContent = (rawData) => {
+  const normalized = normalizeDeepJson(rawData);
+  const unwrap = (candidate) => {
+    const next = normalizeDeepJson(candidate);
+    if (isManifestLikeObject(next)) return next;
+    return null;
+  };
+  const direct = unwrap(normalized);
+  if (direct) return direct;
+  if (!normalized || typeof normalized !== "object" || Array.isArray(normalized)) return null;
+  const nestedCandidates = [
+    normalized.manifest,
+    normalized.finalManifest,
+    normalized.data,
+    normalized.fileContent,
+    normalized.payload,
+    normalized.content,
+  ];
+  for (const candidate of nestedCandidates) {
+    const resolved = unwrap(candidate);
+    if (resolved) return resolved;
+  }
+  return null;
+};
 const isCapabilitiesPunctuationOnly = (value) => /^[\[\]\{\}\(\),;]+$/.test(String(value || "").trim());
 const normalizeCapabilitiesFromManifest = (rawCapabilities) => {
   if (rawCapabilities == null) return null;
@@ -1954,8 +1993,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           });
           return;
         }
-        const parsed = normalizeDeepJson(payload?.data);
-        const manifest = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+        const manifest = resolveManifestFromFetchedContent(payload?.data);
         if (!manifest) {
           toast({
             title: tr("ppl.registerActivate.deployed.update.fetchFailedTitle", { defaultValue: "Unable to load deployed contribution" }),

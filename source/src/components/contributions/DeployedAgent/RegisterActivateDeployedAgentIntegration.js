@@ -824,14 +824,49 @@ export function useDeployedAgentRegistration({
     const ctx = getContext();
     if (ctx.selectedMode !== "deployed") return;
     if (!validateBasicTab()) return;
-    const { basicInfo, setActiveFormTab, agentId, manifestData, a2aConfigData } = ctx;
+    const {
+      basicInfo,
+      setActiveFormTab,
+      agentId,
+      manifestData,
+      uploadedManifestData,
+      manifestFileContent,
+      a2aConfigData,
+    } = ctx;
+    let resolvedManifestData = manifestData;
+    if (
+      (!resolvedManifestData || typeof resolvedManifestData !== "object" || Array.isArray(resolvedManifestData)) &&
+      uploadedManifestData &&
+      typeof uploadedManifestData === "object" &&
+      !Array.isArray(uploadedManifestData)
+    ) {
+      resolvedManifestData = uploadedManifestData;
+    }
+    if (
+      (!resolvedManifestData || typeof resolvedManifestData !== "object" || Array.isArray(resolvedManifestData)) &&
+      String(manifestFileContent || "").trim()
+    ) {
+      try {
+        const parsedFromFile = parseDeployedManifestFileContent(manifestFileContent);
+        if (parsedFromFile && typeof parsedFromFile === "object" && !Array.isArray(parsedFromFile)) {
+          resolvedManifestData = parsedFromFile;
+        }
+      } catch {
+        // keep existing resolvedManifestData as-is
+      }
+    }
     const needsAuthSave =
       isDeployedAgentMcpProtocol(basicInfo) || isDeployedAgentA2aProtocol(basicInfo);
     if (!needsAuthSave) {
       setActiveFormTab("additional-info");
       return;
     }
-    const pre = deployedCreateAgentAuthenticationPrecheck(basicInfo, tr, manifestData, a2aConfigData);
+    const pre = deployedCreateAgentAuthenticationPrecheck(
+      basicInfo,
+      tr,
+      resolvedManifestData,
+      a2aConfigData
+    );
     if (pre.mode === "error") {
       toast({
         title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
@@ -854,7 +889,13 @@ export function useDeployedAgentRegistration({
       });
       return;
     }
-    const built = buildDeployedCreateAgentAuthenticationInput(basicInfo, agentId, tr, manifestData, a2aConfigData);
+    const built = buildDeployedCreateAgentAuthenticationInput(
+      basicInfo,
+      agentId,
+      tr,
+      resolvedManifestData,
+      a2aConfigData
+    );
     if (!built.ok) {
       toast({
         title: tr("ppl.registerActivate.packagedAgent.createAgentAuthFailed", {
