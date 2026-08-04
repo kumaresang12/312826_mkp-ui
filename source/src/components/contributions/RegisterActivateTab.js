@@ -189,6 +189,9 @@ const PLUGIN_FORM_TABS = ["technical", "basic", "source", "catalog-policy", "val
 const getSourceFlowRouteSegment = (assetType) => (assetType === "plugin" ? "platformspecific" : "sourcecode");
 const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
 const CAPABILITY_MAX_LENGTH = 50;
+const BASIC_NAME_MAX_LENGTH = 50;
+const PLUGIN_DESCRIPTION_MIN_WORDS = 300;
+const BASIC_NAME_ALLOWED_PATTERN = /^[A-Za-z0-9]+(?:[ _][A-Za-z0-9]+)*$/;
 const INITIAL_BASIC_INFO = {
   name: "",
   version: "",
@@ -234,6 +237,27 @@ const getCapabilityLengthError = (capabilities, tr) => {
   return tr("ppl.registerActivate.basic.errors.capabilityMaxLength", {
     defaultValue: "Each capability must be 50 characters or less.",
   });
+};
+const countWords = (value) =>
+  String(value || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+const getBasicNamePatternError = (nameValue, tr, assetLabel) => {
+  const normalizedName = String(nameValue || "").trim();
+  if (!normalizedName) return "";
+  if (normalizedName.length > BASIC_NAME_MAX_LENGTH) {
+    return tr("ppl.registerActivate.basic.errors.nameMaxLength", {
+      defaultValue: `${assetLabel} must be 50 characters or less.`,
+    });
+  }
+  if (!BASIC_NAME_ALLOWED_PATTERN.test(normalizedName)) {
+    return tr("ppl.registerActivate.basic.errors.namePattern", {
+      defaultValue:
+        `${assetLabel} can include only letters, numbers, and underscores, with a single space or underscore between words.`,
+    });
+  }
+  return "";
 };
 const withRequiredAsterisk = (label, required = true) => {
   const text = String(label || "").trimEnd();
@@ -748,6 +772,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const sourceLikeAssetType = selectedAssetType === "skill" ? "skill" : selectedAssetType === "plugin" ? "plugin" : "agent";
   const sourceFlowPathSegment = getSourceFlowRouteSegment(sourceLikeAssetType);
   const isSkillSourceFlow = selectedAssetType === "skill" && selectedMode === "sourcecode";
+  const isSkillDeployedFlow = selectedAssetType === "skill" && selectedMode === "deployed";
   const isPluginSourceFlow = selectedAssetType === "plugin" && selectedMode === "sourcecode";
   const selectedSourceManifestTemplate = selectedAssetType === "dataproduct"
     ? dataproductManifestTemplate
@@ -1616,7 +1641,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
             description: tr("ppl.registerActivate.skillModes.deployed.description", {
               defaultValue: "Register an existing deployed Skill with endpoint validation",
             }),
-            enabled: true,
+            enabled: false,
           };
         }
         return {
@@ -3013,9 +3038,20 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   };
   const validateBasicTab = () => {
     const errors = {};
+    const shouldValidateCommonNamePattern = isPluginSourceFlow || isSkillSourceFlow || isSkillDeployedFlow;
+    const basicNameAssetLabel = isPluginSourceFlow
+      ? tr("ppl.registerActivate.plugin.basic.name", { defaultValue: "Plugin Name" })
+      : isSkillSourceFlow || isSkillDeployedFlow
+        ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name" })
+        : tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name" });
     if (isPluginSourceFlow) {
       if (!basicInfo.name.trim()) {
         errors.name = tr("ppl.registerActivate.plugin.basic.errors.nameRequired", { defaultValue: "Plugin Name is required." });
+      } else if (shouldValidateCommonNamePattern) {
+        const pluginNamePatternError = getBasicNamePatternError(basicInfo.name, tr, basicNameAssetLabel);
+        if (pluginNamePatternError) {
+          errors.name = pluginNamePatternError;
+        }
       }
       if (!basicInfo.version.trim()) {
         errors.version = tr("ppl.registerActivate.basic.errors.versionRequired", { defaultValue: "Version is required." });
@@ -3024,6 +3060,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       }
       if (!basicInfo.description.trim()) {
         errors.description = tr("ppl.registerActivate.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
+      } else if (countWords(basicInfo.description) < PLUGIN_DESCRIPTION_MIN_WORDS) {
+        errors.description = tr("ppl.registerActivate.plugin.basic.errors.descriptionMinWords", {
+          defaultValue: "Description must be at least 300 words.",
+        });
       }
       if (!String(basicInfo.platform || "").trim()) {
         errors.platform = tr("ppl.registerActivate.plugin.basic.errors.platformRequired", { defaultValue: "Platform is required." });
@@ -3056,6 +3096,11 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       errors.name = isSkillSourceFlow
         ? tr("ppl.registerActivate.skill.basic.errors.nameRequired", { defaultValue: "Skill Name is required." })
         : tr("ppl.registerActivate.basic.errors.nameRequired", { defaultValue: "Agent Name is required." });
+    } else if (shouldValidateCommonNamePattern) {
+      const commonNamePatternError = getBasicNamePatternError(basicInfo.name, tr, basicNameAssetLabel);
+      if (commonNamePatternError) {
+        errors.name = commonNamePatternError;
+      }
     }
     if (!basicInfo.version.trim()) {
       errors.version = tr("ppl.registerActivate.basic.errors.versionRequired", { defaultValue: "Version is required." });
@@ -6538,6 +6583,13 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                 value={basicInfo.description}
                                 onChange={(e) => { setBasicInfo((prev) => ({ ...prev, description: e.target.value })); setBasicErrors((prev) => ({ ...prev, description: "" })); }}
                               />
+                              {isPluginSourceFlow && (
+                                <p className="text-xs text-muted-foreground">
+                                  {tr("ppl.registerActivate.plugin.basic.descriptionMinWordsHint", {
+                                    defaultValue: "Description must be at least 300 words.",
+                                  })}
+                                </p>
+                              )}
                               {basicErrors.description && <p className="text-xs text-destructive">{basicErrors.description}</p>}
                             </div>
                             {isPluginSourceFlow && (
