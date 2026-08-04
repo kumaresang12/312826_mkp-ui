@@ -26,7 +26,7 @@ const headerDepartmentColors = {
   dark: "bg-[hsl(25_32%_18%)] text-[hsl(28_80%_76%)]",
 };
 
-const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, showDownload, onDownload, fetchFavorite,  filterLabel, runCount, onRunCountChange }) => {
+const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, showDownload, onDownload, fetchFavorite,  filterLabel, runCount, onRunCountChange, downloadCount }) => {
   const { t: tr } = useTranslation();
   const dispatch = useDispatch();
   const { theme } = usePPLTheme();
@@ -243,7 +243,10 @@ const catalogLabel = sortedNames.join(", ");
       {!agent?.asset_id?.startsWith("dataproduct_") && (
       <div className={`relative flex items-center gap-1.5 text-[11px] ${tk.textMuted} mb-3`}>
         <Activity className="h-3.5 w-3.5" />
-        <span className="font-medium">{runCount ?? 0}</span>
+        <span className="font-medium">{(agent?.asset_id?.startsWith("plugin_") || agent?.asset_id?.startsWith("skill_"))
+          ? (downloadCount ?? 0)
+          : (runCount ?? 0)}
+        </span>
         <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>•</span>
         <span className="truncate">
            {Array.isArray(integrations)

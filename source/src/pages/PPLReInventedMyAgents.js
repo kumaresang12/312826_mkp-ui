@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Clock, Heart, Star, TrendingUp } from "lucide-react";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
 import { useQuery, useMutation } from "@apollo/client/react";
 import { fetchFavoriteAgentsQuery, recommendAgentsQuery } from "../helpers/GraphQL/Queries.js";
-import { CLONE_AND_DOWNLOAD_REPO } from "../helpers/GraphQL/Mutations";
+import { CLONE_AND_DOWNLOAD_REPO, incrementDownloadCountMutation } from "../helpers/GraphQL/Mutations";
 import { toast } from "@/components/ui/sonner";
 import { useTranslation } from "react-i18next";
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
@@ -50,6 +50,12 @@ export default function PPLReInventedMyAgents() {
   const location = useLocation();
   const dispatch = useDispatch();
   const [cloneAndDownload] = useMutation(CLONE_AND_DOWNLOAD_REPO);
+  const [incrementDownloadCount] = useMutation(incrementDownloadCountMutation);
+  const [downloadCounts, setDownloadCounts] = useState({});
+
+  const handleDownloadCountChange = useCallback((assetId, newCount) => {
+    setDownloadCounts((prev) => ({ ...prev, [assetId]: newCount }));
+  }, []);
 
   const handleSkillDownload = async (asset) => {
     const skillName = asset?.name || asset?.asset_name;
@@ -73,6 +79,18 @@ export default function PPLReInventedMyAgents() {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
+
+      incrementDownloadCount({ variables: { assetId: asset.asset_id, assetType: "skill" } })
+        .then((response) => {
+          const res = response?.data?.incrementDownloadCount;
+          const updatedCount = res?.data?.download_count;
+          if (res?.statusCode === 200 && updatedCount != null) {
+            handleDownloadCountChange(asset.asset_id, updatedCount);
+          } else {
+            handleDownloadCountChange(asset.asset_id, (downloadCounts[asset.asset_id] ?? asset.download_count ?? 0) + 1);
+          }
+        })
+        .catch(() => handleDownloadCountChange(asset.asset_id, (downloadCounts[asset.asset_id] ?? asset.download_count ?? 0) + 1));
     } catch (err) {
       toast.error("Download failed", { description: err?.message || "Could not download repository" });
     }
@@ -91,6 +109,18 @@ export default function PPLReInventedMyAgents() {
       const result = data?.cloneAndDownloadRepo;
       if (!result?.success) throw new Error(result?.error || "Download failed");
       await savePluginZipToUserLocation(result.fileContent, pluginName);
+
+      incrementDownloadCount({ variables: { assetId: asset.asset_id, assetType: "plugin" } })
+        .then((response) => {
+          const res = response?.data?.incrementDownloadCount;
+          const updatedCount = res?.data?.download_count;
+          if (res?.statusCode === 200 && updatedCount != null) {
+            handleDownloadCountChange(asset.asset_id, updatedCount);
+          } else {
+            handleDownloadCountChange(asset.asset_id, (downloadCounts[asset.asset_id] ?? asset.download_count ?? 0) + 1);
+          }
+        })
+        .catch(() => handleDownloadCountChange(asset.asset_id, (downloadCounts[asset.asset_id] ?? asset.download_count ?? 0) + 1));
     } catch (err) {
       toast.error("Download failed", { description: err?.message || "Could not download repository" });
     }
@@ -131,6 +161,7 @@ export default function PPLReInventedMyAgents() {
         showDownload={isDownloadable}
         onDownload={() => (assetView==="plugins" ? handlePluginDownload(asset):handleSkillDownload(asset))}
         fetchFavorite={() => refetchFavoriteAgents()}
+        downloadCount={downloadCounts[asset.asset_id] ?? asset.download_count ?? 0}
       />
     );
   };

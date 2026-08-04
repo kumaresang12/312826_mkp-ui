@@ -66,7 +66,7 @@ import {
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery, fetchAgentRunCountsQuery, fetchPluginsQuery} from "@/helpers/GraphQL/Queries";
-import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO, incrementAgentRunCountMutation } from "@/helpers/GraphQL/Mutations";
+import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO, incrementAgentRunCountMutation, incrementDownloadCountMutation } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails, setAllPluginsDetails } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
 import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData, normalizePluginsData,  savePluginZipToUserLocation} from "@/components/ppl/PPLReInventedUtils";
@@ -754,6 +754,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, []);
 
   const [incrementAgentRunCount] = useMutation(incrementAgentRunCountMutation);
+
+  const [downloadCounts, setDownloadCounts] = useState({});
+
+  const handleDownloadCountChange = useCallback((assetId, newCount) => {
+    setDownloadCounts((prev) => ({ ...prev, [assetId]: newCount }));
+  }, []);
+
+  const [incrementDownloadCount] = useMutation(incrementDownloadCountMutation);
   
   const [cloneAndDownload] = useMutation(CLONE_AND_DOWNLOAD_REPO);
 
@@ -1574,6 +1582,18 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
   }, [landingPluginResults, dispatch]);
 
+ // Seed download counts from plugin/skill API data
+  useEffect(() => {
+    const next = {};
+    [...(Array.isArray(allPluginsData) ? allPluginsData : []),
+     ...(Array.isArray(allSkillsData) ? allSkillsData : [])].forEach((asset) => {
+      if (asset?.asset_id) next[asset.asset_id] = asset.download_count ?? 0;
+    });
+    if (Object.keys(next).length > 0) {
+      setDownloadCounts((prev) => ({ ...prev, ...next }));
+    }
+  }, [allPluginsData, allSkillsData]); 
+
   // Store search results from API for use in filtering
   useEffect(() => {
     if (searchCatalogData?.catalogSearch?.statusCode === 200) {
@@ -1776,6 +1796,18 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
+
+      incrementDownloadCount({ variables: { assetId: asset.asset_id, assetType: "skill" } })
+        .then((response) => {
+          const res = response?.data?.incrementDownloadCount;
+          const updatedCount = res?.data?.download_count;
+          if (res?.statusCode === 200 && updatedCount != null) {
+            handleDownloadCountChange(asset.asset_id, updatedCount);
+          } else {
+            handleDownloadCountChange(asset.asset_id, (downloadCounts[asset.asset_id] ?? 0) + 1);
+          }
+        })
+        .catch(() => handleDownloadCountChange(asset.asset_id, (downloadCounts[asset.asset_id] ?? 0) + 1));
     } catch (err) {
       toast.error("Download failed", {
         // description: err?.message || "Could not download repository",
@@ -1822,6 +1854,17 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             description: "group-[.toast]:!text-green-800/85",
           },
         });
+        incrementDownloadCount({ variables: { assetId: asset.asset_id, assetType: "plugin" } })
+          .then((response) => {
+            const res = response?.data?.incrementDownloadCount;
+            const updatedCount = res?.data?.download_count;
+            if (res?.statusCode === 200 && updatedCount != null) {
+              handleDownloadCountChange(asset.asset_id, updatedCount);
+            } else {
+              handleDownloadCountChange(asset.asset_id, (downloadCounts[asset.asset_id] ?? 0) + 1);
+            }
+          })
+          .catch(() => handleDownloadCountChange(asset.asset_id, (downloadCounts[asset.asset_id] ?? 0) + 1));
       }
     } catch (err) {
       console.error("Plugin download failed", err);
@@ -2251,7 +2294,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           onPrimary={() => handleAssetPrimary(asset, type)}
                           onDetails={() => handleAssetDetails(asset, type)}
                           onDownload={() => (type === "plugins" ? handlePluginDownload(asset) : handleSkillDownload(asset))}
-                          runCount={type === "agents" ? agentRunCounts[asset.asset_id] : undefined}
+                          runCount={type === "agents" ? agentRunCounts[asset.asset_id] : (type === "plugins" || type === "skills") ? downloadCounts[asset.asset_id] : undefined}
                         />
                       ))}
                     </div>

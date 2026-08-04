@@ -84,6 +84,16 @@ mutation IncrementAgentRunCount($assetId: String!) {
         data
     }
 }`;
+
+export const incrementDownloadCountMutation = gql`
+mutation IncrementDownloadCount($assetId: String!, $assetType: String!) {
+    incrementDownloadCount(assetId: $assetId, assetType: $assetType) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
+
 export const saveContribution = gql`
 mutation SaveContribution(
         $agentType: String!
