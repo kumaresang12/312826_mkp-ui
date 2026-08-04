@@ -6072,7 +6072,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                           "transition-all",
                           m.enabled
                             ? "cursor-pointer hover:border-primary hover:shadow-md"
-                            : "cursor-not-allowed opacity-50",
+                            : "opacity-50",
                           selectedMode === m.id && m.enabled && "border-primary ring-2 ring-primary/20"
                         )}
                         title={!m.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
@@ -6119,10 +6119,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                         key={mode.id}
                         className={cn(
                           "transition-all",
-                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-not-allowed opacity-50",
+                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "opacity-50",
                           selectedMode === mode.id && mode.enabled && "border-primary ring-2 ring-primary/20"
                         )}
-                        title={!mode.enabled && mode.id !== "generic" ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
+                        title={!mode.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
                         onClick={() => handleModeSelect(mode)}
                       >
                         <CardHeader>
@@ -6166,7 +6166,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                         key={mode.id}
                         className={cn(
                           "transition-all",
-                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-not-allowed opacity-50",
+                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "opacity-50",
                           selectedMode === mode.id && "border-primary ring-2 ring-primary/20"
                         )}
                         title={!mode.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
@@ -6213,10 +6213,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                         key={mode.id}
                         className={cn(
                           "transition-all",
-                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-not-allowed opacity-50",
+                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "opacity-50",
                           selectedMode === mode.id && mode.enabled && "border-primary ring-2 ring-primary/20"
                         )}
-                        title={!mode.enabled && mode.id !== "generic" ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
+                        title={!mode.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
                         onClick={() => handleModeSelect(mode)}
                       >
                         <CardHeader>
@@ -6612,7 +6612,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                   <SelectContent className="bg-card">
                                     <SelectItem value="Claude">Claude</SelectItem>
                                     <SelectItem value="CoPilot">CoPilot</SelectItem>
-                                    <SelectItem value="VsCode" disabled className="opacity-50 cursor-not-allowed">VsCode</SelectItem>
+                                    <SelectItem value="VsCode" disabled className="opacity-50">VsCode</SelectItem>
                                   </SelectContent>
                                 </Select>
                                 {basicErrors.platform && <p className="text-xs text-destructive">{basicErrors.platform}</p>}
@@ -7849,7 +7849,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                   isDeployedBasicNoUiMcpComingSoon ? (
                                     <Tooltip>
                                       <TooltipTrigger asChild>
-                                        <span className="inline-flex cursor-not-allowed">
+                                        <span className="inline-flex">
                                           <Button type="button" disabled className="opacity-50">
                                             {tr("common.next", { defaultValue: "Next" })}
                                           </Button>
