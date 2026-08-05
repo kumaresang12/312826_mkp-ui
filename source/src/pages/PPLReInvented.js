@@ -1782,7 +1782,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
     try {
       const { data } = await cloneAndDownload({
-        variables: { skillName, branch, assetId },
+        variables: { repoUrl, branch },
       });
 
       const result = data?.cloneAndDownloadRepo;
@@ -1804,7 +1804,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       window.URL.revokeObjectURL(url);
 
       if (assetId) {
-        handleDownloadCountChange(assetId, (downloadCounts[assetId] ?? 0) + 1);
+        incrementDownloadCount({ variables: { assetId, assetType: "skill" } })
+          .then((response) => {
+            const result = response?.data?.incrementDownloadCount;
+            const updatedCount = result?.data?.download_count;
+            if (result?.status_code === 200 && updatedCount != null) {
+              handleDownloadCountChange(assetId, updatedCount);
+            }
+          })
+          .catch((err) => console.error("Failed to increment download count", err));
       }
     } catch (err) {
       toast.error("Download failed", {
@@ -1825,12 +1833,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   // Plugin-only download: prompts the user to choose a save location via the OS file picker.
   const handlePluginDownload = async (asset) => {
     const pluginName = asset?.name || asset?.asset_name;
+    const repoUrl = asset?.repo_url || asset?.repoUrl;
     const branch = asset?.branch || "main";
     const assetId = asset?.asset_id;
-    if (!pluginName) return;
+    if (!repoUrl) return;
 
     try {
-      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch, assetType: "plugin", assetId } });
+      const { data } = await cloneAndDownload({ variables: { repoUrl: repoUrl, branch, assetType: "plugin" } });
       const result = data?.cloneAndDownloadRepo;
       if (!result?.success) throw new Error(result?.error || "Download failed");
       if (!result?.fileContent) throw new Error("Empty file content returned by server");
@@ -1854,7 +1863,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           },
         });
         if (assetId) {
-          handleDownloadCountChange(assetId, (downloadCounts[assetId] ?? 0) + 1);
+          incrementDownloadCount({ variables: { assetId, assetType: "plugin" } })
+            .then((response) => {
+              const result = response?.data?.incrementDownloadCount;
+              const updatedCount = result?.data?.download_count;
+              if (result?.status_code === 200 && updatedCount != null) {
+                handleDownloadCountChange(assetId, updatedCount);
+              }
+            })
+            .catch((err) => console.error("Failed to increment download count", err));
         }
       }
     } catch (err) {
