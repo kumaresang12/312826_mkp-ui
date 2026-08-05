@@ -171,11 +171,29 @@ const isSubsetOfTemplate = (templateObj, dataObj, options = {}, pathParts = []) 
   }
   return templateObj !== undefined;
 };
+const normalizeToolSchema = (schemaRaw) => {
+  if (schemaRaw && typeof schemaRaw === "object" && !Array.isArray(schemaRaw)) {
+    return schemaRaw;
+  }
+  const text = String(schemaRaw || "").trim();
+  if (!text) return {};
+  try {
+    const parsed = JSON.parse(stripJsonComments(text));
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed;
+    }
+  } catch {
+    return {};
+  }
+  return {};
+};
 const normalizeToolDetails = (toolDetailsRaw) => {
   if (!Array.isArray(toolDetailsRaw)) return [];
   return toolDetailsRaw.map((tool) => ({
     name: String(tool?.name || "").trim(),
     description: String(tool?.description || "").trim(),
+    inputSchema: normalizeToolSchema(tool?.inputSchema ?? tool?.input_schema),
+    outputSchema: normalizeToolSchema(tool?.outputSchema ?? tool?.output_schema),
   }));
 };
 const stripJsonComments = (jsonLike) => {
@@ -2713,6 +2731,12 @@ export function McpDeployedFlow({
                       <th className="border-b border-border px-3 py-2 text-left font-medium text-muted-foreground">
                         {tr("common.description", { defaultValue: "Description" })}
                       </th>
+                      <th className="border-b border-border px-3 py-2 text-left font-medium text-muted-foreground">
+                        {tr("ppl.registerActivate.mcp.validateConnection.inputSchema", { defaultValue: "Input Schema" })}
+                      </th>
+                      <th className="border-b border-border px-3 py-2 text-left font-medium text-muted-foreground">
+                        {tr("ppl.registerActivate.mcp.validateConnection.outputSchema", { defaultValue: "Output Schema" })}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2720,6 +2744,16 @@ export function McpDeployedFlow({
                       <tr key={`${tool?.name || "tool"}-${index}`} className="align-top">
                         <td className="border-b border-border px-3 py-2 align-top break-words">{String(tool?.name || "")}</td>
                         <td className="border-b border-border px-3 py-2 align-top break-words">{String(tool?.description || "")}</td>
+                        <td className="border-b border-border px-3 py-2 align-top">
+                          <pre className="max-w-[20rem] whitespace-pre-wrap break-words text-xs">
+                            {JSON.stringify(tool?.inputSchema || {}, null, 2)}
+                          </pre>
+                        </td>
+                        <td className="border-b border-border px-3 py-2 align-top">
+                          <pre className="max-w-[20rem] whitespace-pre-wrap break-words text-xs">
+                            {JSON.stringify(tool?.outputSchema || {}, null, 2)}
+                          </pre>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
