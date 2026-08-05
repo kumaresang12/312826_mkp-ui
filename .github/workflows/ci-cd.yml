@@ -56,7 +56,7 @@ permissions:
 jobs:
   build:
     name: Build & Publish
-    uses: Accenture-NEU/312826_ci-cd/.github/workflows/npm-build-publish.yml@dev
+    uses: Accenture-NEU/312826_ci-cd/.github/workflows/py-build-publish.yml@dev
     with:
       # ════════════════════════════════════════════════════════════════════════
       # APPLICATION IDENTITY
@@ -66,41 +66,26 @@ jobs:
       
       # ════════════════════════════════════════════════════════════════════════
       # SOURCE CONFIGURATION
-      # Working directory contains package.json and source code
       # ════════════════════════════════════════════════════════════════════════
-      working-directory: source
-      node-version: '20'
-      lockfile-path: source/package-lock.json
-      
+      working-directory: '.'
+      python-version: '3.11'
       # ════════════════════════════════════════════════════════════════════════
-      # BUILD CONFIGURATION
-      # Webpack outputs to servebuild/build/ within the source directory
-      # ════════════════════════════════════════════════════════════════════════
-      build-output-path: servebuild/build
-      
-      # ════════════════════════════════════════════════════════════════════════
-      # TEST & LINT (disabled for now - matching legacy behavior)
-      # Enable these once test infrastructure is validated
+      # TEST & LINT
       # ════════════════════════════════════════════════════════════════════════
       skip-tests: true
-      skip-lint: true
-      skip-typecheck: true
-
       # ════════════════════════════════════════════════════════════════════════
       # DOCKER BUILD
-      # The Dockerfile expects the build folder at ./build within servebuild
       # ════════════════════════════════════════════════════════════════════════
-      dockerfile: servebuild/Dockerfile
-      docker-context: servebuild
-
+      dockerfile: ./source/servebuild/Dockerfile
+      docker-context: ./source/servebuild/
       # ════════════════════════════════════════════════════════════════════════
       # DEPLOYMENT PACKAGING
-      # Paths are relative to repository root (not working-directory)
+      # Paths relative to working-directory
       # ════════════════════════════════════════════════════════════════════════
       deployment-type: helm
-      manifests-path: helmcharts/neumpuichart
-      deploy-values-path: deploy
-
+      manifests-path: 'helmcharts/neumpuichart/'
+      deploy-values-path: 'deploy/'
+      # ════════════════════════════════════════════════════════════════════════
       # ════════════════════════════════════════════════════════════════════════
       # AUTO-DEPLOY (optional - enable when ready for automatic deployments)
       # ════════════════════════════════════════════════════════════════════════
