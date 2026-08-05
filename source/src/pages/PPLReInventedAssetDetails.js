@@ -16,6 +16,7 @@ export default function PPLReInventedAssetDetails() {
   const pplAgentsData = useSelector((state) => state?.commonReducer?.allAssetsDetails) ?? [];
   const mcpsData = useSelector((state) => state?.commonReducer?.allMcpDetails) ?? [];
   const dataProductsData = useSelector((state) => state?.commonReducer?.allDataProductDetails) ?? [];
+  const pluginsData = useSelector((state) => state?.commonReducer?.allPluginsDetails) ?? [];
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   
   // Track if we've found the agent before (to prevent navigation on language change)
@@ -24,6 +25,7 @@ export default function PPLReInventedAssetDetails() {
   const agentFromStore = pplAgentsData.find((a) => a.asset_id === assetsId)
     || mcpsData.find((m) => m.asset_id === assetsId)
     || (view === "skills" ? allSkillsData.find((skill) => skill.asset_id === assetsId) : null)
+    || (view === "plugins" ? pluginsData.find((plugin) => plugin.asset_id === assetsId) : null)
     || dataProductsData.find((dp) => dp.asset_id === assetsId);
 
   const isDataProductView = view === "data_products";
@@ -102,4 +104,3 @@ export default function PPLReInventedAssetDetails() {
     />
   );
 }
-
