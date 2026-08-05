@@ -52,14 +52,14 @@ export default function PPLReInventedMyAgents() {
   const [cloneAndDownload] = useMutation(CLONE_AND_DOWNLOAD_REPO);
 
   const handleSkillDownload = async (asset) => {
-    const skillName = asset?.name || asset?.asset_name;
+    const repoUrl = asset?.repo_url || asset?.repoUrl;
     const branch = asset?.branch || "main";
-    if (!skillName) {
-      toast.error("Download failed", { description: "Asset name is missing." });
+    if (!repoUrl) {
+      toast.error("Download failed", { description: "Repository URL is missing." });
       return;
     }
     try {
-      const { data } = await cloneAndDownload({ variables: { skillName, branch } });
+      const { data } = await cloneAndDownload({ variables: { repoUrl, branch } });
       const result = data?.cloneAndDownloadRepo;
       if (!result?.success) throw new Error(result?.error || "Download failed");
       const bytes = Uint8Array.from(atob(result.fileContent), (c) => c.charCodeAt(0));
@@ -80,14 +80,15 @@ export default function PPLReInventedMyAgents() {
 
   // Plugin-only download: prompts the user to choose a save location via the OS file picker.
   const handlePluginDownload = async (asset) => {
+    const repoUrl = asset?.repo_url || asset?.repoUrl;
     const pluginName = asset?.name || asset?.asset_name;
     const branch = asset?.branch || "main";
-    if (!pluginName) {
-      toast.error("Download failed", { description: "Asset name is missing." });
+    if (!repoUrl) {
+      toast.error("Download failed", { description: "Repository URL is missing." });
       return;
     }
     try {
-      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch, assetType: "plugin" } });
+      const { data } = await cloneAndDownload({ variables: { repoUrl, branch } });
       const result = data?.cloneAndDownloadRepo;
       if (!result?.success) throw new Error(result?.error || "Download failed");
       await savePluginZipToUserLocation(result.fileContent, pluginName);

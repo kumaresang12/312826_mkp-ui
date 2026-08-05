@@ -1750,13 +1750,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const handleSkillDownload = async (asset) => {
     const repoUrl = asset?.repo_url || asset?.repoUrl;
     const branch = asset?.branch || "main";
-    const skillName = asset?.name || asset?.asset_name;
 
     if (!repoUrl) return;
 
     try {
       const { data } = await cloneAndDownload({
-        variables: { skillName, branch },
+        variables: { repoUrl, branch },
       });
 
       const result = data?.cloneAndDownloadRepo;
@@ -1795,11 +1794,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   // Plugin-only download: prompts the user to choose a save location via the OS file picker.
   const handlePluginDownload = async (asset) => {
     const pluginName = asset?.name || asset?.asset_name;
+    const repoUrl = asset?.repo_url || asset?.repoUrl;
     const branch = asset?.branch || "main";
-    if (!pluginName) return;
+    if (!repoUrl) return;
 
     try {
-      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch, assetType: "plugin" } });
+      const { data } = await cloneAndDownload({ variables: { repoUrl: repoUrl, branch, assetType: "plugin" } });
       const result = data?.cloneAndDownloadRepo;
       if (!result?.success) throw new Error(result?.error || "Download failed");
       if (!result?.fileContent) throw new Error("Empty file content returned by server");
