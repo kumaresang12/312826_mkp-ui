@@ -24,6 +24,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AgentTypeSelection from "./AgentTypeSelection";
+import ROIValue, { INITIAL_ROI_VALUE } from "./section/ROIValue";
+import { AudienceInfo } from "./section/AudienceInfo";
+import { CatalogPolicyData, INITIAL_CATALOG_POLICY } from "./section/CatalogPolicyData";
+import AdditionalInfoSection, { INITIAL_ADDITIONAL_INFO } from "./section/AdditionalInfoSection";
 
 const sections = [
   {
@@ -75,6 +79,10 @@ export default function DeployedAgentBeta() {
   const [isManifestSidebarOpen, setIsManifestSidebarOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState(null);
   const [manifestData, setManifestData] = useState(null);
+  const [roiValue, setRoiValue] = useState(INITIAL_ROI_VALUE);
+  const [audience, setAudience] = useState([]);
+  const [additionalInfo, setAdditionalInfo] = useState(INITIAL_ADDITIONAL_INFO);
+  const [catalogPolicy, setCatalogPolicy] = useState(INITIAL_CATALOG_POLICY);
   if (selectedSection === "agent-type") {
   return (
     <AgentTypeSelection
@@ -90,6 +98,42 @@ export default function DeployedAgentBeta() {
       <AgentDetailsAuthentication
         onBack={() => setSelectedSection("agent-type")}
         manifestData={manifestData}
+      />
+    );
+  }
+  if (selectedSection === "roi") {
+    return (
+      <ROIValue
+        roiValue={roiValue}
+        setRoiValue={setRoiValue}
+        onBack={() => setSelectedSection(null)}
+      />
+    );
+  }
+  if (selectedSection === "audience") {
+    return (
+      <AudienceInfo
+        audience={audience}
+        onAudienceChange={setAudience}
+        onBack={() => setSelectedSection(null)}
+      />
+    );
+  }
+  if (selectedSection === "catalog") {
+    return (
+      <CatalogPolicyData
+        catalogPolicy={catalogPolicy}
+        setCatalogPolicy={setCatalogPolicy}
+        onBack={() => setSelectedSection(null)}
+      />
+    );
+  }
+  if (selectedSection === "additional") {
+    return (
+      <AdditionalInfoSection
+        additionalInfo={additionalInfo}
+        setAdditionalInfo={setAdditionalInfo}
+        onBack={() => setSelectedSection(null)}
       />
     );
   }
@@ -207,6 +251,8 @@ export default function DeployedAgentBeta() {
                   onClick={() => {
                     if (item.key === "agent-details") {
                       setSelectedSection("agent-type");
+                    } else {
+                      setSelectedSection(item.key);
                     }
                   }}
                 >
