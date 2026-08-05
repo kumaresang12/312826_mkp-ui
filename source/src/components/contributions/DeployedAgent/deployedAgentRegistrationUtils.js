@@ -1197,12 +1197,113 @@ function applyCatalogPolicyToManifest(manifest, catalogPolicy) {
 }
 
 /**
+ * Normalize category to hosted template shape: [{ name, values }].
+ * Returns null when input cannot be used (caller should keep existing structure).
+ */
+function normalizeDeployedManifestCategory(categories) {
+  if (categories === undefined || categories === null) return null;
+  if (!Array.isArray(categories) || categories.length === 0) return null;
+  const normalized = categories
+    .map((entry) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+      return {
+        name: String(entry.name ?? "").trim(),
+        values: Array.isArray(entry.values)
+          ? entry.values.map((value) => String(value ?? "").trim()).filter((v) => v !== "")
+          : [],
+      };
+    })
+    .filter(Boolean);
+  if (normalized.length === 0) return null;
+  const hasUseful = normalized.some(
+    (entry) => entry.name !== "" || (Array.isArray(entry.values) && entry.values.length > 0)
+  );
+  return hasUseful ? normalized : null;
+}
+
+/**
+ * Apply department / category / publisher from UI (priority) then uploaded values.
+ * Uses !== undefined && !== null checks so valid falsy values are not dropped incorrectly.
+ */
+function applyDepartmentCategoryPublisherToManifest(manifest, uiState = {}) {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return;
+
+  const { departmentName, category, publisher } = uiState;
+
+  // Department: UI selection overrides uploaded
+  if (departmentName !== undefined && departmentName !== null) {
+    const nextDepartment = String(departmentName).replace(/\//g, " ").trim();
+    if (nextDepartment !== "") {
+      manifest.department = nextDepartment;
+    } else if (manifest.department === undefined || manifest.department === null) {
+      manifest.department = "";
+    }
+  } else if (manifest.department === undefined || manifest.department === null) {
+    manifest.department = "";
+  }
+
+  // Publisher: logged-in contributor/user overrides uploaded; keep uploaded if UI publisher empty
+  if (publisher !== undefined && publisher !== null) {
+    const nextPublisher = String(publisher).trim();
+    if (nextPublisher !== "") {
+      manifest.publisher = nextPublisher;
+    } else if (manifest.publisher === undefined || manifest.publisher === null) {
+      manifest.publisher = "";
+    }
+  } else if (manifest.publisher === undefined || manifest.publisher === null) {
+    const uploadedPublisher = manifest?.basic_info?.publisher;
+    if (uploadedPublisher !== undefined && uploadedPublisher !== null && String(uploadedPublisher).trim() !== "") {
+      manifest.publisher = String(uploadedPublisher).trim();
+    } else {
+      manifest.publisher = "";
+    }
+  }
+
+  // Category: UI catalog/sub-department selection overrides uploaded; keep structure if unresolved
+  const uiCategory = normalizeDeployedManifestCategory(category);
+  if (uiCategory !== null) {
+    manifest.category = uiCategory;
+  } else if (manifest.category === undefined || manifest.category === null) {
+    const uploadedCategory = normalizeDeployedManifestCategory(manifest?.basic_info?.category);
+    manifest.category = uploadedCategory !== null ? uploadedCategory : [{ name: "", values: [] }];
+  } else if (!Array.isArray(manifest.category)) {
+    manifest.category = [{ name: "", values: [] }];
+  }
+
+  // Keep basic_info aliases in sync when present (hosted lift may read them)
+  if (manifest.basic_info && typeof manifest.basic_info === "object" && !Array.isArray(manifest.basic_info)) {
+    const bi = { ...manifest.basic_info };
+    if (manifest.department !== undefined && manifest.department !== null) {
+      bi.department = manifest.department;
+    }
+    if (manifest.publisher !== undefined && manifest.publisher !== null) {
+      bi.publisher = manifest.publisher;
+    }
+    manifest.basic_info = bi;
+  }
+}
+
+/**
+ * Resolve publisher from contributor / logged-in user fields (first non-empty).
+ */
+export function resolveDeployedPublisherFromUser(user, userEmail, userUsername) {
+  const candidates = [user, userEmail, userUsername];
+  for (let i = 0; i < candidates.length; i += 1) {
+    const value = candidates[i];
+    if (value !== undefined && value !== null && String(value).trim() !== "") {
+      return String(value).trim();
+    }
+  }
+  return "";
+}
+
+/**
  * Build the final manifest by applying all UI section states on top of the uploaded manifest.
  *
- * Priority: uploaded manifest < UI state (UI always wins for defined non-null values).
+ * Priority: default < uploaded manifest < UI state (UI always wins for defined non-null values).
  *
  * @param {object} uploadedManifest - the uploaded/resolved manifest (base)
- * @param {object} uiState - { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm }
+ * @param {object} uiState - { basicInfo, roiValue, additionalInfo, catalogPolicy, validationForm, departmentName, category, publisher }
  * @param {object} [options] - options forwarded to buildDeployedManifestWithUiEdits
  *   - includeMcpClientConfig: boolean
  *   - preserveEndpointFields: boolean
@@ -1229,6 +1330,9 @@ export function buildDeployedFinalManifest(uploadedManifest, uiState = {}, optio
 
   // Step 4: Apply catalog policy (catalogPolicies section)
   applyCatalogPolicyToManifest(base, catalogPolicy);
+
+  // Step 5: Apply department / category / publisher (UI overrides uploaded)
+  applyDepartmentCategoryPublisherToManifest(base, uiState);
 
   return base;
 }

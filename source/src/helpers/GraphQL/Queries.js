@@ -71,6 +71,15 @@ query FetchFavoriteAgents($enterpriseId: String!, $lang: String) {
     }
 }`;
 
+export const fetchAgentRunCountsQuery = gql`
+query FetchAgentRunCounts($assetIds: [String]) {
+    fetchAgentRunCounts(assetIds: $assetIds) {
+        statusCode
+        statusMessage
+        data
+    }
+}`;
+
 export const fetchSectionsQuery = gql`
 query FetchSections {
     fetchSections {
@@ -231,6 +240,8 @@ query FetchContributions(
             runtime
             enabledForUser
             repoUrl
+            a2aCompliant
+            mcpCompliant
             data {
                 id
                 validatorId
@@ -797,7 +808,7 @@ query FetchContributionSkill($skillName: String, $departments: [String], $status
 `;
 
 export const VALIDATE_MCP_AGENT = gql`
-  query ValidateMcpAgent ($manifestFile:Upload!, $mcpManifestFile: Upload!) {
+  query ValidateMcpAgent ($manifestFile:Upload!, $mcpManifestFile: Upload) {
     validateMcpAgent(manifestFile: $manifestFile, mcpManifestFile: $mcpManifestFile) {
         statusCode
         statusMessage
@@ -818,7 +829,7 @@ export const VALIDATE_MCP_AGENT = gql`
 }`;
 
 export const VALIDATE_A2A_AGENT = gql`
-  query ValidateA2AAgent($manifestFile: Upload!, $a2aConfig: Upload!) {
+  query ValidateA2AAgent($manifestFile: Upload!, $a2aConfig: Upload) {
     validateA2AAgent(manifestFile: $manifestFile, a2aConfig: $a2aConfig) {
         statusCode
         statusMessage
@@ -908,3 +919,64 @@ export const FETCH_DATA_PRODUCT_CONTRIBUTIONS = gql`
 }
 
 `
+
+export const fetchPluginContributions = gql`
+query FetchPluginContributions($pluginName: String, $departments: [String], $statuses: [String]) {
+    fetchPluginContributions(pluginName: $pluginName, departments: $departments, statuses: $statuses) {
+        statusCode
+        statusMessage
+        data {
+            id
+            contributionId
+            assetId
+            name
+            pluginType
+            version
+            contributionStatus
+            repoUrl
+            branch
+            mergeRef
+            duration
+            publisher
+            platform
+            departmentName
+            published
+            usage
+            enabledForUser
+        }
+    }
+}
+`;
+export const AGENT_AUTHENTICATION_BY_AGENT_NAME = gql`
+query AgentAuthenticationByAgentName ($agentName: String!){
+    agentAuthenticationByAgentName (agentName: $agentName){
+        statusCode
+        statusMessage
+        data {
+            agentAuthenticationId
+            agentType
+            agentId
+            agentName
+            authType
+            username
+            password
+            clientId
+            clientSecret
+            clientScope
+            tokenEndpoint
+            token
+            createdAt
+            updatedAt
+        }
+    }
+} 
+`
+
+export const FETCH_MANIFEST_FROM_OBJECT_STORE = gql`
+  query FetchManifestFromObjectStore($contributionId: String!) {
+    fetchManifestFromObjectStore(contributionId: $contributionId) {
+        statusCode
+        statusMessage
+        data
+    }
+}`
