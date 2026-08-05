@@ -191,7 +191,7 @@ const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
 const CAPABILITY_MAX_LENGTH = 50;
 const BASIC_NAME_MAX_LENGTH = 50;
 const PLUGIN_DESCRIPTION_MIN_WORDS = 300;
-const BASIC_NAME_ALLOWED_PATTERN = /^[A-Za-z0-9]+(?:[ _][A-Za-z0-9]+)*$/;
+const BASIC_NAME_ALLOWED_PATTERN = /^[A-Za-z0-9-]+(?:[ _-][A-Za-z0-9-]+)*$/;
 const INITIAL_BASIC_INFO = {
   name: "",
   version: "",
@@ -254,7 +254,7 @@ const getBasicNamePatternError = (nameValue, tr, assetLabel) => {
   if (!BASIC_NAME_ALLOWED_PATTERN.test(normalizedName)) {
     return tr("ppl.registerActivate.basic.errors.namePattern", {
       defaultValue:
-        `${assetLabel} can include only letters, numbers, and underscores, with a single space or underscore between words.`,
+        `${assetLabel} can include only letters, numbers, underscores, and hyphens, with a single space, underscore, or hyphen between words.`,
     });
   }
   return "";
@@ -3039,13 +3039,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   };
   const validateBasicTab = () => {
     const errors = {};
+    const isMcpAsset = selectedAssetType === "mcp";
     const shouldValidateCommonNamePattern =
-      isPluginSourceFlow || isSkillSourceFlow || isSkillDeployedFlow || isDeployedMcpFlow;
+      isPluginSourceFlow || isSkillSourceFlow || isSkillDeployedFlow || isDeployedMcpFlow || isMcpAsset;
     const basicNameAssetLabel = isPluginSourceFlow
       ? tr("ppl.registerActivate.plugin.basic.name", { defaultValue: "Plugin Name" })
       : isSkillSourceFlow || isSkillDeployedFlow
         ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name" })
-        : isDeployedMcpFlow
+        : isDeployedMcpFlow || isMcpAsset
           ? tr("ppl.registerActivate.mcp.basic.name", { defaultValue: "MCP Name" })
         : tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name" });
     if (isPluginSourceFlow) {
@@ -3099,6 +3100,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     if (!basicInfo.name.trim()) {
       errors.name = isSkillSourceFlow
         ? tr("ppl.registerActivate.skill.basic.errors.nameRequired", { defaultValue: "Skill Name is required." })
+        : isDeployedMcpFlow || isMcpAsset
+          ? tr("ppl.registerActivate.mcp.basic.errors.nameRequired", { defaultValue: "MCP Name is required." })
         : tr("ppl.registerActivate.basic.errors.nameRequired", { defaultValue: "Agent Name is required." });
     } else if (shouldValidateCommonNamePattern) {
       const commonNamePatternError = getBasicNamePatternError(basicInfo.name, tr, basicNameAssetLabel);
