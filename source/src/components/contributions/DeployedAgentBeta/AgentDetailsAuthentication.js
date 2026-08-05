@@ -14,11 +14,20 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-export default function AgentDetailsAuthentication({ onBack, manifestData }) {
-  const [agentType, setAgentType] = useState("a2a");
+export default function AgentDetailsAuthentication({
+  onBack,
+  onRedirectSetup,
+  manifestData
+}) {
+  //const [agentType, setAgentType] = useState("a2a");
   const [currentStep, setCurrentStep] = useState(1);
   //const [showSuccess, setShowSuccess] = useState(false);
   const [authType, setAuthType] = useState("authorization");
+  const [oauthOption, setOauthOption] = useState("userToken");
+  const [a2aVersion, setA2AVersion] = useState("");
+  const [customHeaders, setCustomHeaders] = useState([
+    { key: "", value: "" },
+  ]);
   //const [showAuthorizePopup, setShowAuthorizePopup] = useState(false);
   const [isClientDeployable, setIsClientDeployable] = useState("");
   const [agentDetails, setAgentDetails] = useState({
@@ -58,9 +67,21 @@ export default function AgentDetailsAuthentication({ onBack, manifestData }) {
             Register and Activate
           </span>
           <ChevronRight className="h-4 w-4 text-[#B7BDC6]" />
-          <span className="text-[#70757F]">
+          <button
+            type="button"
+            className="
+              cursor-pointer
+              text-[#70757F]
+              hover:text-[#23867F]
+              hover:underline
+            "
+            onClick={() => {
+              window.history.back();
+            }}
+          >
             Deployed Agent
-          </span>
+          </button>
+
           <ChevronRight className="h-4 w-4 text-[#B7BDC6]" />
           <span className="font-medium text-[#23867F]">
             Agent Details & Authentication
@@ -146,7 +167,7 @@ export default function AgentDetailsAuthentication({ onBack, manifestData }) {
                     Okta → Application → Sign in redirect URIs
                   </p>
                 </div>
-                <div>
+                {/*<div>
                   <label className="mb-2 block text-sm font-medium">
                     Agent Name *
                   </label>
@@ -160,19 +181,28 @@ export default function AgentDetailsAuthentication({ onBack, manifestData }) {
                     }
                     placeholder="e.g Customer Insights Analyzer"
                   />
-                </div>
+                </div>*/}
                 <div className="grid grid-cols-2 gap-6">
                   <div>
                     <label className="mb-2 block text-sm font-medium">
-                      Display Name *
-                    </label>
-                    <Input placeholder="e.g Customer Insights Analyzer" />
+                    Agent Name *
+                  </label>
+                  <Input
+                    value={agentDetails.agentName}
+                    onChange={(e) =>
+                      setAgentDetails(prev => ({
+                        ...prev,
+                        agentName: e.target.value
+                      }))
+                    }
+                    placeholder="e.g Customer Insights Analyzer"
+                  />
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-medium">
                       Version *
                     </label>
-                    <Input placeholder="e.g 1.10" />
+                    <Input placeholder="e.g 1.10" value="1.0.0" />
                   </div>
                 </div>
                 <div>
@@ -192,7 +222,26 @@ export default function AgentDetailsAuthentication({ onBack, manifestData }) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label>
+                  <label className="mb-2 block text-sm font-medium">
+                    A2A Version *
+                  </label>
+
+                  <Select
+                    value={a2aVersion}
+                    onValueChange={(value) => setA2AVersion(value)}
+                  >
+                    <SelectTrigger className="w-full bg-background">
+                      <SelectValue placeholder="Select A2A Version" />
+                    </SelectTrigger>
+
+                    <SelectContent className="bg-card">
+                      <SelectItem value="v0.3">v0.3</SelectItem>
+                      <SelectItem value="v1.0">v1.0</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <label className="mb-2 block text-sm font-medium">
                     Is it Client Deployable? *
                   </label>
                   <Select
@@ -301,10 +350,14 @@ export default function AgentDetailsAuthentication({ onBack, manifestData }) {
                 Back
               </Button>
               <Button
+                variant="outline"
                 className="
-                  bg-[#2F8C83]
-                  text-white
-                  hover:bg-[#26766F]
+                  border-[#8CC8C2]
+                  bg-white
+                  text-[#374151]
+                  hover:bg-[#2F8C83]
+                  hover:text-white
+                  hover:border-[#2F8C83]
                 "
                 onClick={() => setCurrentStep(2)}
               >
@@ -353,7 +406,8 @@ export default function AgentDetailsAuthentication({ onBack, manifestData }) {
                   {/* Authentication Type */}
                   <div className="rounded-xl border border-[#E5E7EB] overflow-hidden bg-white">
                     {/* API Key */}
-                    <label className="flex cursor-pointer items-start gap-3 border-b p-5">
+                    <div className="border-b">
+                    <label className="flex cursor-pointer items-start gap-3 p-5">
                       <input
                         type="radio"
                         name="authType"
@@ -370,26 +424,253 @@ export default function AgentDetailsAuthentication({ onBack, manifestData }) {
                         </p>
                       </div>
                     </label>
+                    {authType === "apiKey" && (
+    <div className="px-5 pb-5">
+      <div className="rounded-xl border-[#E5E7EB] bg-white p-5">
+        <div>
+<label className="mb-2 block text-sm font-medium">
+API Key *
+</label>
+<Input
+placeholder="Enter API key"
+/>
+</div>
+        <div className="mt-6 grid grid-cols-2 gap-4">
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              Header
+            </label>
+            <Input value="Authorization" readOnly />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              Env Key *
+            </label>
+            <Input placeholder="Enter Env Key" />
+          </div>
+        </div>
+
+        <div className="mt-6">
+  <label className="mb-3 block text-sm font-medium">
+    Custom Headers
+  </label>
+
+  {customHeaders.map((header, index) => (
+    <div
+  key={index}
+  className="mb-3 flex w-full items-center gap-4"
+>
+      <Input
+        placeholder="Key"
+        value={header.key}
+        onChange={(e) => {
+          const updated = [...customHeaders];
+          updated[index].key = e.target.value;
+          setCustomHeaders(updated);
+        }}
+        className="w-[220px] shrink-0"
+      />
+
+      <Input
+        placeholder="Value"
+        value={header.value}
+        onChange={(e) => {
+          const updated = [...customHeaders];
+          updated[index].value = e.target.value;
+          setCustomHeaders(updated);
+        }}
+        className="flex-1 min-w-0"
+      />
+
+      {index > 0 && (
+        <Button
+  type="button"
+  variant="ghost"
+  className="
+    shrink-0
+    whitespace-nowrap
+    px-0
+    text-red-500
+    hover:bg-transparent
+    hover:text-red-600
+    hover:underline
+  "
+  onClick={() =>
+    setCustomHeaders(
+      customHeaders.filter((_, i) => i !== index)
+    )
+  }
+>
+  Remove
+</Button>
+      )}
+    </div>
+  ))}
+
+  <Button
+  type="button"
+  variant="ghost"
+  className="
+    mt-2
+    px-0
+    text-[#23867F]
+    font-semibold
+    hover:bg-transparent
+    hover:text-[#23867F]
+    hover:underline
+  "
+  onClick={() =>
+    setCustomHeaders([
+      ...customHeaders,
+      { key: "", value: "" }
+    ])
+  }
+>
+  + Add Row
+</Button>
+</div>
+
+      </div>
+    </div>
+  )}
+  </div>
                     {/* Bearer */}
-                    <label className="flex cursor-pointer items-start gap-3 border-b p-5">
-                      <input
-                        type="radio"
-                        name="authType"
-                        checked={authType === "bearer"}
-                        onChange={() => setAuthType("bearer")}
-                        className="mt-1 h-4 w-4 accent-[#2F8C83] cursor-pointer"
-                      />
-                      <div>
-                        <p className="font-semibold text-[#303030]">
-                          Bearer
-                        </p>
-                        <p className="mt-1 text-xs text-[#7A7A7A]">
-                          Mark the gateway as Failed and halt journey execution.
-                        </p>
-                      </div>
-                    </label>
+                    <div className="border-b">
+  <label className="flex cursor-pointer items-start gap-3 p-5">
+    <input
+      type="radio"
+      name="authType"
+      checked={authType === "bearer"}
+      onChange={() => setAuthType("bearer")}
+      className="mt-1 h-4 w-4 accent-[#2F8C83]"
+    />
+
+    <div>
+      <p className="font-semibold text-[#303030]">
+        Bearer
+      </p>
+
+      <p className="mt-1 text-xs text-[#7A7A7A]">
+        Mark the gateway as Failed and halt journey execution.
+      </p>
+    </div>
+  </label>
+
+  {authType === "bearer" && (
+    <div className="px-5 pb-5">
+      <div className="rounded-xl border-[#E5E7EB] bg-white p-5">
+
+        <div className="grid grid-cols-3 gap-4">
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              Header
+            </label>
+            <Input value="Authorization" readOnly />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              Prefix
+            </label>
+            <Input value="Bearer" readOnly />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              Env Key *
+            </label>
+            <Input placeholder="Enter Env Key" />
+          </div>
+        </div>
+
+        <div className="mt-6">
+  <label className="mb-3 block text-sm font-medium">
+    Custom Headers
+  </label>
+
+  {customHeaders.map((header, index) => (
+    <div
+      key={index}
+      className="mb-3 flex items-start gap-3"
+    >
+      <Input
+        placeholder="Key"
+        value={header.key}
+        onChange={(e) => {
+          const updated = [...customHeaders];
+          updated[index].key = e.target.value;
+          setCustomHeaders(updated);
+        }}
+        className="w-[220px] shrink-0"
+      />
+
+      <Input
+        placeholder="Value"
+        value={header.value}
+        onChange={(e) => {
+          const updated = [...customHeaders];
+          updated[index].value = e.target.value;
+          setCustomHeaders(updated);
+        }}
+        className="flex-1 min-w-0"
+      />
+
+      {index > 0 && (
+        <Button
+  type="button"
+  variant="ghost"
+  className="
+    shrink-0
+    whitespace-nowrap
+    px-0
+    text-red-500
+    hover:bg-transparent
+    hover:text-red-600
+    hover:underline
+  "
+  onClick={() =>
+    setCustomHeaders(
+      customHeaders.filter((_, i) => i !== index)
+    )
+  }
+>
+  Remove
+</Button>
+      )}
+    </div>
+  ))}
+
+  <Button
+  type="button"
+  variant="ghost"
+  className="
+    mt-2
+    px-0
+    text-[#23867F]
+    font-semibold
+    hover:bg-transparent
+    hover:text-[#23867F]
+    hover:underline
+  "
+  onClick={() =>
+    setCustomHeaders([
+      ...customHeaders,
+      { key: "", value: "" }
+    ])
+  }
+>
+  + Add Row
+</Button>
+</div>
+
+      </div>
+    </div>
+  )}
+</div>
                     {/* JWT */}
-                    <label className="flex cursor-pointer items-start gap-3 border-b p-5">
+                    <div className="border-b">
+                    <label className="flex cursor-pointer items-start gap-3 p-5">
                       <input
                         type="radio"
                         name="authType"
@@ -406,24 +687,332 @@ export default function AgentDetailsAuthentication({ onBack, manifestData }) {
                         </p>
                       </div>
                     </label>
+                    {authType === "jwt" && (
+    <div className="px-5 pb-5">
+      <div className="rounded-xl border-[#E5E7EB] bg-white p-5">
+
+        <div className="grid grid-cols-3 gap-4">
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              Header
+            </label>
+            <Input value="Authorization" readOnly />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              Prefix
+            </label>
+            <Input value="Bearer" readOnly />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              Env Key *
+            </label>
+            <Input placeholder="Enter Env Key" />
+          </div>
+        </div>
+
+        <div className="mt-6">
+  <label className="mb-3 block text-sm font-medium">
+    Custom Headers
+  </label>
+
+  {customHeaders.map((header, index) => (
+    <div
+      key={index}
+      className="mb-3 flex items-start gap-3"
+    >
+      <Input
+        placeholder="Key"
+        value={header.key}
+        onChange={(e) => {
+          const updated = [...customHeaders];
+          updated[index].key = e.target.value;
+          setCustomHeaders(updated);
+        }}
+        className="w-[220px] shrink-0"
+      />
+
+      <Input
+        placeholder="Value"
+        value={header.value}
+        onChange={(e) => {
+          const updated = [...customHeaders];
+          updated[index].value = e.target.value;
+          setCustomHeaders(updated);
+        }}
+        className="flex-1 min-w-0"
+      />
+
+      {index > 0 && (
+        <Button
+  type="button"
+  variant="ghost"
+  className="
+    shrink-0
+    whitespace-nowrap
+    px-0
+    text-red-500
+    hover:bg-transparent
+    hover:text-red-600
+    hover:underline
+  "
+  onClick={() =>
+    setCustomHeaders(
+      customHeaders.filter((_, i) => i !== index)
+    )
+  }
+>
+  Remove
+</Button>
+      )}
+    </div>
+  ))}
+
+  <Button
+  type="button"
+  variant="ghost"
+  className="
+    mt-2
+    px-0
+    text-[#23867F]
+    font-semibold
+    hover:bg-transparent
+    hover:text-[#23867F]
+    hover:underline
+  "
+  onClick={() =>
+    setCustomHeaders([
+      ...customHeaders,
+      { key: "", value: "" }
+    ])
+  }
+>
+  + Add Row
+</Button>
+</div>
+
+      </div>
+    </div>
+  )}
+                    </div>
                     {/* OAuth */}
-                    <label className="flex cursor-pointer items-start gap-3 p-5">
-                      <input
-                        type="radio"
-                        name="authType"
-                        checked={authType === "oauth"}
-                        onChange={() => setAuthType("oauth")}
-                        className="mt-1 h-4 w-4 accent-[#2F8C83] cursor-pointer"
-                      />
-                      <div>
-                        <p className="font-semibold text-[#303030]">
-                          OAuth
-                        </p>
-                        <p className="mt-1 text-xs text-[#7A7A7A]">
-                          Mark the gateway as Failed and halt journey execution.
-                        </p>
-                      </div>
-                    </label>
+                    {/* OAuth */}
+<div>
+  <label className="flex cursor-pointer items-start gap-3 p-5">
+    <input
+      type="radio"
+      name="authType"
+      checked={authType === "oauth"}
+      onChange={() => setAuthType("oauth")}
+      className="mt-1 h-4 w-4 accent-[#2F8C83]"
+    />
+
+    <div>
+      <p className="font-semibold text-[#303030]">
+        OAuth
+      </p>
+
+      <p className="mt-1 text-xs text-[#7A7A7A]">
+        Mark the gateway as Failed and halt journey execution.
+      </p>
+    </div>
+  </label>
+
+  {authType === "oauth" && (
+    <div className="px-5 pb-5">
+      <div className="flex w-full gap-4 mb-6">
+
+<label className="flex flex-1 items-center gap-2 cursor-pointer">
+      <input
+      type="radio"
+      name="oauthOption"
+      checked={oauthOption === "userToken"}
+      onChange={() => setOauthOption("userToken")}
+      className="h-4 w-4 accent-[#2F8C83]"
+    />
+    <span className="text-sm font-medium text-[#374151]">
+  User Token
+</span>
+  </label>
+
+<label className="flex flex-1 items-center gap-2 cursor-pointer">
+      <input
+      type="radio"
+      name="oauthOption"
+      checked={oauthOption === "serviceAccount"}
+      onChange={() => setOauthOption("serviceAccount")}
+      className="h-4 w-4 accent-[#2F8C83]"
+    />
+    <span className="text-sm font-medium text-[#374151]">
+  Service Account
+</span>
+  </label>
+
+<label className="flex flex-1 items-center gap-2 cursor-pointer">
+    <input
+      type="radio"
+      name="oauthOption"
+      checked={oauthOption === "both"}
+      onChange={() => setOauthOption("both")}
+      className="h-4 w-4 accent-[#2F8C83]"
+    />
+    <span className="text-sm font-medium text-[#374151]">
+  Both
+</span>
+  </label>
+
+</div>
+{oauthOption === "userToken" && (
+  <div className="mt-6 grid grid-cols-2 gap-4">
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Client ID
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Client Secret
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Client Scope
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Authorization Endpoint
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+         Issuer URL
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+         Token URL     
+      </label>
+      <Input />
+    </div>
+
+    <div className="col-span-2">
+  <label className="mb-2 block text-sm font-medium">
+    Token Introspection URL
+  </label>
+
+  <Input className="w-full" />
+</div>
+
+
+  </div>
+)}
+{oauthOption === "serviceAccount" && (
+  <div className="mt-6 grid grid-cols-2 gap-4">
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Client ID
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Client Secret
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Client Scope
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Token URL
+      </label>
+      <Input />
+    </div>
+
+  </div>
+)}
+{oauthOption === "both" && (
+  <div className="mt-6 grid grid-cols-2 gap-4">
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Client ID
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        CLient Secret
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Client Scope
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Authorization Endpoint
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Issuer URL
+      </label>
+      <Input />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-sm font-medium">
+        Token URL
+      </label>
+      <Input />
+    </div>
+
+    <div className="col-span-2">
+  <label className="mb-2 block text-sm font-medium">
+    Token Introspection URL
+  </label>
+
+  <Input className="w-full" />
+</div>
+
+
+  </div>
+)}
+    </div>
+  )}
+</div>
                   </div>
                 </CardContent>
               </Card>
@@ -436,11 +1025,12 @@ export default function AgentDetailsAuthentication({ onBack, manifestData }) {
                   Back
                 </Button>
                 <Button
-                  className="bg-[#2F8C83] text-white hover:bg-[#26766F]"
-                >
-                  Redirect Setup
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
+  className="bg-[#2F8C83] text-white hover:bg-[#26766F]"
+  onClick={() => onRedirectSetup?.()}
+>
+  Redirect Setup
+  <ArrowRight className="ml-2 h-4 w-4" />
+</Button>
               </div>
             </>
           )}

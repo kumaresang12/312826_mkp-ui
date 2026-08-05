@@ -1,0 +1,77 @@
+{
+  "agentName": "", // Name of the asset being contributed, e.g. "WeatherAgent", "GetCurrentWeather", etc.
+  "description": "", // A brief description of the contribution
+  "license": "", // license type, e.g. MIT, Apache 2.0, etc.
+  "capabilities": [ "", "", "" ], // capability or tags
+  "integration": [ "", "" ], // integration details
+  "usecases": [
+    {
+      "title": "", // title of the use case, e.g. "Customer Support Automation", "Financial Forecasting", "Content Generation", etc.
+      "description": "" // description of the use case, e.g. "Automates customer support interactions using AI-driven chatbots.", "Provides accurate financial forecasts based on historical data and trends.", "Generates high-quality content for marketing campaigns."
+    }
+  ],
+  "input_output": { // Details about the input and output specifications of the contribution, including API endpoints, request/response formats, and data schemas
+    "input": {
+      "methods": [ "GET", "POST" ], // List of HTTP methods supported by the contribution's API endpoints, e.g. ["GET", "POST", "PUT", "DELETE"], etc.
+      "content_type": "", // The content type expected by the contribution's API endpoints, e.g. "application/json", "application/xml", etc.
+      "sample_request": { // Example request for testing the contribution's endpoint
+        "method": "", // HTTP method for the request, e.g. "POST", "GET", etc.
+        "request_body": {
+          "message": "" // Example request body, which should align with the expected input format of the agent
+        }
+      },
+      "input_parameters": { // Specification of the input parameters expected by the contribution
+        "required": [
+          {
+            "name": "", // Name of the required input parameter, e.g. "message", "query", "data", etc.
+            "type": "", // Data type of the required input parameter, e.g. "String", "Integer", "Boolean", etc.
+            "description": "" // Description of the required input parameter, explaining its purpose and how it should be used
+          }
+        ],
+        "optional": [
+          {
+            "name": "", // Name of the optional input parameter, e.g. "user_id", "session_id", "context", etc.
+            "type": "", // Data type of the optional input parameter, e.g. "String", "Integer", "Boolean", etc.
+            "description": "", // Description of the optional input parameter
+            "pattern": "", // Validation pattern (regex) for the optional input parameter, if applicable
+            "default": "", // Default value if not provided, e.g. "NA", "None", etc.
+            "schema": "", // Data schema for the optional input parameter (JSON schema), if applicable
+            "min": "", // Minimum length or value, if applicable
+            "max": "" // Maximum length or value, if applicable
+          }
+        ]
+      }
+    },
+    "output": {
+      "output_schema": {
+        "properties": {
+          "response": {
+            "type": "", // Data type of the main output
+            "description": "" // Description of the main output
+          },
+          "metadata": {
+            "type": "", // Data type of the additional metadata output (confidence scores, reasoning traces, etc.)
+            "description": "" // Description of the metadata output
+          }
+        },
+        "required": [ "" ] // List of required output fields
+      }
+    }
+  },
+  "deployment": { // Details about deployment and operational aspects of the contribution
+    "url": "", // Full URL endpoint for invoking the agent, e.g. "https://api.yourdomain.com/agent/v1/chat" - This is the single source of truth for the agent's invocation URL
+    "communication_protocol": "", // Communication protocol used by the contribution, e.g. "A2A", "MCP"
+    "a2a_version": "", // Version of the A2A protocol used, e.g. "1.0", "0.3", etc.
+    "a2a_agent_card_url": "", // URL to the agent card for A2A protocol, e.g. "https://yourdomain.com/agent-card.json"
+    "method": "", // HTTP method for invoking the endpoint, e.g. "POST", "GET", etc.
+    "hasUI": {
+      "enabled": "", // Indicates whether the contribution includes a user interface (UI), e.g. true or false
+      "config": {
+        "authentication": {
+          "type": "", // Type of authentication, e.g. jwt, oauth2, api-key, etc.
+          "prefix": "" // Prefix for the authentication header, e.g. "Bearer"
+        }
+      }
+    }
+  }
+}

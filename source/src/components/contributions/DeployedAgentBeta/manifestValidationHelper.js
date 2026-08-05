@@ -61,6 +61,9 @@ const DEPLOYED_AGENT_BETA_SCHEMA = {
   },
   deployment: {
     url: "",
+    communication_protocol: "", 
+    a2a_version: "", 
+    a2a_agent_card_url: "", 
     method: "",
     hasUI: {
       enabled: "",

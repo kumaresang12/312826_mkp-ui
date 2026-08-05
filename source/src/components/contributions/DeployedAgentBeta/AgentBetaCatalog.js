@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { ArrowLeft, Search, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import DeployedAgentBeta from "./DeployedAgentBeta";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+
 
 const CATALOGS = [
   "HR",
@@ -21,7 +22,7 @@ export default function AgentBetaCatalog({
   contributeBasePath,
 }) {
   const navigate = useNavigate();
-
+  const step2Ref = useRef(null);
   const [search, setSearch] = useState("");
   const [selectedCatalog, setSelectedCatalog] = useState("");
   const [showRegistration, setShowRegistration] = useState(false);
@@ -48,23 +49,26 @@ export default function AgentBetaCatalog({
           Agent Registration -
         </h1>
 
-        <p className="text-muted-foreground mt-1">
+        <p className="text-[22px] font-bold text-[#374151]">
           Provide the initial details to begin your agent registration.
         </p>
       </div>
 
       {/* Step 1 */}
-      <div className="space-y-3">
-        <h2 className="text-sm font-medium">
-          Step 1
-        </h2>
+      {/* Step 1 */}
+<div>
+  <h2 className="text-sm font-semibold text-[#6B7280]">
+    Step 1
+  </h2>
 
-        <p className="text-sm text-muted-foreground">
-          Choose Catalog, where your agent should register in the marketplace.
-        </p>
+  <p className="mt-3 text-[16px] font-semibold text-[#374151]">
+    Choose Catalog, where your agent should register in the marketplace.
+  </p>
 
-        <Card>
-          <CardContent className="p-4 space-y-4">
+
+        <Card className="mt-5">
+        <CardContent className="p-0">
+            <div className="px-6 pt-6 pb-4">
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
 
@@ -75,7 +79,8 @@ export default function AgentBetaCatalog({
                 className="pl-9"
               />
             </div>
-
+            </div>
+            <div className="px-6 pb-6">
             <div className="border rounded-lg min-h-[350px] p-4">
               <div className="space-y-2">
                 {filteredCatalogs.map((catalog) => (
@@ -86,7 +91,16 @@ export default function AgentBetaCatalog({
                         ? "bg-primary/10 border border-primary"
                         : ""
                     }`}
-                    onClick={() => setSelectedCatalog(catalog)}
+                    onClick={() => {
+                      setSelectedCatalog(catalog);
+
+                      setTimeout(() => {
+                        step2Ref.current?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        });
+                      }, 100);
+                    }}
                   >
                     <Users className="h-4 w-4 text-muted-foreground" />
                     <span>{catalog}</span>
@@ -94,12 +108,13 @@ export default function AgentBetaCatalog({
                 ))}
               </div>
             </div>
+            </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Step 2 */}
-      <div className="space-y-3">
+      <div ref={step2Ref} className="space-y-3">
         <h2 className="text-sm font-medium">
           Step 2
         </h2>

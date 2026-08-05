@@ -104,6 +104,7 @@ import RegisterDataProductUseCase from "./DataProduct/RegisterDataProductUseCase
 import RegisterDataProductGovernance from "./DataProduct/RegisterDataProductGoverence";
 import DeployedAgentBeta from "./DeployedAgentBeta/DeployedAgentBeta";
 import AgentBetaCatalog from "./DeployedAgentBeta/AgentBetaCatalog";
+import AgentBetaRegistration from "./DeployedAgentBeta/AgentBetaRegistration";
 
 const agentContributionModeMeta = [
   {
@@ -5353,6 +5354,17 @@ const stepLabel =
             : tr("ppl.registerActivate.steps.reviewValidationResults", {
                 defaultValue: "Review validation results",
               });
+  const isAgentBetaCatalogPage =
+    currentStep === 2 &&
+    selectedAssetType === "agentbeta";
+
+  if (isAgentBetaCatalogPage) {
+    return (
+      <AgentBetaRegistration
+        contributeBasePath={contributeBasePath}
+      />
+    );
+  }
   const isAgentBetaRegistrationPage =
     currentStep === 4 &&
     selectedAssetType === "agentbeta" &&
@@ -5475,10 +5487,10 @@ const stepLabel =
                 </>
               )}
 
-              {/* Agent Beta Catalog Page */}
+              {/* Agent Beta Registration Page */}
               {currentStep === 2 &&
                 selectedAssetType === "agentbeta" && (
-                <AgentBetaCatalog
+                <AgentBetaRegistration
                   contributeBasePath={contributeBasePath}
                 />
               )}

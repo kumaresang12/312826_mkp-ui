@@ -83,7 +83,7 @@ export default function ManifestSidebar({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} modal={true} >      
-      <SheetContent side="right" className="w-[650px] overflow-y-auto p-0 bg-white sm:max-w-none"
+      <SheetContent side="right" className="flex h-full w-[650px] flex-col bg-white p-0 sm:max-w-none"
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
       >
@@ -92,7 +92,7 @@ export default function ManifestSidebar({
             Import from Contribution Manifest
           </h2>
         </div>
-        <div className="mt-8 space-y-8 bg-white px-6">
+        <div className="flex-1 overflow-y-auto bg-white px-6">
           {/* Download */}
           <div className="flex gap-4">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EEF2F6] text-sm font-semibold text-[#5E6977]">
@@ -295,8 +295,8 @@ export default function ManifestSidebar({
             </div>
           )}
         </div>
-        <div className="sticky bottom-0 mt-8 border-t bg-white px-6 py-4">
-          <div className="flex justify-end gap-3">
+        <div className="sticky bottom-0 z-10 border-t bg-white px-6 py-4">
+        <div className="flex justify-end gap-3">
           <Button
             variant="outline"
             className="
@@ -335,11 +335,58 @@ export default function ManifestSidebar({
           )}
         </div>
       </div>
+        {/*<div className="sticky bottom-0 mt-8 border-t bg-white px-6 py-4">
+          <div className="flex justify-end gap-3">
+            
+          <Button
+            variant="outline"
+            className="
+              border-[#8CC8C2]
+              bg-white
+              text-[#374151]
+              hover:bg-[#2F8C83]
+              hover:text-white
+              hover:border-[#2F8C83]
+            "
+            onClick={() => {
+              onOpenChange(false);
+              onBack?.();
+            }}
+          >
+            Cancel
+          </Button>
+          {manifestValidationPassed && (
+            <Button
+              variant="outline"
+              className="
+                border-[#8CC8C2]
+                bg-white
+                text-[#374151]
+                hover:bg-[#2F8C83]
+                hover:text-white
+                hover:border-[#2F8C83]
+              "
+              onClick={() => {
+                onManifestLoaded?.(parsedManifestData);
+                onOpenChange(false);
+              }}
+            >
+              Fill Details
+            </Button>
+          )}
+        </div>
+      </div>*/}
       <Dialog
         open={showDownloadDialog}
-        onOpenChange={setShowDownloadDialog}
+        onOpenChange={
+          setShowDownloadDialog
+        }
       >
-        <DialogContent className="max-w-xl rounded-3xl">
+        <DialogContent
+        className="max-w-xl rounded-3xl"
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
           <DialogHeader>
             <DialogTitle className="text-3xl font-semibold">
               Manifest Validation Requirement
