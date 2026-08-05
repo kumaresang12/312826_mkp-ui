@@ -850,3 +850,24 @@ export const FETCH_SECRET_STORE_CONFIG = gql`
     }
 }
 `
+
+export const GET_A2A_VALIDATION_REPORT = gql`
+  query ($report: ValidationReportInput!) {
+    getA2aValidationReport(report: $report) {
+      status
+      statusMessage
+      data
+    }
+  }
+`;
+
+export const REPORT_GENERATION = gql`
+  query ReportGeneration($contributionId: String!) {
+    reportGeneration(contributionId: $contributionId) {
+      statusCode
+      statusMessage
+      report
+      reportName
+    }
+  }
+`;

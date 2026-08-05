@@ -6,6 +6,7 @@ import {
   ADD_AGENT_MUTATION,
   AGENT_ADD_MANIFEST_TO_OBJECT_STORE,
   PACKAGED_AGENT_CREATE_AGENT_AUTHENTICATION,
+  AGENT_ADD_MANIFEST_AND_CONFIG_TO_OBJECT_STORE,
 } from "@/helpers/GraphQL/Mutations";
 import { getDeployedManifestEndpoints } from "../../../helpers/deployedManifestMap";
 import {
@@ -700,6 +701,8 @@ export function useDeployedAgentRegistration({
   const [addManifestToObjectStore, { loading: addManifestToObjectStoreLoading }] = useMutation(
     AGENT_ADD_MANIFEST_TO_OBJECT_STORE
   );
+  const [addManifestAndConfigToObjectStore, { loading: addManifestAndConfigToObjectStoreLoading }] =
+  useMutation(AGENT_ADD_MANIFEST_AND_CONFIG_TO_OBJECT_STORE);
   const [updateAgentAuthentication, { loading: updateAgentAuthenticationLoading }] = useMutation(
     PACKAGED_AGENT_UPDATE_AGENT_AUTHENTICATION
   );
@@ -1638,7 +1641,7 @@ export function useDeployedAgentRegistration({
   }, [getContext, validateBasicTab, validateValidationTab, validateDeployedAgent, tr, toast]);
 
   const handleDeployedSubmitContribution = useCallback(async () => {
-      if (addAgentLoading || addManifestToObjectStoreLoading || updateAgentAuthenticationLoading) return;
+      if (addAgentLoading || addManifestToObjectStoreLoading || updateAgentAuthenticationLoading || addManifestAndConfigToObjectStoreLoading) return;
       const ctx0 = getContext();
       if (ctx0.selectedMode !== "deployed") return;
       const hasUi = ctx0.basicInfo?.hasUI === "yes";
@@ -1655,6 +1658,7 @@ export function useDeployedAgentRegistration({
       const ctx = ctx0;
       const {
         manifestData,
+        uploadedManifestData,
         basicInfo,
         roiValue,
         additionalInfo,
@@ -1942,11 +1946,16 @@ export function useDeployedAgentRegistration({
             return;
           }
           try {
-            const osResponse = await addManifestToObjectStore({
+            const osResponse = await addManifestAndConfigToObjectStore({
               variables: {
                 agentId: parsedAgentId,
                 contributionId: contributionIdForInput,
                 manifest: hostedResult.manifestJson,
+                config: JSON.stringify(
+                  getUploadedA2aConfigForValidate(
+                    uploadedManifestData ?? manifestData
+                  ).a2aConfig
+                ),
               },
             });
             const osGraphErrors = osResponse?.errors;
@@ -1960,13 +1969,13 @@ export function useDeployedAgentRegistration({
               );
               return;
             }
-            const osPayload = osResponse?.data?.addManifestToObjectStore;
+            const osPayload = osResponse?.data?.addManifestAndConfigToObjectStore;
             if (osPayload == null || typeof osPayload !== "object") {
               deployedAgentApiToastFailed(
                 toast,
                 "",
                 tr("ppl.registerActivate.deployedAgent.objectStoreNoResponse", {
-                  defaultValue: "Unexpected or incomplete response from manifest storage.",
+                  defaultValue: "Unexpected or incomplete response from manifest and config storage.",
                 })
               );
               return;
@@ -1977,7 +1986,7 @@ export function useDeployedAgentRegistration({
                 toast,
                 osPayload.statusMessage,
                 tr("ppl.registerActivate.deployedAgent.objectStoreRejected", {
-                  defaultValue: "Manifest was not saved to object storage.",
+                  defaultValue: "Manifest and config were not saved to object storage.",
                 })
               );
               return;
@@ -1998,7 +2007,7 @@ export function useDeployedAgentRegistration({
               toast,
               String(osErr?.message ?? "").trim(),
               tr("ppl.registerActivate.deployedAgent.objectStoreFailed", {
-                defaultValue: "Could not save manifest to object storage.",
+                defaultValue: "Could not save manifest and config to object storage.",
               })
             );
           }

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQuery } from "@apollo/client/react";
+import { useMutation, useQuery, useLazyQuery} from "@apollo/client/react";
 import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from "react-router-dom";
 import { Building2, CheckCircle2, XCircle, Clock, Filter, Download, Search, RefreshCw, CircleCheck, Loader2 } from 'lucide-react';
@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { fetchAssetTypesQuery, fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchDepartmentsQuery, fetchMcpContributions } from "@/helpers/GraphQL/Queries";
+import { fetchAssetTypesQuery, fetchContributionByDepartment, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchDepartmentsQuery, fetchMcpContributions, REPORT_GENERATION, GET_A2A_VALIDATION_REPORT } from "@/helpers/GraphQL/Queries";
 import { reviewContribution, reviewSkillContribution } from "@/helpers/GraphQL/Mutations";
 import { DepartmentSummaryCard } from './DepartmentSummaryCard';
 import { ContributionStatusTable } from './ContributionStatusTable';
@@ -56,6 +56,18 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
   const { toast } = useToast();
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
   const [runReviewSkillContribution, { loading: reviewSkillFromDashboardLoading }] = useMutation(reviewSkillContribution);
+  
+  
+  const [runReportGeneration] = useLazyQuery(REPORT_GENERATION, {
+    fetchPolicy: "no-cache",
+  });
+  const [runValidationA2aReport] = useLazyQuery(GET_A2A_VALIDATION_REPORT, {
+    fetchPolicy: "no-cache",
+  });
+  const [validationResults, setValidationResults] = useState({});
+  const [validationReports, setValidationReports] = useState({});
+  
+
   const { data: countResponse, error: countError, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
   const { data: departmentResponse, error: departmentError, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
   const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
@@ -422,6 +434,36 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
     const contributionIdRaw = String(contribution?.contributionId || "").trim();
     const contributionType = String(contribution?.contributionType || "").trim().toLowerCase();
     const normalizedAssetType = String(selectedAssetType || "agent").trim().toLowerCase() === "skill" ? "skill" : "agent";
+    
+    if (contributionType === "deployed") {
+      runReportGeneration({
+        variables: {
+          contributionId: contribution.contributionId,
+        },
+      })
+        .then((response) => {
+          console.log(
+            "Report Generation Response =",
+            response
+          );
+
+          const result =
+            response?.data?.reportGeneration;
+
+          setValidationResults((prev) => ({
+            ...prev,
+            [contribution.contributionId]: result,
+          }));
+        })
+        .catch((error) => {
+          console.error(
+            "Report Generation Error =",
+            error
+          );
+        });
+
+      return;
+    }
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
@@ -432,7 +474,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
       });
       return;
     }
-    if (contributionType !== "source") {
+    if (contributionType !== "source" && contributionType !== "deployed") {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
         description: tr("ppl.registerActivate.validation.sourceOnlyDesc", {
@@ -517,6 +559,32 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
           tr("ppl.registerActivate.review.failedDesc", { defaultValue: "Unable to submit review." }),
         variant: "destructive",
       });
+    }
+  };
+  const handleA2AValidationReport = async (
+    contributionId,
+  ) => {
+    try {
+      const response =
+        await runValidationA2aReport({
+          variables: {
+            report: {
+              contributionId,
+            },
+          },
+        });
+
+      const report =
+        response?.data?.getA2aValidationReport?.data;
+        console.log("A2A Report =", report);
+
+      setValidationReports(report);
+
+    } catch (error) {
+      console.error(
+        "Failed to fetch A2A validation report",
+        error
+      );
     }
   };
 
@@ -645,6 +713,9 @@ export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engin
             contributions={filtered}
             isLoading={contributionsLoading}
             selectedAssetType={selectedAssetType}
+            validationResults={validationResults}
+            validationReports={validationReports}
+            onFetchA2AReport={handleA2AValidationReport}
             onViewFix={(c) => action(tr("ppl.registerActivate.dashboard.toasts.viewingFix", { defaultValue: "Viewing fix for {{name}}", name: c.agentName }))}
             onResubmit={(c) => action(tr("ppl.registerActivate.dashboard.toasts.resubmitting", { defaultValue: "Resubmitting {{name}}", name: c.agentName }))}
             onPackage={handlePackage}

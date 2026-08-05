@@ -1044,3 +1044,25 @@ export const ADD_SECRET_STORE_CONFIG = gql`
     }
   }
 `;
+
+export const AGENT_ADD_MANIFEST_AND_CONFIG_TO_OBJECT_STORE = gql`
+  mutation AddManifestAndConfigToObjectStore(
+    $manifest: JSONString!
+    $config: JSONString!
+    $contributionId: String!
+    $agentId: Int!
+  ) {
+    addManifestAndConfigToObjectStore(
+      manifest: $manifest
+      config: $config
+      contributionId: $contributionId
+      agentId: $agentId
+    ) {
+      statusCode
+      statusMessage
+      statusDetails
+      contributionId
+      agentId
+    }
+  }
+`;

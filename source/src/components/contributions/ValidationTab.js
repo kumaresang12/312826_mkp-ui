@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
-import { fetchAssetTypesQuery, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery } from "@/helpers/GraphQL/Queries";
+import { fetchAssetTypesQuery, fetchContributionCount, fetchContributions, fetchContributionSkill, fetchMcpContributions, fetchValidatorStatusQuery, fetchRuntimesQuery, GET_A2A_VALIDATION_REPORT } from "@/helpers/GraphQL/Queries";
 import { approveContribution, rejectContribution, needsChangesContribution, updateMcpStatusContribution, activateMcpContribution, activateAgentContribution, approveSkillContribution, rejectSkillContribution, needsChangesSkillContribution, activateSkillContribution } from "@/helpers/GraphQL/Mutations";
 import { useSelector } from "react-redux";
 import { getContributionTypeLabel } from "@/data/contributions";
@@ -345,6 +345,7 @@ const ReviewDetailPanel = ({
   onDeactivate,
   actionLoading = false,
   packagedApprovedRowIds = {},
+  report,
 }) => {
   const { t: tr } = useTranslation();
   const isSkillAsset = selectedAssetType === "skill";
@@ -352,6 +353,23 @@ const ReviewDetailPanel = ({
   const isSourceCodeAgent = selectedAssetType === "agent" && isSourceCodeAgentType(item);
   const mappedValidators = useMemo(
     () => {
+      const reportValidations = report?.validations || [];
+       
+
+      if (reportValidations.length > 0) {
+        return reportValidations.map((validation, index) => ({
+          validationId: `report-${index}`,
+          validatorId: `report-${index}`,
+          validatorName: validation.validation_type,
+          validatorStatus: validation.result,
+          mappedStatus:
+            validation.result === "PASS"
+              ? "passed"
+              : validation.result === "FAIL"
+              ? "failed"
+              : "warning",
+        }));
+      }
       if (isSkillAsset) {
         return (item?.checks || []).map((check, checkIndex) => ({
           validationId: `skill-validation-${checkIndex}`,
@@ -368,11 +386,26 @@ const ReviewDetailPanel = ({
         mappedStatus: mapValidatorStatusToCheckStatus(validator?.validatorStatus),
       }));
     },
-    [isSkillAsset, item?.checks, tr, validators]
+    [isSkillAsset, item?.checks, tr, validators, report]
   );
-  const passed = mappedValidators.filter((validator) => validator.mappedStatus === "passed").length;
-  const warnings = mappedValidators.filter((validator) => validator.mappedStatus === "warning").length;
-  const failed = mappedValidators.filter((validator) => validator.mappedStatus === "failed").length;
+  const reportSummary = report?.summary;
+
+  const passed =
+    reportSummary?.passed ??
+    mappedValidators.filter((validator) => validator.mappedStatus === "passed").length;
+
+  const warnings =
+    reportSummary?.warnings ??
+    mappedValidators.filter((validator) => validator.mappedStatus === "warning").length;
+
+  const failed =
+    reportSummary?.failed ??
+    mappedValidators.filter((validator) => validator.mappedStatus === "failed").length;
+
+const score =
+  reportSummary?.total_validations
+    ? Math.round((passed / reportSummary.total_validations) * 100)
+    : item.complianceScore;
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className="fixed inset-0 z-[70] flex items-center justify-center p-4" onClick={onClose}>
@@ -407,7 +440,7 @@ const ReviewDetailPanel = ({
             </div>
           ))}
           <div className="flex-1 rounded-xl border border-border bg-muted/30 p-2.5 text-center">
-            <p className={`text-lg font-bold ${item.complianceScore >= 80 ? 'text-emerald-500' : item.complianceScore >= 50 ? 'text-amber-500' : 'text-destructive'}`}>{item.complianceScore}%</p>
+            <p className={`text-lg font-bold ${score >= 80 ? 'text-emerald-500' : score >= 50 ? 'text-amber-500' : 'text-destructive'}`}>{score}%</p>
             <p className="text-[10px] text-muted-foreground">{tr("ppl.validation.summary.score", { defaultValue: "Score" })}</p>
           </div>
         </div>
@@ -415,7 +448,7 @@ const ReviewDetailPanel = ({
           <h3 className="text-xs font-semibold text-muted-foreground mb-3">
             {tr("ppl.validation.reviewDetail.validationResults", { defaultValue: "Validation Results" })}
           </h3>
-          {!isSkillAsset && validatorStatusLoading ? (
+          {!isSkillAsset && validatorStatusLoading && !report?.validations?.length ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
               {tr("ppl.validation.loadingValidations", { defaultValue: "Loading validations..." })}
@@ -440,6 +473,7 @@ const ReviewDetailPanel = ({
               ))}
             </div>
           )}
+             
         </div>
         <div className="px-6 py-3 border-t border-border flex gap-2 justify-end flex-shrink-0">
           <Button variant="ghost" size="sm" onClick={onClose}>
@@ -563,6 +597,7 @@ export function ValidationTab() {
     return "agent";
   });
   const [reviewItems, setReviewItems] = useState([]);
+  const [reviewReport, setReviewReport] = useState(null);
   const [activateItem, setActivateItem] = useState(null);
   const [reviewDetailItem, setReviewDetailItem] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -652,6 +687,19 @@ export function ValidationTab() {
   const [fetchValidatorStatus, { data: validatorStatusResponse, error: validatorStatusError, loading: validatorStatusLoading }] = useLazyQuery(fetchValidatorStatusQuery, {
     fetchPolicy: "no-cache",
   });
+  const [fetchA2AValidationReport] = useLazyQuery(
+    GET_A2A_VALIDATION_REPORT,
+    {
+      fetchPolicy: "no-cache",
+      onCompleted: (data) => {
+        console.log("REPORT", data);
+        setReviewReport(
+          data?.getA2aValidationReport?.data
+        );
+      },
+    }
+  );
+
   const [fetchRuntimesForActivate, { data: runtimesResponse, loading: runtimesLoading }] = useLazyQuery(fetchRuntimesQuery, {
     fetchPolicy: "no-cache",
   });
@@ -990,12 +1038,47 @@ export function ValidationTab() {
     }
   };
 
-  const openReviewDetail = (item) => {
-    setReviewDetailItem(item);
-    if (selectedAssetType === "skill") return;
-    const contributionId = String(item?.contributionId || "").trim();
-    if (!contributionId) return;
-    fetchValidatorStatus({ variables: { contributionId } });
+ const openReviewDetail = async (item) => {
+  setReviewDetailItem(null);
+    setReviewReport(null);
+
+    const contributionId = String(
+      item?.contributionId || ""
+    ).trim();
+
+    if (!contributionId) {
+      setReviewDetailItem(item);
+      return;
+    }
+
+    let resolvedReport = null;
+
+    try {
+      const response = await fetchA2AValidationReport({
+        variables: {
+          report: {
+            contributionId,
+          },
+        },
+      });
+
+      const rawReport = response?.data?.getA2aValidationReport?.data;
+
+      resolvedReport =
+        typeof rawReport === "string"
+          ? JSON.parse(rawReport)
+          : rawReport;
+
+      setReviewReport(resolvedReport || null);
+    } catch (error) {
+      setReviewReport(null);
+      resolvedReport = null;
+    }
+
+    setReviewDetailItem({
+      ...item,
+      report: resolvedReport,
+    });
   };
 
   const handleDeploy = async (item, runtime) => {
@@ -2412,6 +2495,7 @@ export function ValidationTab() {
             onDeactivate={handleDeactivate}
             actionLoading={actionLoading || addAgentToVectorStoreLoading}
             packagedApprovedRowIds={packagedApprovedRowIds}
+            report={reviewDetailItem?.report || reviewReport}
           />
         )}
       </AnimatePresence>

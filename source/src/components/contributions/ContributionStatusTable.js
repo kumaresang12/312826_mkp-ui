@@ -139,7 +139,7 @@ const normalizeReportPayload = (rawData, tr) => {
   };
 };
 
-export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, onValidate, requestReviewLoading = false, selectedAssetType = "agent" }) {
+export function ContributionStatusTable({ user, contributions, isLoading = false, onViewFix, onResubmit, onPackage, onRequestReview, onValidate,validationResults, requestReviewLoading = false, selectedAssetType = "agent", validationReports, onFetchA2AReport }) {
   const { t: tr } = useTranslation();
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
   const userrole = roles;
@@ -185,6 +185,8 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   const [expanded, setExpanded] = useState(new Set());
   const [selectedValidationMap, setSelectedValidationMap] = useState({});
   const [reportStateMap, setReportStateMap] = useState({});
+  const [selectedA2AValidationIndex, setSelectedA2AValidationIndex] = useState(0);
+  const selectedA2AValidation =validationReports?.validations?.[selectedA2AValidationIndex];
   const [getReport] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
   const failedToFetchReportMessage = tr("ppl.registerActivate.dashboard.table.failedToFetchReport", { defaultValue: "Failed to fetch report" });
   const toggle = (id) => setExpanded(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -192,7 +194,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     if (String(selectedAssetType || "").trim().toLowerCase() === "skill") {
       return false;
     }
-    const normalizedStatus = String(c?.status || '').toLowerCase().replace(/[\s-]+/g, '_');
+    const normalizedStatus = String(c?.status || '').toLowerCase().replace(/[\s-]+/g, '_');   
     return normalizedStatus === 'failed';
   };
   const normalizeIdentity = (value) => String(value || "").trim().toLowerCase();
@@ -254,6 +256,14 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
     const id = contribution.id;
     const isOpen = expanded.has(id);
     toggle(id);
+    if (
+      String(contribution?.contributionType)
+        .toLowerCase() === "deployed" &&
+      !isOpen
+    ) {
+      setSelectedA2AValidationIndex(0);
+      await onFetchA2AReport?.(contribution.contributionId);
+    }
     if (isOpen || !canExpandForReport(contribution)) return;
     const firstValidation = contribution?.data?.[0];
     const validationId = firstValidation?.id || firstValidation?.validationId;
@@ -333,7 +343,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                     && String(c.contributionId || "").trim().length > 0;
                   return (
                     <TableRow className={cn("transition-colors", canExpandForReport(c) && "bg-destructive/5", expanded.has(c.id) && "border-b-0", !isRowEnabled && "opacity-60")}>
-                      <TableCell>{canExpandForReport(c) && isRowEnabled && <CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => handleToggle(c)}>{expanded.has(c.id) ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button></CollapsibleTrigger>}</TableCell>
+                      <TableCell>{((canExpandForReport(c) || String(c?.contributionType || '').toLowerCase() === 'deployed') && isRowEnabled) && <CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => handleToggle(c)}>{expanded.has(c.id) ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button></CollapsibleTrigger>}</TableCell>
                       <TableCell><div className="flex flex-col"><span className="font-medium text-foreground">{c.agentName}</span><span className="text-xs text-muted-foreground">v{c.version}</span></div></TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
@@ -406,6 +416,18 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                           </Button>
                         )}
                         {canValidate && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 gap-1 text-xs"
+                            disabled={!isRowEnabled}
+                            onClick={() => onValidate?.(c)}
+                          >
+                            <CircleCheck className="h-3.5 w-3.5" />
+                            {tr("common.validate", { defaultValue: "Validate" })}
+                          </Button>
+                        )}
+                        {normalizedType === "deployed" && (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -538,6 +560,89 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                             </div>
                           </div>
                         )}
+                        {validationResults?.[c.contributionId] && (
+                          <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-4">
+                            <div className="flex items-start gap-3">
+                              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/20">
+                                <Sparkles className="h-4 w-4 text-primary" />
+                              </div>
+
+                              <div>
+                                <h4 className="font-semibold text-foreground">
+                                  GenAI Fix Recommendation
+                                </h4>
+
+                                <p className="text-xs text-muted-foreground">
+                                  AI-powered analysis and suggested fix
+                                </p>
+                              </div>
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              Validation results available here
+                            </p>
+
+                            <div className="space-y-4">
+
+                              <div className="flex flex-wrap gap-2">
+                                {(validationReports?.validations || []).map(
+                                  (validation, index) => (
+                                    <Button
+                                      key={index}
+                                      size="sm"
+                                      variant={
+                                        selectedA2AValidationIndex === index
+                                          ? "default"
+                                          : "outline"
+                                      }
+                                      onClick={() =>
+                                        setSelectedA2AValidationIndex(index)
+                                      }
+                                    >
+                                      {validation.validation_type.replaceAll("_", " ")}
+                                    </Button>
+                                  )
+                                )}
+                              </div>
+
+                              <div className="rounded-md border bg-card p-3">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                  Name
+                                </p>
+
+                                <p className="mt-1 text-sm font-medium text-foreground">
+                                  {selectedA2AValidation?.validation_type?.replaceAll("_", " ") || "A2A Validation"}
+                                </p>
+                              </div>
+
+                              <div className="rounded-md border bg-card p-3">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                  Summary
+                                </p>
+
+                                <p className="mt-1 text-sm text-foreground">
+                                  {selectedA2AValidation?.result || "N/A"}
+                                </p>
+                              </div>
+
+                              <div className="rounded-md border bg-card p-3">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                  Checks
+                                </p>
+
+                                <pre className="mt-1 text-xs whitespace-pre-wrap">
+                                  {JSON.stringify(
+                                    selectedA2AValidation?.details || {},
+                                    null,
+                                    2
+                                  )}
+                                </pre>
+                              </div>
+
+                            </div>
+                          </div>
+                        )}
+
+                          
                       </div>
                     </TableCell>
                   </TableRow>

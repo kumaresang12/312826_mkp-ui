@@ -41,7 +41,7 @@ const getSectionIconByTitle = (title = "") => {
 
 const normalizeCatalogSections = (catalogData = [], tr) =>
   catalogData
-    .filter((catalog) => catalog?.isActive !== false)
+    .filter(() => true)
     .map((catalog) => {
       const mappedItems = (
         catalog?.catalogItems ||
@@ -49,7 +49,7 @@ const normalizeCatalogSections = (catalogData = [], tr) =>
         catalog?.items ||
         []
       )
-        .filter((item) => item?.isActive !== false)
+        .filter(() => true)
         .map((item) => ({
           key: String(item?.catalogDataId ?? item?.id ?? item?.valueId ?? ""),
           label:
