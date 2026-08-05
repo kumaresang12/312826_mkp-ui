@@ -76,7 +76,7 @@ jobs:
       # ════════════════════════════════════════════════════════════════════════
       # DOCKER BUILD
       # ════════════════════════════════════════════════════════════════════════
-      dockerfile: ./source/Dockerfile
+      dockerfile: ./source/servebuild/Dockerfile
       docker-context: ./source/
       # ════════════════════════════════════════════════════════════════════════
       # DEPLOYMENT PACKAGING
