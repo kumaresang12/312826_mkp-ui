@@ -77,7 +77,7 @@ jobs:
       # DOCKER BUILD
       # ════════════════════════════════════════════════════════════════════════
       dockerfile: ./source/servebuild/Dockerfile
-      docker-context: ./source/
+      docker-context: ./source/servebuild/
       # ════════════════════════════════════════════════════════════════════════
       # DEPLOYMENT PACKAGING
       # Paths relative to working-directory
