@@ -1,4 +1,4 @@
-# Default values for <Enter the Tool Name here>.
+# Default values for marketplace-ui.
 # This is a YAML-formatted file.
 # Declare variables to be passed into your templates.
 
@@ -7,8 +7,8 @@
 ### All env values required must be defined under config ###
 
 global:
-  image:
-    repository: ""
+  marketplaceui:
+    image: ""
   dns:
     enabled: false
   tls:
@@ -16,8 +16,6 @@ global:
   storageClass: ""
   config:
     enable: true
-    MYWD_IV: ""
-    MYWD_KEY: ""
     CDN_URL: ""
     KEYCLOAK_URL: ""
     KEYCLOAK_REALM: ""
@@ -25,22 +23,25 @@ global:
     KEYCLOAK_AUDIENCE_CLIENT_ID: ""
     KEYCLOAK_IP_ALIAS: ""
     CORS_ORIGINS: ""
-    AUTH_BASE_PATH: ""      # "auth" or "keycloak"
+    AUTH_BASE_PATH: ""
+    BASE_PATH: ""
     RUN_AGENT_ENDPOINT: ""
+  secrets:
+    MYWD_IV: ""
+    MYWD_KEY: ""
     
 deployment:
   # Annotations to add to deployment
   annotations: {}
   replicaCount: 1
 image:
-  registry: 
-  repository:
-  name: 
-  tag: 
+  # CI/CD workflow injects image.repository and image.tag
+  repository: ""
+  tag: ""
   pullPolicy: IfNotPresent
 # Overrides the image tag whose default is the chart appVersion.
 
-ui_base_path: "/riai/marketplace-ui(/|$)(.*)"
+ui_base_path: "/{{- .Values.env.BASE_PATH }}/marketplace-ui(/|$)(.*)"
 approotingress_base_path: "/"
 
 imagePullSecrets:
@@ -102,19 +103,26 @@ configmap:
   annotations: {} 
   configmapFromValues:
     enabled: true
+  # ConfigMap data entries - uses .Values.env (populated by CI/CD workflow)
   configmapContents:
-    APP_URL: "{{- .Values.global.config.HOST }}"
-    API_URL: "{{- .Values.global.config.HOST }}/riai/marketplace-api"
-    WEBSOCKET_URL: 'wss://{{ .Values.global.config.HOST | trimPrefix "https://" | trimPrefix "http://" }}/riai/marketplace-api'
-    CDN_URL: "{{- .Values.global.config.CDN_URL }}"
-    KEYCLOAK_URL: "{{- .Values.global.config.KEYCLOAK_URL }}"
-    KEYCLOAK_REALM: "{{- .Values.global.config.KEYCLOAK_REALM }}"
-    KEYCLOAK_CLIENT_ID: "{{- .Values.global.config.KEYCLOAK_CLIENT_ID }}"
-    KEYCLOAK_AUDIENCE_CLIENT_ID: "{{- .Values.global.config.KEYCLOAK_AUDIENCE_CLIENT_ID }}"
-    KEYCLOAK_IP_ALIAS: "{{- .Values.global.config.KEYCLOAK_IP_ALIAS }}"
-    CORS_ORIGINS: "{{- .Values.global.config.CORS_ORIGINS }}"
-    AUTH_BASE_PATH: "{{- .Values.global.config.AUTH_BASE_PATH }}"
-    RUN_AGENT_ENDPOINT: "{{- .Values.global.config.RUN_AGENT_ENDPOINT }}"
+    APP_URL: "{{- .Values.env.HOST }}"
+    MYWD_IV: "{{- .Values.env.MYWD_IV }}"
+    MYWD_KEY: "{{- .Values.env.MYWD_KEY }}"
+    API_URL: "{{- .Values.env.HOST }}/riai/marketplace-api"
+    WEBSOCKET_URL: 'wss://{{ .Values.env.HOST | default "" | trimPrefix "https://" | trimPrefix "http://" }}/{{- .Values.env.BASE_PATH }}/marketplace-api'
+    CDN_URL: "{{- .Values.env.CDN_URL }}"
+    KEYCLOAK_URL: "{{- .Values.env.KEYCLOAK_URL }}"
+    KEYCLOAK_REALM: "{{- .Values.env.KEYCLOAK_REALM }}"
+    KEYCLOAK_CLIENT_ID: "{{- .Values.env.KEYCLOAK_CLIENT_ID }}"
+    KEYCLOAK_AUDIENCE_CLIENT_ID: "{{- .Values.env.KEYCLOAK_AUDIENCE_CLIENT_ID }}"
+    KEYCLOAK_IP_ALIAS: "{{- .Values.env.KEYCLOAK_IP_ALIAS }}"
+    CORS_ORIGINS: "{{- .Values.env.CORS_ORIGINS }}"
+    AUTH_BASE_PATH: "{{- .Values.env.AUTH_BASE_PATH }}"
+    BASE_PATH: "{{- .Values.env.BASE_PATH }}"
+    RUN_AGENT_ENDPOINT: "/{{- .Values.env.BASE_PATH }}/marketplace-runagent"
+
+# Environment variables (populated by CI/CD workflow from deploy/values.yaml)
+env: {}
 
 ############HPA (HorizontalPodAutoscaler) Section##############
 hpa:
@@ -138,6 +146,23 @@ servicePorts:
     protocol: TCP
     name: neumpui
 
+secrets:
+  create: true
+
+livenessProbe:
+  enabled: false
+  path: /health
+  port: 9000
+  initialDelaySeconds: 30
+  periodSeconds: 20
+
+readinessProbe:
+  enabled: false
+  path: /health
+  port: 9000
+  initialDelaySeconds: 15
+  periodSeconds: 10
+
 ###########Ingress Values##############
 
 ingress:
@@ -156,9 +181,9 @@ ingress:
     nginx.ingress.kubernetes.io/proxy-connect-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/rewrite-target: /$2
-  path: "/riai/marketplace-ui(/|$)(.*)"
+  path: "/{{- .Values.env.BASE_PATH }}/marketplace-ui(/|$)(.*)"
   hosts:
-    - host: '{{ .Values.global.config.HOST | trimPrefix "https://" | trimPrefix "http://" }}'
+    - host: '{{ .Values.env.HOST | default "" | trimPrefix "https://" | trimPrefix "http://" }}'
       paths:
         - "{{- default .Values.ui_base_path }}" 
 
