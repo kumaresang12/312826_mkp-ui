@@ -49,7 +49,7 @@ export const UPDATE_DISPLAY_CARD_ITEMS_MUTATION = gql`
     }
   }
 `;
-export const  ADD_RUNTIME = gql`
+export const ADD_RUNTIME = gql`
   mutation AddRuntime($input: RuntimeCreateInput!) {
     addRuntime(input: $input) {
       statusCode
@@ -1308,4 +1308,47 @@ mutation ActivatePluginContribution($pluginId: Int!) {
         statusMessage
     }
 }
+`;
+
+export const ValidateAdoRepo = gql`
+  mutation ValidateAdoRepo($repoName: String!,
+    $adminToken: String!,
+    $collaboratorUsername: String!,
+    $serviceAccountUsername: String!,
+    $namespace: String!,
+    $workspace: String!,
+    $branch: String!,
+    $commitMessage: String!,
+    $visibility: String!,
+    $description: String!,
+    $baseUrl: String!,
+    $scmType: String!
+  ) {
+    validateAdoRepo(
+      repoName: $repoName,
+      adminToken: $adminToken,
+      collaboratorUsername: $collaboratorUsername,
+      serviceAccountUsername: $serviceAccountUsername,
+      namespace: $namespace,
+      workspace: $workspace,
+      branch: $branch,
+      commitMessage: $commitMessage,
+      visibility: $visibility,
+      description: $description,
+      baseUrl: $baseUrl,
+      scmType: $scmType
+    ) {
+      status
+      statusCode
+      repositoryUrl
+      overallStatus
+      steps {
+        step
+        toolName
+        status
+        message
+        data
+      }
+    }
+  }
 `;
