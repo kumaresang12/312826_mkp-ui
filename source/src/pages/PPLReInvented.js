@@ -139,49 +139,6 @@ const whyMarketplaceCards = [
   },
 ];
 
-const footerColumns = [
-  {
-    titleKey: "ppl.reinventedLanding.footer.columns.customers",
-    defaultTitle: "For customers",
-    links: [
-      { key: "ppl.reinventedLanding.footer.links.aiAgentCatalog", defaultText: "AI Agent Catalog" },
-      { key: "ppl.reinventedLanding.footer.links.enterpriseSolutions", defaultText: "Enterprise Solutions" },
-      { key: "ppl.reinventedLanding.footer.links.pricingPlans", defaultText: "Pricing Plans" },
-      { key: "ppl.reinventedLanding.footer.links.supportCenter", defaultText: "Support Center" },
-    ],
-  },
-  {
-    titleKey: "ppl.reinventedLanding.footer.columns.partners",
-    defaultTitle: "For partners",
-    links: [
-      { key: "ppl.reinventedLanding.footer.links.partnerProgram", defaultText: "Partner Program" },
-      { key: "ppl.reinventedLanding.footer.links.apiDocumentation", defaultText: "API Documentation" },
-      { key: "ppl.reinventedLanding.footer.links.integrationHub", defaultText: "Integration Hub" },
-      { key: "ppl.reinventedLanding.footer.links.developerPortal", defaultText: "Developer Portal" },
-    ],
-  },
-  {
-    titleKey: "ppl.reinventedLanding.footer.columns.business",
-    defaultTitle: "Business",
-    links: [
-      { key: "ppl.reinventedLanding.footer.links.caseStudies", defaultText: "Case Studies" },
-      { key: "ppl.reinventedLanding.footer.links.industryInsights", defaultText: "Industry Insights" },
-      { key: "ppl.reinventedLanding.footer.links.responsibleAi", defaultText: "Responsible AI" },
-      { key: "ppl.reinventedLanding.footer.links.securityCompliance", defaultText: "Security & Compliance" },
-    ],
-  },
-  {
-    titleKey: "ppl.reinventedLanding.footer.columns.company",
-    defaultTitle: "Company",
-    links: [
-      { key: "ppl.reinventedLanding.footer.links.aboutAccenture", defaultText: "About Accenture" },
-      { key: "ppl.reinventedLanding.footer.links.careers", defaultText: "Careers" },
-      { key: "ppl.reinventedLanding.footer.links.newsroom", defaultText: "Newsroom" },
-      { key: "ppl.reinventedLanding.footer.links.contactUs", defaultText: "Contact Us" },
-    ],
-  },
-];
-
 const catalogBackendIconMap = {
   Wrench,
   DollarSign,
@@ -674,12 +631,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const location = useLocation();
   const navigate = useNavigate();
   const mainScrollRef = useRef(null);
+  const isEmbedded = typeof window !== "undefined" && window.__NEUMP_EMBEDDED__ === true;
   const dispatch = useDispatch();
   const selectedFavorite = useSelector((state) => state?.commonReducer?.selectedFavorite ?? []);
   const { enterpriseId } = useSelector((state) => state?.UserReducer || {});
   const { theme, setTheme } = usePPLTheme();
   const light = theme === "light";
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(!isEmbedded);
   const [sidebarFilter, setSidebarFilter] = useState({ category: null, value: null, catalogDataId: null });
   const [activeFilters, setActiveFilters] = useState([]);
   const [marketplaceView, setMarketplaceView] = useState("agents");
@@ -1551,7 +1509,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
   }, [catalogSectionId, featuredCatalogSections]);
 
+  
   useEffect(() => {
+    if (isEmbedded) return undefined;
     const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevBodyOverflow = document.body.style.overflow;
     document.documentElement.style.overflow = "hidden";
@@ -1561,7 +1521,45 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       document.documentElement.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
     };
-  }, []);
+  }, [isEmbedded]);
+
+  
+  useEffect(() => {
+    if (!isEmbedded) return undefined;
+    const root = mainScrollRef.current;
+    if (!root) return undefined;
+
+    const isScrollableY = (el) => {
+      if (!(el instanceof HTMLElement)) return false;
+      const { overflowY } = window.getComputedStyle(el);
+      return (
+        (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") &&
+        el.scrollHeight > el.clientHeight + 1
+      );
+    };
+
+    const onWheel = (event) => {
+      if (event.ctrlKey || event.defaultPrevented) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      let node = target;
+      while (node && node !== root) {
+        if (isScrollableY(node)) return;
+        node = node.parentElement;
+      }
+
+      if (root.scrollHeight <= root.clientHeight + 1) return;
+      const before = root.scrollTop;
+      root.scrollTop += event.deltaY;
+      if (root.scrollTop !== before) {
+        event.preventDefault();
+      }
+    };
+
+    root.addEventListener("wheel", onWheel, { passive: false });
+    return () => root.removeEventListener("wheel", onWheel);
+  }, [isEmbedded]);
 
   useEffect(() => {
     if (isDetailsRoute) {
@@ -1698,9 +1696,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const handleRunAgent = async (asset) => {
     try {
-      // Fire-and-forget: bump runagent_count in the DB (throttled to once per 5s
-      // per agent) and reflect the new value on the tile without blocking the
-      // actual run-agent flow. Only applies to real agents, not data products.
+     
       if (!asset?.asset_id?.startsWith("dataproduct_") && canIncrementAgentRunCount(asset.asset_id)) {
         incrementAgentRunCount({ variables: { assetId: asset.asset_id } })
           .then((response) => {
@@ -1732,7 +1728,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     handleAssetDetails(asset, type);
   };
 
-  const isEmbedded = typeof window !== "undefined" && window.__NEUMP_EMBEDDED__ === true;
   const embeddedTopControls = (
     <div className="flex items-center gap-1.5">
       <MarketplacePersonaSwitcher persona={persona} />
@@ -1743,11 +1738,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     <>
       <div
         data-ppl-theme={theme}
-        className={`flex min-h-0 overflow-hidden font-sans transition-colors duration-300 ${isEmbedded
-            ? // Control Plane AppShell.body: row + gap so sidebar card and
-            // main card float separately on the Canvas host background.
-            "relative h-full w-full gap-3.5 bg-transparent"
-            : `${tokens.pageBg} riai-background relative h-screen isolate`
+        className={`flex min-h-0 overflow-hidden transition-colors duration-300 ${isEmbedded
+            ? // Borderless shell: inherit Canvas font; no font-sans override.
+              `relative h-full w-full gap-0 ${light ? "bg-white" : "bg-[hsl(183_32%_10%)]"}`
+            : `font-sans ${tokens.pageBg} riai-background relative h-screen isolate`
           }`}
       >
         {!isEmbedded && (
@@ -1863,20 +1857,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         <div
           className={
             isEmbedded
-              ? `flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border ${light
-                ? "border-[#dfe6ea] bg-white"
-                : "border-[hsl(183_26%_20%)] bg-[hsl(183_32%_10%)]"
-              }`
+              ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-0 bg-transparent"
               : "contents"
           }
         >
           {isEmbedded && (
             <div
               dir="ltr"
-              className={`flex shrink-0 justify-end px-6 py-2 md:px-10 lg:px-12 ${light
-                  ? "border-b border-[#e6ebef] bg-white"
-                  : "border-b border-[hsl(183_26%_18%)] bg-[hsl(183_32%_10%)]"
-                }`}
+              className="flex shrink-0 justify-end px-6 py-2 md:px-10 lg:px-12 bg-transparent"
             >
               {embeddedTopControls}
             </div>
@@ -1884,42 +1872,24 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
           <div
             ref={mainScrollRef}
-            className={`ppl-scrollbar relative min-h-0 flex-1 overflow-y-auto overscroll-contain transition-all duration-300 ${isEmbedded
-                ? "pb-4"
-                : `pt-[54px] ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`
+            className={`ppl-scrollbar relative min-h-0 flex-1 overflow-y-auto transition-all duration-300 ${isEmbedded
+                ? "overscroll-auto pb-4"
+                : `overscroll-contain pt-[54px] ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`
               }`}
           >
             {showMarketplaceLanding ? (
               <main className="relative z-10">
-                <section className={`relative overflow-hidden px-6 pb-12 md:px-10 lg:px-12 ${isEmbedded ? "pt-4 lg:pt-6" : "pt-16 lg:pt-20"}`}>
+                <section className={`relative px-6 pb-12 md:px-10 lg:px-12 ${isEmbedded ? "overflow-visible pt-4 lg:pt-6" : "overflow-hidden pt-16 lg:pt-20"}`}>
                   <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
                     {light ? (
                       <>
-                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.99)_0%,rgba(255,255,255,0.97)_24%,rgba(237,247,249,0.76)_52%,rgba(247,241,227,0.42)_73%,rgba(250,250,249,1)_100%)]" />
-                        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(184,230,239,0.26)_0%,rgba(184,230,239,0.06)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(234,214,155,0.08)_76%,rgba(189,229,237,0.16)_100%)]" />
-                        <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(158,227,237,0.24)_0%,rgba(158,227,237,0.1)_34%,transparent_70%)]" />
-                        <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(202,238,244,0.24)_0%,rgba(202,238,244,0.08)_38%,transparent_72%)]" />
-                        <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(197,233,240,0.18)_0%,rgba(197,233,240,0.06)_38%,transparent_74%)]" />
-                        <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(233,203,127,0.18)_0%,rgba(233,203,127,0.06)_40%,transparent_76%)]" />
-                        <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
-                        <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
-                        <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
-                        <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
-                        <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-white/82 bg-transparent shadow-[0_0_8px_rgba(255,255,255,0.78),0_0_14px_rgba(255,255,255,0.24)]" />
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.99)_0%,rgba(248,251,252,0.96)_40%,rgba(250,250,249,1)_100%)]" />
+                        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(237,247,249,0.45)_0%,rgba(255,255,255,0)_55%)]" />
                       </>
                     ) : (
                       <>
-                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(10,26,29,0.98)_0%,rgba(9,23,26,0.97)_24%,rgba(10,27,30,0.94)_52%,rgba(16,36,40,0.92)_73%,rgba(8,22,24,1)_100%)]" />
-                        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(52,114,121,0.28)_0%,rgba(52,114,121,0.08)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(196,156,78,0.12)_76%,rgba(72,124,130,0.18)_100%)]" />
-                        <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(72,146,156,0.26)_0%,rgba(72,146,156,0.12)_34%,transparent_70%)]" />
-                        <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(53,105,114,0.24)_0%,rgba(53,105,114,0.08)_38%,transparent_72%)]" />
-                        <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(54,111,119,0.22)_0%,rgba(54,111,119,0.06)_38%,transparent_74%)]" />
-                        <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(204,168,92,0.18)_0%,rgba(204,168,92,0.05)_40%,transparent_76%)]" />
-                        <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-[rgba(95,177,184,0.34)] bg-transparent shadow-[0_0_14px_rgba(67,140,148,0.34),0_0_34px_rgba(12,34,37,0.45)]" />
-                        <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_10px_rgba(67,140,148,0.28),0_0_20px_rgba(12,34,37,0.28)]" />
-                        <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-[rgba(208,173,97,0.26)] bg-transparent shadow-[0_0_14px_rgba(204,168,92,0.18),0_0_34px_rgba(12,34,37,0.38)]" />
-                        <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-[rgba(208,173,97,0.24)] bg-transparent shadow-[0_0_10px_rgba(204,168,92,0.18),0_0_20px_rgba(12,34,37,0.24)]" />
-                        <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_8px_rgba(67,140,148,0.22),0_0_14px_rgba(12,34,37,0.22)]" />
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(10,26,29,0.98)_0%,rgba(9,23,26,0.96)_40%,rgba(8,22,24,1)_100%)]" />
+                        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(52,114,121,0.18)_0%,rgba(8,22,24,0)_55%)]" />
                       </>
                     )}
                     {brandConfig.banner_image?.src && <BrandBanner />}
@@ -2044,14 +2014,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   </div>
                 </section>
 
-                <div className="mx-auto -mt-1 max-w-[1220px] px-6 md:px-10 lg:px-12">
-                  <div className={`h-px ${landingTheme.divider}`} />
-                </div>
+                {!isEmbedded && (
+                  <div className="mx-auto -mt-1 max-w-[1220px] px-6 md:px-10 lg:px-12">
+                    <div className={`h-px ${landingTheme.divider}`} />
+                  </div>
+                )}
 
                 <section
                   id="featured-agents-section"
                   className="px-6 pb-10 pt-6 md:px-10 md:pt-8 lg:px-12"
-                  style={landingTheme.featuredSectionStyle}
+                  style={isEmbedded ? undefined : landingTheme.featuredSectionStyle}
                 >
                   <div className="mx-auto max-w-[1220px]">
                     <div className="text-center">
@@ -2446,37 +2418,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                   />
                 </div>
               </div>
-            )}
-            {(showMarketplaceLanding || !isEmbedded) && (
-              <footer className={`px-6 pt-10 pb-4 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
-                <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
-                  <div>
-                    <h3
-                      className={`whitespace-nowrap bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
-                      style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
-                    >{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
-                    <p className={`mt-4 max-w-[275px] text-[12px] leading-6 ${landingTheme.footerBody}`}>
-                      {tr("ppl.reinventedLanding.about.body", { defaultValue: "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes." })}
-                    </p>
-                  </div>
-
-                  {footerColumns.map((column) => (
-                    <div key={column.titleKey}>
-                      <h4 className={`text-[14px] font-medium ${landingTheme.footerHeading}`}>{tr(column.titleKey, { defaultValue: column.defaultTitle })}</h4>
-                      <div className={`mt-4 space-y-3 text-[13px] ${landingTheme.footerLink}`}>
-                        {column.links.map((link) => (
-                          <div key={link.key}>{tr(link.key, { defaultValue: link.defaultText })}</div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {!isEmbedded && (
-                  <div className={`mt-6 border-t pt-4 text-center text-[12px] ${landingTheme.footerCopyright} ${landingTheme.footerBody}`}>
-                    {tr("ppl.reinventedLanding.footer.copyright", { defaultValue: "© 2026 Accenture. All rights reserved." })}
-                  </div>
-                )}
-              </footer>
             )}
           </div>
         </div>

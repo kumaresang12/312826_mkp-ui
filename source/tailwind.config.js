@@ -13,7 +13,9 @@ module.exports = {
     },
     extend: {
       fontFamily: {
-        sans: ["'Inter'", "system-ui", "-apple-system", "sans-serif"],
+        // Prefer --font-sans from shell (.neump-root inherits when federated;
+        // standalone index.css sets Inter on :root).
+        sans: ["var(--font-sans)", "system-ui", "-apple-system", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",

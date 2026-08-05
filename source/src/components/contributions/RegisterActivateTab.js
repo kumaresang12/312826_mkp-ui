@@ -8313,7 +8313,7 @@ export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user
                 onOpenChange={setShowManifestDownloadDialog}
               >
                 <DialogContent className="max-w-md"
-                  onPointerDownOutside={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}
+                  onPointerDownOutside={(e) => e.preventDefault()}
                 >
                   <DialogHeader>
                     <DialogTitle>

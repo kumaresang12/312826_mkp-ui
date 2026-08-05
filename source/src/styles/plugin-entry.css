@@ -13,6 +13,8 @@
 @import "./hub-theme.css";
 @import "./tower-theme.css";
 
+/* Do not load Google Fonts here — inherit Canvas / @riai/canvas-ui shell font. */
+
 /* Tailwind v4: theme + utilities only — no Preflight / base reset */
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);

@@ -1,10 +1,12 @@
 /**
- * Marketplace design tokens scoped to .neump-root 
+ * Marketplace design tokens scoped to .neump-root
  * Never put these on :root when federated (Canvas owns the document).
  * PPLThemeContext / contributionThemeVars override these at runtime.
  */
 .neump-root {
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  /* Prefer  shell token when present; keep Inter as standalone fallback.
+     Do not use the keyword `inherit` here — Tailwind `font-sans` expands to a list. */
+  --font-sans: var(--font-family-primary, "Inter", system-ui, -apple-system, sans-serif);
 
   --background: 200 23% 97%;
   --foreground: 183 43% 13%;
@@ -63,7 +65,8 @@
   --info-foreground: 0 0% 100%;
 
   color: hsl(var(--foreground));
-  font-family: var(--font-sans);
+  /* Prefer parent shell font when embedded; falls back through body/html. */
+  font-family: inherit;
   height: 100%;
   min-height: 0;
   width: 100%;
