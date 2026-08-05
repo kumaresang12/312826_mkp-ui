@@ -11,7 +11,7 @@ export default function PPLReInventedRegisterActivate({ user }) {
       data-theme={theme}
       style={contributionThemeVars(theme)}
     >
-      <RegisterActivateTab baseRoute="/reinv-engineering" user={user} />
+      <RegisterActivateTab baseRoute="/ppl-reinv-engineering" user={user} />
     </div>
   );
 }

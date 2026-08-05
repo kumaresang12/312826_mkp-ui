@@ -1,16 +1,15 @@
-import React, { useRef } from "react";
+import React, { useContext, useRef } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from 'react-redux';
-import { HashRouter as Router, Routes, Route, Navigate } from "react-router-dom";
-import { ApolloClient, ApolloLink, InMemoryCache, Observable } from "@apollo/client";
-import { HttpLink } from "@apollo/client";
+import { HashRouter, MemoryRouter, Routes, Route, Navigate } from "react-router-dom";
+import { ApolloClient, ApolloLink, InMemoryCache } from "@apollo/client";
 import UploadHttpLink from "apollo-upload-client/UploadHttpLink.mjs";
 import { ApolloProvider } from "@apollo/client/react";
 import { onError } from "@apollo/client/link/error";
-import { CombinedGraphQLErrors, ServerError } from "@apollo/client/errors";
+import { CombinedGraphQLErrors } from "@apollo/client/errors";
 import PPLExternalMarketplace from "./pages/PPLExternalMarketplace";
 import PPLReInventedOrgAdmin from "./pages/PPLReInventedOrgAdmin";
 import PPLReInventedConsumer from "./pages/PPLReInventedConsumer";
@@ -28,43 +27,102 @@ import PPLReInventedValidation from "./pages/PPLReInventedValidation";
 import PPLReInventedAssetDetails from "./pages/PPLReInventedAssetDetails";
 import NotFound from "./pages/NotFound";
 import LoginPage from "./pages/Loginpage";
-import "./index.css"
-import "./styles/hub-theme.css"
-import "./styles/tower-theme.css"
+// CSS: federated path uses plugin.mf.js → plugin-entry.css.
+// Standalone path imports full index.css from bootstrap.js — do not import
+// Preflight here or it ships into the Canvas host document.
 import { encryptWithKeyIvAES } from "./helpers/util-common";
-import AuthProvider from "./helpers/auth/AuthProvider";
-import { setEnterpriseId, setImageGenerationStatusMap, setValidatorStatusMap } from "./store/actions/common.action";
+import { setEnterpriseId, setImageGenerationStatusMap, setValidatorStatusMap, setUser } from "./store/actions/common.action";
 import { setCookie } from "../src/helpers/Local/Cookies"
 import { cookiesSection } from '../src/helpers/dynamicValues.config';
-import getToken from "@/helpers/auth/tokenService";
-import keycloak from "@/helpers/auth/keycloak";
-import { isUserActive } from "@/helpers/auth/userActivityService";
-import { SetContextLink } from "@apollo/client/link/context";
+import { AuthContext, emitCanvasEvent } from "@riai/canvas-contracts";
 import { setContext } from "@apollo/client/link/context";
 import ToastController from "./shared-components/GlobalToastAlert/ToastController";
 import ScrollToTop from "./components/ScrollToTop";
 import ScrollRestoration from "./components/ScrollRestoration";
+import MarketplacePersonaBridge from "./components/ppl/MarketplacePersonaBridge";
 import AuthRoute from "./helpers/AuthRoute";
 import brandConfig from "../config.json";
 import { primary as brandPrimary, secondary as brandSecondary, hasBrandColors, grad, gradAlpha } from "@/components/ppl/brandColors";
+import { mkpApiFetch, mkpApiUrl } from "@/helpers/mkpApi";
 
 export default function App() {
+  // Prefer shell AuthProvider (shared singleton from host). When running the
+  // remote standalone there is no provider — fall back to cookie/session only.
+  const shellAuth = useContext(AuthContext);
+  const shellUser = shellAuth?.user ?? null;
+
+  // Keep the existing Redux-backed UI (sidebar persona, route gating, etc.) working
+  // unchanged by mirroring the shell's user into the same UserReducer shape it
+  // already expects, instead of populating it from keycloak.tokenParsed.
+  const dispatch = useDispatch();
+  useEffect(() => {
+    if (!shellAuth) {
+      // Standalone / no shared AuthProvider — keep existing Redux user if any.
+      return;
+    }
+    if (!shellUser) {
+      dispatch(setUser(null));
+      return;
+    }
+    dispatch(setUser({
+      username: shellUser.email?.split('@')[0] ?? "",
+      email: shellUser.email ?? "",
+      roles: shellUser.roles ?? shellUser.groups ?? [],
+      groups: shellUser.groups ?? [],
+      isAuthenticated: shellAuth.isAuthenticated,
+    }));
+  }, [dispatch, shellAuth, shellUser, shellAuth?.isAuthenticated]);
+
   const email = useSelector((state) => state.UserReducer?.email ?? "");
   const { roles = [] } = useSelector((state) => state.UserReducer || {});
+
+  // Prefer marketplace roles from mkp-api session token (resource_access client roles).
+  // Shell groups alone may not include contributor/reviewer/admin.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await mkpApiFetch("/auth/me", { method: "GET" });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        const apiRoles = Array.isArray(data?.roles) ? data.roles : [];
+        const apiGroups = Array.isArray(data?.groups) ? data.groups : [];
+        if (apiRoles.length === 0 && apiGroups.length === 0) return;
+        dispatch(setUser({
+          username: data?.username || email?.split("@")[0] || "",
+          email: data?.email || email || "",
+          roles: apiRoles.length ? apiRoles : apiGroups,
+          groups: apiGroups,
+          isAuthenticated: true,
+        }));
+      } catch {
+        /* shell roles remain */
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [dispatch, email]);
+
+
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("marketplace-roles", {
+        detail: { roles: Array.isArray(roles) ? roles : [] },
+      }),
+    );
+  }, [roles]);
   const user = email?.split('@')[0]
   const enterpriseId = encryptWithKeyIvAES(user);
-  const dispatch = useDispatch();
   const bufferRef = useRef([]);
   const { cookiesAndSessionCommonKey = "" } = cookiesSection || {};
   const isHandling401Ref = useRef(false);
-  // Generated by GitHub Copilot
+
   const authRouteRules = [
     {
-      path: "/reinv-engineering/register/*",
+      path: "/ppl-reinv-engineering/register/*",
       allowedRoles: ["contributor"],
     },
     {
-      path: "/reinv-engineering/review",
+      path: "/ppl-reinv-engineering/review",
       allowedRoles: ["reviewer"],
     },
   ];
@@ -106,151 +164,98 @@ export default function App() {
     document.documentElement.style.setProperty("--brand-button", btnColor);
   }, []);
 
+
   const authLink = setContext(async (_, { headers }) => {
-    try {
-      if (!isUserActive()) {
-        return {
-          headers: {
-            ...headers,
-            Authorization: keycloak.token ? `Bearer ${keycloak.token}` : "",
-          },
-        };
-      }
-
-      await keycloak.updateToken(5);
-      return {
-        headers: {
-          ...headers,
-          Authorization: keycloak.token ? `Bearer ${keycloak.token}` : "",
-        },
-      };
-    } catch (err) {
-      console.error("Token refresh failed", err);
-      return { headers }; // send request anyway, let errorLink handle 401
-    }
+    const next = { ...headers };
+    delete next.authorization;
+    delete next.Authorization;
+    return { headers: next };
   });
-
-  // const httpLink = new HttpLink({
-  //   uri: `${process.env.API_URL}/graphql/`,
-  //   fetch: async (uri, options) => {
-  //     const response = await fetch(uri, options);
-  //     return response;
-  //   }
-  // });
 
   const httpLink = new UploadHttpLink({
-    uri: `${process.env.API_URL}/graphql/`,
-    fetch: async (uri, options) => {
-      const response = await fetch(uri, options);
-      return response;
-    }
+    uri: mkpApiUrl("/graphql"),
+    credentials: "include",
+    fetch: (uri, options) => mkpApiFetch(uri, options),
   });
 
-  //shared refresh promise (prevents multiple calls)
-  let refreshPromise = null;
+  const triggerShellReauth = () => {
+    if (isHandling401Ref.current) return;
+    isHandling401Ref.current = true;
 
-  const refreshToken = () => {
-    if (!isUserActive()) {
-      return Promise.resolve("expired");
-    }
-
-    if (!refreshPromise) {
-      refreshPromise = keycloak
-        .updateToken(0)
-        .then((refreshed) => {
-          return refreshed ? "refreshed" : "valid";
-        })
-        .catch(() => "expired")
-        .finally(() => {
-          refreshPromise = null; // reset after done
-        });
-    }
-
-    return refreshPromise;
+    // Session expired/invalid: Canvas shell owns the BFF cookie session.
+    ToastController.show("Session expired. Please login again.", {
+      onFinish: () => {
+        emitCanvasEvent("auth:required");
+        // CanvasAuthBridge listens for canvas-auth-required (shell re-login).
+        window.dispatchEvent(new CustomEvent("canvas-auth-required"));
+        isHandling401Ref.current = false;
+      },
+    });
   };
 
-  const errorLink = onError(({ networkError, operation, forward }) => {
+  const errorLink = onError(({ graphQLErrors, networkError, operation }) => {
     const statusCode =
       networkError?.status ||
       networkError?.statusCode ||
       networkError?.response?.status ||
       operation.getContext()?.response?.status;
 
-    if (statusCode !== 401) return;
+    if (statusCode === 401) {
+      triggerShellReauth();
+      return;
+    }
 
-    if (isHandling401Ref.current) return;
-    isHandling401Ref.current = true;
-
-    return new Observable((observer) => {
-      refreshToken()
-        .then((status) => {
-          if (status === "refreshed") {
-            forward(operation).subscribe(observer);
-            return;
-          }
-
-          ToastController.show(status === "expired"
-            ? "Session expired. Please login again."
-            : "Invalid request or unauthorized. Please login again.", {
-            onFinish: () => {
-              keycloak.logout({
-                redirectUri: `${window.location.origin}${window.location.pathname}#/reinv/login?expired=true`
-              });
-            }
-          });
-          observer.error(new Error("Unauthorized"));
-        })
-        .catch((err) => {
-          ToastController.show("Authentication error", {
-            onFinish: () => {
-              keycloak.logout({
-                redirectUri: `${window.location.origin}${window.location.pathname}#/reinv/login?expired=true`
-              });
-            }
-          });
-          observer.error(err);
-        });
-    });
+    const gqlErrors = graphQLErrors
+      || (CombinedGraphQLErrors.is(networkError) ? networkError.errors : null)
+      || [];
+    const unauthenticated = gqlErrors.some(
+      (err) =>
+        err?.extensions?.code === "UNAUTHENTICATED"
+        || /unauthenticated/i.test(err?.message || ""),
+    );
+    if (unauthenticated) {
+      triggerShellReauth();
+    }
   });
 
-  const apiBaseUrl = process.env.API_URL.replace(/\/+$/, "");
   const wsBaseUrl = process.env.WEBSOCKET_URL.replace(/\/+$/, "");
 
   useEffect(() => {
     let cancelled = false;
     const fetchAndSetCookies = async () => {
       try {
-        const token = await getToken();
-
-        if (cancelled || !token) {
+        if (cancelled || (shellAuth && !shellAuth.isAuthenticated)) {
           return;
         }
-        const resp = await fetch(`${apiBaseUrl}/getcookies`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const resp = await mkpApiFetch("/getcookies");
 
         if (cancelled) return;
         if (!resp.ok) {
-          console.error("API Error:", resp.status, resp.statusText);
+          console.error("getcookies failed:", resp.status, resp.statusText);
+          if (resp.status === 401) {
+            triggerShellReauth();
+          }
           return;
         }
         const data = await resp.json();
         const signedCookie = data.signed_cookies;
+        if (!signedCookie) {
+          console.error("getcookies: missing signed_cookies payload");
+          return;
+        }
         setCookie(`${cookiesAndSessionCommonKey}CloudFront-Key-Pair-Id`, signedCookie["CloudFront-Key-Pair-Id"], { path: "/" });
         setCookie(`${cookiesAndSessionCommonKey}CloudFront-Policy`, signedCookie["CloudFront-Policy"], { path: "/" });
         setCookie(`${cookiesAndSessionCommonKey}CloudFront-Signature`, signedCookie["CloudFront-Signature"], { path: "/" });
 
       } catch (error) {
-        console.error("Unexpected Error:", error);
+        console.error("getcookies unexpected error:", error);
       }
     };
     fetchAndSetCookies();
     return () => {
       cancelled = true;
     };
-  }, [apiBaseUrl, cookiesAndSessionCommonKey, enterpriseId]);
+  }, [shellAuth, shellAuth?.isAuthenticated, cookiesAndSessionCommonKey]);
 
   const client = new ApolloClient({
     link: ApolloLink.from([errorLink, authLink, httpLink]),
@@ -351,93 +356,105 @@ export default function App() {
     return () => clearInterval(timer);
   }, [dispatch]);
 
-  // const baseObj = [];
-  // let mcScope = [];
 
+  const isEmbedded =
+    typeof window !== "undefined" && window.__NEUMP_EMBEDDED__ === true;
+  const PERSONA_INITIAL = {
+    employee: "/ppl-reinv/marketplace",
+    consumer: "/ppl-reinv-consumer/marketplace",
+    engineering: "/ppl-reinv-engineering/marketplace",
+    orgadmin: "/ppl-reinv-orgadmin/marketplace",
+  };
+  let embeddedInitial = "/ppl-reinv/marketplace";
+  if (isEmbedded) {
+    try {
+      const stored = localStorage.getItem("canvas.marketplace.persona");
+      if (stored && PERSONA_INITIAL[stored]) embeddedInitial = PERSONA_INITIAL[stored];
+    } catch {
+      /* ignore */
+    }
+  }
 
-  // if (`${process.env.CHILD_SCOPE}` !== "N/A") {
-  //     mcScope = `${process.env.CHILD_SCOPE}`.split(',');
-  //     mcScope.forEach((childelement) => {
-  //         if (childelement !== "N/A") {
-  //             const scope = childelement;
-  //             const remoteURL = `###APP_URL###/${scope}/remoteEntry.js`;
-  //             baseObj.push({
-  //                 url: remoteURL,
-  //                 scope,
-  //                 module: './App',
-  //             });
-  //         }
-  //     }
-  //     );
-  // }
+  const routerTree = (
+    <>
+      <ScrollToTop />
+      <ScrollRestoration />
+      <MarketplacePersonaBridge />
+      <AuthRoute rules={authRouteRules} userRoles={roles}>
+        <Routes>
+          <Route path="/" element={<Navigate to="/ppl-reinv" replace />} />
+          <Route path="/newdashboard" element={<Navigate to="/ppl-reinv" replace />} />
+          <Route path="/ppl-services" element={<PPLExternalMarketplace />} />
+          <Route path="/ppl-reinv/login" element={<LoginPage />} />
+          <Route path="/ppl-reinv-landing" element={<PPLReInventedLanding />} />
+          <Route path="/ppl-reinv" element={<PPLReInvented />}>
+            <Route index element={<Navigate to="marketplace" replace />} />
+            <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+            <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
+            <Route path="myagents" element={<PPLReInventedMyAgents />} />
+            <Route path="hub" element={<PPLReInventedHubRoute />} />
+            <Route path="tower" element={<PPLReInventedTowerRoute />} />
+            <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
+            <Route path="*" element={<Navigate to="marketplace" replace />} />
+          </Route>
+
+          <Route path="/ppl-reinv-orgadmin" element={<PPLReInventedOrgAdmin />}>
+            <Route index element={<Navigate to="marketplace" replace />} />
+            <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+            <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
+            <Route path="myagents" element={<PPLReInventedMyAgents />} />
+            <Route path="hub" element={<PPLReInventedHubRoute />} />
+            <Route path="tower" element={<PPLReInventedTowerRoute />} />
+            <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
+            <Route path="settings" element={<PPLReInventedSettings />} />
+            <Route path="*" element={<Navigate to="marketplace" replace />} />
+          </Route>
+
+          <Route path="/ppl-reinv-consumer" element={<PPLReInventedConsumer />}>
+            <Route index element={<Navigate to="marketplace" replace />} />
+            <Route path="marketplace" element={<PPLReInventedConsumerMarketplace />} />
+            <Route path="myagents" element={<PPLReInventedMyAgents />} />
+            <Route path="hub" element={<PPLReInventedHubRoute />} />
+            <Route path="tower" element={<PPLReInventedTowerRoute />} />
+            <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
+            <Route path="*" element={<Navigate to="marketplace" replace />} />
+          </Route>
+
+          <Route path="/ppl-reinv-engineering" element={<PPLReInventedEngineering />}>
+            <Route index element={<Navigate to="marketplace" replace />} />
+            <Route path="marketplace" element={<PPLReInventedMarketplace />} />
+            <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
+            <Route path="myagents" element={<PPLReInventedMyAgents />} />
+            <Route path="hub" element={<PPLReInventedHubRoute />} />
+            <Route path="tower" element={<PPLReInventedTowerRoute />} />
+            <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
+            <Route path="register/*" element={<PPLReInventedRegisterActivate baseRoute="/ppl-reinv-engineering" user={user} />} />
+            <Route path="review" element={<PPLReInventedValidation />} />
+            <Route path="*" element={<Navigate to="marketplace" replace />} />
+          </Route>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </AuthRoute>
+    </>
+  );
 
   return (
-    <AuthProvider>
-      <ApolloProvider client={client}>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <Router basename="/">
-            <ScrollToTop />
-            <ScrollRestoration />
-            <AuthRoute rules={authRouteRules} userRoles={roles}>
-              <Routes>
-                <Route path="/" element={<Navigate to="/reinv" replace />} />
-                <Route path="/newdashboard" element={<Navigate to="/reinv" replace />} />
-                <Route path="/services" element={<PPLExternalMarketplace />} />
-                <Route path="/reinv/login" element={<LoginPage />} />
-                <Route path="/reinv-landing" element={<PPLReInventedLanding />} />
-                <Route path="/reinv" element={<PPLReInvented />}>    {/* <RequireAuth><PPLReInvented /></RequireAuth> */}
-                  <Route index element={<Navigate to="marketplace" replace />} />
-                  <Route path="marketplace" element={<PPLReInventedMarketplace />} />
-                  <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
-                  <Route path="myagents" element={<PPLReInventedMyAgents />} />
-                  <Route path="hub" element={<PPLReInventedHubRoute />} />
-                  <Route path="tower" element={<PPLReInventedTowerRoute />} />
-                  <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
-                  <Route path="*" element={<Navigate to="marketplace" replace />} />
-                </Route>
-
-                <Route path="/reinv-orgadmin" element={<PPLReInventedOrgAdmin />}>
-                  <Route index element={<Navigate to="marketplace" replace />} />
-                  <Route path="marketplace" element={<PPLReInventedMarketplace />} />
-                  <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
-                  <Route path="myagents" element={<PPLReInventedMyAgents />} />
-                  <Route path="hub" element={<PPLReInventedHubRoute />} />
-                  <Route path="tower" element={<PPLReInventedTowerRoute />} />
-                  <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
-                  <Route path="settings" element={<PPLReInventedSettings />} />
-                  <Route path="*" element={<Navigate to="marketplace" replace />} />
-                </Route>
-
-                <Route path="/reinv-consumer" element={<PPLReInventedConsumer />}>
-                  <Route index element={<Navigate to="marketplace" replace />} />
-                  <Route path="marketplace" element={<PPLReInventedConsumerMarketplace />} />
-                  <Route path="myagents" element={<PPLReInventedMyAgents />} />
-                  <Route path="hub" element={<PPLReInventedHubRoute />} />
-                  <Route path="tower" element={<PPLReInventedTowerRoute />} />
-                  <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
-                  <Route path="*" element={<Navigate to="marketplace" replace />} />
-                </Route>
-
-                <Route path="/reinv-engineering" element={<PPLReInventedEngineering />}>
-                  <Route index element={<Navigate to="marketplace" replace />} />
-                  <Route path="marketplace" element={<PPLReInventedMarketplace />} />
-                  <Route path="marketplace/explore" element={<PPLReInventedMarketplaceExplore />} />
-                  <Route path="myagents" element={<PPLReInventedMyAgents />} />
-                  <Route path="hub" element={<PPLReInventedHubRoute />} />
-                  <Route path="tower" element={<PPLReInventedTowerRoute />} />
-                  <Route path="details/:assetsId" element={<PPLReInventedAssetDetails />} />
-                  <Route path="register/*" element={<PPLReInventedRegisterActivate baseRoute="/reinv-engineering" user={user} />} />
-                  <Route path="review" element={<PPLReInventedValidation />} />
-                  <Route path="*" element={<Navigate to="marketplace" replace />} />
-                </Route>
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </AuthRoute>
-          </Router>
-        </TooltipProvider>
-      </ApolloProvider>
-    </AuthProvider>
+    <ApolloProvider client={client}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">
+          {isEmbedded ? (
+            <MemoryRouter initialEntries={[embeddedInitial]} initialIndex={0}>
+              {routerTree}
+            </MemoryRouter>
+          ) : (
+            <HashRouter basename="/">
+              {routerTree}
+            </HashRouter>
+          )}
+        </div>
+      </TooltipProvider>
+    </ApolloProvider>
   );
 }

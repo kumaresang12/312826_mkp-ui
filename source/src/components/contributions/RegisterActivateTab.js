@@ -565,7 +565,7 @@ function DeployedAgentRuntimeTabContent({
   );
 }
 
-export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "" }) {
+export function RegisterActivateTab({ baseRoute = "/ppl-reinv-engineering", user = "" }) {
   const { t: tr, i18n } = useTranslation();
   const { groups = [], email: userEmail, username: userUsername } = useSelector((state) => state.UserReducer || {});
   const validatorStatusMap = useSelector((state) => state.commonReducer?.validatorStatusMap || {});

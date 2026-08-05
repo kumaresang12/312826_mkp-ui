@@ -27,7 +27,7 @@ const LoginPage = () => {
   const handleLogin = () => {
     if (keycloak?.login) {
       return keycloak.login({
-        redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/reinv`,
+        redirectUri: `${window.location.origin}${window.location.pathname}${window.location.search}#/ppl-reinv`,
         idpHint: process.env.KEYCLOAK_IP_ALIAS,
       });
     }

@@ -1794,7 +1794,7 @@ export function McpDeployedFlow({
       if (typeof onSavedSuccess === "function") {
         onSavedSuccess();
       } else {
-        navigate("/reinv-engineering/register/dashboard");
+        navigate("/ppl-reinv-engineering/register/dashboard");
       }
       setIsSubmitting(false);
       return;
@@ -1981,7 +1981,7 @@ export function McpDeployedFlow({
         if (typeof onSavedSuccess === "function") {
           onSavedSuccess();
         } else {
-          navigate("/reinv-engineering/register/dashboard");
+          navigate("/ppl-reinv-engineering/register/dashboard");
         }
       } catch (error) {
         toast({
@@ -2117,7 +2117,7 @@ export function McpDeployedFlow({
       if (typeof onSavedSuccess === "function") {
         onSavedSuccess();
       } else {
-        navigate("/reinv-engineering/register/dashboard?assetType=skill");
+        navigate("/ppl-reinv-engineering/register/dashboard?assetType=skill");
       }
     } catch (error) {
       toast({

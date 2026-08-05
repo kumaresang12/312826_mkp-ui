@@ -1,0 +1,138 @@
+/**
+ * Marketplace design tokens scoped to .neump-root 
+ * Never put these on :root when federated (Canvas owns the document).
+ * PPLThemeContext / contributionThemeVars override these at runtime.
+ */
+.neump-root {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  --background: 200 23% 97%;
+  --foreground: 183 43% 13%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 183 43% 13%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 183 43% 13%;
+
+  --primary: 187 100% 27%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 200 23% 94%;
+  --secondary-foreground: 183 43% 13%;
+
+  --muted: 200 23% 94%;
+  --muted-foreground: 183 18% 38%;
+
+  --accent: 174 33% 49%;
+  --accent-foreground: 0 0% 100%;
+
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 216 12% 84%;
+  --input: 216 12% 84%;
+  --ring: 187 100% 27%;
+
+  --radius: 0.75rem;
+
+  --sidebar-background: 0 0% 100%;
+  --sidebar-foreground: 183 30% 35%;
+  --sidebar-primary: 187 100% 27%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 200 23% 94%;
+  --sidebar-accent-foreground: 183 43% 13%;
+  --sidebar-border: 216 12% 88%;
+  --sidebar-ring: 187 100% 27%;
+
+  --surface-elevated: 0 0% 100%;
+  --surface-glass: 200 23% 97% / 0.82;
+  --gradient-primary: linear-gradient(135deg, hsl(187 100% 27%), hsl(174 33% 49%));
+  --gradient-subtle: linear-gradient(135deg, hsl(187 100% 27% / 0.08), hsl(174 33% 49% / 0.05));
+  --gradient-border: linear-gradient(135deg, hsl(187 100% 27% / 0.3), hsl(174 33% 49% / 0.15));
+  --shadow-sm: 0 1px 3px hsl(183 43% 13% / 0.05), 0 1px 2px hsl(183 43% 13% / 0.03);
+  --shadow-md: 0 4px 16px hsl(183 43% 13% / 0.08), 0 2px 4px hsl(183 43% 13% / 0.04);
+  --shadow-lg: 0 12px 40px hsl(183 43% 13% / 0.1), 0 4px 12px hsl(183 43% 13% / 0.05);
+  --shadow-glow: 0 0 30px hsl(187 100% 27% / 0.14);
+
+  --success: 152 69% 40%;
+  --success-foreground: 0 0% 100%;
+  --warning: 38 92% 50%;
+  --warning-foreground: 0 0% 100%;
+  --info: 187 100% 27%;
+  --info-foreground: 0 0% 100%;
+
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+}
+
+/* Dark — same palette as contributionThemeVars("dark") */
+.neump-root.dark,
+.neump-root[data-ppl-theme="dark"] {
+  --background: 183 43% 8%;
+  --foreground: 0 0% 96%;
+
+  --card: 183 30% 12%;
+  --card-foreground: 0 0% 96%;
+
+  --popover: 183 30% 12%;
+  --popover-foreground: 0 0% 96%;
+
+  --primary: 174 33% 49%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 183 25% 14%;
+  --secondary-foreground: 0 0% 96%;
+
+  --muted: 183 25% 14%;
+  --muted-foreground: 174 12% 55%;
+
+  --accent: 174 33% 49%;
+  --accent-foreground: 183 43% 8%;
+
+  --destructive: 0 68% 56%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 183 30% 20%;
+  --input: 183 30% 20%;
+  --ring: 174 33% 49%;
+
+  --sidebar-background: 183 35% 10%;
+  --sidebar-foreground: 174 15% 72%;
+  --sidebar-primary: 174 33% 49%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 183 25% 14%;
+  --sidebar-accent-foreground: 0 0% 96%;
+  --sidebar-border: 183 30% 18%;
+  --sidebar-ring: 174 33% 49%;
+
+  --surface-elevated: 183 30% 12%;
+  --surface-glass: 183 35% 10% / 0.84;
+  --gradient-primary: linear-gradient(135deg, hsl(174 33% 49%), hsl(188 78% 36%));
+  --gradient-subtle: linear-gradient(135deg, hsl(174 33% 49% / 0.16), hsl(188 78% 36% / 0.08));
+  --gradient-border: linear-gradient(135deg, hsl(174 33% 49% / 0.4), hsl(188 78% 36% / 0.18));
+  --shadow-sm: 0 1px 3px hsl(183 43% 4% / 0.5), 0 1px 2px hsl(183 43% 4% / 0.3);
+  --shadow-md: 0 8px 24px hsl(183 43% 4% / 0.45), 0 2px 8px hsl(183 43% 4% / 0.28);
+  --shadow-lg: 0 16px 48px hsl(183 43% 3% / 0.55), 0 6px 18px hsl(183 43% 4% / 0.35);
+  --shadow-glow: 0 0 32px hsl(174 33% 49% / 0.18);
+
+  --success: 152 52% 48%;
+  --warning: 38 92% 58%;
+  --info: 188 78% 52%;
+}
+
+.neump-root,
+.neump-root * {
+  border-color: hsl(var(--border));
+  box-sizing: border-box;
+}
+
+.neump-root button,
+.neump-root input,
+.neump-root select,
+.neump-root textarea {
+  font-family: inherit;
+}

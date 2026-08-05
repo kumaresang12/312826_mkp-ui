@@ -1,91 +1,45 @@
 /**
- * apiFetch — authenticated REST API client.
+ * apiFetch — REST client aligned with mkp-api cookie-session auth.
  *
  * Usage:
  *   import { apiFetch } from "@/helpers/apiFetch";
- *   const res = await apiFetch("/some/endpoint", { method: "POST", body: JSON.stringify(payload) });
- *   const data = await res.json();
+ *   const res = await apiFetch(url, { method: "POST", body: JSON.stringify(payload) });
+ *
+ * Sends credentials: 'include' (canvas_bff_session). Does not attach Bearer tokens.
+ * On 401, notifies the Canvas shell via auth:required.
  *
  * @module apiFetch
  */
 
-import keycloak from "@/helpers/auth/keycloak";
+import { emitCanvasEvent } from "@riai/canvas-contracts";
 import ToastController from "@/shared-components/GlobalToastAlert/ToastController";
+import { mkpApiFetch } from "@/helpers/mkpApi";
 
-//shared refresh promise (prevents multiple calls)
-let _refreshPromise = null;
-
-/**
- * Refresh the Keycloak token, deduplicating concurrent callers.
- * @returns {Promise<"refreshed"|"valid"|"expired">}
- */
-function refreshKeycloakToken() {
-  if (!_refreshPromise) {
-    _refreshPromise = keycloak
-      .updateToken(0)
-      .then((refreshed) => (refreshed ? "refreshed" : "valid"))
-      .catch(() => "expired")
-      .finally(() => {
-        _refreshPromise = null;
-      });
-  }
-  return _refreshPromise;
-}
+let isHandling401 = false;
 
 /**
- * Merge the current Keycloak Bearer token into the provided fetch options.
- * @param {RequestInit} options
- * @returns {RequestInit}
- */
-function withAuth(options) {
-  return {
-    ...options,
-    headers: {
-      ...options.headers,
-      Authorization: keycloak.token ? `Bearer ${keycloak.token}` : "",
-    },
-  };
-}
-
-/**
- * @param {string} url - Full URL to fetch.
- * @param {RequestInit} [options={}] - Standard fetch options (method, headers, body, signal…).
- * @returns {Promise<Response>} Raw fetch Response — callers decide how to consume the body
- *   (json(), text(), body.getReader() for streaming, etc.).
- * @throws {Error} On network failure or unrecoverable 401.
+ * @param {string} url - Absolute URL, or path relative to API_URL (mkp-api).
+ * @param {RequestInit} [options={}]
+ * @returns {Promise<Response>}
  */
 export async function apiFetch(url, options = {}) {
+  const response = await mkpApiFetch(url, options);
 
-  try {
-    await keycloak.updateToken(5); // refresh if token expires in < 5 s
-  } catch (_err) {
-    // Pre-request refresh failed — send the request anyway with whatever token we have;
-    // the 401 handler below will catch it if the token is actually expired.
+  if (response.status !== 401) {
+    return response;
   }
 
-  const firstResponse = await fetch(url, withAuth(options));
-
-  if (firstResponse.status !== 401) {
-    return firstResponse; // happy path — caller receives the Response
-  }
-
-  const status = await refreshKeycloakToken();
-
-  if (status === "refreshed") {
-    return fetch(url, withAuth(options));
-  }
-  ToastController.show(
-    status === "expired"
-      ? "Session expired. Please login again."
-      : "Unauthorized. Please login again.",
-    {
+  if (!isHandling401) {
+    isHandling401 = true;
+    ToastController.show("Session expired. Please login again.", {
       onFinish: () => {
-        keycloak.logout({
-          redirectUri: `${window.location.origin}${window.location.pathname}#/reinv/login?expired=true`,
-        });
+        emitCanvasEvent("auth:required");
+        // CanvasAuthBridge also listens for this legacy DOM event.
+        window.dispatchEvent(new CustomEvent("canvas-auth-required"));
+        isHandling401 = false;
       },
-    }
-  );
+    });
+  }
 
-  throw new Error("Unauthorized — session expired or token could not be refreshed.");
+  throw new Error("Unauthorized — session expired.");
 }

@@ -15,6 +15,44 @@ const PPLThemeContext = createContext({
 
 export const usePPLTheme = () => useContext(PPLThemeContext);
 
+function isNeumpEmbedded() {
+  return typeof window !== "undefined" && window.__NEUMP_EMBEDDED__ === true;
+}
+
+/**
+ * Marketplace reads the same host signal when embedded.
+ * @returns {Theme}
+ */
+export function readCanvasHostTheme() {
+  if (typeof document === "undefined") return "light";
+  const root = document.documentElement;
+  if (root.classList.contains("dark")) return "dark";
+  if (root.classList.contains("light")) return "light";
+  const dataTheme =
+    root.getAttribute("data-theme") ||
+    root.getAttribute("data-mode") ||
+    root.dataset?.theme ||
+    root.dataset?.mode;
+  if (dataTheme === "dark" || dataTheme === "light") return dataTheme;
+  try {
+    const stored = window.localStorage.getItem("app-theme-mode");
+    if (stored === "dark" || stored === "light") return stored;
+  } catch {
+    /* ignore */
+  }
+  return "light";
+}
+
+function applyThemeToNeumpRoot(theme) {
+  if (typeof document === "undefined") return;
+  const roots = document.querySelectorAll('[data-canvas-remote="neump"].neump-root, .neump-root');
+  roots.forEach((el) => {
+    el.classList.toggle("dark", theme === "dark");
+    el.classList.toggle("light", theme === "light");
+    el.setAttribute("data-ppl-theme", theme);
+  });
+}
+
 export const contributionThemeVars = (theme) => {
   const dark = theme === "dark";
   const brandHsl = hasBrandColors ? hexToHslComponents(brandPrimary) : null;
@@ -89,8 +127,17 @@ export const contributionThemeVars = (theme) => {
  */
 export const PPLThemeProvider = ({ children, theme: controlledTheme, onThemeChange }) => {
   const isControlled = controlledTheme === "light" || controlledTheme === "dark";
+  const embedded = isNeumpEmbedded();
+
+  const followHost = embedded && !isControlled;
+
+  const [hostTheme, setHostTheme] = useState(/** @type {Theme} */ (() => {
+    return followHost ? readCanvasHostTheme() : "light";
+  }));
+
   const [uncontrolledTheme, setUncontrolledTheme] = useState(/** @type {Theme} */ (() => {
     if (isControlled) return controlledTheme;
+    if (followHost) return readCanvasHostTheme();
     try {
       const savedTheme = window.localStorage.getItem(PPL_THEME_STORAGE_KEY);
       if (savedTheme === "light" || savedTheme === "dark") {
@@ -104,23 +151,50 @@ export const PPLThemeProvider = ({ children, theme: controlledTheme, onThemeChan
     }
     return "light";
   }));
-  const theme = isControlled ? controlledTheme : uncontrolledTheme;
+
+  useEffect(() => {
+    if (!followHost) return undefined;
+    const sync = () => setHostTheme(readCanvasHostTheme());
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme", "data-mode"],
+    });
+    window.addEventListener("storage", sync);
+    return () => {
+      obs.disconnect();
+      window.removeEventListener("storage", sync);
+    };
+  }, [followHost]);
+
+  const theme = isControlled
+    ? controlledTheme
+    : followHost
+      ? hostTheme
+      : uncontrolledTheme;
 
   /** @type {(next: Theme | ((prev: Theme) => Theme)) => void} */
   const setTheme = (next) => {
+    if (followHost) return;
     const resolved = typeof next === "function" ? next(theme) : next;
     if (!isControlled) setUncontrolledTheme(resolved);
     onThemeChange?.(resolved);
   };
 
   useEffect(() => {
-    if (isControlled) return;
+    if (isControlled || followHost) return;
     try {
       window.localStorage.setItem(PPL_THEME_STORAGE_KEY, theme);
     } catch {
       // ignore storage failures
     }
-  }, [isControlled, theme]);
+  }, [isControlled, followHost, theme]);
+
+  useEffect(() => {
+    if (!embedded) return;
+    applyThemeToNeumpRoot(theme);
+  }, [embedded, theme]);
 
   const toggle = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
   return (
@@ -180,7 +254,6 @@ export const accent = (theme) => {
   };
 };
 
-// Reinvention.AI color system from the reference application.
 export const p = (theme) => {
   const light = theme === "light";
   const acc = false;

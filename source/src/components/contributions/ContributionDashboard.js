@@ -37,7 +37,7 @@ const failureTypeOptions = [
   { value: 'build_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.build_failure', defaultLabel: 'Build Failure' },
   { value: 'deployment_failure', labelKey: 'ppl.registerActivate.dashboard.failureTypes.deployment_failure', defaultLabel: 'Deployment Failure' },
 ];
-export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineering" }) {
+export function ContributionDashboard({ user = "", baseRoute = "/ppl-reinv-engineering" }) {
   const { t: tr, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
