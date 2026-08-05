@@ -1,5 +1,5 @@
 import React from "react";
-import { Activity, Star, ShieldCheck, FileCheck, Eye, Play, Heart } from "lucide-react";
+import { Activity, Star, ShieldCheck, FileCheck, Eye, Play, Heart, Download } from "lucide-react";
 import { motion } from "framer-motion";
 import { usePPLTheme, p, accent } from "./PPLThemeContext";
 import { useMutation } from "@apollo/client/react";
@@ -26,7 +26,7 @@ const headerDepartmentColors = {
   dark: "bg-[hsl(25_32%_18%)] text-[hsl(28_80%_76%)]",
 };
 
-const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite, filterLabel, runCount, onRunCountChange }) => {
+const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, showDownload, onDownload, fetchFavorite,  filterLabel, runCount, onRunCountChange }) => {
   const { t: tr } = useTranslation();
   const dispatch = useDispatch();
   const { theme } = usePPLTheme();
@@ -204,10 +204,12 @@ const catalogLabel = sortedNames.join(", ");
             />
           </button>
 
+          {!agent?.asset_id?.startsWith("plugin_") && (
           <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full ${light ? "bg-[hsl(35_100%_96%)]" : "bg-[hsl(42_40%_18%)]"}`}>
             <Star className="h-3 w-3 text-[hsl(42_70%_57%)] fill-[hsl(42_70%_57%)]" />
             <span className={`text-[12px] font-medium ${light ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{rating}</span>
           </div>
+          )}
         </div>
       </div>
 
@@ -290,6 +292,17 @@ const catalogLabel = sortedNames.join(", ");
             style={primaryButtonStyle}>
             {tr("common.runAgent", { defaultValue: "Run Agent" })}
           </button> 
+        )}
+        {showDownload && (
+          <button
+            type="button"
+            onClick={() => onDownload?.(agent)}
+            className={`${primaryButtonClass} gap-1.5`}
+            style={primaryButtonStyle}
+          >
+            <Download className="h-3.5 w-3.5" />
+            {tr("common.download", { defaultValue: "Download" })}
+          </button>
         )}
         <button onClick={() => onDetails?.(agent)}
           className={secondaryButtonClass}
