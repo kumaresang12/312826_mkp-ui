@@ -20,7 +20,7 @@
           "message": "" // Example request body, which should align with the expected input format of the agent
         }
       },
-      "input_parameters": { // Specification of the input parameters expected by the contribution, including required and optional parameters, their types, descriptions, and any validation rules
+      "input_parameters": { // Specification of the input parameters expected by the contribution
         "required": [
           {
             "name": "", // Name of the required input parameter, e.g. "message", "query", "data", etc.
@@ -32,12 +32,12 @@
           {
             "name": "", // Name of the optional input parameter, e.g. "user_id", "session_id", "context", etc.
             "type": "", // Data type of the optional input parameter, e.g. "String", "Integer", "Boolean", etc.
-            "description": "", // Description of the optional input parameter, explaining its purpose and how it can be used to enhance the agent's response or behavior
-            "pattern": "", // Validation pattern for the optional input parameter, if applicable, e.g. a regular expression that the input must match
-            "default": "", // Default value for the optional input parameter if it is not provided, e.g. "NA", "None", etc.
-            "schema": "", // Data schema for the optional input parameter, if applicable, e.g. a JSON schema defining the structure of the input
-            "min": "", // Minimum length or value for the optional input parameter, if applicable
-            "max": "" // Maximum length or value for the optional input parameter, if applicable
+            "description": "", // Description of the optional input parameter
+            "pattern": "", // Validation pattern (regex) for the optional input parameter, if applicable
+            "default": "", // Default value if not provided, e.g. "NA", "None", etc.
+            "schema": "", // Data schema for the optional input parameter (JSON schema), if applicable
+            "min": "", // Minimum length or value, if applicable
+            "max": "" // Maximum length or value, if applicable
           }
         ]
       }
@@ -46,12 +46,12 @@
       "output_schema": {
         "properties": {
           "response": {
-            "type": "", // Data type of the main output.
-            "description": "" // Description of the main output, explaining what information it contains and how it should be interpreted by the user or downstream systems
+            "type": "", // Data type of the main output
+            "description": "" // Description of the main output
           },
           "metadata": {
-            "type": "", // Data type of the additional metadata output, if applicable, which can include information such as confidence scores, reasoning traces, or any other relevant details that provide context to the main response
-            "description": "" // Description of the additional metadata output, explaining what information it contains and how it can be used to provide context or insights about the main response
+            "type": "", // Data type of the additional metadata output (confidence scores, reasoning traces, etc.)
+            "description": "" // Description of the metadata output
           }
         },
         "required": [ "" ] // List of required output fields
@@ -60,6 +60,9 @@
   },
   "deployment": { // Details about deployment and operational aspects of the contribution
     "url": "", // Full URL endpoint for invoking the agent, e.g. "https://api.yourdomain.com/agent/v1/chat" - This is the single source of truth for the agent's invocation URL
+    "communication_protocol": "", // Communication protocol used by the contribution, e.g. "A2A", "MCP"
+    "a2a_version": "", // Version of the A2A protocol used, e.g. "1.0", "0.3", etc.
+    "a2a_agent_card_url": "", // URL to the agent card for A2A protocol, e.g. "https://yourdomain.com/agent-card.json"
     "method": "", // HTTP method for invoking the endpoint, e.g. "POST", "GET", etc.
     "hasUI": {
       "enabled": "", // Indicates whether the contribution includes a user interface (UI), e.g. true or false

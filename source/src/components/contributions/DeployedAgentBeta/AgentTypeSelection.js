@@ -1,4 +1,4 @@
-import { ChevronRight, Bot ,Info, Layers2 } from "lucide-react";
+import { ChevronRight, Bot ,Info, Layers2 , ArrowLeft, } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -14,9 +14,18 @@ export default function AgentTypeSelection({
             Register and Activate
           </span>
           <ChevronRight className="h-4 w-4 text-[#B7BDC6]" />
-          <span className="text-[#70757F]">
+          <button
+            type="button"
+            className="
+              cursor-pointer
+              text-[#70757F]
+              hover:text-[#23867F]
+              hover:underline
+            "
+            onClick={onBack}
+          >
             Deployed Agent
-          </span>
+          </button>
           <ChevronRight className="h-4 w-4 text-[#B7BDC6]" />
           <span className="font-medium text-[#23867F]">
             Agent Details & Authentication
@@ -134,6 +143,23 @@ export default function AgentTypeSelection({
               </div>
             </div>
           </Card>
+          <div className="mt-10 flex justify-end border-t pt-6">
+          <Button
+            variant="outline"
+            className="
+              border-[#8CC8C2]
+              bg-white
+              text-[#374151]
+              hover:bg-[#2F8C83]
+              hover:text-white
+              hover:border-[#2F8C83]
+            "
+            onClick={onBack}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back
+          </Button>
+        </div>
         </div>
       </div>
     </div>

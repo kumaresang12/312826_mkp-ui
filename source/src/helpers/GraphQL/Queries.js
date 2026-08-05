@@ -944,3 +944,23 @@ export const FETCH_MANIFEST_FROM_OBJECT_STORE = gql`
         data
     }
 }`
+
+export const FetchTenantTree = gql`
+query GetTenantTree ($tenantCode: String!, $includeEntities: Boolean!) {
+    getTenantTree(tenantCode: $tenantCode, includeEntities: $includeEntities) {
+        statusCode
+        statusMessage
+        treeJson
+        tenant {
+            id
+            code
+            name
+            description
+            maxDepth
+            status
+            createdBy
+            createdAt
+            updatedAt
+        }
+    }
+}`;

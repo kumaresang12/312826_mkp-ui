@@ -34,18 +34,18 @@ const sections = [
     icon: BotIcon,
   },
   {
+    key: "additional",
+    title: "Additional Info",
+    description:
+      "Set up health checks, monitoring endpoints, and operational logging.",
+    icon: FileText,
+  },
+  {
     key: "roi",
     title: "ROI & Cost Metrics",
     description:
       "Define pricing models, cost per execution, and expected business value.",
     icon: DollarSign,
-  },
-  {
-    key: "audience",
-    title: "Audience & Access",
-    description:
-      "Define target user groups and marketplace permissions.",
-    icon: UsersRound,
   },
   {
     key: "catalog",
@@ -55,19 +55,12 @@ const sections = [
     icon: Image,
   },
   {
-    key: "runtime",
-    title: "Runtime & Performance",
+    key: "audience",
+    title: "Audience & Access",
     description:
-      "Configure timeout thresholds, concurrency limits, and latency targets.",
-    icon: Zap,
-  },
-  {
-    key: "additional",
-    title: "Additional Info",
-    description:
-      "Set up health checks, monitoring endpoints, and operational logging.",
-    icon: FileText,
-  },
+      "Define target user groups and marketplace permissions.",
+    icon: UsersRound,
+  }, 
 ];
 
 export default function DeployedAgentBeta() {
@@ -89,6 +82,7 @@ export default function DeployedAgentBeta() {
     return (
       <AgentDetailsAuthentication
         onBack={() => setSelectedSection("agent-type")}
+        onRedirectSetup={() => setSelectedSection(null)}
         manifestData={manifestData}
       />
     );
