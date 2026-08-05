@@ -74,6 +74,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, showDownload, o
     overflow: "hidden",
   };
   const hasPrimaryAction = !hideRun;
+  const isRunDisabled = agent?.run_status === false;
   const btnColor = brandConfig.button?.color || "";
   const primaryButtonClass = light
     ? "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-white text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color"
@@ -85,6 +86,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, showDownload, o
   const secondaryButtonStyle = btnColor ? { borderColor: btnColor, color: btnColor, backgroundColor: light ? "#ffffff" : undefined } : undefined;
 
   const handleRunAgent = async () => {
+    if (isRunDisabled) return;
     try {
       // Fire-and-forget: bump runagent_count in the DB (throttled to once per
       // 5s per agent) and reflect the new value on the card without blocking
@@ -287,11 +289,17 @@ const catalogLabel = sortedNames.join(", ");
       {/* Actions */}
       <div className={`relative flex flex-nowrap items-center justify-center gap-3 pt-4 border-t ${tk.border}`}>
         {hasPrimaryAction && (
-          <button type="button" onClick={handleRunAgent}
-            className={primaryButtonClass}
-            style={primaryButtonStyle}>
-            {tr("common.runAgent", { defaultValue: "Run Agent" })}
-          </button> 
+          <span
+            className="inline-flex"
+            title={isRunDisabled ? tr("common.agentUnavailable", { defaultValue: "This agent is currently unavailable." }) : undefined}
+          >
+            <button type="button" onClick={handleRunAgent}
+              disabled={isRunDisabled}
+              className={`${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#53c0c8]`}
+              style={primaryButtonStyle}>
+              {tr("common.runAgent", { defaultValue: "Run Agent" })}
+            </button>
+          </span>
         )}
         {showDownload && (
           <button

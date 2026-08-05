@@ -49,7 +49,7 @@ const generateTechDocs = (agent, tr) => [
   { title: tr("ppl.agentDetails.techDocs.releaseNotes", { defaultValue: "Release Notes" }), description: tr("ppl.agentDetails.techDocs.releaseNotesDesc", { defaultValue: "Changelog & migration guides" }), icon: GitBranch, url: "#" },
 ];
 
-export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
+export default function AgentDetailPanel({ agent, runCount, light, t, onBack, onRun }) {
   const { t: tr } = useTranslation();
   const { theme } = usePPLTheme();
   const a = accent(theme);
@@ -236,12 +236,10 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
               <span className={`text-sm font-medium ${t.textPrimary}`}>{data.usage.rating}</span>
             </div>
           )}
-          {data.usage?.total_runs != null && (
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]"}`}>
-              <Users className={`h-4 w-4 ${a.softText}`} />
-              <span className={`text-sm font-medium ${t.textPrimary}`}>{Number(data.usage.total_runs).toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
-            </div>
-          )}
+          <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]"}`}>
+            <Users className={`h-4 w-4 ${a.softText}`} />
+            <span className={`text-sm font-medium ${t.textPrimary}`}>{Number(runCount ?? 0).toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
+          </div>
           {/* {onRun && (
             <button
               onClick={() => onRun(agent)}
@@ -300,7 +298,7 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                             : data.category?.[0]?.values?.[0] || data.department },
                         { label: tr("common.department", { defaultValue: "Department" }), value: data.department },
                         { label: tr("common.rating", { defaultValue: "Rating" }), value: data.usage?.rating },
-                        { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: data.usage?.total_runs },
+                        { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: String(runCount ?? 0) },
                         { label: tr("common.integrations", { defaultValue: "Integrations" }), value: String((data.integration || []).length) },
                         { label: tr("common.currentVersion", { defaultValue: "Current Version" }), value: data.version },
                         { label: tr("common.lastUpdated", { defaultValue: "Last Updated" }), value: data.lastUpdated ? new Date(data.lastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : tr("common.na", { defaultValue: "N/A" }) },

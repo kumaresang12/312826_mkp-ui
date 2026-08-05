@@ -446,6 +446,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     : "";
   const runCount = runCountOverride != null ? String(runCountOverride) : "0";
   const hasPrimaryAction = type === "agents";
+  const isRunDisabled = hasPrimaryAction && asset?.run_status === false;
   const normalizedSkillType = String(asset?.type || "")
     .trim()
     .toLowerCase()
@@ -619,14 +620,20 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
 
         <div className={`relative mt-auto flex flex-nowrap items-center justify-center gap-3 border-t pt-4 ${light ? "border-[#d9e3e8]" : "border-[hsl(183_26%_18%)]"}`}>
           {hasPrimaryAction && type !== "plugins" ? (
-            <button
-              type="button"
-              onClick={onPrimary}
-              className={primaryButtonClass}
-              style={primaryButtonStyle}
+            <span
+              className="inline-flex"
+              title={isRunDisabled ? tr("common.agentUnavailable", { defaultValue: "This agent is currently unavailable." }) : undefined}
             >
-              {tr("common.runAgent", { defaultValue: "Run Agent" })}
-            </button>
+              <button
+                type="button"
+                onClick={isRunDisabled ? undefined : onPrimary}
+                disabled={isRunDisabled}
+                className={`${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#53c0c8]`}
+                style={primaryButtonStyle}
+              >
+                {tr("common.runAgent", { defaultValue: "Run Agent" })}
+              </button>
+            </span>
           ) : null}
           {type === "skills" || type === "plugins" ? (
             <span
