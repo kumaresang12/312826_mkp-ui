@@ -36,6 +36,7 @@ import { setCookie } from "../src/helpers/Local/Cookies"
 import { cookiesSection } from '../src/helpers/dynamicValues.config';
 import getToken from "@/helpers/auth/tokenService";
 import keycloak from "@/helpers/auth/keycloak";
+import { navigateToLoginPage } from "@/helpers/auth/logoutFlow";
 import { isUserActive } from "@/helpers/auth/userActivityService";
 import ToastController from "./shared-components/GlobalToastAlert/ToastController";
 import ScrollToTop from "./components/ScrollToTop";
@@ -43,15 +44,6 @@ import ScrollRestoration from "./components/ScrollRestoration";
 import AuthRoute from "./helpers/AuthRoute";
 import brandConfig from "../config.json";
 import { primary as brandPrimary, secondary as brandSecondary, hasBrandColors, grad, gradAlpha } from "@/components/ppl/brandColors";
-
-// Consistent with AuthProvider — local token clear + hash redirect (no SSO server logout)
-const LOGIN_HASH_ROUTE = "#/reinv/login";
-const navigateToLoginPage = (expired = false) => {
-  const suffix = expired ? "?expired=true" : "";
-  window.location.replace(
-    `${window.location.pathname}${window.location.search}${LOGIN_HASH_ROUTE}${suffix}`
-  );
-};
 
 export default function App() {
   const email = useSelector((state) => state.UserReducer?.email ?? "");

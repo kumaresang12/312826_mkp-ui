@@ -3,15 +3,8 @@ import { useDispatch } from "react-redux";
 import keycloak from "./keycloak";
 import { setUser } from "../../store/actions/common.action";
 import { isUserActive, markUserActivity } from "./userActivityService";
-
-const LOGIN_HASH_ROUTE = "#/reinv/login";
-
-const navigateToLoginPage = (expired = false) => {
-    const suffix = expired ? "?expired=true" : "";
-    window.location.replace(
-        `${window.location.pathname}${window.location.search}${LOGIN_HASH_ROUTE}${suffix}`
-    );
-};
+import ToastController from "../../shared-components/GlobalToastAlert/ToastController";
+import { navigateToLoginPage } from "./logoutFlow";
 
 
 const extractUserData = (keycloak) => {
@@ -91,7 +84,7 @@ const AuthProvider = ({ children }) => {
         });
         document.addEventListener("visibilitychange", handleVisibilityChange);
 
-        const logoutUser = (expired = false, reason = "Logging out user") => {
+        const finalizeLogout = (expired = false, reason = "Logging out user") => {
             if (isLoggingOut) return;
             isLoggingOut = true;
             if (inactivityCheckInterval) clearInterval(inactivityCheckInterval);
@@ -101,8 +94,30 @@ const AuthProvider = ({ children }) => {
             navigateToLoginPage(expired);
         };
 
+        const scheduleLogout = (
+            message,
+            expired = false,
+            reason = "Logging out user"
+        ) => {
+            if (isLoggingOut) return;
+            isLoggingOut = true;
+            if (inactivityCheckInterval) clearInterval(inactivityCheckInterval);
+            console.warn(reason);
+
+            ToastController.show(message, {
+                onFinish: () => {
+                    isLoggingOut = false;
+                    finalizeLogout(expired, reason);
+                },
+            });
+        };
+
         const handleSessionExpiry = () => {
-            logoutUser(true, "Session expired → redirecting to custom login");
+            scheduleLogout(
+                "Session expired. Please login again.",
+                true,
+                "Session expired → showing timer before redirect"
+            );
         };
 
         const initKeycloak = async () => {
@@ -145,7 +160,11 @@ const AuthProvider = ({ children }) => {
                 //  TOKEN EXPIRY HANDLING             
                 keycloak.onTokenExpired = async () => {
                     if (!isUserActive()) {
-                        logoutUser(false, "Token expired while user inactive → logging out");
+                        scheduleLogout(
+                            "Session expired due to inactivity. Please login again.",
+                            true,
+                            "Token expired while user inactive → showing timer before redirect"
+                        );
                         return;
                     }
 
@@ -172,7 +191,11 @@ const AuthProvider = ({ children }) => {
                 inactivityCheckInterval = setInterval(() => {
                     if (!keycloak.authenticated || isLoggingOut) return;
                     if (!isUserActive()) {
-                        logoutUser(false, "User inactive for 30 minutes → logging out");
+                        scheduleLogout(
+                            "Session expired due to inactivity. Please login again.",
+                            true,
+                            "User inactive for 30 minutes → showing timer before redirect"
+                        );
                     }
                 }, 15000);
 
