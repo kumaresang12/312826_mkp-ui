@@ -66,7 +66,7 @@ import {
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery, fetchAgentRunCountsQuery, fetchPluginsQuery} from "@/helpers/GraphQL/Queries";
-import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO, incrementAgentRunCountMutation } from "@/helpers/GraphQL/Mutations";
+import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO, incrementAgentRunCountMutation, INCREMENT_DOWNLOAD_COUNT } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails, setAllPluginsDetails } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
 import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData, normalizePluginsData,  savePluginZipToUserLocation} from "@/components/ppl/PPLReInventedUtils";
@@ -417,7 +417,7 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
   );
 }
 
-function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onDownload, runCount: runCountOverride }) {
+function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onDownload, runCount: runCountOverride, downloadCount }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
   const usage = readUsage(asset?.usage);
@@ -445,6 +445,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     ? integrations.map((value) => value.charAt(0).toUpperCase() + value.slice(1)).join(" · ")
     : "";
   const runCount = runCountOverride != null ? String(runCountOverride) : "0";
+  const displayCount = (type === "skills" || type === "plugins") ? String(downloadCount ?? 0) : runCount;
   const hasPrimaryAction = type === "agents";
   const normalizedSkillType = String(asset?.type || "")
     .trim()
@@ -587,7 +588,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             ) : (
             <Activity className="h-3.5 w-3.5" />
             )}
-            <span className="font-medium">{runCount}</span>
+            <span className="font-medium">{displayCount}</span>
             <span className={metaDividerClass}>•</span>
             <span className="truncate">{integrationsLabel}</span>
           </div>
@@ -754,7 +755,15 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   }, []);
 
   const [incrementAgentRunCount] = useMutation(incrementAgentRunCountMutation);
-  
+  const [incrementDownloadCount] = useMutation(INCREMENT_DOWNLOAD_COUNT);
+
+  // ── Download counts (rendered on skill/plugin cards, bumped on successful download) ──
+  const [downloadCounts, setDownloadCounts] = useState({});
+
+  const handleDownloadCountChange = useCallback((assetId, newCount) => {
+    setDownloadCounts((prev) => ({ ...prev, [assetId]: newCount }));
+  }, []);
+
   const [cloneAndDownload] = useMutation(CLONE_AND_DOWNLOAD_REPO);
 
   // Search API call to get matching asset IDs
@@ -1564,6 +1573,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   useEffect(() => {
     if (fetchSkillsData?.fetchSkills?.statusCode === 200) {
       dispatch(setAllSkillDetails(allSkillsData));
+      // Seed download counts from fetched skills (null → 0)
+      setDownloadCounts((prev) => {
+        const next = { ...prev };
+        allSkillsData.forEach((item) => {
+          if (item?.asset_id) next[item.asset_id] = item.download_count ?? 0;
+        });
+        return next;
+      });
     }
   }, [allSkillsData, dispatch, fetchSkillsData]);
 
@@ -1571,6 +1588,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   useEffect(() => {
     if (landingPluginResults && landingPluginResults.length > 0) {
       dispatch(setAllPluginsDetails(landingPluginResults));
+      // Seed download counts from fetched plugins (null → 0)
+      setDownloadCounts((prev) => {
+        const next = { ...prev };
+        landingPluginResults.forEach((item) => {
+          if (item?.asset_id) next[item.asset_id] = item.download_count ?? 0;
+        });
+        return next;
+      });
     }
   }, [landingPluginResults, dispatch]);
 
@@ -1751,12 +1776,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const repoUrl = asset?.repo_url || asset?.repoUrl;
     const branch = asset?.branch || "main";
     const skillName = asset?.name || asset?.asset_name;
+    const assetId = asset?.asset_id;
 
     if (!repoUrl) return;
 
     try {
       const { data } = await cloneAndDownload({
-        variables: { skillName, branch },
+        variables: { skillName, branch, assetId },
       });
 
       const result = data?.cloneAndDownloadRepo;
@@ -1776,6 +1802,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
+
+      if (assetId) {
+        handleDownloadCountChange(assetId, (downloadCounts[assetId] ?? 0) + 1);
+      }
     } catch (err) {
       toast.error("Download failed", {
         // description: err?.message || "Could not download repository",
@@ -1796,10 +1826,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const handlePluginDownload = async (asset) => {
     const pluginName = asset?.name || asset?.asset_name;
     const branch = asset?.branch || "main";
+    const assetId = asset?.asset_id;
     if (!pluginName) return;
 
     try {
-      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch, assetType: "plugin" } });
+      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch, assetType: "plugin", assetId } });
       const result = data?.cloneAndDownloadRepo;
       if (!result?.success) throw new Error(result?.error || "Download failed");
       if (!result?.fileContent) throw new Error("Empty file content returned by server");
@@ -1822,6 +1853,9 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
             description: "group-[.toast]:!text-green-800/85",
           },
         });
+        if (assetId) {
+          handleDownloadCountChange(assetId, (downloadCounts[assetId] ?? 0) + 1);
+        }
       }
     } catch (err) {
       console.error("Plugin download failed", err);
@@ -2252,6 +2286,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           onDetails={() => handleAssetDetails(asset, type)}
                           onDownload={() => (type === "plugins" ? handlePluginDownload(asset) : handleSkillDownload(asset))}
                           runCount={type === "agents" ? agentRunCounts[asset.asset_id] : undefined}
+                          downloadCount={(type === "skills" || type === "plugins") ? downloadCounts[asset.asset_id] : undefined}
                         />
                       ))}
                     </div>

@@ -211,12 +211,22 @@ mutation ReviewContribution(
 `;
 
 export const CLONE_AND_DOWNLOAD_REPO = gql`
-  mutation CloneAndDownloadRepo($skillName: String!, $branch: String, $assetType: String) {
-    cloneAndDownloadRepo(skillName: $skillName, branch: $branch, assetType: $assetType) {
+  mutation CloneAndDownloadRepo($skillName: String!, $branch: String, $assetType: String, $assetId: String) {
+    cloneAndDownloadRepo(skillName: $skillName, branch: $branch, assetType: $assetType, assetId: $assetId) {
       success
       fileContent
       filename
       error
+    }
+  }
+`;
+
+export const INCREMENT_DOWNLOAD_COUNT = gql`
+  mutation IncrementDownloadCount($assetId: String!, $assetType: String!) {
+    incrementDownloadCount(assetId: $assetId, assetType: $assetType) {
+      status_code
+      status_message
+      data
     }
   }
 `;
