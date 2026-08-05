@@ -1030,15 +1030,18 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
             </div>
             {selectedDeployedUpdateType && (
               <div className="space-y-2">
-                <Label>{tr("ppl.registerActivate.deployed.update.itemLabel", { defaultValue: "Change item" })}</Label>
-                <div className="space-y-2">
+                <Label>{tr("ppl.registerActivate.deployed.update.itemsLabel", { defaultValue: "Change items" })}</Label>
+                <div className="space-y-1">
+                  <ul className="space-y-1">
                   {(DEPLOYED_UPDATE_TYPE_OPTIONS[selectedDeployedUpdateType]?.items || []).map((item) => {
                     return (
-                      <div key={item} className="rounded-md border p-3 text-sm leading-5">
-                        {item}
-                      </div>
+                      <li key={item} className="flex items-start gap-2 rounded-sm px-2 py-1 text-sm leading-5 text-muted-foreground">
+                        <span aria-hidden="true" className="mt-1 h-1.5 w-1.5 rounded-full bg-muted-foreground/70" />
+                        <span>{item}</span>
+                      </li>
                     );
                   })}
+                  </ul>
                 </div>
               </div>
             )}

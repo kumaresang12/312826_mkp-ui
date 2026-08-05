@@ -1870,7 +1870,7 @@ export function useDeployedAgentRegistration({
           }
           const previousVersion = String(deployedUpdatePreviousVersion || "").trim();
           const previousLastUpdated = String(deployedUpdatePreviousLastUpdated || "").trim();
-          const shouldAttachVersionHistory = isDeployedUpdateFlow && (previousVersion || previousLastUpdated);
+          const shouldAttachVersionHistory = isDeployedUpdateFlow;
           let manifestPayloadForObjectStore = hostedResult.manifestJson;
           if (shouldAttachVersionHistory) {
             const manifestObject =
@@ -1880,10 +1880,25 @@ export function useDeployedAgentRegistration({
                 ? { ...hostedResult.manifest }
                 : null;
             if (manifestObject) {
+              const sourceManifestForHistory =
+                manifestData && typeof manifestData === "object" && !Array.isArray(manifestData)
+                  ? manifestData
+                  : null;
+              const sourceHistory = normalizeVersionHistoryEntries(sourceManifestForHistory?.versionHistory);
+              const sourceLegacyPrevVersion = strTrimLoose(sourceManifestForHistory?.prevVersion);
+              const sourceLegacyPrevLastUpdated = strTrimLoose(sourceManifestForHistory?.prevLastUpdated);
               const existingHistory = normalizeVersionHistoryEntries(manifestObject.versionHistory);
               const legacyPrevVersion = strTrimLoose(manifestObject.prevVersion);
               const legacyPrevLastUpdated = strTrimLoose(manifestObject.prevLastUpdated);
-              let mergedHistory = appendHistoryEntry(existingHistory, legacyPrevVersion, legacyPrevLastUpdated);
+              let mergedHistory = [];
+              sourceHistory.forEach((entry) => {
+                mergedHistory = appendHistoryEntry(mergedHistory, entry?.version, entry?.lastUpdated);
+              });
+              mergedHistory = appendHistoryEntry(mergedHistory, sourceLegacyPrevVersion, sourceLegacyPrevLastUpdated);
+              existingHistory.forEach((entry) => {
+                mergedHistory = appendHistoryEntry(mergedHistory, entry?.version, entry?.lastUpdated);
+              });
+              mergedHistory = appendHistoryEntry(mergedHistory, legacyPrevVersion, legacyPrevLastUpdated);
               mergedHistory = appendHistoryEntry(mergedHistory, previousVersion, previousLastUpdated);
               if (mergedHistory.length > 0) {
                 manifestObject.versionHistory = mergedHistory;
