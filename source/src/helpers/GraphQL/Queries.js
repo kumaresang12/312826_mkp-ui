@@ -930,6 +930,26 @@ query GetTenantTree ($tenantCode: String!, $includeEntities: Boolean!) {
     }
 }`;
 
+export const FetchTenantTreeSetting = gql`
+query GetTenantTreeSetting ($tenantCode: String!, $includeEntities: Boolean!) {
+    getTenantTreeSetting(tenantCode: $tenantCode, includeEntities: $includeEntities) {
+        statusCode
+        statusMessage
+        treeJson
+        tenant {
+            id
+            code
+            name
+            description
+            maxDepth
+            status
+            createdBy
+            createdAt
+            updatedAt
+        }
+    }
+}`;
+
 export const AGENT_AUTHENTICATION_BY_AGENT_NAME = gql`
 query AgentAuthenticationByAgentName ($agentName: String!){
     agentAuthenticationByAgentName (agentName: $agentName){

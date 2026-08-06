@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   Palette,
   Briefcase,
@@ -42,7 +42,7 @@ import { CatalogSettings } from './components/CatalogSettings';
 import IntegrationsPanel from './IntegrationPanel';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@apollo/client/react';
-import { FETCH_CATALOG_DATA_QUERY, FetchTenantTree } from '../../helpers/GraphQL/Queries';
+import { FETCH_CATALOG_DATA_QUERY, FetchTenantTree, FetchTenantTreeSetting } from '../../helpers/GraphQL/Queries';
 
 const catalogBackendIconMap = {
   Wrench,
@@ -115,7 +115,6 @@ export function OrgSettings() {
 
   const [catalogConfig, setCatalogConfig] = useState([]);
   const [deptCatalogAccess, setDeptCatalogAccess] = useState({});
-  const [treeJson, setTreeJson] = useState([]);
 
   const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
@@ -144,7 +143,9 @@ export function OrgSettings() {
     notifyOnNetworkStatusChange: true,
   });
 
-  const { data: tenantTreeData, loading: tenantTreeLoading, refetch: refetchTenantTree } = useQuery(FetchTenantTree , {variables: { tenantCode: "marketplace", includeEntities: true }, fetchPolicy: 'network-only', notifyOnNetworkStatusChange: true,});
+  const { data: tenantTreeSettingData, loading: tenantTreeSettingLoading, error: tenantTreeSettingError, refetch: refetchTenantTreeSetting } = useQuery(FetchTenantTreeSetting , {variables: { tenantCode: "marketplace", includeEntities: true }, fetchPolicy: 'network-only', notifyOnNetworkStatusChange: true,});
+  const { refetch: refetchTenantTree } = useQuery(FetchTenantTree , {variables: { tenantCode: "marketplace", includeEntities: true }, fetchPolicy: 'network-only', notifyOnNetworkStatusChange: true,});
+
 
   useEffect(() => {
     const statusCode = catalogData?.fetchCatalogData?.statusCode;
@@ -156,12 +157,12 @@ export function OrgSettings() {
     }
   }, [catalogData]);
 
-  useEffect(() => {
-    if (tenantTreeData?.getTenantTree?.statusCode === 200) {
-      const tenantTree = parseTenantTree(tenantTreeData?.getTenantTree?.treeJson);
-      setTreeJson(tenantTree);
+  const treeJson = useMemo(() => {
+    if (tenantTreeSettingData?.getTenantTreeSetting?.statusCode === 200) {
+      return parseTenantTree(tenantTreeSettingData?.getTenantTreeSetting?.treeJson);
     }
-  },[tenantTreeData]);
+    return [];
+  }, [tenantTreeSettingData]);
 
   useEffect(() => {
     if (!catalogConfig.length) {
@@ -199,7 +200,7 @@ export function OrgSettings() {
 
       <Tabs defaultValue="catalog" className="space-y-0">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-          <div className="lg:w-[220px] lg:min-w-[220px] lg:border-r lg:border-slate-200 lg:pr-4 dark:lg:border-slate-800">
+          <div className="lg:w-[200px] lg:min-w-[200px] lg:border-r lg:border-slate-200 lg:pr-4 dark:lg:border-slate-800">
           <TabsList className="h-auto w-full flex-col items-stretch justify-start rounded-none border-0 bg-transparent p-0 text-slate-500 shadow-none dark:bg-transparent dark:text-slate-400">
             {settingsTabs.map((tab) => {
               const Icon = tab.icon;
@@ -267,21 +268,21 @@ export function OrgSettings() {
         </TabsContent>
 
         <TabsContent value="catalog" className="mt-0 space-y-6">
-          {tenantTreeLoading ? (
+          {tenantTreeSettingLoading && treeJson.length === 0 ? (
             <div className="min-h-[100px] flex items-center justify-center text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin mr-2" />
               {tr('settings.catalog.loadingCatalogs', { defaultValue: 'Loading catalogs...' })}
             </div>
-          // ) : fetchTenantTreeError ? (
-          //   <div className="min-h-[100px] flex items-center justify-center text-destructive">
-          //     {tr('settings.catalog.failedToLoadCatalogs', {
-          //       defaultValue: 'Failed to load catalogs.',
-          //     })}
-          //   </div>
+          ) : tenantTreeSettingError ? (
+            <div className="min-h-[100px] flex items-center justify-center text-destructive">
+              {tr('settings.catalog.failedToLoadCatalogs', {
+                defaultValue: 'Failed to load catalogs.',
+              })}
+            </div>
           ) : (
             <CatalogSettings
-              refreshCatalogData={refetch}
               treeJson={treeJson}
+              refetchTenantTreeSetting={refetchTenantTreeSetting}
               refetchTenantTree={refetchTenantTree}
             />
           )}

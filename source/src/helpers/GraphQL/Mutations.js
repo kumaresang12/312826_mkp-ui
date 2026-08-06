@@ -1166,12 +1166,24 @@ export const ACTIVATE_DATA_PRODUCT_CONTRIBUTION = gql`
 
 export const CreateNodeMutation = gql`
 mutation CreateNode($input: CreateNodeInput!, $tenantCode: String!) {
-    createNode(
-        input: $input
-        tenantCode: $tenantCode
-    ) {
+    createNode(input: $input, tenantCode: $tenantCode) {
         statusCode
         statusMessage
     }
-}
-`;
+}`;
+
+export const EnableTreeNodeMutation = gql`
+mutation EnableTreeNode($nodeId: Int!, $tenantCode: String!, $updatedBy: String!) {
+    enableTreeNode(nodeId: $nodeId, tenantCode: $tenantCode, updatedBy: $updatedBy) {
+        statusCode
+        statusMessage
+    }
+}`;
+
+export const DisableTreeNodeMutation = gql`
+mutation DisableTreeNode($nodeId: Int!, $tenantCode: String!, $updatedBy: String!) {
+    disableTreeNode(nodeId: $nodeId, tenantCode: $tenantCode, updatedBy: $updatedBy) {
+        statusCode
+        statusMessage
+    }
+}`;

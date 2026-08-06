@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import * as LucideIcons from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
@@ -115,16 +116,28 @@ function findTreePath(nodes, predicate, parents = []) {
   return [];
 }
 
-function getTreeNodeIcon(node) {
-  const label = `${node?.slug || ""} ${getTreeNodeLabel(node)}`.toLowerCase();
+const LUCIDE_ICON_NAME_MAP = Object.entries(LucideIcons).reduce((iconMap, [name, value]) => {
+  if (!name || name[0] !== name[0]?.toUpperCase() || !value) return iconMap;
 
-  if (label.includes("relay") || label.includes("protection")) return Shield;
-  if (label.includes("breaker") || label.includes("switch")) return Wrench;
-  if (label.includes("overhead") || label.includes("transmission")) return Activity;
-  if (label.includes("substation")) return Factory;
-  if (label.includes("high-voltage") || label.includes("voltage") || label.includes("electrical")) return Zap;
-  if (label.includes("distribution")) return CircuitBoard;
-  if (label.includes("engineering")) return HardHat;
+  iconMap[name.toLowerCase().replace(/[^a-z0-9]/g, "")] = value;
+  return iconMap;
+}, {});
+
+function getLucideIconByName(iconName) {
+  const normalized = String(iconName || "").trim();
+  if (!normalized) return null;
+
+  return LUCIDE_ICON_NAME_MAP[normalized.toLowerCase().replace(/[^a-z0-9]/g, "")] || null;
+}
+
+function getTreeNodeIcon(node) {
+  const metadata = parseTreeNodeMetadata(node?.metadata);
+  const apiIconName = node?.icon || metadata?.icon || metadata?.lucideIcon || metadata?.iconName;
+  const apiIcon = getLucideIconByName(apiIconName);
+
+  if (apiIconName) {
+    return apiIcon;
+  }
 
   return null;
 }
