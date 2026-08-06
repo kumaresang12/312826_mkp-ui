@@ -256,9 +256,9 @@
         "bannerLabel": "MARKETPLACE D'AGENTS IA",
         "titleLine1": "Découvrez des solutions d’entreprise prêtes",
         "titleLine2Accent": "Agents,",
-        "titleLine2Rest": "workflows et MCP, le tout au même endroit",
+        "titleLine2Rest": "MCPs, compétences, produits de données et plugins, le tout au même endroit.",
         "titleLine2": "Agents, solutions, MCP et plus encore",
-        "subtitle": "L’Agent Marketplace est l’endroit où découvrir, activer et gérer\ndes agents, MCP et compétences fiables dans tout Accenture",
+        "subtitle": "L'Agent Marketplace est l'endroit où découvrir, activer et gérer\ndes agents de confiance, des MCPs, des compétences, des produits de données et des plugins dans toute Accenture",
         "exploreFullCatalog": "Explorer tout le catalogue"
       },
       "assetTypes": {
@@ -322,41 +322,13 @@
         }
       },
       "register": {
-        "title": "Vous souhaitez enregistrer des agents et des MCP ?",
+        "title": "Vous souhaitez enregistrer des agents, des MCPs, des compétences, des produits de données et des plugins ?",
         "subtitle": "Le Marketplace permet l’intégration des agents via plusieurs modèles d’enregistrement tout en garantissant l’alignement avec les standards du secteur pour l’orchestration des agents.",
-        "buttonTitle": "Enregistrer un agent",
-        "buttonBody": "Ajoutez des connaissances personnalisées, des workflows et des compétences au marketplace"
-      },
-      "about": {
-        "title": "À propos de Marketplace",
-        "body": "L’AI Agent Marketplace d’Accenture met en relation les équipes d’entreprise avec des actifs IA prêts pour la production, afin d’accélérer l’innovation et de générer des résultats mesurables."
+        "buttonTitle": "Enregistrer un actif",
+        "buttonBody": "Ajoutez des connaissances personnalisées, des compétences, des produits de données et des plugins"
       },
       "footer": {
-        "copyright": "© 2026 Accenture. Tous droits réservés.",
-        "columns": {
-          "customers": "Pour les clients",
-          "partners": "Pour les partenaires",
-          "business": "Business",
-          "company": "Entreprise"
-        },
-        "links": {
-          "aiAgentCatalog": "Catalogue d’agents IA",
-          "enterpriseSolutions": "Solutions d’entreprise",
-          "pricingPlans": "Tarifs",
-          "supportCenter": "Centre d’assistance",
-          "partnerProgram": "Programme partenaires",
-          "apiDocumentation": "Documentation API",
-          "integrationHub": "Hub d’intégration",
-          "developerPortal": "Portail développeur",
-          "caseStudies": "Études de cas",
-          "industryInsights": "Analyses sectorielles",
-          "responsibleAi": "IA responsable",
-          "securityCompliance": "Sécurité et conformité",
-          "aboutAccenture": "À propos d’Accenture",
-          "careers": "Carrières",
-          "newsroom": "Salle de presse",
-          "contactUs": "Nous contacter"
-        }
+        "copyright": "© 2026 Accenture. Tous droits réservés."
       }
     },
     "tabs": {

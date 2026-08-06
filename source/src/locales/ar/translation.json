@@ -255,9 +255,9 @@
         "bannerLabel": "سوق وكلاء الذكاء الاصطناعي",
         "titleLine1": "اكتشف حلولاً مؤسسية جاهزة",
         "titleLine2Accent": "الوكلاء،",
-        "titleLine2Rest": "وسير العمل وMCP، كلها في مكان واحد",
+        "titleLine2Rest": "MCPs والمهارات ومنتجات البيانات والإضافات، كل ذلك في مكان واحد.",
         "titleLine2": "وكلاء وحلول وMCP والمزيد",
-        "subtitle": "يمنحك سوق الوكلاء مكاناً لاكتشاف وتفعيل وإدارة\nالوكلاء الموثوقين وMCP والمهارات عبر Accenture",
+        "subtitle": "سوق الوكلاء هو مكانك لاكتشاف وتفعيل وإدارة\nالوكلاء الموثوقين وMCPs والمهارات ومنتجات البيانات والإضافات عبر Accenture",
         "exploreFullCatalog": "استكشف الكتالوج الكامل"
       },
       "assetTypes": {
@@ -321,41 +321,13 @@
         }
       },
       "register": {
-        "title": "هل تريد تسجيل الوكلاء و MCPs؟",
+        "title": "هل تريد تسجيل الوكلاء وMCPs والمهارات ومنتجات البيانات والإضافات؟",
         "subtitle": "يتيح Marketplace ضم الوكلاء من خلال نماذج تسجيل متعددة مع ضمان التوافق مع معايير الصناعة الخاصة بتنظيم الوكلاء.",
-        "buttonTitle": "تسجيل وكيل",
-        "buttonBody": "أضف معرفة مخصصة وسير عمل ومهارات إلى السوق"
-      },
-      "about": {
-        "title": "حول Marketplace",
-        "body": "يربط سوق وكلاء الذكاء الاصطناعي من Accenture فرق المؤسسات بأصول ذكاء اصطناعي جاهزة للإنتاج، مما يسرّع الابتكار ويحقق نتائج أعمال قابلة للقياس."
+        "buttonTitle": "تسجيل أصل",
+        "buttonBody": "أضف معرفة مخصصة ومهارات ومنتجات بيانات وإضافات"
       },
       "footer": {
-        "copyright": "© 2026 Accenture. جميع الحقوق محفوظة.",
-        "columns": {
-          "customers": "للعملاء",
-          "partners": "للشركاء",
-          "business": "الأعمال",
-          "company": "الشركة"
-        },
-        "links": {
-          "aiAgentCatalog": "كتالوج وكلاء الذكاء الاصطناعي",
-          "enterpriseSolutions": "حلول المؤسسات",
-          "pricingPlans": "خطط الأسعار",
-          "supportCenter": "مركز الدعم",
-          "partnerProgram": "برنامج الشركاء",
-          "apiDocumentation": "توثيق API",
-          "integrationHub": "مركز التكامل",
-          "developerPortal": "بوابة المطورين",
-          "caseStudies": "دراسات الحالة",
-          "industryInsights": "رؤى القطاع",
-          "responsibleAi": "الذكاء الاصطناعي المسؤول",
-          "securityCompliance": "الأمن والامتثال",
-          "aboutAccenture": "حول Accenture",
-          "careers": "الوظائف",
-          "newsroom": "الأخبار",
-          "contactUs": "اتصل بنا"
-        }
+        "copyright": "© 2026 Accenture. جميع الحقوق محفوظة."
       }
     },
     "tabs": {

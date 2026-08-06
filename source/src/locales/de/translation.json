@@ -256,9 +256,9 @@
         "bannerLabel": "KI-AGENTEN-MARKTPLATZ",
         "titleLine1": "Entdecken Sie sofort einsatzbereite Unternehmenslösungen",
         "titleLine2Accent": "Agenten,",
-        "titleLine2Rest": "Workflows und MCPs, alles an einem Ort",
+        "titleLine2Rest": "MCPs, Skills, Datenprodukte und Plugins, alles an einem Ort.",
         "titleLine2": "Agenten, Lösungen, MCPs und mehr",
-        "subtitle": "Der Agent Marketplace ist Ihr Ort, um vertrauenswürdige\nAgenten, MCPs und Skills in ganz Accenture zu entdecken, zu aktivieren und zu verwalten",
+        "subtitle": "Der Agent Marketplace ist Ihr Ort, um\nvertrauenswürdige Agenten, MCPs, Skills, Datenprodukte und Plugins in ganz Accenture zu entdecken, zu aktivieren und zu verwalten",
         "exploreFullCatalog": "Gesamten Katalog erkunden"
       },
       "assetTypes": {
@@ -322,41 +322,13 @@
         }
       },
       "register": {
-        "title": "Möchten Sie Agenten und MCPs registrieren?",
+        "title": "Möchten Sie Agenten, MCPs, Skills, Datenprodukte und Plugins registrieren?",
         "subtitle": "Der Marketplace ermöglicht das Onboarding von Agenten über mehrere Registrierungsmodelle und stellt gleichzeitig die Ausrichtung an Industriestandards für die Agentenorchestrierung sicher.",
-        "buttonTitle": "Einen Agenten registrieren",
-        "buttonBody": "Fügen Sie dem Marketplace eigenes Wissen, Workflows und Fähigkeiten hinzu"
-      },
-      "about": {
-        "title": "Über Marketplace",
-        "body": "Accentures AI Agent Marketplace verbindet Unternehmensteams mit produktionsreifen KI-Assets, beschleunigt Innovation und schafft messbare Geschäftsergebnisse."
+        "buttonTitle": "Asset registrieren",
+        "buttonBody": "Fügen Sie benutzerdefiniertes Wissen, Skills, Datenprodukte und Plugins hinzu"
       },
       "footer": {
-        "copyright": "© 2026 Accenture. Alle Rechte vorbehalten.",
-        "columns": {
-          "customers": "Für Kunden",
-          "partners": "Für Partner",
-          "business": "Business",
-          "company": "Unternehmen"
-        },
-        "links": {
-          "aiAgentCatalog": "KI-Agenten-Katalog",
-          "enterpriseSolutions": "Unternehmenslösungen",
-          "pricingPlans": "Preispläne",
-          "supportCenter": "Support-Center",
-          "partnerProgram": "Partnerprogramm",
-          "apiDocumentation": "API-Dokumentation",
-          "integrationHub": "Integrations-Hub",
-          "developerPortal": "Entwicklerportal",
-          "caseStudies": "Fallstudien",
-          "industryInsights": "Branchen-Insights",
-          "responsibleAi": "Verantwortungsvolle KI",
-          "securityCompliance": "Sicherheit und Compliance",
-          "aboutAccenture": "Über Accenture",
-          "careers": "Karriere",
-          "newsroom": "Newsroom",
-          "contactUs": "Kontakt"
-        }
+        "copyright": "© 2026 Accenture. Alle Rechte vorbehalten."
       }
     },
     "tabs": {

@@ -255,9 +255,9 @@
         "bannerLabel": "AI 에이전트 마켓플레이스",
         "titleLine1": "엔터프라이즈에 바로 적용 가능한 솔루션 발견",
         "titleLine2Accent": "에이전트,",
-        "titleLine2Rest": "워크플로와 MCP를 한 곳에서",
+        "titleLine2Rest": "MCPs, 스킬, 데이터 제품, 플러그인을 한곳에서 모두 만나보세요.",
         "titleLine2": "에이전트, 솔루션, MCP 등 더 많은 것",
-        "subtitle": "Agent Marketplace는 신뢰할 수 있는 에이전트, MCP, 스킬을\nAccenture 전반에서 발견하고 활성화하며 관리할 수 있는 공간입니다",
+        "subtitle": "Agent Marketplace는 Accenture 전반에서 신뢰할 수 있는\n에이전트, MCPs, 스킬, 데이터 제품, 플러그인을 발견하고 활성화하며 관리하는 공간입니다",
         "exploreFullCatalog": "전체 카탈로그 탐색"
       },
       "assetTypes": {
@@ -321,41 +321,13 @@
         }
       },
       "register": {
-        "title": "Agents 및 MCP를 등록하시겠습니까?",
+        "title": "에이전트, MCPs, 스킬, 데이터 제품 및 플러그인을 등록하시겠습니까?",
         "subtitle": "Marketplace는 여러 등록 모델을 통해 에이전트 온보딩을 지원하면서 에이전트 오케스트레이션에 대한 업계 표준과의 정렬을 보장합니다.",
-        "buttonTitle": "에이전트 등록",
-        "buttonBody": "사용자 지정 지식, 워크플로, 스킬을 마켓플레이스에 추가하세요"
-      },
-      "about": {
-        "title": "Marketplace 소개",
-        "body": "Accenture의 AI Agent Marketplace는 기업 팀을 프로덕션 준비가 된 AI 자산과 연결하여 혁신을 가속하고 측정 가능한 비즈니스 성과를 이끌어냅니다."
+        "buttonTitle": "자산 등록",
+        "buttonBody": "사용자 지정 지식, 스킬, 데이터 제품 및 플러그인을 추가하세요"
       },
       "footer": {
-        "copyright": "© 2026 Accenture. All rights reserved.",
-        "columns": {
-          "customers": "고객용",
-          "partners": "파트너용",
-          "business": "비즈니스",
-          "company": "회사"
-        },
-        "links": {
-          "aiAgentCatalog": "AI 에이전트 카탈로그",
-          "enterpriseSolutions": "엔터프라이즈 솔루션",
-          "pricingPlans": "요금제",
-          "supportCenter": "지원 센터",
-          "partnerProgram": "파트너 프로그램",
-          "apiDocumentation": "API 문서",
-          "integrationHub": "통합 허브",
-          "developerPortal": "개발자 포털",
-          "caseStudies": "사례 연구",
-          "industryInsights": "산업 인사이트",
-          "responsibleAi": "책임 있는 AI",
-          "securityCompliance": "보안 및 규정 준수",
-          "aboutAccenture": "Accenture 소개",
-          "careers": "채용",
-          "newsroom": "뉴스룸",
-          "contactUs": "문의하기"
-        }
+        "copyright": "© 2026 Accenture. 모든 권리 보유."
       }
     },
     "tabs": {
