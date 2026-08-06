@@ -148,3 +148,17 @@ export const setRefetchAllDataProducts = (refetchAllDataProducts) => {
     refetchAllDataProducts
   };
 };
+
+export const setAllPluginsDetails = (allPluginsDetails) => {
+  return {
+    type: type.ALL_PLUGIN_DETAILS,
+    allPluginsDetails
+  };
+};
+
+export const setRefetchAllPlugins = (refetchAllPlugins) => {
+  return {
+    type: type.REFETCH_ALL_PLUGINS,
+    refetchAllPlugins
+  };
+};

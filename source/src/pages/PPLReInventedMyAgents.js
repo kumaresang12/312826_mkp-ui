@@ -3,13 +3,16 @@ import { motion } from "framer-motion";
 import { Clock, Heart, TrendingUp } from "lucide-react";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
-import { useQuery } from "@apollo/client/react";
-import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries.js"
+import { useQuery, useMutation } from "@apollo/client/react";
+import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries.js";
+import { CLONE_AND_DOWNLOAD_REPO } from "../helpers/GraphQL/Mutations";
+import { toast } from "@/components/ui/sonner";
 import { useTranslation } from "react-i18next";
 import { accent, usePPLTheme } from "@/components/ppl/PPLThemeContext";
 
 import PPLAgentCard from "@/components/ppl/PPLAgentCard";
 import { setSelectedFavorite } from "../store/actions/common.action";
+import { savePluginZipToUserLocation } from "@/components/ppl/PPLReInventedUtils";
 
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -37,6 +40,52 @@ export default function PPLReInventedMyAgents() {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
+  const [cloneAndDownload] = useMutation(CLONE_AND_DOWNLOAD_REPO);
+
+  const handleSkillDownload = async (asset) => {
+    const skillName = asset?.name || asset?.asset_name;
+    const branch = asset?.branch || "main";
+    if (!skillName) {
+      toast.error("Download failed", { description: "Asset name is missing." });
+      return;
+    }
+    try {
+      const { data } = await cloneAndDownload({ variables: { skillName, branch } });
+      const result = data?.cloneAndDownloadRepo;
+      if (!result?.success) throw new Error(result?.error || "Download failed");
+      const bytes = Uint8Array.from(atob(result.fileContent), (c) => c.charCodeAt(0));
+      const blob = new Blob([bytes], { type: "application/zip" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      const downloadName = (asset?.name || asset?.asset_name || "repository").replace(/[<>:"/\\|?*\x00-\x1F]/g, "_").trim();
+      link.download = downloadName.endsWith(".zip") ? downloadName : `${downloadName}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error("Download failed", { description: err?.message || "Could not download repository" });
+    }
+  };
+
+  // Plugin-only download: prompts the user to choose a save location via the OS file picker.
+  const handlePluginDownload = async (asset) => {
+    const pluginName = asset?.name || asset?.asset_name;
+    const branch = asset?.branch || "main";
+    if (!pluginName) {
+      toast.error("Download failed", { description: "Asset name is missing." });
+      return;
+    }
+    try {
+      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch, assetType: "plugin" } });
+      const result = data?.cloneAndDownloadRepo;
+      if (!result?.success) throw new Error(result?.error || "Download failed");
+      await savePluginZipToUserLocation(result.fileContent, pluginName);
+    } catch (err) {
+      toast.error("Download failed", { description: err?.message || "Could not download repository" });
+    }
+  };
 
   useEffect(() => {
     if (fetchFavoriteAgentsData?.fetchFavoriteAgents?.statusCode === 200) {
@@ -49,6 +98,7 @@ export default function PPLReInventedMyAgents() {
     if (String(asset?.category || asset?.assetType || "").trim().toLowerCase() === "skill") return "skills";
     if (asset?.asset_id?.startsWith("skill_")) return "skills";
     if (asset?.asset_id?.startsWith("dataproduct_")) return "data_products";
+    if (asset?.asset_id?.startsWith("plugin_")) return "plugins";
     return "agents";
   };
 
@@ -59,6 +109,8 @@ export default function PPLReInventedMyAgents() {
   const renderAssetCard = (asset, index) => {
     const assetView = getAssetView(asset);
 
+    const isDownloadable = (assetView === "plugins") || (assetView === "skills" && String(asset?.type || "").trim().toLowerCase().replace(/[\s-]+/g, "_") === "source_code");
+
     return (
       <PPLAgentCard
         key={asset.id || asset.asset_id}
@@ -67,6 +119,8 @@ export default function PPLReInventedMyAgents() {
         onRun={() => setRunningAgent(asset)}
         onDetails={() => onOpenDetails(asset)}
         hideRun={assetView !== "agents"}
+        showDownload={isDownloadable}
+        onDownload={() => (assetView==="plugins" ? handlePluginDownload(asset):handleSkillDownload(asset))}
         fetchFavorite={() => refetchFavoriteAgents()}
       />
     );
