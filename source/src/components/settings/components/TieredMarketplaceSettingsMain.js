@@ -703,7 +703,7 @@ function Wizard({ userId, onClose, onSuccess }) {
     );
 
     // Step 3: Start endpoint authentication.
-    const response = await fetch(`${API_BASE}/mcpendpoint`, {
+    const response = await fetch(`${API_BASE}/mcpconnect`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -916,7 +916,7 @@ function Wizard({ userId, onClose, onSuccess }) {
               <div className="dt"><div className="l">Capabilities</div><div className="n" style={{ fontSize: 12, paddingTop: 5 }}>resources · tools · subscribe</div></div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '4px 0 6px' }}>
-              <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)' }}>Choose sections to onboard · L1–L5</span>
+              <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)' }}>Choose sections to onboard · L1–L2</span>
               <span style={{ fontSize: 10, color: 'var(--text-accent)', cursor: 'pointer' }} onClick={() => setSecs(new Set(ONBOARD_CATS.map((c) => c.n)))}>Select all</span>
             </div>
             <div className="otree">{ONBOARD_CATS.map((n) => <OnboardNode key={n.n} node={n} depth={0} secs={secs} setSecs={setSecs} />)}</div>
