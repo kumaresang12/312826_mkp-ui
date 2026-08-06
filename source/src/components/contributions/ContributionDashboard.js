@@ -561,6 +561,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
   }), [departmentRows]);
 
   const action = (msg) => toast({ title: msg });
+  const getSourceFlowRouteSegment = (assetType) => (assetType === "plugin" ? "platformspecific" : "sourcecode");
   const encodeContributionIdForUrl = (value) => {
     const raw = String(value || "");
     if (!raw) return "";
@@ -575,6 +576,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
     const agentIdRaw = String(contribution?.agentId || "").trim();
     const normalizedAssetType = String(selectedAssetType || "agent").trim().toLowerCase();
     const packageAssetType = normalizedAssetType === "skill" ? "skill" : normalizedAssetType === "plugin" ? "plugin" : "agent";
+    const sourceFlowSegment = getSourceFlowRouteSegment(packageAssetType);
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.package.failedTitle", { defaultValue: "Package failed" }),
@@ -587,7 +589,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
     }
     const packageRoutePayload = `${contributionIdRaw}::${agentIdRaw}`;
     const encodedContributionId = encodeContributionIdForUrl(packageRoutePayload);
-    navigate(`${baseRoute}/register/asset/${packageAssetType}/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
+    navigate(`${baseRoute}/register/asset/${packageAssetType}/catalog/${sourceFlowSegment}/package:${encodeURIComponent(encodedContributionId)}`);
   };
   const handleValidate = (contribution) => {
     const contributionIdRaw = String(contribution?.contributionId || "").trim();
@@ -599,6 +601,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
         : normalizedSelectedAssetType === "plugin"
           ? "plugin"
           : "agent";
+    const sourceFlowSegment = getSourceFlowRouteSegment(normalizedAssetType);
     if (!contributionIdRaw) {
       toast({
         title: tr("ppl.registerActivate.validation.failedTitle", { defaultValue: "Validation failed" }),
@@ -633,7 +636,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
       resumeTab: "source",
     };
     const encodedResumePayload = encodeContributionIdForUrl(JSON.stringify(resumePayload));
-    navigate(`${baseRoute}/register/asset/${normalizedAssetType}/catalog/sourcecode?resumeValidate=${encodeURIComponent(encodedResumePayload)}`);
+    navigate(`${baseRoute}/register/asset/${normalizedAssetType}/catalog/${sourceFlowSegment}?resumeValidate=${encodeURIComponent(encodedResumePayload)}`);
   };
   const handleRequestReview = async (contribution) => {
     const isSkillAsset = selectedAssetType === "skill";
@@ -721,7 +724,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
 
   return (
     <div className="riai-background space-y-6">
-      <div className="grid gap-4 md:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[{ label: tr('ppl.registerActivate.dashboard.stats.total', { defaultValue: 'Total' }), val: stats.total, icon: Building2, color: 'text-primary', bg: 'bg-primary/10' },
         { label: tr('ppl.registerActivate.dashboard.status.approved', { defaultValue: 'Approved' }), val: stats.approved, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
         { label: tr('ppl.registerActivate.dashboard.status.in_review', { defaultValue: 'In Review' }), val: stats.inReview, icon: Clock, color: 'text-blue-500', bg: 'bg-blue-500/10' },
@@ -729,12 +732,24 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
         { label: tr('ppl.registerActivate.dashboard.status.failed', { defaultValue: 'Failed' }), val: stats.failed, icon: XCircle, color: 'text-destructive', bg: 'bg-destructive/10' },
         { label: tr('ppl.registerActivate.dashboard.status.validated', { defaultValue: 'Validated' }), val: stats.validated, icon: CircleCheck, color: 'text-blue-500', bg: 'bg-blue-500/10' },
         ].map(m => (
-          <Card key={m.label}><CardContent className="pt-6"><div className="flex items-center gap-3"><div className={`flex h-10 w-10 items-center justify-center rounded-lg ${m.bg}`}><m.icon className={`h-5 w-5 ${m.color} ${m.spin ? 'animate-spin' : ''}`} /></div><div><p className={`text-2xl font-bold ${m.color}`}>{m.val}</p><p className="text-sm text-muted-foreground">{m.label}</p></div></div></CardContent></Card>
+          <Card key={m.label} className="h-full">
+            <CardContent className="h-full pt-4 sm:pt-6">
+              <div className="flex items-center gap-3">
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${m.bg}`}>
+                  <m.icon className={`h-5 w-5 ${m.color} ${m.spin ? 'animate-spin' : ''}`} />
+                </div>
+                <div className="min-w-0">
+                  <p className={`text-xl font-bold sm:text-2xl ${m.color}`}>{m.val}</p>
+                  <p className="text-xs leading-tight text-muted-foreground sm:text-sm">{m.label}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         ))}
       </div>
 
       <div>
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-foreground">
               {tr("ppl.registerActivate.dashboard.departmentOverview.title", { defaultValue: "Department Overview" })}
@@ -746,21 +761,21 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
           <Button
             variant="outline"
             size="sm"
-            className="riai-button-color gap-1.5"
+            className="riai-button-color w-full gap-1.5 sm:w-auto"
             onClick={() => action(tr("ppl.registerActivate.dashboard.toasts.exporting", { defaultValue: "Exporting..." }))}
           >
             <Download className="h-4 w-4" />
             {tr("ppl.registerActivate.dashboard.departmentOverview.export", { defaultValue: "Export" })}
           </Button>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {departmentSummaries.map(s => <DepartmentSummaryCard key={s.department} summary={s} isSelected={selectedDept === s.department} onClick={() => setSelectedDept(selectedDept === s.department ? '_all' : s.department)} />)}
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>{tr("ppl.registerActivate.dashboard.contributionStatus.title", { defaultValue: "Contribution Status" })}</CardTitle>
               <CardDescription>
@@ -776,7 +791,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="relative flex-1 min-w-[200px] max-w-[300px]">
+            <div className="relative w-full flex-1 min-w-[200px] sm:max-w-[300px]">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder={tr("ppl.registerActivate.dashboard.filters.searchAssetPlaceholder", { defaultValue: "Search assets..." })}
@@ -786,7 +801,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
               />
             </div>
             <Select value={selectedDept} onValueChange={setSelectedDept}>
-              <SelectTrigger className="w-[180px] bg-background">
+              <SelectTrigger className="w-full bg-background sm:w-[180px]">
                 <SelectValue placeholder={tr("common.department", { defaultValue: "Department" })} />
               </SelectTrigger>
               <SelectContent className="bg-card">
@@ -795,7 +810,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
               </SelectContent>
             </Select>
             <Select value={selectedStatus} onValueChange={(v) => setSelectedStatus(v)}>
-              <SelectTrigger className="w-[160px] bg-background">
+              <SelectTrigger className="w-full bg-background sm:w-[160px]">
                 <SelectValue placeholder={tr("common.status", { defaultValue: "Status" })} />
               </SelectTrigger>
               <SelectContent className="bg-card">
@@ -803,7 +818,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
               </SelectContent>
             </Select>
             <Select value={selectedFailure} onValueChange={(v) => setSelectedFailure(v)}>
-              <SelectTrigger className="w-[200px] bg-background">
+              <SelectTrigger className="w-full bg-background sm:w-[200px]">
                 <SelectValue placeholder={tr("ppl.registerActivate.dashboard.filters.failure.placeholder", { defaultValue: "Failure Type" })} />
               </SelectTrigger>
               <SelectContent className="bg-card">
@@ -821,7 +836,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
                 }
               }}
             >
-              <SelectTrigger className="w-[160px] bg-background">
+              <SelectTrigger className="w-full bg-background sm:w-[160px]">
                 <SelectValue placeholder={tr("common.assetType", { defaultValue: "Asset Type" })} />
               </SelectTrigger>
               <SelectContent className="bg-card">
@@ -833,7 +848,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
               </SelectContent>
             </Select>
             {(selectedDept !== '_all' || selectedStatus !== '_all' || selectedFailure !== '_all' || search) && (
-              <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => { setSelectedDept('_all'); setSelectedStatus('_all'); setSelectedFailure('_all'); setSearch(''); }}>
+              <Button variant="ghost" size="sm" className="w-full gap-1.5 sm:w-auto" onClick={() => { setSelectedDept('_all'); setSelectedStatus('_all'); setSelectedFailure('_all'); setSearch(''); }}>
                 <RefreshCw className="h-4 w-4" />
                 {tr("ppl.registerActivate.dashboard.filters.clear", { defaultValue: "Clear" })}
               </Button>
