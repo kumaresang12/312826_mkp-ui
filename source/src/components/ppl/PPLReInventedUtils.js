@@ -52,7 +52,12 @@ export function normalizeSkillsData(raw) {
  * @returns {any[]}
  */
 export function normalizeDataProductsData(raw) {
-  return normalizeAssetArray(raw);
+  const items = normalizeAssetArray(raw);
+  return [...items].sort((a, b) => {
+    const orderA = Number.isFinite(a?.order_id) ? a.order_id : Number.POSITIVE_INFINITY;
+    const orderB = Number.isFinite(b?.order_id) ? b.order_id : Number.POSITIVE_INFINITY;
+    return orderA - orderB;
+  });
 }
 
 /**
