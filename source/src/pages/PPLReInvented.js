@@ -66,7 +66,7 @@ import {
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery } from "@/helpers/GraphQL/Queries";
-import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO } from "@/helpers/GraphQL/Mutations";
+import { addFavoriteAssetMutation, removeFavoriteAssetMutation, CLONE_AND_DOWNLOAD_REPO } from "@/helpers/GraphQL/Mutations";
 import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
 import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
@@ -714,7 +714,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const allMcps = useSelector((state) => state?.commonReducer?.allMcpDetails) || EMPTY_ASSETS;
   const allDataProductsFromStore = useSelector((state) => state?.commonReducer?.allDataProductDetails) || EMPTY_ASSETS;
   const allSkills = useSelector((state) => state?.commonReducer?.allSkillDetails) || EMPTY_ASSETS;
-  
+
   const [cloneAndDownload] = useMutation(CLONE_AND_DOWNLOAD_REPO);
 
   // Search API call to get matching asset IDs
@@ -875,14 +875,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     tabs.sort((a, b) => a.assetTypeId - b.assetTypeId);
 
     // Fallback to default tabs if API returns empty
-    if (tabs.length === 0) {
-      return [
-        { id: "agents", assetTypeName: "Agents", status: "Active" },
-        { id: "mcps", assetTypeName: "MCPs", status: "Active" },
-        { id: "skills", assetTypeName: "Skills", status: "Upcoming" },
-        { id: "data_products", assetTypeName: "Data Products", status: "Active" },
-      ];
-    }
+    // if (tabs.length === 0) {
+    //   return [
+    //     { id: "agents", assetTypeName: "Agents", status: "Active" },
+    //     { id: "mcps", assetTypeName: "MCPs", status: "Active" },
+    //     { id: "skills", assetTypeName: "Skills", status: "Upcoming" },
+    //     { id: "data_products", assetTypeName: "Data Products", status: "Active" },
+    //   ];
+    // }
 
     return tabs;
   }, [fetchAssetTypesData]);
