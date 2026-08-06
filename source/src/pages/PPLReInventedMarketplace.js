@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bot, Server, XCircle } from "lucide-react";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious} from "@/components/ui/pagination";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries";
+import { fetchFavoriteAgentsQuery, fetchAgentRunCountsQuery } from "../helpers/GraphQL/Queries";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../helpers/GraphQL/Mutations";
 import { setSelectedFavorite } from "../store/actions/common.action";
@@ -202,6 +202,34 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
 
   const { data: fetchFavoriteAgentsData, refetch:refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, { variables: { enterpriseId: enterpriseId, lang: selectedLanguage }, skip: !enterpriseId });
   const isSearching = searchText && searchText.trim().length > 0;
+
+  // ── Agent run counts (rendered on each agent tile, bumped on "Run Agent") ──
+  const [agentRunCounts, setAgentRunCounts] = useState({});
+  const agentAssetIds = React.useMemo(
+    () => (Array.isArray(allAgents) ? allAgents.map((a) => a?.asset_id).filter(Boolean) : []),
+    [allAgents]
+  );
+  const { data: fetchAgentRunCountsData } = useQuery(fetchAgentRunCountsQuery, {
+    variables: { assetIds: agentAssetIds },
+    skip: agentAssetIds.length === 0,
+  });
+
+  useEffect(() => {
+    const result = fetchAgentRunCountsData?.fetchAgentRunCounts;
+    if (result?.statusCode === 200 && Array.isArray(result.data)) {
+      setAgentRunCounts((prev) => {
+        const next = { ...prev };
+        result.data.forEach((row) => {
+          if (row?.asset_id) next[row.asset_id] = row.runagent_count ?? 0;
+        });
+        return next;
+      });
+    }
+  }, [fetchAgentRunCountsData]);
+
+  const handleAgentRunCountChange = useCallback((assetId, newCount) => {
+    setAgentRunCounts((prev) => ({ ...prev, [assetId]: newCount }));
+  }, []);
 
   const normalizedActiveFilter = React.useMemo(() => (
     activeFilter && typeof activeFilter === "object"
@@ -734,6 +762,8 @@ function MarketplaceTab({ t, filtered, totalAgentCount = 0, agentPage = 1, agent
                       hideRun={agent.category === "skill"}
                       fetchFavorite={() => refetchFavoriteAgents()}
                       filterLabel={filterLabel}
+                      runCount={agentRunCounts[agent.asset_id]}
+                      onRunCountChange={handleAgentRunCountChange}
                     />
                   )
                 ))

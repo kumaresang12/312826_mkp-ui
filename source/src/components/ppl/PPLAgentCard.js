@@ -1,12 +1,13 @@
 import React from "react";
-import { Activity, Star, ShieldCheck, FileCheck, Eye, Play, Heart } from "lucide-react";
+import { Activity, Star, ShieldCheck, FileCheck, Eye, Play, Heart, Download } from "lucide-react";
 import { motion } from "framer-motion";
 import { usePPLTheme, p, accent } from "./PPLThemeContext";
 import { useMutation } from "@apollo/client/react";
 import { useDispatch, useSelector } from 'react-redux';
-import { addFavoriteAssetMutation, removeFavoriteAssetMutation } from "../../helpers/GraphQL/Mutations";
+import { addFavoriteAssetMutation, removeFavoriteAssetMutation, incrementAgentRunCountMutation } from "../../helpers/GraphQL/Mutations";
 import { useTranslation } from "react-i18next";
 import { runAgentFlow } from "../../helpers/runAgentFlow";
+import { canIncrementAgentRunCount } from "../../helpers/agentRunCountThrottle";
 import brandConfig from "../../../config.json";
 // eslint no-unused-vars doesn't count JSX member usage (e.g. <motion.div />)
 const _motion = motion;
@@ -25,7 +26,7 @@ const headerDepartmentColors = {
   dark: "bg-[hsl(25_32%_18%)] text-[hsl(28_80%_76%)]",
 };
 
-const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,filterLabel }) => {
+const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, showDownload, onDownload, fetchFavorite,  filterLabel, runCount, onRunCountChange }) => {
   const { t: tr } = useTranslation();
   const dispatch = useDispatch();
   const { theme } = usePPLTheme();
@@ -43,6 +44,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
 
   const [addFavoriteAsset] = useMutation(addFavoriteAssetMutation);
   const [removeFavoriteAsset] = useMutation(removeFavoriteAssetMutation);
+  const [incrementAgentRunCount] = useMutation(incrementAgentRunCountMutation);
   const usageData = (() => {
     if (!agent?.usage) return {};
     if (typeof agent.usage === "object") return agent.usage;
@@ -72,6 +74,7 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
     overflow: "hidden",
   };
   const hasPrimaryAction = !hideRun;
+  const isRunDisabled = agent?.run_status === false;
   const btnColor = brandConfig.button?.color || "";
   const primaryButtonClass = light
     ? "inline-flex h-9 w-full max-w-[200px] rounded-[8px] bg-[#53c0c8] px-5 text-white text-[11px] font-medium items-center justify-center transition-all duration-200 hover:bg-[#40aeb6] active:scale-[0.98] shadow-[0_1px_8px_rgba(83,192,200,0.3)] riai-button-color"
@@ -83,7 +86,23 @@ const PPLAgentCard = ({ agent, index, onRun, onDetails, hideRun, fetchFavorite,f
   const secondaryButtonStyle = btnColor ? { borderColor: btnColor, color: btnColor, backgroundColor: light ? "#ffffff" : undefined } : undefined;
 
   const handleRunAgent = async () => {
+    if (isRunDisabled) return;
     try {
+      // Fire-and-forget: bump runagent_count in the DB (throttled to once per
+      // 5s per agent) and reflect the new value on the card without blocking
+      // the actual run-agent flow. Only applies to real agents, not data products.
+      if (!agent?.asset_id?.startsWith("dataproduct_") && canIncrementAgentRunCount(agent.asset_id)) {
+        incrementAgentRunCount({ variables: { assetId: agent.asset_id } })
+          .then((response) => {
+            const result = response?.data?.incrementAgentRunCount;
+            const updatedCount = result?.data?.runagent_count;
+            if (result?.statusCode === 200 && updatedCount != null && typeof onRunCountChange === "function") {
+              onRunCountChange(agent.asset_id, updatedCount);
+            }
+          })
+          .catch((err) => console.error("Failed to increment agent run count", err));
+      }
+
       await runAgentFlow({
         agent,
         enterpriseId,
@@ -187,10 +206,12 @@ const catalogLabel = sortedNames.join(", ");
             />
           </button>
 
+          {!agent?.asset_id?.startsWith("plugin_") && (
           <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full ${light ? "bg-[hsl(35_100%_96%)]" : "bg-[hsl(42_40%_18%)]"}`}>
             <Star className="h-3 w-3 text-[hsl(42_70%_57%)] fill-[hsl(42_70%_57%)]" />
             <span className={`text-[12px] font-medium ${light ? "text-[hsl(25_22%_22%)]" : tk.textPrimary}`}>{rating}</span>
           </div>
+          )}
         </div>
       </div>
 
@@ -224,7 +245,7 @@ const catalogLabel = sortedNames.join(", ");
       {!agent?.asset_id?.startsWith("dataproduct_") && (
       <div className={`relative flex items-center gap-1.5 text-[11px] ${tk.textMuted} mb-3`}>
         <Activity className="h-3.5 w-3.5" />
-        <span className="font-medium">{usageData?.total_runs}</span>
+        <span className="font-medium">{runCount ?? 0}</span>
         <span className={light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]"}>•</span>
         <span className="truncate">
            {Array.isArray(integrations)
@@ -268,11 +289,28 @@ const catalogLabel = sortedNames.join(", ");
       {/* Actions */}
       <div className={`relative flex flex-nowrap items-center justify-center gap-3 pt-4 border-t ${tk.border}`}>
         {hasPrimaryAction && (
-          <button type="button" onClick={handleRunAgent}
-            className={primaryButtonClass}
-            style={primaryButtonStyle}>
-            {tr("common.runAgent", { defaultValue: "Run Agent" })}
-          </button> 
+          <span
+            className="inline-flex"
+            title={isRunDisabled ? tr("common.agentUnavailable", { defaultValue: "This agent is currently unavailable." }) : undefined}
+          >
+            <button type="button" onClick={handleRunAgent}
+              disabled={isRunDisabled}
+              className={`${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#53c0c8]`}
+              style={primaryButtonStyle}>
+              {tr("common.runAgent", { defaultValue: "Run Agent" })}
+            </button>
+          </span>
+        )}
+        {showDownload && (
+          <button
+            type="button"
+            onClick={() => onDownload?.(agent)}
+            className={`${primaryButtonClass} gap-1.5`}
+            style={primaryButtonStyle}
+          >
+            <Download className="h-3.5 w-3.5" />
+            {tr("common.download", { defaultValue: "Download" })}
+          </button>
         )}
         <button onClick={() => onDetails?.(agent)}
           className={secondaryButtonClass}
