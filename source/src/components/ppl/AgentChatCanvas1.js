@@ -2090,12 +2090,17 @@ function renderInlineMd(text, keyPrefix, isUserMessage = false) {
   return tokens.map((token, i) => {
     const k = `${keyPrefix}-tk${i}`;
     switch (token.type) {
-      case "code":
+      case "code": {
+        // A backtick-wrapped URL should render as a link, not a code badge.
+        if (/^https?:\/\/\S+$/.test(token.content.trim())) {
+          return <React.Fragment key={k}>{renderLinkifiedText(token.content, k, isUserMessage)}</React.Fragment>;
+        }
         return (
           <code key={k} className="px-1.5 py-0.5 rounded text-[11px] font-mono" style={inlineCodeStyle}>
             {token.content}
           </code>
         );
+      }
       case "bold":
         return <strong key={k}>{renderLinkifiedText(token.content, k, isUserMessage)}</strong>;
       case "italic":
