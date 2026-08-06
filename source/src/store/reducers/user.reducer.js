@@ -2,7 +2,7 @@
 import * as type from "../action-types";
 
 const initialState = {
-    username: "kiruthiga kumaran",
+   username: "kiruthiga.kumaran",
    email: "kiruthiga.kumaran@accenture.com",
    roles: [
            "uma_authorization",
@@ -25,10 +25,11 @@ const initialState = {
        "/Finance",
        "/Global",
        "/cloveui-group"
-      
+     
    ],
    isAuthenticated: true,
    userLoaded: false
+
 };
 
 const UserReducer = (state = initialState, action) => {

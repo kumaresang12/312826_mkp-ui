@@ -138,7 +138,7 @@ export function AssetTypeSelector({
       isBeta: true,
       title: "Agent",
       description:
-        "Register and test the next-generation Agent onboarding experience.",
+        "Instantly deploy ready-to-use AI agents designed to automate specific tasks across your business functions.",
     });
   }
 

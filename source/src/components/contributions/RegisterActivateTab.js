@@ -103,7 +103,6 @@ import RegisterDataProductAudience from "./DataProduct/RegisterDataProductAudien
 import RegisterDataProductUseCase from "./DataProduct/RegisterDataProductUseCase";
 import RegisterDataProductGovernance from "./DataProduct/RegisterDataProductGoverence";
 import DeployedAgentBeta from "./DeployedAgentBeta/DeployedAgentBeta";
-import AgentBetaCatalog from "./DeployedAgentBeta/AgentBetaCatalog";
 import AgentBetaRegistration from "./DeployedAgentBeta/AgentBetaRegistration";
 
 const agentContributionModeMeta = [
@@ -5487,13 +5486,7 @@ const stepLabel =
                 </>
               )}
 
-              {/* Agent Beta Registration Page */}
-              {currentStep === 2 &&
-                selectedAssetType === "agentbeta" && (
-                <AgentBetaRegistration
-                  contributeBasePath={contributeBasePath}
-                />
-              )}
+            
               {/* Step 2: Catalog Destination */}
               {currentStep === 2 && selectedAssetType && selectedAssetType !== "agentbeta" && (
                 <div className="space-y-4">

@@ -1163,3 +1163,21 @@ export const ACTIVATE_DATA_PRODUCT_CONTRIBUTION = gql`
     }
 }
 `
+
+export const ATTACH_ENTITY = gql`
+  mutation AttachEntity($input: AttachEntityInput!, $node_id: Int!) {
+    attachEntity(input: $input, node_id: $node_id) {
+      statusCode
+      statusMessage
+      data {
+        id
+        ownerService
+        entityType
+        entityId
+        relationMetadata
+        attachedBy
+        attachedAt
+      }
+    }
+  }
+`;

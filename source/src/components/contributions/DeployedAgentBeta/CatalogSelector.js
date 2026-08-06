@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { FetchTenantTree } from '../../../helpers/GraphQL/Queries';
+import { FETCH_CATALOG_DATA_QUERY, FetchTenantTree } from '../../../helpers/GraphQL/Queries';
 import { useSelector } from 'react-redux';
 import { useQuery } from '@apollo/client/react';
 import {
@@ -46,31 +46,14 @@ const parseTenantTree = (treeJson) => {
   }
 };
 
-function CatalogSelector({catalogID, setCatalogID}) {
+
+
+function CatalogSelector({setCatalogChildId, catalogChildName, setCatalogChildName, setCatalogParentName}) {
     const { t: tr } = useTranslation();
 
     const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
 
-    const [catalogSections, setCatalogSections] = useState({});
-    const [sectionPolicies, setSectionPolicies] = useState({});
     const [treeJson, setTreeJson] = useState([]);
-
-    const [displayCardFields, setDisplayCardFields] = useState({
-        one_liner: true,
-        compliance_badge: true,
-        a2a_badge: true,
-        mcp_badge: true,
-        roi_metrics: true,
-        price: true,
-        rating: true,
-        usage_count: true,
-        department_tag: true,
-        owner_avatar: false,
-        version_badge: false,
-        last_updated: false,
-        sla_indicator: false,
-        tags: true,
-    });
 
     const { data: tenantTreeData, loading: tenantTreeLoading, error: fetchTenantTreeError } = useQuery(FetchTenantTree , {variables: { tenantCode: "marketplace", includeEntities: true }, fetchPolicy: 'network-only', notifyOnNetworkStatusChange: true,});
 
@@ -94,16 +77,12 @@ function CatalogSelector({catalogID, setCatalogID}) {
               })}
             </div>
           ) : (
-            <CatalogList              
-              catalogSections={catalogSections}
-              setCatalogSections={setCatalogSections}
-              sectionPolicies={sectionPolicies}
-              setSectionPolicies={setSectionPolicies}
-              displayCardFields={displayCardFields}
-              setDisplayCardFields={setDisplayCardFields}
+            <CatalogList   
+              setCatalogChildId={setCatalogChildId}           
+              setCatalogParentName={setCatalogParentName}
               treeJson={treeJson}
-              setCatalogID={setCatalogID}
-              catalogID={catalogID}
+              setCatalogChildName={setCatalogChildName}
+              catalogChildName={catalogChildName}
             />
           )}</div>
     )

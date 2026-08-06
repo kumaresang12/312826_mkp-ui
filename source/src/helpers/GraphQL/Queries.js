@@ -964,3 +964,4 @@ query GetTenantTree ($tenantCode: String!, $includeEntities: Boolean!) {
         }
     }
 }`;
+

@@ -502,10 +502,6 @@ const CatalogSection = ({
                 <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </div>
             </div>
-
-            <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground opacity-0 shadow-md transition-opacity whitespace-nowrap group-hover:opacity-100 z-10">
-              {tr('common.comingSoon', { defaultValue: 'Coming Soon' })}
-            </div>
           </div>
         </div>
       )}
@@ -514,15 +510,13 @@ const CatalogSection = ({
 };
 
 export function CatalogList({
-  refreshCatalogData,
+  setCatalogChildId,
+  setCatalogParentName,
   treeJson,
-  setCatalogID,
-  catalogID
+  setCatalogChildName,
+  catalogChildName
 }) {
   const { t: tr } = useTranslation();
-  const [apiMessage, setApiMessage] = useState('');
-  const [apiMessageType, setApiMessageType] = useState('');
-  const [pendingRefresh, setPendingRefresh] = useState(false);
   const [hierarchyData, setHierarchyData] = useState(() =>
     normalizeHierarchyNodes(parseHierarchyTree(treeJson))
   );
@@ -540,21 +534,6 @@ export function CatalogList({
     setHierarchyData(nextHierarchyTree);
     setHierarchyExpanded(buildHierarchyExpansionState(nextHierarchyTree, true));
   }, [treeJson]);
-
-  const clearMainMessage = () => {
-    setApiMessage('');
-    setApiMessageType('');
-    setPendingRefresh(false);
-  };
-
-  const handleCloseSuccessMessage = async () => {
-    const shouldRefreshCatalog = pendingRefresh;
-    clearMainMessage();
-
-    if (shouldRefreshCatalog && refreshCatalogData) {
-      await refreshCatalogData();
-    }
-  };
 
   const visibleHierarchyNodes = filterHierarchyNodes(hierarchyData, hierarchySearch);
 
@@ -574,18 +553,14 @@ export function CatalogList({
     setEditingHierarchyName('');
   };
 
-  const renderHierarchyNode = (node) => {
+  const renderHierarchyNode = (node, rootParentName) => {
     const hasChildren = !!node?.children?.length;
     const hasExpandableContent = hasChildren;
     const isExpanded = hierarchyExpanded[node.id] ?? true;
     const displayName = node.name;
-    // const levelStyle = HIERARCHY_LEVEL_STYLES[node.depth] || HIERARCHY_LEVEL_STYLES[1];
-    // const directSubLevelCount = (node.children || []).length;
-    // const directAssetCount = (node.attached_entities || []).length;
     const isEditing = editingHierarchyId === node.id;
     const depthOffset = Math.max(Number(node.depth) - 1, 0) * HIERARCHY_GUIDE_SPACING;
-    const guideColumns = Array.from({ length: Math.max(Number(node.depth) - 1, 0) });
-    // const showComposer = pendingHierarchyParentId === node.id;
+    const guideColumns = Array.from({ length: Math.max(Number(node.depth) - 1, 0) });;
 
     return (
         <div key={node.id}>
@@ -609,7 +584,9 @@ export function CatalogList({
 
             <div className="group flex min-h-[34px] items-center gap-2 rounded-md px-2 py-1.5 text-slate-700 transition-colors hover:bg-[#f3fbfa] dark:text-slate-200 dark:hover:bg-slate-900/70"
             onClick={() => {if(!hasChildren){
-              setCatalogID(node.id)}}
+              setCatalogChildId(node.id)
+              setCatalogChildName(displayName)
+              setCatalogParentName(rootParentName)}}
             }
             >
               <button
@@ -665,13 +642,13 @@ export function CatalogList({
               <div className="ml-auto flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
                 {
                   !hasChildren && (
-                    <RadioGroup value={catalogID}>
-                  <RadioGroupItem 
-                    value={node.id} 
-                    id={node.id}
-                    checked={catalogID===node.id}
-                    className="h-5 w-5 flex items-center justify-center" />
-                  </RadioGroup>
+                    <RadioGroup value={catalogChildName}>
+                    <RadioGroupItem 
+                      value={displayName} 
+                      id={node.id}
+                      checked={catalogChildName===displayName}
+                      className="h-5 w-5 flex items-center justify-center" />
+                    </RadioGroup>
                   )
                 }
               </div>
@@ -680,7 +657,7 @@ export function CatalogList({
 
           {hasExpandableContent && isExpanded && (
             <div>
-              {node.children.map((childNode) => renderHierarchyNode(childNode))}
+              {node.children.map((childNode) => renderHierarchyNode(childNode, rootParentName))}
             </div>
           )}
       </div>
@@ -690,8 +667,8 @@ export function CatalogList({
   return (
     <div className="space-y-6">
       <Card>
-        {/* <CardHeader>
-          <CardTitle className="mt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
+        <CardHeader>
+          {/*<CardTitle className="mt-4 text-[15px] font-semibold leading-[1.2] md:text-[17px] text-foreground flex items-center gap-2">
             {tr('ppl.registerActivate.catalogSelectorL1-L9.title', {
               defaultValue: 'Step 1',
             })}
@@ -701,8 +678,8 @@ export function CatalogList({
               defaultValue:
                 'Choose Catalog, where your agent should be register in the marketplace',
             })}
-          </CardDescription>
-        </CardHeader> */}
+          </CardDescription>*/}
+        </CardHeader>
 
         <CardContent className="space-y-6">
           <div className="flex flex-col gap-4">
@@ -724,7 +701,7 @@ export function CatalogList({
               <div className="rounded-[18px] border border-slate-200 bg-white p-3 shadow-inner">
                 <div className="space-y-1 p-3">
                   {visibleHierarchyNodes.length ? (
-                    visibleHierarchyNodes.map((node) => renderHierarchyNode(node))
+                    visibleHierarchyNodes.map((node) => renderHierarchyNode(node, node.name))
                   ) : (
                     <div className="rounded-lg border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
                       {tr('settings.catalog.hierarchy.emptySearch', {
@@ -744,39 +721,6 @@ export function CatalogList({
             </div>
         </CardContent>
       </Card>
-
-
-      {apiMessage && (
-        <div
-          className={`rounded-lg border px-4 py-3 text-sm font-medium ${
-            apiMessageType === 'success'
-              ? 'border-green-200 bg-green-50 text-green-700'
-              : 'border-red-200 bg-red-50 text-red-700'
-          }`}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="pr-2">
-              <p>{apiMessage}</p>
-              {apiMessageType === 'success' && pendingRefresh && (
-                <p className="mt-1 text-xs opacity-80">
-                  {tr('settings.catalog.refreshHint', {
-                    defaultValue: 'Click close to refresh and load the updated data.',
-                  })}
-                </p>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleCloseSuccessMessage}
-              className="shrink-0 rounded-md p-1 hover:bg-muted transition-colors"
-              title={tr('common.closeMessage', { defaultValue: 'Close message' })}
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+   </div>
   );
 }

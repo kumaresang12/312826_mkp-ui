@@ -89,6 +89,7 @@ export default function RegistrationMethodSelection({
   hideLayout = false,
 }) {
   const currentMethod = selectedMethod || "deployed-agent";
+  const [showGetStarted, setShowGetStarted] = useState(false);
   if (hideLayout) {
   return (
     <>
@@ -97,19 +98,26 @@ export default function RegistrationMethodSelection({
         {registrationMethods.map((method) => {
           const Icon = method.icon;
           const isSelected = currentMethod === method.key;
-
+          const isDisabled = method.key === "source-code" || method.key === "packaged-agent";
           return (
             <Card
               key={method.key}
               role="button"
               tabIndex={0}
-              onClick={() => setSelectedMethod(method.key)}
-              className={`relative min-h-[260px] cursor-pointer rounded-xl border bg-white p-5 transition
-              ${
-                isSelected
-                  ? "border-[#2F8C83] ring-1 ring-[#2F8C83]"
-                  : "border-[#E1E6EA] hover:border-[#95C8C3]"
-              }`}
+              onClick={() => {
+  if (isDisabled) return;
+  setSelectedMethod(method.key);
+}}
+              className={`
+  relative h-[320px] rounded-xl border px-6 py-6 shadow-none transition
+  ${
+    isDisabled
+      ? "cursor-not-allowed bg-[#F8F9FA] opacity-60 border-[#E1E6EA]"
+      : isSelected
+      ? "cursor-pointer bg-white border-[#2F8C83] ring-1 ring-[#2F8C83]"
+      : "cursor-pointer bg-white border-[#E1E6EA] hover:border-[#95C8C3]"
+  }
+`}
             >
               <div className="flex items-start justify-between">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#DEE5EA] bg-white">
@@ -276,10 +284,10 @@ export default function RegistrationMethodSelection({
             {/* Back Link */}
             <button
               type="button"
-              className="mb-8 flex items-center gap-2 text-sm font-semibold text-[#2F8C83]"
+              className="mb-8 flex items-center gap-2 text-2xl font-semibold text-[#2F8C83]"
               onClick={onBack}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-6 w-6" />
               Register and Activate
             </button>
 
@@ -345,26 +353,26 @@ export default function RegistrationMethodSelection({
                       {method.description}
                     </p>
 
-                    <div className="mt-8 flex flex-col items-start gap-3">
-                      {method.actions.map((action) => (
-                        <span
-                          key={action}
-                          className="
-                            rounded-md
-                            bg-[#F4F6F8]
-                            px-3
-                            py-1.5
-                            text-[12px]
-                            font-medium
-                            text-[#51606F]
-                            "
-                        >
-                          {action}
-                        </span>
-                      ))}
-                    </div>
+                    <div className="mt-8 flex flex-col items-start gap-3 mb-10">
+  {method.actions.map((action) => (
+    <span
+      key={action}
+      className="
+        rounded-md
+        bg-[#F4F6F8]
+        px-3
+        py-1.5
+        text-[12px]
+        font-medium
+        text-[#51606F]
+      "
+    >
+      {action}
+    </span>
+  ))}
+</div>
 
-                    <div className="absolute bottom-7 left-6 flex items-center gap-1 text-xs font-semibold text-[#2F8C83]">
+                    <div className="absolute bottom-2 left-6 mt-4 flex items-center gap-1 text-xs font-semibold text-[#2F8C83]">
                       <span className="flex h-3.5 w-3.5 items-center justify-center rounded-sm border border-[#2F8C83] text-[10px]">
                         i
                       </span>
@@ -437,16 +445,25 @@ export default function RegistrationMethodSelection({
           <div className="fixed bottom-0 left-[72px] right-0 border-t border-[#EEF0F2] bg-white px-8 py-4">
             <div className="mx-auto flex max-w-[1120px] justify-end">
               <Button
-                className="
-                  bg-[#2F8C83]
-                  text-white
-                  hover:bg-[#26766F]
-                "
-                onClick={() => onGetStarted?.(selectedMethod)}
-              >
-                Let's get started
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
+  variant="outline"
+  className="
+    h-10
+    rounded-xl
+    border-[#8CC8C2]
+    bg-white
+    px-5
+    text-[#23867F]
+    font-medium
+    hover:bg-[#23867F]
+    hover:text-white
+    hover:border-[#23867F]
+    transition-all
+  "
+  onClick={() => onGetStarted?.(selectedMethod)}
+>
+  Let's Get Started
+  <ArrowRight className="ml-2 h-4 w-4" />
+</Button>
             </div>
           </div>
         </main>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -246,7 +246,22 @@ export function CatalogPolicyData({
 
   const [currentStep, setCurrentStep] = useState(1);
 
+  // Prevents the parent→child effect from echoing back a change the child itself triggered.
+  const syncingToParentRef = useRef(false);
+
+  // Sync child state → parent.
   useEffect(() => {
+    if (typeof setCatalogPolicyProp !== "function") return;
+    syncingToParentRef.current = true;
+    setCatalogPolicyProp(catalogPolicyData);
+  }, [catalogPolicyData, setCatalogPolicyProp]);
+
+  // Sync parent → child only when the parent genuinely changed (not an echo).
+  useEffect(() => {
+    if (syncingToParentRef.current) {
+      syncingToParentRef.current = false;
+      return;
+    }
     if (catalogPolicyProp) {
       setCatalogPolicyData(normalizeCatalogPolicy(catalogPolicyProp));
     }
@@ -265,17 +280,9 @@ export function CatalogPolicyData({
 
   const updateCatalogPolicyData = useCallback(
     (updater) => {
-      setCatalogPolicyData((prev) => {
-        const updatedValue = updater(normalizeCatalogPolicy(prev));
-
-        if (typeof setCatalogPolicyProp === "function") {
-          setCatalogPolicyProp(updatedValue);
-        }
-
-        return updatedValue;
-      });
+      setCatalogPolicyData((prev) => updater(normalizeCatalogPolicy(prev)));
     },
-    [setCatalogPolicyProp]
+    []
   );
 
   const handleBackClick = useCallback(() => {

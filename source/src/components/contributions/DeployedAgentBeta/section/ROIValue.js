@@ -98,6 +98,7 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
       ...prev,
       [field]: filtered !== raw ? "Only numbers are allowed." : undefined,
     }));
+    setRoiErrors((prev) => ({ ...prev, [field]: undefined }));
     setRoiDetails((prev) => ({ ...prev, [field]: filtered }));
   };
 
@@ -107,6 +108,7 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
       ...prev,
       [field]: filtered !== raw ? "Only whole numbers are allowed." : undefined,
     }));
+    setRoiErrors((prev) => ({ ...prev, [field]: undefined }));
     setRoiDetails((prev) => ({ ...prev, [field]: filtered }));
   };
 
@@ -169,6 +171,38 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
       errors.basePrice = "Base Price is required.";
     }
 
+    if (!String(roiDetails.pricePerRun || "").trim()) {
+      errors.pricePerRun = "Price Per Run is required.";
+    }
+
+    if (!String(roiDetails.timeSavedPerRun || "").trim()) {
+      errors.timeSavedPerRun = "Time Saved Per Run is required.";
+    }
+
+    if (!String(roiDetails.estimatedRunsPerMonth || "").trim()) {
+      errors.estimatedRunsPerMonth = "Estimated Runs Per Month is required.";
+    }
+
+    if (!String(roiDetails.estimatedMonthlyPrice || "").trim()) {
+      errors.estimatedMonthlyPrice = "Estimated Monthly Price is required.";
+    }
+
+    setRoiErrors(errors);
+
+    return Object.keys(errors).length === 0;
+  };
+
+  const validateStepTwo = () => {
+    const errors = {};
+
+    if (!String(roiDetails.monthlyManualCost || "").trim()) {
+      errors.monthlyManualCost = "Monthly Manual Cost is required.";
+    }
+
+    if (!String(roiDetails.monthlyManualHours || "").trim()) {
+      errors.monthlyManualHours = "Monthly Manual Hours is required.";
+    }
+
     setRoiErrors(errors);
 
     return Object.keys(errors).length === 0;
@@ -192,6 +226,8 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
   };
 
   const handleContinue = () => {
+    if (!validateStepTwo()) return;
+
     if (typeof setRoiValue === "function") {
       setRoiValue((prev) => ({
         ...INITIAL_ROI_VALUE,
@@ -299,10 +335,12 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
                         rows={4}
                         value={roiDetails.expectedBusinessOutcome}
                         onChange={(e) =>
-                          setRoiDetails((prev) => ({
+                          {
+                            setRoiErrors((prev) => ({ ...prev, expectedBusinessOutcome: undefined }));
+                            setRoiDetails((prev) => ({
                             ...prev,
                             expectedBusinessOutcome: e.target.value,
-                          }))
+                          }))}
                         }
                         placeholder="e.g. Reduce time-to-insight from days to minutes"
                       />
@@ -328,10 +366,12 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
                         rows={4}
                         value={roiDetails.problemBeingSolved}
                         onChange={(e) =>
-                          setRoiDetails((prev) => ({
+                          {
+                            setRoiErrors((prev) => ({ ...prev, problemBeingSolved: undefined }));
+                            setRoiDetails((prev) => ({
                             ...prev,
                             problemBeingSolved: e.target.value,
-                          }))
+                          }))}
                         }
                         placeholder="e.g. Marketing teams spend 2+ days manually analyzing customer data"
                       />
@@ -435,7 +475,7 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
                     <div className="mt-6 grid grid-cols-2 gap-6">
                       <div>
                         <label className="mb-2 block text-sm font-medium">
-                          Price Per Run
+                          Price Per Run *
                         </label>
 
                         <Input
@@ -449,6 +489,10 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
                           <p className="mt-1 text-xs font-medium text-red-600">{inputErrors.pricePerRun}</p>
                         )}
 
+                        {roiErrors.pricePerRun && (
+                          <p className="mt-1 text-xs font-medium text-red-600">{roiErrors.pricePerRun}</p>
+                        )}
+
                         <p className="mt-1 text-xs text-muted-foreground">
                           Cost charged for each successful agent execution.
                         </p>
@@ -456,7 +500,7 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
 
                       <div>
                         <label className="mb-2 block text-sm font-medium">
-                          Time Saved Per Run
+                          Time Saved Per Run *
                         </label>
 
                         <Input
@@ -470,6 +514,10 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
                           <p className="mt-1 text-xs font-medium text-red-600">{inputErrors.timeSavedPerRun}</p>
                         )}
 
+                        {roiErrors.timeSavedPerRun && (
+                          <p className="mt-1 text-xs font-medium text-red-600">{roiErrors.timeSavedPerRun}</p>
+                        )}
+
                         <p className="mt-1 text-xs text-muted-foreground">
                           Approximate manual time saved each time the agent
                           runs.
@@ -480,7 +528,7 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
                     <div className="mt-6 grid grid-cols-2 gap-6">
                       <div>
                         <label className="mb-2 block text-sm font-medium">
-                          Estimated Runs Per Month
+                          Estimated Runs Per Month *
                         </label>
 
                         <Input
@@ -494,6 +542,10 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
                           <p className="mt-1 text-xs font-medium text-red-600">{inputErrors.estimatedRunsPerMonth}</p>
                         )}
 
+                        {roiErrors.estimatedRunsPerMonth && (
+                          <p className="mt-1 text-xs font-medium text-red-600">{roiErrors.estimatedRunsPerMonth}</p>
+                        )}
+
                         <p className="mt-1 text-xs text-muted-foreground">
                           Expected number of times the agent will run each
                           month.
@@ -502,7 +554,7 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
 
                       <div>
                         <label className="mb-2 block text-sm font-medium">
-                          Estimated Monthly Price
+                          Estimated Monthly Price *
                         </label>
 
                         <Input
@@ -514,6 +566,10 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
 
                         {inputErrors.estimatedMonthlyPrice && (
                           <p className="mt-1 text-xs font-medium text-red-600">{inputErrors.estimatedMonthlyPrice}</p>
+                        )}
+
+                        {roiErrors.estimatedMonthlyPrice && (
+                          <p className="mt-1 text-xs font-medium text-red-600">{roiErrors.estimatedMonthlyPrice}</p>
                         )}
 
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -541,7 +597,7 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
                     <div className="grid grid-cols-2 gap-6">
                       <div>
                         <label className="mb-2 block text-sm font-medium">
-                          Monthly Manual Cost
+                          Monthly Manual Cost *
                         </label>
 
                         <Input
@@ -555,6 +611,10 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
                           <p className="mt-1 text-xs font-medium text-red-600">{inputErrors.monthlyManualCost}</p>
                         )}
 
+                        {roiErrors.monthlyManualCost && (
+                          <p className="mt-1 text-xs font-medium text-red-600">{roiErrors.monthlyManualCost}</p>
+                        )}
+
                         <p className="mt-1 text-xs text-muted-foreground">
                           Current monthly cost spent on the same work manually.
                         </p>
@@ -562,7 +622,7 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
 
                       <div>
                         <label className="mb-2 block text-sm font-medium">
-                          Monthly Manual Hours
+                          Monthly Manual Hours *
                         </label>
 
                         <Input
@@ -574,6 +634,10 @@ export function ROIValue({ roiValue, setRoiValue, onBack }) {
 
                         {inputErrors.monthlyManualHours && (
                           <p className="mt-1 text-xs font-medium text-red-600">{inputErrors.monthlyManualHours}</p>
+                        )}
+
+                        {roiErrors.monthlyManualHours && (
+                          <p className="mt-1 text-xs font-medium text-red-600">{roiErrors.monthlyManualHours}</p>
                         )}
 
                         <p className="mt-1 text-xs text-muted-foreground">
