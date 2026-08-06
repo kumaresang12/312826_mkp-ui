@@ -641,32 +641,32 @@ function Wizard({ userId, onClose, onSuccess }) {
 
   try {
     // Step 1: Validate tenant details.
-    const validationResponse = await validateTenantDetailsQuery({
-      variables: {
-        tenantName: trimmedTenantName,
-        mcpEndpoint: trimmedServerUrl,
-      },
-    });
+    // const validationResponse = await validateTenantDetailsQuery({
+    //   variables: {
+    //     tenantName: trimmedTenantName,
+    //     mcpEndpoint: trimmedServerUrl,
+    //   },
+    // });
 
-    const validationResult =
-      validationResponse?.data?.validateTenantDetails;
+    // const validationResult =
+    //   validationResponse?.data?.validateTenantDetails;
 
-    if (!validationResult) {
-      popup.close();
-      setAuthStatus("error");
-      setAuthError("Unable to validate tenant details.");
-      return;
-    }
+    // if (!validationResult) {
+    //   popup.close();
+    //   setAuthStatus("error");
+    //   setAuthError("Unable to validate tenant details.");
+    //   return;
+    // }
 
-    if (Number(validationResult.statusCode) !== 200) {
-      popup.close();
-      setAuthStatus("error");
-      setAuthError(
-        validationResult.statusMessage ||
-          "Tenant details validation failed."
-      );
-      return;
-    }
+    // if (Number(validationResult.statusCode) !== 200) {
+    //   popup.close();
+    //   setAuthStatus("error");
+    //   setAuthError(
+    //     validationResult.statusMessage ||
+    //       "Tenant details validation failed."
+    //   );
+    //   return;
+    // }
 
     // Step 2: Add the tenant.
     const addTenantResponse = await addTenantMutation({
