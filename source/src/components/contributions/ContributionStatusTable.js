@@ -532,6 +532,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   const { t: tr } = useTranslation();
   const { theme } = usePPLTheme();
   const { roles = [], email: userEmail, username: userUsername } = useSelector((state) => state.UserReducer || {});
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
   const userrole = roles;
   const normalizeRoleValue = (role) => {
     if (typeof role === "string") return role.trim().toLowerCase();
@@ -875,6 +876,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
         variables: {
           filePath,
           fileName: "report.json",
+          lang: selectedLanguage,
         },
       });
       const payload = response?.data?.fetchDataHubFileContent;

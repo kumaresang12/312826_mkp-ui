@@ -914,6 +914,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   // Fetch asset types for dynamic tabs
   const { data: fetchAssetTypesData } = useQuery(fetchAssetTypesQuery, {
+    variables: { lang: selectedLanguage },
     skip: isConsumerPersona,
   });
 
@@ -932,7 +933,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       return {
         ...tabConfig,
         assetTypeId: type.assetTypeId,
-        assetTypeName: type.assetTypeName || tabConfig.defaultLabel,
+        assetTypeName: type.displayName || type.assetTypeName || tabConfig.defaultLabel,        
         status: type.isActive === true ? "Active" : "Upcoming",
       };
     }).filter(Boolean);
@@ -954,27 +955,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
     return tabs;
   }, [fetchAssetTypesData]);
-
-  useEffect(() => {
-    if (!featuredTabs.length) return;
-
-    const firstAvailableTabId = featuredTabs.find((tab) => tab.status !== "Upcoming")?.id || featuredTabs[0]?.id;
-    const firstAvailableAssetTypeId = featuredTabs
-      .map((tab) => tab.id)
-      .find((tabId) => assetTypeOptions.some((option) => option.id === tabId));
-
-    if (!firstAvailableTabId) return;
-
-    const hasSelectedFeaturedTab = featuredTabs.some((tab) => tab.id === featuredTab);
-    if (!hasSelectedFeaturedTab) {
-      setFeaturedTab(firstAvailableTabId);
-    }
-
-    const hasSelectedAssetType = Boolean(firstAvailableAssetTypeId) && featuredTabs.some((tab) => tab.id === assetType);
-    if (!hasSelectedAssetType && firstAvailableAssetTypeId) {
-      setAssetType(firstAvailableAssetTypeId);
-    }
-  }, [assetType, featuredTab, featuredTabs]);
 
   const { data: fetchFavoriteAgentsData, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, {
     variables: { enterpriseId, lang: selectedLanguage },
@@ -1936,8 +1916,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 <DropdownMenuTrigger asChild>
                   <button
                     className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                    title={tr("changeLanguage", { defaultValue: "Change language" })}
-                    aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
+                    title={tr("common.changeLanguage", { defaultValue: "Change language" })}
+                    aria-label={tr("common.changeLanguage", { defaultValue: "Change language" })}
                     type="button"
                   >
                     <Globe className="h-4 w-4" />
@@ -1951,7 +1931,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 >
                   {/* Old className: "px-4 py-3 text-sm font-medium" */}
                   <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
-                    {tr("changeLanguage", { defaultValue: "Language" })}
+                    {tr("common.changeLanguage", { defaultValue: "Change language" })}
                   </DropdownMenuLabel>
                   {/* Old className: default separator */}
                   <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
@@ -2175,11 +2155,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                             type="button"
                             disabled={isUpcoming}
                             onClick={() => {
-                              if (isUpcoming) return;
-                              setFeaturedTab(tab.id);
-                              if (assetTypeOptions.some((option) => option.id === tab.id)) {
-                                setAssetType(tab.id);
-                              }
+                              if (!isUpcoming) setFeaturedTab(tab.id);
                             }}
                             className={[
                               "relative pb-3 transition-colors",
@@ -2514,7 +2490,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
             </main>
           ) : (
-            <div className="px-6 pb-12 pt-8 md:px-10 lg:px-12">
+            <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-12 pt-16 md:px-10 lg:px-12">
               <div className="mx-auto max-w-[1440px]">
                 <Outlet
                   key={outletKey}
