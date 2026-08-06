@@ -357,7 +357,7 @@ function LandingInner() {
           </div>
         </section>
 
-        <section className="px-6 py-16 md:px-12 lg:px-16">
+        <section className="px-6 py-24 md:px-12 lg:px-16">
           <div className="mx-auto grid max-w-[1200px] gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
             <motion.div {...fadeUp(0.05)}>
               <h2 className={`text-3xl font-bold ${tokens.textPrimary}`}>{tr("ppl.landing.overview.title", { defaultValue: "Why start from the landing page" })}</h2>
@@ -414,7 +414,7 @@ function LandingInner() {
           </div>
         </section>
 
-        <section id="landing-catalog" className="px-6 py-16 md:px-12 lg:px-16">
+        <section id="landing-catalog" className="px-6 py-24 md:px-12 lg:px-16">
           <div className="mx-auto max-w-[1200px]">
             <motion.div {...fadeUp(0)}>
               <h2 className={`text-3xl font-bold ${tokens.textPrimary}`}>{tr("ppl.landing.preview.title", { defaultValue: "Marketplace preview" })}</h2>
@@ -469,7 +469,7 @@ function LandingInner() {
           </div>
         </section>
 
-        <section className="px-6 py-16 md:px-12 lg:px-16">
+        <section className="px-6 py-24 md:px-12 lg:px-16">
           <div className="mx-auto max-w-[1200px]">
             <motion.div {...fadeUp(0)} className={`rounded-[32px] border px-6 py-10 md:px-10 ${tokens.cardBg} ${tokens.border}`}>
               <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
