@@ -31,3 +31,7 @@
 .cm-rm-analytics_investment-progress-fill {
   width: 60%;
 }
+
+.c-rm-agent-card__footer.-single-action {
+  justify-content: center;
+}
