@@ -61,7 +61,7 @@ export default function AddEditEmbedding({ onBack, onSaved }) {
   const [fieldError, setFieldError] = useState({});
   const [popup, setPopup] = useState({ open: false, type: "success", message: "" });
   const [isSaving, setIsSaving] = useState(false);
-
+  const [dimension, setDimension] = useState("");
   const [fetchEmbeddingConfig, { loading: listLoading }] = useLazyQuery(
     FETCH_CONFIG_BY_TYPE_AND_NAME,
     { fetchPolicy: "network-only" }
@@ -79,6 +79,7 @@ export default function AddEditEmbedding({ onBack, onSaved }) {
     setModel("");
     setToken("");
     setModelDescription("");
+    setDimension("");
     setVersion("");
     setExistingConfig(null);
     setFieldError({});
@@ -102,9 +103,10 @@ export default function AddEditEmbedding({ onBack, onSaved }) {
       setModelDescription(configData.model_description || "");
       setVersion(configData.version || "");
       setToken("");
+      setDimension(configData.embedding_dimension || "");
       setExistingConfig(row);
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [provider]);
 
   const validateFields = () => {
@@ -131,11 +133,17 @@ export default function AddEditEmbedding({ onBack, onSaved }) {
       });
     }
 
+    if (!String(dimension || "").trim()) {
+      next.dimension = tr("settings.integrations.embedding.fieldErrors.dimensionRequired", {
+        defaultValue: "Dimension is required",
+      });
+    }
+
     setFieldError(next);
     return Object.keys(next).length === 0;
   };
 
-  const clearTopError = () => {};
+  const clearTopError = () => { };
 
   const handleSave = async () => {
     if (isSaving) return;
@@ -163,6 +171,7 @@ export default function AddEditEmbedding({ onBack, onSaved }) {
           provider: provider.trim(),
           model: model.trim(),
           model_description: modelDescription.trim(),
+          embedding_dimension: dimension.trim() ? Number(dimension.trim()) : null,
           // version: version.trim(),
           endpoint: endpoint.trim(),
         },
@@ -191,9 +200,9 @@ export default function AddEditEmbedding({ onBack, onSaved }) {
         if (!out || Number(out.statusCode) !== 200) {
           throw new Error(
             out?.statusMessage ||
-              tr("settings.integrations.embedding.errors.failedToUpdate", {
-                defaultValue: "Failed to update Embedding configuration",
-              })
+            tr("settings.integrations.embedding.errors.failedToUpdate", {
+              defaultValue: "Failed to update Embedding configuration",
+            })
           );
         }
       } else {
@@ -205,9 +214,9 @@ export default function AddEditEmbedding({ onBack, onSaved }) {
         if (!out || Number(out.statusCode) !== 200) {
           throw new Error(
             out?.statusMessage ||
-              tr("settings.integrations.embedding.errors.failedToCreate", {
-                defaultValue: "Failed to create Embedding configuration",
-              })
+            tr("settings.integrations.embedding.errors.failedToCreate", {
+              defaultValue: "Failed to create Embedding configuration",
+            })
           );
         }
       }
@@ -298,6 +307,33 @@ export default function AddEditEmbedding({ onBack, onSaved }) {
               {!!fieldError.provider && (
                 <div className="settings-llm-configuration-error-message">
                   {fieldError.provider}
+                </div>
+              )}
+            </div>
+
+            <div className="settings-llm-configuration-field">
+              <label className="settings-llm-configuration-label" htmlFor="mdDimension">
+                {tr("settings.integrations.embedding.labels.dimension", { defaultValue: "Dimension" })}
+              </label>
+
+              <input
+                id="mdDimension"
+                className="settings-llm-configuration-input"
+                value={dimension}
+                onChange={(e) => {
+                  setDimension(e.target.value);
+                  clearTopError();
+                }}
+                placeholder={tr("settings.integrations.embedding.placeholders.dimension", {
+                  defaultValue: "Enter dimension",
+                })}
+                autoComplete="off"
+                disabled={isSaving || (isUpdate && !!dimension)}
+              />
+
+              {!!fieldError.dimension && (
+                <div className="settings-llm-configuration-error-message">
+                  {fieldError.dimension}
                 </div>
               )}
             </div>
@@ -399,11 +435,11 @@ export default function AddEditEmbedding({ onBack, onSaved }) {
                 placeholder={
                   isUpdate
                     ? tr("settings.integrations.llm.placeholders.newToken", {
-                        defaultValue: "Enter new token",
-                      })
+                      defaultValue: "Enter new token",
+                    })
                     : tr("settings.integrations.llm.placeholders.token", {
-                        defaultValue: "Enter token",
-                      })
+                      defaultValue: "Enter token",
+                    })
                 }
                 type="password"
                 autoComplete="off"

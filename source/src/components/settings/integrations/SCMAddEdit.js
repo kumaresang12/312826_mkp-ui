@@ -8,14 +8,16 @@ import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import {
   InsertDBConfiguration,
-  UpdateAppConfig,
+  UpdateAppConfig, ValidateAdoRepo,
 } from "../../../helpers/GraphQL/Mutations";
-import { ValidateSCMConf, FETCH_CONFIG_BY_TYPE_AND_NAME } from "../../../helpers/GraphQL/Queries";
+import { ValidateSCMConf, FETCH_CONFIG_BY_TYPE_AND_NAME, AdoConnectionCheck } from "../../../helpers/GraphQL/Queries";
 import { useSelector } from "react-redux";
+
 
 const SCM_TYPE_OPTIONS = [
   { value: "GitLab", label: "GitLab" },
-  { value: "GitHub Enterprise", label: "GitHub Enterprise" },
+  // { value: "GitHub Enterprise", label: "GitHub Enterprise" },
+  { value: "ADO", label: "ADO" },
 ];
 
 const STEP_REVEAL_MS = 600;
@@ -41,6 +43,9 @@ export default function SCMAddEdit({ onClose, onSaved }) {
   const [organizationError, setOrganizationError] = useState("");
   const [tokenError, setTokenError] = useState("");
 
+  const [serviceAccountName, setServiceAccountName] = useState("");
+  const [serviceAccountNameError, setServiceAccountNameError] = useState("");
+  const [workspace, setWorkspace] = useState("");
   const [isValidating, setIsValidating] = useState(false);
   const [popup, setPopup] = useState({ open: false, type: "success", message: "" });
 
@@ -58,6 +63,13 @@ export default function SCMAddEdit({ onClose, onSaved }) {
     errorPolicy: "all",
   });
 
+  const [adoConnectionCheckAPI] = useLazyQuery(AdoConnectionCheck, {
+    fetchPolicy: "no-cache",
+    errorPolicy: "all",
+  });
+
+  const [validateAdoRepoAPI] = useMutation(ValidateAdoRepo);
+
   const [fetchSCMConfig, { loading: fetchedScmConfigLoading, error: fetchedScmConfigError }] = useLazyQuery(
     FETCH_CONFIG_BY_TYPE_AND_NAME,
     { fetchPolicy: "network-only" }
@@ -68,19 +80,20 @@ export default function SCMAddEdit({ onClose, onSaved }) {
 
   const [existingConfig, setExistingConfig] = useState(null);
   const isUpdate = !!existingConfig;
-  const shouldLockBaseFields = isUpdate;
-
+  const getStepsBuilder = () => scmType === "ADO" ? buildInitialADOValidationSteps : buildInitialValidationSteps;
+  const shouldLockBaseFields = isUpdate && scmType !== "ADO";
   const canValidate = useMemo(() => {
-    if (!server) return false;
     if (!url.trim()) return false;
     if (!organization.trim()) return false;
     if (!token.trim()) return false;
+    if (scmType === "ADO" && !serviceAccountName.trim()) return false;
+    if (scmType === "ADO" && !workspace.trim()) return false;
     return true;
-  }, [server, url, organization, token]);
+  }, [server, url, organization, token, scmType, serviceAccountName, workspace]);
 
   const isValidationSuccessful = useMemo(() => {
     const steps = Array.isArray(validationSteps) ? validationSteps : [];
-    return steps.length > 0 && steps.every((s) => s.status === "completed");
+    return steps.length > 0 && steps.every((s) => s.status === "completed" || s.status === "warning");
   }, [validationSteps]);
 
   useEffect(() => {
@@ -92,22 +105,23 @@ export default function SCMAddEdit({ onClose, onSaved }) {
   useEffect(() => {
     setShowChecks(false);
     setVisibleStepCount(0);
-    setValidationSteps(buildInitialValidationSteps());
-  }, [token, scmType, url, organization]);
-
+    setValidationSteps(scmType === "ADO" ? buildInitialADOValidationSteps() : buildInitialValidationSteps());
+  }, [token, scmType, url, organization, serviceAccountName]);
   useEffect(() => {
     if (!scmType) return;
 
     clearAllTimeouts();
     setVisibleStepCount(0);
     setIsValidating(false);
-    setValidationSteps(buildInitialValidationSteps());
-    setUrlError("");
+    setValidationSteps(scmType === "ADO" ? buildInitialADOValidationSteps() : buildInitialValidationSteps()); setUrlError("");
     setOrganizationError("");
     setTokenError("");
     setUrl("");
     setOrganization("");
     setToken("");
+    setServiceAccountName("");
+    setWorkspace("");
+    setServiceAccountNameError("");
     setExistingConfig(null);
 
     fetchSCMConfig({
@@ -123,10 +137,12 @@ export default function SCMAddEdit({ onClose, onSaved }) {
       const configData = parseData(row.configData);
       setUrl(configData.repo_url || "");
       setOrganization(configData.organization || "");
+      setWorkspace(configData.workspace || "");
+      setServiceAccountName(configData.service_account_name || "");
       setToken("");
       setExistingConfig(row);
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scmType]);
 
   const clearAllTimeouts = () => {
@@ -175,6 +191,11 @@ export default function SCMAddEdit({ onClose, onSaved }) {
       hasFieldErrors = true;
     }
 
+    if (scmType === "ADO" && !serviceAccountName.trim()) {
+      setServiceAccountNameError("Service Account Name is required.");
+      hasFieldErrors = true;
+    }
+
     return !hasFieldErrors;
   };
 
@@ -191,22 +212,21 @@ export default function SCMAddEdit({ onClose, onSaved }) {
       setShowChecks(false);
       setValidationSteps(buildInitialValidationSteps());
       setVisibleStepCount(0);
-        setPopup({
-          open: true,
-          type: "error",
-          message: tr("settings.integrations.scm.errors.userNotAvailable", {
-            defaultValue:
-              "User is not available yet. Please refresh or re-login and try again.",
-          }),
-        });
+      setPopup({
+        open: true,
+        type: "error",
+        message: tr("settings.integrations.scm.errors.userNotAvailable", {
+          defaultValue:
+            "User is not available yet. Please refresh or re-login and try again.",
+        }),
+      });
       return;
     }
 
     setIsValidating(true);
 
-    // Show steps immediately as "in_progress" before the API call so the user
-    // sees visual feedback right away, regardless of API response time.
-    const base = buildInitialValidationSteps().map((s) => ({
+    const stepsBuilder = scmType === "ADO" ? buildInitialADOValidationSteps : buildInitialValidationSteps;
+    const base = stepsBuilder().map((s) => ({
       ...s,
       status: "in_progress",
     }));
@@ -219,71 +239,141 @@ export default function SCMAddEdit({ onClose, onSaved }) {
       const trimmedOrg = organization.trim();
       const trimmedToken = token.trim();
 
-      const res = await validateSCMConfAPI({
-        variables: {
-          url: trimmedUrl,
-          token: trimmedToken,
-          organization: trimmedOrg,
-          scmType: scmType === "GitHub Enterprise" ? "github" : "gitlab",
-          enterpriseId: user,
-        },
-      });
+      if (scmType === "ADO") {
+        const connRes = await adoConnectionCheckAPI({
+          variables: {
+            token: trimmedToken,
+            namespace: trimmedOrg,
+            workspace: workspace.trim(),
+            scmType: "ado",
+          },
+        });
 
-      if (runId !== validateRunIdRef.current) return;
-
-      const parsed = parseValidateSCMConfResponse(res);
-      const anyFailed = (parsed.steps || []).some((s) => s.status === "failed");
-      const isFailure = Boolean(parsed.message) || anyFailed;
-
-      let finalSteps;
-      if ((parsed.steps || []).length) {
-        finalSteps = mergeValidationSteps(buildInitialValidationSteps(), parsed.steps);
-      } else {
-        finalSteps = buildInitialValidationSteps().map((s) => ({
-          ...s,
-          status: isFailure ? "failed" : "completed",
-        }));
-      }
-
-      if (runId !== validateRunIdRef.current) return;
-
-      await delay(PROGRESS_HOLD_MS);
-      if (runId !== validateRunIdRef.current) return;
-
-      for (let i = 0; i < finalSteps.length; i++) {
         if (runId !== validateRunIdRef.current) return;
 
+        const connData = connRes?.data?.adoConnectionCheck;
+        const connDetails = toArray(connData?.details);
+        const connFailed = !connData || Number(connData.statusCode) !== 200 ||
+          connDetails.some((d) => normalizeStepStatus(d.status) === "failed");
+
         setValidationSteps((prev) =>
-          prev.map((s, idx) => {
-            if (idx !== i) return s;
-            return { ...s, status: finalSteps[i].status };
-          })
+          prev.map((s) =>
+            s.key === "connection"
+              ? { ...s, status: connFailed ? "failed" : "completed" }
+              : s
+          )
         );
 
         await delay(STEP_REVEAL_MS);
-      }
+        if (runId !== validateRunIdRef.current) return;
 
-      if (runId !== validateRunIdRef.current) return;
+        if (connFailed) {
+          const errMsg = connDetails.find((d) => normalizeStepStatus(d.status) === "failed")?.message
+            || "ADO connection check failed.";
+          setValidationSteps((prev) => prev.map((s) => s.key === "connection" ? s : { ...s, status: "failed" }));
+          setPopup({ open: true, type: "error", message: errMsg });
+          return;
+        }
 
-      if (isFailure) {
-        setPopup({
-          open: true,
-          type: "error",
-          message:
-            parsed.message ||
-            tr("settings.integrations.scm.errors.validationFailed", {
-              defaultValue: "Validation failed.",
-            }),
+        const repoName = `mcp-validation-${Date.now()}`;
+
+        const repoRes = await validateAdoRepoAPI({
+          variables: {
+            repoName,
+            adminToken: trimmedToken,
+            collaboratorUsername: user,
+            serviceAccountUsername: serviceAccountName.trim(),
+            namespace: trimmedOrg,
+            workspace: workspace.trim(),
+            branch: "main",
+            commitMessage: "ADO accessibility validation commit",
+            visibility: "private",
+            description: "Created for ADO accessibility validation",
+            baseUrl: trimmedUrl,
+            scmType: "ado",
+          },
         });
+
+        if (runId !== validateRunIdRef.current) return;
+
+        const repoData = repoRes?.data?.validateAdoRepo;
+        const repoSteps = repoData?.steps || [];
+
+        const stepMapping = repoSteps.map((s) => ({
+          key: normalizeStepKey(s.toolName, true),
+          status: normalizeStepStatus(s.status),
+          message: s.message,
+        }));
+
+        for (const mapped of stepMapping) {
+          if (runId !== validateRunIdRef.current) return;
+          setValidationSteps((prev) =>
+            prev.map((s) => (s.key === mapped.key ? { ...s, status: mapped.status } : s))
+          );
+          await delay(STEP_REVEAL_MS);
+        }
+
+        if (runId !== validateRunIdRef.current) return;
+
+        const overallStatus = repoData?.overallStatus || repoData?.status || "";
+        const anyFailed = stepMapping.some((s) => s.status === "failed");
+
+        if (anyFailed) {
+          const failMsg = stepMapping.find((s) => s.status === "failed")?.message || "ADO validation failed.";
+          setPopup({ open: true, type: "error", message: failMsg });
+        } else if (overallStatus === "warning") {
+          const warnMsg = stepMapping.find((s) => s.status === "warning")?.message || "ADO validation completed with warnings.";
+          setPopup({ open: true, type: "success", message: warnMsg });
+        } else {
+          setPopup({ open: true, type: "success", message: "ADO validation succeeded." });
+        }
+
       } else {
-        setPopup({
-          open: true,
-          type: "success",
-          message: tr("settings.integrations.scm.messages.validationSucceeded", {
-            defaultValue: "{{scmType}} validation succeeded.",
-            scmType,
-          }),
+        const res = await validateSCMConfAPI({
+          variables: {
+            url: trimmedUrl,
+            token: trimmedToken,
+            organization: trimmedOrg,
+            scmType: scmType === "GitHub Enterprise" ? "github" : "gitlab",
+          },
         });
+
+        if (runId !== validateRunIdRef.current) return;
+
+        const parsed = parseValidateSCMConfResponse(res);
+        const anyFailed = (parsed.steps || []).some((s) => s.status === "failed");
+        const isFailure = Boolean(parsed.message) || anyFailed;
+
+        let finalSteps;
+        if ((parsed.steps || []).length) {
+          finalSteps = mergeValidationSteps(buildInitialValidationSteps(), parsed.steps);
+        } else {
+          finalSteps = buildInitialValidationSteps().map((s) => ({
+            ...s,
+            status: isFailure ? "failed" : "completed",
+          }));
+        }
+
+        if (runId !== validateRunIdRef.current) return;
+
+        await delay(PROGRESS_HOLD_MS);
+        if (runId !== validateRunIdRef.current) return;
+
+        for (let i = 0; i < finalSteps.length; i++) {
+          if (runId !== validateRunIdRef.current) return;
+          setValidationSteps((prev) =>
+            prev.map((s, idx) => (idx !== i ? s : { ...s, status: finalSteps[i].status }))
+          );
+          await delay(STEP_REVEAL_MS);
+        }
+
+        if (runId !== validateRunIdRef.current) return;
+
+        if (isFailure) {
+          setPopup({ open: true, type: "error", message: parsed.message || "Validation failed." });
+        } else {
+          setPopup({ open: true, type: "success", message: `${scmType} validation succeeded.` });
+        }
       }
     } catch (e) {
       if (runId !== validateRunIdRef.current) return;
@@ -320,7 +410,7 @@ export default function SCMAddEdit({ onClose, onSaved }) {
       setPopup({ open: true, type: "error", message: tr("settings.integrations.scm.fieldErrors.scmTypeRequired", { defaultValue: "SCM Type is required." }) });
       return;
     }
-    if (scmType && !server) {
+    if (scmType !== "ADO" && scmType && !server) {
       setPopup({ open: true, type: "error", message: tr("settings.integrations.scm.fieldErrors.serverRequired", { defaultValue: "Server is required." }) });
       return;
     }
@@ -342,6 +432,11 @@ export default function SCMAddEdit({ onClose, onSaved }) {
       return;
     }
 
+    if (scmType === "ADO" && !serviceAccountName.trim()) {
+      setPopup({ open: true, type: "error", message: "Service Account Name is required." });
+      return;
+    }
+
     setIsSaving(true);
 
     try {
@@ -352,9 +447,12 @@ export default function SCMAddEdit({ onClose, onSaved }) {
         configData: {
           repo_url: trimmedUrl,
           organization: trimmedOrg,
-          mcp_name: server,
+          ...(scmType === "ADO"
+            && { workspace: workspace.trim(), mcp_name: server }),
         },
-        secretData: { token: trimmedToken },
+        secretData: scmType === "ADO"
+          ? { service_account_name: serviceAccountName.trim(), token: trimmedToken }
+          : { token: trimmedToken },
         isActive: true,
       };
 
@@ -382,9 +480,9 @@ export default function SCMAddEdit({ onClose, onSaved }) {
       if (!out || Number(out.statusCode) !== 200) {
         throw new Error(
           out?.statusMessage ||
-            tr("settings.integrations.scm.errors.failedToSaveScmConfiguration", {
-              defaultValue: "Failed to save SCM configuration",
-            })
+          tr("settings.integrations.scm.errors.failedToSaveScmConfiguration", {
+            defaultValue: "Failed to save SCM configuration",
+          })
         );
       }
 
@@ -452,10 +550,15 @@ export default function SCMAddEdit({ onClose, onSaved }) {
                 className="settings-scm-configuration-select"
                 value={scmType}
                 onChange={(e) => setScmType(e.target.value)}
-                disabled={shouldLockBaseFields}
+                disabled={isSaving}
               >
+                <option value="" disabled>
+                  {tr("settings.integrations.llm.placeholders.selectProvider", {
+                    defaultValue: "Select provider",
+                  })}
+                </option>
                 {SCM_TYPE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
+                  <option key={opt.value} value={opt.value} disabled={url}>
                     {opt.label}
                   </option>
                 ))}
@@ -481,79 +584,101 @@ export default function SCMAddEdit({ onClose, onSaved }) {
           <div className="settings-scm-configuration-grid-2">
             <div className="settings-scm-configuration-field">
               <label className="settings-scm-configuration-label" htmlFor="scmUrl">
-                {tr("settings.integrations.scm.labels.url", {
-                  defaultValue: "URL",
-                })}
+                {tr("settings.integrations.scm.labels.url", { defaultValue: "URL" })}
               </label>
               <input
                 id="scmUrl"
                 className="settings-scm-configuration-input"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder={tr("settings.integrations.scm.placeholders.url", {
-                  defaultValue: "https://...",
-                })}
-                disabled={shouldLockBaseFields}
-                readOnly={shouldLockBaseFields}
-              />
+                placeholder={tr("settings.integrations.scm.placeholders.url", { defaultValue: "https://..." })}
+                disabled={isSaving || isUpdate}
+                readOnly={isUpdate} />
               {urlError ? (
                 <div className="settings-scm-configuration-error">{urlError}</div>
               ) : null}
             </div>
 
-            <div className="settings-scm-configuration-field">
-              <label className="settings-scm-configuration-label">
-                {tr("settings.integrations.scm.labels.server", {
-                  defaultValue: "Server",
-                })}
-              </label>
-              <input
-                className="settings-scm-configuration-input"
-                value={server}
-                readOnly
-                disabled
-              />
-            </div>
+            {scmType !== "ADO" ? (
+              <div className="settings-scm-configuration-field">
+                <label className="settings-scm-configuration-label">
+                  {tr("settings.integrations.scm.labels.server", { defaultValue: "Server" })}
+                </label>
+                <input
+                  className="settings-scm-configuration-input"
+                  value={server}
+                  readOnly
+                  disabled
+                />
+              </div>
+            ) : (
+              <div className="settings-scm-configuration-field">
+                <label className="settings-scm-configuration-label" htmlFor="org">
+                  {tr("settings.integrations.scm.labels.organization", { defaultValue: "Organization" })}
+                </label>
+                <input
+                  id="org"
+                  className="settings-scm-configuration-input"
+                  value={organization}
+                  onChange={(e) => setOrganization(e.target.value)}
+                  placeholder={tr("settings.integrations.scm.placeholders.organization", { defaultValue: "Enter Organization" })}
+                  disabled={isSaving || isUpdate}
+                  readOnly={isUpdate} />
+                {organizationError ? (
+                  <div className="settings-scm-configuration-error">{organizationError}</div>
+                ) : null}
+              </div>
+            )}
           </div>
 
           <div className="settings-scm-configuration-grid-2">
-            <div className="settings-scm-configuration-field">
-              <label className="settings-scm-configuration-label" htmlFor="org">
-                {scmType === "GitLab"
-                  ? tr("settings.integrations.scm.labels.group", {
-                      defaultValue: "Group",
-                    })
-                  : tr("settings.integrations.scm.labels.organization", {
-                      defaultValue: "Organization",
-                    })}
-              </label>
-              <input
-                id="org"
-                className="settings-scm-configuration-input"
-                value={organization}
-                onChange={(e) => setOrganization(e.target.value)}
-                placeholder={
-                  scmType === "GitLab"
-                    ? tr("settings.integrations.scm.placeholders.group", {
-                        defaultValue: "Enter Group",
-                      })
-                    : tr("settings.integrations.scm.placeholders.organization", {
-                        defaultValue: "Enter Organization",
-                      })
-                }
-                disabled={shouldLockBaseFields}
-                readOnly={shouldLockBaseFields}
-              />
-              {organizationError ? (
-                <div className="settings-scm-configuration-error">{organizationError}</div>
-              ) : null}
-            </div>
+            {scmType !== "ADO" ? (
+              <div className="settings-scm-configuration-field">
+                <label className="settings-scm-configuration-label" htmlFor="org">
+                  {scmType === "GitLab"
+                    ? tr("settings.integrations.scm.labels.group", { defaultValue: "Group" })
+                    : tr("settings.integrations.scm.labels.organization", { defaultValue: "Organization" })}
+                </label>
+                <input
+                  id="org"
+                  className="settings-scm-configuration-input"
+                  value={organization}
+                  onChange={(e) => setOrganization(e.target.value)}
+                  placeholder={
+                    scmType === "GitLab"
+                      ? tr("settings.integrations.scm.placeholders.group", { defaultValue: "Enter Group" })
+                      : tr("settings.integrations.scm.placeholders.organization", { defaultValue: "Enter Organization" })
+                  }
+                  disabled={isSaving || isUpdate}
+                  readOnly={isUpdate}
+                />
+                {organizationError ? (
+                  <div className="settings-scm-configuration-error">{organizationError}</div>
+                ) : null}
+              </div>
+            ) : (
+              <div className="settings-scm-configuration-field">
+                <label className="settings-scm-configuration-label" htmlFor="serviceAccountName">
+                  Service Account Name
+                </label>
+                <input
+                  id="serviceAccountName"
+                  className="settings-scm-configuration-input"
+                  value={serviceAccountName}
+                  onChange={(e) => setServiceAccountName(e.target.value)}
+                  placeholder="Enter service account name"
+                // disabled={isSaving || isUpdate}
+                // readOnly={isUpdate}
+                />
+                {serviceAccountNameError ? (
+                  <div className="settings-scm-configuration-error">{serviceAccountNameError}</div>
+                ) : null}
+              </div>
+            )}
 
             <div className="settings-scm-configuration-field">
               <label className="settings-scm-configuration-label" htmlFor="token">
-                {tr("settings.integrations.scm.labels.token", {
-                  defaultValue: "Token",
-                })}
+                {tr("settings.integrations.scm.labels.token", { defaultValue: "Token" })}
               </label>
               <input
                 id="token"
@@ -561,9 +686,7 @@ export default function SCMAddEdit({ onClose, onSaved }) {
                 type="password"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
-                placeholder={tr("settings.integrations.scm.placeholders.token", {
-                  defaultValue: "Enter new token",
-                })}
+                placeholder={tr("settings.integrations.scm.placeholders.token", { defaultValue: "Enter new token" })}
                 autoComplete="new-password"
               />
               {tokenError ? (
@@ -571,12 +694,25 @@ export default function SCMAddEdit({ onClose, onSaved }) {
               ) : null}
             </div>
           </div>
-
-          {/* {shouldLockBaseFields ? (
-            <div className="settings-scm-configuration-subtitle settings-scm-configuration-helperText">
-              Existing SCM details are locked. Enter a new token to update it.
+          {scmType === "ADO" && (
+            <div className="settings-scm-configuration-grid-2">
+              <div className="settings-scm-configuration-field">
+                <label className="settings-scm-configuration-label" htmlFor="workspace">
+                  Workspace
+                </label>
+                <input
+                  id="workspace"
+                  className="settings-scm-configuration-input"
+                  value={workspace}
+                  onChange={(e) => setWorkspace(e.target.value)}
+                  placeholder="Enter workspace"
+                  disabled={isSaving || isUpdate}
+                  readOnly={isUpdate}
+                />
+              </div>
+              <div className="settings-scm-configuration-field" />
             </div>
-          ) : null} */}
+          )}
 
           <div className="settings-scm-configuration-field">
             <button
@@ -586,12 +722,8 @@ export default function SCMAddEdit({ onClose, onSaved }) {
               disabled={!canValidate || isValidating}
             >
               {isValidating
-                ? tr("settings.integrations.scm.buttons.validating", {
-                    defaultValue: "Validating...",
-                  })
-                : tr("settings.integrations.scm.buttons.validate", {
-                    defaultValue: "Validate",
-                  })}
+                ? tr("settings.integrations.scm.buttons.validating", { defaultValue: "Validating..." })
+                : tr("settings.integrations.scm.buttons.validate", { defaultValue: "Validate" })}
             </button>
           </div>
         </div>
@@ -624,30 +756,29 @@ export default function SCMAddEdit({ onClose, onSaved }) {
             <button
               className="settings-scm-configuration-closeBtn"
               type="button"
-              onClick={() => { setUrl(""); setOrganization(""); setToken(""); setUrlError(""); setOrganizationError(""); setTokenError(""); setShowChecks(false); setValidationSteps(buildInitialValidationSteps()); onClose?.(); }}
-              disabled={isSaving}
+              onClick={() => { setUrl(""); setOrganization(""); setToken(""); setServiceAccountName(""); setUrlError(""); setOrganizationError(""); setTokenError(""); setServiceAccountNameError(""); setShowChecks(false); setValidationSteps(scmType === "ADO" ? buildInitialADOValidationSteps() : buildInitialValidationSteps()); onClose?.(); }} disabled={isSaving}
             >
               {tr("common.cancel", { defaultValue: "Cancel" })}
             </button>
 
             {isValidationSuccessful && (
-            <button
-              className="settings-scm-configuration-saveBtn"
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving || !isValidationSuccessful}
-              title={
-                !isValidationSuccessful
-                  ? tr("settings.integrations.scm.tooltips.runValidationToEnableSaving", {
+              <button
+                className="settings-scm-configuration-saveBtn"
+                type="button"
+                onClick={handleSave}
+                disabled={isSaving || !isValidationSuccessful}
+                title={
+                  !isValidationSuccessful
+                    ? tr("settings.integrations.scm.tooltips.runValidationToEnableSaving", {
                       defaultValue: "Run validation successfully to enable saving",
                     })
-                  : undefined
-              }
-            >
-              {isSaving
-                ? tr("common.saving", { defaultValue: "Saving..." })
-                : tr("common.save", { defaultValue: "Save" })}
-            </button>
+                    : undefined
+                }
+              >
+                {isSaving
+                  ? tr("common.saving", { defaultValue: "Saving..." })
+                  : tr("common.save", { defaultValue: "Save" })}
+              </button>
             )}
           </div>
         </section>
@@ -687,6 +818,29 @@ function buildInitialValidationSteps() {
       key: "deprovision_revoke",
       labelKey: "settings.integrations.scm.validation.steps.deprovisionRevoke.label",
       defaultLabel: "Delete Repo and Revoke Access",
+      status: "idle",
+    },
+  ];
+}
+
+function buildInitialADOValidationSteps() {
+  return [
+    {
+      key: "create_repository",
+      labelKey: "settings.integrations.scm.validation.steps.createRepository.label",
+      defaultLabel: "Create Repository",
+      status: "idle",
+    },
+    {
+      key: "push_code",
+      labelKey: "settings.integrations.scm.validation.steps.pushCode.label",
+      defaultLabel: "Push Code",
+      status: "idle",
+    },
+    {
+      key: "delete_repository",
+      labelKey: "settings.integrations.scm.validation.steps.deleteRepository.label",
+      defaultLabel: "Delete Repository",
       status: "idle",
     },
   ];
@@ -777,8 +931,8 @@ function parseValidateSCMConfResponse(resOrData) {
   const validationsRaw = Array.isArray(details?.validations)
     ? details.validations
     : Array.isArray(details?.validationDetails)
-    ? details.validationDetails
-    : [];
+      ? details.validationDetails
+      : [];
 
   const rootStatus = String(
     root?.status || root?.overallStatus || details?.overallStatus || ""
@@ -840,13 +994,19 @@ function parseValidateSCMConfResponse(resOrData) {
   return { validations, steps, message };
 }
 
-function normalizeStepKey(v) {
+function toArray(value) {
+  if (Array.isArray(value)) return value;
+  return value ? [value] : [];
+}
+
+function normalizeStepKey(v, isAdo) {
   const raw = String(v || "").trim().toLowerCase();
   if (!raw) return "";
   if (raw === "test_scm_org_connection") return "connection";
-  if (raw === "provision_repo_with_collaborator") return "repo_provision";
+  if (raw === "provision_repo_with_collaborator") return isAdo ? "create_repository" : "repo_provision";
   if (raw === "download_repo_zip") return "download_repo";
-  if (raw === "deprovision_repo_and_revoke_access") return "deprovision_revoke";
+  if (raw === "deprovision_repo_and_revoke_access") return isAdo ? "delete_repository" : "deprovision_revoke";
+  if (raw === "commit_code" || raw === "push_code") return isAdo ? "push_code" : "download_repo";
   return raw.replace(/\s+/g, "_");
 }
 
@@ -856,17 +1016,18 @@ function normalizeStepStatus(v) {
   if (raw === "completed" || raw === "success" || raw === "passed" || raw === "ok") return "completed";
   if (raw === "failed" || raw === "failure" || raw === "error") return "failed";
   if (raw === "pending" || raw === "idle" || !raw) return "idle";
+  if (raw === "warning") return "completed";
   return raw;
 }
 
-function mergeValidationSteps(baseSteps, incomingSteps) {
+function mergeValidationSteps(baseSteps, incomingSteps, isAdo) {
   const base = Array.isArray(baseSteps) ? baseSteps : buildInitialValidationSteps();
   const incoming = Array.isArray(incomingSteps) ? incomingSteps : [];
   const byKey = new Map(
-    incoming.map((s) => [normalizeStepKey(s.key), normalizeStepStatus(s.status)])
+    incoming.map((s) => [normalizeStepKey(s.key, isAdo), normalizeStepStatus(s.status)])
   );
   return base.map((s) => {
-    const next = byKey.get(normalizeStepKey(s.key));
+    const next = byKey.get(normalizeStepKey(s.key, isAdo));
     return next ? { ...s, status: next } : s;
   });
 }

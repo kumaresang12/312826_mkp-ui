@@ -881,7 +881,7 @@ export const FETCH_SECRET_STORE_CONFIG = gql`
     }
 }
 `
-export const VALIDATE_DATA_SKILL_MANIFEST= gql`
+export const VALIDATE_DATA_SKILL_MANIFEST = gql`
 query ValidateDataSkillsManifest($manifestFile: Upload!)
  {
   validateDataSkillsManifest(manifestFile: $manifestFile) {
@@ -990,3 +990,17 @@ export const FETCH_MANIFEST_FROM_OBJECT_STORE = gql`
         data
     }
 }`
+
+export const AdoConnectionCheck = gql`
+  query AdoConnectionCheck($token: String!, $namespace: String!, $workspace: String!, $scmType: String!) {
+    adoConnectionCheck(token: $token, namespace: $namespace, workspace: $workspace, scmType: $scmType) {
+      statusCode
+      details {
+        toolName
+        status
+        message
+        data
+      }
+    }
+  }
+`
